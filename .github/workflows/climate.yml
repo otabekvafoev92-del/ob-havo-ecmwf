@@ -1,0 +1,33 @@
+name: Climate history
+# ERA5 (Open-Meteo archive) since 1940 for six cities → «Bu kun tarixda» every morning; on the 1st also «Oy yakuni» for the month before → branch "climate"
+on:
+  schedule:
+    - cron: '7 3 * * *'   # 08:07 Tashkent: ready before 10:00 (the 1st: before 09:00)
+  workflow_dispatch:
+    inputs:
+      day: {description: 'YYYY-MM-DD for «Bu kun tarixda» (empty: today)', required: false, default: ''}
+      month: {description: 'YYYY-MM for «Oy yakuni» (empty: on the 1st only, the month before)', required: false, default: ''}
+permissions: {contents: write}
+concurrency: {group: climate, cancel-in-progress: false}
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null 2>&1 || true
+          pip install -q numpy matplotlib requests
+          mkdir -p cl
+          git fetch -q origin climate 2>/dev/null && git show origin/climate:era5.json > cl/era5.json 2>/dev/null || rm -f cl/era5.json
+          python -u tools/climate.py update cl/era5.json
+          D="${{ inputs.day }}"; [ -n "$D" ] || D=$(TZ=Asia/Tashkent date +%F)
+          python -u tools/climate.py history cl/era5.json cl "$D"
+          M="${{ inputs.month }}"
+          if [ -z "$M" ] && [ "$(TZ=Asia/Tashkent date +%d)" = "01" ]; then M=$(TZ=Asia/Tashkent date -d 'yesterday' +%Y-%m); fi
+          if [ -n "$M" ]; then python -u tools/climate.py month cl "$M"; fi
+          cd cl && git init -q && git checkout -q -b climate && git add -A \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "climate $D $M" \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" climate
