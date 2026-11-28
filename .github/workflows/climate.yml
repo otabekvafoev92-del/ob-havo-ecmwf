@@ -1,5 +1,5 @@
 name: Climate history
-# ERA5 (Open-Meteo archive) since 1940 for six cities → «Bu kun tarixda» every morning; on the 1st also «Oy yakuni» for the month before → branch "climate"
+# ERA5 (Open-Meteo archive) since 1940 for six cities (the records count from 1979) → «Bu kun tarixda» every morning; on the 1st also «Oy yakuni» for the month before → branch "climate"
 on:
   schedule:
     - cron: '7 3 * * *'   # 08:07 Tashkent: ready before 10:00 (the 1st: before 09:00)
@@ -27,7 +27,7 @@ jobs:
           python -u tools/climate.py history cl/era5.json cl "$D"
           M="${{ inputs.month }}"
           if [ -z "$M" ] && [ "$(TZ=Asia/Tashkent date +%d)" = "01" ]; then M=$(TZ=Asia/Tashkent date -d 'yesterday' +%Y-%m); fi
-          if [ -n "$M" ]; then python -u tools/climate.py month cl "$M"; fi
+          if [ -n "$M" ]; then python -u tools/climate.py month cl "$M" || echo "month failed"; fi
           cd cl && git init -q && git checkout -q -b climate && git add -A \
             && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "climate $D $M" \
             && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" climate

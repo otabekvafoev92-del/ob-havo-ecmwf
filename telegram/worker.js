@@ -2127,7 +2127,7 @@ async function rubricTick(env) {
         const J = await fetch(raw(b.sha, 'history.json')).then(r => r.ok ? r.json() : null).catch(() => null);
         if (J && J.day === day) {
           await setKv(env, 'hist_' + day, '1'); const t = J.records.tashkent;
-          const cap = `📜 <b>Bu kun tarixda · ${dd} ${MOU[mm]}</b>\nToshkentda shu kuni eng issiq ${f1(t.tx[0])}° (${t.tx[1]}), eng sovuq ${f1(t.tn[0])}° (${t.tn[1]}) bo‘lgan. Bugun: ${f1(J.today[1])}°…${f1(J.today[0])}°.\n<i>ERA5, 1940-yildan</i>`;
+          const cap = `📜 <b>Bu kun tarixda · ${dd} ${MOU[mm]}</b>\nToshkentda shu kuni eng issiq ${f1(t.tx[0])}° (${t.tx[1]}), eng sovuq ${f1(t.tn[0])}° (${t.tn[1]}) bo‘lgan. Bugun: ${f1(J.today[1])}°…${f1(J.today[0])}°.\n<i>ERA5, 1979-yildan</i>`;
           const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: raw(b.sha, 'history_uz.png'), caption: cap, parse_mode: 'HTML' }); if (!r.ok) { console.log('hist', r.description); await setKv(env, 'hist_' + day, ''); }
         }
       }

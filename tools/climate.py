@@ -20,6 +20,7 @@ from brand import mark  # noqa: E402
 _src = (ROOT / 'tools' / 'lfl.py').read_text()
 P = next(ast.literal_eval(n.value) for n in ast.parse(_src).body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'P')  # (id, ru, uz, lat, lon, iso)
 PD = {p[0]: p for p in P}
+FROM = 1979  # records from the satellite era: before it the reanalysis has few observations and its extremes are less sure
 HIST = ['tashkent', 'samarkand', 'bukhara', 'fergana', 'termez', 'nukus']
 V = ['temperature_2m_max', 'temperature_2m_min', 'precipitation_sum', 'snowfall_sum']; K = ['tx', 'tn', 'pr', 'sn']
 NAVY, AMBER = '#0B2545', '#FFB020'
@@ -73,11 +74,11 @@ def fmt(v, lang, plus=True, dec=1):
 
 
 # ---- «Bu kun tarixda»
-TXH = {'uz': dict(title='Bu kun tarixda', sub='{d} · 1940-yildan beri', hot='Eng issiq', cold='Eng sovuq', wet='Eng ko‘p yog‘in', snow='Eng ko‘p qor',
-                  today='Bugun prognoz', mm='mm', cm='sm', src='Ma’lumot: ERA5 qayta tahlili (Copernicus / ECMWF), 1940–{y}. Rekordlar — shahar atrofidagi o‘rtacha 25 km katak uchun.',
+TXH = {'uz': dict(title='Bu kun tarixda', sub='{d} · 1979-yildan beri', hot='Eng issiq', cold='Eng sovuq', wet='Eng ko‘p yog‘in', snow='Eng ko‘p qor',
+                  today='Bugun prognoz', mm='mm', cm='sm', src='Ma’lumot: ERA5 qayta tahlili (Copernicus / ECMWF), 1979–{y}. Rekordlar — shahar atrofidagi o‘rtacha 25 km katak uchun.',
                   none='qor bo‘lmagan', city='Boshqa shaharlarda bu kun'),
-       'ru': dict(title='Этот день в истории', sub='{d} · с 1940 года', hot='Самое тёплое', cold='Самое холодное', wet='Больше всего осадков', snow='Больше всего снега',
-                  today='Прогноз на сегодня', mm='мм', cm='см', src='Данные: реанализ ERA5 (Copernicus / ECMWF), 1940–{y}. Рекорды — для клетки ~25 км вокруг города.',
+       'ru': dict(title='Этот день в истории', sub='{d} · с 1979 года', hot='Самое тёплое', cold='Самое холодное', wet='Больше всего осадков', snow='Больше всего снега',
+                  today='Прогноз на сегодня', mm='мм', cm='см', src='Данные: реанализ ERA5 (Copernicus / ECMWF), 1979–{y}. Рекорды — для клетки ~25 км вокруг города.',
                   none='снега не было', city='В других городах в этот день')}
 
 
@@ -88,7 +89,7 @@ def records(c, md):
         for i, v in enumerate(c[k]):
             if v is None: continue
             d = s + dt.timedelta(days=i)
-            if (d.month, d.day) != md: continue
+            if (d.month, d.day) != md or d.year < FROM: continue
             if best is None or (v < best[0] if k == 'tn' else v > best[0]): best = (v, d.year)
         out[k] = best
     return out
