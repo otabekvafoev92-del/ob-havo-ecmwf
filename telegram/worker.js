@@ -2020,6 +2020,10 @@ Yog‘in, bulutlar va harorat — soatma-soat, 7 kun oldinga. Xaritani yaqinlash
 Осадки, облака и температура по часам на 7 дней вперёд. Приблизьте карту — прогноз для вашей улицы и махалли. Погода есть по всему миру.
 📍 — запомнить ваше место, ☆ — избранное.` };
 async function annTick(env) {
+  if ((await kv(env, 'ann_edit72')) !== '1') {  // the pinned map post (message 72): its button to the short address
+    const r = await tg(env, 'editMessageReplyMarkup', { chat_id: CHAN, message_id: 72, reply_markup: { inline_keyboard: [[{ text: ANNOUNCE.btn, url: ANNOUNCE.url }]] } });
+    console.log('edit 72', r && r.ok, r && r.description); if (r && (r.ok || /not modified/i.test(r.description || ''))) await setKv(env, 'ann_edit72', '1');
+  }
   if (!ANNOUNCE || (await kv(env, 'ann_v')) === ANNOUNCE.v) return;
   await setKv(env, 'ann_v', ANNOUNCE.v);  // first: a failed pin must not post it twice
   const r = await tg(env, 'sendMessage', { chat_id: CHAN, text: ANNOUNCE.text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: ANNOUNCE.btn, url: ANNOUNCE.url }]] } });
