@@ -1,11 +1,12 @@
-"""An original, light background tune for the forecast videos, synthesised from scratch (no samples, nothing borrowed):
-soft and calm: a warm pad, a quiet plucked arpeggio, a round bass and a little room echo, no drums; I–V–vi–IV in C, 80 bpm, faded in and out.
+"""An original, light winter / December tune for the forecast videos, synthesised from scratch (no samples, no borrowed melody):
+celesta-like bells playing a cheerful melody, a music-box sparkle, soft sleigh bells, a round pizzicato bass and a warm, quiet organ;
+D major, I–vi–IV–V, 104 bpm, faded in and out.
 Usage: python3 tools/music.py out.wav [seconds]"""
 import sys, wave
 import numpy as np
 
 SR = 44100
-BPM = 80
+BPM = 104
 BEAT = 60 / BPM
 
 
@@ -13,56 +14,79 @@ def note(m):  # MIDI number -> Hz
     return 440.0 * 2 ** ((m - 69) / 12)
 
 
-def lowpass(x, a):  # one-pole low-pass, a in (0, 1): smaller = darker
-    y = np.empty_like(x); acc = 0.0
-    for i in range(len(x)): acc += a * (x[i] - acc); y[i] = acc
-    return y
-
-
-def pluck(f, dur, rng, bright=0.5):  # Karplus–Strong string
-    n = int(SR * dur); p = max(2, int(SR / f)); buf = rng.uniform(-1, 1, p); out = np.empty(n)
-    buf = lowpass(buf, bright); i = 0
-    for k in range(n):
-        out[k] = buf[i]; j = (i + 1) % p; buf[i] = 0.996 * 0.5 * (buf[i] + buf[j]); i = j
-    a = int(0.004 * SR); out[:a] *= np.linspace(0, 1, a); out *= np.exp(-np.arange(n) / SR * 3.0); r = int(0.08 * SR); out[-r:] *= np.linspace(1, 0, r)  # no clicks at either end of a note
-    return out
-
-
-def make(seconds=20.0, seed=7):
-    rng = np.random.default_rng(seed); n = int(SR * seconds); L = np.zeros(n); R = np.zeros(n)
+def env(n, a=0.004, d=1.5):
     t = np.arange(n) / SR
-    chords = [[60, 64, 67, 72], [55, 62, 67, 71], [57, 60, 64, 69], [53, 60, 65, 69]]  # C, G, Am, F
-    bass = [36, 43, 45, 41]
-    bar = 4 * BEAT
+    return np.minimum(1, t / a) * np.exp(-t * d)
+
+
+def bell(f, dur, d=3.2):  # celesta / glockenspiel: a sine with a few bright, quickly fading partials
+    n = int(SR * dur); t = np.arange(n) / SR
+    s = np.sin(2 * np.pi * f * t) * env(n, 0.003, d)
+    s += 0.35 * np.sin(2 * np.pi * f * 2 * t) * env(n, 0.002, d * 2.2)
+    s += 0.12 * np.sin(2 * np.pi * f * 3.01 * t) * env(n, 0.002, d * 3.5)
+    s += 0.05 * np.sin(2 * np.pi * f * 4.2 * t) * env(n, 0.001, d * 6)
+    r = int(0.05 * SR); s[-r:] *= np.linspace(1, 0, r)
+    return s
+
+
+def pizz(f, dur):  # a round plucked bass
+    n = int(SR * dur); t = np.arange(n) / SR
+    s = (np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * 2 * f * t)) * env(n, 0.006, 4.5)
+    r = int(0.04 * SR); s[-r:] *= np.linspace(1, 0, r)
+    return s
+
+
+def organ(fs, dur):  # a warm, quiet chord: sines only, slow swell
+    n = int(SR * dur); t = np.arange(n) / SR; s = np.zeros(n)
+    for f in fs: s += np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * 2 * f * t)
+    s *= np.minimum(1, t / 0.35) * np.clip((dur - t) / 0.35, 0, 1) * (1 + 0.04 * np.sin(2 * np.pi * 5 * t))
+    return s / len(fs)
+
+
+def sleigh(rng, dur=0.09):  # a jingle: a few high metallic partials and a little noise
+    n = int(SR * dur); t = np.arange(n) / SR; s = np.zeros(n)
+    for f in rng.uniform(5200, 9800, 5): s += np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28))
+    s = s / 5 + 0.3 * rng.uniform(-1, 1, n)
+    return s * env(n, 0.002, 38)
+
+
+def make(seconds=20.0, seed=11):
+    rng = np.random.default_rng(seed); n = int(SR * seconds); L = np.zeros(n); R = np.zeros(n); t = np.arange(n) / SR
     def add(sig, start, pan=0.5, g=1.0):
         s = int(start * SR); e = min(n, s + len(sig))
         if s >= n: return
-        L[s:e] += sig[:e - s] * g * (1 - pan) * 2 ** 0.5 / 1.41; R[s:e] += sig[:e - s] * g * pan * 2 ** 0.5 / 1.41
-    k = 0; start = 0.0
+        L[s:e] += sig[:e - s] * g * (1 - pan); R[s:e] += sig[:e - s] * g * pan
+    # D major: D, Bm, G, A (two bars each half of the phrase)
+    chords = [[62, 66, 69], [59, 62, 66], [55, 59, 62], [57, 61, 64]]
+    bass = [38, 35, 43, 45]
+    # the melody, in beats: (MIDI, length); one 4-bar phrase, the second time ending home
+    m1 = [(74, 1), (76, .5), (78, .5), (81, 1), (78, 1),   (78, 1), (76, .5), (74, .5), (71, 2),
+          (79, 1), (78, .5), (76, .5), (74, 1), (71, 1),   (73, 1), (74, .5), (76, .5), (73, 2)]
+    m2 = m1[:14] + [(76, 1), (73, .5), (76, .5), (74, 2)]
+    bar = 4 * BEAT; start = 0.0; k = 0
     while start < seconds:
-        ch = chords[k % 4]
-        # pad: detuned saws, darkened, slow swell over the bar
-        m = int((bar + 0.6) * SR); tt = np.arange(m) / SR; pad = np.zeros(m)  # overlaps the next bar: no gap between chords
-        for x in ch:
-            for d in (-0.07, 0.07):
-                ph = (note(x) * (1 + d / 100 * 12) * tt) % 1.0; pad += (2 * ph - 1)
-        pad = lowpass(pad / 8, 0.035) * np.minimum(1, tt / 0.6) * np.clip((bar + 0.6 - tt) / 0.9, 0, 1)
-        add(pad, start, 0.5, 0.30)
-        # bass: soft sine on beats 1 and 3
-        for b in (0, 2):
-            m2 = int(BEAT * 1.6 * SR); tb = np.arange(m2) / SR
-            add(np.sin(2 * np.pi * note(bass[k % 4]) * tb) * np.exp(-tb * 2.2) * np.minimum(1, tb / 0.01), start + b * BEAT, 0.5, 0.26)
-        # arpeggio: eighth notes up and down the chord, an octave up, alternating sides
-        seq = [ch[0], ch[1], ch[2], ch[3], ch[2] + 12, ch[3], ch[2], ch[1]]
-        for i, x in enumerate(seq):
-            add(pluck(note(x + 12), BEAT * 1.4, rng, 0.10) * 0.9, start + i * BEAT / 2, 0.38 if i % 2 else 0.62, 0.11)
+        ci = (k - 1) % 4; ch = chords[ci]  # bar 0 is an A (the lead-in), then D, Bm, G, A under the melody
+        add(organ([note(x) for x in ch], bar + 0.2), start, 0.5, 0.11)
+        for b, x in ((0, bass[ci]), (2, bass[ci] + 7)):
+            add(pizz(note(x), BEAT * 1.5), start + b * BEAT, 0.5, 0.36)
+        # music-box sparkle: the chord broken upward, two octaves up, on the off-beats
+        for i in range(4):
+            add(bell(note(ch[i % 3] + 24), 0.6, 6.0), start + i * BEAT + BEAT / 2, 0.25 if i % 2 else 0.75, 0.05)
+        if start >= bar:  # sleigh bells from the second bar
+            for i in range(8):
+                add(sleigh(rng), start + i * BEAT / 2, 0.6, 0.09 if i % 2 else 0.05)
         k += 1; start += bar
-    for d, g in ((0.23, 0.32), (0.37, 0.26), (0.53, 0.2), (0.71, 0.14)):  # a soft room: a few dark echoes, crossed between the sides
-        k_ = int(d * SR); L[k_:] += lowpass(R[:-k_], 0.25) * g; R[k_:] += lowpass(L[:-k_], 0.25) * g
+    # the melody from the second bar
+    pos = bar; phrase = 0
+    while pos < seconds:
+        for x, l in (m1 if phrase % 2 == 0 else m2):
+            add(bell(note(x), max(0.5, l * BEAT + 0.3)), pos, 0.45, 0.26); pos += l * BEAT
+        phrase += 1
+    for d, g in ((0.19, 0.18), (0.31, 0.12)):  # a short, bright room
+        k_ = int(d * SR); L[k_:] += R[:-k_] * g; R[k_:] += L[:-k_] * g
     mix = np.stack([L, R], 1)
-    fade = np.minimum(1, t / 0.8) * np.minimum(1, (seconds - t) / 2.0)
-    mix *= fade[:, None]
-    mix /= max(1e-6, np.abs(mix).max()) / 0.45
+    mix *= (np.minimum(1, t / 0.6) * np.minimum(1, (seconds - t) / 2.0))[:, None]
+    mix /= max(1e-6, np.abs(mix).max()) / 0.5
     return mix
 
 
