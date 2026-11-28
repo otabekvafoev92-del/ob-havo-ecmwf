@@ -2041,7 +2041,12 @@ const PROV = [['Toshkent shahri', 41.311, 69.279], ['Toshkent viloyati', 41.0, 6
   ['Qashqadaryo viloyati', 38.861, 65.79], ['Surxondaryo viloyati', 37.224, 67.278], ['Buxoro viloyati', 39.768, 64.421], ['Navoiy viloyati', 40.103, 65.374],
   ['Xorazm viloyati', 41.55, 60.631], ['Qoraqalpog‘iston Respublikasi', 42.461, 59.611]];
 // the channel: the vertical forecast short every morning at 07:30 (the WATCH cron runs at :30), once the morning build of the "extra" branch is there
+const CSHORT_ONCE = '2026-11-28T17:15:00Z';
 async function chanShortTick(env) {
+  if ((await kv(env, 'cshort_once')) !== CSHORT_ONCE) {  // one extra send, once the build started at CSHORT_ONCE is on the branch
+    const b0 = await ghApi(env, 'branches/extra').then(r => r.ok ? r.json() : null).catch(() => null), m0 = b0 && b0.commit && b0.commit.commit && Date.parse(b0.commit.commit.committer.date);
+    if (m0 && m0 > Date.parse(CSHORT_ONCE)) { await setKv(env, 'cshort_once', CSHORT_ONCE); const r0 = await sendExtra(env, CHAN, 'uz', 'short', true); console.log('chan short once', r0 && r0.ok, r0 && r0.description); }
+  }
   const now = new Date(Date.now() + TZ * 3600e3), h = now.getUTCHours(), mi = now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
   if (h * 60 + mi < 7 * 60 + 28 || h >= 11 || (await kv(env, 'cshort_' + day))) return;
   const b = await ghApi(env, 'branches/extra').then(r => r.ok ? r.json() : null).catch(() => null);
