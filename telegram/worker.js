@@ -2074,8 +2074,10 @@ async function specTick(env) {
   const daily = hr >= 17 ? [{ id: 'world_' + day, branch: 'world', file: 'world_{L}.mp4', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: {
     uz: `🌍 <b>Dunyoda ob-havo · ${dd} ${MO.uz[mm]}</b>\nEng issiq va eng sovuq joy, eng ko‘p yog‘in va qor, eng kuchli shamol — va kun voqealari.`,
     ru: `🌍 <b>Погода в мире · ${dd} ${MO.ru[mm]}</b>\nСамое жаркое и самое холодное место, больше всего осадков и снега, самый сильный ветер — и события дня.` } }] : [];
-  for (const S of [...SPECIALS, ...daily]) {
-    const st = JSON.parse((await kv(env, 'spec_' + S.id)) || '{}'); if (st.done) continue;
+  const all = [];
+  for (const S of [...SPECIALS, ...daily]) { const st0 = JSON.parse((await kv(env, 'spec_' + S.id)) || '{}'); if (!st0.done) all.push([S, st0]); }
+  all.sort((a, b) => (a[1].fid ? 1 : 0) - (b[1].fid ? 1 : 0));  // a new video reaches the channel first, before the users' batches of an older one
+  for (const [S, st] of all) {
     if (!st.fid) {  // the channel first (uz); its file id serves everyone after
       const b = await ghApi(env, `branches/${S.branch}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; budget--;
       if (!sha || (S.after && Date.parse(b.commit.commit.committer.date) < Date.parse(S.after))) continue;  // only a build made after S.after
