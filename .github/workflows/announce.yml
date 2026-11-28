@@ -1,0 +1,37 @@
+name: Announce
+# posts one prepared message (prob/posts/<name>.html) to the Telegram channel with an "open" button, and pins it
+on:
+  workflow_dispatch:
+    inputs:
+      post: {description: 'file name in prob/posts, without .html', required: true}
+      url: {description: 'the button link', required: true}
+      button: {description: 'button text', required: false, default: '🗺 Xaritani ochish · Открыть карту'}
+      pin: {description: 'pin it (1/0)', required: false, default: '1'}
+permissions: {contents: read}
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          TOK: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          POST: ${{ inputs.post }}
+          URL: ${{ inputs.url }}
+          BTN: ${{ inputs.button }}
+          PIN: ${{ inputs.pin }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.parse
+          tok, chat = os.environ['TOK'], os.environ['CHAT']
+          def call(m, **d):
+              r = urllib.request.urlopen(f'https://api.telegram.org/bot{tok}/{m}', urllib.parse.urlencode(d).encode(), timeout=60)
+              j = json.load(r); print(m, j.get('ok'), str(j)[:200]); return j
+          text = open(f"prob/posts/{os.environ['POST']}.html", encoding='utf-8').read().strip()
+          kb = {'inline_keyboard': [[{'text': os.environ['BTN'], 'url': os.environ['URL']}]]}
+          j = call('sendMessage', chat_id=chat, text=text, parse_mode='HTML', reply_markup=json.dumps(kb), link_preview_options=json.dumps({'is_disabled': True}))
+          if not j.get('ok'): sys.exit(1)
+          if os.environ['PIN'] == '1':
+              p = call('pinChatMessage', chat_id=chat, message_id=j['result']['message_id'], disable_notification='false')
+              if not p.get('ok'): sys.exit(2)
+          PY
