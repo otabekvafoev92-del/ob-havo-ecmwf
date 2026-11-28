@@ -337,7 +337,7 @@ function yandex() {
     try {
       const el = $('ymap'); el.style.height = Hc + 'px';
       const pt = !!Q.get('lat') || SELPT, cz = pt ? [sel.lat, sel.lon] : [(LAT_N() + LAT_S()) / 2, (M.lon[0] + M.lon[1]) / 2];  // a place: close to it; else the whole region
-      YMAP = new ymaps.Map('ymap', { center: cz, zoom: pt ? 9 : 6, controls: ['zoomControl', 'typeSelector', 'trafficControl'] }, { suppressMapOpenBlock: true, yandexMapDisablePoiInteractivity: true });
+      YMAP = new ymaps.Map('ymap', { center: cz, zoom: pt ? 9 : 6, controls: ['zoomControl', 'typeSelector', 'trafficControl'] }, { suppressMapOpenBlock: true, yandexMapDisablePoiInteractivity: true, minZoom: 4, restrictMapArea: [[-58, -179.9], [84, 179.9]] });  // no zooming out to the repeated world (there is no forecast there), no panning past the date line
       if (!pt) YMAP.setBounds([[LAT_S(), M.lon[0]], [LAT_N(), M.lon[1]]], { checkZoomRange: true });
       document.body.classList.add('ya');
       if (Q.get('traffic') === '1') { const t = YMAP.controls.get('trafficControl'); t.state.set('providerKey', 'traffic#actual'); t.showTraffic(); }  // the jams now (Yandex's own layer, live)
