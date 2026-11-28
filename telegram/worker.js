@@ -193,6 +193,7 @@ export default {
       await run('stale', () => staleTick(env));
       await run('pv', () => pvTick(env));
       await run('changes', () => changesTick(env));
+      await run('ann', () => annTick(env));
       const r = await broadcast(env).catch(e => { console.log('broadcast', e && e.stack); return null; });
       if (!r || !r.due) for (const [n, f] of [['alert', alertTick], ['mtn', mtnTick], ['notif', notifTick], ['stats', statsTick], ['backup', backupTick]]) await run(n, () => f(env));
       else await run('notif', () => notifTick(env, true));
@@ -2004,6 +2005,23 @@ const CHANGES = { v: '2026-11-28b', text: `🆕 <b>Osmon: 8 новых виде�
 🛰 <b>Спутник</b>: днём — цветной снимок с датой и часом, ночью — облака сейчас (Meteosat, инфракрасный); подпись говорит, что именно на снимке.
 
 Видео собираются сами 2 раза в день (05:23 и 16:23). Ниже — примеры.` };
+// a one-off post to the channel, pinned: sent once on the next cron run after a deploy (meta key ann_v)
+const ANNOUNCE = { v: '2026-11-28-ymap', url: 'https://otabekvafoev92-del.github.io/ob-havo-ecmwf/live.html', btn: '🗺 Xaritani ochish · Открыть карту', text: `🗺 <b>Endi ob-havo Yandex xaritada!</b>
+
+Yog‘in, bulutlar va harorat — soatma-soat, 7 kun oldinga. Xaritani yaqinlashtiring: ko‘changiz va mahallangiz uchun aniq prognoz. Butun dunyo ob-havosi ham bor.
+📍 — joylashuvingizni saqlaydi, ☆ — sevimli joy.
+
+🗺 <b>Теперь погода на Яндекс Карте!</b>
+
+Осадки, облака и температура по часам на 7 дней вперёд. Приблизьте карту — прогноз для вашей улицы и махалли. Погода есть по всему миру.
+📍 — запомнить ваше место, ☆ — избранное.` };
+async function annTick(env) {
+  if (!ANNOUNCE || (await kv(env, 'ann_v')) === ANNOUNCE.v) return;
+  await setKv(env, 'ann_v', ANNOUNCE.v);  // first: a failed pin must not post it twice
+  const r = await tg(env, 'sendMessage', { chat_id: CHAN, text: ANNOUNCE.text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: ANNOUNCE.btn, url: ANNOUNCE.url }]] } });
+  console.log('announce', r && r.ok, r && r.description);
+  if (r && r.ok) { const p = await tg(env, 'pinChatMessage', { chat_id: CHAN, message_id: r.result.message_id }); console.log('pin', p && p.ok, p && p.description); }
+}
 async function changesTick(env) {
   const admin = await kv(env, 'admin'); if (!admin || (await kv(env, 'changes_v')) === CHANGES.v) return;
   await setKv(env, 'changes_v', CHANGES.v);
