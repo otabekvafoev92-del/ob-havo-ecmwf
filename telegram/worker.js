@@ -189,7 +189,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = (name, f) => f().catch(e => console.log(name, e && e.stack));
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('cshort', () => chanShortTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pv', () => pvTick(env));
@@ -558,7 +558,7 @@ async function sendExtra(env, chat, lang, name, sched = false) {
   if (!(await fetch(url, { method: 'HEAD' }).then(r => r.ok).catch(() => false))) return sched ? { ok: false } : tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   if (!sched) await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
   const vert = name === 'short';
-  return tg(env, 'sendVideo', { chat_id: chat, video: url, supports_streaming: true, width: vert ? 1080 : 1920, height: vert ? 1920 : 1080, caption: `🎬 ${FLAG.UZ} <b>${X[name][1]}</b>`, parse_mode: 'HTML' });
+  return tg(env, 'sendVideo', { chat_id: chat, video: url, supports_streaming: true, width: vert ? 1080 : 1920, height: vert ? 1920 : 1080, caption: `🎬 ${FLAG.UZ} <b>${vert && new Date(Date.now() + TZ * 3600e3).getUTCHours() < 12 ? { uz: 'Bugun 14 viloyatda', ru: 'Сегодня в 14 областях' }[L] : X[name][1]}</b>`, parse_mode: 'HTML' });
 }
 // the channel's own: a live animation of a province capital (tools/city_live.py → branch city-<k>); Tashkent every morning, two more cities a day in turn
 const CITYN = [['Toshkent', 'Ташкент'], ['Nurafshon', 'Нурафшан'], ['Andijon', 'Андижан'], ['Farg‘ona', 'Фергана'], ['Qo‘qon', 'Коканд'], ['Namangan', 'Наманган'], ['Guliston', 'Гулистан'],
@@ -796,6 +796,7 @@ async function notifTick(env, small = false) {
     await env.DB.prepare("INSERT OR IGNORE INTO notif (chat_id, sec, hour, lang, region, last_day, added) SELECT chat_id, 'brief', 7, lang, region, ?1, ?2 FROM notif WHERE sec = 'traj'").bind(day, new Date().toISOString()).run();
     await setKv(env, 'brief_mig', day);
   }
+  if (!(await kv(env, 'chan_short730'))) { await env.DB.prepare("DELETE FROM notif WHERE chat_id = ?1 AND sec = 'x_short'").bind(CHAN).run(); await setKv(env, 'chan_short730', day); }  // the short now goes at 07:30 (chanShortTick)
   if (!(await kv(env, 'chan_brief7'))) { await env.DB.prepare("UPDATE notif SET hour = 7 WHERE chat_id = ?1 AND sec = 'brief'").bind(CHAN).run(); await setKv(env, 'chan_brief7', day); }  // the channel's morning briefing was set to 20:00 by mistake
   if (!(await kv(env, 'drop_old_secs'))) { await env.DB.prepare("DELETE FROM notif WHERE sec IN ('traj', 'outlook')").run(); await setKv(env, 'drop_old_secs', day); }  // 🧭 and 📅 maps were removed
   let due = (await env.DB.prepare("SELECT * FROM notif WHERE hour <= ?1 AND COALESCE(last_day, '') <> ?2 ORDER BY hour LIMIT 30").bind(hour, day).all()).results;
@@ -2038,6 +2039,17 @@ const PROV = [['Toshkent shahri', 41.311, 69.279], ['Toshkent viloyati', 41.0, 6
   ['Namangan viloyati', 40.998, 71.673], ['Sirdaryo viloyati', 40.49, 68.785], ['Jizzax viloyati', 40.116, 67.842], ['Samarqand viloyati', 39.655, 66.976],
   ['Qashqadaryo viloyati', 38.861, 65.79], ['Surxondaryo viloyati', 37.224, 67.278], ['Buxoro viloyati', 39.768, 64.421], ['Navoiy viloyati', 40.103, 65.374],
   ['Xorazm viloyati', 41.55, 60.631], ['Qoraqalpog‘iston Respublikasi', 42.461, 59.611]];
+// the channel: the vertical forecast short every morning at 07:30 (the WATCH cron runs at :30), once the morning build of the "extra" branch is there
+async function chanShortTick(env) {
+  const now = new Date(Date.now() + TZ * 3600e3), h = now.getUTCHours(), mi = now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
+  if (h * 60 + mi < 7 * 60 + 28 || h >= 11 || (await kv(env, 'cshort_' + day))) return;
+  const b = await ghApi(env, 'branches/extra').then(r => r.ok ? r.json() : null).catch(() => null);
+  const made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
+  if (!made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;  // not today's yet: the next run looks again
+  await setKv(env, 'cshort_' + day, '1');
+  const r = await sendExtra(env, CHAN, 'uz', 'short', true); console.log('chan short', r && r.ok, r && r.description);
+  if (!(r && r.ok)) await setKv(env, 'cshort_' + day, '');
+}
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3); if (now.getUTCHours() < 5) return;
   const day = now.toISOString().slice(0, 10); let k = +(await kv(env, `chan_prov_${day}`) || 0); if (k >= PROV.length) return;

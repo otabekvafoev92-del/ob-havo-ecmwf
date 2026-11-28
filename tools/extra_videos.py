@@ -319,11 +319,13 @@ def v_short(lang, tmp):
     """Vertical 9:16, drawn in a browser canvas (tools/short_scene.html): a moving sky and mountains, the cards sliding in, the icons alive, the numbers counting up."""
     import base64, io
     from playwright.sync_api import sync_playwright
-    X_ = SHX[lang]; w, h = 1080, 1920
+    X_ = dict(SHX[lang]); w, h = 1080, 1920
+    di = 0 if (dt.datetime.utcnow() + dt.timedelta(hours=5)).hour < 12 else 1  # made in the morning: today (it goes out at 07:30); later: tomorrow
+    if di == 0: X_['title'] = {'uz': 'Bugun viloyatlarda', 'ru': 'Сегодня по областям'}[lang]
     js = om_many(OM, [p[2] for p in PROV], [p[3] for p in PROV], dict(daily='weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum', forecast_days=2))
-    tm = dt.date.fromisoformat(js[0]['daily']['time'][1])
-    rows = [dict(name=p[0] if lang == 'uz' else p[1], hi=float(j['daily']['temperature_2m_max'][1]), lo=float(j['daily']['temperature_2m_min'][1]),
-                 p=float(j['daily']['precipitation_probability_max'][1] or 0), code=int(j['daily']['weather_code'][1] or 0), snow=bool((j['daily']['snowfall_sum'][1] or 0) > 0)) for p, j in zip(PROV, js)]
+    tm = dt.date.fromisoformat(js[0]['daily']['time'][di])
+    rows = [dict(name=p[0] if lang == 'uz' else p[1], hi=float(j['daily']['temperature_2m_max'][di]), lo=float(j['daily']['temperature_2m_min'][di]),
+                 p=float(j['daily']['precipitation_probability_max'][di] or 0), code=int(j['daily']['weather_code'][di] or 0), snow=bool((j['daily']['snowfall_sum'][di] or 0) > 0)) for p, j in zip(PROV, js)]
     def qr(url):
         import qrcode
         b = io.BytesIO(); qrcode.make(url, border=1, box_size=12).save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
