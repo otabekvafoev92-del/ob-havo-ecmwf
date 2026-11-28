@@ -109,12 +109,23 @@ def header(fig, X, sub):
     fig.text(1 - 40 / W, 1 - 48 / H, sub, fontsize=24, fontweight='bold', color='#ffd29c', va='center', ha='right')
 
 
+def filled(f):  # land cells (NaN) take their neighbours' values, so the coasts are smooth under the land shapes
+    g = f.copy()
+    for _ in range(6):
+        m = ~np.isfinite(g)
+        if not m.any(): break
+        p = np.pad(g, 1, mode='edge'); nb = np.stack([p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]])
+        with np.errstate(all='ignore'): mean = np.nanmean(nb, 0)
+        g[m] = mean[m]
+    return np.where(np.isfinite(g), g, 0)
+
+
 def map_frame(X, field, lats, lons, rings, date, series, k_show, alpha=1.0):
     fig = fig_new(); header(fig, X, f"{date.day} {X['months'][date.month - 1]} {date.year}")
     x, y, w, h = MAPBOX
     ax = fig.add_axes([x / W, 1 - (y + h) / H, w / W, h / H]); ax.set_xlim(LON0, LON1); ax.set_ylim(LAT0, LAT1); ax.axis('off')
     ax.set_facecolor('#0d2a52')
-    ax.imshow(np.ma.masked_invalid(field), extent=[lons[0], lons[-1], lats[0], lats[-1]], origin='lower', cmap=CMAP, vmin=VMIN, vmax=VMAX,
+    ax.imshow(filled(field), extent=[lons[0], lons[-1], lats[0], lats[-1]], origin='lower', cmap=CMAP, vmin=VMIN, vmax=VMAX,
               interpolation='bicubic', aspect='auto', zorder=1, alpha=alpha)
     for r in rings: ax.fill(r[:, 0], r[:, 1], color='#1d3557', ec='#9fb3c8', lw=0.6, zorder=2)
     # the Niño 3.4 box and the equator
@@ -126,7 +137,7 @@ def map_frame(X, field, lats, lons, rings, date, series, k_show, alpha=1.0):
     ix += int(np.argmax(lons > 200)); v = m[iy, ix]
     if v >= 2.0:
         lx, ly = lons[ix], lats[iy]
-        ax.annotate(X['warm'].format(v=f'{v:.1f}'.replace('.', ',') if X is TX['ru'] else f'{v:.1f}'), (lx, ly), xytext=(lx - 42, ly + 22), color='white',
+        ax.annotate(X['warm'].format(v=f'{v:.1f}'.replace('.', ',') if X is TX['ru'] else f'{v:.1f}'), (lx, ly), xytext=(min(max(lx - 42, LON0 + 25), LON1 - 25), min(ly + 22, LAT1 - 8)), color='white',
                     fontsize=19, fontweight='bold', ha='center', zorder=6,
                     arrowprops=dict(arrowstyle='-', color='white', lw=1.4),
                     bbox=dict(boxstyle='round,pad=0.45', fc=(0.75, 0.16, 0.12, 0.92), ec='none'))

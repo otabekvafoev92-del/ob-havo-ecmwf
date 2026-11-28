@@ -1,0 +1,24 @@
+name: World weather of the day
+# the day's extremes on the planet (Open-Meteo at ~630 places) and the day's events (tools/world_day_news.json) → branch "world"
+on:
+  workflow_dispatch:
+    inputs:
+      day: {description: 'YYYY-MM-DD (empty: today, Tashkent)', required: false, default: ''}
+permissions: {contents: write}
+concurrency: {group: world-day, cancel-in-progress: false}
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null; }
+          pip install -q numpy scipy matplotlib pillow requests
+          D="${{ inputs.day }}"; [ -n "$D" ] || D=$(TZ=Asia/Tashkent date +%F)
+          python -u -W ignore tools/world_day.py wd "$D" uz,ru
+          cd wd && git init -q && git checkout -q -b world && git add -A \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "world $D" \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" world
