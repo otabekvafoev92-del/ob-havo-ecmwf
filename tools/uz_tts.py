@@ -24,10 +24,19 @@ def ordinal(n):
 def normalize(t):
     t = re.sub('[ʻʼ‘’`]', "'", t)
     t = t.replace('«', '').replace('»', '').replace('—', ',').replace('…', '.').replace('El Niño', 'El Ninyo')
+    for a, b in (('ECMWF', 'Yevropa prognoz markazi'), ('MET Norway', 'Norvegiya meteoxizmati'), ('Open-Meteo', 'Open Meteo'), ('NOAA', 'Amerika meteoxizmati'),
+                 ('Copernicus', 'Kopernikus'), ("(tog')", "tog'lari"), ('El Ninyo', 'El Ninyo')):
+        t = t.replace(a, b)
     t = re.sub(r'(\d+)-yil', lambda m: ordinal(m.group(1)) + ' yil', t)
+    MON = 'yanvar|fevral|mart|aprel|may|iyun|iyul|avgust|sentabr|oktabr|noyabr|dekabr'
+    t = re.sub(rf'(\d+)-?\s*({MON})', lambda m: ordinal(m.group(1)) + ' ' + m.group(2), t)  # "3 dekabr" → "uchinchi dekabr"
+    t = re.sub(r'(\d+),5', lambda m: words(m.group(1)) + ' yarim', t)                        # "1,5 km" → "bir yarim km"
+    t = re.sub(r'(\d+),(\d)', lambda m: words(m.group(1)) + ' butun ' + words(m.group(2)), t)
+    t = re.sub(r'(\d+)\s?%\s?(dan|ga|da)\b', lambda m: words(m.group(1)) + ' foiz' + m.group(2), t)
     t = re.sub(r'([+−-])\s?(\d+)°(?:\s?(ga|gacha|dan)\b)?', lambda m: ('plyus ' if m.group(1) == '+' else 'minus ') + words(m.group(2)) + ' gradus' + (m.group(3) or ''), t)
     t = re.sub(r'(\d+)°(?:\s?(ga|gacha|dan)\b)?', lambda m: words(m.group(1)) + ' gradus' + (m.group(2) or ''), t)
     t = re.sub(r'(\d+)\s?km', lambda m: words(m.group(1)) + ' kilometr', t)
+    t = re.sub(r'(yarim)\s?km', r'\1 kilometr', t)
     t = re.sub(r'(\d+)\s?%', lambda m: words(m.group(1)) + ' foiz', t)
     t = re.sub(r'(\d+)', lambda m: words(m.group(1)), t)
     return re.sub(r'\s+', ' ', t).strip()

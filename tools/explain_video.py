@@ -27,6 +27,19 @@ def speakable(t):
     from num2words import num2words
     w = lambda n: num2words(int(n), lang='ru')
     t = t.replace('Эль-Ниньо', 'Эль Ниньо').replace('«', '').replace('»', '').replace('—', ',').replace('…', '.')
+    # names the voice reads badly: spelled the way they sound
+    for a, b in (('ECMWF', 'Европейского центра прогнозов'), ('MET Norway', 'Норвежской метеослужбы'), ('Open-Meteo', 'Опен Метео'), ('Copernicus', 'Коперникус'),
+                 ('NOAA', 'американской службы погоды'), ('(горы)', ''), ('Osmon', 'Осмон')):
+        t = t.replace(a, b)
+    # a date: "3 декабря" → "третьего декабря"
+    MON = 'января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря'
+    def gen(m):
+        o = num2words(int(m.group(1)), lang='ru', to='ordinal'); o = re.sub(r'третий$', 'третьего', o); o = re.sub(r'(ый|ий|ой)$', 'ого', o)
+        return o + ' ' + m.group(2)
+    t = re.sub(rf'(\d+)\s+({MON})', gen, t)
+    t = re.sub(r'\b1,5\s?км', 'полтора километра', t)
+    t = re.sub(r'(\d+),(\d)', lambda m: w(m.group(1)) + ' и ' + w(m.group(2)) + ' десятых', t)
+    t = t.replace(' десятых км', ' десятых километра').replace(' десятых градус', ' десятых градуса')
     t = re.sub(r'([+−-])\s?(\d+)°', lambda m: ('плюс ' if m.group(1) == '+' else 'минус ') + w(m.group(2)) + ' ' + plural(m.group(2), 'градус', 'градуса', 'градусов'), t)
     t = re.sub(r'(\d+)°', lambda m: w(m.group(1)) + ' ' + plural(m.group(1), 'градус', 'градуса', 'градусов'), t)
     t = re.sub(r'(\d+)\s?км', lambda m: w(m.group(1)) + ' ' + plural(m.group(1), 'километр', 'километра', 'километров'), t)
