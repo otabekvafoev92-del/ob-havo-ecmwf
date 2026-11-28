@@ -22,7 +22,7 @@ EXTRA = [('Oymyakon', 'Оймякон', 63.46, 142.79), ('Verkhoyansk', 'Вер�
          ('Alice Springs', 'Алис-Спрингс', -23.70, 133.88), ('Marble Bar', 'Марбл-Бар', -21.17, 119.75), ('Oodnadatta', 'Уднадатта', -27.55, 135.45),
          ('Kalahari', 'Калахари', -24.0, 21.5), ('Atakama', 'Атакама', -23.5, -68.5), ('Chaco (Paragvay)', 'Чако (Парагвай)', -22.0, -60.5),
          ('Cherrapunji', 'Черрапунджи', 25.28, 91.72), ('Mawsynram', 'Маусинрам', 25.30, 91.58), ('Mt Washington', 'Маунт-Вашингтон', 44.27, -71.30),
-         ('Farer orollari', 'Фарерские острова', 62.0, -6.8), ('Islandiya janubi', 'Юг Исландии', 63.6, -19.0), ('Patagoniya', 'Патагония', -50.0, -73.0),
+         ('Farer orollari', 'Фарерские острова', 62.0, -6.8), ('Reykjavik', 'Рейкьявик', 64.13, -21.9), ('Patagoniya', 'Патагония', -50.0, -73.0),
          ('Tasmaniya', 'Тасмания', -42.0, 146.5), ('Yangi Zelandiya Alplari', 'Новозеландские Альпы', -43.6, 170.2), ('Alyaska', 'Аляска', 61.2, -146.0),
          ('Kamchatka', 'Камчатка', 56.0, 160.0), ('Xokkaydo', 'Хоккайдо', 43.5, 142.5), ('Alp tog‘lari', 'Альпы', 46.5, 9.5), ('Norvegiya qirg‘og‘i', 'Побережье Норвегии', 62.5, 6.0),
          ('Sahroi Kabir', 'Сахара', 23.0, 10.0), ('Arabiston', 'Аравия', 21.0, 49.0), ('Dashti Lut', 'Деште-Лут', 30.0, 59.0)]
@@ -74,7 +74,11 @@ def extremes(R):
     def best(key, f, rev=True):
         c = [r for r in R if r.get(key) is not None]
         return sorted(c, key=lambda r: r[key], reverse=rev)[0] if c else None
-    return [('hot', best('tmax', None)), ('cold', best('tmin', None, False)), ('wet', best('pr', None)), ('snow', best('sn', None)), ('wind', best('gu', None))]
+    used, out = set(), []  # each category its own place, so five different corners of the world
+    for k, key, rev in (('hot', 'tmax', True), ('cold', 'tmin', False), ('wet', 'pr', True), ('snow', 'sn', True), ('wind', 'gu', True)):
+        c = sorted([r for r in R if r.get(key) is not None and (round(r['lat']), round(r['lon'])) not in used], key=lambda r: r[key], reverse=rev)
+        if c: used.add((round(c[0]['lat']), round(c[0]['lon']))); out.append((k, c[0]))
+    return out
 
 
 def fmt(lang, v, plus=True):
@@ -140,7 +144,7 @@ def render(lang, day, items, news, out, tmp):
         a2.scatter([x], [y], s=260, color=c, ec='white', lw=2.5, zorder=5)
         e = min(1, ph / 0.35)
         if e > 0:
-            bw, bh = (560, 190) if cur['big'] else (640, 250)
+            bw, bh = (560, 190) if cur['big'] else (720, 250)
             bx = x + 40 if x < W - bw - 80 else x - 40 - bw; by = min(max(y - bh / 2, 120), H - bh - 40)
             a2.add_patch(FancyBboxPatch((bx, by), bw, bh, boxstyle='round,pad=0,rounding_size=22', fc=(0.03, 0.09, 0.2, 0.9 * e), ec=c, lw=2.5, zorder=6))
             a2.add_patch(FancyBboxPatch((bx, by), 14, bh, boxstyle='round,pad=0,rounding_size=7', fc=c, ec='none', alpha=e, zorder=7))
@@ -150,7 +154,7 @@ def render(lang, day, items, news, out, tmp):
                 a2.text(bx + 36, by + 160, cur['t2'], color='#c9d6e3', fontsize=20, va='center', alpha=e, zorder=8)
             else:
                 import textwrap
-                a2.text(bx + 36, by + 150, '\n'.join(textwrap.wrap(cur['t2'], 50)[:4]), color='white', fontsize=19, va='center', alpha=e, zorder=8, linespacing=1.3)
+                a2.text(bx + 36, by + 150, '\n'.join(textwrap.wrap(cur['t2'], 56)[:4]), color='white', fontsize=19, va='center', alpha=e, zorder=8, linespacing=1.3)
         return to_img(f2)
     last = base
     for s in stops:
