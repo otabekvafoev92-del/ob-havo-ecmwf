@@ -14,11 +14,12 @@ jobs:
           cd cft && ls && cat requirements.txt || true; sed -n 1,80p setup.py || true; ls src || true
       - run: |
           cd cft
-          pip install -q --index-url https://download.pytorch.org/whl/cpu torch torchaudio
-          if [ -f requirements.txt ]; then grep -viE "^(torch|torchaudio)([=<> ]|$)" requirements.txt > req2.txt; pip install -q -r req2.txt || true; fi
+          sed -i 's/is_turbo: bool = True/is_turbo: bool = False/' src/config.py
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0 torchvision==0.21.0
+          if [ -f requirements.txt ]; then grep -viE "^(torch|torchaudio|torchvision)([=<> ]|$)" requirements.txt > req2.txt; pip install -q -r req2.txt || true; fi
           pip install -q peft safetensors huggingface_hub
           python setup.py 2>&1 | tail -5
-          python -c "from huggingface_hub import hf_hub_download as h; print(h('UAzimov/Uzbek-tts-chatterbox','adapter_model.safetensors', local_dir='lora'))"
+          python -c "from huggingface_hub import hf_hub_download as h, list_repo_files as l; print(l('UAzimov/Uzbek-tts-chatterbox')); print(h('UAzimov/Uzbek-tts-chatterbox','adapter_model.safetensors', local_dir='lora'))"
       - run: |
           mkdir -p out
           CFT=$PWD/cft ADAPTER=$PWD/cft/lora/adapter_model.safetensors OUT=$PWD/out/uz_probe.wav python -u tools/uz_tts_probe.py
