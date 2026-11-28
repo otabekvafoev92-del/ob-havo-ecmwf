@@ -108,16 +108,34 @@ def topic(S):
         return {'uz': f"Eng yaqin qor ehtimoli: {dd}, {b['uz']} — {b['p']}%. Ikki jahon prognozi (ECMWF va MET Norway) bo‘yicha.",
                 'ru': f"Ближайший вероятный снег: {dd}, {b['ru']} — {b['p']}%. По двум мировым прогнозам (ECMWF и MET Norway)."}[lang]
     gap = max(0, T - 1)
-    return {'id': 'snow', 'scene': ['snowline', 'snowcheck', 'snowtable', 'snowfall'],
+    # the coldest night ahead in Tashkent and in the mountains (both forecasts' lower value)
+    tk, ch = S['rows'][0], S['rows'][1]
+    def coldest(r):
+        v = [(x, n) for n, x in enumerate(r['tmin']) if x is not None]
+        return min(v) if v else (None, None)
+    (ct, cn), (mt, mn) = coldest(tk), coldest(ch)
+    dname = lambda n, lang: '' if n is None else f"{days[n].day} {MO[lang][days[n].month - 1]}"
+    cold_uz = (f"Keyingi 7 kunda Toshkentda eng sovuq tun — {dname(cn, 'uz')}, {tsg(round(ct))} atrofida." if ct is not None else '') + (f" Chimyon tog‘larida {tsg(round(mt))} gacha." if mt is not None else '')
+    cold_ru = (f"Самая холодная ночь в Ташкенте за 7 дней — {dname(cn, 'ru')}, около {tsg(round(ct))}." if ct is not None else '') + (f" В горах Чимгана до {tsg(round(mt))}." if mt is not None else '')
+    snowy = [r for r in S['rows'] if max(r['p']) >= 40]
+    where_uz = ('Qor ehtimoli yuqori joylar: ' + ', '.join(r['uz'] for r in snowy[:5]) + '.') if snowy else 'Hozircha hech bir shaharda qor ehtimoli 40% dan oshmayapti.'
+    where_ru = ('Где вероятность снега выше всего: ' + ', '.join(r['ru'] for r in snowy[:5]) + '.') if snowy else 'Пока ни в одном городе вероятность снега не превышает 40%.'
+    return {'id': 'snow', 'scene': ['snowline', 'snowcheck', 'frost2', 'snowtable', 'snowline2', 'frost', 'snowfall'],
             'uz': {'title': 'Qor qachon yog‘adi?', 'slides': [
                 'Qor yog‘ishi uchun yerda harorat +1° va undan past, 1,5 km balandlikda esa −5° dan sovuq bo‘lishi, havoda namlik va bulut bo‘lishi kerak.',
                 f"Hozir Toshkentda {tsg(T)}." + (f" Qor uchun yana {gap}° sovuqroq bo‘lishi kerak." if gap else ' Qor uchun harorat yetarli — endi bulut va namlik kerak.'),
+                cold_uz + ' Qor uchun tunda va kunduzi ham sovuq bo‘lishi kerak — aks holda qor yerga tushib eriydi.',
                 'Keyingi 7 kun: har bir shahar va tog‘lar uchun qor ehtimoli. Tog‘larda qor shaharlardan ancha oldin yog‘adi.',
+                where_uz + ' Qamchiq dovoni va Chimyon yo‘lida qor va muz xavfini alohida kuzatib boring.',
+                'Qor kunlari: qishki shinalar, sekin harakat va masofa. Ertalab yo‘llar muz bo‘lishi mumkin.',
                 verdict('uz')]},
             'ru': {'title': 'Когда пойдёт снег?', 'slides': [
                 'Для снега у земли должно быть +1° или холоднее, на высоте полтора километра — холоднее −5°, и нужны влага и облака.',
                 f"Сейчас в Ташкенте {tsg(T)}." + (f" Для снега нужно похолодать ещё на {gap}°." if gap else ' Температура для снега подходит — нужны облака и влага.'),
+                cold_ru + ' Для снега холодно должно быть и ночью, и днём — иначе снег тает, едва упав.',
                 'Ближайшие 7 дней: вероятность снега по городам и в горах. В горах снег выпадает гораздо раньше, чем в городах.',
+                where_ru + ' Отдельно следите за снегом и гололёдом на перевале Камчик и дороге на Чимган.',
+                'В снежные дни: зимняя резина, низкая скорость и дистанция. Утром дороги могут быть скользкими.',
                 verdict('ru')]},
             'extra_uz': dict(days=[f"{WD['uz'][d.weekday()]} {d.day}" for d in days], rows=[dict(name=r['uz'], p=r['p']) for r in S['rows']], now=dict(name='Toshkent', t=t)),
             'extra_ru': dict(days=[f"{WD['ru'][d.weekday()]} {d.day}" for d in days], rows=[dict(name=r['ru'], p=r['p']) for r in S['rows']], now=dict(name='Ташкент', t=t))}
