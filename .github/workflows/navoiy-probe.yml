@@ -1,0 +1,11 @@
+name: Navoiy TTS probe
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          GIT_LFS_SKIP_SMUDGE=1 git clone -q https://huggingface.co/aisha-org/navoiy-tts nv && cd nv && ls -la && find . -maxdepth 2 -not -path './.git*' | head -60
+          echo ===== README; sed -n 1,400p README.md
+          for f in inference.py requirements.txt; do echo "===== $f"; cat $f 2>/dev/null; done
