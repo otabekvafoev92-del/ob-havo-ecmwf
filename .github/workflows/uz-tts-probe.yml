@@ -11,7 +11,7 @@ jobs:
         with: {python-version: '3.11'}
       - run: |
           git clone -q https://github.com/gokhaneraslan/chatterbox-finetuning cft
-          cd cft && ls && cat docs/pip_freeze.txt 2>/dev/null | grep -iE "^(torch|torchaudio|peft|transformers|safetensors|librosa|diffusers|resemble|s3tokenizer|conformer)" ; ls docs || true
+          cd cft && ls && cat requirements.txt || true; sed -n 1,80p setup.py || true; ls src || true
       - run: |
           cd cft
           pip install -q --index-url https://download.pytorch.org/whl/cpu torch torchaudio
