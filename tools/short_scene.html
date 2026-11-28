@@ -99,7 +99,7 @@ function page(pi, t) {
   X.fillStyle = '#fff'; X.font = '800 58px Manrope, Inter, sans-serif'; X.globalAlpha = ease(t / 0.5) * out; X.fillText(D.title, 60, 260);
   X.font = '600 32px Manrope, Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.8)'; X.fillText(D.sub, 60, 312); X.globalAlpha = 1;
   rows.forEach((r, j) => {
-    const a = ease((t - 0.15 - j * 0.18) / 0.6), x = 50 + (1 - a) * 600, y = 380 + j * 268, w = W - 100, h = 232;
+    const a = ease((t - 0.15 - j * 0.18) / 0.6), x = 50 + (1 - a) * 600, y = 372 + j * 272, w = W - 100, h = 256;
     X.globalAlpha = a * out; X.save(); X.beginPath(); X.roundRect(x, y, w, h, 34); X.fillStyle = 'rgba(6,20,48,0.62)'; X.fill(); X.restore(); glass(x, y, w, h);  // a dark glass: readable over the snow too
     X.fillStyle = '#fff'; X.font = '800 54px Manrope, Inter, sans-serif'; X.fillText(r.name, x + 46, y + 98);
     // the chance of precipitation as a little bar
@@ -111,7 +111,18 @@ function page(pi, t) {
     const cnt = ease((t - 0.3 - j * 0.18) / 0.9);
     X.textAlign = 'right'; X.font = '800 76px Manrope, Inter, sans-serif'; X.fillStyle = '#fff'; const hi = Math.round(r.hi * cnt);
     X.fillText(`${hi > 0 ? '+' : ''}${hi}°`, x + w - 46, y + 118); X.font = '700 36px Manrope, Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.75)'; const lo = Math.round(r.lo * cnt);
-    X.fillText(`${lo > 0 ? '+' : ''}${lo}°`, x + w - 46, y + 176); X.textAlign = 'left'; X.globalAlpha = 1;
+    X.fillText(`${lo > 0 ? '+' : ''}${lo}°`, x + w - 46, y + 176); X.textAlign = 'left';
+    if (r.hours && r.hours.length > 2) {  // hour by hour: the temperature as a line, the chance of rain or snow as bars, every 3rd hour signed
+      const hs = r.hours, x0 = x + 46, x1 = x + w - 46, yt = y + 202, yb = y + 226, n = hs.length, dx = (x1 - x0) / (n - 1), rev = clamp((t - 0.8 - j * 0.18) / 1.2, 0, 1);
+      const tv = hs.map(q => q.t), tmn = Math.min(...tv), tmx = Math.max(...tv), sy = v => yb - 4 - (tmx > tmn ? (v - tmn) / (tmx - tmn) : 0.5) * (yb - yt - 8);
+      X.save(); X.beginPath(); X.rect(x0 - 30, y + 168, (x1 - x0 + 60) * rev, 90); X.clip();
+      hs.forEach((q, k) => { if (q.p >= 10) { X.fillStyle = r.snow ? `rgba(201,184,255,${0.25 + q.p / 160})` : `rgba(78,163,255,${0.25 + q.p / 160})`; const bh = (yb - yt) * q.p / 100; X.fillRect(x0 + k * dx - dx * 0.35, yb - bh, dx * 0.7, bh); } });
+      X.strokeStyle = '#FFB020'; X.lineWidth = 4; X.lineJoin = 'round'; X.beginPath(); hs.forEach((q, k) => k ? X.lineTo(x0 + k * dx, sy(q.t)) : X.moveTo(x0, sy(q.t))); X.stroke();
+      X.font = '700 21px Manrope, Inter, sans-serif'; X.textAlign = 'center';
+      hs.forEach((q, k) => { if (k % 3 === 0 || k === n - 1) { const tx = Math.round(q.t); X.textAlign = k === 0 ? 'left' : k === n - 1 ? 'right' : 'center'; const ox = k === 0 ? -6 : k === n - 1 ? 6 : 0; X.fillStyle = '#FFD27A'; X.fillText(`${tx > 0 ? '+' : ''}${tx}°`, x0 + k * dx + ox, sy(q.t) - 9); X.fillStyle = 'rgba(255,255,255,0.6)'; X.fillText(q.h, x0 + k * dx + ox, y + 249); X.fillStyle = '#FFB020'; X.beginPath(); X.arc(x0 + k * dx, sy(q.t), 5, 0, 7); X.fill(); } });
+      X.textAlign = 'left'; X.restore();
+    }
+    X.globalAlpha = 1;
   });
 }
 function outro(t) {

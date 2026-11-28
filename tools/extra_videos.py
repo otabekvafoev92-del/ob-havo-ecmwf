@@ -320,12 +320,21 @@ def v_short(lang, tmp):
     import base64, io
     from playwright.sync_api import sync_playwright
     X_ = dict(SHX[lang]); w, h = 1080, 1920
-    di = 0 if (dt.datetime.utcnow() + dt.timedelta(hours=5)).hour < 12 else 1  # made in the morning: today (it goes out at 07:30); later: tomorrow
-    if di == 0: X_['title'] = {'uz': 'Bugun viloyatlarda', 'ru': 'Сегодня по областям'}[lang]
-    js = om_many(OM, [p[2] for p in PROV], [p[3] for p in PROV], dict(daily='weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum', forecast_days=2))
-    tm = dt.date.fromisoformat(js[0]['daily']['time'][di])
-    rows = [dict(name=p[0] if lang == 'uz' else p[1], hi=float(j['daily']['temperature_2m_max'][di]), lo=float(j['daily']['temperature_2m_min'][di]),
-                 p=float(j['daily']['precipitation_probability_max'][di] or 0), code=int(j['daily']['weather_code'][di] or 0), snow=bool((j['daily']['snowfall_sum'][di] or 0) > 0)) for p, j in zip(PROV, js)]
+    now = dt.datetime.utcnow() + dt.timedelta(hours=5); night = now.hour >= 12  # the morning build: today's daytime (06–21); the evening one: tonight (18–09)
+    X_['title'] = ({'uz': 'Bugun kechasi viloyatlarda', 'ru': 'Сегодня ночью по областям'} if night else {'uz': 'Bugun kunduzi viloyatlarda', 'ru': 'Сегодня днём по областям'})[lang]
+    js = om_many(OM, [p[2] for p in PROV], [p[3] for p in PROV], dict(daily='weather_code,snowfall_sum', hourly='temperature_2m,precipitation_probability,weather_code,snowfall', forecast_days=2))
+    today = now.date(); tm = today
+    t0 = dt.datetime.combine(today, dt.time(18 if night else 6)); hrs = [t0 + dt.timedelta(hours=k) for k in range(16)]
+    keys = [h.strftime('%Y-%m-%dT%H:00') for h in hrs]
+    rows = []
+    for p, j in zip(PROV, js):
+        H = j['hourly']; ix = {t: n for n, t in enumerate(H['time'])}; sel = [ix[k] for k in keys if k in ix]
+        tt = [float(H['temperature_2m'][n]) for n in sel]; pp = [float(H['precipitation_probability'][n] or 0) for n in sel]
+        codes = [int(H['weather_code'][n] or 0) for n in sel]; sn = sum(float(H['snowfall'][n] or 0) for n in sel)
+        code = max(set(codes), key=codes.count) if codes else 0
+        if max(pp or [0]) >= 50: code = max(codes)  # rain or snow in the window: show it, not the usual cloud
+        rows.append(dict(name=p[0] if lang == 'uz' else p[1], hi=max(tt) if not night else min(tt), lo=min(tt) if not night else max(tt), p=max(pp or [0]), code=code, snow=sn > 0,
+                         night=night, hours=[dict(h=hrs[k].strftime('%H'), t=round(tt[k], 1), p=pp[k]) for k in range(min(len(tt), 16))]))
     def qr(url):
         import qrcode
         b = io.BytesIO(); qrcode.make(url, border=1, box_size=12).save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()

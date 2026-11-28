@@ -189,7 +189,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = (name, f) => f().catch(e => console.log(name, e && e.stack));
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('cshort', () => chanShortTick(env)); await run('spec', () => specTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pv', () => pvTick(env));
@@ -2079,6 +2079,12 @@ async function specTick(env) {
   const all = [];
   if (hr >= 19) daily.push({ id: 'expl_' + day, branch: 'explain', file: 'explain_{L}.mp4', vert: true, both: true, after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
     capJson: 'explain.json', cap: J => ({ uz: `💡 <b>${J.uz}</b>\n30 soniyada tushuntiramiz — ovozli.`, ru: `💡 <b>${J.ru}</b>\nОбъясняем за 30 секунд — с озвучкой.` }) });
+  { // the vertical short by provinces, hour by hour: in the morning today's daytime (07:30), in the evening tonight (18:30) — the channel and everyone with notifications on
+    const mi = now.getUTCHours() * 60 + now.getUTCMinutes(), t00 = Date.parse(day + 'T00:00:00Z') - TZ * 3600e3;
+    const sc = (uz, ru) => ({ uz: `🎬 ${FLAG.UZ} <b>${uz}</b>\nSoatma-soat harorat va yog‘in — har bir viloyat uchun.`, ru: `🎬 ${FLAG.UZ} <b>${ru}</b>\nТемпература и осадки по часам — для каждой области.` });
+    if (mi >= 450 && mi < 720) daily.push({ id: 'short_m_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00).toISOString(), cap: sc('Bugun kunduzi 14 viloyatda', 'Сегодня днём в 14 областях') });
+    if (mi >= 1110) daily.push({ id: 'short_e_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00 + 12 * 3600e3).toISOString(), cap: sc('Bugun kechasi 14 viloyatda', 'Сегодня ночью в 14 областях') });
+  }
   for (const S of [...SPECIALS, ...daily]) { const st0 = JSON.parse((await kv(env, 'spec_' + S.id)) || '{}'); if (!st0.done) all.push([S, st0]); }
   all.sort((a, b) => (a[1].fid ? 1 : 0) - (b[1].fid ? 1 : 0));  // a new video reaches the channel first, before the users' batches of an older one
   for (const [S, st] of all) {
@@ -2098,7 +2104,9 @@ async function specTick(env) {
       st.after = 0; await setKv(env, 'spec_' + S.id, JSON.stringify(st));
     }
     const admin = +(await kv(env, 'admin') || 0);
-    const want = Math.max(0, budget - 1), rows = want ? ((await env.DB.prepare('SELECT chat_id, lang FROM users WHERE chat_id > ?1 ORDER BY chat_id LIMIT ?2').bind(st.after || 0, want).all()).results || []) : [];
+    const q = S.audience === 'notif' ? "SELECT n.chat_id AS chat_id, COALESCE(u.lang, MAX(n.lang)) AS lang FROM notif n LEFT JOIN users u ON u.chat_id = n.chat_id WHERE n.chat_id > ?1 GROUP BY n.chat_id ORDER BY n.chat_id LIMIT ?2"
+      : 'SELECT chat_id, lang FROM users WHERE chat_id > ?1 ORDER BY chat_id LIMIT ?2';
+    const want = Math.max(0, budget - 1), rows = want ? ((await env.DB.prepare(q).bind(st.after || 0, want).all()).results || []) : [];
     for (const u of rows) {
       st.after = u.chat_id; if (u.chat_id === admin || u.chat_id <= 0) continue;
       const L = u.lang === 'uz' ? 'uz' : 'ru', fid = st.fid[L] || st.fid.uz;
