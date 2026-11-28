@@ -1,9 +1,0 @@
-name: Voice probe
-on: {workflow_dispatch: {}}
-permissions: {contents: read}
-jobs:
-  p:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          for v in denis dmitri irina ruslan; do echo "=== $v"; curl -sL "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ru/ru_RU/$v/medium/MODEL_CARD"; echo; done

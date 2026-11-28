@@ -2075,17 +2075,21 @@ async function specTick(env) {
     uz: `🌍 <b>Dunyoda ob-havo · ${dd} ${MO.uz[mm]}</b>\nEng issiq va eng sovuq joy, eng ko‘p yog‘in va qor, eng kuchli shamol — va kun voqealari.`,
     ru: `🌍 <b>Погода в мире · ${dd} ${MO.ru[mm]}</b>\nСамое жаркое и самое холодное место, больше всего осадков и снега, самый сильный ветер — и события дня.` } }] : [];
   const all = [];
+  if (hr >= 19) daily.push({ id: 'expl_' + day, branch: 'explain', file: 'explain_{L}.mp4', vert: true, after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
+    capJson: 'explain.json', cap: J => ({ uz: `💡 <b>${J.uz}</b>\n30 soniyada tushuntiramiz.`, ru: `💡 <b>${J.ru}</b>\nОбъясняем за 30 секунд — с озвучкой.` }) });
   for (const S of [...SPECIALS, ...daily]) { const st0 = JSON.parse((await kv(env, 'spec_' + S.id)) || '{}'); if (!st0.done) all.push([S, st0]); }
   all.sort((a, b) => (a[1].fid ? 1 : 0) - (b[1].fid ? 1 : 0));  // a new video reaches the channel first, before the users' batches of an older one
   for (const [S, st] of all) {
     if (!st.fid) {  // the channel first (uz); its file id serves everyone after
       const b = await ghApi(env, `branches/${S.branch}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; budget--;
       if (!sha || (S.after && Date.parse(b.commit.commit.committer.date) < Date.parse(S.after))) continue;  // only a build made after S.after
+      if (typeof S.cap === 'function') { const J = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/${S.capJson}`).then(r => r.ok ? r.json() : null).catch(() => null); budget--; if (!J) continue; st.cap = S.cap(J); }
       st.fid = {};
       for (const L of ['uz', 'ru']) {
         const url = `https://raw.githubusercontent.com/${REPO}/${sha}/${S.file.replace('{L}', L)}`;
-        const r = await tg(env, 'sendVideo', L === 'uz' ? { chat_id: CHAN, video: url, supports_streaming: true, width: 1920, height: 1080, caption: S.cap.uz, parse_mode: 'HTML' }
-          : { chat_id: await kv(env, 'admin'), video: url, supports_streaming: true, width: 1920, height: 1080, caption: S.cap.ru, parse_mode: 'HTML', disable_notification: true }); budget--;
+        const cp = st.cap || S.cap, wh = S.vert ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
+        const r = await tg(env, 'sendVideo', L === 'uz' ? { chat_id: CHAN, video: url, supports_streaming: true, ...wh, caption: cp.uz, parse_mode: 'HTML' }
+          : { chat_id: await kv(env, 'admin'), video: url, supports_streaming: true, ...wh, caption: cp.ru, parse_mode: 'HTML', disable_notification: true }); budget--;
         const v = r.ok && r.result.video; if (v) st.fid[L] = v.file_id; else console.log('spec', S.id, L, r.description);
       }
       if (!st.fid.uz) { delete st.fid; continue; }
@@ -2096,7 +2100,7 @@ async function specTick(env) {
     for (const u of rows) {
       st.after = u.chat_id; if (u.chat_id === admin || u.chat_id <= 0) continue;
       const L = u.lang === 'uz' ? 'uz' : 'ru', fid = st.fid[L] || st.fid.uz;
-      await tg(env, 'sendVideo', { chat_id: u.chat_id, video: fid, supports_streaming: true, caption: S.cap[L], parse_mode: 'HTML', disable_notification: quiet }).catch(() => null);
+      await tg(env, 'sendVideo', { chat_id: u.chat_id, video: fid, supports_streaming: true, caption: (st.cap || S.cap)[L], parse_mode: 'HTML', disable_notification: quiet }).catch(() => null);
       budget--;
     }
     if (want && rows.length < want) st.done = true;
@@ -2134,17 +2138,6 @@ async function rubricTick(env) {
           const cap = `📊 <b>${MON[pm]} yakuni</b>\nO‘zbekiston bo‘yicha ${MOU[pm]} odatdagidan ${f1(Math.abs(a.dt))}° ${a.dt >= 0 ? 'issiq' : 'sovuq'} o‘tdi, yog‘in me’yorning ${Math.round(a.ppct)}% i. Viloyatlar bo‘yicha — rasmda.\n<i>Me’yor — 1991–2020, ERA5</i>`;
           const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: raw(b.sha, 'month_uz.png'), caption: cap, parse_mode: 'HTML' }); if (!r.ok) { console.log('month', r.description); await setKv(env, 'month_' + day, ''); }
         }
-      }
-    }
-  }
-  if (now.getUTCDay() === 3 && hr >= 19 && !(await kv(env, 'expl_' + day))) {
-    const b = await branch('explain');
-    if (b && b.date >= todayStart - 864e5) {
-      const J = await fetch(raw(b.sha, 'explain.json')).then(r => r.ok ? r.json() : null).catch(() => null);
-      if (J) {
-        await setKv(env, 'expl_' + day, '1');
-        const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: raw(b.sha, 'explain_uz.mp4'), supports_streaming: true, width: 1080, height: 1920, caption: `💡 <b>${J.uz}</b>\n30 soniyada tushuntiramiz.`, parse_mode: 'HTML' });
-        if (!r.ok) { console.log('explain', r.description); await setKv(env, 'expl_' + day, ''); }
       }
     }
   }

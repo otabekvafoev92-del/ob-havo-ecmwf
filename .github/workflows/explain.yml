@@ -1,8 +1,8 @@
 name: Explainer video
-# the week's 30-second explainer (tools/explain_topics.json, in turn) → branch "explain"; the bot posts it on Wednesdays at 19:00
+# the day's 30-second explainer (tools/explain_topics.json: today's topic, else in turn), the Russian one voiced → branch "explain"; the bot posts it at 19:00
 on:
   schedule:
-    - cron: '17 12 * * 3'   # Wednesday 17:17 Tashkent
+    - cron: '17 12 * * *'   # 17:17 Tashkent every day (the topic task writes the day's topic at ≈16:20)
   workflow_dispatch:
     inputs:
       topic: {description: 'topic id (empty: this week''s)', required: false, default: ''}
@@ -18,10 +18,11 @@ jobs:
         with: {python-version: '3.12'}
       - run: |
           sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null; }
-          pip install -q numpy pillow qrcode playwright
+          pip install -q numpy pillow qrcode playwright piper-tts num2words
+          mkdir -p voice && for f in onnx onnx.json; do curl -sfL -o voice/ru.$f "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ru/ru_RU/dmitri/medium/ru_RU-dmitri-medium.$f"; done; ls -la voice
           python -m playwright install --with-deps chromium >/dev/null
           T="${{ inputs.topic }}"; [ -n "$T" ] || T=auto
-          python -u tools/explain_video.py ex "$T" uz,ru
+          PIPER_MODEL=$PWD/voice/ru.onnx python -u tools/explain_video.py ex "$T" uz,ru
           cd ex && git init -q && git checkout -q -b explain && git add -A \
             && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "explain $T" \
             && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" explain

@@ -117,6 +117,40 @@ def make_calm(seconds=30.0, seed=5):
     return mix
 
 
+def make_bright(seconds=30.0, seed=9):
+    """A light, upbeat background for explainers: marimba-like plucks, a round bass, a soft kick and claps; F major, 112 bpm."""
+    rng = np.random.default_rng(seed); n = int(SR * seconds); L = np.zeros(n); R = np.zeros(n); t = np.arange(n) / SR
+    def add(sig, start, pan=0.5, g=1.0):
+        s = int(start * SR); e = min(n, s + len(sig))
+        if s >= n: return
+        L[s:e] += sig[:e - s] * g * (1 - pan); R[s:e] += sig[:e - s] * g * pan
+    def marimba(f, dur=0.5):
+        m = int(SR * dur); tt = np.arange(m) / SR
+        s = (np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * 4 * f * tt) * np.exp(-tt * 40)) * np.exp(-tt * 9) * np.minimum(1, tt / 0.002)
+        return s
+    beat = 60 / 112; bar = 4 * beat
+    chords = [[65, 69, 72], [62, 65, 69], [70, 74, 77], [72, 76, 79]]; bass = [41, 38, 46, 48]  # F, Dm, Bb, C
+    pat = [0, 2, 1, 2, 0, 2, 1, 2]
+    start = 0.0; k = 0
+    while start < seconds:
+        ch = chords[k % 4]
+        for i, j in enumerate(pat):
+            add(marimba(note(ch[j] + 12)), start + i * beat / 2, 0.3 + 0.4 * (i % 2), 0.16)
+        for b in range(4):
+            add(pizz(note(bass[k % 4] + (7 if b == 2 else 0)), beat * 0.9), start + b * beat, 0.5, 0.30)
+            if start >= bar:
+                mk = int(0.2 * SR); tk = np.arange(mk) / SR
+                add(np.sin(2 * np.pi * (50 + 60 * np.exp(-tk * 35)) * tk) * np.exp(-tk * 16) * np.minimum(1, tk / 0.003), start + b * beat, 0.5, 0.30)
+                if b in (1, 3):
+                    mc = int(0.12 * SR); cl = rng.uniform(-1, 1, mc) * np.exp(-np.arange(mc) / SR * 45); cl = cl - np.convolve(cl, np.ones(8) / 8, 'same')
+                    add(cl, start + b * beat, 0.55, 0.12)
+        k += 1; start += bar
+    mix = np.stack([L, R], 1)
+    mix *= (np.minimum(1, t / 0.8) * np.minimum(1, (seconds - t) / 2.0))[:, None]
+    mix /= max(1e-6, np.abs(mix).max()) / 0.5
+    return mix
+
+
 def write(path, mix):
     pcm = (np.clip(mix, -1, 1) * 32767).astype('<i2')
     with wave.open(str(path), 'wb') as w:
