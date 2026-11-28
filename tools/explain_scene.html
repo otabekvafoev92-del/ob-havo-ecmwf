@@ -1,0 +1,99 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// A 30-second explainer, vertical 9:16: a title, four slides (an animated drawing + two or three lines), the channel's end card.
+// window.init({title, slides:[...4], scene:[...4], more, qr:[url,url]}) → frames; window.frame(k) draws frame k (30 fps).
+const C = document.getElementById('c'), X = C.getContext('2d'), W = 1080, H = 1920, FPS = 30;
+const T0 = 2.6, TS = 6.6, TO = 3.0;
+let D = null, QR = [];
+const tr = (uz, ru) => (D && D.lang === 'ru' ? ru : uz);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+function rnd(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+const PT = (() => { const r = rnd(5); return Array.from({ length: 260 }, () => ({ x: r(), y: r(), s: r(), p: r() * 7 })); })();
+function total() { return T0 + TS * D.slides.length + TO; }
+
+// the drawing area: a rounded panel, 960×980, at (60, 360)
+const AX = 60, AY = 360, AW = 960, AH = 980;
+function panel(top, bot) { X.save(); X.beginPath(); X.roundRect(AX, AY, AW, AH, 36); X.clip(); const g = X.createLinearGradient(0, AY, 0, AY + AH); g.addColorStop(0, top); g.addColorStop(1, bot); X.fillStyle = g; X.fillRect(AX, AY, AW, AH); }
+function done() { X.restore(); X.save(); X.beginPath(); X.roundRect(AX, AY, AW, AH, 36); X.strokeStyle = 'rgba(255,255,255,0.25)'; X.lineWidth = 3; X.stroke(); X.restore(); }
+function skyline(y0, col, hmax = 230) { X.fillStyle = col; const r = rnd(3); let x = AX; while (x < AX + AW) { const w = 40 + r() * 70, h = 60 + r() * hmax; X.fillRect(x, y0 - h, w - 8, h + 4); for (let i = 0; i < h / 30; i++) for (let j = 0; j < (w - 20) / 22; j++) if (r() > 0.55) { X.fillStyle = 'rgba(255,214,120,0.55)'; X.fillRect(x + 8 + j * 22, y0 - h + 14 + i * 30, 9, 12); X.fillStyle = col; } x += w; } X.fillRect(AX, y0, AW, AY + AH - y0); }
+function arrow(x1, y1, x2, y2, col, w = 8) { X.strokeStyle = col; X.fillStyle = col; X.lineWidth = w; X.lineCap = 'round'; X.beginPath(); X.moveTo(x1, y1); X.lineTo(x2, y2); X.stroke(); const a = Math.atan2(y2 - y1, x2 - x1); X.beginPath(); X.moveTo(x2 + Math.cos(a) * 6, y2 + Math.sin(a) * 6); X.lineTo(x2 - Math.cos(a - 0.5) * 30, y2 - Math.sin(a - 0.5) * 30); X.lineTo(x2 - Math.cos(a + 0.5) * 30, y2 - Math.sin(a + 0.5) * 30); X.fill(); }
+function label(txt, x, y, col = '#fff', size = 34, align = 'center', bg = null) { X.font = `800 ${size}px Manrope, Inter, sans-serif`; X.textAlign = align; if (bg) { const w = X.measureText(txt).width + 30; X.fillStyle = bg; X.beginPath(); X.roundRect(align === 'center' ? x - w / 2 : x - 15, y - size, w, size * 1.45, 14); X.fill(); } X.fillStyle = col; X.fillText(txt, x, y); X.textAlign = 'left'; }
+function sun(x, y, r, t) { X.save(); X.translate(x, y); X.rotate(t * 0.4); X.strokeStyle = '#FFC94A'; X.lineWidth = 8; for (let i = 0; i < 12; i++) { X.rotate(Math.PI / 6); X.beginPath(); X.moveTo(r * 1.3, 0); X.lineTo(r * 1.7, 0); X.stroke(); } X.restore(); X.fillStyle = '#FFC94A'; X.beginPath(); X.arc(x, y, r, 0, 7); X.fill(); }
+function cloud(x, y, s, col = '#fff') { X.fillStyle = col; [[0, 0, 1], [-0.9, 0.25, 0.7], [0.9, 0.25, 0.75], [0.4, -0.35, 0.7], [-0.4, -0.25, 0.6]].forEach(([a, b, r]) => { X.beginPath(); X.arc(x + a * s, y + b * s, r * s, 0, 7); X.fill(); }); }
+function mountain(x, base, w, h, col, snowy) { X.fillStyle = col; X.beginPath(); X.moveTo(x - w / 2, base); X.lineTo(x, base - h); X.lineTo(x + w / 2, base); X.fill(); if (snowy) { X.fillStyle = '#f2f7ff'; X.beginPath(); X.moveTo(x - w * 0.16, base - h * 0.68); X.lineTo(x, base - h); X.lineTo(x + w * 0.16, base - h * 0.68); X.lineTo(x + w * 0.06, base - h * 0.72); X.lineTo(x, base - h * 0.66); X.lineTo(x - w * 0.07, base - h * 0.72); X.fill(); } }
+
+const SCENES = {
+  city(t) { panel('#8fb3d9', '#c8d6e4'); for (const p of PT.slice(0, 120)) { const y = AY + AH * 0.62 - ((p.y * 300 + t * 25) % 300), x = AX + p.x * AW + Math.sin(t + p.p) * 10; X.fillStyle = `rgba(110,100,90,${0.25 + 0.3 * p.s})`; X.beginPath(); X.arc(x, y, 6 + p.s * 10, 0, 7); X.fill(); } skyline(AY + AH * 0.78, '#3c4a5e'); label(tr('Toshkent', 'Ташкент'), AX + AW / 2, AY + 80, '#13233d', 36); done(); },
+  inversion(t) { panel('#f2c48d', '#7d9cc4'); const ly = AY + AH * 0.42; const g = X.createLinearGradient(0, ly - 90, 0, ly + 40); g.addColorStop(0, 'rgba(255,150,80,0.0)'); g.addColorStop(0.5, 'rgba(255,140,60,0.55)'); g.addColorStop(1, 'rgba(255,140,60,0)'); X.fillStyle = g; X.fillRect(AX, ly - 90, AW, 130);
+    label(tr('+5°  iliq', '+5°  тепло'), AX + AW - 40, ly - 30, '#7a2e0b', 34, 'right'); label(tr('−3°  sovuq', '−3°  холодно'), AX + 40, AY + AH * 0.56, '#0d2a52', 34, 'left');
+    for (const p of PT.slice(0, 160)) { const life = (p.y + t * 0.12) % 1, x = AX + 120 + p.x * (AW - 240) + Math.sin(t * 0.8 + p.p) * 20 * life, y = AY + AH * 0.78 - life * (AH * 0.78 - (ly + 30) - AY); X.fillStyle = `rgba(90,85,80,${0.2 + 0.35 * life})`; X.beginPath(); X.arc(x, Math.max(y, ly + 20 + p.s * 30), 8 + life * 14, 0, 7); X.fill(); }
+    for (let i = 0; i < 5; i++) { const x = AX + 140 + i * 170; arrow(x, AY + AH * 0.62, x, ly + 60 + Math.sin(t * 2 + i) * 6, 'rgba(60,60,60,0.7)', 6); }
+    skyline(AY + AH * 0.8, '#3c4a5e', 130);
+    for (const p of PT.slice(160, 230)) { const x = AX + p.x * AW + Math.sin(t + p.p) * 15, y = AY + AH * (0.5 + p.y * 0.18); X.fillStyle = `rgba(95,88,80,${0.18 + 0.25 * p.s})`; X.beginPath(); X.arc(x, y, 14 + p.s * 16, 0, 7); X.fill(); }
+    done(); },
+  inversion2(t) { SCENES.inversion(t + 30); X.save(); X.globalAlpha = 0.25 + 0.15 * Math.sin(t * 2); X.fillStyle = '#6b5e50'; X.fillRect(AX, AY + AH * 0.45, AW, AH * 0.35); X.restore(); },
+  wind(t) { panel('#7fb6ea', '#d6e7f6'); for (let i = 0; i < 6; i++) { const y = AY + 160 + i * 110, x = AX + ((t * 260 + i * 170) % (AW + 300)) - 150; arrow(x, y, x + 200, y, 'rgba(255,255,255,0.9)', 9); } cloud(AX + 260 + Math.sin(t) * 20, AY + 170, 70); sun(AX + AW - 160, AY + 150, 55, t); skyline(AY + AH * 0.8, '#3c4a5e'); done(); },
+  high(t) { panel('#4e8fd8', '#a9d0f5'); const cx = AX + AW / 2, cy = AY + AH * 0.5; label(tr('Y', 'В'), cx, cy + 50, '#fff', 170); label(tr('yuqori bosim', 'высокое давление'), cx, cy + 130, '#0d2a52', 34);
+    for (let i = 0; i < 8; i++) { const a = t * 0.6 + i * Math.PI / 4, r = 330; const x1 = cx + Math.cos(a) * r, y1 = cy + Math.sin(a) * r * 0.75, x2 = cx + Math.cos(a - 0.35) * r, y2 = cy + Math.sin(a - 0.35) * r * 0.75; arrow(x2, y2, x1, y1, 'rgba(255,255,255,0.95)', 9); }
+    for (let i = 0; i < 4; i++) { const x = cx - 240 + i * 160, y = AY + 120 + ((t * 60 + i * 40) % 120); arrow(x, y, x, y + 70, 'rgba(13,42,82,0.6)', 7); } sun(AX + 150, AY + 130, 45, t); done(); },
+  highnight(t) { panel('#071a38', '#1c3a66'); for (const p of PT.slice(0, 90)) { X.globalAlpha = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 3 + p.p)); X.fillStyle = '#fff'; X.beginPath(); X.arc(AX + p.x * AW, AY + p.y * AH * 0.6, 1.5 + p.s * 2, 0, 7); X.fill(); } X.globalAlpha = 1;
+    for (let i = 0; i < 5; i++) { const x = AX + 140 + i * 170, y = AY + AH * 0.75 - ((t * 120 + i * 60) % 380); X.strokeStyle = 'rgba(255,170,90,0.8)'; X.lineWidth = 6; X.beginPath(); for (let k = 0; k < 8; k++) X.lineTo(x + Math.sin(k + t * 3) * 10, y - k * 14); X.stroke(); }
+    X.fillStyle = '#dfeaf8'; X.fillRect(AX, AY + AH * 0.8, AW, AH * 0.2); label('−8°', AX + AW - 120, AY + AH * 0.74, '#8cc4ff', 70); done(); },
+  dust(t) { panel('#e7c48f', '#c99b5c'); X.fillStyle = '#b07d3e'; X.beginPath(); X.moveTo(AX, AY + AH * 0.8); for (let x = 0; x <= AW; x += 40) X.lineTo(AX + x, AY + AH * 0.8 - 30 * Math.sin(x * 0.01)); X.lineTo(AX + AW, AY + AH); X.lineTo(AX, AY + AH); X.fill();
+    for (const p of PT) { const x = AX + ((p.x * AW + t * (180 + p.s * 220)) % AW), y = AY + AH * (0.25 + p.y * 0.55) + Math.sin(t * 2 + p.p) * 12; X.fillStyle = `rgba(150,105,55,${0.25 + p.s * 0.4})`; X.beginPath(); X.arc(x, y, 4 + p.s * 9, 0, 7); X.fill(); }
+    for (let i = 0; i < 4; i++) { const y = AY + 200 + i * 150, x = AX + ((t * 300 + i * 220) % (AW + 300)) - 150; arrow(x, y, x + 220, y, 'rgba(255,255,255,0.85)', 9); } label(tr('Qoraqum · Qizilqum · Orol', 'Каракумы · Кызылкумы · Арал'), AX + AW / 2, AY + 90, '#5a3a14', 36); done(); },
+  dust2(t) { SCENES.dust(t); X.save(); X.globalAlpha = 0.35; X.fillStyle = '#a77c48'; X.fillRect(AX, AY, AW, AH); X.restore(); skyline(AY + AH * 0.86, 'rgba(70,60,50,0.85)'); done(); },
+  fog(t) { panel('#0b2345', '#30507a'); X.fillStyle = '#f4f8ff'; X.beginPath(); X.arc(AX + AW - 170, AY + 150, 60, 0, 7); X.fill(); skyline(AY + AH * 0.82, '#22344f');
+    const lev = clamp(t / 5, 0, 1); for (let i = 0; i < 7; i++) { const y = AY + AH * (0.82 - lev * 0.35) + i * 50, x = ((t * 30 + i * 90) % 300) - 150; X.fillStyle = `rgba(225,232,240,${0.18 + lev * 0.25})`; X.beginPath(); X.ellipse(AX + AW / 2 + x, y, AW * 0.7, 60, 0, 0, 7); X.fill(); }
+    label(tr('ko‘rinish 1 km dan kam', 'видимость меньше 1 км'), AX + AW / 2, AY + 90, '#fff', 32); done(); },
+  fog2(t) { SCENES.fog(t + 6); for (let i = 0; i < 3; i++) { const x = AX + 220 + i * 260; X.fillStyle = '#ffd34d'; X.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4 + i); X.beginPath(); X.arc(x, AY + AH * 0.86, 14, 0, 7); X.fill(); } X.globalAlpha = 1; },
+  snowline(t) { panel('#6fa3db', '#cfe1f3'); const base = AY + AH * 0.86; mountain(AX + AW * 0.62, base, 900, 680, '#4a6a92', true); mountain(AX + AW * 0.25, base, 600, 420, '#5b7ca6', false);
+    const zl = AY + AH * 0.5; X.setLineDash([18, 12]); X.strokeStyle = '#fff'; X.lineWidth = 4; X.beginPath(); X.moveTo(AX, zl); X.lineTo(AX + AW, zl); X.stroke(); X.setLineDash([]); label('0°', AX + 50, zl - 14, '#fff', 40, 'left');
+    for (const p of PT.slice(0, 140)) { const x = AX + p.x * AW, y = AY + 80 + ((p.y * AH + t * (p.y < 0.5 ? 60 : 300)) % (AH * 0.78)); if (y < zl) { X.fillStyle = '#fff'; X.beginPath(); X.arc(x, y, 5 + p.s * 4, 0, 7); X.fill(); } else { X.strokeStyle = 'rgba(30,90,170,0.85)'; X.lineWidth = 4; X.beginPath(); X.moveTo(x, y); X.lineTo(x - 6, y + 26); X.stroke(); } }
+    X.fillStyle = '#3c4a5e'; X.fillRect(AX, base, AW, AY + AH - base); label('+4°', AX + 140, base - 20, '#fff', 50); label('−6°', AX + AW * 0.62, AY + AH * 0.86 - 700, '#fff', 50); done(); },
+  snowline2(t) { SCENES.snowline(t + 3); },
+  front(t) { panel('#9cc3ea', '#e2edf7'); const fx = AX + AW * (0.25 + 0.25 * clamp(t / 6, 0, 1)); X.fillStyle = 'rgba(70,130,220,0.55)'; X.beginPath(); X.moveTo(AX, AY + AH * 0.85); X.lineTo(AX, AY + AH * 0.35); X.quadraticCurveTo(fx - 40, AY + AH * 0.4, fx + 120, AY + AH * 0.85); X.fill();
+    label(tr('sovuq', 'холод'), AX + 160, AY + AH * 0.7, '#0d2a52', 34); label(tr('iliq', 'тепло'), AX + AW - 220, AY + AH * 0.7, '#7a2e0b', 34);
+    for (let i = 0; i < 4; i++) { const x = fx + 140 + i * 90, y = AY + AH * 0.7 - ((t * 90 + i * 70) % 300); arrow(x, y + 60, x + 20, y, 'rgba(230,110,40,0.85)', 8); }
+    cloud(fx + 220, AY + 230, 95, '#7d8a9c'); cloud(fx + 380, AY + 260, 70, '#9aa6b5'); for (const p of PT.slice(0, 60)) { const x = fx + 140 + p.x * 320, y = AY + 300 + ((p.y * 400 + t * 400) % 400); X.strokeStyle = 'rgba(30,90,170,0.8)'; X.lineWidth = 4; X.beginPath(); X.moveTo(x, y); X.lineTo(x - 5, y + 24); X.stroke(); }
+    X.fillStyle = '#5c7a52'; X.fillRect(AX, AY + AH * 0.85, AW, AH * 0.15); arrow(AX + 80, AY + AH * 0.6, AX + 300, AY + AH * 0.6, '#fff', 10); done(); },
+  front2(t) { SCENES.front(t + 6); label('−10°', AX + AW / 2, AY + 120, '#0d2a52', 70, 'center', 'rgba(255,255,255,0.7)'); },
+  frost(t) { panel('#071a38', '#203c66'); for (const p of PT.slice(0, 80)) { X.globalAlpha = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 3 + p.p)); X.fillStyle = '#fff'; X.beginPath(); X.arc(AX + p.x * AW, AY + p.y * AH * 0.5, 1.5 + p.s * 2, 0, 7); X.fill(); } X.globalAlpha = 1;
+    X.fillStyle = '#3a4f6b'; X.fillRect(AX, AY + AH * 0.75, AW, AH * 0.25); X.fillStyle = '#25364d'; X.fillRect(AX, AY + AH * 0.8, AW, 60);
+    for (let i = 0; i < 6; i++) { const x = AX + 100 + i * 160, y = AY + AH * 0.73 - ((t * 100 + i * 50) % 330); X.strokeStyle = 'rgba(255,170,90,0.75)'; X.lineWidth = 6; X.beginPath(); for (let k = 0; k < 8; k++) X.lineTo(x + Math.sin(k + t * 3) * 10, y - k * 14); X.stroke(); }
+    label(tr('havo +1°', 'воздух +1°'), AX + 40, AY + AH * 0.45, '#ffd29c', 40, 'left'); label(tr('yo‘l −2°', 'дорога −2°'), AX + 40, AY + AH * 0.95, '#8cc4ff', 40, 'left'); done(); },
+  frost2(t) { SCENES.frost(t); for (const p of PT.slice(0, 70)) { const x = AX + p.x * AW, y = AY + AH * (0.8 + p.y * 0.06); X.strokeStyle = `rgba(220,240,255,${clamp((t - p.s * 4) / 2, 0, 1)})`; X.lineWidth = 3; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; X.beginPath(); X.moveTo(x - Math.cos(a) * 9, y - Math.sin(a) * 9); X.lineTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9); X.stroke(); } } },
+  ocean(t) { panel('#9cc3ea', '#2a5d9c'); const sea = AY + AH * 0.35; X.fillStyle = '#5b7a4f'; X.fillRect(AX, sea - 40, 120, AH); X.fillRect(AX + AW - 120, sea - 40, 120, AH); label(tr('Osiyo', 'Азия'), AX + 20, sea - 60, '#13233d', 30, 'left'); label(tr('Amerika', 'Америка'), AX + AW - 20, sea - 60, '#13233d', 30, 'right');
+    const g = X.createLinearGradient(AX + 120, 0, AX + AW - 120, 0); g.addColorStop(0, 'rgba(232,69,44,0.9)'); g.addColorStop(0.45, 'rgba(240,160,90,0.5)'); g.addColorStop(1, 'rgba(60,120,200,0.3)'); X.fillStyle = g; X.fillRect(AX + 120, sea, AW - 240, 160);
+    for (let i = 0; i < 4; i++) { const x = AX + AW - 160 - ((t * 140 + i * 160) % 560); arrow(x, sea - 110, x - 120, sea - 110, '#fff', 9); } label(tr('odatdagi yil', 'обычный год'), AX + AW / 2, AY + 90, '#13233d', 34); done(); },
+  ocean2(t) { panel('#9cc3ea', '#2a5d9c'); const sea = AY + AH * 0.35; X.fillStyle = '#5b7a4f'; X.fillRect(AX, sea - 40, 120, AH); X.fillRect(AX + AW - 120, sea - 40, 120, AH); label(tr('Osiyo', 'Азия'), AX + 20, sea - 60, '#13233d', 30, 'left'); label(tr('Amerika', 'Америка'), AX + AW - 20, sea - 60, '#13233d', 30, 'right');
+    const k = clamp(t / 5, 0, 1); const g = X.createLinearGradient(AX + 120, 0, AX + AW - 120, 0); g.addColorStop(0, 'rgba(240,160,90,0.5)'); g.addColorStop(Math.max(0.05, 0.9 - k * 0.5), 'rgba(232,69,44,0.95)'); g.addColorStop(1, 'rgba(200,40,30,0.9)'); X.fillStyle = g; X.fillRect(AX + 120, sea, AW - 240, 160);
+    for (let i = 0; i < 2; i++) { const x = AX + AW - 300 - ((t * 60 + i * 260) % 400); arrow(x, sea - 110, x - 60, sea - 110, 'rgba(255,255,255,0.6)', 6); } label('El Niño', AX + AW / 2, AY + 90, '#7a1408', 44); done(); },
+};
+
+function header(a) { X.globalAlpha = a; X.fillStyle = '#fff'; X.font = '800 40px Manrope, Inter, sans-serif'; X.fillText('osmon', 140, 118); X.strokeStyle = '#fff'; X.lineWidth = 6; [18, 32].forEach(r => { X.beginPath(); X.arc(96, 104, r, -1.2, 4.9); X.stroke(); }); X.fillStyle = '#FFB020'; X.beginPath(); X.arc(96, 104, 9, 0, 7); X.fill(); X.globalAlpha = 1; }
+function wrap(txt, maxw, font) { X.font = font; const w = txt.split(' '), out = []; let line = ''; for (const s of w) { const t = line ? line + ' ' + s : s; if (X.measureText(t).width > maxw && line) { out.push(line); line = s; } else line = t; } if (line) out.push(line); return out; }
+function bg() { const g = X.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0B2545'); g.addColorStop(1, '#163c7a'); X.fillStyle = g; X.fillRect(0, 0, W, H); }
+
+window.init = async (d) => { D = d; const load = s => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = s; }); QR = await Promise.all((d.qr || []).map(load)); await document.fonts.ready; return Math.round(total() * FPS); };
+window.frame = (k) => {
+  const t = k / FPS; bg();
+  if (t < T0) { header(1); const a = ease(t / 0.8); X.globalAlpha = a; const L = wrap(D.title, 900, '800 86px Manrope, Inter, sans-serif'); X.fillStyle = '#fff'; X.textAlign = 'center'; L.forEach((l, i) => X.fillText(l, W / 2, H * 0.42 + i * 104 - (L.length - 1) * 52)); X.font = '700 40px Manrope, Inter, sans-serif'; X.fillStyle = '#FFB020'; X.fillText(D.tag, W / 2, H * 0.42 + L.length * 60 + 60); X.textAlign = 'left'; X.globalAlpha = 1; }
+  else if (t < T0 + TS * D.slides.length) {
+    header(1); const i = Math.floor((t - T0) / TS), ts = t - T0 - i * TS;
+    X.font = '800 46px Manrope, Inter, sans-serif'; X.fillStyle = '#fff'; wrap(D.title, 960, X.font).slice(0, 2).forEach((l, j) => X.fillText(l, 60, 230 + j * 58));
+    X.save(); X.globalAlpha = ease(ts / 0.5) * clamp((TS - ts) / 0.35, 0, 1); (SCENES[D.scene[i]] || SCENES.city)(ts); X.restore();
+    const font = '700 46px Manrope, Inter, sans-serif'; const L = wrap(D.slides[i], 940, font); X.font = font;
+    L.forEach((l, j) => { X.globalAlpha = ease((ts - 0.4 - j * 0.25) / 0.6) * clamp((TS - ts) / 0.35, 0, 1); X.fillStyle = '#fff'; X.fillText(l, 70, 1440 + j * 64); }); X.globalAlpha = 1;
+    for (let j = 0; j < D.slides.length; j++) { X.fillStyle = j === i ? '#FFB020' : 'rgba(255,255,255,0.3)'; X.beginPath(); X.roundRect(W / 2 - 110 + j * 60, 1830, 44, 10, 5); X.fill(); }
+  } else { const a = ease((t - (total() - TO)) / 0.6); X.globalAlpha = a; X.fillStyle = '#fff'; X.fillRect(0, 0, W, H); X.strokeStyle = '#0B2545'; X.lineWidth = 12; [40, 64, 88].forEach(r => { X.beginPath(); X.arc(W / 2, 520, r, -1.2, 4.9); X.stroke(); }); X.fillStyle = '#FFB020'; X.beginPath(); X.arc(W / 2, 520, 18, 0, 7); X.fill();
+    X.textAlign = 'center'; X.fillStyle = '#0B2545'; X.font = '800 110px Manrope, Inter, sans-serif'; X.fillText('osmon', W / 2, 780); X.font = '700 40px Manrope, Inter, sans-serif'; X.fillStyle = '#5b6876'; X.fillText(D.more, W / 2, 860);
+    [['@ObHavo_ECMWF_bot', 0], ['@osmon_obhavo', 1]].forEach(([lab, j]) => { const x = W / 2 + (j ? 50 : -410), y = 960, s = 360; if (QR[j]) X.drawImage(QR[j], x, y, s, s); X.fillStyle = '#0B2545'; X.font = '800 32px Manrope, Inter, sans-serif'; X.fillText(lab, x + s / 2, y + s + 56); }); X.textAlign = 'left'; X.globalAlpha = 1; }
+  const N = total(), fa = Math.min(1, t / 0.3, (N - t) / 0.3); if (fa < 1) { X.fillStyle = `rgba(0,0,0,${1 - fa})`; X.fillRect(0, 0, W, H); }
+  return true;
+};
+</script></body></html>

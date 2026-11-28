@@ -1,0 +1,90 @@
+[
+ {"id": "smog", "scene": ["city", "inversion", "inversion2", "wind"],
+  "uz": {"title": "Nega qishda Toshkentda tutun-tuman (smog) bo‘ladi?", "slides": [
+    "Qishda shahar ustida havo ko‘pincha jim turadi. Tutun, chang va mashina gazlari tepaga ko‘tarilmaydi.",
+    "Sababi — «teskari» qatlam: yerdagi havo sovuq, bir necha yuz metr yuqorida esa iliqroq. Iliq qatlam qopqoqdek yopib turadi.",
+    "Qopqoq ostida ifloslik kundan-kunga to‘planadi. Ayniqsa tinch, bulutsiz, sovuq kunlarda.",
+    "Shamol yoki yog‘in qopqoqni buzadi — havo tozalanadi. Shu kunlari derazalarni yoping, ko‘chada kamroq bo‘ling."]},
+  "ru": {"title": "Почему зимой в Ташкенте смог?", "slides": [
+    "Зимой воздух над городом часто стоит на месте. Дым, пыль и выхлопы не поднимаются вверх.",
+    "Причина — «инверсия»: у земли воздух холодный, а в нескольких сотнях метров выше — теплее. Тёплый слой лежит, как крышка.",
+    "Под крышкой грязь копится день за днём. Особенно в тихие, ясные, морозные дни.",
+    "Ветер или осадки ломают крышку — и воздух очищается. В такие дни закрывайте окна и меньше бывайте на улице."]}},
+ {"id": "anticyclone", "scene": ["high", "high", "highnight", "high"],
+  "uz": {"title": "Antitsiklon nima?", "slides": [
+    "Antitsiklon — yuqori bosimli katta havo «tepaligi». Ming kilometrlarga cho‘ziladi.",
+    "Unda havo yuqoridan pastga sekin tushadi va isiydi — bulutlar tarqaladi. Shuning uchun osmon ochiq.",
+    "Qishda ochiq osmon kechasi issiqlikni koinotga chiqarib yuboradi — sovuq va qirov bo‘ladi.",
+    "Shimoliy yarimsharda havo antitsiklon atrofida soat mili bo‘ylab aylanadi. Ob-havo bir necha kun barqaror turadi."]},
+  "ru": {"title": "Что такое антициклон?", "slides": [
+    "Антициклон — огромный «холм» высокого давления. Он тянется на тысячи километров.",
+    "В нём воздух медленно опускается сверху и нагревается — облака расходятся. Поэтому небо ясное.",
+    "Зимой ясное небо ночью отпускает тепло в космос — приходят морозы и иней.",
+    "В Северном полушарии воздух вращается вокруг антициклона по часовой стрелке. Погода держится устойчивой несколько дней."]}},
+ {"id": "dust", "scene": ["dust", "dust", "dust2", "dust2"],
+  "uz": {"title": "Chang bo‘ronlari qayerdan keladi?", "slides": [
+    "Chang O‘zbekistonga asosan Qoraqum, Qizilqum va qurigan Orol tubidan keladi.",
+    "Kuchli shamol quruq tuproqning mayda zarralarini ko‘tarib, yuzlab kilometrga olib ketadi.",
+    "Orol tubidagi chang tuzli bo‘ladi — u o‘simliklar va sog‘liq uchun ayniqsa zararli.",
+    "Chang kunlarida niqob taqing, derazalarni yoping. Bahor va yoz boshida chang ko‘proq bo‘ladi."]},
+  "ru": {"title": "Откуда приходят пыльные бури?", "slides": [
+    "Пыль в Узбекистан приносит в основном из Каракумов, Кызылкумов и с высохшего дна Арала.",
+    "Сильный ветер поднимает мелкие частицы сухой почвы и уносит их на сотни километров.",
+    "Пыль со дна Арала солёная — она особенно вредна для растений и здоровья.",
+    "В пыльные дни носите маску и закрывайте окна. Больше всего пыли весной и в начале лета."]}},
+ {"id": "fog", "scene": ["fog", "fog", "fog2", "fog2"],
+  "uz": {"title": "Tuman qanday paydo bo‘ladi?", "slides": [
+    "Tuman — bu yerga tushgan bulut. U mayda suv tomchilaridan iborat.",
+    "Ochiq, shamolsiz kechada yer tez soviydi va pastki havoni ham sovutadi.",
+    "Sovuq havo namlikni ushlay olmaydi — bug‘ mayda tomchilarga aylanadi. Ko‘rinish 1 km dan kamayadi.",
+    "Tong otgach quyosh yerni isitadi — tuman tarqaladi. Tumanda yaqin chiroqni yoqing va masofani saqlang."]},
+  "ru": {"title": "Как появляется туман?", "slides": [
+    "Туман — это облако, опустившееся на землю. Он состоит из мельчайших капель воды.",
+    "Ясной безветренной ночью земля быстро остывает и охлаждает нижний воздух.",
+    "Холодный воздух не может удержать влагу — пар превращается в капли. Видимость падает меньше 1 км.",
+    "Утром солнце прогревает землю — туман рассеивается. В тумане включайте ближний свет и держите дистанцию."]}},
+ {"id": "snowline", "scene": ["snowline", "snowline", "snowline2", "snowline2"],
+  "uz": {"title": "Nega shaharda yomg‘ir, tog‘da qor?", "slides": [
+    "Har 1 km balandlikda havo taxminan 6° ga soviydi.",
+    "Toshkentda +4° bo‘lsa, Chimyon tog‘larida 2 km balandlikda allaqachon −6° atrofida.",
+    "0° chegarasidan yuqorida yog‘in qor bo‘lib tushadi, pastda — yomg‘ir.",
+    "Shu chegara balandligini kuzatib, tog‘ yo‘llarida qor va muz xavfini oldindan bilamiz."]},
+  "ru": {"title": "Почему в городе дождь, а в горах снег?", "slides": [
+    "С каждым километром высоты воздух остывает примерно на 6°.",
+    "Если в Ташкенте +4°, то в горах Чимгана на высоте 2 км уже около −6°.",
+    "Выше границы 0° осадки идут снегом, ниже — дождём.",
+    "Следя за высотой этой границы, мы заранее знаем о снеге и гололёде на горных дорогах."]}},
+ {"id": "front", "scene": ["front", "front", "front2", "front2"],
+  "uz": {"title": "Sovuq front nima?", "slides": [
+    "Sovuq front — sovuq havo massasining oldingi chegarasi. U iliq havoni siqib chiqaradi.",
+    "Og‘ir sovuq havo pastdan kiradi, iliq havoni tepaga ko‘taradi — qalin bulutlar hosil bo‘ladi.",
+    "Front o‘tganda shamol kuchayadi, yomg‘ir yoki qor yog‘adi, harorat bir kunda 10° gacha tushadi.",
+    "Frontdan keyin osmon ochiladi, lekin havo sovuq bo‘lib qoladi. Shuning uchun prognozda frontga e’tibor bering."]},
+  "ru": {"title": "Что такое холодный фронт?", "slides": [
+    "Холодный фронт — передний край массы холодного воздуха. Он вытесняет тёплый воздух.",
+    "Тяжёлый холодный воздух заходит снизу и поднимает тёплый вверх — образуются мощные облака.",
+    "Когда фронт проходит, усиливается ветер, идёт дождь или снег, температура падает до 10° за сутки.",
+    "После фронта небо проясняется, но остаётся холодно. Поэтому в прогнозе обращайте внимание на фронты."]}},
+ {"id": "frost", "scene": ["frost", "frost", "frost2", "frost2"],
+  "uz": {"title": "Qirov va yo‘ldagi muz", "slides": [
+    "Ochiq, tinch kechada yer issiqligini osmonga chiqarib yuboradi va havodan tezroq soviydi.",
+    "Havo +1° bo‘lsa ham, yo‘l, mashina va o‘tlar −2° gacha sovishi mumkin.",
+    "Havodagi namlik shu sovuq yuzalarda muz kristallariga aylanadi — bu qirov. Yo‘lda esa ko‘zga ko‘rinmas muz.",
+    "Kechasi yomg‘irdan keyin sovuq tushsa, ertalab ayniqsa ehtiyot bo‘ling: yo‘l sirpanchiq bo‘ladi."]},
+  "ru": {"title": "Иней и гололёд на дорогах", "slides": [
+    "Ясной тихой ночью земля отдаёт тепло в небо и остывает быстрее воздуха.",
+    "Даже если в воздухе +1°, дорога, машины и трава могут остыть до −2°.",
+    "Влага из воздуха на этих холодных поверхностях превращается в лёд — это иней. А на дороге — незаметный гололёд.",
+    "Если ночью после дождя ударил мороз, утром будьте особенно осторожны: дорога скользкая."]}},
+ {"id": "elnino", "scene": ["ocean", "ocean2", "ocean2", "ocean"],
+  "uz": {"title": "El Niño nima?", "slides": [
+    "Odatda Tinch okeanida shamol iliq suvni g‘arbga — Osiyo va Avstraliya tomonga haydaydi.",
+    "El Niño yillarida bu shamollar susayadi va iliq suv sharqqa — Amerika qirg‘oqlariga oqib keladi.",
+    "Okeandagi bu o‘zgarish butun dunyo ob-havosini o‘zgartiradi: qayerdadir qurg‘oqchilik, qayerdadir toshqin.",
+    "2026-yilda kuchli El Niño kuzatilmoqda. Markaziy Osiyoda bunday yillari qish va bahor ko‘pincha namroq bo‘ladi."]},
+  "ru": {"title": "Что такое Эль-Ниньо?", "slides": [
+    "Обычно в Тихом океане ветер гонит тёплую воду на запад — к Азии и Австралии.",
+    "В годы Эль-Ниньо эти ветры слабеют, и тёплая вода растекается на восток — к берегам Америки.",
+    "Эта перемена в океане меняет погоду по всему миру: где-то засуха, где-то наводнения.",
+    "В 2026 году наблюдается сильный Эль-Ниньо. В Центральной Азии в такие годы зима и весна часто влажнее."]}}
+]
