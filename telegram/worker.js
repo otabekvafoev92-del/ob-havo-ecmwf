@@ -2063,15 +2063,18 @@ const SPECIALS = [
   { id: 'enso1', branch: 'enso', after: '2026-11-28T17:56:00Z', file: 'enso_{L}.mp4', cap: {
     uz: '🌊 <b>El Niño 2026: Tinch okeani qizimoqda</b>\nOkean suvi odatdagidan +4°C gacha issiq. Kuchli El Niño bahorgacha davom etishi kutilmoqda (NOAA). Bu O‘zbekiston uchun nimani anglatadi — videoda.',
     ru: '🌊 <b>Эль-Ниньо 2026: Тихий океан нагревается</b>\nВода теплее нормы до +4°C. Сильный Эль-Ниньо продержится до весны (NOAA). Что это значит для Узбекистана — в видео.' } },
-  { id: 'world1128', branch: 'world', after: '2099-01-01T00:00:00Z', file: 'world_{L}.mp4', cap: {
-    uz: '🌍 <b>Dunyoda ob-havo · 28 noyabr</b>\nEng issiq va eng sovuq joy, eng ko‘p yog‘in va qor, eng kuchli shamol — va kun voqealari.',
-    ru: '🌍 <b>Погода в мире · 28 ноября</b>\nСамое жаркое и самое холодное место, больше всего осадков и снега, самый сильный ветер — и события дня.' } },
 ];
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
-  for (const S of SPECIALS) {
+  // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
+  const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10), MO = { uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'] };
+  const dd = now.getUTCDate(), mm = now.getUTCMonth();
+  const daily = hr >= 17 ? [{ id: 'world_' + day, branch: 'world', file: 'world_{L}.mp4', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: {
+    uz: `🌍 <b>Dunyoda ob-havo · ${dd} ${MO.uz[mm]}</b>\nEng issiq va eng sovuq joy, eng ko‘p yog‘in va qor, eng kuchli shamol — va kun voqealari.`,
+    ru: `🌍 <b>Погода в мире · ${dd} ${MO.ru[mm]}</b>\nСамое жаркое и самое холодное место, больше всего осадков и снега, самый сильный ветер — и события дня.` } }] : [];
+  for (const S of [...SPECIALS, ...daily]) {
     const st = JSON.parse((await kv(env, 'spec_' + S.id)) || '{}'); if (st.done) continue;
     if (!st.fid) {  // the channel first (uz); its file id serves everyone after
       const b = await ghApi(env, `branches/${S.branch}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; budget--;
