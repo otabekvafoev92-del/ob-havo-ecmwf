@@ -472,8 +472,11 @@ def main():
                 r = VIDEOS[name](lang, tmp)
                 if isinstance(r, tuple) and r[0] == 'frames':  # ready frames at 30 fps (the canvas scenes)
                     part = out / f'.{name}_{lang}.part.mp4'
-                    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(r[1] / '%04d.jpg'), '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-map', '0:v', '-map', '1:a',
-                                    '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-c:a', 'aac', '-b:a', '48k', '-shortest', '-movflags', '+faststart', str(part)], check=True)
+                    aud = ['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo']; ab = '48k'
+                    if name == 'short':  # the forecast short gets its own background tune (tools/music.py, synthesised, original)
+                        import music; nfr = len(list(r[1].glob('*.jpg'))); music.write(tmp / 'm.wav', music.make(nfr / 30)); aud = ['-i', str(tmp / 'm.wav')]; ab = '128k'
+                    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(r[1] / '%04d.jpg'), *aud, '-map', '0:v', '-map', '1:a',
+                                    '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-c:a', 'aac', '-b:a', ab, '-shortest', '-movflags', '+faststart', str(part)], check=True)
                     part.replace(out / f'{name}_{lang}.mp4')
                 else:
                     items, size = (r if isinstance(r, tuple) else (r, (W, H)))
