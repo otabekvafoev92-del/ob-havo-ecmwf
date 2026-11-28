@@ -318,7 +318,8 @@ async function cityLines(env, id, lang, n = 10) {
 }
 // the website opens inside Telegram (Mini App): ?view= picks the page, country, language and tab
 const site = (env, view) => `${base(env)}/?tg=1&view=${encodeURIComponent(view)}`;
-const link = (env, view) => `${base(env)}/?view=${encodeURIComponent(view)}`;
+const SHORT = 'https://osmon-obhavo.pages.dev';  // the channel's own address (Cloudflare Pages passing to GitHub Pages): for the links people see and open
+const link = (env, view) => `${SHORT}/?view=${encodeURIComponent(view)}`;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /* ---------- keyboards ---------- */
@@ -1277,11 +1278,11 @@ const helpKb = lang => ({ inline_keyboard: [[{ text: T[lang].pdf, callback_data:
 const LIVE = { ru: '🗺 Новая карта: погода на Яндекс Карте · 7 дней', uz: '🗺 Yangi xarita: ob-havo Yandex xaritada · 7 kun', en: '🗺 New map: the weather on Yandex Maps · 7 days' };
 // the interactive map: inside Telegram in a private chat (mini app), a plain link in groups (Telegram allows mini-app buttons only in private chats)
 const LIVE15 = { ru: '🗺 Интерактивная карта на 15 дней', uz: '🗺 15 kunlik interaktiv xarita', en: '🗺 Interactive 15-day map' };
-const liveBtn = (env, lang, id, chat, d15) => { const u = `${base(env)}/live.html?r=${id}&l=${lang}${d15 ? '&m=15' : ''}`;
+const liveBtn = (env, lang, id, chat, d15) => { const u = `${SHORT}/live.html?r=${id}&l=${lang}${d15 ? '&m=15' : ''}`;
   return { text: (d15 ? LIVE15 : LIVE)[lang] || (d15 ? LIVE15 : LIVE).ru, ...(chat > 0 ? { web_app: { url: u } } : { url: u }) }; };
 // the interactive «where the rain comes from» map and the satellite now (site/moist.html; Uzbekistan, Kazakhstan, Kyrgyzstan)
 const MBTN = { ru: ['🗺 Интерактивная карта осадков', '🛰 Онлайн: тучи со спутника'], uz: ['🗺 Interaktiv yog‘in xaritasi', '🛰 Onlayn: sun’iy yo‘ldoshdan bulutlar'], en: ['🗺 Interactive precipitation map', '🛰 Live: clouds from the satellite'] };
-const moistBtns = (env, lang, id, chat) => !TRJ.has(id) ? [] : [0, 1].map(k => { const u = `${base(env)}/moist.html?r=${id}&l=${lang === 'uz' ? 'uz' : 'ru'}${k ? '&m=sat' : ''}`;
+const moistBtns = (env, lang, id, chat) => !TRJ.has(id) ? [] : [0, 1].map(k => { const u = `${SHORT}/moist.html?r=${id}&l=${lang === 'uz' ? 'uz' : 'ru'}${k ? '&m=sat' : ''}`;
   return [{ text: (MBTN[lang] || MBTN.ru)[k], ...(chat > 0 ? { web_app: { url: u } } : { url: u }) }]; });
 const postKb = (env, lang, id, bot, chat) => ({ inline_keyboard: [...(chat ? [[liveBtn(env, lang, id, chat)], [liveBtn(env, lang, id, chat, true)]] : []), [{ text: T[lang].rep, url: link(env, `prob/${id}/${lang}/prob`) }], ...(bot ? [[{ text: T[lang].bot, url: `https://t.me/${bot}` }]] : [])] });
 
@@ -2009,7 +2010,7 @@ const CHANGES = { v: '2026-11-28b', text: `🆕 <b>Osmon: 8 новых виде�
 
 Видео собираются сами 2 раза в день (05:23 и 16:23). Ниже — примеры.` };
 // a one-off post to the channel, pinned: sent once on the next cron run after a deploy (meta key ann_v)
-const ANNOUNCE = { v: '2026-11-28-ymap', url: 'https://otabekvafoev92-del.github.io/ob-havo-ecmwf/live.html', btn: '🗺 Xaritani ochish · Открыть карту', text: `🗺 <b>Endi ob-havo Yandex xaritada!</b>
+const ANNOUNCE = { v: '2026-11-28-ymap', url: 'https://osmon-obhavo.pages.dev/live.html', btn: '🗺 Xaritani ochish · Открыть карту', text: `🗺 <b>Endi ob-havo Yandex xaritada!</b>
 
 Yog‘in, bulutlar va harorat — soatma-soat, 7 kun oldinga. Xaritani yaqinlashtiring: ko‘changiz va mahallangiz uchun aniq prognoz. Butun dunyo ob-havosi ham bor.
 📍 — joylashuvingizni saqlaydi, ☆ — sevimli joy.
