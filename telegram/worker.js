@@ -189,7 +189,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = (name, f) => f().catch(e => console.log(name, e && e.stack));
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('cshort', () => chanShortTick(env)); await run('spec', () => specTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('cshort', () => chanShortTick(env)); await run('spec', () => specTick(env)); await run('rubric', () => rubricTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pv', () => pvTick(env));
@@ -2102,6 +2102,51 @@ async function specTick(env) {
     if (want && rows.length < want) st.done = true;
     await setKv(env, 'spec_' + S.id, JSON.stringify(st));
     if (budget <= 2) break;
+  }
+}
+// the channel's rubrics from the "climate" and "explain" branches: «Bu kun tarixda» every day at 10:00, «Oy yakuni» on the 1st at 09:00,
+// the 30-second explainer on Wednesdays at 19:00 — each once, when its build of the day is on the branch
+const RUBRIC_FROM = '2026-11-30';  // the first day the rubrics go out (the first issues are shown to the owner before)
+async function rubricTick(env) {
+  const now = new Date(Date.now() + TZ * 3600e3), hr = now.getUTCHours(), day = now.toISOString().slice(0, 10), dd = now.getUTCDate(), mm = now.getUTCMonth();
+  if (day < RUBRIC_FROM) return;
+  const MOU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+  const MON = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
+  const f1 = v => (v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toFixed(1).replace('-', '−');
+  const branch = async name => { const b = await ghApi(env, `branches/${name}`).then(r => r.ok ? r.json() : null).catch(() => null); return b && b.commit ? { sha: b.commit.sha, date: Date.parse(b.commit.commit.committer.date) } : null; };
+  const raw = (sha, f) => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`;
+  const todayStart = Date.parse(day + 'T00:00:00Z') - TZ * 3600e3;
+  if ((hr >= 10 || (dd === 1 && hr >= 9)) && (!(await kv(env, 'hist_' + day)) || (dd === 1 && !(await kv(env, 'month_' + day))))) {
+    const b = await branch('climate');
+    if (b && b.date >= todayStart) {
+      if (hr >= 10 && !(await kv(env, 'hist_' + day))) {
+        const J = await fetch(raw(b.sha, 'history.json')).then(r => r.ok ? r.json() : null).catch(() => null);
+        if (J && J.day === day) {
+          await setKv(env, 'hist_' + day, '1'); const t = J.records.tashkent;
+          const cap = `📜 <b>Bu kun tarixda · ${dd} ${MOU[mm]}</b>\nToshkentda shu kuni eng issiq ${f1(t.tx[0])}° (${t.tx[1]}), eng sovuq ${f1(t.tn[0])}° (${t.tn[1]}) bo‘lgan. Bugun: ${f1(J.today[1])}°…${f1(J.today[0])}°.\n<i>ERA5, 1940-yildan</i>`;
+          const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: raw(b.sha, 'history_uz.png'), caption: cap, parse_mode: 'HTML' }); if (!r.ok) { console.log('hist', r.description); await setKv(env, 'hist_' + day, ''); }
+        }
+      }
+      if (dd === 1 && hr >= 9 && !(await kv(env, 'month_' + day))) {
+        const J = await fetch(raw(b.sha, 'month.json')).then(r => r.ok ? r.json() : null).catch(() => null), pm = (mm + 11) % 12;
+        if (J && +J.month.slice(5, 7) === pm + 1) {
+          await setKv(env, 'month_' + day, '1'); const a = J.avg;
+          const cap = `📊 <b>${MON[pm]} yakuni</b>\nO‘zbekiston bo‘yicha ${MOU[pm]} odatdagidan ${f1(Math.abs(a.dt))}° ${a.dt >= 0 ? 'issiq' : 'sovuq'} o‘tdi, yog‘in me’yorning ${Math.round(a.ppct)}% i. Viloyatlar bo‘yicha — rasmda.\n<i>Me’yor — 1991–2020, ERA5</i>`;
+          const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: raw(b.sha, 'month_uz.png'), caption: cap, parse_mode: 'HTML' }); if (!r.ok) { console.log('month', r.description); await setKv(env, 'month_' + day, ''); }
+        }
+      }
+    }
+  }
+  if (now.getUTCDay() === 3 && hr >= 19 && !(await kv(env, 'expl_' + day))) {
+    const b = await branch('explain');
+    if (b && b.date >= todayStart - 864e5) {
+      const J = await fetch(raw(b.sha, 'explain.json')).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (J) {
+        await setKv(env, 'expl_' + day, '1');
+        const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: raw(b.sha, 'explain_uz.mp4'), supports_streaming: true, width: 1080, height: 1920, caption: `💡 <b>${J.uz}</b>\n30 soniyada tushuntiramiz.`, parse_mode: 'HTML' });
+        if (!r.ok) { console.log('explain', r.description); await setKv(env, 'expl_' + day, ''); }
+      }
+    }
   }
 }
 async function chanTick(env) {
