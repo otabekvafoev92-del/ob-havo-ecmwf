@@ -58,9 +58,14 @@ def main():
     Q = [qr('https://t.me/ObHavo_ECMWF_bot'), qr('https://t.me/osmon_obhavo')]
     for lang in langs:
         L = topic[lang]; tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir()
-        voice = lang == 'ru' and os.environ.get('PIPER_MODEL')
+        voice = (lang == 'ru' and os.environ.get('PIPER_MODEL')) or (lang == 'uz' and os.environ.get('UZ_ADAPTER'))
         dur, clips = None, []
-        if voice:
+        if voice and lang == 'uz':  # Uzbek: the open chatterbox LoRA (tools/uz_tts.py), 24 kHz → 44.1 kHz
+            import uz_tts
+            for x in [L['title']] + L['slides']:
+                a, sr = uz_tts.speak(x); clips.append(np.interp(np.arange(int(len(a) * SR / sr)) * sr / SR, np.arange(len(a)), a))
+            dur = [max(2.6, len(clips[0]) / SR + 0.9)] + [max(5.0, len(c) / SR + 1.1) for c in clips[1:]]
+        elif voice:
             clips = [tts(x, tmp / f'v{i}.wav') for i, x in enumerate([L['title']] + L['slides'])]
             dur = [max(2.6, len(clips[0]) / SR + 0.9)] + [max(5.0, len(c) / SR + 1.1) for c in clips[1:]]
         with sync_playwright() as pw:

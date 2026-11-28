@@ -11,7 +11,7 @@ concurrency: {group: explain, cancel-in-progress: false}
 jobs:
   v:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,8 +21,14 @@ jobs:
           pip install -q numpy pillow qrcode playwright piper-tts num2words
           mkdir -p voice && for f in onnx onnx.json; do curl -sfL -o voice/ru.$f "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ru/ru_RU/dmitri/medium/ru_RU-dmitri-medium.$f"; done; ls -la voice
           python -m playwright install --with-deps chromium >/dev/null
+          # the Uzbek voice: the chatterbox toolkit (standard model) + the Uzbek LoRA (MIT), CPU torch
+          git clone -q https://github.com/gokhaneraslan/chatterbox-finetuning cft && sed -i 's/is_turbo: bool = True/is_turbo: bool = False/' cft/src/config.py
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0 torchvision==0.21.0
+          grep -viE "^(torch|torchaudio|torchvision)([=<> ]|$)" cft/requirements.txt > cft/req2.txt; pip install -q -r cft/req2.txt || true
+          pip install -q peft safetensors huggingface_hub
+          (cd cft && python setup.py >/dev/null 2>&1; python -c "from huggingface_hub import hf_hub_download as h; h('UAzimov/Uzbek-tts-chatterbox','adapter_model.safetensors', local_dir='lora')")
           T="${{ inputs.topic }}"; [ -n "$T" ] || T=auto
-          PIPER_MODEL=$PWD/voice/ru.onnx python -u tools/explain_video.py ex "$T" uz,ru
+          CFT=$PWD/cft UZ_ADAPTER=$PWD/cft/lora/adapter_model.safetensors PIPER_MODEL=$PWD/voice/ru.onnx python -u tools/explain_video.py ex "$T" uz,ru
           cd ex && git init -q && git checkout -q -b explain && git add -A \
             && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "explain $T" \
             && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" explain
