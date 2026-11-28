@@ -20,18 +20,40 @@ function cloudSprite(seed, w, h) {
 const T0 = 3.0, TP = 4.6, TO = 3.2;
 function total() { return T0 + TP * Math.ceil(D.rows.length / 5) + TO; }
 
-function background(t) {
-  const g = X.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0B2545'); g.addColorStop(0.55, '#1E63C6'); g.addColorStop(1, '#7fb2e5'); X.fillStyle = g; X.fillRect(0, 0, W, H);
-  // a slow sun glow and drifting clouds
-  const sx = W * 0.8, sy = H * 0.16 + Math.sin(t * 0.3) * 10, gl = X.createRadialGradient(sx, sy, 0, sx, sy, 700);
-  gl.addColorStop(0, 'rgba(255,214,140,0.45)'); gl.addColorStop(0.3, 'rgba(255,190,110,0.15)'); gl.addColorStop(1, 'rgba(255,190,110,0)'); X.fillStyle = gl; X.fillRect(0, 0, W, H);
-  SPR.clouds.forEach((c, j) => { const x = ((j * 430 + t * (18 + j * 7)) % (W + 900)) - 700, y = 180 + j * 290; X.globalAlpha = 0.28 + 0.1 * (j % 2); X.drawImage(c, x, y, c.width * 1.6, c.height * 1.6); });
+function background(t) {  // a winter New Year evening: stars, a moon, snowy mountains, fir trees with lights, falling snow, a garland on top
+  const g = X.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#071a38'); g.addColorStop(0.45, '#163c7a'); g.addColorStop(0.8, '#3d6db3'); g.addColorStop(1, '#a9c8ee'); X.fillStyle = g; X.fillRect(0, 0, W, H);
+  SPR.stars.forEach(s => { X.globalAlpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.w + s.p)); X.fillStyle = '#fff'; X.beginPath(); X.arc(s.x, s.y, s.r, 0, 7); X.fill(); });
   X.globalAlpha = 1;
-  // the mountains at the bottom, in three hazy ranges
-  [[0.86, '#1b3a63', 0.9], [0.9, '#14304f', 1], [0.95, '#0B2545', 1]].forEach(([y0, col, a], li) => {
-    const r = rnd(7 + li); X.fillStyle = col; X.globalAlpha = a; X.beginPath(); X.moveTo(0, H);
-    for (let x = 0; x <= W; x += 40) X.lineTo(x, H * y0 - 60 * Math.abs(Math.sin(x * 0.006 + li * 2)) - 30 * r()); X.lineTo(W, H); X.fill(); });
+  // the moon and its glow
+  const mx = W * 0.8, my = H * 0.15 + Math.sin(t * 0.25) * 6, gl = X.createRadialGradient(mx, my, 0, mx, my, 520);
+  gl.addColorStop(0, 'rgba(220,235,255,0.42)'); gl.addColorStop(0.25, 'rgba(200,220,255,0.12)'); gl.addColorStop(1, 'rgba(200,220,255,0)'); X.fillStyle = gl; X.fillRect(0, 0, W, H);
+  X.fillStyle = '#f4f8ff'; X.beginPath(); X.arc(mx, my, 62, 0, 7); X.fill(); X.fillStyle = 'rgba(180,200,230,0.35)'; [[-18, -10, 12], [16, 14, 9], [6, -24, 6]].forEach(([a, b, r]) => { X.beginPath(); X.arc(mx + a, my + b, r, 0, 7); X.fill(); });
+  SPR.clouds.forEach((c, j) => { const x = ((j * 430 + t * (14 + j * 5)) % (W + 900)) - 700, y = 220 + j * 300; X.globalAlpha = 0.14 + 0.06 * (j % 2); X.drawImage(c, x, y, c.width * 1.6, c.height * 1.6); });
   X.globalAlpha = 1;
+  // snowy mountains: white on top, fading into the blue of the evening lower down
+  [[0.875, '#3a5f93', 120], [0.905, '#2c4c7c', 95], [0.935, '#203c66', 70]].forEach(([y0, col, amp], li) => {
+    const r = rnd(7 + li), top = H * y0 - amp - 26; const mg = X.createLinearGradient(0, top, 0, H * y0 + 40);
+    mg.addColorStop(0, '#f2f7ff'); mg.addColorStop(0.35, li ? '#c9d9ef' : '#dbe7f7'); mg.addColorStop(0.75, col); mg.addColorStop(1, col);
+    X.fillStyle = mg; X.beginPath(); X.moveTo(0, H); for (let x = -40; x <= W + 40; x += 36) X.lineTo(x, H * y0 - amp * Math.abs(Math.sin(x * 0.005 + li * 2.1)) - 26 * r()); X.lineTo(W, H); X.fill(); });
+  // the snowy ground
+  const sg = X.createLinearGradient(0, H * 0.93, 0, H); sg.addColorStop(0, '#d3e2f5'); sg.addColorStop(1, '#7d9fcf'); X.fillStyle = sg; X.beginPath(); X.moveTo(0, H);
+  for (let x = 0; x <= W; x += 30) X.lineTo(x, H * 0.935 - 14 * Math.sin(x * 0.008)); X.lineTo(W, H); X.fill();
+  // fir trees with blinking lights
+  SPR.trees.forEach(tr => { const { x, y, s } = tr; X.fillStyle = '#123b2e';
+    for (let k = 0; k < 3; k++) { const w = s * (0.9 - k * 0.22), yy = y - k * s * 0.42; X.beginPath(); X.moveTo(x - w / 2, yy); X.lineTo(x + w / 2, yy); X.lineTo(x, yy - s * 0.62); X.fill();
+      X.fillStyle = 'rgba(245,250,255,0.9)'; X.beginPath(); X.moveTo(x - w / 2, yy); X.lineTo(x - w / 4, yy - s * 0.12); X.lineTo(x, yy - s * 0.04); X.lineTo(x + w / 4, yy - s * 0.12); X.lineTo(x + w / 2, yy); X.fill(); X.fillStyle = '#123b2e'; }
+    tr.l.forEach((L, k) => { const on = 0.5 + 0.5 * Math.sin(t * 3 + L.p); X.globalAlpha = 0.35 + 0.65 * on; X.fillStyle = L.c; X.beginPath(); X.arc(x + L.dx * s, y + L.dy * s, s * 0.03, 0, 7); X.fill(); });
+    X.globalAlpha = 1; X.fillStyle = '#FFC94A'; X.beginPath(); X.arc(x, y - s * 1.45, s * 0.05, 0, 7); X.fill(); });
+  // falling snow, three depths
+  SPR.snow.forEach(f => { const y = (f.y + t * f.v) % (H + 40) - 20, x = f.x + Math.sin(t * f.w + f.p) * f.a; X.globalAlpha = f.o; X.fillStyle = '#fff'; X.beginPath(); X.arc((x + W) % W, y, f.r, 0, 7); X.fill(); });
+  X.globalAlpha = 1;
+  // a garland along the top edge, gently swaying
+  X.strokeStyle = 'rgba(20,40,30,0.9)'; X.lineWidth = 3; X.beginPath();
+  for (let x = 0; x <= W; x += 12) { const y = 24 + 26 * Math.abs(Math.sin(x / W * Math.PI * 3)) + Math.sin(t * 1.2) * 3; x ? X.lineTo(x, y) : X.moveTo(x, y); } X.stroke();
+  const GC = ['#ff5a5a', '#ffd34d', '#5ee08a', '#5ab4ff', '#ff8ad8'];
+  for (let i = 0; i < 18; i++) { const x = (i + 0.5) * W / 18, y = 24 + 26 * Math.abs(Math.sin(x / W * Math.PI * 3)) + Math.sin(t * 1.2) * 3 + 10, on = 0.5 + 0.5 * Math.sin(t * 4 + i * 1.7);
+    const gg = X.createRadialGradient(x, y, 0, x, y, 26); gg.addColorStop(0, GC[i % 5]); gg.addColorStop(1, 'rgba(0,0,0,0)'); X.globalAlpha = 0.25 + 0.55 * on; X.fillStyle = gg; X.fillRect(x - 26, y - 26, 52, 52);
+    X.globalAlpha = 1; X.fillStyle = GC[i % 5]; X.beginPath(); X.ellipse(x, y, 7, 10, 0, 0, 7); X.fill(); }
 }
 function glass(x, y, w, h, r = 34, a = 0.18) {
   X.save(); X.beginPath(); X.roundRect(x, y, w, h, r); X.fillStyle = `rgba(255,255,255,${a})`; X.fill(); X.strokeStyle = 'rgba(255,255,255,0.35)'; X.lineWidth = 2; X.stroke(); X.restore();
@@ -62,7 +84,7 @@ function header(a) {
 }
 function footer() {
   X.textAlign = 'center'; X.font = '600 28px Manrope, Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.9)';
-  X.fillText('Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', W / 2, H - 70); X.textAlign = 'left';
+  X.save(); X.shadowColor = 'rgba(8,24,52,0.85)'; X.shadowBlur = 10; X.fillStyle = '#fff'; X.fillText('Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', W / 2, H - 70); X.restore(); X.textAlign = 'left';
 }
 function cover(t) {
   const a = ease(t / 0.8), out = clamp((T0 - t) / 0.5, 0, 1);
@@ -78,7 +100,7 @@ function page(pi, t) {
   X.font = '600 32px Manrope, Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.8)'; X.fillText(D.sub, 60, 312); X.globalAlpha = 1;
   rows.forEach((r, j) => {
     const a = ease((t - 0.15 - j * 0.18) / 0.6), x = 50 + (1 - a) * 600, y = 380 + j * 268, w = W - 100, h = 232;
-    X.globalAlpha = a * out; glass(x, y, w, h);
+    X.globalAlpha = a * out; X.save(); X.beginPath(); X.roundRect(x, y, w, h, 34); X.fillStyle = 'rgba(6,20,48,0.62)'; X.fill(); X.restore(); glass(x, y, w, h);  // a dark glass: readable over the snow too
     X.fillStyle = '#fff'; X.font = '800 54px Manrope, Inter, sans-serif'; X.fillText(r.name, x + 46, y + 98);
     // the chance of precipitation as a little bar
     const pc = clamp(r.p, 0, 100), bw = 300 * ease((t - 0.5 - j * 0.18) / 0.8) * pc / 100;
@@ -103,6 +125,10 @@ function outro(t) {
 }
 window.init = async (data) => {
   D = data; SPR.clouds = [0, 1, 2, 3, 4, 5].map(i => cloudSprite(30 + i, 520, 220));
+  { const r = rnd(99); SPR.stars = Array.from({ length: 120 }, () => ({ x: r() * W, y: r() * H * 0.55, r: 0.8 + r() * 1.8, w: 1 + r() * 3, p: r() * 7 }));
+    SPR.snow = Array.from({ length: 170 }, () => { const d = r(); return { x: r() * W, y: r() * H, r: 1.5 + d * 4.5, v: 40 + d * 110, o: 0.35 + d * 0.55, a: 10 + d * 25, w: 0.5 + r(), p: r() * 7 }; });
+    const LC = ['#ff5a5a', '#ffd34d', '#5ab4ff', '#ff8ad8'];
+    SPR.trees = [[60, 1, 120], [160, 1, 90], [945, 1, 135], [1040, 1, 95]].map(([x, _, s]) => ({ x, y: H * 0.95, s, l: Array.from({ length: 9 }, (_, k) => ({ dx: (r() - 0.5) * 0.6 * (1 - k / 12), dy: -0.15 - k * 0.13, c: LC[k % 4], p: r() * 7 })) })); }
   const load = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
   QR = await Promise.all((D.qr || []).map(load)); await document.fonts.ready; return Math.round(total() * FPS);
 };
