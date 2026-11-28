@@ -2060,6 +2060,8 @@ async function chanShortTick(env) {
 // person who uses the bot, a few per run (Workers: 50 requests a run), by Telegram's file id; quietly at night
 const SPECIALS_ON = true;  // each video below goes once its build (after its `after`) is checked
 const SPECIALS = [
+  { id: 'smog_voiced', branch: 'explain', after: '2026-11-28T22:05:00Z', file: 'explain_{L}.mp4', vert: true, both: true, capJson: 'explain.json',
+    cap: J => ({ uz: `💡 <b>${J.uz}</b>\n30 soniyada tushuntiramiz — ovozli.`, ru: `💡 <b>${J.ru}</b>\nОбъясняем за 30 секунд — с озвучкой.` }) },
   { id: 'enso1', branch: 'enso', after: '2026-11-28T17:56:00Z', file: 'enso_{L}.mp4', cap: {
     uz: '🌊 <b>El Niño 2026: Tinch okeani qizimoqda</b>\nOkean suvi odatdagidan +4°C gacha issiq. Kuchli El Niño bahorgacha davom etishi kutilmoqda (NOAA). Bu O‘zbekiston uchun nimani anglatadi — videoda.',
     ru: '🌊 <b>Эль-Ниньо 2026: Тихий океан нагревается</b>\nВода теплее нормы до +4°C. Сильный Эль-Ниньо продержится до весны (NOAA). Что это значит для Узбекистана — в видео.' } },
@@ -2075,8 +2077,8 @@ async function specTick(env) {
     uz: `🌍 <b>Dunyoda ob-havo · ${dd} ${MO.uz[mm]}</b>\nEng issiq va eng sovuq joy, eng ko‘p yog‘in va qor, eng kuchli shamol — va kun voqealari.`,
     ru: `🌍 <b>Погода в мире · ${dd} ${MO.ru[mm]}</b>\nСамое жаркое и самое холодное место, больше всего осадков и снега, самый сильный ветер — и события дня.` } }] : [];
   const all = [];
-  if (hr >= 19) daily.push({ id: 'expl_' + day, branch: 'explain', file: 'explain_{L}.mp4', vert: true, after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
-    capJson: 'explain.json', cap: J => ({ uz: `💡 <b>${J.uz}</b>\n30 soniyada tushuntiramiz.`, ru: `💡 <b>${J.ru}</b>\nОбъясняем за 30 секунд — с озвучкой.` }) });
+  if (hr >= 19) daily.push({ id: 'expl_' + day, branch: 'explain', file: 'explain_{L}.mp4', vert: true, both: true, after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
+    capJson: 'explain.json', cap: J => ({ uz: `💡 <b>${J.uz}</b>\n30 soniyada tushuntiramiz — ovozli.`, ru: `💡 <b>${J.ru}</b>\nОбъясняем за 30 секунд — с озвучкой.` }) });
   for (const S of [...SPECIALS, ...daily]) { const st0 = JSON.parse((await kv(env, 'spec_' + S.id)) || '{}'); if (!st0.done) all.push([S, st0]); }
   all.sort((a, b) => (a[1].fid ? 1 : 0) - (b[1].fid ? 1 : 0));  // a new video reaches the channel first, before the users' batches of an older one
   for (const [S, st] of all) {
@@ -2089,7 +2091,7 @@ async function specTick(env) {
         const url = `https://raw.githubusercontent.com/${REPO}/${sha}/${S.file.replace('{L}', L)}`;
         const cp = st.cap || S.cap, wh = S.vert ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
         const r = await tg(env, 'sendVideo', L === 'uz' ? { chat_id: CHAN, video: url, supports_streaming: true, ...wh, caption: cp.uz, parse_mode: 'HTML' }
-          : { chat_id: await kv(env, 'admin'), video: url, supports_streaming: true, ...wh, caption: cp.ru, parse_mode: 'HTML', disable_notification: true }); budget--;
+          : { chat_id: S.both ? CHAN : await kv(env, 'admin'), video: url, supports_streaming: true, ...wh, caption: cp.ru, parse_mode: 'HTML', disable_notification: !S.both }); budget--;  // both: the channel gets the Russian one too
         const v = r.ok && r.result.video; if (v) st.fid[L] = v.file_id; else console.log('spec', S.id, L, r.description);
       }
       if (!st.fid.uz) { delete st.fid; continue; }
