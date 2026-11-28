@@ -2058,6 +2058,7 @@ async function chanShortTick(env) {
 }
 // special videos (El Niño, the world's day…): when a build has put the file on its branch, the channel gets it once, then every
 // person who uses the bot, a few per run (Workers: 50 requests a run), by Telegram's file id; quietly at night
+const SPECIALS_ON = false;  // switched on after the videos are checked
 const SPECIALS = [
   { id: 'enso1', branch: 'enso', after: '2026-11-28T17:56:00Z', file: 'enso_{L}.mp4', cap: {
     uz: '🌊 <b>El Niño 2026: Tinch okeani qizimoqda</b>\nOkean suvi odatdagidan +4°C gacha issiq. Kuchli El Niño bahorgacha davom etishi kutilmoqda (NOAA). Bu O‘zbekiston uchun nimani anglatadi — videoda.',
@@ -2067,7 +2068,7 @@ const SPECIALS = [
     ru: '🌍 <b>Погода в мире · 28 ноября</b>\nСамое жаркое и самое холодное место, больше всего осадков и снега, самый сильный ветер — и события дня.' } },
 ];
 async function specTick(env) {
-  if (!env.DB) return; await db(env);
+  if (!SPECIALS_ON || !env.DB) return; await db(env);
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   for (const S of SPECIALS) {
