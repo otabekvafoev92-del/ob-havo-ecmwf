@@ -26,7 +26,7 @@ def tz_now():
 
 def ecmwf():
     """{place index: {date: (snow chance %, tmin, tmax)}} from the site's ECMWF ENS hourly export of Uzbekistan."""
-    M = requests.get(f'{SITE}/hr/UZ_live.json', timeout=60).json(); B = np.frombuffer(requests.get(f'{SITE}/hr/UZ_live.bin', timeout=120).content, np.uint8)
+    M = requests.get(f'{SITE}/prob/hr/UZ_live.json', timeout=60).json(); B = np.frombuffer(requests.get(f'{SITE}/prob/hr/UZ_live.bin', timeout=120).content, np.uint8)
     NH, ny, nx = M['hours'], M['ny'], M['nx']; cube = B[:NH * 4 * ny * nx].reshape(NH, 4, ny, nx).astype(float)
     sc = M['scale']; P = np.where(cube[:, 0] == 255, np.nan, cube[:, 0] / sc[0][0]); T = np.where(cube[:, 1] == 255, np.nan, cube[:, 1] / sc[1][0] - sc[1][1])
     t0 = dt.datetime.fromisoformat(M.get('start')); times = [t0 + dt.timedelta(hours=h) for h in range(NH)]  # local time
