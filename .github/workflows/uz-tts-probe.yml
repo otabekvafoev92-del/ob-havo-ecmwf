@@ -1,0 +1,25 @@
+name: Uzbek TTS probe
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: |
+          git clone -q https://github.com/gokhaneraslan/chatterbox-finetuning cft
+          cd cft && ls && cat docs/pip_freeze.txt 2>/dev/null | grep -iE "^(torch|torchaudio|peft|transformers|safetensors|librosa|diffusers|resemble|s3tokenizer|conformer)" ; ls docs || true
+      - run: |
+          cd cft
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+          if [ -f requirements.txt ]; then grep -viE "^(torch|torchaudio)([=<> ]|$)" requirements.txt > req2.txt; pip install -q -r req2.txt || true; fi
+          pip install -q peft safetensors huggingface_hub
+          python setup.py 2>&1 | tail -5
+          python -c "from huggingface_hub import hf_hub_download as h; print(h('UAzimov/Uzbek-tts-chatterbox','adapter_model.safetensors', local_dir='lora'))"
+      - run: |
+          mkdir -p out
+          CFT=$PWD/cft ADAPTER=$PWD/cft/lora/adapter_model.safetensors OUT=$PWD/out/uz_probe.wav python -u tools/uz_tts_probe.py
+          cd out && git init -q && git checkout -q -b voiceprobe && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm probe && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" voiceprobe
