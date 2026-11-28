@@ -33,3 +33,11 @@ jobs:
           cd cv && git init -q && git checkout -q -b city-${{ matrix.k }} && git add -A \
             && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "city ${{ matrix.k }} $(date -u +%F' '%H:%M)" \
             && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" city-${{ matrix.k }}
+  retry-once:  # a scheduled run that failed (mostly the free weather API's limit on this runner's address) starts once more on another runner
+    needs: [c]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions: {actions: write}
+    steps:
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: sleep 300 && gh api -X POST repos/${{ github.repository }}/actions/workflows/city.yml/dispatches -f ref=main

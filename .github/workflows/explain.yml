@@ -37,3 +37,11 @@ jobs:
           cd ex && git init -q && git checkout -q -b "${{ inputs.branch || 'explain' }}" && git add -A \
             && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "explain $T" \
             && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "${{ inputs.branch || 'explain' }}"
+  retry-once:  # a scheduled run that failed (mostly the free weather API's limit on this runner's address) starts once more on another runner
+    needs: [v]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions: {actions: write}
+    steps:
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: sleep 300 && gh api -X POST repos/${{ github.repository }}/actions/workflows/explain.yml/dispatches -f ref=main
