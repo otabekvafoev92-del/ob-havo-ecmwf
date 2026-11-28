@@ -195,6 +195,7 @@ export default {
       await run('pv', () => pvTick(env));
       await run('changes', () => changesTick(env));
       await run('ann', () => annTick(env));
+      await run('sdesc', () => subsDesc(env));
       const r = await broadcast(env).catch(e => { console.log('broadcast', e && e.stack); return null; });
       if (!r || !r.due) for (const [n, f] of [['alert', alertTick], ['mtn', mtnTick], ['notif', notifTick], ['stats', statsTick], ['backup', backupTick]]) await run(n, () => f(env));
       else await run('notif', () => notifTick(env, true));
@@ -274,7 +275,7 @@ async function setup(env, url) {
     { command: 'start', description: '🔤 Til / Язык / Dil' }] });
   await tg(env, 'setMyCommands', { scope: { type: 'all_group_chats' }, commands: [{ command: 'sozla', description: 'Davlat va til (adminlar uchun)' }, { command: 'settings', description: 'Страна и язык (для админов)' }, { command: 'bugun', description: 'Bugun va ertaga / Сегодня и завтра' }, { command: 'notify', description: '⏰ Nima yuborilsin / Что присылать (adminlar)' }, { command: 'help', description: 'Yordam / Помощь' }] });
   await tg(env, 'setChatMenuButton', { menu_button: { type: 'commands' } });  // ☰ opens the command menu
-  await tg(env, 'setMyShortDescription', { short_description: 'Ob-havo · Погода — 15 kun, 10 model (ECMWF, NOAA, DWD, UKMO, CMC). Kanal: @osmon_obhavo' });
+  await subsDesc(env, true);
   await tg(env, 'setMyDescription', { description: '☀️ Osmon — ob-havo prognozi 15 kunga\n🌧 Yog‘in ehtimoli, 🌡 harorat, ☁️ bulutlar — 10 ta model asosida (ECMWF IFS/AIFS, NOAA GFS/GEFS, DWD ICON/ICON-EPS, UK Met Office, Canada GEPS).\n🌍 Butun dunyo, qit’alar, MDH va Turkiya.\n👥 Guruh yoki kanalga qo‘shing — prognozni o‘zi yuboradi.\n\nПогода на 15 дней по 10 моделям. Добавьте в группу — бот сам будет присылать прогноз.\n\n📢 Kanal / Канал: @osmon_obhavo' });
   const cd = await tg(env, 'setChatDescription', { chat_id: CHAN, description: '☀️ O‘zbekiston va dunyo ob-havosi har kuni: 14 viloyat bo‘yicha 15 kunlik video, tog‘lar, Amirsoy, havo sifati, ogohlantirishlar. ECMWF va 10 ta model.\n🇷🇺 Погода Узбекистана и мира каждый день.\nBot - @ObHavo_ECMWF_bot\nKanal - @osmon_obhavo' });  // the channel's own description (the bot is its admin)
   if (!cd.ok && !/not modified/i.test(cd.description || '')) console.log('channel description', cd.description);
@@ -2120,6 +2121,16 @@ async function pvTick(env) {  // each video is pushed by its own job to od-<chat
 }
 // the data stopped updating (the GitHub workflow failed): tell the bot's admin, at most every 12 hours
 // every morning at 09:00 (Tashkent): how many people used the bot and the site
+// the bot's profile: how many people use it, in the short description (Telegram's own subtitle under the name cannot be changed); refreshed every 3 hours
+async function subsDesc(env, force = false) {
+  if (!env.DB) return; await db(env);
+  const slot = String(Math.floor(Date.now() / (3 * 3600e3)));
+  if (!force && (await kv(env, 'sdesc_slot')) === slot) return;
+  await setKv(env, 'sdesc_slot', slot);
+  const n = ((await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first()) || {}).n || 0, k = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const r = await tg(env, 'setMyShortDescription', { short_description: `👥 ${k} obunachi · подписчиков\nOb-havo · Погода — 15 kun, 10 model (ECMWF, NOAA, DWD, UKMO, CMC). Kanal: @osmon_obhavo`.slice(0, 120) });
+  if (!r.ok && !/not modified/i.test(r.description || '')) console.log('short description', r.description);
+}
 async function statsTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3); if (now.getUTCHours() < 9) return;
   const day = now.toISOString().slice(0, 10), admin = await kv(env, 'admin');
