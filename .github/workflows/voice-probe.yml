@@ -6,10 +6,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          sudo apt-get install -y -qq espeak-ng >/dev/null 2>&1
-          for t in "Чимган" "Чимга́н" "Чимга'н" "облака" "облака́" "в облака́х" "облаков" "Наманган" "Намангáн" "Карши" "Карши́" "Фергана" "Нукус" "Ташкент" "снегопад"; do printf "%s -> " "$t"; espeak-ng -v ru -q --ipa "$t"; done
           pip install -q piper-tts
+          mkdir -p voice && for f in onnx onnx.json; do curl -sfL -o voice/ru.$f "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ru/ru_RU/dmitri/medium/ru_RU-dmitri-medium.$f"; done
           python - <<'PY'
-          import piper, inspect; print(piper.__version__ if hasattr(piper,'__version__') else '')
+          from piper import PiperVoice
+          v = PiperVoice.load('voice/ru.onnx')
+          for t in ['Перевал Камчик и дорога на Чимган.', 'Перевал [[ kʌmtʃʲˈik ]] и дорога на [[ tʃʲimɡˈan ]].', 'Облака над городом.', 'Тёмные [[ ʌbɭʌkˈɑ ]] над городом.', 'Наманган, Карши.']:
+              try: print(repr(t), '->', v.phonemize(t))
+              except Exception as e: print(t, 'ERR', e)
           PY
-          piper --help 2>&1 | head -40
