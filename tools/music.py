@@ -1,11 +1,11 @@
 """An original, light background tune for the forecast videos, synthesised from scratch (no samples, nothing borrowed):
-a warm pad, a plucked arpeggio, a soft bass, a gentle kick and shaker; I–V–vi–IV in C, ~100 bpm, faded in and out.
+soft and calm: a warm pad, a quiet plucked arpeggio, a round bass and a little room echo, no drums; I–V–vi–IV in C, 80 bpm, faded in and out.
 Usage: python3 tools/music.py out.wav [seconds]"""
 import sys, wave
 import numpy as np
 
 SR = 44100
-BPM = 100
+BPM = 80
 BEAT = 60 / BPM
 
 
@@ -47,28 +47,22 @@ def make(seconds=20.0, seed=7):
             for d in (-0.07, 0.07):
                 ph = (note(x) * (1 + d / 100 * 12) * tt) % 1.0; pad += (2 * ph - 1)
         pad = lowpass(pad / 8, 0.035) * np.minimum(1, tt / 0.6) * np.clip((bar + 0.6 - tt) / 0.9, 0, 1)
-        add(pad, start, 0.5, 0.22)
+        add(pad, start, 0.5, 0.30)
         # bass: soft sine on beats 1 and 3
         for b in (0, 2):
             m2 = int(BEAT * 1.6 * SR); tb = np.arange(m2) / SR
-            add(np.sin(2 * np.pi * note(bass[k % 4]) * tb) * np.exp(-tb * 2.2) * np.minimum(1, tb / 0.01), start + b * BEAT, 0.5, 0.34)
+            add(np.sin(2 * np.pi * note(bass[k % 4]) * tb) * np.exp(-tb * 2.2) * np.minimum(1, tb / 0.01), start + b * BEAT, 0.5, 0.26)
         # arpeggio: eighth notes up and down the chord, an octave up, alternating sides
         seq = [ch[0], ch[1], ch[2], ch[3], ch[2] + 12, ch[3], ch[2], ch[1]]
         for i, x in enumerate(seq):
-            add(pluck(note(x + 12), BEAT * 1.4, rng, 0.22) * 0.9, start + i * BEAT / 2, 0.3 if i % 2 else 0.7, 0.16)
-        # kick on every beat (soft), shaker on the off-beats
-        for b in range(4):
-            mk = int(0.25 * SR); tk = np.arange(mk) / SR
-            kick = np.sin(2 * np.pi * (48 + 70 * np.exp(-tk * 30)) * tk) * np.exp(-tk * 14) * np.minimum(1, tk / 0.003)
-            if start >= bar: add(kick, start + b * BEAT, 0.5, 0.42)  # the first bar without drums: a soft start
-            ms = int(0.07 * SR); sh = rng.uniform(-1, 1, ms) * np.exp(-np.arange(ms) / SR * 60)
-            sh = sh - lowpass(sh, 0.3)
-            if start >= bar: add(sh, start + b * BEAT + BEAT / 2, 0.62, 0.10)
+            add(pluck(note(x + 12), BEAT * 1.4, rng, 0.10) * 0.9, start + i * BEAT / 2, 0.38 if i % 2 else 0.62, 0.11)
         k += 1; start += bar
+    for d, g in ((0.23, 0.32), (0.37, 0.26), (0.53, 0.2), (0.71, 0.14)):  # a soft room: a few dark echoes, crossed between the sides
+        k_ = int(d * SR); L[k_:] += lowpass(R[:-k_], 0.25) * g; R[k_:] += lowpass(L[:-k_], 0.25) * g
     mix = np.stack([L, R], 1)
     fade = np.minimum(1, t / 0.8) * np.minimum(1, (seconds - t) / 2.0)
     mix *= fade[:, None]
-    mix /= max(1e-6, np.abs(mix).max()) / 0.85
+    mix /= max(1e-6, np.abs(mix).max()) / 0.45
     return mix
 
 
