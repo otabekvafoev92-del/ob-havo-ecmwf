@@ -89,7 +89,7 @@ def main():
         music.write(tmp / 'm.wav', mix)
         part = out / f'.explain_{lang}.part.mp4'
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%05d.jpg'), '-i', str(tmp / 'm.wav'), '-map', '0:v', '-map', '1:a',
-                        '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', str(part)], check=True)
+                        '-vf', 'format=yuv420p', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', str(part)], check=True)
         part.replace(out / f'explain_{lang}.mp4'); shutil.rmtree(tmp); print(out / f'explain_{lang}.mp4', round(secs, 1), 's', 'voiced' if voice else '', flush=True)
     json.dump({'id': topic['id'], 'uz': topic['uz']['title'], 'ru': topic['ru']['title']}, open(out / 'explain.json', 'w'), ensure_ascii=False)
 
