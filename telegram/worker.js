@@ -189,7 +189,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = (name, f) => f().catch(e => console.log(name, e && e.stack));
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('cshort', () => chanShortTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('cshort', () => chanShortTick(env)); await run('spec', () => specTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pv', () => pvTick(env));
@@ -2055,6 +2055,48 @@ async function chanShortTick(env) {
   await setKv(env, 'cshort_' + day, '1');
   const r = await sendExtra(env, CHAN, 'uz', 'short', true); console.log('chan short', r && r.ok, r && r.description);
   if (!(r && r.ok)) await setKv(env, 'cshort_' + day, '');
+}
+// special videos (El Niño, the world's day…): when a build has put the file on its branch, the channel gets it once, then every
+// person who uses the bot, a few per run (Workers: 50 requests a run), by Telegram's file id; quietly at night
+const SPECIALS = [
+  { id: 'enso1', branch: 'enso', after: '2026-11-28T17:56:00Z', file: 'enso_{L}.mp4', cap: {
+    uz: '🌊 <b>El Niño 2026: Tinch okeani qizimoqda</b>\nOkean suvi odatdagidan +4°C gacha issiq. Kuchli El Niño bahorgacha davom etishi kutilmoqda (NOAA). Bu O‘zbekiston uchun nimani anglatadi — videoda.',
+    ru: '🌊 <b>Эль-Ниньо 2026: Тихий океан нагревается</b>\nВода теплее нормы до +4°C. Сильный Эль-Ниньо продержится до весны (NOAA). Что это значит для Узбекистана — в видео.' } },
+  { id: 'world1128', branch: 'world', after: '2026-11-28T17:56:00Z', file: 'world_{L}.mp4', cap: {
+    uz: '🌍 <b>Dunyoda ob-havo · 28 noyabr</b>\nEng issiq va eng sovuq joy, eng ko‘p yog‘in va qor, eng kuchli shamol — va kun voqealari.',
+    ru: '🌍 <b>Погода в мире · 28 ноября</b>\nСамое жаркое и самое холодное место, больше всего осадков и снега, самый сильный ветер — и события дня.' } },
+];
+async function specTick(env) {
+  if (!env.DB) return; await db(env);
+  const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
+  let budget = 30;
+  for (const S of SPECIALS) {
+    const st = JSON.parse((await kv(env, 'spec_' + S.id)) || '{}'); if (st.done) continue;
+    if (!st.fid) {  // the channel first (uz); its file id serves everyone after
+      const b = await ghApi(env, `branches/${S.branch}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; budget--;
+      if (!sha || (S.after && Date.parse(b.commit.commit.committer.date) < Date.parse(S.after))) continue;  // only a build made after S.after
+      st.fid = {};
+      for (const L of ['uz', 'ru']) {
+        const url = `https://raw.githubusercontent.com/${REPO}/${sha}/${S.file.replace('{L}', L)}`;
+        const r = await tg(env, 'sendVideo', L === 'uz' ? { chat_id: CHAN, video: url, supports_streaming: true, width: 1920, height: 1080, caption: S.cap.uz, parse_mode: 'HTML' }
+          : { chat_id: await kv(env, 'admin'), video: url, supports_streaming: true, width: 1920, height: 1080, caption: S.cap.ru, parse_mode: 'HTML', disable_notification: true }); budget--;
+        const v = r.ok && r.result.video; if (v) st.fid[L] = v.file_id; else console.log('spec', S.id, L, r.description);
+      }
+      if (!st.fid.uz) { delete st.fid; continue; }
+      st.after = 0; await setKv(env, 'spec_' + S.id, JSON.stringify(st));
+    }
+    const admin = +(await kv(env, 'admin') || 0);
+    const want = Math.max(0, budget - 1), rows = want ? ((await env.DB.prepare('SELECT chat_id, lang FROM users WHERE chat_id > ?1 ORDER BY chat_id LIMIT ?2').bind(st.after || 0, want).all()).results || []) : [];
+    for (const u of rows) {
+      st.after = u.chat_id; if (u.chat_id === admin || u.chat_id <= 0) continue;
+      const L = u.lang === 'uz' ? 'uz' : 'ru', fid = st.fid[L] || st.fid.uz;
+      await tg(env, 'sendVideo', { chat_id: u.chat_id, video: fid, supports_streaming: true, caption: S.cap[L], parse_mode: 'HTML', disable_notification: quiet }).catch(() => null);
+      budget--;
+    }
+    if (want && rows.length < want) st.done = true;
+    await setKv(env, 'spec_' + S.id, JSON.stringify(st));
+    if (budget <= 2) break;
+  }
 }
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3); if (now.getUTCHours() < 5) return;
