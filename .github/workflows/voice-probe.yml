@@ -1,0 +1,15 @@
+name: Voice probe
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          sudo apt-get install -y -qq espeak-ng >/dev/null 2>&1
+          for t in "Чимган" "Чимга́н" "Чимга'н" "облака" "облака́" "в облака́х" "облаков" "Наманган" "Намангáн" "Карши" "Карши́" "Фергана" "Нукус" "Ташкент" "снегопад"; do printf "%s -> " "$t"; espeak-ng -v ru -q --ipa "$t"; done
+          pip install -q piper-tts
+          python - <<'PY'
+          import piper, inspect; print(piper.__version__ if hasattr(piper,'__version__') else '')
+          PY
+          piper --help 2>&1 | head -40
