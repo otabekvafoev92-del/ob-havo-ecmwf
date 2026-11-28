@@ -6,12 +6,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          pip install -q piper-tts
-          mkdir -p voice && for f in onnx onnx.json; do curl -sfL -o voice/ru.$f "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ru/ru_RU/dmitri/medium/ru_RU-dmitri-medium.$f"; done
-          python - <<'PY'
-          from piper import PiperVoice
-          v = PiperVoice.load('voice/ru.onnx')
-          for t in ['Перевал Камчик и дорога на Чимган.', 'Перевал [[ kʌmtʃʲˈik ]] и дорога на [[ tʃʲimɡˈan ]].', 'Облака над городом.', 'Тёмные [[ ʌbɭʌkˈɑ ]] над городом.', 'Наманган, Карши.']:
-              try: print(repr(t), '->', v.phonemize(t))
-              except Exception as e: print(t, 'ERR', e)
-          PY
+          pip install -q huggingface_hub
+          python -c "from huggingface_hub import snapshot_download as s; s('aisha-org/navoiy-tts', local_dir='nv', allow_patterns=['uztts/*','tests/*','demo/manifest.json'])"
+          cat nv/uztts/normalize.py | head -150; echo ====; head -60 nv/tests/test_normalize.py; echo ====; cat nv/demo/manifest.json | head -60

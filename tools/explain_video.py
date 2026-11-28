@@ -31,6 +31,11 @@ def speakable(t):
     for a, b in (('ECMWF', 'Европейского центра прогнозов'), ('MET Norway', 'Норвежской метеослужбы'), ('Open-Meteo', 'Опен Метео'), ('Copernicus', 'Коперникус'),
                  ('NOAA', 'американской службы погоды'), ('(горы)', ''), ('Osmon', 'Осмон')):
         t = t.replace(a, b)
+    # stress the voice gets wrong: these words are given as phonemes (Piper reads [[ … ]] as they are)
+    STRESS = {'Чимган': 'tʃʲimɡˈan', 'Чимгана': 'tʃʲimɡˈana', 'Чимгане': 'tʃʲimɡˈanʲɪ', 'Камчик': 'kʌmtʃʲˈik', 'Камчике': 'kʌmtʃʲˈikʲɪ',
+              'облака': 'ʌbɭʌkˈɑ', 'Облака': 'ʌbɭʌkˈɑ', 'Наманган': 'nʌmʌnɡˈan', 'Наманганe': 'nʌmʌnɡˈanʲɪ', 'Карши': 'kʌrʃˈɨ', 'Амирсой': 'ʌmʲirsˈoj',
+              'Амирсое': 'ʌmʲirsˈojɪ', 'Бельдерсай': 'bʲɪlʲdʲɪrsˈaj', 'Нукус': 'nukˈus', 'Термез': 'tʲɪrmʲˈɛz', 'Ургенч': 'urɡʲˈentʃʲ'}
+    t = re.sub(r'(?<![А-Яа-яЁё])(' + '|'.join(sorted(STRESS, key=len, reverse=True)) + r')(?![А-Яа-яЁё])', lambda m: '[[ ' + STRESS[m.group(1)] + ' ]]', t)
     # a date: "3 декабря" → "третьего декабря"
     MON = 'января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря'
     def gen(m):

@@ -35,7 +35,10 @@ def speak(text):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import uz_tts  # numbers, degrees, km and % in Uzbek words
     m, normalize, instr, ref = _model()
-    t = normalize(uz_tts.normalize(text), mode='infer')
+    t = uz_tts.normalize(text)
+    # the model learned standard Uzbek Latin: oʻ gʻ with U+02BB and the stop with U+02BC, not a plain apostrophe
+    t = t.replace("o'", 'oʻ').replace("g'", 'gʻ').replace("O'", 'Oʻ').replace("G'", 'Gʻ').replace("'", 'ʼ')
+    t = normalize(t, mode='infer')
     out = []
     with torch.inference_mode():
         for r in m.inference_instruct2(t, instr, ref, stream=False, speed=1.0):
