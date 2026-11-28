@@ -17,11 +17,11 @@ jobs:
           sudo apt-get install -y -qq sox libsox-dev ffmpeg >/dev/null 2>&1 || true
           git clone -q --recursive https://github.com/FunAudioLLM/CosyVoice cv
           pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.3.1 torchaudio==2.3.1
-          grep -viE "^(torch|torchaudio|onnxruntime-gpu|deepspeed|tensorrt|fastapi|gradio|grpcio|uvicorn|openai-whisper|pyarrow|tensorboard)" cv/requirements.txt | sed 's/--extra-index-url.*//' > cv/req2.txt
+          grep -viE "^(torch|torchaudio|onnxruntime-gpu|deepspeed|tensorrt|fastapi|gradio|grpcio|uvicorn|openai-whisper|tensorboard)" cv/requirements.txt | sed 's/--extra-index-url.*//' > cv/req2.txt
           cat cv/req2.txt
           pip install -q -r cv/req2.txt || true
           pip install -q "setuptools<70" wheel
-          for p in onnxruntime transformers==4.51.3 huggingface_hub==0.36.2 hyperpyyaml conformer diffusers lightning hydra-core omegaconf inflect x-transformers wget librosa soundfile modelscope tiktoken; do pip install -q "$p" || echo "FAILED $p"; done
+          for p in pyarrow pyworld peft onnxruntime transformers==4.51.3 huggingface_hub==0.36.2 hyperpyyaml conformer diffusers lightning hydra-core omegaconf inflect x-transformers wget librosa soundfile modelscope tiktoken; do pip install -q "$p" || echo "FAILED $p"; done
           pip install -q --no-build-isolation openai-whisper==20231117 || echo "FAILED whisper"
           python -c "import onnxruntime, whisper, hyperpyyaml, transformers; print('deps ok', transformers.__version__)" || true
       - run: |
