@@ -5,7 +5,8 @@ on:
     - cron: '17 12 * * *'   # 17:17 Tashkent every day (the topic task writes the day's topic at ≈16:20)
   workflow_dispatch:
     inputs:
-      topic: {description: 'topic id (empty: this week''s)', required: false, default: ''}
+      topic: {description: 'topic id (empty: today''s)', required: false, default: ''}
+      branch: {description: 'branch to write (default explain)', required: false, default: 'explain'}
 permissions: {contents: write}
 concurrency: {group: explain, cancel-in-progress: false}
 jobs:
@@ -33,6 +34,6 @@ jobs:
           python -c "from huggingface_hub import snapshot_download as s; s('FunAudioLLM/CosyVoice2-0.5B', local_dir='cvbase'); s('aisha-org/navoiy-tts', local_dir='nv')"
           T="${{ inputs.topic }}"; [ -n "$T" ] || T=auto
           COSYVOICE=$PWD/cv NAVOIY=$PWD/nv NAVOIY_BASE=$PWD/cvbase PIPER_MODEL=$PWD/voice/ru.onnx python -u tools/explain_video.py ex "$T" uz,ru
-          cd ex && git init -q && git checkout -q -b explain && git add -A \
+          cd ex && git init -q && git checkout -q -b "${{ inputs.branch || 'explain' }}" && git add -A \
             && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "explain $T" \
-            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" explain
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "${{ inputs.branch || 'explain' }}"

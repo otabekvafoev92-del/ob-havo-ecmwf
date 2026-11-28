@@ -189,7 +189,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = (name, f) => f().catch(e => console.log(name, e && e.stack));
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('cshort', () => chanShortTick(env)); await run('spec', () => specTick(env)); await run('rubric', () => rubricTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('cshort', () => chanShortTick(env)); await run('spec', () => specTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pv', () => pvTick(env));
@@ -1274,7 +1274,7 @@ function dayKb(lang, rid, cityVideo) {
 }
 const helpKb = lang => ({ inline_keyboard: [[{ text: T[lang].pdf, callback_data: `P:${lang}` }, { text: T[lang].adm, callback_data: `M:${lang}` }]] });
 // groups and channels cannot open Mini Apps from buttons: plain links
-const LIVE = { ru: '🗺 Интерактивная карта по часам', uz: '🗺 Interaktiv xarita soatma-soat', en: '🗺 Interactive map by the hour' };
+const LIVE = { ru: '🗺 Новая карта: погода на Яндекс Карте · 7 дней', uz: '🗺 Yangi xarita: ob-havo Yandex xaritada · 7 kun', en: '🗺 New map: the weather on Yandex Maps · 7 days' };
 // the interactive map: inside Telegram in a private chat (mini app), a plain link in groups (Telegram allows mini-app buttons only in private chats)
 const LIVE15 = { ru: '🗺 Интерактивная карта на 15 дней', uz: '🗺 15 kunlik interaktiv xarita', en: '🗺 Interactive 15-day map' };
 const liveBtn = (env, lang, id, chat, d15) => { const u = `${base(env)}/live.html?r=${id}&l=${lang}${d15 ? '&m=15' : ''}`;
@@ -1283,7 +1283,7 @@ const liveBtn = (env, lang, id, chat, d15) => { const u = `${base(env)}/live.htm
 const MBTN = { ru: ['🗺 Интерактивная карта осадков', '🛰 Онлайн: тучи со спутника'], uz: ['🗺 Interaktiv yog‘in xaritasi', '🛰 Onlayn: sun’iy yo‘ldoshdan bulutlar'], en: ['🗺 Interactive precipitation map', '🛰 Live: clouds from the satellite'] };
 const moistBtns = (env, lang, id, chat) => !TRJ.has(id) ? [] : [0, 1].map(k => { const u = `${base(env)}/moist.html?r=${id}&l=${lang === 'uz' ? 'uz' : 'ru'}${k ? '&m=sat' : ''}`;
   return [{ text: (MBTN[lang] || MBTN.ru)[k], ...(chat > 0 ? { web_app: { url: u } } : { url: u }) }]; });
-const postKb = (env, lang, id, bot, chat) => ({ inline_keyboard: [...(chat ? [[liveBtn(env, lang, id, chat)], [liveBtn(env, lang, id, chat, true)]] : []), [{ text: T[lang].rep, url: link(env, `prob/${id}/${lang}/prob`) }, { text: T[lang].site, url: link(env, 'map') }], ...(bot ? [[{ text: T[lang].bot, url: `https://t.me/${bot}` }]] : [])] });
+const postKb = (env, lang, id, bot, chat) => ({ inline_keyboard: [...(chat ? [[liveBtn(env, lang, id, chat)], [liveBtn(env, lang, id, chat, true)]] : []), [{ text: T[lang].rep, url: link(env, `prob/${id}/${lang}/prob`) }], ...(bot ? [[{ text: T[lang].bot, url: `https://t.me/${bot}` }]] : [])] });
 
 /* ---------- forecast text ---------- */
 function icon(txt) {
@@ -2142,6 +2142,34 @@ async function rubricTick(env) {
         }
       }
     }
+  }
+}
+// one message wave to everyone who turned on the automatic forecast (subs, notif): this week's forecast video, the El Niño explainer
+// (branch explain-elnino, voiced) and an invitation to the channel; from 08:00, a few people per run, each person once (meta blast1_after)
+const BLAST = { id: 'blast1', from: 8, inv: {
+  uz: '📢 <b>Osmon kanaliga qo‘shiling!</b>\nHar kuni: 14 viloyat ob-havosi, dunyo ob-havosi, «Bu kun tarixda», qisqa ovozli tushuntirishlar va Yandex xaritada 7 kunlik prognoz.',
+  ru: '📢 <b>Подпишитесь на канал Osmon!</b>\nКаждый день: погода по 14 областям, погода в мире, «Этот день в истории», короткие объяснялки с озвучкой и прогноз на 7 дней на Яндекс Карте.' } };
+async function blastTick(env) {
+  if (!env.DB) return; await db(env);
+  const now = new Date(Date.now() + TZ * 3600e3), hr = now.getUTCHours(); if (hr < BLAST.from || hr >= 22) return;
+  const st = JSON.parse((await kv(env, BLAST.id)) || '{}'); if (st.done) return;
+  if (!st.fid) {  // the El Niño explainer: its file ids, sent once to the admin
+    const b = await ghApi(env, 'branches/explain-elnino').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; if (!sha) return;
+    st.fid = {}; const admin = await kv(env, 'admin');
+    for (const L of ['uz', 'ru']) { const r = await tg(env, 'sendVideo', { chat_id: admin, video: `https://raw.githubusercontent.com/${REPO}/${sha}/explain_${L}.mp4`, supports_streaming: true, width: 1080, height: 1920, disable_notification: true }); if (r.ok && r.result.video) st.fid[L] = r.result.video.file_id; }
+    if (!st.fid.uz) return; st.after = 0; await setKv(env, BLAST.id, JSON.stringify(st));
+  }
+  const rows = (await env.DB.prepare("SELECT chat_id, MAX(lang) AS lang FROM (SELECT chat_id, lang FROM subs WHERE type = 'private' UNION ALL SELECT chat_id, lang FROM notif WHERE chat_id > 0) WHERE chat_id > ?1 GROUP BY chat_id ORDER BY chat_id LIMIT 6").bind(st.after || 0).all()).results || [];
+  if (!rows.length) { st.done = true; await setKv(env, BLAST.id, JSON.stringify(st)); return; }
+  const mon = (() => { const t = now.toISOString().slice(0, 10), dow = new Date(t + 'T12:00:00Z').getUTCDay() || 7; return dAdd(t, 1 - dow); })();
+  for (const u of rows) {
+    st.after = u.chat_id; await setKv(env, BLAST.id, JSON.stringify(st));  // each person once, even if a send fails
+    const L = u.lang === 'uz' ? 'uz' : 'ru';
+    try {
+      await weekDays(env, u.chat_id, L, mon);
+      await tg(env, 'sendVideo', { chat_id: u.chat_id, video: st.fid[L] || st.fid.uz, supports_streaming: true, caption: L === 'uz' ? '🌊 <b>El Niño nima?</b> — 30 soniyada, ovozli.' : '🌊 <b>Что такое Эль-Ниньо?</b> — за 30 секунд, с озвучкой.', parse_mode: 'HTML' });
+      await tg(env, 'sendMessage', { chat_id: u.chat_id, text: BLAST.inv[L], parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: L === 'uz' ? '📢 Kanalga o‘tish' : '📢 Перейти в канал', url: 'https://t.me/osmon_obhavo' }]] } });
+    } catch (e) { console.log('blast', u.chat_id, e && e.message); if (/subrequests/i.test(String(e && e.message))) break; }
   }
 }
 async function chanTick(env) {

@@ -122,6 +122,21 @@ def render(lang, day, items, news, out, tmp):
         stops.append(dict(k=k, lat=r['lat'], lon=r['lon'], t1=X[k], t2=r[lang], big=val))
     for n in news:
         stops.append(dict(k='news', lat=n['lat'], lon=n['lon'], t1=n[lang + '_t'], t2=n[lang], big=''))
+    import voice
+    SAY = {'uz': dict(title='Dunyoda ob-havo. {d}.', hot='Eng issiq joy — {n}: {v}.', cold='Eng sovuq joy — {n}: {v}.', wet='Eng ko‘p yog‘in — {n}: {v}.',
+                      snow='Eng ko‘p qor — {n}: {v}.', wind='Eng kuchli shamol — {n}: {v}.', end='Kundalik prognoz — Osmon kanalida va botida.'),
+           'ru': dict(title='Погода в мире. {d}.', hot='Самое жаркое место — {n}: {v}.', cold='Самое холодное — {n}: {v}.', wet='Больше всего осадков — {n}: {v}.',
+                      snow='Больше всего снега — {n}: {v}.', wind='Самый сильный ветер — {n}: {v}.', end='Ежедневный прогноз — в канале и боте Осмон.')}[lang]
+    def said(sv):  # what the voice reads for a stop (units in words the voices know)
+        v = sv['big'].replace('mm', 'millimetr' if lang == 'uz' else 'миллиметров').replace('мм', 'миллиметров').replace('sm qor', 'santimetr').replace('см снега', 'сантиметров')
+        v = v.replace('m/s gacha', 'metr sekundiga').replace('м/с в порывах', 'метров в секунду').replace('−', '-').replace(',', '.' if lang == 'uz' else ',')
+        return SAY[sv['k']].format(n=sv['t2'], v=v) if sv['k'] != 'news' else f"{sv['t1']}. {sv['t2']}"
+    vo = voice.available(lang)
+    v_title = voice.speak(lang, SAY['title'].format(d=dtxt)) if vo else None
+    v_stops = [voice.speak(lang, said(sv)) for sv in stops] if vo else [None] * len(stops)
+    v_end = voice.speak(lang, SAY['end']) if vo else None
+    T_TITLE = max(2.4, (len(v_title) / voice.SR + 0.6) if v_title is not None else 0)
+    D_STOP = [max(3.4, (len(c) / voice.SR + 0.9) if c is not None else 0) for c in v_stops]
     fr = tmp / f'w_{lang}'; fr.mkdir(); kf = 0
     def put(im):
         nonlocal kf; im.save(fr / f'{kf:05d}.jpg', quality=92); kf += 1
@@ -129,7 +144,7 @@ def render(lang, day, items, news, out, tmp):
     tf = fig_new('#0a1f3d'); mark(tf, 0.5, 0.70, 150)
     tf.text(0.5, 0.50, X['title'], fontsize=86, fontweight='bold', color='white', ha='center', va='center')
     tf.text(0.5, 0.39, dtxt, fontsize=42, fontweight='bold', color=AMBER, ha='center', va='center'); title = to_img(tf)
-    for i in range(int(2.4 * FPS)): put(title)
+    for i in range(int(T_TITLE * FPS)): put(title)
     for i in range(int(0.5 * FPS)): put(fade(title, base, i / (0.5 * FPS)))
     done = []  # stops already shown stay as small dots
     def frame(cur, ph):
@@ -157,8 +172,9 @@ def render(lang, day, items, news, out, tmp):
                 a2.text(bx + 36, by + 150, '\n'.join(textwrap.wrap(cur['t2'], 56)[:4]), color='white', fontsize=19, va='center', alpha=e, zorder=8, linespacing=1.3)
         return to_img(f2)
     last = base
-    for s in stops:
-        n = int(3.4 * FPS)
+    starts = [(0.3, v_title)]; tt = T_TITLE + 0.5
+    for s, ds, vc in zip(stops, D_STOP, v_stops):
+        n = int(ds * FPS); starts.append((tt + 0.25, vc)); tt += n / FPS
         for i in range(n): last = frame(s, i / n); put(last)
         done.append(s)
     # the end: all the dots, the sources, then the channel
@@ -170,13 +186,14 @@ def render(lang, day, items, news, out, tmp):
     ef.text(0.5, 0.27, '@osmon_obhavo  ·  @ObHavo_ECMWF_bot', fontsize=30, fontweight='bold', color=NAVY, ha='center', va='center')
     ef.text(0.5, 0.08, X['src'].format(s=srcs), fontsize=15, color='#8a96a3', ha='center', va='center'); outro = to_img(ef)
     for i in range(int(0.6 * FPS)): put(fade(endf, outro, i / (0.6 * FPS)))
-    for i in range(int(3.0 * FPS)): put(outro)
+    starts.append((tt + 0.7, v_end))
+    for i in range(int(max(3.0, (len(v_end) / voice.SR + 1.2) if v_end is not None else 0) * FPS)): put(outro)
     secs = kf / FPS
     import music
-    music.write(tmp / f'm_{lang}.wav', music.make_calm(secs))
+    music.write(tmp / f'm_{lang}.wav', voice.mix(music.make_calm(secs), [c for _, c in starts], [t for t, _ in starts]))
     part = out / f'.world_{lang}.part.mp4'
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', str(FPS), '-i', str(fr / '%05d.jpg'), '-i', str(tmp / f'm_{lang}.wav'), '-map', '0:v', '-map', '1:a',
-                    '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '20', '-preset', 'medium', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', str(part)], check=True)
+                    '-vf', 'format=yuv420p', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:v', 'libx264', '-crf', '20', '-preset', 'medium', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', str(part)], check=True)
     part.replace(out / f'world_{lang}.mp4'); shutil.rmtree(fr); print(out / f'world_{lang}.mp4', round(secs, 1), 's', flush=True)
 
 
