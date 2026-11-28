@@ -90,6 +90,33 @@ def make(seconds=20.0, seed=11):
     return mix
 
 
+def make_calm(seconds=30.0, seed=5):
+    """A calm, warm background for explainers: a soft organ in major (C, Am, F, G), slow bells on a pentatonic line, a little room."""
+    rng = np.random.default_rng(seed); n = int(SR * seconds); L = np.zeros(n); R = np.zeros(n); t = np.arange(n) / SR
+    def add(sig, start, pan=0.5, g=1.0):
+        s = int(start * SR); e = min(n, s + len(sig))
+        if s >= n: return
+        L[s:e] += sig[:e - s] * g * (1 - pan); R[s:e] += sig[:e - s] * g * pan
+    beat = 60 / 72; bar = 4 * beat
+    chords = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]]; bass = [36, 33, 41, 43]
+    penta = [72, 74, 76, 79, 81, 84]
+    start = 0.0; k = 0
+    while start < seconds:
+        ch = chords[k % 4]
+        add(organ([note(x) for x in ch], bar + 0.4), start, 0.5, 0.20)
+        add(pizz(note(bass[k % 4]), bar * 0.9) * 0.8, start, 0.5, 0.22)
+        for b in (0, 1.5, 2.5) if k % 2 == 0 else (0.5, 2):
+            x = penta[int(rng.integers(0, len(penta)))]
+            add(bell(note(x), 2.2, 1.6), start + b * beat, 0.35 + 0.3 * rng.random(), 0.13)
+        k += 1; start += bar
+    for d, g in ((0.27, 0.25), (0.41, 0.18), (0.63, 0.12)):
+        k_ = int(d * SR); L[k_:] += R[:-k_] * g; R[k_:] += L[:-k_] * g
+    mix = np.stack([L, R], 1)
+    mix *= (np.minimum(1, t / 1.5) * np.minimum(1, (seconds - t) / 2.5))[:, None]
+    mix /= max(1e-6, np.abs(mix).max()) / 0.45
+    return mix
+
+
 def write(path, mix):
     pcm = (np.clip(mix, -1, 1) * 32767).astype('<i2')
     with wave.open(str(path), 'wb') as w:
