@@ -2126,15 +2126,21 @@ async function pvTick(env) {  // each video is pushed by its own job to od-<chat
 }
 // the data stopped updating (the GitHub workflow failed): tell the bot's admin, at most every 12 hours
 // every morning at 09:00 (Tashkent): how many people used the bot and the site
-// the bot's profile: how many people use it, in the short description (Telegram's own subtitle under the name cannot be changed); refreshed every 3 hours
+// the bot's profile: how many people use it, in the short description (Telegram's own subtitle under the name cannot be changed); refreshed every 3 hours; and the count in the bot's name, so it shows in the chat header
 async function subsDesc(env, force = false) {
   if (!env.DB) return; await db(env);
   const slot = String(Math.floor(Date.now() / (3 * 3600e3)));
-  if (!force && (await kv(env, 'sdesc_slot')) === slot) return;
-  await setKv(env, 'sdesc_slot', slot);
+  if (!force && (await kv(env, 'sdesc_slot2')) === slot) return;
+  await setKv(env, 'sdesc_slot2', slot);
   const n = ((await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first()) || {}).n || 0, k = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   const r = await tg(env, 'setMyShortDescription', { short_description: `👥 ${k} obunachi · подписчиков\nOb-havo · Погода — 15 kun, 10 model (ECMWF, NOAA, DWD, UKMO, CMC). Kanal: @osmon_obhavo`.slice(0, 120) });
   if (!r.ok && !/not modified/i.test(r.description || '')) console.log('short description', r.description);
+  // the name in the chat header: rounded (6,2K), changed only when the rounded number changes (Telegram limits name changes)
+  const kk = n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '')}K` : String(n), name = `Osmon ☁️ Ob-havo · 👥 ${kk}`;
+  if ((await kv(env, 'bot_name')) !== name) {
+    const q = await tg(env, 'setMyName', { name });
+    if (q.ok) await setKv(env, 'bot_name', name); else console.log('bot name', q.description);
+  }
 }
 async function statsTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3); if (now.getUTCHours() < 9) return;
