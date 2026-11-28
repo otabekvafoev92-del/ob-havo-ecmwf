@@ -30,6 +30,24 @@ function cloud(x, y, s, col = '#fff') { X.fillStyle = col; [[0, 0, 1], [-0.9, 0.
 function mountain(x, base, w, h, col, snowy) { X.fillStyle = col; X.beginPath(); X.moveTo(x - w / 2, base); X.lineTo(x, base - h); X.lineTo(x + w / 2, base); X.fill(); if (snowy) { X.fillStyle = '#f2f7ff'; X.beginPath(); X.moveTo(x - w * 0.16, base - h * 0.68); X.lineTo(x, base - h); X.lineTo(x + w * 0.16, base - h * 0.68); X.lineTo(x + w * 0.06, base - h * 0.72); X.lineTo(x, base - h * 0.66); X.lineTo(x - w * 0.07, base - h * 0.72); X.fill(); } }
 
 const SCENES = {
+  snowtable(t) { panel('#0f2c55', '#1d4680'); const E = D.extra || {}, days = E.days || [], rows = (E.rows || []).slice(0, 9);
+    const x0 = AX + 250, cw = (AW - 290) / Math.max(1, days.length), y0 = AY + 120, rh = (AH - 160) / Math.max(1, rows.length);
+    X.font = '700 26px Manrope, Inter, sans-serif'; X.textAlign = 'center'; X.fillStyle = 'rgba(255,255,255,0.75)'; days.forEach((d, k) => X.fillText(d, x0 + cw * (k + 0.5), y0 - 30));
+    rows.forEach((r, i) => { const y = y0 + i * rh, a = clamp((t - 0.2 - i * 0.12) / 0.5, 0, 1); X.globalAlpha = a;
+      X.textAlign = 'left'; X.font = '800 28px Manrope, Inter, sans-serif'; X.fillStyle = '#fff'; X.fillText(r.name, AX + 30, y + rh * 0.62);
+      r.p.forEach((v, k) => { const cx = x0 + cw * (k + 0.5), cy = y + rh / 2, c = v >= 60 ? '#ffffff' : v >= 30 ? '#c9b8ff' : v >= 10 ? 'rgba(201,184,255,0.45)' : 'rgba(255,255,255,0.08)';
+        X.fillStyle = c; X.beginPath(); X.roundRect(cx - cw * 0.42, cy - rh * 0.38, cw * 0.84, rh * 0.76, 12); X.fill();
+        if (v >= 10) { X.fillStyle = v >= 60 ? '#0d2a52' : '#fff'; X.font = '800 24px Manrope, Inter, sans-serif'; X.textAlign = 'center'; X.fillText(`${Math.round(v)}%`, cx, cy + 9); } });
+      X.globalAlpha = 1; });
+    X.textAlign = 'center'; X.font = '700 24px Manrope, Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.7)'; X.fillText(tr('qor ehtimoli, %', 'вероятность снега, %'), AX + AW / 2, AY + AH - 24); X.textAlign = 'left'; done(); },
+  snowcheck(t) { panel('#4e8fd8', '#cfe1f3'); const E = (D.extra || {}).now || { name: '', t: 10 }, need = 1;
+    const cx = AX + AW / 2, top = AY + 140, bot = AY + AH - 200, sc = v => bot - (clamp(v, -15, 25) + 15) / 40 * (bot - top);
+    X.fillStyle = 'rgba(255,255,255,0.35)'; X.beginPath(); X.roundRect(cx - 40, top - 20, 80, bot - top + 60, 40); X.fill();
+    const cur = 25 - (25 - E.t) * clamp(t / 1.5, 0, 1); X.fillStyle = E.t > need ? '#e8452c' : '#4ea3ff'; X.beginPath(); X.roundRect(cx - 24, sc(cur), 48, bot - sc(cur) + 20, 24); X.fill(); X.beginPath(); X.arc(cx, bot + 40, 60, 0, 7); X.fill();
+    [-10, 0, 10, 20].forEach(v => { X.fillStyle = '#0d2a52'; X.font = '700 26px Manrope, Inter, sans-serif'; X.textAlign = 'right'; X.fillText(`${v > 0 ? '+' : ''}${v}°`, cx - 60, sc(v) + 9); });
+    X.setLineDash([14, 10]); X.strokeStyle = '#fff'; X.lineWidth = 4; X.beginPath(); X.moveTo(AX + 40, sc(need)); X.lineTo(AX + AW - 40, sc(need)); X.stroke(); X.setLineDash([]);
+    label(tr('qor uchun: +1° va past', 'для снега: +1° и ниже'), cx + 60, sc(need) + (E.t > need ? 46 : -16), '#0d2a52', 30, 'left', 'rgba(255,255,255,0.75)');
+    label(`${E.name}: ${E.t > 0 ? '+' : ''}${Math.round(E.t)}°`, cx + 60, sc(E.t) + 12, '#fff', 40, 'left', E.t > need ? 'rgba(200,50,30,0.85)' : 'rgba(30,90,170,0.85)'); X.textAlign = 'left'; done(); },
   rain(t) { panel('#5f7894', '#9fb2c6'); cloud(AX + 300, AY + 200, 110, '#7d8a9c'); cloud(AX + 640, AY + 230, 130, '#6f7c8e'); for (const p of PT.slice(0, 200)) { const x = AX + p.x * AW, y = AY + 260 + ((p.y * AH + t * 520) % (AH * 0.62)); X.strokeStyle = 'rgba(30,70,140,0.75)'; X.lineWidth = 4; X.beginPath(); X.moveTo(x, y); X.lineTo(x - 7, y + 30); X.stroke(); } skyline(AY + AH * 0.86, '#3c4a5e', 150); done(); },
   storm(t) { panel('#2c3446', '#5c6578'); cloud(AX + 320, AY + 210, 130, '#4a5263'); cloud(AX + 640, AY + 240, 150, '#3e4556'); const fl = (t * 1.3) % 2 < 0.18; if (fl) { X.fillStyle = 'rgba(255,255,255,0.25)'; X.fillRect(AX, AY, AW, AH); X.strokeStyle = '#ffe680'; X.lineWidth = 10; X.beginPath(); X.moveTo(AX + 520, AY + 330); X.lineTo(AX + 470, AY + 500); X.lineTo(AX + 540, AY + 500); X.lineTo(AX + 480, AY + 700); X.stroke(); }
     for (const p of PT.slice(0, 160)) { const x = AX + p.x * AW, y = AY + 300 + ((p.y * AH + t * 600) % (AH * 0.6)); X.strokeStyle = 'rgba(160,190,230,0.7)'; X.lineWidth = 4; X.beginPath(); X.moveTo(x, y); X.lineTo(x - 10, y + 32); X.stroke(); } skyline(AY + AH * 0.88, '#1e2633', 140); done(); },

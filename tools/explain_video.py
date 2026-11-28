@@ -53,6 +53,12 @@ def main():
     fresh = [t for t in T if t.get('day') == today.isoformat()]  # a topic written for today (the daily task) comes first
     topic = (fresh[-1] if fresh else T[today.toordinal() % len(T)]) if which == 'auto' else next(t for t in T if t['id'] == which)
     langs = (sys.argv[3] if len(sys.argv) > 3 else 'uz,ru').split(',')
+    render(topic, out, langs)
+    json.dump({'id': topic['id'], 'uz': topic['uz']['title'], 'ru': topic['ru']['title']}, open(out / 'explain.json', 'w'), ensure_ascii=False)
+
+
+def render(topic, out, langs, name='explain', extra=None, tag=None):
+    """topic: {scene:[…], uz:{title, slides}, ru:{…}} → out/<name>_<lang>.mp4. extra: more data for the scenes (D.extra); tag: the line under the title."""
     from playwright.sync_api import sync_playwright
     import music
     Q = [qr('https://t.me/ObHavo_ECMWF_bot'), qr('https://t.me/osmon_obhavo')]
@@ -71,7 +77,7 @@ def main():
         with sync_playwright() as pw:
             br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 1080, 'height': 1920})
             pg.goto((ROOT / 'tools' / 'explain_scene.html').as_uri()); pg.wait_for_timeout(1500)
-            n = pg.evaluate('d => window.init(d)', dict(lang=lang, title=L['title'], slides=L['slides'], scene=topic['scene'], tag=TAG[lang], more=MORE[lang], qr=Q, dur=dur))
+            n = pg.evaluate('d => window.init(d)', dict(lang=lang, title=L['title'], slides=L['slides'], scene=topic['scene'], tag=(tag or TAG)[lang], more=MORE[lang], qr=Q, dur=dur, extra=extra))
             for k in range(n):
                 pg.evaluate(f'window.frame({k})'); pg.screenshot(path=str(fr / f'{k:05d}.jpg'), type='jpeg', quality=90)
             br.close()
@@ -87,11 +93,10 @@ def main():
         else:
             mix = mus
         music.write(tmp / 'm.wav', mix)
-        part = out / f'.explain_{lang}.part.mp4'
+        part = out / f'.{name}_{lang}.part.mp4'
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%05d.jpg'), '-i', str(tmp / 'm.wav'), '-map', '0:v', '-map', '1:a',
                         '-vf', 'format=yuv420p', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', str(part)], check=True)
-        part.replace(out / f'explain_{lang}.mp4'); shutil.rmtree(tmp); print(out / f'explain_{lang}.mp4', round(secs, 1), 's', 'voiced' if voice else '', flush=True)
-    json.dump({'id': topic['id'], 'uz': topic['uz']['title'], 'ru': topic['ru']['title']}, open(out / 'explain.json', 'w'), ensure_ascii=False)
+        part.replace(out / f'{name}_{lang}.mp4'); shutil.rmtree(tmp); print(out / f'{name}_{lang}.mp4', round(secs, 1), 's', 'voiced' if voice else '', flush=True)
 
 
 if __name__ == '__main__':
