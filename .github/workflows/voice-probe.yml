@@ -7,5 +7,12 @@ jobs:
     steps:
       - run: |
           pip install -q huggingface_hub
-          python -c "from huggingface_hub import snapshot_download as s; s('aisha-org/navoiy-tts', local_dir='nv', allow_patterns=['uztts/*','tests/*','demo/manifest.json'])"
-          cat nv/uztts/normalize.py | head -150; echo ====; head -60 nv/tests/test_normalize.py; echo ====; cat nv/demo/manifest.json | head -60
+          python - <<'PY'
+          from huggingface_hub import HfApi
+          a = HfApi()
+          for rid in ['aisha-org/uzbek-tts-corpus-v1', 'aisha-org/uzbek-emotion-tts']:
+              try:
+                  i = a.dataset_info(rid); print(rid, 'license:', (i.card_data or {}).get('license') if i.card_data else None, 'gated:', i.gated)
+                  fs = a.list_repo_files(rid, repo_type='dataset'); print(len(fs), fs[:25])
+              except Exception as e: print(rid, 'ERR', e)
+          PY
