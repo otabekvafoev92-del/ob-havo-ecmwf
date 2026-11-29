@@ -2022,27 +2022,30 @@ Yog‘in, bulutlar va harorat — soatma-soat, 7 kun oldinga. Xaritani yaqinlash
 
 Осадки, облака и температура по часам на 7 дней вперёд. Приблизьте карту — прогноз для вашей улицы и махалли. Погода есть по всему миру.
 📍 — запомнить ваше место, ☆ — избранное.` };
-async function fixSnowTick(env) {  // today's Uzbek snow video in the channel had an accented "minus"/"qor": its video replaced by the rebuilt one, once it is on the branch
-  if ((await kv(env, 'fixsnow')) === '1') return;
+async function fixSnowTick(env) {  // today's snow videos in the channel (uz and ru) replaced by the rebuilt pair (one build: the same numbers in both), once it is on the branch
+  if ((await kv(env, 'fixsnow2')) === '1') return;
   const b = await ghApi(env, 'branches/snow').then(r => r.ok ? r.json() : null).catch(() => null);
   if (!b || !b.commit || Date.parse(b.commit.commit.committer.date) < Date.parse(FIXSNOW_AFTER)) return;
-  let mid = +(await kv(env, 'fixsnow_mid') || 0);
-  const st = JSON.parse((await kv(env, 'spec_snow_2026-11-29')) || '{}'); if (!mid && st.mid && st.mid.uz) mid = st.mid.uz;
-  if (!mid) {  // not recorded (sent before ids were kept): look for it by forwarding the channel's posts one by one to the admin (deleted right away)
-    const admin = await kv(env, 'admin'); let i = +(await kv(env, 'fixsnow_scan') || 112);
-    for (let n = 0; n < 12 && i <= 260 && !mid; n++, i++) {
+  const CAP = { uz: `❄️ <b>Qor qachon yog‘adi?</b>\nECMWF va MET Norway prognozlari bo‘yicha 7 kun: shaharlar va tog‘lar.`, ru: `❄️ <b>Когда пойдёт снег?</b>\n7 дней по прогнозам ECMWF и MET Norway: города и горы.` };
+  const RE = { uz: /^❄️ Qor qachon yog/, ru: /^❄️ Когда пойдёт снег/ };
+  const mid = { uz: +(await kv(env, 'fixsnow_mid') || 0), ru: +(await kv(env, 'fixsnow_mid_ru') || 0) };
+  if (!mid.uz || !mid.ru) {  // not recorded (sent before ids were kept): found by forwarding the channel's posts one by one to the admin (each deleted right away)
+    const admin = await kv(env, 'admin'); let i = +(await kv(env, 'fixsnow_scan2') || 112);
+    for (let n = 0; n < 12 && i <= 260 && !(mid.uz && mid.ru); n++, i++) {
       const r = await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: i, disable_notification: true });
-      if (!r.ok) continue;
-      const m = r.result; if (m.video && /^❄️ Qor qachon yog/.test(m.caption || '')) mid = i;
+      if (!r.ok) continue; const m = r.result;
+      for (const L of ['uz', 'ru']) if (!mid[L] && m.video && RE[L].test(m.caption || '')) mid[L] = i;
       await tg(env, 'deleteMessage', { chat_id: admin, message_id: m.message_id });
     }
-    await setKv(env, 'fixsnow_scan', String(i));
-    if (!mid) { if (i > 260) await setKv(env, 'fixsnow', '1'); return; }
-    await setKv(env, 'fixsnow_mid', String(mid));
+    await setKv(env, 'fixsnow_scan2', String(i)); if (mid.uz) await setKv(env, 'fixsnow_mid', String(mid.uz)); if (mid.ru) await setKv(env, 'fixsnow_mid_ru', String(mid.ru));
+    if (!(mid.uz && mid.ru) && i <= 260) return;
   }
-  const r = await tg(env, 'editMessageMedia', { chat_id: CHAN, message_id: mid, media: { type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/snow_uz.mp4`, supports_streaming: true, width: 1080, height: 1920,
-    caption: sig(`❄️ <b>Qor qachon yog‘adi?</b>\nECMWF va MET Norway prognozlari bo‘yicha 7 kun: shaharlar va tog‘lar.`), parse_mode: 'HTML' } });
-  console.log('fixsnow', mid, r && r.ok, r && r.description); if (r && r.ok) await setKv(env, 'fixsnow', '1');
+  let ok = true;
+  for (const L of ['uz', 'ru']) { if (!mid[L] || (await kv(env, 'fixsnow_done_' + L)) === '1') continue;
+    const r = await tg(env, 'editMessageMedia', { chat_id: CHAN, message_id: mid[L], media: { type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/snow_${L}.mp4`, supports_streaming: true, width: 1080, height: 1920, caption: sig(CAP[L]), parse_mode: 'HTML' } });
+    console.log('fixsnow', L, mid[L], r && r.ok, r && r.description);
+    if (r && (r.ok || /not modified/i.test(r.description || ''))) await setKv(env, 'fixsnow_done_' + L, '1'); else ok = false; }
+  if (ok) await setKv(env, 'fixsnow2', '1');
 }
 async function annTick(env) {
   if ((await kv(env, 'fix113')) !== '1') {  // the 07:30 short (message 113) had its title cut: its video replaced by the rebuilt one, once it is on the branch
