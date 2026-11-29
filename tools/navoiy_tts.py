@@ -35,7 +35,7 @@ def speak(text):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import uz_tts  # numbers, degrees, km and % in Uzbek words
     m, normalize, instr, ref = _model()
-    t = normalize(uz_tts.normalize(text), mode='infer')  # (the model's own normalizer makes every apostrophe a straight one, as in its corpus)
+    t = normalize(uz_tts.normalize(text).lower(), mode='infer')  # lower case: a capital Q ("Qor …") at a sentence start was read as a foreign K  # (the model's own normalizer makes every apostrophe a straight one, as in its corpus)
     out = []
     with torch.inference_mode():
         for r in m.inference_instruct2(t, instr, ref, stream=False, speed=1.0):

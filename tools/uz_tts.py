@@ -33,8 +33,10 @@ def normalize(t):
     t = re.sub(r'(\d+),5', lambda m: words(m.group(1)) + ' yarim', t)                        # "1,5 km" → "bir yarim km"
     t = re.sub(r'(\d+),(\d)', lambda m: words(m.group(1)) + ' butun ' + words(m.group(2)), t)
     t = re.sub(r'(\d+)\s?%\s?(dan|ga|da)\b', lambda m: words(m.group(1)) + ' foiz' + m.group(2), t)
-    t = re.sub(r'([+−-])\s?(\d+)°(?:\s?(ga|gacha|dan)\b)?', lambda m: ('plyus ' if m.group(1) == '+' else 'minus ') + words(m.group(2)) + ' gradus' + (m.group(3) or ''), t)
-    t = re.sub(r'(\d+)°(?:\s?(ga|gacha|dan)\b)?', lambda m: words(m.group(1)) + ' gradus' + (m.group(2) or ''), t)
+    # signed degrees as Uzbek forecasters say them: "−5°" → "besh daraja sovuq", "+5°" → "besh daraja iliq" (no "minus"/"plyus", which the voice reads with an accent)
+    SUF = {'ga': 'qa', 'gacha': 'qacha', 'dan': 'dan', None: ''}
+    t = re.sub(r'(?<![\d\w])([+−-])\s?(\d+)°(?:\s?(ga|gacha|dan)\b)?', lambda m: words(m.group(2)) + ' daraja ' + ('iliq' if m.group(1) == '+' else 'sovuq') + SUF[m.group(3)], t)
+    t = re.sub(r'(\d+)°(?:\s?(ga|gacha|dan)\b)?', lambda m: words(m.group(1)) + ' daraja' + (m.group(2) or ''), t)
     t = re.sub(r'(\d+)\s?km', lambda m: words(m.group(1)) + ' kilometr', t)
     t = re.sub(r'(yarim)\s?km', r'\1 kilometr', t)
     t = re.sub(r'(\d+)\s?%', lambda m: words(m.group(1)) + ' foiz', t)
