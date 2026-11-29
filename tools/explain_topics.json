@@ -86,5 +86,16 @@
     "Обычно в Тихом океане ветер гонит тёплую воду на запад — к Азии и Австралии.",
     "В годы Эль-Ниньо эти ветры слабеют, и тёплая вода растекается на восток — к берегам Америки.",
     "Эта перемена в океане меняет погоду по всему миру: где-то засуха, где-то наводнения.",
-    "В 2026 году наблюдается сильный Эль-Ниньо. В Центральной Азии в такие годы зима и весна часто влажнее."]}}
+    "В 2026 году наблюдается сильный Эль-Ниньо. В Центральной Азии в такие годы зима и весна часто влажнее."]}},
+ {"id": "winter-tilt", "day": "2026-11-29", "scene": ["globe", "globe", "city", "snowfall"],
+  "uz": {"title": "Nega qishda sovuq bo‘ladi?", "slides": [
+    "Qish Yer Quyoshdan uzoqlashgani uchun emas. Yer o‘qi 23,4° ga og‘gan va qishda bizning yarim shar Quyoshdan chetga qaragan bo‘ladi.",
+    "Quyosh nurlari qiya tushadi: shu nur kattaroq maydonga tarqaladi va yerni kamroq isitadi. Kun ham qisqaradi, tun esa uzayadi.",
+    "Toshkentda dekabr oxirida tushki Quyosh atigi 25° balandlikda, kun 9 soatdan sal ko‘proq. Iyunda Quyosh 72° ga ko‘tariladi, kun 15 soatga yaqin.",
+    "Qiziq fakt: Yer Quyoshga eng yaqin nuqtadan yanvar boshida o‘tadi! Demak, sovuqni masofa emas, nurlar burchagi va kun uzunligi belgilaydi."]},
+  "ru": {"title": "Почему зимой холодно?", "slides": [
+    "Зима наступает не потому, что Земля удаляется от Солнца. Ось Земли наклонена на 23,4°, и зимой наше полушарие отвёрнуто от Солнца.",
+    "Солнечные лучи падают наискосок: та же энергия распределяется на большую площадь и греет слабее. К тому же день короче, а ночь длиннее.",
+    "В Ташкенте в конце декабря полуденное Солнце поднимается всего на 25°, а день длится чуть больше 9 часов. В июне Солнце на высоте 72°, день около 15 часов.",
+    "Удивительно, но ближе всего к Солнцу Земля бывает в начале января. Значит, зимний холод зависит не от расстояния, а от угла лучей и длины дня."]}}
 ]
