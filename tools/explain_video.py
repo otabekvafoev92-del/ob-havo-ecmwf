@@ -83,7 +83,7 @@ def render(topic, out, langs, name='explain', extra=None, tag=None):
     for lang in langs:
         L = topic[lang]; tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir()
         voice = (lang == 'ru' and os.environ.get('PIPER_MODEL')) or (lang == 'uz' and os.environ.get('NAVOIY'))
-        dur, clips = None, []
+        dur, clips = topic.get('dur'), []  # (unvoiced: the topic may set each slide's length)
         if voice and lang == 'uz':  # Uzbek: Navoiy TTS (tools/navoiy_tts.py), 24 kHz → 44.1 kHz
             import navoiy_tts
             for x in [L['title']] + L['slides']:

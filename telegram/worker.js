@@ -539,6 +539,8 @@ async function sendRisk(env, chat, lang, only) {  // ⚠️ the 15-day dangerous
     caption: `${X.risk} · ${FLAG.UZ} <b>${NAMES.UZ[lang]}</b>\n${{ ru: 'Вероятности ансамбля ECMWF: ливни, снегопады, сильный ветер, грозы, мороз и жара', uz: 'ECMWF ansambl ehtimollari: jala, qor, kuchli shamol, momaqaldiroq, sovuq va jazirama', en: 'ECMWF ensemble probabilities: downpours, snowfall, strong wind, thunderstorms, frost and heat' }[lang]}` });
 }
 // the eight newer videos of Uzbekistan (tools/extra_videos.py → branch "extra"): buttons, sending, and the channel's schedule (notif secs x_<name>)
+const MGC = [['tashkent', 'Toshkent', 'Ташкент'], ['nurafshon', 'Nurafshon', 'Нурафшон'], ['samarkand', 'Samarqand', 'Самарканд'], ['bukhara', 'Buxoro', 'Бухара'], ['andijan', 'Andijon', 'Андижан'], ['fergana', 'Farg‘ona', 'Фергана'], ['namangan', 'Namangan', 'Наманган'],
+  ['karshi', 'Qarshi', 'Карши'], ['termez', 'Termiz', 'Термез'], ['jizzakh', 'Jizzax', 'Джизак'], ['gulistan', 'Guliston', 'Гулистан'], ['navoi', 'Navoiy', 'Навои'], ['urgench', 'Urganch', 'Ургенч'], ['nukus', 'Nukus', 'Нукус']];  // the city meteograms
 const XVN = [];  // the newer videos are the channel's own (@osmon_obhavo): not in the bot's menu
 const XVN_ALL = ['pass', 'frost', 'dust', 'models', 'short', 'week', 'snow', 'sky'];
 const XVX = {
@@ -581,6 +583,7 @@ async function extraMenu(env, chat, lang) {
 async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one menu: two big buttons a row
   const X = VMX[lang] || VMX.ru, b = (t, k) => ({ text: X[t], callback_data: `${k}:${lang}:${rid}` }), pl = u && u.place ? JSON.parse(u.place) : null;
   const rows = [[b('prob', 'VP'), b('temp', 'TV')], [b('cloud', 'CV'), ...(rid === 'UZ' ? [b('moist', 'MV')] : [])]];
+  if (rid === 'UZ') rows.unshift([{ text: { uz: '📈 Meteogramma · 7 kun · shahringiz', ru: '📈 Метеограмма · 7 дней · ваш город', en: '📈 Meteogram · 7 days · your city' }[lang] || '📈', callback_data: `MG:${lang}:list` }]);
   if (rid === 'UZ') rows.push([b('weeks', 'WV'), b('sat', 'ST')], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
   if (pl) rows[rows.length - 1].push({ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place });
   rows.push([{ text: { ru: '📢 Все видео канала @osmon_obhavo', uz: '📢 Kanaldagi barcha videolar · @osmon_obhavo', en: '📢 All the channel’s videos · @osmon_obhavo' }[lang] || '📢 @osmon_obhavo', url: 'https://t.me/osmon_obhavo' }]);
@@ -2170,27 +2173,27 @@ async function specTick(env) {
 // the channel's rubrics from the "climate" and "explain" branches: «Bu kun tarixda» every day at 10:00, «Oy yakuni» on the 1st at 09:00,
 // the 30-second explainer on Wednesdays at 19:00 — each once, when its build of the day is on the branch
 const RUBRIC_FROM = '2026-11-29';  // the first day the rubrics go out (the first issues are shown to the owner before)
-// the city meteograms (branch "mgram", tools/meteogram_cities.py): at 12:00 the channel gets them as photo albums (uz, then ru), then every
-// subscriber with notifications on gets the photo of the city nearest to their saved place (Tashkent if none), in their language
+// the city meteograms (branch "mgram", tools/meteogram_cities.py): at 12:00 the channel gets them as video albums (uz, then ru), then every
+// subscriber with notifications on gets the video of the city nearest to their saved place (Tashkent if none), in their language
 async function mgramTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), hr = now.getUTCHours(), day = now.toISOString().slice(0, 10);
   if (hr < 12 && day !== '2026-11-29') return;
-  const key = 'mgp_' + day, st = JSON.parse((await kv(env, key)) || '{}'); if (st.done) return;
+  const key = 'mgv_' + day, st = JSON.parse((await kv(env, key)) || '{}'); if (st.done) return;
   const save = () => setKv(env, key, JSON.stringify(st)), raw = f => `https://raw.githubusercontent.com/${REPO}/${st.sha}/${f}`;
   if (!st.sha) {
     const b = await ghApi(env, 'branches/mgram').then(r => r.ok ? r.json() : null).catch(() => null);
-    if (!b || !b.commit || Date.parse(b.commit.commit.committer.date) < Date.parse(day === '2026-11-29' ? '2026-11-29T07:00:00Z' : day + 'T00:00:00Z') - (day === '2026-11-29' ? 0 : TZ * 3600e3)) return;  // today: the build with the photos
+    if (!b || !b.commit || Date.parse(b.commit.commit.committer.date) < Date.parse(day === '2026-11-29' ? '2026-11-29T09:45:00Z' : day + 'T00:00:00Z') - (day === '2026-11-29' ? 0 : TZ * 3600e3)) return;  // today: the 7-day video build
     st.sha = b.commit.sha; const J = await fetch(raw('mgcities.json')).then(r => r.ok ? r.json() : null).catch(() => null); if (!J || !J.cities || !J.cities.length) return;
     st.cities = J.cities.map(c => [c.id, c.uz, c.ru, c.lat, c.lon]); st.step = 0; st.fid = { uz: {}, ru: {} }; st.last = 0; await save();
   }
-  const CAP = { uz: '📈 <b>Viloyatlar: 5 kun soatma-soat</b>\nHarorat, shamol, bulutlar balandlik bo‘yicha, bosim va yog‘in — har bir viloyat markazi uchun. Botda — sizning shahringiz.',
-    ru: '📈 <b>Области: 5 дней по часам</b>\nТемпература, ветер, облака по высоте, давление и осадки — для каждого областного центра. В боте — ваш город.' };
+  const CAP = { uz: '📈 <b>Viloyatlar: 7 kun soatma-soat</b>\nHarorat, shamol, bulutlar balandlik bo‘yicha, bosim va yog‘in — har bir viloyat markazi uchun. Botda — sizning shahringiz.',
+    ru: '📈 <b>Области: 7 дней по часам</b>\nТемпература, ветер, облака по высоте, давление и осадки — для каждого областного центра. В боте — ваш город.' };
   while (st.step < 4) {  // the channel first: uz 1–10, uz 11–14, ru 1–10, ru 11–14
     const L = st.step < 2 ? 'uz' : 'ru', part = st.step % 2, list = st.cities.slice(part * 10, part * 10 + 10); if (!list.length) { st.step++; continue; }
-    const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, disable_notification: L === 'ru' || part === 1, media: list.map((c, k) => ({ type: 'photo', media: raw(`mg_${c[0]}_${L}.png`),
+    const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, disable_notification: L === 'ru' || part === 1, media: list.map((c, k) => ({ type: 'video', media: raw(`mg_${c[0]}_${L}.mp4`), supports_streaming: true, width: 1080, height: 1920,
       ...(k === 0 && part === 0 ? { caption: CAP[L], parse_mode: 'HTML' } : {}) })) });
     if (!r.ok) { console.log('mgram chan', L, part, r.description); return; }
-    r.result.forEach((m, k) => { if (m.photo && list[k]) st.fid[L][list[k][0]] = m.photo[m.photo.length - 1].file_id; }); st.step++; await save();
+    r.result.forEach((m, k) => { if (m.video && list[k]) st.fid[L][list[k][0]] = m.video.file_id; }); await setKv(env, 'mgfid', JSON.stringify({ day, sha: st.sha, fid: st.fid })); st.step++; await save();
   }
   const rows = (await env.DB.prepare('SELECT n.chat_id AS chat_id, COALESCE(u.lang, MAX(n.lang)) AS lang, w.lat AS lat, w.lon AS lon FROM notif n LEFT JOIN users u ON u.chat_id = n.chat_id LEFT JOIN watch w ON w.chat_id = n.chat_id WHERE n.chat_id > ?1 GROUP BY n.chat_id ORDER BY n.chat_id LIMIT 8').bind(st.last || 0).all()).results;
   if (!rows.length) { st.done = 1; await save(); return; }
@@ -2199,8 +2202,8 @@ async function mgramTick(env) {
     const L = u.lang === 'uz' ? 'uz' : 'ru'; let c = st.cities[0];
     if (u.lat != null && u.lon != null) { let bd = 1e9; for (const x of st.cities) { const d = Math.hypot(x[3] - u.lat, (x[4] - u.lon) * Math.cos(u.lat * Math.PI / 180)); if (d < bd) { bd = d; c = x; } } if (bd > 6) c = st.cities[0]; }
     const fid = st.fid[L][c[0]] || st.fid.uz[c[0]];
-    if (fid) { const r = await tg(env, 'sendPhoto', { chat_id: u.chat_id, photo: fid, parse_mode: 'HTML', disable_notification: quiet,
-      caption: L === 'uz' ? `📈 <b>${c[1]}: 5 kun soatma-soat</b>\nHarorat, shamol, bulutlar, bosim va yog‘in — har 3 soat.` : `📈 <b>${c[2]}: 5 дней по часам</b>\nТемпература, ветер, облака, давление и осадки — каждые 3 часа.` });
+    if (fid) { const r = await tg(env, 'sendVideo', { chat_id: u.chat_id, video: fid, supports_streaming: true, width: 1080, height: 1920, parse_mode: 'HTML', disable_notification: quiet, reply_markup: { inline_keyboard: [[{ text: L === 'uz' ? '📈 Boshqa shahar' : '📈 Другой город', callback_data: `MG:${L}:list` }]] },
+      caption: L === 'uz' ? `📈 <b>${c[1]}: 7 kun soatma-soat</b>\nHarorat, shamol, bulutlar, bosim va yog‘in — har 3 soat.` : `📈 <b>${c[2]}: 7 дней по часам</b>\nТемпература, ветер, облака, давление и осадки — каждые 3 часа.` });
       if (!r.ok) console.log('mgram user', u.chat_id, r.description); }
     st.last = u.chat_id;
   }
@@ -2718,6 +2721,18 @@ async function handle(up, env) {
   if (kind === 'CR' && NAMES[id]) { await saveUser(env, chat.id, { lang, region: id }); return tg(env, 'sendMessage', { chat_id: chat.id, text: `${FLAG[id] || '🌍'} <b>${NAMES[id][lang]}</b> · ${T[lang].menu}`, parse_mode: 'HTML', reply_markup: replyKb(env, lang, id) }); }
   if (kind === 'WK') return weekDays(env, chat.id, lang, id);
   if (kind === 'XM') return extraMenu(env, chat.id, lang);
+  if (kind === 'MG') {  // the city meteograms (branch mgram): a city picker, then the city's 7-day video
+    const L = lang === 'uz' ? 'uz' : 'ru';
+    if (!id || id === 'list') { const rows = []; for (let i = 0; i < MGC.length; i += 2) rows.push(MGC.slice(i, i + 2).map(c => ({ text: `🏙 ${c[L === 'uz' ? 1 : 2]}`, callback_data: `MG:${L}:${c[0]}` })));
+      return tg(env, 'sendMessage', { chat_id: chat.id, text: L === 'uz' ? '📈 <b>Meteogramma · 7 kun</b>\nShaharni tanlang:' : '📈 <b>Метеограмма · 7 дней</b>\nВыберите город:', parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } }); }
+    const c = MGC.find(x => x[0] === id); if (!c) return;
+    await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' });
+    const F = JSON.parse((await kv(env, 'mgfid')) || '{}'), fid = F.fid && F.fid[L] && F.fid[L][id];
+    let video = fid; if (!video) { const b = await ghApi(env, 'branches/mgram').then(r => r.ok ? r.json() : null).catch(() => null); if (!b || !b.commit) return tg(env, 'sendMessage', { chat_id: chat.id, text: L === 'uz' ? 'Hozircha tayyor emas.' : 'Пока не готово.' }); video = `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/mg_${id}_${L}.mp4`; }
+    return tg(env, 'sendVideo', { chat_id: chat.id, video, supports_streaming: true, width: 1080, height: 1920, parse_mode: 'HTML',
+      caption: L === 'uz' ? `📈 <b>${c[1]}: 7 kun soatma-soat</b>\nHarorat, shamol, bulutlar, bosim va yog‘in — har 3 soat.` : `📈 <b>${c[2]}: 7 дней по часам</b>\nТемпература, ветер, облака, давление и осадки — каждые 3 часа.`,
+      reply_markup: { inline_keyboard: [[{ text: L === 'uz' ? '📈 Boshqa shahar' : '📈 Другой город', callback_data: `MG:${L}:list` }]] } });
+  }
   if (kind === 'XV' && XVN_ALL.includes(id)) return sendExtra(env, chat.id, lang, id);
   if (kind === 'ST') {  // the satellite in true colour: the latest clear pass as a picture, the last two days' passes as a video (tools/sat_true.py)
     const L = lang === 'uz' ? 'uz' : 'ru', v = Math.floor(Date.now() / 600e3), cap = `🛰 ${FLAG.UZ} <b>${NAMES.UZ[lang]}</b> · ${(VHX[lang] || VHX.ru).sat}`;

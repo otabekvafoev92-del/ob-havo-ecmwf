@@ -1,4 +1,4 @@
-"""A meteogram video for every regional centre of Uzbekistan (5 days, 3-hour steps: temperature, wind, clouds by height, pressure,
+"""A meteogram video for every regional centre of Uzbekistan (7 days, 3-hour steps: temperature, wind, clouds by height, pressure,
 freezing level, rain and snow), unvoiced with music, uz and ru → OUTDIR/mg_<id>_<lang>.mp4 and OUTDIR/mgcities.json (ids, names, places).
 The bot posts them to the channel (albums), then sends each subscriber the video of the city nearest to them.
 Usage: python3 tools/meteogram_cities.py OUTDIR [--fake]"""
@@ -21,7 +21,7 @@ def still(tp, L, extra, tag, path):
     with sync_playwright() as pw:
         br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 1080, 'height': 1920})
         pg.goto((ROOT / 'tools' / 'explain_scene.html').as_uri()); pg.wait_for_timeout(1200)
-        pg.evaluate('d => window.init(d)', dict(lang=L, title=tp[L]['title'], slides=tp[L]['slides'], scene=tp['scene'], tag=tag[L], more='', qr=[], dur=[2.6, 8.0, 6.0], extra=extra))
+        pg.evaluate('d => window.init(d)', dict(lang=L, title=tp[L]['title'], slides=tp[L]['slides'], scene=tp['scene'], tag=tag[L], more='', qr=[], dur=tp.get('dur', [2.6, 8.0, 6.0]), extra=extra))
         pg.evaluate(f'window.frame({int((2.6 + 6.0) * 30)})'); pg.screenshot(path=str(path))
         br.close()
     Image.open(path).convert('RGB').crop((0, 0, 1080, 1600)).save(path, optimize=True)
@@ -43,13 +43,15 @@ def main():
             U = L == 'uz'; dn = f"{int(wet[8:10])} {M.MO[L][int(wet[5:7]) - 1]}"; ds = f"{int(snd[8:10])} {M.MO[L][int(snd[5:7]) - 1]}"
             a = (f"Harorat {sg(min(T))} dan {sg(max(T))} gacha. " if U else f"Температура от {sg(min(T))} до {sg(max(T))}. ") + \
                 ((f"Eng ko‘p yog‘in — {dn}, {round(pr[wet], 1)} mm." if U else f"Больше всего осадков — {dn}, {round(pr[wet], 1)} мм.") if pr[wet] >= 0.3 else ('Yog‘in deyarli kutilmaydi.' if U else 'Осадков почти не ожидается.'))
-            b = ('Kulrang — bulutlar (0–10 km), chiziq — bosim, ko‘k punktir — 0° balandligi. ' if U else 'Серым — облака (0–10 км), линия — давление, голубой пунктир — высота 0°. ') + \
-                ((f"Qor: {round(sum(sn.values()), 1)} sm, eng ko‘p — {ds}." if U else f"Снег: {round(sum(sn.values()), 1)} см, больше всего — {ds}.") if sum(sn.values()) >= 0.3 else '')
+            b = ((f"Qor: jami {round(sum(sn.values()), 1)} sm, eng ko‘p — {ds}." if U else f"Снег: всего {round(sum(sn.values()), 1)} см, больше всего — {ds}.") if sum(sn.values()) >= 0.3 else
+                 (f"0° balandligi {round(min(fz))} metrgacha tushadi." if U else f"Высота 0° опускается до {round(min(fz))} метров.") if fz else ('Prognoz har kuni yangilanadi.' if U else 'Прогноз обновляется каждый день.'))
             return [a, b]
-        ex = lambda L: dict(places=[dict(name=P[L], elev=None, time=P['time'], t=P['t'], pr=P['pr'], sn=P['sn'], ws=P['ws'], wd=P['wd'], p=P['p'], fz=P['fz'], clouds=P['clouds'],
+        ex = lambda L: dict(theme='soft', places=[dict(name=P[L], elev=None, time=P['time'], t=P['t'], pr=P['pr'], sn=P['sn'], ws=P['ws'], wd=P['wd'], p=P['p'], fz=P['fz'], clouds=P['clouds'],
                                          days=[f"{M.WD[L][dt.date.fromisoformat(d).weekday()]} {int(d[8:10])}" for d in dict.fromkeys(t[:10] for t in P['time'])])])
-        tp = {'id': 'mg', 'scene': ['mgram0', 'mgram0f'], 'uz': {'title': f'{uz}: 5 kun soatma-soat', 'slides': tx('uz')}, 'ru': {'title': f'{ru}: 5 дней по часам', 'slides': tx('ru')}}
-        TAG = {'uz': 'Har 3 soat · harorat, shamol, bulut, yog‘in', 'ru': 'Каждые 3 часа · температура, ветер, облака, осадки'}
+        LEG = {'uz': 'Belgilar nimani anglatadi?', 'ru': 'Что означают обозначения?'}
+        tp = {'id': 'mg', 'scene': ['mgram0', 'mglegend', 'mgram0f'], 'dur': [2.6, 9.0, 14.0, 8.0],
+              'uz': {'title': f'{uz}: 7 kun soatma-soat', 'slides': [tx('uz')[0], LEG['uz'], tx('uz')[1]]}, 'ru': {'title': f'{ru}: 7 дней по часам', 'slides': [tx('ru')[0], LEG['ru'], tx('ru')[1]]}}
+        TAG = {'uz': '7 kun, har 3 soat · harorat, shamol, bulut, yog‘in', 'ru': '7 дней, каждые 3 часа · температура, ветер, облака, осадки'}
         for L in ('uz', 'ru'): explain_video.render(tp, out, [L], name=f'mg_{cid}', extra=ex(L), tag=TAG); still(tp, L, ex(L), TAG, out / f'mg_{cid}_{L}.png')
         meta.append(dict(id=cid, uz=uz, ru=ru, lat=la, lon=lo)); time.sleep(1.5)
     json.dump(dict(made=(dt.datetime.utcnow() + dt.timedelta(hours=5)).isoformat(timespec='minutes'), cities=meta), open(out / 'mgcities.json', 'w'), ensure_ascii=False)

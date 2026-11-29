@@ -1,4 +1,4 @@
-"""«5 kun soatma-soat» — a meteogram video: Tashkent and the Chimgan mountains, 5 days in 3-hour steps: temperature, wind,
+"""«7 kun soatma-soat» — a meteogram video: Tashkent and the Chimgan mountains, 7 days in 3-hour steps: temperature, wind,
 the clouds by height (0–10 km, from the cloud cover on pressure levels), sea-level pressure, the freezing level, rain and snow.
 Data: Open-Meteo (best match of the global models: ECMWF, GFS, ICON), free. Vertical, voiced, uz and ru (explain_video.render, scenes mgram*).
 Usage: python3 tools/meteogram_video.py OUTDIR [--fake] [--text]  → OUTDIR/mgram_<lang>.mp4, OUTDIR/mgram.json, OUTDIR/mgrammeta.json"""
@@ -27,10 +27,10 @@ def get(params, tries=4):
 
 
 def place(p, fake=False):
-    """3-hourly series for 5 days: t, wind (speed, dir), precipitation and snow (sums over the 3 h), pressure, freezing level,
+    """3-hourly series for 7 days: t, wind (speed, dir), precipitation and snow (sums over the 3 h), pressure, freezing level,
     and the cloud cover per level with the level's height (m)."""
     if fake:
-        n = 120; rnd = np.random.default_rng(2); hrs = np.arange(n)
+        n = 168; rnd = np.random.default_rng(2); hrs = np.arange(n)
         t0 = dt.datetime.combine((dt.datetime.utcnow() + dt.timedelta(hours=5)).date(), dt.time())
         H = dict(time=[(t0 + dt.timedelta(hours=int(h))).isoformat() for h in hrs], temperature_2m=list(-3 + 5 * np.sin((hrs - 9) / 24 * 2 * np.pi) - hrs / 40 + (0 if p['elev'] is None else -6)),
                  precipitation=list(np.clip(rnd.normal(0, 0.4, n) + 0.6 * np.exp(-((hrs - 50) / 8) ** 2) * 3, 0, None)), snowfall=list(np.clip(rnd.normal(0, 0.2, n) + 0.5 * np.exp(-((hrs - 52) / 8) ** 2) * 3, 0, None)),
@@ -40,7 +40,7 @@ def place(p, fake=False):
     else:
         v = ['temperature_2m', 'precipitation', 'snowfall', 'wind_speed_10m', 'wind_direction_10m', 'pressure_msl', 'freezing_level_height', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high']
         v += [f'cloud_cover_{l}hPa' for l in LEV] + [f'geopotential_height_{l}hPa' for l in LEV]
-        q = dict(latitude=p['lat'], longitude=p['lon'], hourly=','.join(v), forecast_days=5, timezone='Asia/Tashkent', wind_speed_unit='ms')
+        q = dict(latitude=p['lat'], longitude=p['lon'], hourly=','.join(v), forecast_days=7, timezone='Asia/Tashkent', wind_speed_unit='ms')
         if p['elev']: q['elevation'] = p['elev']
         H = get(q)['hourly']
     n = len(H['time']); idx = list(range(0, n, 3))
@@ -90,7 +90,7 @@ def topic(S):
     p = [v for v in tk['p'] if v is not None]; plo, phi = (min(p), max(p)) if p else (None, None)
     def tx(L):
         U = L == 'uz'
-        s1 = (f"Toshkent, 5 kun soatma-soat. Harorat {sg(lo)} dan {sg(hi)} gacha." if U else f"Ташкент, 5 дней по часам. Температура от {sg(lo)} до {sg(hi)}.") + \
+        s1 = (f"Toshkent, 7 kun soatma-soat. Harorat {sg(lo)} dan {sg(hi)} gacha." if U else f"Ташкент, 7 дней по часам. Температура от {sg(lo)} до {sg(hi)}.") + \
              ((f" Eng ko‘p yog‘in — {dn(wet, L)}, {round(wv, 1)} mm." if U else f" Больше всего осадков — {dn(wet, L)}, {round(wv, 1)} мм.") if wv >= 0.3 else (' Yog‘in deyarli kutilmaydi.' if U else ' Осадков почти не ожидается.'))
         s2 = ('Kulrang — bulutlar, balandlik bo‘yicha 10 kilometrgacha. Qanchalik to‘q bo‘lsa, bulut shunchalik qalin.' if U else 'Серым — облака по высоте до десяти километров. Чем темнее, тем плотнее облака.') + \
              ((f" Eng qalin bulut — {dn(thick[0][:10], L)}." if U else f" Самые плотные облака — {dn(thick[0][:10], L)}.") if thick else '')
@@ -105,7 +105,7 @@ def topic(S):
     if len(uz) < 6: sc = [s for s, keep in zip(sc, [True, True, bool(plo), True, fzlo is not None, True]) if keep]
     ex = lambda L: dict(places=[dict(name=P[L], elev=P['elev'], time=P['time'], t=P['t'], pr=P['pr'], sn=P['sn'], ws=P['ws'], wd=P['wd'], p=P['p'], fz=P['fz'], clouds=P['clouds'],
                                      days=[f"{WD[L][dt.date.fromisoformat(d).weekday()]} {int(d[8:10])}" for d in dict.fromkeys(t[:10] for t in P['time'])]) for P in S['places']])
-    return {'id': 'mgram', 'scene': sc[:n], 'uz': {'title': '5 kun soatma-soat', 'slides': uz[:n]}, 'ru': {'title': '5 дней по часам', 'slides': ru[:n]}, 'extra_uz': ex('uz'), 'extra_ru': ex('ru')}
+    return {'id': 'mgram', 'scene': sc[:n], 'uz': {'title': '7 kun soatma-soat', 'slides': uz[:n]}, 'ru': {'title': '7 дней по часам', 'slides': ru[:n]}, 'extra_uz': ex('uz'), 'extra_ru': ex('ru')}
 
 
 def main():
@@ -117,7 +117,7 @@ def main():
         for L in ('uz', 'ru'): print('\n'.join(tp[L]['slides']))
         return tp
     import explain_video
-    TAG = {'uz': 'Toshkent va Chimyon · 5 kun, har 3 soat', 'ru': 'Ташкент и Чимган · 5 дней, каждые 3 часа'}
+    TAG = {'uz': 'Toshkent va Chimyon · 7 kun, har 3 soat', 'ru': 'Ташкент и Чимган · 7 дней, каждые 3 часа'}
     for lang in ('uz', 'ru'):
         explain_video.render(tp, out, [lang], name='mgram', extra=tp['extra_' + lang], tag=TAG)
     json.dump({'id': 'mgram', 'uz': tp['uz']['title'], 'ru': tp['ru']['title']}, open(out / 'mgrammeta.json', 'w'), ensure_ascii=False)
