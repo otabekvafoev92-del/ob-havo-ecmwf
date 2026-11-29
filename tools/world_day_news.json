@@ -1,8 +1,42 @@
 [
-  {"day": "2026-11-28", "lat": 40.2, "lon": -74.5, "src": "AP / Taipei Times",
-   "uz_t": "AQSh: bayramdagi bo‘ron oqibatlari", "uz": "Sharqiy sohilda toshqin va kuchli shamol: 900 mingdan ortiq uy elektrsiz qoldi, 400 dan ortiq reys bekor qilindi. Missurida 35 sm qor.",
-   "ru_t": "США: последствия праздничного шторма", "ru": "Наводнения и ураганный ветер на Восточном побережье: более 900 тысяч домов без света, отменено свыше 400 рейсов. В Миссури до 35 см снега."},
-  {"day": "2026-11-28", "lat": 40.47, "lon": 19.49, "src": "Albeu.com",
-   "uz_t": "Albaniya: toshqin xavfi", "uz": "Vlora va Gjirokastrada kuchli yomg‘ir: daryolar toshmoqda, ko‘chki xavfi. Tog‘larda 500 m dan yuqorida qor.",
-   "ru_t": "Албания: угроза наводнений", "ru": "Сильные ливни во Влёре и Гирокастре: реки выходят из берегов, риск оползней. В горах выше 500 м снег."}
+ {
+  "day": "2026-11-28",
+  "lat": 40.2,
+  "lon": -74.5,
+  "src": "AP / Taipei Times",
+  "uz_t": "AQSh: bayramdagi bo‘ron oqibatlari",
+  "uz": "Sharqiy sohilda toshqin va kuchli shamol: 900 mingdan ortiq uy elektrsiz qoldi, 400 dan ortiq reys bekor qilindi. Missurida 35 sm qor.",
+  "ru_t": "США: последствия праздничного шторма",
+  "ru": "Наводнения и ураганный ветер на Восточном побережье: более 900 тысяч домов без света, отменено свыше 400 рейсов. В Миссури до 35 см снега."
+ },
+ {
+  "day": "2026-11-28",
+  "lat": 40.47,
+  "lon": 19.49,
+  "src": "Albeu.com",
+  "uz_t": "Albaniya: toshqin xavfi",
+  "uz": "Vlora va Gjirokastrada kuchli yomg‘ir: daryolar toshmoqda, ko‘chki xavfi. Tog‘larda 500 m dan yuqorida qor.",
+  "ru_t": "Албания: угроза наводнений",
+  "ru": "Сильные ливни во Влёре и Гирокастре: реки выходят из берегов, риск оползней. В горах выше 500 м снег."
+ },
+ {
+  "day": "2026-11-29",
+  "lat": -5.2,
+  "lon": -80.6,
+  "src": "Al Jazeera/AP",
+  "uz_t": "Peru va Ekvador: El Nino toshqini",
+  "uz": "Piurada 24 soatda rekord 143 mm yomg‘ir yog‘di, 400 kishi qutqarildi. Ekvadorda avgust oxiridan beri kamida 34 kishi halok bo‘ldi.",
+  "ru_t": "Перу и Эквадор: наводнения",
+  "ru": "В Пиуре за 24 часа выпал рекордный 143 мм дождя, спасены 400 человек. В Эквадоре с конца августа погибли не менее 34 человек."
+ },
+ {
+  "day": "2026-11-29",
+  "lat": 39.0,
+  "lon": 22.0,
+  "src": "EMY",
+  "uz_t": "Gretsiya: kuchli bo‘ron",
+  "uz": "Gretsiya g‘arbida qizil xavf darajasi: kuchli jala va toshqin xavfi. Egey dengizida shamol 10 ballgacha, tog‘larda qor va sovuq.",
+  "ru_t": "Греция: мощный шторм",
+  "ru": "На западе Греции красный уровень опасности: ливни и угроза наводнений. В Эгейском море ветер до 10 баллов, в горах снег и похолодание."
+ }
 ]
