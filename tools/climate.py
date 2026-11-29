@@ -75,10 +75,10 @@ def fmt(v, lang, plus=True, dec=1):
 
 
 # ---- «Bu kun tarixda»
-TXH = {'uz': dict(title='Bu kun tarixda', sub='{d} · 1979-yildan beri', hot='Eng issiq', cold='Eng sovuq', wet='Eng ko‘p yog‘in', snow='Eng ko‘p qor',
+TXH = {'uz': dict(title='Bu kun tarixda', sub='{d} · 1979-yildan beri', hot='Eng issiq', cold='Eng sovuq', wet='Eng ko‘p yog‘in', snow='Bir kunda eng ko‘p qor',
                   today='Bugun prognoz', mm='mm', cm='sm', src='Ma’lumot: ERA5 qayta tahlili (Copernicus / ECMWF), 1979–{y}. Rekordlar — shahar atrofidagi o‘rtacha 25 km katak uchun.',
                   none='qor bo‘lmagan', city='Boshqa shaharlarda bu kun'),
-       'ru': dict(title='Этот день в истории', sub='{d} · с 1979 года', hot='Самое тёплое', cold='Самое холодное', wet='Больше всего осадков', snow='Больше всего снега',
+       'ru': dict(title='Этот день в истории', sub='{d} · с 1979 года', hot='Самое тёплое', cold='Самое холодное', wet='Больше всего осадков', snow='Снегопад за сутки',
                   today='Прогноз на сегодня', mm='мм', cm='см', src='Данные: реанализ ERA5 (Copernicus / ECMWF), 1979–{y}. Рекорды — для клетки ~25 км вокруг города.',
                   none='снега не было', city='В других городах в этот день')}
 
@@ -130,7 +130,7 @@ def history(cache, out, day):
                  bbox=dict(boxstyle='round,pad=0.4', fc=(1, 0.69, 0.13, 0.22), ec=AMBER))
         # every region: the warmest and the coldest on this date, and the most snow
         y = 0.545; fig.text(0.06, y, X['city'], fontsize=17, fontweight='bold', color='#c9d6e3', va='center')
-        hdr = {'uz': ('eng issiq', 'eng sovuq', 'eng ko‘p qor'), 'ru': ('теплее всего', 'холоднее всего', 'больше всего снега')}[lang]
+        hdr = {'uz': ('eng issiq', 'eng sovuq', 'bir kunda qor'), 'ru': ('теплее всего', 'холоднее всего', 'снегопад за сутки')}[lang]
         for xh, h in zip((0.47, 0.67, 0.85), hdr): fig.text(xh, y - 0.03, h, fontsize=11.5, color='#9fb3c8', va='center', ha='center')
         for jn, pid in enumerate([p for p in HIST if p != 'tashkent' and p in R]):
             r = R[pid]; yy = y - 0.062 - jn * 0.0335
