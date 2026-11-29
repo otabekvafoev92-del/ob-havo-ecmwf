@@ -2073,10 +2073,11 @@ async function fixMgTick(env) {
       if (m.video && /^📈 Viloyatlar/.test(m.caption || '') && !F.uz) F.uz = i; if (m.video && /^📈 Области/.test(m.caption || '') && !F.ru) F.ru = i;
       await tg(env, 'deleteMessage', { chat_id: admin, message_id: m.message_id });
     }
+    if (F.uz && !F.ru) F.ru = F.uz + st.cities.length;  // the ru albums follow the uz ones straight away (10 + 4 videos)
     await setKv(env, 'fixmg_scan', String(i)); await setKv(env, 'fixmg_ids', JSON.stringify(F)); if (!(F.uz && F.ru)) { if (i > 400) await setKv(env, 'fixmg', '1'); return; }
   }
   let k = +(await kv(env, 'fixmg_k') || 0); const all = st.cities.length * 2;
-  for (let n = 0; n < 9 && k < all; n++, k++) { const L = k < st.cities.length ? 'uz' : 'ru', j = k % st.cities.length, c = st.cities[j];
+  for (let n = 0; n < 14 && k < all; n++, k++) { const L = k < st.cities.length ? 'uz' : 'ru', j = k % st.cities.length, c = st.cities[j];
     const r = await tg(env, 'editMessageMedia', { chat_id: CHAN, message_id: F[L] + j, media: { type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/mg_${c[0]}_${L}.mp4`, supports_streaming: true, width: 1920, height: 1080,
       ...(j === 0 ? { caption: L === 'uz' ? '📈 <b>Viloyatlar: 7 kun soatma-soat</b>\nHarorat, shamol, bulutlar balandlik bo‘yicha, bosim va yog‘in — har bir viloyat markazi uchun. Botda — sizning shahringiz.' : '📈 <b>Области: 7 дней по часам</b>\nТемпература, ветер, облака по высоте, давление и осадки — для каждого областного центра. В боте — ваш город.', parse_mode: 'HTML' } : {}) } });
     if (r.ok && r.result && r.result.video) st.fid[L][c[0]] = r.result.video.file_id;  // the subscribers still to come get the new video
