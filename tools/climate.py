@@ -123,7 +123,7 @@ def history(cache, out, day):
         for i, (k, col, val, yr) in enumerate(tiles):
             x0 = 0.06 + i * 0.225; y0 = 0.635
             fig.patches.append(FancyBboxPatch((x0, y0), 0.205, 0.125, boxstyle='round,pad=0,rounding_size=0.015', transform=fig.transFigure, fc=(1, 1, 1, 0.07), ec=col, lw=2))
-            fig.text(x0 + 0.012, y0 + 0.1, X[k], fontsize=13, fontweight='bold', color=col, va='center')
+            fig.text(x0 + 0.012, y0 + 0.1, X[k], fontsize=13 if len(X[k]) <= 16 else 11 if len(X[k]) <= 20 else 10, fontweight='bold', color=col, va='center')
             fig.text(x0 + 0.012, y0 + 0.058, val, fontsize=24 if len(val) < 8 else 18, fontweight='bold', color='white', va='center')
             if yr: fig.text(x0 + 0.012, y0 + 0.02, str(yr), fontsize=15, fontweight='bold', color=AMBER, va='center')
         fig.text(0.06, 0.595, f"{X['today']}: {fmt(fc[1], lang, dec=0)}°…{fmt(fc[0], lang, dec=0)}°", fontsize=19, fontweight='bold', color='white', va='center',
