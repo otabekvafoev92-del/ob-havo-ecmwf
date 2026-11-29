@@ -196,6 +196,7 @@ export default {
       await run('changes', () => changesTick(env));
       await run('ann', () => annTick(env));
       await run('fixsnow', () => fixSnowTick(env));
+      await run('fixmg', () => fixMgTick(env));
       await run('sdesc', () => subsDesc(env));
       const r = await broadcast(env).catch(e => { console.log('broadcast', e && e.stack); return null; });
       if (!r || !r.due) for (const [n, f] of [['alert', alertTick], ['mtn', mtnTick], ['notif', notifTick], ['stats', statsTick], ['backup', backupTick]]) await run(n, () => f(env));
@@ -2015,7 +2016,7 @@ const CHANGES = { v: '2026-11-28b', text: `🆕 <b>Osmon: 8 новых виде�
 
 Видео собираются сами 2 раза в день (05:23 и 16:23). Ниже — примеры.` };
 // a one-off post to the channel, pinned: sent once on the next cron run after a deploy (meta key ann_v)
-const FIX113_AFTER = '2026-11-29T04:40:00Z', FIXSNOW_AFTER = '2026-11-29T05:45:00Z';
+const FIX113_AFTER = '2026-11-29T04:40:00Z', FIXSNOW_AFTER = '2026-11-29T05:45:00Z', FIXMG_AFTER = '2026-11-29T12:10:00Z';
 const ANNOUNCE = { v: '2026-11-28-ymap', url: 'https://osmon-obhavo.pages.dev/live.html', btn: '🗺 Xaritani ochish · Открыть карту', text: `🗺 <b>Endi ob-havo Yandex xaritada!</b>
 
 Yog‘in, bulutlar va harorat — soatma-soat, 7 kun oldinga. Xaritani yaqinlashtiring: ko‘changiz va mahallangiz uchun aniq prognoz. Butun dunyo ob-havosi ham bor.
@@ -2049,6 +2050,33 @@ async function fixSnowTick(env) {  // today's snow videos in the channel (uz and
     console.log('fixsnow', L, mid[L], r && r.ok, r && r.description);
     if (r && (r.ok || /not modified/i.test(r.description || ''))) await setKv(env, 'fixsnow_done_' + L, '1'); else ok = false; }
   if (ok) await setKv(env, 'fixsnow2', '1');
+}
+// today's city meteograms in the channel (a flicker on the map): each album video replaced by the rebuilt one, once it is on the branch.
+// The posts' ids were not kept then: found by forwarding the channel's posts to the admin (each deleted at once) — the albums are consecutive,
+// uz then ru, each opening with its caption, in the order of the cities
+async function fixMgTick(env) {
+  if ((await kv(env, 'fixmg')) === '1') return;
+  const b = await ghApi(env, 'branches/mgram').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!b || !b.commit || Date.parse(b.commit.commit.committer.date) < Date.parse(FIXMG_AFTER)) return;
+  const st = JSON.parse((await kv(env, 'mgv_2026-11-29')) || '{}'); if (!st.cities || (st.step || 0) < 4) return;  // the albums not all posted yet: nothing to fix
+  let F = JSON.parse((await kv(env, 'fixmg_ids')) || '{}');
+  if (!F.uz || !F.ru) {
+    const admin = await kv(env, 'admin'); let i = +(await kv(env, 'fixmg_scan') || (+(await kv(env, 'fixsnow_mid')) || 112));
+    for (let n = 0; n < 14 && i <= 400 && !(F.uz && F.ru); n++, i++) {
+      const r = await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: i, disable_notification: true }); if (!r.ok) continue; const m = r.result;
+      if (m.video && /^📈 Viloyatlar/.test(m.caption || '') && !F.uz) F.uz = i; if (m.video && /^📈 Области/.test(m.caption || '') && !F.ru) F.ru = i;
+      await tg(env, 'deleteMessage', { chat_id: admin, message_id: m.message_id });
+    }
+    await setKv(env, 'fixmg_scan', String(i)); await setKv(env, 'fixmg_ids', JSON.stringify(F)); if (!(F.uz && F.ru)) { if (i > 400) await setKv(env, 'fixmg', '1'); return; }
+  }
+  let k = +(await kv(env, 'fixmg_k') || 0); const all = st.cities.length * 2;
+  for (let n = 0; n < 9 && k < all; n++, k++) { const L = k < st.cities.length ? 'uz' : 'ru', j = k % st.cities.length, c = st.cities[j];
+    const r = await tg(env, 'editMessageMedia', { chat_id: CHAN, message_id: F[L] + j, media: { type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/mg_${c[0]}_${L}.mp4`, supports_streaming: true, width: 1920, height: 1080,
+      ...(j === 0 ? { caption: L === 'uz' ? '📈 <b>Viloyatlar: 7 kun soatma-soat</b>\nHarorat, shamol, bulutlar balandlik bo‘yicha, bosim va yog‘in — har bir viloyat markazi uchun. Botda — sizning shahringiz.' : '📈 <b>Области: 7 дней по часам</b>\nТемпература, ветер, облака по высоте, давление и осадки — для каждого областного центра. В боте — ваш город.', parse_mode: 'HTML' } : {}) } });
+    if (r.ok && r.result && r.result.video) st.fid[L][c[0]] = r.result.video.file_id;  // the subscribers still to come get the new video
+    else if (!/not modified/i.test(r.description || '')) console.log('fixmg', L, c[0], r.description); }
+  await setKv(env, 'mgv_2026-11-29', JSON.stringify(st)); await setKv(env, 'mgfid', JSON.stringify({ day: '2026-11-29', sha: b.commit.sha, fid: st.fid }));
+  await setKv(env, 'fixmg_k', String(k)); if (k >= all) await setKv(env, 'fixmg', '1');
 }
 async function annTick(env) {
   if ((await kv(env, 'fix113')) !== '1') {  // the 07:30 short (message 113) had its title cut: its video replaced by the rebuilt one, once it is on the branch
@@ -2195,7 +2223,7 @@ async function mgramTick(env) {
     const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, disable_notification: L === 'ru' || part === 1, media: list.map((c, k) => ({ type: 'video', media: raw(`mg_${c[0]}_${L}.mp4`), supports_streaming: true, width: 1920, height: 1080,
       ...(k === 0 && part === 0 ? { caption: CAP[L], parse_mode: 'HTML' } : {}) })) });
     if (!r.ok) { console.log('mgram chan', L, part, r.description); return; }
-    r.result.forEach((m, k) => { if (m.video && list[k]) st.fid[L][list[k][0]] = m.video.file_id; }); await setKv(env, 'mgfid', JSON.stringify({ day, sha: st.sha, fid: st.fid })); st.step++; await save();
+    st.mid = st.mid || { uz: {}, ru: {} }; r.result.forEach((m, k) => { if (m.video && list[k]) { st.fid[L][list[k][0]] = m.video.file_id; st.mid[L][list[k][0]] = m.message_id; } }); await setKv(env, 'mgfid', JSON.stringify({ day, sha: st.sha, fid: st.fid })); await setKv(env, 'mgmid_' + day, JSON.stringify(st.mid)); st.step++; await save();
   }
   const rows = (await env.DB.prepare('SELECT n.chat_id AS chat_id, COALESCE(u.lang, MAX(n.lang)) AS lang, w.lat AS lat, w.lon AS lon FROM notif n LEFT JOIN users u ON u.chat_id = n.chat_id LEFT JOIN watch w ON w.chat_id = n.chat_id WHERE n.chat_id > ?1 GROUP BY n.chat_id ORDER BY n.chat_id LIMIT 8').bind(st.last || 0).all()).results;
   if (!rows.length) { st.done = 1; await save(); return; }

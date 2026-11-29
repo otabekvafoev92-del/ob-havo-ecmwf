@@ -45,6 +45,31 @@ def map_frames(G, times):
     ny, nx = G['P'].shape[1:]; return dict(nx=int(nx), ny=int(ny), lon=G['lon'], lat=G['lat'], f=out)
 
 
+def wide_frames(times, fake=False):
+    """The global multimodel forecast (the site's prob/d5: 0.5°, 6-hour windows) over the map's box, at each column's time — the weather beyond
+    the region's own grid, so rain and snow reach past the borders. Packed like map_frames."""
+    import numpy as np, io, requests
+    from PIL import Image
+    lo0, lo1, la0, la1 = 52.0, 77.0, 34.5, 48.5
+    if fake:
+        from scipy.ndimage import gaussian_filter
+        rnd = np.random.default_rng(7); nx, ny = 50, 28; out = []
+        for k in range(len(times)):
+            P = np.clip(gaussian_filter(rnd.standard_normal((ny, nx)), 3) * 500, 0, 100); out.append((np.round(P) + 256 * 3).astype(int).ravel().tolist())
+        return dict(nx=nx, ny=ny, lon=[lo0, lo1], lat=[la1, la0], f=out)
+    ix = requests.get(SITE + '/prob/d5/index.json', timeout=60).json(); run = dt.datetime.fromisoformat(ix['run'].replace('Z', '')[:19])
+    c0, c1 = int((lo0 - ix['lon0']) / ix['d']), int((lo1 - ix['lon0']) / ix['d']) + 1; r0, r1 = int((ix['lat0'] - la1) / ix['d']), int((ix['lat0'] - la0) / ix['d']) + 1
+    cent = [s - w / 2 for s, w in zip(ix['steps'], ix['win'])]; cache = {}; out = []
+    for tm in times:
+        hrs = (dt.datetime.fromisoformat(tm) - dt.timedelta(hours=5) - run).total_seconds() / 3600; i = int(np.argmin([abs(c - hrs) for c in cent]))
+        if i not in cache:
+            im = np.asarray(Image.open(io.BytesIO(requests.get(f"{SITE}/prob/d5/s{ix['steps'][i]:03d}.png", timeout=60).content)).convert('RGB'))[r0:r1, c0:c1].astype(float)
+            P, T, C = im[..., 0] / 2.5, im[..., 1] / 2 - 60, im[..., 2] / 250
+            cache[i] = (np.clip(np.round(P), 0, 100) + 128 * (T <= 0.5) + 256 * np.clip(np.round(C * 9), 0, 9)).astype(int).ravel().tolist()
+        out.append(cache[i])
+    return dict(nx=c1 - c0, ny=r1 - r0, lon=[ix['lon0'] + c0 * ix['d'], ix['lon0'] + (c1 - 1) * ix['d']], lat=[ix['lat0'] - r0 * ix['d'], ix['lat0'] - (r1 - 1) * ix['d']], f=out)
+
+
 def video(job):
     """One city in one language: the frames from the page, then the music, → mg_<id>_<lang>.mp4"""
     cid, L, data, out = job
@@ -89,9 +114,11 @@ def main():
         try: P = M.place(dict(lat=la, lon=lo, elev=None), fake)
         except Exception as e: print('skip', cid, e, flush=True); continue
         MF = map_frames(RG, P['time']) if RG is not None else None
+        try: WF = wide_frames(P['time'], fake)
+        except Exception as e: print('no wide grid', e, flush=True); WF = None
         for L in ('uz', 'ru'):
             days = [f"{M.WD[L][dt.date.fromisoformat(d).weekday()]} {int(d[8:10])}" for d in dict.fromkeys(t[:10] for t in P['time'])]
-            jobs.append((cid, L, dict(lang=L, name=uz if L == 'uz' else ru, days=days, mapf=MF, uz=UZ, adm=ADM, nb=NB, wat=WAT, riv=RIV, towns=TW, cid=cid, lat=la, lon=lo, **{k: P[k] for k in ('time', 't', 'td', 'ws', 'wg', 'wd', 'code', 'pr', 'sn', 'p', 'fz', 'clouds')}), str(out)))
+            jobs.append((cid, L, dict(lang=L, name=uz if L == 'uz' else ru, days=days, mapf=MF, mapw=WF, uz=UZ, adm=ADM, nb=NB, wat=WAT, riv=RIV, towns=TW, cid=cid, lat=la, lon=lo, **{k: P[k] for k in ('time', 't', 'td', 'ws', 'wg', 'wd', 'code', 'pr', 'sn', 'p', 'fz', 'clouds')}), str(out)))
         meta.append(dict(id=cid, uz=uz, ru=ru, lat=la, lon=lo)); time.sleep(1.2)
     with ProcessPoolExecutor(3) as ex:
         for r in ex.map(video, jobs): print('done', r, flush=True)

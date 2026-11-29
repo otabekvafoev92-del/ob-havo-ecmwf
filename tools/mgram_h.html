@@ -42,17 +42,26 @@ function fzcol(m) { if (m == null) return '#f1f3f7'; if (m < 300) return '#efd3e
 
 // the weather over Uzbekistan from the site's grid (D.mapf): clouds soft grey, rain blue, snow lilac; frame fi (fractional: two frames blended)
 const WXC = {};
-function wxCanvas(j) { if (WXC[j]) return WXC[j]; const M = D.mapf, c = document.createElement('canvas'); c.width = M.nx; c.height = M.ny; const o = c.getContext('2d'), im = o.createImageData(M.nx, M.ny), d = im.data, f = M.f[j] || [];
+function wxCanvas(j, M, tag) { const ck = tag + j; if (WXC[ck]) return WXC[ck]; const c = document.createElement('canvas'); c.width = M.nx; c.height = M.ny; const o = c.getContext('2d'), im = o.createImageData(M.nx, M.ny), d = im.data, f = M.f[j] || [];
   for (let i = 0; i < f.length; i++) { const v = f[i], p = v & 127, sn = v & 128, cl = Math.floor(v / 256) / 9; let r = 150, g = 160, b = 178, a = cl * 0.42;
     const pa = clamp((p - 15) / 55, 0, 1) * 0.88; if (pa > 0) { const [pr, pg, pb] = sn ? [154, 135, 224] : [95, 158, 230]; r = r * (1 - pa) + pr * pa; g = g * (1 - pa) + pg * pa; b = b * (1 - pa) + pb * pa; a = Math.max(a, pa); }
-    const gx = i % M.nx, gy = Math.floor(i / M.nx), ef = clamp(Math.min(gx, M.nx - 1 - gx, gy, M.ny - 1 - gy) / 7, 0, 1);  // the grid's edges fade out
+    const gx = i % M.nx, gy = Math.floor(i / M.nx), ef = tag === 'w' ? 1 : clamp(Math.min(gx, M.nx - 1 - gx, gy, M.ny - 1 - gy) / 7, 0, 1);  // the region's grid fades out at its edges into the wide one
     d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = a * 255 * ef * ef * (3 - 2 * ef); }
-  o.putImageData(im, 0, 0); return (WXC[j] = c); }
+  o.putImageData(im, 0, 0); return (WXC[ck] = c); }
 function mapGeo(x0, y0, w, h) { const lo0 = 55.4, lo1 = 73.8, la0 = 36.75, la1 = 46.0, cs = Math.cos(41.4 * Math.PI / 180), sc = Math.min(w / ((lo1 - lo0) * cs), h / (la1 - la0)),
   ox = x0 + (w - (lo1 - lo0) * cs * sc) / 2, oy = y0 + (h - (la1 - la0) * sc) / 2; return (lo, la) => [ox + (lo - lo0) * cs * sc, oy + (la1 - la) * sc]; }
-function drawWx(Pj, fi) { const M = D.mapf; if (!M || !M.f.length) return; const j0 = clamp(Math.floor(fi), 0, M.f.length - 1), j1 = Math.min(M.f.length - 1, j0 + 1), a = fi - Math.floor(fi);
-  const [xa, ya] = Pj(M.lon[0], M.lat[0]), [xb, yb] = Pj(M.lon[1], M.lat[1]); X.imageSmoothingEnabled = true; X.imageSmoothingQuality = 'high';
-  X.save(); X.globalAlpha = 1; X.drawImage(wxCanvas(j0), xa, ya, xb - xa, yb - ya); if (a > 0.02) { X.globalAlpha = a; X.drawImage(wxCanvas(j1), xa, ya, xb - xa, yb - ya); } X.restore(); }
+const WXB = {}, WXK = {};
+function wxLayer(Pj, fi, M, tag) {  // two frames mixed pixel by pixel (no flicker when one frame hands over to the next)
+  if (!M || !M.f || !M.f.length) return; const j0 = clamp(Math.floor(fi), 0, M.f.length - 1), j1 = Math.min(M.f.length - 1, j0 + 1), a = Math.round(clamp(fi - Math.floor(fi), 0, 1) * 20) / 20, key = j0 + ':' + j1 + ':' + a;
+  if (WXK[tag] !== key) { WXK[tag] = key; const B_ = WXB[tag] || (WXB[tag] = Object.assign(document.createElement('canvas'), { width: M.nx, height: M.ny }));
+    const A = wxCanvas(j0, M, tag).getContext('2d').getImageData(0, 0, M.nx, M.ny).data, B = wxCanvas(j1, M, tag).getContext('2d').getImageData(0, 0, M.nx, M.ny).data;
+    const o = B_.getContext('2d'), im = o.createImageData(M.nx, M.ny), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const aa = A[i + 3] * (1 - a), bb = B[i + 3] * a, al = aa + bb; d[i + 3] = al;
+      if (al > 0) { d[i] = (A[i] * aa + B[i] * bb) / al; d[i + 1] = (A[i + 1] * aa + B[i + 1] * bb) / al; d[i + 2] = (A[i + 2] * aa + B[i + 2] * bb) / al; } }
+    o.putImageData(im, 0, 0); }
+  const [xa, ya] = Pj(M.lon[0], M.lat[0]), [xb, yb] = Pj(M.lon[1], M.lat[1]), dx = (xb - xa) / (M.nx - 1) / 2, dy = (yb - ya) / (M.ny - 1) / 2;
+  X.save(); X.imageSmoothingEnabled = true; X.imageSmoothingQuality = 'high'; X.globalAlpha = 1; X.drawImage(WXB[tag], xa - dx, ya - dy, xb - xa + 2 * dx, yb - ya + 2 * dy); X.restore(); }
+function drawWx(Pj, fi) { wxLayer(Pj, fi, D.mapw, 'w'); wxLayer(Pj, fi, D.mapf, 'r'); }
 function countryPath(Pj, rs) { X.beginPath(); for (const r of rs) r.forEach(([lo, la], j) => { const [x, y] = Pj(lo, la); j ? X.lineTo(x, y) : X.moveTo(x, y); }); X.closePath(); }
 function whenLabel(fi) { const i = clamp(Math.round(fi), 0, N - 1), tm = D.time[i], d = tm.slice(0, 10); const days = [...new Set(D.time.map(q => q.slice(0, 10)))]; return `${D.days[days.indexOf(d)] || d} · ${tm.slice(11, 16)}`; }
 
