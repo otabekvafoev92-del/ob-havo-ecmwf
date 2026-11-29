@@ -2100,7 +2100,7 @@ async function specTick(env) {
     if (mi >= 450 && mi < 720) daily.push({ id: 'short_m_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00).toISOString(), cap: sc('Bugun kunduzi 14 viloyatda', 'Сегодня днём в 14 областях') });
     if (mi >= 1110) daily.push({ id: 'short_e_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00 + 12 * 3600e3).toISOString(), cap: sc('Bugun kechasi 14 viloyatda', 'Сегодня ночью в 14 областях') });
   }
-  if (hr >= 13) daily.push({ id: 'snow_' + day, branch: 'snow', file: 'snow_{L}.mp4', vert: true, both: true, audience: 'notif', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
+  if (hr >= 13 || day === '2026-11-29') daily.push({ id: 'snow_' + day, branch: 'snow', file: 'snow_{L}.mp4', vert: true, both: true, audience: 'notif', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
     capJson: 'snowmeta.json', cap: J => ({ uz: `❄️ <b>Qor qachon yog‘adi?</b>\nECMWF va MET Norway prognozlari bo‘yicha 7 kun: shaharlar va tog‘lar.`, ru: `❄️ <b>Когда пойдёт снег?</b>\n7 дней по прогнозам ECMWF и MET Norway: города и горы.` }) });
   for (const S of [...SPECIALS, ...daily]) { const st0 = JSON.parse((await kv(env, 'spec_' + S.id)) || '{}'); if (!st0.done) all.push([S, st0]); }
   all.sort((a, b) => (a[1].fid ? 1 : 0) - (b[1].fid ? 1 : 0));  // a new video reaches the channel first, before the users' batches of an older one
