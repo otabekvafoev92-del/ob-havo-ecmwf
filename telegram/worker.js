@@ -2163,7 +2163,7 @@ async function specTick(env) {
 }
 // the channel's rubrics from the "climate" and "explain" branches: «Bu kun tarixda» every day at 10:00, «Oy yakuni» on the 1st at 09:00,
 // the 30-second explainer on Wednesdays at 19:00 — each once, when its build of the day is on the branch
-const RUBRIC_FROM = '2026-11-30';  // the first day the rubrics go out (the first issues are shown to the owner before)
+const RUBRIC_FROM = '2026-11-29';  // the first day the rubrics go out (the first issues are shown to the owner before)
 async function rubricTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), hr = now.getUTCHours(), day = now.toISOString().slice(0, 10), dd = now.getUTCDate(), mm = now.getUTCMonth();
   if (day < RUBRIC_FROM) return;
@@ -2179,9 +2179,19 @@ async function rubricTick(env) {
       if (hr >= 10 && !(await kv(env, 'hist_' + day))) {
         const J = await fetch(raw(b.sha, 'history.json')).then(r => r.ok ? r.json() : null).catch(() => null);
         if (J && J.day === day) {
-          await setKv(env, 'hist_' + day, '1'); const t = J.records.tashkent;
-          const cap = `📜 <b>Bu kun tarixda · ${dd} ${MOU[mm]}</b>\nToshkentda shu kuni eng issiq ${f1(t.tx[0])}° (${t.tx[1]}), eng sovuq ${f1(t.tn[0])}° (${t.tn[1]}) bo‘lgan. Bugun: ${f1(J.today[1])}°…${f1(J.today[0])}°.\n<i>ERA5, 1979-yildan</i>`;
-          const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: raw(b.sha, 'history_uz.png'), caption: cap, parse_mode: 'HTML' }); if (!r.ok) { console.log('hist', r.description); await setKv(env, 'hist_' + day, ''); }
+          await setKv(env, 'hist_' + day, '1');
+          const MOR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+          const NM = { tashkent: ['Toshkent', 'Ташкент'], nurafshon: ['Toshkent viloyati', 'Ташкентская обл.'], samarkand: ['Samarqand', 'Самарканд'], bukhara: ['Buxoro', 'Бухара'], andijan: ['Andijon', 'Андижан'],
+            fergana: ['Farg‘ona', 'Фергана'], namangan: ['Namangan', 'Наманган'], karshi: ['Qarshi', 'Карши'], termez: ['Termiz', 'Термез'], jizzakh: ['Jizzax', 'Джизак'], gulistan: ['Guliston', 'Гулистан'],
+            navoi: ['Navoiy', 'Навои'], urgench: ['Urganch', 'Ургенч'], nukus: ['Nukus', 'Нукус'] };
+          const R = J.records, ids = Object.keys(R).filter(k => NM[k] && R[k]), best = (k, lo) => ids.filter(i => R[i][k] && R[i][k][0] != null).sort((x, y) => lo ? R[x][k][0] - R[y][k][0] : R[y][k][0] - R[x][k][0])[0];
+          const hot = best('tx'), cold = best('tn', true), sn = best('sn'), r0 = v => (v >= 0.5 ? '+' : '') + String(Math.round(v)).replace('-', '−'), t = R.tashkent, ru = v => f1(v).replace('.', ',');
+          const line = (L, i, k, unit) => `${NM[i][L]}, ${L ? ru(R[i][k][0]).replace('+', k === 'sn' ? '' : '+') : f1(R[i][k][0]).replace('+', k === 'sn' ? '' : '+')}${unit} (${R[i][k][1]})`;
+          const snowUz = sn && R[sn].sn[0] >= 0.5 ? `\n❄️ Bir kunda eng ko‘p qor — ${line(0, sn, 'sn', ' sm')}` : '', snowRu = sn && R[sn].sn[0] >= 0.5 ? `\n❄️ Больше всего снега за сутки — ${line(1, sn, 'sn', ' см')}` : '';
+          const cap = `📜 <b>Bu kun tarixda · ${dd} ${MOU[mm]}</b>\n1979-yildan beri shu kuni O‘zbekistonda:\n🔥 Eng issiq — ${line(0, hot, 'tx', '°')}\n🥶 Eng sovuq — ${line(0, cold, 'tn', '°')}${snowUz}\n🏙 Toshkent: ${f1(t.tx[0])}° (${t.tx[1]}) dan ${f1(t.tn[0])}° (${t.tn[1]}) gacha\n🌤 Bugun Toshkentda: ${r0(J.today[1])}°…${r0(J.today[0])}°`
+            + `\n\n📜 <b>Этот день в истории · ${dd} ${MOR[mm]}</b>\nС 1979 года в этот день в Узбекистане:\n🔥 Теплее всего — ${line(1, hot, 'tx', '°')}\n🥶 Холоднее всего — ${line(1, cold, 'tn', '°')}${snowRu}\n🏙 Ташкент: от ${ru(t.tn[0])}° (${t.tn[1]}) до ${ru(t.tx[0])}° (${t.tx[1]})\n🌤 Сегодня в Ташкенте: ${r0(J.today[1])}°…${r0(J.today[0])}°\n\n<i>ERA5 (Copernicus / ECMWF)</i>`;
+          const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media: [{ type: 'photo', media: raw(b.sha, 'history_uz.png'), caption: cap, parse_mode: 'HTML' }, { type: 'photo', media: raw(b.sha, 'history_ru.png') }] });
+          if (!r.ok) { console.log('hist', r.description); await setKv(env, 'hist_' + day, ''); }
         }
       }
       if (dd === 1 && hr >= 9 && !(await kv(env, 'month_' + day))) {
