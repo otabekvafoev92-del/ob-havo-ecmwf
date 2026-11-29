@@ -1,6 +1,6 @@
 """Packs the 15-day multimodel forecast for the 3D globe's "5D" layer: one small RGB PNG per 6-hour window.
 (no alpha channel: browsers would premultiply it away)
-  R = precipitation probability (0–100 % → 0–250)  [and w###.png: the 10 m wind, R = u, G = v]
+  R = precipitation probability (0–100 % → 0–250)  [and w###.png: the 10 m wind, R = u, G = v; B = sea-level pressure]
     G = temperature ((°C + 60) × 2, −60…+67 °C)   B = cloud cover (0–1 → 0–250)
 The globe raises the probability into relief, colours it rain/snow by temperature, floats clouds above and
 blends between windows in time — lon, lat, height, time and colour: "5D".
@@ -29,7 +29,9 @@ def main():
         Image.fromarray(np.round(rgba).astype(np.uint8), 'RGB').save(out / f's{s:03d}.png', optimize=True)
         if W.get('U') is not None and np.isfinite(W['U'][i]).any():  # the 10 m wind for the live map's moving streaks: R = u, G = v ((m/s + 40) × 3.1875, −40…+40 m/s)
             U = np.where(np.isfinite(W['U'][i]), W['U'][i], 0); V = np.where(np.isfinite(W['V'][i]), W['V'][i], 0)
-            uv = np.stack([np.clip((U + 40) * 3.1875, 0, 255), np.clip((V + 40) * 3.1875, 0, 255), np.zeros_like(U)], -1)
+            Pp = W.get('P')[i] if W.get('P') is not None else None  # B = sea-level pressure ((hPa − 950) × 2, 950…1077 hPa; 0 = none)
+            Pb = np.where(np.isfinite(Pp), np.clip((Pp - 950) * 2, 1, 255), 0) if Pp is not None else np.zeros_like(U)
+            uv = np.stack([np.clip((U + 40) * 3.1875, 0, 255), np.clip((V + 40) * 3.1875, 0, 255), Pb], -1)
             Image.fromarray(np.round(uv).astype(np.uint8), 'RGB').save(out / f'w{s:03d}.png', optimize=True); wind = True
     json.dump({'run': D['run'], 'steps': steps, 'lon0': float(g['lon0']), 'lat0': float(g['lat0']), 'd': float(g['d']), 'W': int(g['W']), 'H': int(g['H']),
                'win': [int(x) for x in D['win']], 'wind': wind, 'models': models, 'members': members}, open(out / 'index.json', 'w'))

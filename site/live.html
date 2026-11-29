@@ -257,7 +257,7 @@ function d5at(h) {  // hour h of the live data → the two windows around it and
   const c = ix.steps.map((s, i) => s - (ix.win[i] || 6) / 2); if (hrs <= c[0]) return [0, 0, 0]; if (hrs >= c[c.length - 1]) return [c.length - 1, c.length - 1, 0];
   let i = 0; while (i < c.length - 2 && c[i + 1] <= hrs) i++; return [i, i + 1, (hrs - c[i]) / (c[i + 1] - c[i])];
 }
-let D5T = 0; function d5Loaded() { clearTimeout(D5T); D5T = setTimeout(() => { if (WG) { WG.done.fill(0); fillWG(); } windGrid(true); }, 60); }
+let D5T = 0; function d5Loaded() { clearTimeout(D5T); D5T = setTimeout(() => { if (WG) { WG.done.fill(0); fillWG(); } windGrid(true); CY.key = ''; cyclones(); }, 60); }
 function d5wind(i0, i1, f, lat, lon) {  // the 10 m wind (u, v in m/s) at a point, blended between the two windows; null if not loaded
   const A = D5.wd[i0], Bw = D5.wd[i1]; if (!A || !Bw) return null; const ix = D5.idx, nx = ix.W, ny = ix.H;
   let fx = (lon - ix.lon0) / ix.d; fx = ((fx % nx) + nx) % nx; const fy = Math.max(0, Math.min(ny - 1.001, (ix.lat0 - lat) / ix.d));
@@ -599,29 +599,69 @@ function windAt(x, y) { const fx = x / WS, fy = y / WS, x0 = Math.floor(fx), y0 
   const ax = fx - x0, ay = fy - y0, i = y0 * WND.gw + x0, g = WND.gw, k = (A) => (A[i] * (1 - ax) + A[i + 1] * ax) * (1 - ay) + (A[i + g] * (1 - ax) + A[i + g + 1] * ax) * ay; return [k(WND.U), k(WND.V)]; }
 function windSetup() {
   const c = WND.cv = document.createElement('canvas'); c.id = 'wind'; c.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;transition:opacity .25s';
-  $('map').after(c); WND.g = c.getContext('2d'); windSize();
+  const cc = CY.cv = document.createElement('canvas'); cc.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;transition:opacity .25s'; $('map').after(cc); CY.g = cc.getContext('2d');
+  cc.after(c); WND.g = c.getContext('2d'); windSize();
   const b = document.createElement('button'); b.className = 'rb alt' + (WND.on ? ' on' : ''); b.id = 'wbtn'; b.textContent = '💨'; b.title = b.ariaLabel = TX.wind;
   b.onclick = () => { WND.on = !WND.on; b.classList.toggle('on', WND.on); try { localStorage.setItem('osmon_wind', WND.on ? '1' : '0'); } catch (e) {} if (!WND.on) WND.g.clearRect(0, 0, W, Hc); };
   $('snd').after(b);
-  const step = () => { WND.raf = requestAnimationFrame(step); if (!WND.on || WND.hid || document.hidden || !WND.U) return; windFrame(); };
+  const step = t => { WND.raf = requestAnimationFrame(step); if (document.hidden || WND.hid) return; if (t - CY.last > 50) { CY.last = t; cycFrame(t); } if (!WND.on || !WND.U) return; windFrame(); };
   WND.raf = requestAnimationFrame(step);
 }
-function windSize() { const c = WND.cv; if (!c || !W) return; const dpr = devicePixelRatio || 1; c.width = W * dpr; c.height = Hc * dpr; c.style.width = W + 'px'; c.style.height = Hc + 'px'; WND.g.setTransform(dpr, 0, 0, dpr, 0, 0); WND.P = []; WND.key = ''; }
+function windSize() { const c = WND.cv; if (!c || !W) return; const dpr = devicePixelRatio || 1;
+  for (const [cv, g] of [[c, WND.g], [CY.cv, CY.g]]) { cv.width = W * dpr; cv.height = Hc * dpr; cv.style.width = W + 'px'; cv.style.height = Hc + 'px'; g.setTransform(dpr, 0, 0, dpr, 0, 0); } WND.P = []; WND.key = ''; CY.key = ''; }
 function windFrame() {
-  const g = WND.g, n = Math.round(Math.min(2000, W * Hc / 1000)), P = WND.P;
+  const g = WND.g, n = Math.round(Math.min(1500, W * Hc / 1500)), P = WND.P;
   while (P.length < n) P.push({ x: Math.random() * W, y: Math.random() * Hc, a: Math.floor(Math.random() * 90) });
-  g.save(); g.globalCompositeOperation = 'destination-in'; g.fillStyle = 'rgba(0,0,0,0.93)'; g.fillRect(0, 0, W, Hc); g.restore();  // the old streaks fade: tails
-  g.lineWidth = 1.25; g.lineCap = 'round';
+  g.save(); g.globalCompositeOperation = 'destination-in'; g.fillStyle = 'rgba(0,0,0,0.955)'; g.fillRect(0, 0, W, Hc); g.restore();  // the old streaks fade slowly: long soft tails
+  g.lineWidth = 0.9; g.lineCap = 'round';
   const bins = [[], [], [], []];
   for (const p of P) {
     const w = windAt(p.x, p.y); if (!w || p.a-- <= 0) { p.x = Math.random() * W; p.y = Math.random() * Hc; p.a = 50 + Math.floor(Math.random() * 70); continue; }
-    const sp = Math.hypot(w[0], w[1]), k = 0.11, nx = p.x + w[0] * k, ny = p.y - w[1] * k;  // about 6.6 px a second per m/s: calm air barely moves, a gale races
+    const sp = Math.hypot(w[0], w[1]), k = 0.065, nx = p.x + w[0] * k, ny = p.y - w[1] * k;  // about 4 px a second per m/s: calm air drifts, a gale glides
     bins[sp < 3 ? 0 : sp < 7 ? 1 : sp < 12 ? 2 : 3].push(p.x, p.y, nx, ny); p.x = nx; p.y = ny;
   }
-  const COL = ['rgba(43,58,78,.22)', 'rgba(43,58,78,.38)', 'rgba(43,58,78,.55)', 'rgba(160,45,60,.7)'];
+  const COL = ['rgba(60,82,110,.14)', 'rgba(60,82,110,.24)', 'rgba(60,82,110,.36)', 'rgba(170,70,90,.45)'];
   bins.forEach((b, j) => { if (!b.length) return; g.strokeStyle = COL[j]; g.beginPath(); for (let i = 0; i < b.length; i += 4) { g.moveTo(b[i], b[i + 1]); g.lineTo(b[i + 2], b[i + 3]); } g.stroke(); });
 }
-function windHide(on) { if (!WND.cv) return; WND.hid = on; WND.cv.style.opacity = on ? 0 : 1; if (on) WND.g.clearRect(0, 0, W, Hc); else { WND.P = []; windGrid(true); } }
+// the cyclones: the lows of sea-level pressure (the global forecast), each a see-through swirl turning the way the air turns round it
+// (anticlockwise in the north), with its name and central pressure; found on a 1.5° grid over the view, every hour
+const CY = { cv: null, g: null, list: [], key: '', rot: 0, last: 0 };
+const CYT = { ru: 'Циклон', uz: 'Siklon', tr: 'Siklon' }[LANG];
+function d5pres(i0, i1, f, lat, lon) { const A = D5.wd[i0], Bp = D5.wd[i1]; if (!A || !Bp) return NaN; const ix = D5.idx, nx = ix.W;
+  let fx = Math.round((lon - ix.lon0) / ix.d); fx = ((fx % nx) + nx) % nx; const fy = Math.max(0, Math.min(ix.H - 1, Math.round((ix.lat0 - lat) / ix.d))), o = (fy * nx + fx) * 4;
+  if (!A[o + 2] || !Bp[o + 2]) return NaN; return (A[o + 2] * (1 - f) + Bp[o + 2] * f) / 2 + 950; }
+function cyclones() {
+  if (!D5.idx || !W || !YMAP) { CY.list = []; return; } const hh = Math.max(0, Math.min(H - 1, Math.round(hour))), q = d5at(hh); if (!q || !D5.wd[q[0]] || !D5.wd[q[1]]) return;
+  const v = worldNeed(), key = `${hh},${v.s.toFixed(1)},${v.n.toFixed(1)},${v.w.toFixed(1)},${v.e.toFixed(1)}`; if (key === CY.key) return; CY.key = key;
+  const d = 1.5, s0 = Math.max(-75, v.s - 8), n0 = Math.min(78, v.n + 8), w0 = v.w - 8, e0 = v.e + 8, ny = Math.floor((n0 - s0) / d) + 1, nx = Math.floor((e0 - w0) / d) + 1, P = new Float32Array(nx * ny);
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) P[y * nx + x] = d5pres(q[0], q[1], q[2], n0 - y * d, w0 + x * d);
+  const R = 5, out = [];  // a low: the lowest point within 5 cells (~800 km), at least 2.5 hPa under the ring around it
+  for (let y = R; y < ny - R; y++) for (let x = R; x < nx - R; x++) { const p = P[y * nx + x]; if (!(p < 1012)) continue; let low = true, ring = 0, k = 0;
+    for (let dy = -R; dy <= R && low; dy++) for (let dx = -R; dx <= R; dx++) { const o = P[(y + dy) * nx + x + dx]; if (o < p) { low = false; break; } if (Math.max(Math.abs(dx), Math.abs(dy)) === R && o === o) { ring += o; k++; } }
+    if (low && k && ring / k - p >= 2.5) out.push({ lat: n0 - y * d, lon: w0 + x * d, p, deep: ring / k - p }); }
+  out.sort((a, b) => a.p - b.p || b.deep - a.deep); const keep = [];  // a flat bottom gives several equal points: one cyclone each, the deepest
+  for (const c of out) if (!keep.some(k => Math.hypot(k.lat - c.lat, (k.lon - c.lon) * Math.cos(c.lat * Math.PI / 180)) < 9)) keep.push(c);
+  CY.list = keep.filter(c => Math.abs(c.lat) > 8);  // near the equator a "low" is not a cyclone in this sense
+}
+function cycFrame(t) {
+  const g = CY.g; if (!g) return; g.clearRect(0, 0, W, Hc);
+  CY.rot = t / 9000;  // a slow turn
+  for (const c of CY.list) {
+    const [x, y] = proj(c.lon, c.lat); if (x < -200 || y < -200 || x > W + 200 || y > Hc + 200) continue;
+    const [x2] = proj(c.lon + 6, c.lat), r = Math.max(46, Math.min(220, Math.abs(x2 - x))), dir = c.lat >= 0 ? -1 : 1, a = Math.min(1, 0.45 + c.deep / 20);
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(90,110,170,${0.22 * a})`); gr.addColorStop(0.55, `rgba(90,110,170,${0.08 * a})`); gr.addColorStop(1, 'rgba(90,110,170,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.lineCap = 'round';
+    for (let arm = 0; arm < 3; arm++) { g.beginPath(); const a0 = arm * 2.094 + dir * CY.rot;
+      for (let k = 0; k <= 40; k++) { const f = k / 40, ang = a0 + dir * f * 4.2, rr = r * (0.12 + 0.85 * f), px = x + Math.cos(ang) * rr, py = y + Math.sin(ang) * rr; k ? g.lineTo(px, py) : g.moveTo(px, py); }
+      g.strokeStyle = `rgba(70,90,150,${0.28 * a})`; g.lineWidth = 2.2; g.stroke(); }
+    g.font = "700 12px 'Golos Text',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const lab = `${CYT} · ${Math.round(c.p)}`, w = g.measureText(lab).width + 12;
+    g.fillStyle = 'rgba(255,255,255,.72)'; g.beginPath(); g.roundRect(x - w / 2, y - 10, w, 20, 10); g.fill();
+    g.fillStyle = 'rgba(60,78,130,.9)'; g.fillText(lab, x, y + 0.5);
+  }
+}
+function windHide(on) { if (!WND.cv) return; WND.hid = on; WND.cv.style.opacity = CY.cv.style.opacity = on ? 0 : 1; if (on) WND.g.clearRect(0, 0, W, Hc); else { WND.P = []; windGrid(true); cyclones(); } }
 
 function draw() {
   const h = hour;
@@ -681,7 +721,7 @@ function draw() {
   }
   hiliteSel();  // the chosen place's district and region outlined
   if (!sel.city) { const [px, py] = proj(sel.lon, sel.lat); cx.beginPath(); cx.arc(px, py, 7, 0, 7); cx.fillStyle = '#e0895a'; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = '#fff'; cx.stroke(); }
-  card(h); timeline(h); header(h); if (sound) sound.set(h); windGrid();
+  card(h); timeline(h); header(h); if (sound) sound.set(h); windGrid(); cyclones();
 }
 
 // every time on the page in the phone's own time zone (the data comes in the bot's time, M.off)

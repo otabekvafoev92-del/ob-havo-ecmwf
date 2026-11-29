@@ -213,9 +213,11 @@ def load_wx_npz(D, path):
     def up(a): return (a[iy][:, ix] * (1 - ax_) + a[iy][:, ix + 1] * ax_) * (1 - ay_) + (a[iy + 1][:, ix] * (1 - ax_) + a[iy + 1][:, ix + 1] * ax_) * ay_
     Uw = z['U'].astype(np.float32) if 'U' in z.files else None; Vw = z['V'].astype(np.float32) if 'V' in z.files else None
     Kw = z['K'].astype(np.float32) if 'K' in z.files else None
+    Pw = z['P'].astype(np.float32) if 'P' in z.files else None  # sea-level pressure (hPa)
     S = len(D['steps']); T = np.full((S, g['H'], g['W']), np.nan, np.float32); C = np.full_like(T, np.nan)
     U = np.full_like(T, np.nan) if Uw is not None else None; V = np.full_like(T, np.nan) if Vw is not None else None
     K = np.full_like(T, np.nan) if Kw is not None else None
+    Pm = np.full_like(T, np.nan) if Pw is not None else None
     for i, s_ in enumerate(D['steps']):
         s_ = int(s_)
         w_ = int(D['win'][i]) if 'win' in D else 6
@@ -223,8 +225,9 @@ def load_wx_npz(D, path):
         if a: T[i] = up(np.nanmean([Tw[k] for k in a], 0))
         if a and U is not None: U[i] = up(np.nanmean([Uw[k] for k in a], 0)); V[i] = up(np.nanmean([Vw[k] for k in a], 0))
         if a and K is not None: K[i] = up(np.nanmax([Kw[k] for k in a], 0))  # the stronger end of the window
+        if a and Pm is not None: Pm[i] = up(np.nanmean([Pw[k] for k in a], 0))
         if s_ in st and np.isfinite(Cw[st.index(s_)]).any(): C[i] = up(Cw[st.index(s_)]) / 100  # GEFS cloud cover is already a 6-h mean
-    return {'T': T, 'C': C, 'U': U, 'V': V, 'K': K}
+    return {'T': T, 'C': C, 'U': U, 'V': V, 'K': K, 'P': Pm}
 
 
 class Geo:
