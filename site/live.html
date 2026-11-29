@@ -86,7 +86,7 @@ async function load() {
   if (isFinite(+Q.get('lat')) && isFinite(+Q.get('lon')) && Q.get('lat')) {  // opened for a place (a district, a town): it is chosen and outlined
     const la = +Q.get('lat'), lo = +Q.get('lon'), c = M.cities.find(c => Math.hypot(c.lat - la, (c.lon - lo) * 0.75) < 0.1);  /* the map is not laid out yet: by degrees, not pixels */ sel = { lat: la, lon: lo, name: Q.get('n') || (c ? (c[LANG] || c.ru) : TX.here), city: false }; }
   $('hc').textContent = TX.names[REG] || REG; $('hint').textContent = TX.hint; $('play').textContent = '▶'; $('play').setAttribute('aria-label', TX.play); $('snd').textContent = '🔈'; $('snd').setAttribute('aria-label', TX.son);
-  $('load').remove(); setup(); draw(); search(); myPlaceUI(); yandex();
+  $('load').remove(); setup(); windSetup(); draw(); search(); myPlaceUI(); yandex();
   // make the other hours' pictures and lines in the quiet moments, from the current hour on, so playing is smooth
   let wi = 0; const order = Array.from({ length: H }, (_, i) => (Math.floor(hour) + i) % H);
   const idle = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 30));
@@ -165,7 +165,7 @@ function setup() {
   document.addEventListener('fullscreenchange', () => setTimeout(() => { setup(); draw(); }, 150));
   $('play').onclick = () => playing ? stop() : start();
   $('snd').onclick = toggleSound;
-  addEventListener('resize', () => { setup(); draw(); });
+  addEventListener('resize', () => { setup(); windSize(); draw(); });
   try { tg && tg.onEvent && tg.onEvent('viewportChanged', () => { setup(); draw(); }); } catch (e) {}  // Telegram opens small and then grows: the map grows with it
 }
 
@@ -217,8 +217,8 @@ function search() {
 function pick(lat, lon) { $('hint').style.opacity = 0;
   if (YMAP || isFinite(val(hour, 1, lat, lon))) { sel = { lat, lon, name: TX.here, city: false }; const c = nearCity(lat, lon); if (c) sel = { lat: c.lat, lon: c.lon, name: c[LANG] || c.ru, city: true }; draw(); } }
 
-// the whole world: outside the region's own grid, the weather for what is on screen comes from Open-Meteo (free, the same models),
-// a small grid over the view (even in Mercator, like the map), the same hours as the region's data; made again when the map moves away
+// the whole world: outside the region's own grid, the weather for what is on screen comes from the global multimodel forecast (below),
+// a grid over the view (even in Mercator, like the map), the same hours as the region's data; made again when the map moves away
 let WG = null, WGT = 0, WGK = '';
 const MY = la => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)), IMY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 function valW(h, v, lat, lon) {
@@ -240,39 +240,74 @@ function worldNeed() {  // the view, and whether the region's grid already cover
   const inR = s >= LAT_S() && n <= LAT_N() && w >= M.lon[0] && e <= M.lon[1];
   return { s, n, w, e, inR };
 }
+// the world's data: the multimodel forecast for the whole globe at 0.5° (prob/d5: one PNG per 6-hour window — R = chance of rain/snow,
+// G = temperature, B = clouds; w###.png = the 10 m wind), between windows blended in time; read once, then laid on a grid over the view
+const D5 = { idx: null, px: {}, wd: {}, wait: {} };
+const d5Ready = fetch('prob/d5/index.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { D5.idx = j; return j; }).catch(() => null);
+function d5img(kind, i) {  // the window's pixels (Uint8ClampedArray, RGBA), loaded once; null until then
+  const store = kind === 's' ? D5.px : D5.wd, k = kind + i; if (store[i] !== undefined) return store[i]; if (D5.wait[k]) return null; D5.wait[k] = 1;
+  const im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const o = c.getContext('2d', { willReadFrequently: true }); o.drawImage(im, 0, 0);
+    store[i] = o.getImageData(0, 0, im.width, im.height).data; d5Loaded(); };
+  im.onerror = () => { store[i] = null; };
+  im.src = `prob/d5/${kind}${String(D5.idx.steps[i]).padStart(3, '0')}.png`; return null;
+}
+function d5at(h) {  // hour h of the live data → the two windows around it and the share of the later one (windows by their middle)
+  const ix = D5.idx; if (!ix) return null; const tu = new Date(M.start + ':00Z').getTime() - M.off * 3600e3 + h * 3600e3, hrs = (tu - Date.parse(ix.run)) / 3600e3;
+  const c = ix.steps.map((s, i) => s - (ix.win[i] || 6) / 2); if (hrs <= c[0]) return [0, 0, 0]; if (hrs >= c[c.length - 1]) return [c.length - 1, c.length - 1, 0];
+  let i = 0; while (i < c.length - 2 && c[i + 1] <= hrs) i++; return [i, i + 1, (hrs - c[i]) / (c[i + 1] - c[i])];
+}
+let D5T = 0; function d5Loaded() { clearTimeout(D5T); D5T = setTimeout(() => { if (WG) { WG.done.fill(0); fillWG(); } windGrid(true); }, 60); }
+function d5wind(i0, i1, f, lat, lon) {  // the 10 m wind (u, v in m/s) at a point, blended between the two windows; null if not loaded
+  const A = D5.wd[i0], Bw = D5.wd[i1]; if (!A || !Bw) return null; const ix = D5.idx, nx = ix.W, ny = ix.H;
+  let fx = (lon - ix.lon0) / ix.d; fx = ((fx % nx) + nx) % nx; const fy = Math.max(0, Math.min(ny - 1.001, (ix.lat0 - lat) / ix.d));
+  const x0 = Math.floor(fx), x1 = (x0 + 1) % nx, y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0; let u = 0, v = 0;
+  for (const [P, k] of [[A, 1 - f], [Bw, f]]) { if (k <= 0) continue;
+    for (const [yy, xx, w] of [[y0, x0, (1 - ax) * (1 - ay)], [y0, x1, ax * (1 - ay)], [y0 + 1, x0, (1 - ax) * ay], [y0 + 1, x1, ax * ay]]) { const o = (yy * nx + xx) * 4; u += (P[o] / 3.1875 - 40) * w * k; v += (P[o + 1] / 3.1875 - 40) * w * k; } }
+  return [u, v];
+}
 async function worldGrid() {
   if (!YMAP || M.times) return; const v = worldNeed(); if (v.inR) return;
   if (WG && v.s >= WG.la0 && v.n <= WG.la1 && v.w >= WG.lo0 && v.e <= WG.lo1 && (v.e - v.w) > (WG.lo1 - WG.lo0) * 0.45) return;  // the grid there still fits
+  if (!(await d5Ready)) return;
   const dx = (v.e - v.w) * 0.15, dy = (MY(v.n) - MY(v.s)) * 0.15;  // a margin, so a small pan needs nothing new
   const lo0 = v.w - dx, lo1 = v.e + dx, y0 = MY(Math.max(-80, v.s)) - dy, y1 = MY(Math.min(82, v.n)) + dy;
-  const nx = 10, ny = Math.max(5, Math.min(9, Math.round(nx * (y1 - y0) / ((lo1 - lo0) * Math.PI / 180)))), key = [lo0, lo1, y0, y1].map(x => x.toFixed(2)).join();
-  if (key === WGK) return; WGK = key; const my = ++WGT;
-  const LA = [], LO = [];
-  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { LA.push(IMY(y1 - (y1 - y0) * y / (ny - 1)).toFixed(2)); let lo = lo0 + (lo1 - lo0) * x / (nx - 1); lo = ((lo + 540) % 360) - 180; LO.push(lo.toFixed(2)); }
-  const st = new Date(M.start + ':00Z'), en = new Date(st.getTime() + (H - 1) * 3600e3), f = d => d.toISOString().slice(0, 16);
-  try {
-    const rs = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LA}&longitude=${LO}&hourly=precipitation_probability,temperature_2m,cloud_cover,wind_speed_10m&wind_speed_unit=ms&timezone=GMT&start_hour=${f(st)}&end_hour=${f(en)}`);
-    if (rs.status === 429) { WGK = ''; setTimeout(worldGrid, 20000); return; }  // too many for this minute: once more a little later
-    const r = await rs.json();
-    if (my !== WGT) return; const A = Array.isArray(r) ? r : [r]; if (A.length !== nx * ny) { WGK = ''; console.warn('world', r && r.reason); return; }
-    const d = new Float32Array(H * 4 * nx * ny).fill(NaN);
-    A.forEach((q, i) => { const hr = q.hourly || {}; for (let h = 0; h < H; h++) {
-      const put = (k, x) => { if (x != null) d[(h * 4 + k) * nx * ny + i] = x; };
-      put(0, (hr.precipitation_probability || [])[h]); put(1, (hr.temperature_2m || [])[h]); const c = (hr.cloud_cover || [])[h]; put(2, c == null ? null : c / 100); put(3, (hr.wind_speed_10m || [])[h]); } });
-    WG = { lo0, lo1, y0, y1, la0: IMY(y0), la1: IMY(y1), nx, ny, d }; for (const k in WF) delete WF[k]; for (const k in WMV) delete WMV[k]; draw();
-  } catch (e) { WGK = ''; console.warn('world', e); }
+  const nx = 84, ny = Math.max(12, Math.min(70, Math.round(nx * (y1 - y0) / ((lo1 - lo0) * Math.PI / 180)))), key = [lo0, lo1, y0, y1].map(x => x.toFixed(2)).join();
+  if (key === WGK) return; WGK = key;
+  // each grid point's place in the 0.5° world picture (bilinear), worked out once per grid
+  const ix = D5.idx, gw = ix.W, gh = ix.H, at = new Int32Array(nx * ny * 4), wt = new Float32Array(nx * ny * 4);
+  for (let y = 0; y < ny; y++) { const la = IMY(y1 - (y1 - y0) * y / (ny - 1)), fy = Math.max(0, Math.min(gh - 1.001, (ix.lat0 - la) / ix.d)), yy = Math.floor(fy), ay = fy - yy;
+    for (let x = 0; x < nx; x++) { let fx = (lo0 + (lo1 - lo0) * x / (nx - 1) - ix.lon0) / ix.d; fx = ((fx % gw) + gw) % gw; const xx = Math.floor(fx), x2 = (xx + 1) % gw, ax = fx - xx, j = (y * nx + x) * 4;
+      at[j] = yy * gw + xx; at[j + 1] = yy * gw + x2; at[j + 2] = (yy + 1) * gw + xx; at[j + 3] = (yy + 1) * gw + x2;
+      wt[j] = (1 - ax) * (1 - ay); wt[j + 1] = ax * (1 - ay); wt[j + 2] = (1 - ax) * ay; wt[j + 3] = ax * ay; } }
+  WG = { lo0, lo1, y0, y1, la0: IMY(y0), la1: IMY(y1), nx, ny, d: new Float32Array(H * 4 * nx * ny).fill(NaN), at, wt, done: new Uint8Array(H) };
+  fillWG();
+}
+function fillWG() {  // every hour whose two windows are loaded (the hour on screen first; the rest load as they are needed)
+  const g = WG; if (!g || !D5.idx) return; const n = g.nx * g.ny; let any = false;
+  const need = new Set(); for (let k = -2; k <= 8; k++) { const q = d5at(Math.max(0, Math.min(H - 1, Math.floor(hour) + k))); if (q) { need.add(q[0]); need.add(q[1]); } }
+  for (const i of need) { d5img('s', i); d5img('w', i); }
+  for (let h = 0; h < H; h++) { if (g.done[h]) continue; const q = d5at(h); if (!q) continue; const A = D5.px[q[0]], Bp = D5.px[q[1]]; if (!A || !Bp) continue;
+    const f = q[2], Wa = D5.wd[q[0]], Wb = D5.wd[q[1]];
+    for (let i = 0; i < n; i++) { let p = 0, t = 0, c = 0, w = 0; const j = i * 4;
+      for (let k = 0; k < 4; k++) { const o = g.at[j + k] * 4, kw = g.wt[j + k], a = (1 - f) * kw, b = f * kw;
+        p += A[o] * a + Bp[o] * b; t += A[o + 1] * a + Bp[o + 1] * b; c += A[o + 2] * a + Bp[o + 2] * b;
+        if (Wa && Wb) { const ua = Wa[o] / 3.1875 - 40, va = Wa[o + 1] / 3.1875 - 40, ub = Wb[o] / 3.1875 - 40, vb = Wb[o + 1] / 3.1875 - 40; w += Math.hypot(ua, va) * a + Math.hypot(ub, vb) * b; } }
+      const base = h * 4 * n; g.d[base + i] = p / 2.5; g.d[base + n + i] = t / 2 - 60; g.d[base + 2 * n + i] = c / 250; g.d[base + 3 * n + i] = Wa && Wb ? w : NaN; }
+    g.done[h] = 1; any = true; }
+  if (any) { for (const k in WF) delete WF[k]; for (const k in WMV) delete WMV[k]; CL.key = ''; draw(); }
 }
 const WF = {};  // the world picture per whole hour
 const WMV = {};  // the world's rain track per hour, on a 4× finer grid (in degrees of longitude and Mercator y)
 function wmotion(h) {
-  if (WMV[h]) return WMV[h]; const g = WG, F = 4, U = (g.nx - 1) * F + 1, V = (g.ny - 1) * F + 1, K = 3, ha = Math.max(0, Math.min(H - 1 - K, h - 1)), hb = ha + K;
+  if (WMV[h]) return WMV[h]; const g = WG, F = 1, U = (g.nx - 1) * F + 1, V = (g.ny - 1) * F + 1, K = 3, ha = Math.max(0, Math.min(H - 1 - K, h - 1)), hb = ha + K;
   const grid = hh => { const a = new Float32Array(U * V); for (let y = 0; y < V; y++) for (let x = 0; x < U; x++) { const v = valW(hh, 0, IMY(g.y1 - (g.y1 - g.y0) * y / (V - 1)), g.lo0 + (g.lo1 - g.lo0) * x / (U - 1)); a[y * U + x] = v === v ? v : -1; } return a; };
   const m = hb > ha ? track(grid(ha), grid(hb), U, V, 6, 25) : [0, 0];
   return WMV[h] = [m[0] / K * (g.lo1 - g.lo0) / (U - 1), -m[1] / K * (g.y1 - g.y0) / (V - 1)];
 }
 function wfield(h) {
   const h0 = Math.floor(h), fr = h - h0, whole = fr < 0.01 || h0 >= H - 1; if (whole && WF[h0]) return WF[h0];
-  const g = WG, F = 6, gx = (g.nx - 1) * F + 1, gy = (g.ny - 1) * F + 1, off = whole ? (WF[h0] = document.createElement('canvas')) : (WF.tmp || (WF.tmp = document.createElement('canvas'))); off.width = gx; off.height = gy;
+  const g = WG, F = 2, gx = (g.nx - 1) * F + 1, gy = (g.ny - 1) * F + 1, off = whole ? (WF[h0] = document.createElement('canvas')) : (WF.tmp || (WF.tmp = document.createElement('canvas'))); off.width = gx; off.height = gy;
   const o = off.getContext('2d'), im = o.createImageData(gx, gy), h1 = Math.min(H - 1, h0 + 1), [dlo, dY] = whole ? [0, 0] : wmotion(h0), E = F * 1.5;
   for (let y = 0; y < gy; y++) for (let x = 0; x < gx; x++) {
     const Y = g.y1 - (g.y1 - g.y0) * y / (gy - 1), lo = g.lo0 + (g.lo1 - g.lo0) * x / (gx - 1), i = (y * gx + x) * 4, e = Math.min(1, x / E, y / E, (gx - 1 - x) / E, (gy - 1 - y) / E);
@@ -302,7 +337,7 @@ function wpaint(h) {  // over the view, outside the region's country (that one h
   cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1; cx.drawImage(off, 0, 0); cx.restore();
   // the temperature at every third point of the grid, outside the country, where it fits
   cx.font = "700 11px 'Golos Text',sans-serif"; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const bx = [];
-  for (let y = 1; y < g.ny - 1; y += 2) for (let x = 1 + (y % 4 === 1 ? 0 : 1); x < g.nx - 1; x += 3) {
+  for (let y = 3; y < g.ny - 1; y += 7) for (let x = 3 + (y % 14 === 3 ? 0 : 4); x < g.nx - 1; x += 9) {
     const la = IMY(g.y1 - (g.y1 - g.y0) * y / (g.ny - 1)), lo = g.lo0 + (g.lo1 - g.lo0) * x / (g.nx - 1), t = valW(h, 1, la, lo); if (!(t === t)) continue;
     const [px, py] = proj(lo, la); if (px < 20 || py < 20 || px > W - 20 || py > Hc - 30 || cx.isPointInPath(P2('country'), px * (devicePixelRatio || 1), py * (devicePixelRatio || 1))) continue;
     const tx = fmtT(t), w = cx.measureText(tx).width + 10, b = [px - w / 2, py - 9, w, 18];
@@ -345,8 +380,8 @@ function yandex() {
       // (from the state it was drawn in to the map's target), and is drawn sharp again when the zoom ends — no hiding, no jump
       let zt = 0, wt = 0, LD = null, zooming = false, zEnd = 0;
       const drawn = () => { const g = ygeo(); LD = { c: g.c.slice(), z: g.z }; };
-      const settle = () => { zooming = false; cv.style.transition = 'none'; cv.style.transform = ''; YG = null; PV = ''; draw(); drawn(); clearTimeout(wt); wt = setTimeout(worldGrid, 450); };
-      YMAP.events.add('actiontick', e => { const tk = e.get('tick');
+      const settle = () => { zooming = false; cv.style.transition = 'none'; cv.style.transform = ''; YG = null; PV = ''; draw(); drawn(); windHide(false); clearTimeout(wt); wt = setTimeout(worldGrid, 450); };
+      YMAP.events.add('actiontick', e => { const tk = e.get('tick'); if (!WND.hid) windHide(true);
         if (tk && LD && (zooming || Math.abs(tk.zoom - LD.z) > 1e-3)) {
           zooming = true; const k = Math.pow(2, tk.zoom - LD.z), c1 = tk.globalPixelCenter, tx = k * (LD.c[0] - W / 2) - c1[0] + W / 2, ty = k * (LD.c[1] - Hc / 2) - c1[1] + Hc / 2;
           cv.style.transformOrigin = '0 0'; cv.style.transition = tk.duration ? `transform ${tk.duration}ms ${tk.timingFunction || 'ease-out'}` : 'none';
@@ -384,11 +419,10 @@ function P2(name) {
 // the precipitation layer: a small image of the grid (row 0 = the north), smoothed when it is drawn large
 const LAT_N = () => Math.max(M.lat[0], M.lat[1]), LAT_S = () => Math.min(M.lat[0], M.lat[1]);
 const FC = {};  // one small picture per whole hour, made once
-function shade(d, i, p, t, c, e) {  // one cell's colour: rain/snow by chance (soft ramps), else light clouds; e = 0…1 fade at the grid's edge
-  const ra = Math.max(0, Math.min(1, (p - 12) / 30)) * 230, ca = c >= 0.15 ? Math.min(1, (c - 0.15) / 0.85) * 70 : 0;
-  if (ra > 0 && ra >= ca) { const T = t <= 0.5 ? SNOWC : RAIN, f = Math.max(0, Math.min(2.999, (p - 30) / 20)), k = Math.floor(f), m = f - k, A = T[k], Bc = T[Math.min(3, k + 1)];
+function shade(d, i, p, t, c, e) {  // one cell's colour: rain/snow by chance (soft ramps); e = 0…1 fade at the grid's edge
+  const ra = Math.max(0, Math.min(1, (p - 12) / 30)) * 230;  // (the clouds are their own layer: clouds())
+  if (ra > 0) { const T = t <= 0.5 ? SNOWC : RAIN, f = Math.max(0, Math.min(2.999, (p - 30) / 20)), k = Math.floor(f), m = f - k, A = T[k], Bc = T[Math.min(3, k + 1)];
     d[i] = A[0] + (Bc[0] - A[0]) * m; d[i + 1] = A[1] + (Bc[1] - A[1]) * m; d[i + 2] = A[2] + (Bc[2] - A[2]) * m; d[i + 3] = ra * e; }
-  else if (ca) { d[i] = 120; d[i + 1] = 132; d[i + 2] = 150; d[i + 3] = ca * e; }
   else d[i + 3] = 0;
 }
 // the picture at hour h (fractional too): between whole hours the rain moves along its track (from h0 it slides forward, into h1 it slides in),
@@ -511,6 +545,84 @@ function where(lon, lat) {  // "Kibray district · Tashkent region" for a point 
   const d = hit(GEO.adm2), a = d ? GEO.adm1.find(x => x.id === d.p) : hit(GEO.adm1), nm = o => o ? (o.name[LANG] || o.name.ru) : '';
   return WHERE[k] = [nm(d), nm(a)].filter(Boolean).filter((v, i, x) => x.indexOf(v) === i).join(' · ');
 }
+// the clouds, like on a satellite picture: the model's cloud cover decides how much of the sky a cloud texture fills (a few octaves of noise,
+// fixed to the ground and drifting with the hours), lit from the north-west, thick cores greyer; drawn at a quarter of the screen's size
+const NZ = (() => { const N = 256, a = new Float32Array(N * N); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let oct = 0, amp = 1, per = 64, tot = 0; oct < 5; oct++, amp *= 0.5, per /= 2) { const g = Math.ceil(N / per), L = new Float32Array(g * g).map(rnd);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const fx = x / per, fy = y / per, x0 = Math.floor(fx), y0 = Math.floor(fy), sx = fx - x0, sy = fy - y0, ux = sx * sx * (3 - 2 * sx), uy = sy * sy * (3 - 2 * sy);
+      const q = (i, j) => L[((j % g) * g) + (i % g)]; a[y * N + x] += amp * ((q(x0, y0) * (1 - ux) + q(x0 + 1, y0) * ux) * (1 - uy) + (q(x0, y0 + 1) * (1 - ux) + q(x0 + 1, y0 + 1) * ux) * uy); }
+    tot += amp; if (oct === 4) for (let i = 0; i < a.length; i++) a[i] /= tot; }
+  let lo = 1, hi = 0; for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; } for (let i = 0; i < a.length; i++) a[i] = (a[i] - lo) / (hi - lo); return a; })();
+const nz = (u, v) => { const N = 256, fx = ((u % N) + N) % N, fy = ((v % N) + N) % N, x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = (x0 + 1) % N, y1 = (y0 + 1) % N, ax = fx - x0, ay = fy - y0;
+  return (NZ[y0 * N + x0] * (1 - ax) + NZ[y0 * N + x1] * ax) * (1 - ay) + (NZ[y1 * N + x0] * (1 - ax) + NZ[y1 * N + x1] * ax) * ay; };
+const CL = { key: '', c: {} };
+function cloudPic(h, S) {  // one whole hour's clouds for this view (S: screen pixels per cloud pixel)
+  const key = `${S},${W},${Hc},` + (YMAP ? (() => { const g = ygeo(); return `${g.z},${g.c[0]},${g.c[1]}`; })() : `${Z},${PAN}`);
+  if (key !== CL.key) { CL.key = key; CL.c = {}; } if (CL.c[h]) return CL.c[h];
+  const cw = Math.ceil(W / S) + 1, ch = Math.ceil(Hc / S) + 1, off = CL.c[h] = document.createElement('canvas'); off.width = cw; off.height = ch;
+  const o = off.getContext('2d'), im = o.createImageData(cw, ch), d = im.data;
+  const LO = new Float32Array(cw), LA = new Float32Array(ch), YY = new Float32Array(ch);
+  for (let x = 0; x < cw; x++) LO[x] = unproj(x * S, Hc / 2)[0];
+  for (let y = 0; y < ch; y++) { LA[y] = unproj(W / 2, y * S)[1]; YY[y] = MY(Math.max(-85, Math.min(85, LA[y]))) * 180 / Math.PI; }
+  const sc = 256 / 40, drift = h * 0.22;  // the texture repeats every 40° (cloud systems of a few hundred km); it drifts east 0.22° an hour
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const c = val(h, 2, LA[y], LO[x]); if (!(c > 0.04)) continue;
+    const u = (LO[x] - drift) * sc, v = -YY[y] * sc, n = nz(u, v), thr = 0.78 - 0.56 * Math.min(1, c);
+    const a = Math.max(0, Math.min(1, (n - thr + 0.04) / 0.16)); if (a <= 0) continue;
+    const lit = nz(u - 1.2, v - 1.2) - n, core = Math.max(0, Math.min(1, (n - thr) / 0.35)) * Math.min(1, c * 1.2);  // brighter on the side towards the light; the thick middle greyer
+    const g = Math.max(165, Math.min(255, 248 - 48 * core + 230 * lit)), i = (y * cw + x) * 4;
+    d[i] = g; d[i + 1] = g + 2; d[i + 2] = Math.min(255, g + 7); d[i + 3] = a * (150 + 85 * Math.min(1, c));
+  }
+  o.putImageData(im, 0, 0); return off;
+}
+function clouds(h) {  // the two whole hours around h, the later one fading in
+  const h0 = Math.floor(h), h1 = Math.min(H - 1, h0 + 1), f = h - h0, S = WND.hid ? 8 : 4;  // while the map moves: coarser, so it keeps up
+  cx.save(); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+  const put = (c, a) => { cx.globalAlpha = a; cx.drawImage(c, 0, 0, c.width * S, c.height * S); };
+  put(cloudPic(h0, S), (YMAP ? 0.9 : 1) * (1 - f)); if (f > 0.02) put(cloudPic(h1, S), (YMAP ? 0.9 : 1) * f);
+  cx.restore();
+}
+
+// the wind: thin streaks flowing with the 10 m wind (the global forecast), always moving; their own layer over the map
+const WND = { on: (() => { try { return localStorage.getItem('osmon_wind') !== '0'; } catch (e) { return true; } })(), cv: null, g: null, U: null, V: null, gw: 0, gh: 0, key: '', P: [], raf: 0, hid: false };
+const WS = 12;  // the wind's screen grid: one value per 12 px
+function windGrid(force) {
+  if (!WND.cv || !D5.idx || !W) return; const hh = Math.max(0, Math.min(H - 1, hour)), q = d5at(hh); if (!q) return;
+  const key = `${W},${Hc},${Math.round(hh * 4)},` + (YMAP ? (() => { const g = ygeo(); return `${g.z},${g.c[0]},${g.c[1]}`; })() : `${Z},${PAN}`);
+  if (key === WND.key && !force) return; d5img('w', q[0]); d5img('w', q[1]); if (!D5.wd[q[0]] || !D5.wd[q[1]]) return; WND.key = key;
+  const gw = Math.ceil(W / WS) + 2, gh = Math.ceil(Hc / WS) + 2, U = new Float32Array(gw * gh), V = new Float32Array(gw * gh), LO = [], LA = [];
+  for (let x = 0; x < gw; x++) LO.push(unproj(x * WS, Hc / 2)[0]); for (let y = 0; y < gh; y++) LA.push(unproj(W / 2, y * WS)[1]);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const w = d5wind(q[0], q[1], q[2], LA[y], LO[x]) || [0, 0]; U[y * gw + x] = w[0]; V[y * gw + x] = w[1]; }
+  Object.assign(WND, { U, V, gw, gh });
+}
+function windAt(x, y) { const fx = x / WS, fy = y / WS, x0 = Math.floor(fx), y0 = Math.floor(fy); if (x0 < 0 || y0 < 0 || x0 >= WND.gw - 1 || y0 >= WND.gh - 1) return null;
+  const ax = fx - x0, ay = fy - y0, i = y0 * WND.gw + x0, g = WND.gw, k = (A) => (A[i] * (1 - ax) + A[i + 1] * ax) * (1 - ay) + (A[i + g] * (1 - ax) + A[i + g + 1] * ax) * ay; return [k(WND.U), k(WND.V)]; }
+function windSetup() {
+  const c = WND.cv = document.createElement('canvas'); c.id = 'wind'; c.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;transition:opacity .25s';
+  $('map').after(c); WND.g = c.getContext('2d'); windSize();
+  const b = document.createElement('button'); b.className = 'rb alt' + (WND.on ? ' on' : ''); b.id = 'wbtn'; b.textContent = '💨'; b.title = b.ariaLabel = TX.wind;
+  b.onclick = () => { WND.on = !WND.on; b.classList.toggle('on', WND.on); try { localStorage.setItem('osmon_wind', WND.on ? '1' : '0'); } catch (e) {} if (!WND.on) WND.g.clearRect(0, 0, W, Hc); };
+  $('snd').after(b);
+  const step = () => { WND.raf = requestAnimationFrame(step); if (!WND.on || WND.hid || document.hidden || !WND.U) return; windFrame(); };
+  WND.raf = requestAnimationFrame(step);
+}
+function windSize() { const c = WND.cv; if (!c || !W) return; const dpr = devicePixelRatio || 1; c.width = W * dpr; c.height = Hc * dpr; c.style.width = W + 'px'; c.style.height = Hc + 'px'; WND.g.setTransform(dpr, 0, 0, dpr, 0, 0); WND.P = []; WND.key = ''; }
+function windFrame() {
+  const g = WND.g, n = Math.round(Math.min(2000, W * Hc / 1000)), P = WND.P;
+  while (P.length < n) P.push({ x: Math.random() * W, y: Math.random() * Hc, a: Math.floor(Math.random() * 90) });
+  g.save(); g.globalCompositeOperation = 'destination-in'; g.fillStyle = 'rgba(0,0,0,0.93)'; g.fillRect(0, 0, W, Hc); g.restore();  // the old streaks fade: tails
+  g.lineWidth = 1.25; g.lineCap = 'round';
+  const bins = [[], [], [], []];
+  for (const p of P) {
+    const w = windAt(p.x, p.y); if (!w || p.a-- <= 0) { p.x = Math.random() * W; p.y = Math.random() * Hc; p.a = 50 + Math.floor(Math.random() * 70); continue; }
+    const sp = Math.hypot(w[0], w[1]), k = 0.11, nx = p.x + w[0] * k, ny = p.y - w[1] * k;  // about 6.6 px a second per m/s: calm air barely moves, a gale races
+    bins[sp < 3 ? 0 : sp < 7 ? 1 : sp < 12 ? 2 : 3].push(p.x, p.y, nx, ny); p.x = nx; p.y = ny;
+  }
+  const COL = ['rgba(43,58,78,.22)', 'rgba(43,58,78,.38)', 'rgba(43,58,78,.55)', 'rgba(160,45,60,.7)'];
+  bins.forEach((b, j) => { if (!b.length) return; g.strokeStyle = COL[j]; g.beginPath(); for (let i = 0; i < b.length; i += 4) { g.moveTo(b[i], b[i + 1]); g.lineTo(b[i + 2], b[i + 3]); } g.stroke(); });
+}
+function windHide(on) { if (!WND.cv) return; WND.hid = on; WND.cv.style.opacity = on ? 0 : 1; if (on) WND.g.clearRect(0, 0, W, Hc); else { WND.P = []; windGrid(true); } }
+
 function draw() {
   const h = hour;
   YG = null; cx.clearRect(0, 0, W, Hc);
@@ -520,7 +632,9 @@ function draw() {
   // the rain/snow picture: the two whole hours around h, the later one fading in (both made once and kept)
   const f0 = field(h);
   const both = a => { cx.globalAlpha = a; paint(f0); };
-  if (WG) wpaint(h);                                                 // the world around (Open-Meteo), under the region's own picture
+  clouds(h);                                                         // the clouds: one layer for the region and the world
+  if (WG && !WG.done[Math.min(H - 1, Math.floor(h) + 2)]) fillWG();  // the next windows of the world's data, as the hours go on
+  if (WG) wpaint(h);                                                 // the world around (the global forecast), under the region's own picture
   cx.save(); both(1); cx.restore();                                  // the region's grid, its edges fading into the world: the clouds go on across the borders
   lines(h);
   borders();
@@ -567,7 +681,7 @@ function draw() {
   }
   hiliteSel();  // the chosen place's district and region outlined
   if (!sel.city) { const [px, py] = proj(sel.lon, sel.lat); cx.beginPath(); cx.arc(px, py, 7, 0, 7); cx.fillStyle = '#e0895a'; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = '#fff'; cx.stroke(); }
-  card(h); timeline(h); header(h); if (sound) sound.set(h);
+  card(h); timeline(h); header(h); if (sound) sound.set(h); windGrid();
 }
 
 // every time on the page in the phone's own time zone (the data comes in the bot's time, M.off)
