@@ -14,6 +14,19 @@ CITIES = [('tashkent', 'Toshkent', 'Ташкент', 41.311, 69.279), ('nurafsho
           ('urgench', 'Urganch', 'Ургенч', 41.55, 60.631), ('nukus', 'Nukus', 'Нукус', 42.461, 59.611)]
 
 
+def still(tp, L, extra, tag, path):
+    """The photo: the first slide fully drawn (the whole meteogram and its summary), cut above the slide dots."""
+    from playwright.sync_api import sync_playwright
+    from PIL import Image
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 1080, 'height': 1920})
+        pg.goto((ROOT / 'tools' / 'explain_scene.html').as_uri()); pg.wait_for_timeout(1200)
+        pg.evaluate('d => window.init(d)', dict(lang=L, title=tp[L]['title'], slides=tp[L]['slides'], scene=tp['scene'], tag=tag[L], more='', qr=[], dur=[2.6, 8.0, 6.0], extra=extra))
+        pg.evaluate(f'window.frame({int((2.6 + 6.0) * 30)})'); pg.screenshot(path=str(path))
+        br.close()
+    Image.open(path).convert('RGB').crop((0, 0, 1080, 1600)).save(path, optimize=True)
+
+
 def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); fake = '--fake' in sys.argv
     for k in ('PIPER_MODEL', 'NAVOIY'): os.environ.pop(k, None)  # music only: 28 videos
@@ -37,7 +50,7 @@ def main():
                                          days=[f"{M.WD[L][dt.date.fromisoformat(d).weekday()]} {int(d[8:10])}" for d in dict.fromkeys(t[:10] for t in P['time'])])])
         tp = {'id': 'mg', 'scene': ['mgram0', 'mgram0f'], 'uz': {'title': f'{uz}: 5 kun soatma-soat', 'slides': tx('uz')}, 'ru': {'title': f'{ru}: 5 дней по часам', 'slides': tx('ru')}}
         TAG = {'uz': 'Har 3 soat · harorat, shamol, bulut, yog‘in', 'ru': 'Каждые 3 часа · температура, ветер, облака, осадки'}
-        for L in ('uz', 'ru'): explain_video.render(tp, out, [L], name=f'mg_{cid}', extra=ex(L), tag=TAG)
+        for L in ('uz', 'ru'): explain_video.render(tp, out, [L], name=f'mg_{cid}', extra=ex(L), tag=TAG); still(tp, L, ex(L), TAG, out / f'mg_{cid}_{L}.png')
         meta.append(dict(id=cid, uz=uz, ru=ru, lat=la, lon=lo)); time.sleep(1.5)
     json.dump(dict(made=(dt.datetime.utcnow() + dt.timedelta(hours=5)).isoformat(timespec='minutes'), cities=meta), open(out / 'mgcities.json', 'w'), ensure_ascii=False)
 
