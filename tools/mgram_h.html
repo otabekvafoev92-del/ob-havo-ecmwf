@@ -120,7 +120,18 @@ function frame(k) {
   items.forEach(([k, c, s]) => { X.globalAlpha = 1; if (k === 'bar') { X.fillStyle = c; rr(lx, ly - 16, 14, 22, 3); X.fill(); } if (k === 'cloud') { X.fillStyle = c; rr(lx, ly - 14, 28, 18, 4); X.fill(); } if (k === 'line') { X.strokeStyle = c; X.lineWidth = 2.5; X.beginPath(); X.moveTo(lx, ly - 2); X.bezierCurveTo(lx + 8, ly - 14, lx + 18, ly + 8, lx + 28, ly - 6); X.stroke(); }
     if (k === 'dash') { X.strokeStyle = c; X.lineWidth = 3; X.setLineDash([7, 5]); X.beginPath(); X.moveTo(lx, ly - 5); X.lineTo(lx + 30, ly - 5); X.stroke(); X.setLineDash([]); } if (k === 'band') { X.fillStyle = c; rr(lx, ly - 15, 30, 20, 4); X.fill(); }
     const w0 = k === 'bar' ? 22 : 40; txt(s, lx + w0, ly, 18, INK, 700); X.font = '700 18px Manrope, Inter, sans-serif'; lx += w0 + X.measureText(s).width + 38; });
-  txt(tr('Ma’lumot: Open-Meteo (ECMWF, GFS, ICON)', 'Данные: Open-Meteo (ECMWF, GFS, ICON)'), RX, R.lg[0] + 90, 15, FAINT, 700, 'right');
+  txt(tr('Ma’lumot: Open-Meteo (ECMWF, GFS, ICON)', 'Данные: Open-Meteo (ECMWF, GFS, ICON)'), 1560, R.lg[0] + 90, 15, FAINT, 700, 'right');
+  // the small map of Uzbekistan: the outline, the 14 towns, this one in orange with its name
+  if (D.uz) { const mx0 = 1590, my0 = R.lg[0] + 4, mw = 240, mh = 104, lo0 = 55.8, lo1 = 73.4, la0 = 37.0, la1 = 45.8, cs = Math.cos(41.4 * Math.PI / 180);
+    const sc = Math.min(mw / ((lo1 - lo0) * cs), mh / (la1 - la0)), ox = mx0 + (mw - (lo1 - lo0) * cs * sc) / 2, oy = my0 + (mh - (la1 - la0) * sc) / 2;
+    const P = (lo, la) => [ox + (lo - lo0) * cs * sc, oy + (la1 - la) * sc];
+    X.fillStyle = 'rgba(232,240,250,0.7)'; rr(mx0 - 10, my0 - 8, mw + 20, mh + 16, 16); X.fill();
+    X.beginPath(); for (const r of D.uz) r.forEach(([lo, la], j) => { const [x, y] = P(lo, la); j ? X.lineTo(x, y) : X.moveTo(x, y); }); X.closePath();
+    X.fillStyle = '#ffffff'; X.fill('evenodd'); X.strokeStyle = '#a9b6c9'; X.lineWidth = 1.6; X.stroke();
+    for (const [id, la, lo] of D.towns || []) { const [x, y] = P(lo, la); X.fillStyle = id === D.cid ? '#f08a4b' : '#b9c4d4'; X.beginPath(); X.arc(x, y, id === D.cid ? 6.5 : 3, 0, 7); X.fill(); }
+    const [cx_, cy_] = P(D.lon, D.lat), pu = 0.5 + 0.5 * Math.sin(t * 3); X.strokeStyle = `rgba(240,138,75,${0.55 * (1 - pu)})`; X.lineWidth = 2; X.beginPath(); X.arc(cx_, cy_, 7 + pu * 9, 0, 7); X.stroke();
+    X.font = '800 15px Manrope, Inter, sans-serif'; const nw = X.measureText(D.name).width + 14, lx_ = clamp(cx_ - nw / 2, mx0 - 6, mx0 + mw - nw + 6), ly_ = cy_ < my0 + 30 ? cy_ + 12 : cy_ - 34;
+    X.fillStyle = 'rgba(255,255,255,0.92)'; rr(lx_, ly_, nw, 22, 11); X.fill(); txt(D.name, lx_ + nw / 2, ly_ + 16, 15, '#d9733a', 800, 'center'); }
   // the playhead
   if (rv < N) { const px = LX + rv * CW; X.globalAlpha = 0.75; X.strokeStyle = '#f2b39a'; X.lineWidth = 3; X.beginPath(); X.moveTo(px, R.day[0]); X.lineTo(px, R.fz[1]); X.stroke(); X.globalAlpha = 1; }
   // the lit row's frame and the line saying what it shows

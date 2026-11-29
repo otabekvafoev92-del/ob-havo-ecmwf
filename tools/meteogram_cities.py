@@ -40,13 +40,16 @@ def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); fake = '--fake' in sys.argv
     only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
     jobs, meta = [], []
+    G = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']['UZ']['rings']
+    UZ = [[[round(x, 2), round(y, 2)] for x, y in r[::2]] for r in G if len(r) > 20]  # the country's outline (every 2nd point) for the small map
+    TW = [[c[0], c[3], c[4]] for c in CITIES]
     for cid, uz, ru, la, lo in CITIES:
         if only and cid != only: continue
         try: P = M.place(dict(lat=la, lon=lo, elev=None), fake)
         except Exception as e: print('skip', cid, e, flush=True); continue
         for L in ('uz', 'ru'):
             days = [f"{M.WD[L][dt.date.fromisoformat(d).weekday()]} {int(d[8:10])}" for d in dict.fromkeys(t[:10] for t in P['time'])]
-            jobs.append((cid, L, dict(lang=L, name=uz if L == 'uz' else ru, days=days, **{k: P[k] for k in ('time', 't', 'td', 'ws', 'wg', 'wd', 'code', 'pr', 'sn', 'p', 'fz', 'clouds')}), str(out)))
+            jobs.append((cid, L, dict(lang=L, name=uz if L == 'uz' else ru, days=days, uz=UZ, towns=TW, cid=cid, lat=la, lon=lo, **{k: P[k] for k in ('time', 't', 'td', 'ws', 'wg', 'wd', 'code', 'pr', 'sn', 'p', 'fz', 'clouds')}), str(out)))
         meta.append(dict(id=cid, uz=uz, ru=ru, lat=la, lon=lo)); time.sleep(1.2)
     with ProcessPoolExecutor(3) as ex:
         for r in ex.map(video, jobs): print('done', r, flush=True)
