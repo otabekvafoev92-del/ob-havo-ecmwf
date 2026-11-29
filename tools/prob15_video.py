@@ -211,9 +211,10 @@ def level(v, pal):
 
 def draw(job):
     lang, i = job; C = CTX; V = C['videos'][lang]; fr = V['frames'][i]; X = TX[lang]
+    MAPc, LDY, FS, CH = C.get('map', MAP), C.get('ldy', 0.0), C.get('fs', 1.0), C.get('ch', 0.1)  # (another project's layout: the map's box, the legend lifted down, bigger towns, a lower chart)
     fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI); fig.patch.set_facecolor('white')
     # the map
-    ax = fig.add_axes(MAP); x0, x1 = C['lon_ext']; ax.set_xlim(x0, x1); ax.set_ylim(C['la0'], C['la1']); ax.set_aspect(1 / C['cosl']); ax.axis('off')
+    ax = fig.add_axes(MAPc); x0, x1 = C['lon_ext']; ax.set_xlim(x0, x1); ax.set_ylim(C['la0'], C['la1']); ax.set_aspect(1 / C['cosl']); ax.axis('off')
     CM = C.get('mode') == 'cloud'; SEA_ = SEAC if CM else SEA
     if C.get('land') is None and CM: ax.add_patch(Rectangle((x0, C['la0']), x1 - x0, C['la1'] - C['la0'], fc=LANDC, ec='none', zorder=0.1))  # (the axes are off: their own face is not drawn)
     if C.get('land') is not None:  # a continent: the sea as the background, the land on it
@@ -276,15 +277,15 @@ def draw(job):
     cc_ = {}
     if CM and fr.get('Cl') is not None:  # the towns show the cloud cover
         cc_ = {tw[0]: float(fr['Cl'][np.abs(LA - tw[2]).argmin(), np.abs(LO - tw[3]).argmin()]) * 100 for tw in C['towns']}
-    offs = place(ax, [(tw[3], tw[2],  (tw[L] if TM else f"{tw[L]} · {cc_.get(tw[0], 0):.0f}%" if CM else f"{tw[L]}  {p_:.0f}%") + (' · туман' if fg_ else ''), 17 if tw[0] == C['main'] else 13.5, tw[0] == C['main'], OFF.get(tw[0], (24, 0, 'left', 'center'))) for tw, (p_, t_, st_, fg_) in zip(C['towns'], fr['towns'])], fig)
+    offs = place(ax, [(tw[3], tw[2],  (tw[L] if TM else f"{tw[L]} · {cc_.get(tw[0], 0):.0f}%" if CM else f"{tw[L]}  {p_:.0f}%") + (' · туман' if fg_ else ''), (17 if tw[0] == C['main'] else 13.5) * FS, tw[0] == C['main'], OFF.get(tw[0], (24, 0, 'left', 'center'))) for tw, (p_, t_, st_, fg_) in zip(C['towns'], fr['towns'])], fig)
     for tw, (p_, t_, st_, fg_), (dx, dy, ha, va) in zip(C['towns'], fr['towns'], offs):
         main = tw[0] == C['main']
         col = level(p_, SNOW if t_ <= 0.5 else RAIN)
         tt = f"{t_:+.0f}°".replace('+0°', '0°').replace('-0°', '0°')
-        ax.annotate(tt, (tw[3], tw[2]), ha='center', va='center', fontsize=15 if main else 11.5, fontweight='bold', color='white', zorder=8.5,
+        ax.annotate(tt, (tw[3], tw[2]), ha='center', va='center', fontsize=(15 if main else 11.5) * FS, fontweight='bold', color='white', zorder=8.5,
                     bbox=dict(boxstyle='circle,pad=0.32' if not main else 'circle,pad=0.38', fc=tcol(t_), ec=ORANGE if main else 'white', lw=3 if main else 2))
         if st_ and not TM: bolt(ax, tw[3] + 0.36 * C['deg'], tw[2] + 0.32 * C['deg'], 1100 if main else 850, 9.7)
-        fs = 17 if main else 13.5
+        fs = (17 if main else 13.5) * FS
         txt =  (tw[L] if TM else f"{tw[L]} · {cc_.get(tw[0], 0):.0f}%" if CM else f"{tw[L]}  {p_:.0f}%") + ((' · туман' if lang == 'ru' else ' · tuman') if fg_ else '')
         an = ax.annotate(txt, (tw[3], tw[2]), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=fs, fontweight='bold' if main else 'semibold', color='#1f2933' if main else '#2f3a46', zorder=9,
                          bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc='#f1f3f5', ec=ORANGE if main else 'none', lw=2.0 if main else 0, alpha=0.72))
@@ -302,48 +303,48 @@ def draw(job):
     fig.patches.append(Rectangle((0, 0.903), fr['prog'], 0.004, transform=fig.transFigure, fc=ORANGE, ec='none', zorder=0.1))
     # legend
     if CM:  # the cloud cover, the precipitation under the clouds, the wind
-        fig.text(0.016, 0.183, X['cloud'], fontsize=13, fontweight='bold', color=INK, va='center')
+        fig.text(0.016, (0.183 - LDY), X['cloud'], fontsize=13, fontweight='bold', color=INK, va='center')
         g_ = np.linspace(0, 1, 200); cb_ = np.array(matplotlib.colors.to_rgb(LANDC)) * (1 - g_[:, None] ** 1.1 * 0.93) + g_[:, None] ** 1.1 * 0.93
-        bx_ = fig.add_axes([0.11, 0.171, 0.24, 0.024]); bx_.imshow(cb_[None], aspect='auto', interpolation='bilinear'); bx_.axis('off')
-        for v_, t_ in ((0.02, X['clear']), (0.98, X['overcast'])): fig.text(0.11 + 0.24 * v_, 0.183, t_, fontsize=9.5, fontweight='bold', color=INK, ha='left' if v_ < 0.5 else 'right', va='center')
+        bx_ = fig.add_axes([0.11, (0.171 - LDY), 0.24, 0.024]); bx_.imshow(cb_[None], aspect='auto', interpolation='bilinear'); bx_.axis('off')
+        for v_, t_ in ((0.02, X['clear']), (0.98, X['overcast'])): fig.text(0.11 + 0.24 * v_, (0.183 - LDY), t_, fontsize=9.5, fontweight='bold', color=INK, ha='left' if v_ < 0.5 else 'right', va='center')
         xb = 0.39
-        fig.add_artist(matplotlib.lines.Line2D([xb, xb + 0.008, xb + 0.016, xb + 0.024], [0.178, 0.186, 0.181, 0.188], color='#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(xb + 0.03, 0.183, X['wind'], fontsize=12, color=MUTED, va='center')
-        lg = fig.add_axes([xb + 0.075, 0.165, 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
-        fig.text(xb + 0.097, 0.183, 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
+        fig.add_artist(matplotlib.lines.Line2D([xb, xb + 0.008, xb + 0.016, xb + 0.024], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color='#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(xb + 0.03, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
+        lg = fig.add_axes([xb + 0.075, (0.165 - LDY), 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
+        fig.text(xb + 0.097, (0.183 - LDY), 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
     elif TM:  # the temperature scale, the isotherms, the wind
-        fig.text(0.016, 0.183, X['temp'], fontsize=13, fontweight='bold', color=INK, va='center')
-        g_ = np.floor(np.linspace(-30, 39.99, 350) / 2) * 2 + 1; bx_ = fig.add_axes([0.11, 0.171, 0.42, 0.024]); bx_.imshow(temp_rgb(g_)[None], aspect='auto', interpolation='nearest', extent=(-30, 40, 0, 1)); bx_.axis('off')
-        for v_ in range(-30, 41, 10): fig.text(0.11 + 0.42 * (v_ + 30) / 70 + (0.008 if v_ == -30 else -0.008 if v_ == 40 else 0), 0.183, f'{v_:+d}°'.replace('+0°', '0°'), fontsize=9.5, fontweight='bold', color='white' if v_ <= -20 or v_ >= 30 else INK, ha='center', va='center')
-        fig.add_artist(matplotlib.lines.Line2D([0.548, 0.568], [0.183, 0.183], color='#9aa5b1', lw=1.2, transform=fig.transFigure)); fig.text(0.573, 0.183, X['iso'], fontsize=12, color=MUTED, va='center')
-        fig.add_artist(matplotlib.lines.Line2D([0.675, 0.698], [0.183, 0.183], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure)); fig.text(0.703, 0.183, '0°', fontsize=12, color=MUTED, va='center')
+        fig.text(0.016, (0.183 - LDY), X['temp'], fontsize=13, fontweight='bold', color=INK, va='center')
+        g_ = np.floor(np.linspace(-30, 39.99, 350) / 2) * 2 + 1; bx_ = fig.add_axes([0.11, (0.171 - LDY), 0.42, 0.024]); bx_.imshow(temp_rgb(g_)[None], aspect='auto', interpolation='nearest', extent=(-30, 40, 0, 1)); bx_.axis('off')
+        for v_ in range(-30, 41, 10): fig.text(0.11 + 0.42 * (v_ + 30) / 70 + (0.008 if v_ == -30 else -0.008 if v_ == 40 else 0), (0.183 - LDY), f'{v_:+d}°'.replace('+0°', '0°'), fontsize=9.5, fontweight='bold', color='white' if v_ <= -20 or v_ >= 30 else INK, ha='center', va='center')
+        fig.add_artist(matplotlib.lines.Line2D([0.548, 0.568], [(0.183 - LDY), (0.183 - LDY)], color='#9aa5b1', lw=1.2, transform=fig.transFigure)); fig.text(0.573, (0.183 - LDY), X['iso'], fontsize=12, color=MUTED, va='center')
+        fig.add_artist(matplotlib.lines.Line2D([0.675, 0.698], [(0.183 - LDY), (0.183 - LDY)], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure)); fig.text(0.703, (0.183 - LDY), '0°', fontsize=12, color=MUTED, va='center')
         if fr.get('wind') is not None:
-            fig.add_artist(matplotlib.lines.Line2D([0.74, 0.748, 0.756, 0.764], [0.178, 0.186, 0.181, 0.188], color='#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(0.77, 0.183, X['wind'], fontsize=12, color=MUTED, va='center')
+            fig.add_artist(matplotlib.lines.Line2D([0.74, 0.748, 0.756, 0.764], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color='#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(0.77, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
     else:
         xb = 0.016
         for R_, nm in ((RR, X['rain']), (MR, X['mix']), (SR, X['snow'])):  # the three types as smooth bars, 10 → 100 %
-            fig.text(xb, 0.183, nm, fontsize=13, fontweight='bold', color=INK, va='center'); xb += 0.0068 * len(nm) + 0.009
-            grad_bar(fig, xb, 0.171, 0.082, 0.024, R_)
-            fig.text(xb + 0.004, 0.183, '10', fontsize=9.5, fontweight='bold', color=INK, va='center'); fig.text(xb + 0.078, 0.183, '100%', fontsize=9.5, fontweight='bold', color='white', va='center', ha='right')
+            fig.text(xb, (0.183 - LDY), nm, fontsize=13, fontweight='bold', color=INK, va='center'); xb += 0.0068 * len(nm) + 0.009
+            grad_bar(fig, xb, (0.171 - LDY), 0.082, 0.024, R_)
+            fig.text(xb + 0.004, (0.183 - LDY), '10', fontsize=9.5, fontweight='bold', color=INK, va='center'); fig.text(xb + 0.078, (0.183 - LDY), '100%', fontsize=9.5, fontweight='bold', color='white', va='center', ha='right')
             xb += 0.094
         if fr.get('wind') is not None:
-            fig.add_artist(matplotlib.lines.Line2D([xb + 0.004, 0.012 + xb, 0.02 + xb, 0.028 + xb], [0.178, 0.186, 0.181, 0.188], color='#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure))
-            fig.text(xb + 0.033, 0.183, X['wind'], fontsize=12, color=MUTED, va='center')
-        fig.add_artist(matplotlib.lines.Line2D([0.62, 0.645], [0.183, 0.183], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure))
-        fig.text(0.65, 0.183, '0°' + (' — дождь / снег' if lang == 'ru' else ' — yomg‘ir / qor'), fontsize=12, color=MUTED, va='center')
-        fig.patches.append(FancyBboxPatch((0.74, 0.171), 0.036, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#b9bfc7', ec='none'))
-        fig.text(0.781, 0.183, 'тучи' if lang == 'ru' else 'bulut', fontsize=12, color=MUTED, va='center')
-        lg = fig.add_axes([0.826, 0.165, 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
-        fig.text(0.848, 0.183, 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
+            fig.add_artist(matplotlib.lines.Line2D([xb + 0.004, 0.012 + xb, 0.02 + xb, 0.028 + xb], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color='#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure))
+            fig.text(xb + 0.033, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
+        fig.add_artist(matplotlib.lines.Line2D([0.62, 0.645], [(0.183 - LDY), (0.183 - LDY)], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure))
+        fig.text(0.65, (0.183 - LDY), '0°' + (' — дождь / снег' if lang == 'ru' else ' — yomg‘ir / qor'), fontsize=12, color=MUTED, va='center')
+        fig.patches.append(FancyBboxPatch((0.74, (0.171 - LDY)), 0.036, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#b9bfc7', ec='none'))
+        fig.text(0.781, (0.183 - LDY), 'тучи' if lang == 'ru' else 'bulut', fontsize=12, color=MUTED, va='center')
+        lg = fig.add_axes([0.826, (0.165 - LDY), 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
+        fig.text(0.848, (0.183 - LDY), 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
         if C.get('land') is None:
           with matplotlib.rc_context({'hatch.color': '#a39a8a', 'hatch.linewidth': 1.0}):
-            fig.patches.append(FancyBboxPatch((0.918, 0.171), 0.024, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#efe8dc', ec='#cfc5b4', hatch='---', lw=0.6))
-          fig.text(0.945, 0.183, 'туман' if lang == 'ru' else 'tuman', fontsize=12, color=MUTED, va='center')
+            fig.patches.append(FancyBboxPatch((0.918, (0.171 - LDY)), 0.024, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#efe8dc', ec='#cfc5b4', hatch='---', lw=0.6))
+          fig.text(0.945, (0.183 - LDY), 'туман' if lang == 'ru' else 'tuman', fontsize=12, color=MUTED, va='center')
     ax.text(0.005, 0.01, X['models'].format(n=C['members']), transform=ax.transAxes, ha='left', va='bottom', fontsize=10, color=FAINT, zorder=9)
     # Tashkent: bars of the chance, the temperature line
     mt = next((tw for tw in C['towns'] if tw[0] == C['main']), C['towns'][0])[0 if lang == 'ru' else 1]
     ctitle = X['chart_tt'].format(n=mt) if TM else X['chart_tc'].format(n=mt) if CM else (C['chart_t'][lang] if C.get('chart_t') else X['chart'])
-    fig.text(0.016, 0.152, ctitle, fontsize=12, fontweight='bold', color=INK, va='center')
-    bx = fig.add_axes([0.035, 0.035, 0.93, 0.1]); bx.set_facecolor('none')
+    fig.text(0.016, 0.152 - LDY, ctitle, fontsize=12, fontweight='bold', color=INK, va='center')
+    bx = fig.add_axes([0.035, 0.035, 0.93, CH]); bx.set_facecolor('none')
     Xc, Wn, Pt, Tt = C['bx'], C['bw'], C['tp'], C['tt']
     if TM:  # the temperature video: the main town's temperature only — bars in the map's colours up to the line
         Pt = Tt; cols = [tuple(c_) for c_ in temp_rgb(np.asarray(Tt))]
@@ -377,13 +378,13 @@ def draw(job):
     tx.set_yticks([]); [sp.set_visible(False) for sp in tx.spines.values()]
     # the opening and the closing cards
     if fr.get('card') == 'intro':
-        a = fr['a']; fig.patches.append(Rectangle((0, 0.205), 1, 0.701, transform=fig.transFigure, fc='white', alpha=0.86 * a, ec='none', zorder=30))
+        a = fr['a']; fig.patches.append(Rectangle((0, MAPc[1]), 1, MAPc[3], transform=fig.transFigure, fc='white', alpha=0.86 * a, ec='none', zorder=30))
         fig.text(0.5, 0.64, 'osmon', fontsize=44, fontweight='bold', color=NAVY, ha='center', va='center', alpha=a, zorder=31)
         if a > 0.5: mark(fig, 0.5, 0.78, 110, ink=NAVY, rings=(20, 32, 44), zorder=31)
         fig.text(0.5, 0.56, X['intro1_t' if TM else 'intro1_c' if CM else 'intro1'], fontsize=40, fontweight='bold', color=INK, ha='center', va='center', alpha=a, zorder=31)
         fig.text(0.5, 0.49, (C.get('intro2') or {}).get(lang) or X['intro2'], fontsize=26, color=MUTED, ha='center', va='center', alpha=a, zorder=31)
     if fr.get('card') == 'end':
-        fig.patches.append(Rectangle((0, 0.205), 1, 0.701, transform=fig.transFigure, fc='white', alpha=0.9, ec='none', zorder=30))
+        fig.patches.append(Rectangle((0, MAPc[1]), 1, MAPc[3], transform=fig.transFigure, fc='white', alpha=0.9, ec='none', zorder=30))
         fig.text(0.38, 0.70, 'osmon', fontsize=44, fontweight='bold', color=NAVY, ha='center', va='center', zorder=31)
         mark(fig, 0.38, 0.84, 100, ink=NAVY, rings=(20, 32, 44), zorder=31)
         fig.text(0.38, 0.60, X['end1'], fontsize=30, fontweight='bold', color=INK, ha='center', va='center', zorder=31)
@@ -465,7 +466,7 @@ def main(npz, wxp, outd, langs, only=None, view=None):
     """view (optional): the map of another country or place — lat (south, north), lc (centre longitude), towns [(ru, uz, lat, lon)], main (ru name),
     borders [(rings, colour, width, z)], names [(label, lon, lat)], title/tzl/chart_t {lang: text}, off (hours from UTC), stem (file name)."""
     view = view or {}; mode = view.get('mode') or os.environ.get('P15_MODE', 'prob')
-    towns = view.get('towns', TOWNS); AR = (MAP[2] * W) / (MAP[3] * H); proj = view.get('proj'); TF = None; DEG = 1.0
+    towns = view.get('towns', TOWNS); MP_ = view.get('map', MAP); AR = (MP_[2] * W) / (MP_[3] * H); proj = view.get('proj'); TF = None; DEG = 1.0
     if proj:  # a continent: an equal-area map (Lambert azimuthal) around its centre — no stretching towards the poles
         from pyproj import Transformer
         TF = Transformer.from_crs('EPSG:4326', proj, always_xy=True); TI = Transformer.from_crs(proj, 'EPSG:4326', always_xy=True)
@@ -512,6 +513,7 @@ def main(npz, wxp, outd, langs, only=None, view=None):
     now = dt.datetime.utcnow()
     keep = [i for i, s in enumerate(steps) if run + dt.timedelta(hours=s) > now + dt.timedelta(hours=1)]
     if only: keep = keep[:only]
+    if view.get('hours'): keep = [i for i in keep if steps[i] - (steps[keep[0]] - win[keep[0]]) <= view['hours']]  # a shorter video: the first N hours
     Pk = {i: np.clip(up(P[i]), 0, 100) for i in keep}; Tk = {i: up(Tm[i]) for i in keep}
     if proj and not inside.all():
         for i in keep: Tk[i][~inside] = np.nan
@@ -565,7 +567,7 @@ def main(npz, wxp, outd, langs, only=None, view=None):
     rl = relief_layer(ext[0], ext[1], la0, la1) if not proj and os.environ.get('P15_RELIEF', '1') == '1' else None
     print('relief', None if rl is None else rl.shape, flush=True)
     CTX.update(mode=mode, globe=globe if proj and view.get('globe') else None, relief=rl, land=land, deg=DEG, LONu=LONu, LATu=LATu, sea=sea, borders=borders, lon_ext=ext, la0=la0, la1=la1, cosl=cosl, towns=towns, main=tash[0], names=view.get('names', []),
-               title=view.get('title'), intro2=view.get('intro2'), tzl=view.get('tzl'), chart_t=view.get('chart_t'),
+               title=view.get('title'), intro2=view.get('intro2'), tzl=view.get('tzl'), chart_t=view.get('chart_t'), map=MP_, ldy=view.get('ldy', 0.0), fs=view.get('fs', 1.0), ch=view.get('ch', 0.1),
                members=members, bx=bx, bw=bw, tp=tp, tt=tt, tc=tcl, days=days, qr=qr('https://t.me/ObHavo_ECMWF_bot'), videos={})
     seq = []
     for n_, i in enumerate(keep):  # one frame for every hour of the window (15:00, 16:00, …), the fields eased towards the next window
@@ -587,7 +589,7 @@ def main(npz, wxp, outd, langs, only=None, view=None):
                 mx = (maximum_filter(Sf, size=24) == Sf) & (Sf >= 0.35)
                 for yy, xx in zip(*np.nonzero(mx)):
                     if not any(abs(LONu[xx] - tw[3]) < 0.7 * DEG and abs(LATu[yy] - tw[2]) < 0.5 * DEG for tw in towns): storms.append((float(LONu[xx]), float(LATu[yy])))
-            frames.append(dict(wind=WIND[len(frames)], P=Pf, T=Tf, Cl=Cf, Fg=Ff, storms=storms[:14], s=n_, when=when, day=X['day'].format(i=min(dayn, 15), n=15), prog=(steps[i] - win[i] + k - h0) / tot_h, d=0.2,
+            frames.append(dict(wind=WIND[len(frames)], P=Pf, T=Tf, Cl=Cf, Fg=Ff, storms=storms[:14], s=n_, when=when, day=X['day'].format(i=min(dayn, view.get('days', 15)), n=view.get('days', 15)), prog=(steps[i] - win[i] + k - h0) / tot_h, d=0.2,
                                towns=[(at(Pf, tw[2], tw[3]), at(Tf, tw[2], tw[3]), Sf is not None and at(Sf, tw[2], tw[3]) >= 0.35, Ff is not None and at(Ff, tw[2], tw[3]) >= 0.5) for tw in towns], tash_t=at(Tf, tash[2], tash[3])))
         frames[-1] = dict(frames[-1], d=1.2)
         intro = [dict(frames[0], card='intro', a=1.0, fade=0.0, d=1.6)] + [dict(frames[0], card='intro', a=float(a_), fade=float(1 - a_), d=0.07) for a_ in np.linspace(1, 0, 9)[1:]]
