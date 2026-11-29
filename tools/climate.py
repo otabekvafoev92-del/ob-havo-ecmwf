@@ -11,6 +11,7 @@ import numpy as np, requests
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+import matplotlib.patches
 from matplotlib.patches import FancyBboxPatch
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -21,7 +22,7 @@ _src = (ROOT / 'tools' / 'lfl.py').read_text()
 P = next(ast.literal_eval(n.value) for n in ast.parse(_src).body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'P')  # (id, ru, uz, lat, lon, iso)
 PD = {p[0]: p for p in P}
 FROM = 1979  # records from the satellite era: before it the reanalysis has few observations and its extremes are less sure
-HIST = ['tashkent', 'samarkand', 'bukhara', 'fergana', 'termez', 'nukus']
+HIST = [p[0] for p in P]  # all 14: the capital and every region's centre
 V = ['temperature_2m_max', 'temperature_2m_min', 'precipitation_sum', 'snowfall_sum']; K = ['tx', 'tn', 'pr', 'sn']
 NAVY, AMBER = '#0B2545', '#FFB020'
 MO = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
@@ -54,8 +55,8 @@ def update(path):
     end = (dt.date.today() - dt.timedelta(days=6)).isoformat()
     for pid in HIST:
         p = PD[pid]; c = C.get(pid)
-        if not c:
-            d = archive(p[3], p[4], '1940-01-01', end); C[pid] = {'start': d['time'][0], **{k: d[v] for k, v in zip(K, V)}}
+        if not c:  # new places from 1979 (the records count from then; half the free API's cost of a full history)
+            d = archive(p[3], p[4], f'{FROM}-01-01', end); C[pid] = {'start': d['time'][0], **{k: d[v] for k, v in zip(K, V)}}
             print(pid, 'built', len(d['time']), flush=True); time.sleep(20); continue
         n = len(c['tx']); have = (dt.date.fromisoformat(c['start']) + dt.timedelta(days=n - 1))
         if have.isoformat() >= end: continue
@@ -113,27 +114,33 @@ def history(cache, out, day):
         fig.text(0.13, 0.955, 'osmon', fontsize=24, fontweight='bold', color='white', va='center')
         fig.text(0.06, 0.885, X['title'], fontsize=50, fontweight='bold', color='white', va='center')
         fig.text(0.06, 0.835, X['sub'].format(d=f"{d.day} {MO[lang][d.month - 1]}"), fontsize=24, fontweight='bold', color=AMBER, va='center')
-        # Tashkent: four big tiles
-        t = R['tashkent']; fig.text(0.06, 0.775, nm('tashkent'), fontsize=30, fontweight='bold', color='white', va='center')
+        # Tashkent: four tiles in a row
+        t = R['tashkent']; fig.text(0.06, 0.79, nm('tashkent'), fontsize=28, fontweight='bold', color='white', va='center')
+        snow_ok = t['sn'][0] is not None and t['sn'][0] >= 0.5
         tiles = [('hot', '#e8452c', fmt(t['tx'][0], lang) + '°', t['tx'][1]), ('cold', '#4ea3ff', fmt(t['tn'][0], lang) + '°', t['tn'][1]),
                  ('wet', '#2bb3a8', f"{fmt(t['pr'][0], lang, False)} {X['mm']}", t['pr'][1]),
-                 ('snow', '#c9b8ff', (f"{fmt(t['sn'][0], lang, False)} {X['cm']}" if t['sn'][0] and t['sn'][0] >= 0.5 else X['none']), t['sn'][1] if t['sn'][0] and t['sn'][0] >= 0.5 else '')]
+                 ('snow', '#c9b8ff', (f"{fmt(t['sn'][0], lang, False)} {X['cm']}" if snow_ok else '—'), t['sn'][1] if snow_ok else '')]
         for i, (k, col, val, yr) in enumerate(tiles):
-            x0 = 0.06 + (i % 2) * 0.45; y0 = 0.60 - (i // 2) * 0.16
-            fig.patches.append(FancyBboxPatch((x0, y0), 0.42, 0.14, boxstyle='round,pad=0,rounding_size=0.02', transform=fig.transFigure, fc=(1, 1, 1, 0.07), ec=col, lw=2))
-            fig.text(x0 + 0.025, y0 + 0.112, X[k], fontsize=19, fontweight='bold', color=col, va='center')
-            fig.text(x0 + 0.025, y0 + 0.058, val, fontsize=38 if len(val) < 9 else 28, fontweight='bold', color='white', va='center')
-            if yr: fig.text(x0 + 0.40, y0 + 0.058, str(yr), fontsize=26, fontweight='bold', color=AMBER, va='center', ha='right')
-        fig.text(0.06, 0.405, f"{X['today']}: {fmt(fc[1], lang, dec=0)}°…{fmt(fc[0], lang, dec=0)}°", fontsize=24, fontweight='bold', color='white', va='center',
-                 bbox=dict(boxstyle='round,pad=0.5', fc=(1, 0.69, 0.13, 0.22), ec=AMBER))
-        # the other cities: hottest and coldest
-        fig.text(0.06, 0.335, X['city'], fontsize=22, fontweight='bold', color='#c9d6e3', va='center')
-        for j, pid in enumerate([p for p in HIST if p != 'tashkent' and p in R]):
-            r = R[pid]; y = 0.285 - j * 0.047
-            fig.text(0.06, y, nm(pid), fontsize=21, color='white', va='center', fontweight='bold')
-            fig.text(0.45, y, f"▲ {fmt(r['tx'][0], lang)}° ({r['tx'][1]})", fontsize=20, color='#ff8a75', va='center', fontweight='bold')
-            fig.text(0.72, y, f"▼ {fmt(r['tn'][0], lang)}° ({r['tn'][1]})", fontsize=20, color='#8cc4ff', va='center', fontweight='bold')
-        fig.text(0.06, 0.035, X['src'].format(y=last_year), fontsize=12.5, color='#9fb3c8', va='center', wrap=True)
+            x0 = 0.06 + i * 0.225; y0 = 0.635
+            fig.patches.append(FancyBboxPatch((x0, y0), 0.205, 0.125, boxstyle='round,pad=0,rounding_size=0.015', transform=fig.transFigure, fc=(1, 1, 1, 0.07), ec=col, lw=2))
+            fig.text(x0 + 0.012, y0 + 0.1, X[k], fontsize=13, fontweight='bold', color=col, va='center')
+            fig.text(x0 + 0.012, y0 + 0.058, val, fontsize=24 if len(val) < 8 else 18, fontweight='bold', color='white', va='center')
+            if yr: fig.text(x0 + 0.012, y0 + 0.02, str(yr), fontsize=15, fontweight='bold', color=AMBER, va='center')
+        fig.text(0.06, 0.595, f"{X['today']}: {fmt(fc[1], lang, dec=0)}°…{fmt(fc[0], lang, dec=0)}°", fontsize=19, fontweight='bold', color='white', va='center',
+                 bbox=dict(boxstyle='round,pad=0.4', fc=(1, 0.69, 0.13, 0.22), ec=AMBER))
+        # every region: the warmest and the coldest on this date, and the most snow
+        y = 0.545; fig.text(0.06, y, X['city'], fontsize=17, fontweight='bold', color='#c9d6e3', va='center')
+        hdr = {'uz': ('eng issiq', 'eng sovuq', 'eng ko‘p qor'), 'ru': ('теплее всего', 'холоднее всего', 'больше всего снега')}[lang]
+        for xh, h in zip((0.47, 0.67, 0.85), hdr): fig.text(xh, y - 0.03, h, fontsize=11.5, color='#9fb3c8', va='center', ha='center')
+        for jn, pid in enumerate([p for p in HIST if p != 'tashkent' and p in R]):
+            r = R[pid]; yy = y - 0.062 - jn * 0.0335
+            if jn % 2 == 0: fig.patches.append(matplotlib.patches.Rectangle((0.05, yy - 0.0162), 0.9, 0.0324, transform=fig.transFigure, color=(1, 1, 1, 0.04)))
+            name = nm(pid).replace(' (Nurafshon)', '').replace(' (Нурафшон)', '')
+            fig.text(0.06, yy, name, fontsize=15, color='white', va='center', fontweight='bold')
+            fig.text(0.47, yy, f"{fmt(r['tx'][0], lang)}° ({r['tx'][1]})", fontsize=14.5, color='#ff8a75', va='center', ha='center', fontweight='bold')
+            fig.text(0.67, yy, f"{fmt(r['tn'][0], lang)}° ({r['tn'][1]})", fontsize=14.5, color='#8cc4ff', va='center', ha='center', fontweight='bold')
+            sv = r['sn']; fig.text(0.85, yy, (f"{fmt(sv[0], lang, False)} {X['cm']} ({sv[1]})" if sv and sv[0] and sv[0] >= 0.5 else '—'), fontsize=14, color='#d9ccff', va='center', ha='center', fontweight='bold')
+        fig.text(0.06, 0.03, X['src'].format(y=last_year), fontsize=11.5, color='#9fb3c8', va='center', wrap=True)
         fig.savefig(out / f'history_{lang}.png', facecolor=NAVY); plt.close(fig)
     json.dump({'day': day, 'records': R, 'today': fc}, open(out / 'history.json', 'w'), default=str)
     print('history', day, R['tashkent'], fc, flush=True)
