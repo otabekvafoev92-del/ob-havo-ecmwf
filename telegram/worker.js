@@ -189,7 +189,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = (name, f) => f().catch(e => console.log(name, e && e.stack));
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('chanNotif', () => notifTick(env, false, true)); await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pv', () => pvTick(env));
@@ -791,7 +791,7 @@ async function groupAll(env, chat, lang, on) {  // every section at the group's 
 }
 
 // each cron run: the sections that are due now (a few per run: videos and pictures take time)
-async function notifTick(env, small = false) {
+async function notifTick(env, small = false, chanOnly = false) {  // chanOnly: only the channel's sections (run every 20 minutes, so they go on time)
   if (!env.DB) return; await db(env);
   const now = new Date(Date.now() + TZ * 3600e3), day = todayTZ(), hour = now.getUTCHours(), monday = now.getUTCDay() === 1;
   if (!(await kv(env, 'brief_mig'))) {  // once: everyone who gets the morning 🧭 also gets the ☀️ briefing at 07:00 (from tomorrow; it can be turned off)
@@ -801,11 +801,12 @@ async function notifTick(env, small = false) {
   if (!(await kv(env, 'chan_short730'))) { await env.DB.prepare("DELETE FROM notif WHERE chat_id = ?1 AND sec = 'x_short'").bind(CHAN).run(); await setKv(env, 'chan_short730', day); }  // the short now goes at 07:30 (chanShortTick)
   if (!(await kv(env, 'chan_brief7'))) { await env.DB.prepare("UPDATE notif SET hour = 7 WHERE chat_id = ?1 AND sec = 'brief'").bind(CHAN).run(); await setKv(env, 'chan_brief7', day); }  // the channel's morning briefing was set to 20:00 by mistake
   if (!(await kv(env, 'drop_old_secs'))) { await env.DB.prepare("DELETE FROM notif WHERE sec IN ('traj', 'outlook')").run(); await setKv(env, 'drop_old_secs', day); }  // 🧭 and 📅 maps were removed
-  let due = (await env.DB.prepare("SELECT * FROM notif WHERE hour <= ?1 AND COALESCE(last_day, '') <> ?2 ORDER BY hour LIMIT 30").bind(hour, day).all()).results;
+  let due = (await env.DB.prepare(chanOnly ? "SELECT * FROM notif WHERE chat_id = ?3 AND hour <= ?1 AND COALESCE(last_day, '') <> ?2 ORDER BY hour LIMIT 4"
+    : "SELECT * FROM notif WHERE hour <= ?1 AND COALESCE(last_day, '') <> ?2 ORDER BY CASE WHEN chat_id = ?3 THEN 0 ELSE 1 END, hour LIMIT 30").bind(hour, day, CHAN).all()).results;  // the channel first
   if (due.some(n => n.sec !== 'air')) { const F = await siteFresh(env); if (!F.fresh) due = due.filter(n => n.sec === 'air' || hour - n.hour >= HOLD_MAX_H); }
   // a light section (one video each: 🧭) lets more people through in one run; the others stay at 6
   let heavy = 0, done = 0, br = 0;
-  due = due.filter(n => (n.sec === 'traj' ? done++ < (small ? 5 : 12) : n.sec === 'brief' ? br++ < (small ? 3 : 7) : heavy++ < (small ? 2 : 6)));  // each send costs 2–3 of the 50 requests a run may make
+  due = due.filter(n => n.chat_id === CHAN || (n.sec === 'traj' ? done++ < (small ? 5 : 12) : n.sec === 'brief' ? br++ < (small ? 3 : 7) : heavy++ < (small ? 2 : 6)));  // the channel is never held back by the caps  // each send costs 2–3 of the 50 requests a run may make
   for (const n of due) {
     await env.DB.prepare('UPDATE notif SET last_day = ?3 WHERE chat_id = ?1 AND sec = ?2').bind(n.chat_id, n.sec, day).run();
     if (NWEEKLY[n.sec] && !monday) continue;
