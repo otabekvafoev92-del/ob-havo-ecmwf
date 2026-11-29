@@ -2,7 +2,7 @@ name: Climate history
 # ERA5 (Open-Meteo archive) since 1940 for six cities (the records count from 1979) → «Bu kun tarixda» every morning; on the 1st also «Oy yakuni» for the month before → branch "climate"
 on:
   schedule:
-    - cron: '7 3 * * *'   # 08:07 Tashkent: ready before 10:00 (the 1st: before 09:00)
+    - cron: '40 4 * * *'   # a late fallback: the bot starts this build on time itself (telegram/worker.js startTick)
   workflow_dispatch:
     inputs:
       day: {description: 'YYYY-MM-DD for «Bu kun tarixda» (empty: today)', required: false, default: ''}

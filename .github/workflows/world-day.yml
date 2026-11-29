@@ -2,7 +2,7 @@ name: World weather of the day
 # the day's extremes on the planet (Open-Meteo at ~630 places) and the day's events (tools/world_day_news.json) → branch "world"
 on:
   schedule:
-    - cron: '20 13 * * *'   # 18:20 Tashkent: the fallback, if the news run (≈17:05) did not start a build
+    - cron: '20 13 * * *'   # a late fallback: the bot starts this build on time itself (telegram/worker.js startTick)
   workflow_dispatch:
     inputs:
       day: {description: 'YYYY-MM-DD (empty: today, Tashkent)', required: false, default: ''}

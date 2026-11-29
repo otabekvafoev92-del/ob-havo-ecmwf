@@ -2,7 +2,7 @@ name: Explainer video
 # the day's 30-second explainer (tools/explain_topics.json: today's topic, else in turn), the Russian one voiced → branch "explain"; the bot posts it at 19:00
 on:
   schedule:
-    - cron: '17 12 * * *'   # 17:17 Tashkent every day (the topic task writes the day's topic at ≈16:20)
+    - cron: '40 12 * * *'   # a late fallback: the bot starts this build on time itself (telegram/worker.js startTick)
   workflow_dispatch:
     inputs:
       topic: {description: 'topic id (empty: today''s)', required: false, default: ''}

@@ -189,7 +189,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = (name, f) => f().catch(e => console.log(name, e && e.stack));
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('chanNotif', () => notifTick(env, false, true)); await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pv', () => pvTick(env));
@@ -2195,6 +2195,27 @@ async function blastTick(env) {
       await tg(env, 'sendVideo', { chat_id: u.chat_id, video: st.fid[L] || st.fid.uz, supports_streaming: true, caption: L === 'uz' ? '🌊 <b>El Niño nima?</b> — 30 soniyada, ovozli.' : '🌊 <b>Что такое Эль-Ниньо?</b> — за 30 секунд, с озвучкой.', parse_mode: 'HTML' });
       await tg(env, 'sendMessage', { chat_id: u.chat_id, text: BLAST.inv[L], parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: L === 'uz' ? '📢 Kanalga o‘tish' : '📢 Перейти в канал', url: 'https://t.me/osmon_obhavo' }]] } });
     } catch (e) { console.log('blast', u.chat_id, e && e.message); if (/subrequests/i.test(String(e && e.message))) break; }
+  }
+}
+// GitHub's own schedules start late (often by hours) or not at all: the bot (Cloudflare's cron is on time) starts the daily builds itself,
+// each once a day at its time, so the videos are ready before they are due
+const STARTS = [['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['snow.yml', 11 * 60 + 50], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
+async function startTick(env) {
+  const now = new Date(Date.now() + TZ * 3600e3), mi = now.getUTCHours() * 60 + now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
+  for (const [wf, at, tag] of STARTS) {
+    if (mi < at || mi > at + 120) continue;
+    const key = `start_${wf}_${tag || ''}_${day}`, st = await kv(env, key);
+    if (st === '2') continue;
+    if (st === '1') {  // started: an hour later, no fresh build on its branch → start once more (a failed run)
+      if (mi < at + 60) continue;
+      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'snow.yml': 'snow', 'explain.yml': 'explain', 'world-day.yml': 'world' }[wf];
+      const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null);
+      const t0 = Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + at * 60e3;
+      if (b && b.commit && Date.parse(b.commit.commit.committer.date) >= t0) { await setKv(env, key, '2'); continue; }
+      await setKv(env, key, '2');
+    } else await setKv(env, key, '1');
+    const r = await ghApi(env, `actions/workflows/${wf}/dispatches`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: 'main' }) });
+    console.log('start', wf, r.status);
   }
 }
 async function chanTick(env) {

@@ -2,7 +2,7 @@ name: Snow video
 # «Qor qachon yog‘adi?»: snow in Uzbekistan in the next 7 days from ECMWF ENS (our export) and MET Norway, voiced, uz and ru → branch "snow"
 on:
   schedule:
-    - cron: '7 7 * * *'   # 12:07 Tashkent (the bot posts it at 13:00)
+    - cron: '20 8 * * *'   # a late fallback: the bot starts this build on time itself (telegram/worker.js startTick)
   workflow_dispatch:
 permissions: {contents: write}
 concurrency: {group: snow, cancel-in-progress: false}
