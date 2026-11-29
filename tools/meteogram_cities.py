@@ -1,0 +1,46 @@
+"""A meteogram video for every regional centre of Uzbekistan (5 days, 3-hour steps: temperature, wind, clouds by height, pressure,
+freezing level, rain and snow), unvoiced with music, uz and ru → OUTDIR/mg_<id>_<lang>.mp4 and OUTDIR/mgcities.json (ids, names, places).
+The bot posts them to the channel (albums), then sends each subscriber the video of the city nearest to them.
+Usage: python3 tools/meteogram_cities.py OUTDIR [--fake]"""
+import json, os, pathlib, sys, time, datetime as dt
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import meteogram_video as M
+
+CITIES = [('tashkent', 'Toshkent', 'Ташкент', 41.311, 69.279), ('nurafshon', 'Nurafshon', 'Нурафшон', 41.04, 69.36), ('samarkand', 'Samarqand', 'Самарканд', 39.655, 66.976),
+          ('bukhara', 'Buxoro', 'Бухара', 39.768, 64.421), ('andijan', 'Andijon', 'Андижан', 40.783, 72.344), ('fergana', 'Farg‘ona', 'Фергана', 40.384, 71.784),
+          ('namangan', 'Namangan', 'Наманган', 40.998, 71.673), ('karshi', 'Qarshi', 'Карши', 38.861, 65.79), ('termez', 'Termiz', 'Термез', 37.224, 67.278),
+          ('jizzakh', 'Jizzax', 'Джизак', 40.116, 67.842), ('gulistan', 'Guliston', 'Гулистан', 40.49, 68.78), ('navoi', 'Navoiy', 'Навои', 40.103, 65.374),
+          ('urgench', 'Urganch', 'Ургенч', 41.55, 60.631), ('nukus', 'Nukus', 'Нукус', 42.461, 59.611)]
+
+
+def main():
+    out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); fake = '--fake' in sys.argv
+    for k in ('PIPER_MODEL', 'NAVOIY'): os.environ.pop(k, None)  # music only: 28 videos
+    import explain_video
+    meta = []
+    for cid, uz, ru, la, lo in CITIES:
+        try: P = M.place(dict(lat=la, lon=lo, elev=None), fake)
+        except Exception as e: print('skip', cid, e, flush=True); continue
+        P.update(uz=uz, ru=ru, elev=None); S = dict(places=[P])
+        sg = lambda v: f"{'+' if v > 0.5 else ''}{round(v)}°".replace('-', '−')
+        T = [v for v in P['t'] if v is not None]; pr = M.daytot(P, 'pr'); sn = M.daytot(P, 'sn'); wet = max(pr, key=pr.get); snd = max(sn, key=sn.get)
+        fz = [v for v in P['fz'] if v is not None]
+        def tx(L):
+            U = L == 'uz'; dn = f"{int(wet[8:10])} {M.MO[L][int(wet[5:7]) - 1]}"; ds = f"{int(snd[8:10])} {M.MO[L][int(snd[5:7]) - 1]}"
+            a = (f"Harorat {sg(min(T))} dan {sg(max(T))} gacha. " if U else f"Температура от {sg(min(T))} до {sg(max(T))}. ") + \
+                ((f"Eng ko‘p yog‘in — {dn}, {round(pr[wet], 1)} mm." if U else f"Больше всего осадков — {dn}, {round(pr[wet], 1)} мм.") if pr[wet] >= 0.3 else ('Yog‘in deyarli kutilmaydi.' if U else 'Осадков почти не ожидается.'))
+            b = ('Kulrang — bulutlar (0–10 km), chiziq — bosim, ko‘k punktir — 0° balandligi. ' if U else 'Серым — облака (0–10 км), линия — давление, голубой пунктир — высота 0°. ') + \
+                ((f"Qor: {round(sum(sn.values()), 1)} sm, eng ko‘p — {ds}." if U else f"Снег: {round(sum(sn.values()), 1)} см, больше всего — {ds}.") if sum(sn.values()) >= 0.3 else '')
+            return [a, b]
+        ex = lambda L: dict(places=[dict(name=P[L], elev=None, time=P['time'], t=P['t'], pr=P['pr'], sn=P['sn'], ws=P['ws'], wd=P['wd'], p=P['p'], fz=P['fz'], clouds=P['clouds'],
+                                         days=[f"{M.WD[L][dt.date.fromisoformat(d).weekday()]} {int(d[8:10])}" for d in dict.fromkeys(t[:10] for t in P['time'])])])
+        tp = {'id': 'mg', 'scene': ['mgram0', 'mgram0f'], 'uz': {'title': f'{uz}: 5 kun soatma-soat', 'slides': tx('uz')}, 'ru': {'title': f'{ru}: 5 дней по часам', 'slides': tx('ru')}}
+        TAG = {'uz': 'Har 3 soat · harorat, shamol, bulut, yog‘in', 'ru': 'Каждые 3 часа · температура, ветер, облака, осадки'}
+        for L in ('uz', 'ru'): explain_video.render(tp, out, [L], name=f'mg_{cid}', extra=ex(L), tag=TAG)
+        meta.append(dict(id=cid, uz=uz, ru=ru, lat=la, lon=lo)); time.sleep(1.5)
+    json.dump(dict(made=(dt.datetime.utcnow() + dt.timedelta(hours=5)).isoformat(timespec='minutes'), cities=meta), open(out / 'mgcities.json', 'w'), ensure_ascii=False)
+
+
+if __name__ == '__main__':
+    main()

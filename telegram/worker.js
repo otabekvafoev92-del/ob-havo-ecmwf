@@ -189,7 +189,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = (name, f) => f().catch(e => console.log(name, e && e.stack));
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pv', () => pvTick(env));
@@ -2170,6 +2170,42 @@ async function specTick(env) {
 // the channel's rubrics from the "climate" and "explain" branches: «Bu kun tarixda» every day at 10:00, «Oy yakuni» on the 1st at 09:00,
 // the 30-second explainer on Wednesdays at 19:00 — each once, when its build of the day is on the branch
 const RUBRIC_FROM = '2026-11-29';  // the first day the rubrics go out (the first issues are shown to the owner before)
+// the city meteograms (branch "mgram", tools/meteogram_cities.py): at 12:00 the channel gets them as albums (uz, then ru), then every
+// subscriber with notifications on gets the video of the city nearest to their saved place (Tashkent if none), in their language
+async function mgramTick(env) {
+  const now = new Date(Date.now() + TZ * 3600e3), hr = now.getUTCHours(), day = now.toISOString().slice(0, 10);
+  if (hr < 12 && day !== '2026-11-29') return;
+  const key = 'mg_' + day, st = JSON.parse((await kv(env, key)) || '{}'); if (st.done) return;
+  const save = () => setKv(env, key, JSON.stringify(st)), raw = f => `https://raw.githubusercontent.com/${REPO}/${st.sha}/${f}`;
+  if (!st.sha) {
+    const b = await ghApi(env, 'branches/mgram').then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!b || !b.commit || Date.parse(b.commit.commit.committer.date) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return;
+    st.sha = b.commit.sha; const J = await fetch(raw('mgcities.json')).then(r => r.ok ? r.json() : null).catch(() => null); if (!J || !J.cities || !J.cities.length) return;
+    st.cities = J.cities.map(c => [c.id, c.uz, c.ru, c.lat, c.lon]); st.step = 0; st.fid = { uz: {}, ru: {} }; st.last = 0; await save();
+  }
+  const CAP = { uz: '📈 <b>Viloyatlar: 5 kun soatma-soat</b>\nHarorat, shamol, bulutlar balandlik bo‘yicha, bosim va yog‘in — har bir viloyat markazi uchun. Botda — sizning shahringiz.',
+    ru: '📈 <b>Области: 5 дней по часам</b>\nТемпература, ветер, облака по высоте, давление и осадки — для каждого областного центра. В боте — ваш город.' };
+  while (st.step < 4) {  // the channel first: uz 1–10, uz 11–14, ru 1–10, ru 11–14
+    const L = st.step < 2 ? 'uz' : 'ru', part = st.step % 2, list = st.cities.slice(part * 10, part * 10 + 10); if (!list.length) { st.step++; continue; }
+    const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, disable_notification: L === 'ru' || part === 1, media: list.map((c, k) => ({ type: 'video', media: raw(`mg_${c[0]}_${L}.mp4`), supports_streaming: true, width: 1080, height: 1920,
+      ...(k === 0 && part === 0 ? { caption: CAP[L], parse_mode: 'HTML' } : {}) })) });
+    if (!r.ok) { console.log('mgram chan', L, part, r.description); return; }
+    r.result.forEach((m, k) => { if (m.video && list[k]) st.fid[L][list[k][0]] = m.video.file_id; }); st.step++; await save();
+  }
+  const rows = (await env.DB.prepare('SELECT n.chat_id AS chat_id, COALESCE(u.lang, MAX(n.lang)) AS lang, w.lat AS lat, w.lon AS lon FROM notif n LEFT JOIN users u ON u.chat_id = n.chat_id LEFT JOIN watch w ON w.chat_id = n.chat_id WHERE n.chat_id > ?1 GROUP BY n.chat_id ORDER BY n.chat_id LIMIT 8').bind(st.last || 0).all()).results;
+  if (!rows.length) { st.done = 1; await save(); return; }
+  const quiet = hr >= 22 || hr < 8;
+  for (const u of rows) {
+    const L = u.lang === 'uz' ? 'uz' : 'ru'; let c = st.cities[0];
+    if (u.lat != null && u.lon != null) { let bd = 1e9; for (const x of st.cities) { const d = Math.hypot(x[3] - u.lat, (x[4] - u.lon) * Math.cos(u.lat * Math.PI / 180)); if (d < bd) { bd = d; c = x; } } if (bd > 6) c = st.cities[0]; }
+    const fid = st.fid[L][c[0]] || st.fid.uz[c[0]];
+    if (fid) { const r = await tg(env, 'sendVideo', { chat_id: u.chat_id, video: fid, supports_streaming: true, width: 1080, height: 1920, parse_mode: 'HTML', disable_notification: quiet,
+      caption: L === 'uz' ? `📈 <b>${c[1]}: 5 kun soatma-soat</b>\nHarorat, shamol, bulutlar, bosim va yog‘in — har 3 soat.` : `📈 <b>${c[2]}: 5 дней по часам</b>\nТемпература, ветер, облака, давление и осадки — каждые 3 часа.` });
+      if (!r.ok) console.log('mgram user', u.chat_id, r.description); }
+    st.last = u.chat_id;
+  }
+  await save();
+}
 async function rubricTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), hr = now.getUTCHours(), day = now.toISOString().slice(0, 10), dd = now.getUTCDate(), mm = now.getUTCMonth();
   if (day < RUBRIC_FROM) return;
@@ -2241,7 +2277,7 @@ async function blastTick(env) {
 }
 // GitHub's own schedules start late (often by hours) or not at all: the bot (Cloudflare's cron is on time) starts the daily builds itself,
 // each once a day at its time, so the videos are ready before they are due
-const STARTS = [['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['snow.yml', 11 * 60 + 50], ['frost.yml', 13 * 60 + 50], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
+const STARTS = [['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['snow.yml', 11 * 60 + 50], ['frost.yml', 13 * 60 + 50], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
 async function startTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), mi = now.getUTCHours() * 60 + now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
   for (const [wf, at, tag] of STARTS) {
@@ -2250,7 +2286,7 @@ async function startTick(env) {
     if (st === '2') continue;
     if (st === '1') {  // started: an hour later, no fresh build on its branch → start once more (a failed run)
       if (mi < at + 60) continue;
-      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'snow.yml': 'snow', 'frost.yml': 'frost', 'explain.yml': 'explain', 'world-day.yml': 'world' }[wf];
+      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'snow.yml': 'snow', 'frost.yml': 'frost', 'meteogram.yml': 'mgram', 'explain.yml': 'explain', 'world-day.yml': 'world' }[wf];
       const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null);
       const t0 = Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + at * 60e3;
       if (b && b.commit && Date.parse(b.commit.commit.committer.date) >= t0) { await setKv(env, key, '2'); continue; }

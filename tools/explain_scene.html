@@ -29,7 +29,59 @@ function sun(x, y, r, t) { X.save(); X.translate(x, y); X.rotate(t * 0.4); X.str
 function cloud(x, y, s, col = '#fff') { X.fillStyle = col; [[0, 0, 1], [-0.9, 0.25, 0.7], [0.9, 0.25, 0.75], [0.4, -0.35, 0.7], [-0.4, -0.25, 0.6]].forEach(([a, b, r]) => { X.beginPath(); X.arc(x + a * s, y + b * s, r * s, 0, 7); X.fill(); }); }
 function mountain(x, base, w, h, col, snowy) { X.fillStyle = col; X.beginPath(); X.moveTo(x - w / 2, base); X.lineTo(x, base - h); X.lineTo(x + w / 2, base); X.fill(); if (snowy) { X.fillStyle = '#f2f7ff'; X.beginPath(); X.moveTo(x - w * 0.16, base - h * 0.68); X.lineTo(x, base - h); X.lineTo(x + w * 0.16, base - h * 0.68); X.lineTo(x + w * 0.06, base - h * 0.72); X.lineTo(x, base - h * 0.66); X.lineTo(x - w * 0.07, base - h * 0.72); X.fill(); } }
 
+// a meteogram (the screenshot-style chart): place pi of D.extra.places, 3-hour columns over 5 days; a playhead sweeps it in;
+// focus: '' all, 'c' clouds, 'p' pressure, 'f' freezing level / snow — the rest dimmed
+function mgram(t, pi, focus) { panel('#eef2f6', '#e3e9f0'); const P = ((D.extra || {}).places || [])[pi]; if (!P) { done(); return; }
+  const n = P.time.length, x0 = AX + 74, x1 = AX + AW - 18, cw = (x1 - x0) / n, X_ = i => x0 + cw * (i + 0.5), rv = clamp(t / 4.2, 0, 1) * n;
+  const dim = k => (!focus || focus === k) ? 1 : 0.28, ink = '#2b3a4e', mut = '#6b7a8c';
+  label(P.name + (P.elev ? ` · ${P.elev} ${tr('m', 'м')}` : ''), AX + 30, AY + 52, ink, 32, 'left');
+  // days and hours
+  let last = ''; X.font = '700 22px Manrope, Inter, sans-serif';
+  P.time.forEach((tm, i) => { const d = tm.slice(0, 10), h = +tm.slice(11, 13);
+    if (d !== last) { last = d; const k = Object.keys(P.time.reduce((a, q) => (a[q.slice(0, 10)] = 1, a), {})).indexOf(d); X.fillStyle = 'rgba(43,58,78,0.12)'; X.fillRect(X_(i) - cw / 2, AY + 80, 2, AH - 100); X.fillStyle = ink; X.textAlign = 'left'; X.fillText(P.days[k] || d.slice(8), X_(i) - cw / 2 + 6, AY + 102); }
+    if (h % 6 === 0 && h) { X.fillStyle = mut; X.font = '600 16px Manrope, Inter, sans-serif'; X.textAlign = 'center'; X.fillText(String(h).padStart(2, '0'), X_(i), AY + 126); X.font = '700 22px Manrope, Inter, sans-serif'; } });
+  const show = i => i < rv ? 1 : 0.12;
+  // temperature
+  const T = P.t, tv = T.filter(v => v != null), tl = Math.min(...tv) - 2, th = Math.max(...tv) + 2, ty0 = AY + 150, ty1 = AY + 300, ty = v => ty1 - (v - tl) / (th - tl) * (ty1 - ty0);
+  X.globalAlpha = dim('t'); if (tl < 0 && th > 0) { X.strokeStyle = 'rgba(78,163,255,0.5)'; X.setLineDash([6, 6]); X.lineWidth = 2; X.beginPath(); X.moveTo(x0, ty(0)); X.lineTo(x1, ty(0)); X.stroke(); X.setLineDash([]); }
+  X.lineWidth = 4; X.lineJoin = 'round'; for (let i = 1; i < n; i++) { if (T[i] == null || T[i - 1] == null || i > rv) continue; X.strokeStyle = T[i] <= 0 ? '#3a78d0' : '#e0782c'; X.beginPath(); X.moveTo(X_(i - 1), ty(T[i - 1])); X.lineTo(X_(i), ty(T[i])); X.stroke(); }
+  X.font = '800 19px Manrope, Inter, sans-serif'; X.textAlign = 'center'; const ext = {}; P.time.forEach((tm, i) => { if (T[i] == null) return; const d = tm.slice(0, 10), e = ext[d] = ext[d] || { lo: i, hi: i }; if (T[i] < T[e.lo]) e.lo = i; if (T[i] > T[e.hi]) e.hi = i; });
+  for (const d in ext) for (const [i, up] of [[ext[d].hi, true], [ext[d].lo, false]]) { if (i > rv) continue; X.fillStyle = T[i] <= 0 ? '#2a63b8' : '#c0601c'; X.fillText(`${T[i] > 0.5 ? '+' : ''}${Math.round(T[i])}°`.replace('-', '−'), X_(i), ty(T[i]) + (up ? -12 : 26)); }
+  X.fillStyle = mut; X.font = '700 17px Manrope, Inter, sans-serif'; X.textAlign = 'left'; X.fillText('°C', AX + 18, ty0 + 20);
+  // wind: arrows (where it blows to) and m/s
+  const wy = AY + 335; X.globalAlpha = dim('w'); for (let i = 0; i < n; i++) { if (P.ws[i] == null) continue; X.globalAlpha = dim('w') * show(i); const a = (P.wd[i] + 90) * Math.PI / 180, l = 9;
+    X.strokeStyle = ink; X.lineWidth = 2.5; X.beginPath(); X.moveTo(X_(i) - Math.cos(a) * l, wy - Math.sin(a) * l); X.lineTo(X_(i) + Math.cos(a) * l, wy + Math.sin(a) * l); X.stroke();
+    X.fillStyle = ink; X.beginPath(); X.arc(X_(i) + Math.cos(a) * l, wy + Math.sin(a) * l, 3.5, 0, 7); X.fill();
+    if (i % 2 === 0) { X.font = '700 16px Manrope, Inter, sans-serif'; X.textAlign = 'center'; X.fillStyle = mut; X.fillText(Math.round(P.ws[i]), X_(i), wy + 30); } }
+  X.globalAlpha = dim('w'); X.fillStyle = mut; X.font = '700 17px Manrope, Inter, sans-serif'; X.textAlign = 'left'; X.fillText(tr('m/s', 'м/с'), AX + 18, wy + 8);
+  // clouds by height, 0–10 km
+  const cy0 = AY + 395, cy1 = AY + 790, cy = hm => cy1 - clamp(hm, 0, 10000) / 10000 * (cy1 - cy0);
+  X.globalAlpha = 1; X.fillStyle = 'rgba(200,215,232,0.35)'; X.fillRect(x0, cy0, x1 - x0, cy1 - cy0);
+  X.globalAlpha = dim('c'); const L = P.clouds || [];
+  for (let k = 0; k < L.length; k++) for (let i = 0; i < n; i++) { const c = L[k].c[i] || 0; if (c < 8) continue; const hm = L[k].h[i], up = k + 1 < L.length ? L[k + 1].h[i] : hm + 1500, dn = k ? L[k - 1].h[i] : Math.max(0, hm - 600);
+    const ya = cy((hm + up) / 2), yb = cy((hm + dn) / 2); X.globalAlpha = dim('c') * show(i) * clamp(c / 100, 0, 1) * 0.9; X.fillStyle = c >= 80 ? '#5d6878' : c >= 50 ? '#8a94a3' : '#b5bdc8'; X.fillRect(X_(i) - cw / 2 - 0.5, ya, cw + 1, yb - ya); }
+  X.globalAlpha = 1; X.fillStyle = mut; X.font = '700 16px Manrope, Inter, sans-serif'; X.textAlign = 'right'; for (const km of [2, 4, 6, 8]) { X.fillText(`${km} ${tr('km', 'км')}`, x0 - 8, cy(km * 1000) + 6); X.strokeStyle = 'rgba(43,58,78,0.08)'; X.lineWidth = 1; X.beginPath(); X.moveTo(x0, cy(km * 1000)); X.lineTo(x1, cy(km * 1000)); X.stroke(); }
+  // freezing level
+  X.globalAlpha = dim('f'); X.strokeStyle = '#2f8fe0'; X.lineWidth = 3; X.setLineDash([9, 7]); X.beginPath(); let on = false; for (let i = 0; i < n; i++) { const v = P.fz[i]; if (v == null || i > rv) { on = false; continue; } on ? X.lineTo(X_(i), cy(v)) : X.moveTo(X_(i), cy(v)); on = true; } X.stroke(); X.setLineDash([]);
+  if (focus === 'f') { const fv = P.fz.filter(v => v != null), m = Math.min(...fv), i = P.fz.indexOf(m); if (i <= rv) label(`0° · ${Math.round(m)} ${tr('m', 'м')}`, X_(i), cy(m) + 34, '#fff', 22, 'center', 'rgba(47,143,224,0.9)'); }
+  // pressure: its own scale over the clouds
+  const pv = P.p.filter(v => v != null); if (pv.length) { const pl = Math.min(...pv) - 1, ph = Math.max(...pv) + 1, py = v => cy0 + 40 + (ph - v) / (ph - pl) * (cy1 - cy0 - 80);
+    X.globalAlpha = dim('p'); X.strokeStyle = '#394a63'; X.lineWidth = focus === 'p' ? 3.5 : 2; X.beginPath(); on = false; for (let i = 0; i < n; i++) { const v = P.p[i]; if (v == null || i > rv) { on = false; continue; } on ? X.lineTo(X_(i), py(v)) : X.moveTo(X_(i), py(v)); on = true; } X.stroke();
+    for (const v of [Math.max(...pv), Math.min(...pv)]) { const i = P.p.indexOf(v); if (i <= rv) { X.fillStyle = '#394a63'; X.font = '700 17px Manrope, Inter, sans-serif'; X.textAlign = 'center'; X.fillText(`${Math.round(v)} ${tr('gPa', 'гПа')}`, clamp(X_(i), x0 + 40, x1 - 40), py(v) + (v === Math.max(...pv) ? -10 : 24)); } } }
+  // rain and snow per 3 h
+  const by = AY + 935, bh = 120, mx = Math.max(1.5, ...P.pr, ...P.sn.map(v => v * 0.7));
+  X.globalAlpha = 1; X.fillStyle = 'rgba(43,58,78,0.06)'; X.fillRect(x0, by - bh, x1 - x0, bh);
+  for (let i = 0; i < n; i++) { if (i > rv) continue; const sn = P.sn[i] || 0, pr = P.pr[i] || 0, isS = sn > 0.05, v = isS ? sn * 0.7 : pr; if (v < 0.05) continue;
+    const hgt = Math.min(bh, v / mx * bh); X.globalAlpha = dim('s'); X.fillStyle = isS ? '#8fb8ff' : '#2f7fd8'; X.beginPath(); X.roundRect(X_(i) - cw * 0.36, by - hgt, cw * 0.72, hgt, 3); X.fill(); }
+  const dsum = {}; P.time.forEach((tm, i) => { const d = tm.slice(0, 10); dsum[d] = dsum[d] || { pr: 0, sn: 0, i }; dsum[d].pr += P.pr[i] || 0; dsum[d].sn += P.sn[i] || 0; });
+  X.globalAlpha = 1; for (const d in dsum) { const q = dsum[d]; if (q.i > rv) continue; const txt = q.sn >= 0.3 ? `${(Math.round(q.sn * 10) / 10)} ${tr('sm', 'см')}` : q.pr >= 0.3 ? `${(Math.round(q.pr * 10) / 10)} ${tr('mm', 'мм')}` : ''; if (!txt) continue;
+    label(txt, X_(q.i) + cw * 4, by - bh - 10, '#fff', 19, 'center', q.sn >= 0.3 ? 'rgba(90,140,230,0.95)' : 'rgba(30,110,200,0.95)'); }
+  X.fillStyle = mut; X.font = '700 16px Manrope, Inter, sans-serif'; X.textAlign = 'left'; X.fillText(tr('yog‘in', 'осадки'), AX + 10, by - 50);
+  // the playhead
+  if (rv < n) { const px = x0 + rv * cw; X.globalAlpha = 0.8; X.strokeStyle = '#e0895a'; X.lineWidth = 3; X.beginPath(); X.moveTo(px, AY + 80); X.lineTo(px, by); X.stroke(); }
+  X.globalAlpha = 1; X.textAlign = 'left'; X.lineJoin = 'miter'; done(); }
 const SCENES = {
+  mgram0(t) { mgram(t, 0, ''); }, mgram0c(t) { mgram(t + 9, 0, 'c'); }, mgram0p(t) { mgram(t + 9, 0, 'p'); }, mgram1(t) { mgram(t, 1, ''); }, mgram0f(t) { mgram(t + 9, 0, 'f'); }, mgram1f(t) { mgram(t + 9, 1, 'f'); },
   snowtable(t) { panel('#0f2c55', '#1d4680'); const E = D.extra || {}, days = E.days || [], rows = (E.rows || []).slice(0, 9);
     const x0 = AX + 250, cw = (AW - 290) / Math.max(1, days.length), y0 = AY + 120, rh = (AH - 160) / Math.max(1, rows.length);
     X.font = '700 26px Manrope, Inter, sans-serif'; X.textAlign = 'center'; X.fillStyle = 'rgba(255,255,255,0.75)'; days.forEach((d, k) => X.fillText(d, x0 + cw * (k + 0.5), y0 - 30));

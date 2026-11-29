@@ -1,0 +1,32 @@
+name: City meteograms
+# a meteogram video for every regional centre of Uzbekistan (5 days, every 3 h), uz and ru, music → branch "mgram"
+on:
+  schedule:
+    - cron: '30 6 * * *'   # a late fallback: the bot starts this build on time itself (telegram/worker.js startTick)
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: mgram, cancel-in-progress: false}
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null 2>&1 || true
+          pip install -q numpy pillow qrcode playwright requests num2words
+          python -m playwright install --with-deps chromium >/dev/null
+          python -u tools/meteogram_cities.py mg
+          cd mg && git init -q && git checkout -q -b mgram && git add -A \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "mgram $(date -u +%F)" \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" mgram
+  retry-once:
+    needs: [v]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions: {actions: write}
+    steps:
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: sleep 300 && gh api -X POST repos/${{ github.repository }}/actions/workflows/meteogram.yml/dispatches -f ref=main
