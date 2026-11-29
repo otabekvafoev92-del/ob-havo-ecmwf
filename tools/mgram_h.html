@@ -1,0 +1,142 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#eef2f8}canvas{display:block}</style></head><body><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// A horizontal meteogram (1920×1080) in the look of the classic aviation-style charts: rows with their names on the left —
+// weather icons, temperature / dew point, wind / gusts, clouds by height with pressure and precipitation, the freezing level —
+// a soft light design. window.init(D) then window.frame(k) at 25 fps: the columns sweep in, then each row is lit in turn with a
+// line under the chart saying what it shows, then the whole chart with the bot's address.
+const cv = document.getElementById('c'), X = cv.getContext('2d'), W = 1920, H = 1080, FPS = 25;
+let D = null;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const tr = (u, r) => D.lang === 'uz' ? u : r;
+const INK = '#3d4b63', MUT = '#8e9bb0', FAINT = '#c3ccd9';
+// the layout
+const CX0 = 30, CY0 = 104, CX1 = 1890, CY1 = 986, LX = 250, RX = 1838;
+const R = { day: [114, 150], hr: [150, 174], ic: [178, 226], t: [230, 300], w: [304, 372], cl: [378, 800], fz: [806, 848], lg: [858, 976] };
+const CLT = 412, CLB = 690, PB = 792, PH = 86;  // the clouds' band (10 km … 0), the precipitation's base and height
+const T0 = 0.4, SW = 8.0, TOUR0 = 9.0, STEP = 2.3;
+const ROWS = ['t', 'ic', 'w', 'cl', 'pr', 'fz'];
+let N = 0, CW = 0; const XC = i => LX + CW * (i + 0.5);
+const fmtT = v => `${v > 0.5 ? '+' : ''}${Math.round(v)}`.replace('-', '−');
+function rr(x, y, w, h, r) { X.beginPath(); X.roundRect(x, y, w, h, r); }
+function txt(s, x, y, size, col, weight = 700, align = 'left') { X.font = `${weight} ${size}px Manrope, Inter, sans-serif`; X.fillStyle = col; X.textAlign = align; X.fillText(s, x, y); }
+// icons: sun / moon, cloud, rain, snow, fog, storm
+function sun(x, y, r) { X.fillStyle = '#ffc95c'; X.beginPath(); X.arc(x, y, r, 0, 7); X.fill(); X.strokeStyle = '#ffd98a'; X.lineWidth = 2; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; X.beginPath(); X.moveTo(x + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3)); X.lineTo(x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7)); X.stroke(); } }
+function moon(x, y, r) { X.fillStyle = '#c9cfe6'; X.beginPath(); X.arc(x, y, r, 0, 7); X.fill(); X.fillStyle = '#ffffff'; X.beginPath(); X.arc(x + r * 0.45, y - r * 0.3, r * 0.85, 0, 7); X.fill(); }
+function cloud(x, y, s, col) { X.fillStyle = col; X.beginPath(); X.arc(x - 6 * s, y + 2 * s, 6 * s, 0, 7); X.arc(x + 1 * s, y - 2 * s, 8 * s, 0, 7); X.arc(x + 8 * s, y + 2 * s, 6 * s, 0, 7); X.fill(); X.fillRect(x - 6 * s, y + 2 * s, 14 * s, 6 * s); }
+function icon(i, x, y) {
+  const c = D.code[i] ?? 0, h = +D.time[i].slice(11, 13), night = h >= 19 || h < 6, sn = D.sn[i] || 0, pr = D.pr[i] || 0;
+  const wet = sn > 0.05 ? 'snow' : pr > 0.15 ? 'rain' : c >= 95 ? 'storm' : (c === 45 || c === 48) ? 'fog' : c >= 3 ? 'over' : c >= 1 ? 'part' : 'clear';
+  if (wet === 'clear') { night ? moon(x, y, 8) : sun(x, y, 7); return; }
+  if (wet === 'part') { night ? moon(x - 4, y - 4, 6) : sun(x - 4, y - 5, 5.5); cloud(x + 2, y + 3, 0.85, '#d5dbe5'); return; }
+  if (wet === 'fog') { X.strokeStyle = '#b9c2cf'; X.lineWidth = 2.4; for (let k = -1; k <= 1; k++) { X.beginPath(); X.moveTo(x - 10, y + k * 6); X.lineTo(x + 10, y + k * 6); X.stroke(); } return; }
+  cloud(x, y - 3, 0.95, wet === 'over' ? '#c4ccd8' : '#aeb8c7');
+  if (wet === 'rain') { X.strokeStyle = '#7fb0ea'; X.lineWidth = 2; for (const dx of [-6, 0, 6]) { X.beginPath(); X.moveTo(x + dx, y + 9); X.lineTo(x + dx - 2, y + 15); X.stroke(); } }
+  if (wet === 'snow') { X.fillStyle = '#a99ae6'; for (const dx of [-6, 0, 6]) { X.beginPath(); X.arc(x + dx, y + 12 + (dx ? 0 : 2), 2.2, 0, 7); X.fill(); } }
+  if (wet === 'storm') { X.fillStyle = '#f2b544'; X.beginPath(); X.moveTo(x, y + 6); X.lineTo(x - 4, y + 14); X.lineTo(x, y + 13); X.lineTo(x - 2, y + 19); X.lineTo(x + 5, y + 10); X.lineTo(x + 1, y + 11); X.closePath(); X.fill(); }
+}
+const tcol = v => v <= 0 ? '#6b95d6' : v < 10 ? '#7aa6c9' : v < 20 ? '#e3a074' : '#df7f5c';
+function fzcol(m) { if (m == null) return '#f1f3f7'; if (m < 300) return '#efd3ec'; if (m < 1000) return '#dbe2fb'; if (m < 2000) return '#d6ecf7'; if (m < 3000) return '#dff2df'; return '#eef6d9'; }
+
+function init(d) { D = d; N = D.time.length; CW = (RX - LX) / N; return Math.round(total() * FPS); }
+function total() { return TOUR0 + ROWS.length * STEP + 3.2; }
+window.init = init;
+
+function frame(k) {
+  const t = k / FPS, rv = clamp((t - T0) / SW, 0, 1) * N;
+  const tour = t >= TOUR0 && t < TOUR0 + ROWS.length * STEP ? ROWS[Math.floor((t - TOUR0) / STEP)] : null, tl = tour ? (t - TOUR0) % STEP : 0;
+  const lit = r => !tour || tour === r ? 1 : 0.28;
+  // the background: a soft morning sky
+  const g = X.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#f5f0fb'); g.addColorStop(0.6, '#ecf3fb'); g.addColorStop(1, '#e5eff9'); X.fillStyle = g; X.fillRect(0, 0, W, H);
+  for (const [cx, cy, r, c] of [[0.08 + 0.02 * Math.sin(t / 4), 0.1, 500, 'rgba(255,214,224,0.45)'], [0.95, 0.95 - 0.02 * Math.cos(t / 5), 620, 'rgba(198,224,255,0.5)']]) { const rg = X.createRadialGradient(cx * W, cy * H, 0, cx * W, cy * H, r); rg.addColorStop(0, c); rg.addColorStop(1, 'rgba(255,255,255,0)'); X.fillStyle = rg; X.fillRect(0, 0, W, H); }
+  // the header
+  X.strokeStyle = INK; X.lineWidth = 4; [12, 21].forEach(r => { X.beginPath(); X.arc(64, 52, r, -1.2, 4.9); X.stroke(); }); X.fillStyle = '#f2a65a'; X.beginPath(); X.arc(64, 52, 6, 0, 7); X.fill();
+  txt('osmon', 96, 62, 28, INK, 800);
+  txt(`${D.name} · ${tr('7 kunlik meteogramma', 'метеограмма на 7 дней')}`, 240, 63, 32, INK, 800);
+  txt(tr('ECMWF · GFS · ICON · har 3 soat · Toshkent vaqti', 'ECMWF · GFS · ICON · каждые 3 часа · время Ташкента'), 1890, 60, 19, MUT, 700, 'right');
+  // the card
+  X.save(); X.shadowColor = 'rgba(90,110,150,0.16)'; X.shadowBlur = 40; X.shadowOffsetY = 12; X.fillStyle = '#fff'; rr(CX0, CY0 - 10, CX1 - CX0, CY1 - CY0 + 10, 26); X.fill(); X.restore();
+  // the rows' names on the left (the legend of the chart)
+  const lab = (y, a, b, unit, r, sub) => { X.globalAlpha = lit(r); txt(a, LX - 46, y, 19, INK, 800, 'right'); if (b) txt(b, LX - 46, y + 22, 16, MUT, 700, 'right'); if (unit) txt(unit, LX - 12, y + 9, 16, INK, 800, 'right'); if (sub) sub(); X.globalAlpha = 1; };
+  lab(R.t[0] + 30, tr('Harorat', 'Температура'), tr('Shudring nuqtasi', 'Точка росы'), '°C', 't');
+  lab(R.w[0] + 30, tr('Shamol', 'Ветер'), tr('Shamol zarbi', 'Порывы ветра'), tr('m/s', 'м/с'), 'w');
+  lab(R.cl[0] + 70, tr('Bulut, yog‘in', 'Облака, осадки'), null, tr('mm', 'мм'), 'cl', () => { const it = [[tr('Yomg‘ir', 'Дождь'), '#5f9ee6'], [tr('Qor', 'Снег'), '#9a87e0'], [tr('Bosim', 'Давление'), '#8f99b0'], [tr('0° chizig‘i', 'Линия 0°'), '#6fb0ea']];
+    it.forEach(([s, c], j) => { X.globalAlpha = lit(j < 2 ? 'pr' : 'cl'); txt(s, LX - 46, R.cl[0] + 120 + j * 28, 17, c, 800, 'right'); }); });
+  lab(R.fz[0] + 22, tr('0° balandligi', 'Высота 0°'), null, tr('m', 'м'), 'fz');
+  X.globalAlpha = lit('ic'); txt(tr('Ob-havo', 'Погода'), LX - 46, R.ic[0] + 30, 19, INK, 800, 'right'); X.globalAlpha = 1;
+  // days and hours
+  const days = []; D.time.forEach((tm, i) => { const d = tm.slice(0, 10); if (!days.length || days[days.length - 1].d !== d) days.push({ d, i }); });
+  days.forEach((q, j) => { const x = LX + CW * q.i; X.fillStyle = j % 2 ? 'rgba(236,241,248,0.6)' : 'rgba(255,255,255,0)'; const nx = j + 1 < days.length ? LX + CW * days[j + 1].i : RX; X.fillRect(x, R.day[0], nx - x, R.fz[1] - R.day[0]);
+    X.fillStyle = 'rgba(61,75,99,0.10)'; X.fillRect(x, R.day[0], 1.5, R.fz[1] - R.day[0]); txt(D.days[j] || q.d, x + 10, R.day[0] + 26, 22, INK, 800); });
+  X.globalAlpha = 1;
+  for (let i = 0; i < N; i++) { const a = i < rv ? 1 : 0.0; if (!a) continue; X.globalAlpha = a; txt(D.time[i].slice(11, 13), XC(i), R.hr[0] + 18, 14, MUT, 700, 'center'); }
+  X.globalAlpha = 1;
+  // weather icons
+  for (let i = 0; i < N; i++) { if (i >= rv) break; X.globalAlpha = lit('ic'); icon(i, XC(i), R.ic[0] + 22); }
+  // temperature and dew point
+  for (let i = 0; i < N; i++) { if (i >= rv) break; X.globalAlpha = lit('t'); const v = D.t[i], dv = D.td[i]; if (v != null) txt(fmtT(v), XC(i), R.t[0] + 34, Math.abs(Math.round(v)) >= 10 ? 15.5 : 18, tcol(v), 800, 'center'); if (dv != null) txt(fmtT(dv), XC(i), R.t[0] + 60, Math.abs(Math.round(dv)) >= 10 ? 11.5 : 13, MUT, 700, 'center'); }
+  // wind: arrow (where it blows to), speed, gusts
+  for (let i = 0; i < N; i++) { if (i >= rv) break; X.globalAlpha = lit('w'); if (D.ws[i] == null) continue; const a = (D.wd[i] + 90) * Math.PI / 180, cx = XC(i), cy = R.w[0] + 14, l = 9;
+    X.strokeStyle = '#9aa7bb'; X.lineWidth = 2.2; X.beginPath(); X.moveTo(cx - Math.cos(a) * l, cy - Math.sin(a) * l); X.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l); X.stroke();
+    X.fillStyle = '#9aa7bb'; X.beginPath(); X.arc(cx + Math.cos(a) * l, cy + Math.sin(a) * l, 3, 0, 7); X.fill();
+    txt(String(Math.round(D.ws[i])), cx, R.w[0] + 46, 17, D.ws[i] >= 10 ? '#d77d5c' : INK, 800, 'center'); if (D.wg[i] != null) txt(String(Math.round(D.wg[i])), cx, R.w[0] + 64, 13, MUT, 700, 'center'); }
+  X.globalAlpha = 1;
+  // clouds by height, 0–10 km
+  const cy = hm => CLB - clamp(hm, 0, 10000) / 10000 * (CLB - CLT);
+  X.fillStyle = 'rgba(232,240,250,0.55)'; X.fillRect(LX, CLT, RX - LX, PB - CLT);
+  for (const km of [2, 4, 6, 8]) { X.strokeStyle = 'rgba(61,75,99,0.06)'; X.lineWidth = 1; X.beginPath(); X.moveTo(LX, cy(km * 1000)); X.lineTo(RX, cy(km * 1000)); X.stroke(); X.globalAlpha = lit('cl'); txt(`${km} ${tr('km', 'км')}`, RX + 8, cy(km * 1000) + 5, 14, MUT, 700); X.globalAlpha = 1; }
+  const L = D.clouds || [];
+  for (let k = 0; k < L.length; k++) for (let i = 0; i < N; i++) { if (i >= rv) break; const c = L[k].c[i] || 0; if (c < 8) continue; const hm = L[k].h[i], up = k + 1 < L.length ? L[k + 1].h[i] : hm + 1500, dn = k ? L[k - 1].h[i] : Math.max(0, hm - 600);
+    const ya = cy((hm + up) / 2), yb = cy((hm + dn) / 2); X.globalAlpha = lit('cl') * clamp(c / 100, 0, 1) * 0.85; X.fillStyle = c >= 80 ? '#99a4b5' : c >= 50 ? '#b6bfcc' : '#d2d8e1'; X.fillRect(XC(i) - CW / 2 - 0.5, ya, CW + 1, yb - ya); }
+  X.globalAlpha = 1;
+  // the 0° line in the clouds' band
+  X.globalAlpha = Math.max(lit('cl'), lit('fz')); X.strokeStyle = '#6fb0ea'; X.lineWidth = 2.5; X.setLineDash([9, 7]); X.beginPath(); let on = false;
+  for (let i = 0; i < N; i++) { const v = D.fz[i]; if (v == null || i >= rv) { on = false; continue; } on ? X.lineTo(XC(i), cy(v)) : X.moveTo(XC(i), cy(v)); on = true; } X.stroke(); X.setLineDash([]);
+  // pressure: its own scale; its highs and lows written
+  const pv = D.p.filter(v => v != null); if (pv.length) { const pl = Math.min(...pv) - 1, ph = Math.max(...pv) + 1, py = v => CLT + 22 + (ph - v) / (ph - pl) * (CLB - CLT - 50);
+    X.globalAlpha = lit('cl'); X.strokeStyle = '#98a1b8'; X.lineWidth = 2; X.beginPath(); on = false; for (let i = 0; i < N; i++) { const v = D.p[i]; if (v == null || i >= rv) { on = false; continue; } on ? X.lineTo(XC(i), py(v)) : X.moveTo(XC(i), py(v)); on = true; } X.stroke();
+    for (let i = 2; i < N - 2; i++) { if (i >= rv) break; const v = D.p[i]; if (v == null) continue; const nb = D.p.slice(i - 6 < 0 ? 0 : i - 6, i + 7).filter(q => q != null); if (v === Math.max(...nb) || v === Math.min(...nb)) { const top = v === Math.max(...nb); txt(`${Math.round(v)} ${tr('gPa', 'гПа')}`, XC(i), py(v) + (top ? -9 : 20), 14, '#7f89a0', 800, 'center'); i += 6; } } }
+  X.globalAlpha = 1;
+  // precipitation per 3 h: rain blue, snow lilac; the biggest of each day written; the day's total on top
+  const mx = Math.max(1.2, ...D.pr, ...D.sn.map(v => v * 0.7));
+  X.fillStyle = 'rgba(61,75,99,0.08)'; X.fillRect(LX, PB, RX - LX, 1.5);
+  for (let i = 0; i < N; i++) { if (i >= rv) break; const sn = D.sn[i] || 0, pr = D.pr[i] || 0, isS = sn > 0.05, v = isS ? sn * 0.7 : pr; if (v < 0.05) continue;
+    const hg = Math.min(PH, v / mx * PH); X.globalAlpha = lit('pr'); X.fillStyle = isS ? '#b4a7ec' : '#8dbbef'; rr(XC(i) - CW * 0.34, PB - hg, CW * 0.68, hg, 3); X.fill(); }
+  let lastLab = -9; days.forEach((q, j) => { const e = j + 1 < days.length ? days[j + 1].i : N; if (q.i >= rv) return; let pr = 0, sn = 0, bi = q.i, bv = 0;
+    for (let i = q.i; i < e; i++) { pr += D.pr[i] || 0; sn += D.sn[i] || 0; const v = Math.max(D.pr[i] || 0, (D.sn[i] || 0) * 0.7); if (v > bv) { bv = v; bi = i; } }
+    X.globalAlpha = lit('pr'); const s = sn >= 0.3 ? `${(Math.round(sn * 10) / 10).toString().replace('.', ',')} ${tr('sm', 'см')}` : pr >= 0.3 ? `${(Math.round(pr * 10) / 10).toString().replace('.', ',')} ${tr('mm', 'мм')}` : '';
+    if (s) { X.font = '800 17px Manrope, Inter, sans-serif'; const w = X.measureText(s).width + 20, x = LX + CW * e - w - 8; X.fillStyle = sn >= 0.3 ? '#a597e6' : '#79acea'; rr(x, R.cl[0] + 4, w, 26, 13); X.fill(); txt(s, x + w / 2, R.cl[0] + 23, 17, '#fff', 800, 'center'); }
+    if (bv >= 0.3 && bi - lastLab >= 4) { lastLab = bi; const hg = Math.min(PH, bv / mx * PH); const sv = (D.sn[bi] || 0) > 0.05; txt(sv ? `${(Math.round(D.sn[bi] * 10) / 10).toString().replace('.', ',')}${tr('sm', 'см')}` : `${(Math.round(D.pr[bi] * 10) / 10).toString().replace('.', ',')}${tr('mm', 'мм')}`, XC(bi), PB - hg - 6, 13, sv ? '#8a79d8' : '#5f9ee6', 800, 'center'); } });
+  X.globalAlpha = 1;
+  // the freezing level: a coloured band with the heights
+  for (let i = 0; i < N; i++) { if (i >= rv) break; X.globalAlpha = lit('fz'); const v = D.fz[i]; X.fillStyle = fzcol(v); X.fillRect(XC(i) - CW / 2, R.fz[0], CW + 0.5, R.fz[1] - R.fz[0]);
+  }
+  for (let i = 0; i < N; i += 2) { if (i >= rv) break; X.globalAlpha = lit('fz'); const v = D.fz[i]; if (v != null) txt(String(Math.max(0, Math.round(v / 100) * 100)), XC(i) + CW / 2, R.fz[0] + 27, 13, INK, 700, 'center'); }
+  X.globalAlpha = 1;
+  // the legend strip
+  const items = [['bar', '#8dbbef', tr('yomg‘ir', 'дождь')], ['bar', '#b4a7ec', tr('qor', 'снег')], ['cloud', '#b6bfcc', tr('bulut', 'облака')], ['line', '#98a1b8', tr('bosim', 'давление')], ['dash', '#6fb0ea', tr('0° chizig‘i', 'линия 0°')], ['band', '#efd3ec', tr('qor yer yuzida', 'снег у земли')], ['band', '#d6ecf7', tr('qor tog‘da', 'снег в горах')]];
+  let lx = LX; const ly = R.lg[0] + 40;
+  items.forEach(([k, c, s]) => { X.globalAlpha = 1; if (k === 'bar') { X.fillStyle = c; rr(lx, ly - 16, 14, 22, 3); X.fill(); } if (k === 'cloud') { X.fillStyle = c; rr(lx, ly - 14, 28, 18, 4); X.fill(); } if (k === 'line') { X.strokeStyle = c; X.lineWidth = 2.5; X.beginPath(); X.moveTo(lx, ly - 2); X.bezierCurveTo(lx + 8, ly - 14, lx + 18, ly + 8, lx + 28, ly - 6); X.stroke(); }
+    if (k === 'dash') { X.strokeStyle = c; X.lineWidth = 3; X.setLineDash([7, 5]); X.beginPath(); X.moveTo(lx, ly - 5); X.lineTo(lx + 30, ly - 5); X.stroke(); X.setLineDash([]); } if (k === 'band') { X.fillStyle = c; rr(lx, ly - 15, 30, 20, 4); X.fill(); }
+    const w0 = k === 'bar' ? 22 : 40; txt(s, lx + w0, ly, 18, INK, 700); X.font = '700 18px Manrope, Inter, sans-serif'; lx += w0 + X.measureText(s).width + 38; });
+  txt(tr('Ma’lumot: Open-Meteo (ECMWF, GFS, ICON)', 'Данные: Open-Meteo (ECMWF, GFS, ICON)'), RX, R.lg[0] + 90, 15, FAINT, 700, 'right');
+  // the playhead
+  if (rv < N) { const px = LX + rv * CW; X.globalAlpha = 0.75; X.strokeStyle = '#f2b39a'; X.lineWidth = 3; X.beginPath(); X.moveTo(px, R.day[0]); X.lineTo(px, R.fz[1]); X.stroke(); X.globalAlpha = 1; }
+  // the lit row's frame and the line saying what it shows
+  if (tour) { const yy = { t: R.t, ic: R.ic, w: R.w, cl: [R.cl[0], CLB + 4], pr: [CLB + 4, PB + 6], fz: R.fz }[tour], a = ease(tl / 0.35) * clamp((STEP - tl) / 0.3, 0, 1);
+    X.globalAlpha = a; X.strokeStyle = '#f2a67e'; X.lineWidth = 3; rr(LX - 230, yy[0] - 2, RX - LX + 290, yy[1] - yy[0] + 4, 12); X.stroke(); X.globalAlpha = 1; }
+  const CAP = { t: tr('Harorat: katta raqam — havo, kichik — shudring nuqtasi (yaqinlashsa — tuman, namlik)', 'Температура: крупно — воздух, мелко — точка росы (сближаются — туман, сырость)'),
+    ic: tr('Ob-havo belgilari: quyosh, bulut, yomg‘ir, qor — har 3 soatda', 'Значки погоды: солнце, облака, дождь, снег — каждые 3 часа'),
+    w: tr('Shamol: o‘q — qayoqqa esadi, katta raqam — tezlik, kichik — zarbalar (m/s)', 'Ветер: стрелка — куда дует, крупно — скорость, мелко — порывы (м/с)'),
+    cl: tr('Bulutlar balandlik bo‘yicha (km): to‘qroq — qalinroq. Kulrang chiziq — havo bosimi', 'Облака по высоте (км): темнее — плотнее. Серая линия — давление'),
+    pr: tr('Ustunlar — yog‘in har 3 soatda: ko‘k — yomg‘ir, binafsha — qor. Yuqorida — kunlik jami', 'Столбики — осадки за 3 часа: синие — дождь, сиреневые — снег. Вверху — итог за день'),
+    fz: tr('0° balandligi (m): undan yuqorida yog‘in qor bo‘lib yog‘adi. 0 — qor yer yuzida', 'Высота 0° (м): выше неё осадки идут снегом. 0 — снег у самой земли') };
+  let cap = '', ca = 0;
+  if (tour) { cap = CAP[tour]; ca = ease(tl / 0.35) * clamp((STEP - tl) / 0.3, 0, 1); }
+  else if (t < TOUR0) { cap = tr('Har 3 soatlik prognoz — 7 kun oldinga', 'Прогноз на 7 дней вперёд — каждые 3 часа'); ca = ease((t - 0.3) / 0.6) * clamp((TOUR0 - t) / 0.3, 0, 1); }
+  else { cap = tr('Prognoz har kuni yangilanadi · Botda — sizning shahringiz: @ObHavo_ECMWF_bot', 'Прогноз обновляется каждый день · В боте — ваш город: @ObHavo_ECMWF_bot'); ca = ease((t - TOUR0 - ROWS.length * STEP) / 0.5); }
+  X.globalAlpha = ca; txt(cap, W / 2, 1042, 30, INK, 800, 'center'); X.globalAlpha = 1;
+}
+window.frame = frame;
+</script></body></html>

@@ -2192,7 +2192,7 @@ async function mgramTick(env) {
     ru: '📈 <b>Области: 7 дней по часам</b>\nТемпература, ветер, облака по высоте, давление и осадки — для каждого областного центра. В боте — ваш город.' };
   while (st.step < 4) {  // the channel first: uz 1–10, uz 11–14, ru 1–10, ru 11–14
     const L = st.step < 2 ? 'uz' : 'ru', part = st.step % 2, list = st.cities.slice(part * 10, part * 10 + 10); if (!list.length) { st.step++; continue; }
-    const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, disable_notification: L === 'ru' || part === 1, media: list.map((c, k) => ({ type: 'video', media: raw(`mg_${c[0]}_${L}.mp4`), supports_streaming: true, width: 1080, height: 1920,
+    const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, disable_notification: L === 'ru' || part === 1, media: list.map((c, k) => ({ type: 'video', media: raw(`mg_${c[0]}_${L}.mp4`), supports_streaming: true, width: 1920, height: 1080,
       ...(k === 0 && part === 0 ? { caption: CAP[L], parse_mode: 'HTML' } : {}) })) });
     if (!r.ok) { console.log('mgram chan', L, part, r.description); return; }
     r.result.forEach((m, k) => { if (m.video && list[k]) st.fid[L][list[k][0]] = m.video.file_id; }); await setKv(env, 'mgfid', JSON.stringify({ day, sha: st.sha, fid: st.fid })); st.step++; await save();
@@ -2204,7 +2204,7 @@ async function mgramTick(env) {
     const L = u.lang === 'uz' ? 'uz' : 'ru'; let c = st.cities[0];
     if (u.lat != null && u.lon != null) { let bd = 1e9; for (const x of st.cities) { const d = Math.hypot(x[3] - u.lat, (x[4] - u.lon) * Math.cos(u.lat * Math.PI / 180)); if (d < bd) { bd = d; c = x; } } if (bd > 6) c = st.cities[0]; }
     const fid = st.fid[L][c[0]] || st.fid.uz[c[0]];
-    if (fid) { const r = await tg(env, 'sendVideo', { chat_id: u.chat_id, video: fid, supports_streaming: true, width: 1080, height: 1920, parse_mode: 'HTML', disable_notification: quiet, reply_markup: { inline_keyboard: [[{ text: L === 'uz' ? '📈 Boshqa shahar' : '📈 Другой город', callback_data: `MG:${L}:list` }]] },
+    if (fid) { const r = await tg(env, 'sendVideo', { chat_id: u.chat_id, video: fid, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML', disable_notification: quiet, reply_markup: { inline_keyboard: [[{ text: L === 'uz' ? '📈 Boshqa shahar' : '📈 Другой город', callback_data: `MG:${L}:list` }]] },
       caption: L === 'uz' ? `📈 <b>${c[1]}: 7 kun soatma-soat</b>\nHarorat, shamol, bulutlar, bosim va yog‘in — har 3 soat.` : `📈 <b>${c[2]}: 7 дней по часам</b>\nТемпература, ветер, облака, давление и осадки — каждые 3 часа.` });
       if (!r.ok) console.log('mgram user', u.chat_id, r.description); }
     st.last = u.chat_id;
@@ -2731,7 +2731,7 @@ async function handle(up, env) {
     await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' });
     const F = JSON.parse((await kv(env, 'mgfid')) || '{}'), fid = F.fid && F.fid[L] && F.fid[L][id];
     let video = fid; if (!video) { const b = await ghApi(env, 'branches/mgram').then(r => r.ok ? r.json() : null).catch(() => null); if (!b || !b.commit) return tg(env, 'sendMessage', { chat_id: chat.id, text: L === 'uz' ? 'Hozircha tayyor emas.' : 'Пока не готово.' }); video = `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/mg_${id}_${L}.mp4`; }
-    return tg(env, 'sendVideo', { chat_id: chat.id, video, supports_streaming: true, width: 1080, height: 1920, parse_mode: 'HTML',
+    return tg(env, 'sendVideo', { chat_id: chat.id, video, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML',
       caption: L === 'uz' ? `📈 <b>${c[1]}: 7 kun soatma-soat</b>\nHarorat, shamol, bulutlar, bosim va yog‘in — har 3 soat.` : `📈 <b>${c[2]}: 7 дней по часам</b>\nТемпература, ветер, облака, давление и осадки — каждые 3 часа.`,
       reply_markup: { inline_keyboard: [[{ text: L === 'uz' ? '📈 Boshqa shahar' : '📈 Другой город', callback_data: `MG:${L}:list` }]] } });
   }

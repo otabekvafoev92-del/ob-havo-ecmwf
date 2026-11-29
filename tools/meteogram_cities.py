@@ -1,8 +1,10 @@
-"""A meteogram video for every regional centre of Uzbekistan (7 days, 3-hour steps: temperature, wind, clouds by height, pressure,
-freezing level, rain and snow), unvoiced with music, uz and ru → OUTDIR/mg_<id>_<lang>.mp4 and OUTDIR/mgcities.json (ids, names, places).
-The bot posts them to the channel (albums), then sends each subscriber the video of the city nearest to them.
-Usage: python3 tools/meteogram_cities.py OUTDIR [--fake]"""
-import json, os, pathlib, sys, time, datetime as dt
+"""A horizontal meteogram video (1920×1080, tools/mgram_h.html) for every regional centre of Uzbekistan: 7 days in 3-hour steps —
+weather icons, temperature / dew point, wind / gusts, clouds by height with pressure and precipitation, the freezing level —
+the rows named on the left like a classic meteogram, each row lit in turn with a line saying what it shows; soft music; uz and ru.
+→ OUTDIR/mg_<id>_<lang>.mp4 and OUTDIR/mgcities.json. The bot posts them to the channel (albums), then each subscriber gets their city.
+Usage: python3 tools/meteogram_cities.py OUTDIR [--fake] [--only tashkent]"""
+import json, pathlib, subprocess, sys, tempfile, time, datetime as dt, shutil
+from concurrent.futures import ProcessPoolExecutor
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import meteogram_video as M
@@ -14,46 +16,40 @@ CITIES = [('tashkent', 'Toshkent', 'Ташкент', 41.311, 69.279), ('nurafsho
           ('urgench', 'Urganch', 'Ургенч', 41.55, 60.631), ('nukus', 'Nukus', 'Нукус', 42.461, 59.611)]
 
 
-def still(tp, L, extra, tag, path):
-    """The photo: the first slide fully drawn (the whole meteogram and its summary), cut above the slide dots."""
+def video(job):
+    """One city in one language: the frames from the page, then the music, → mg_<id>_<lang>.mp4"""
+    cid, L, data, out = job
     from playwright.sync_api import sync_playwright
-    from PIL import Image
+    import music
+    tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir()
     with sync_playwright() as pw:
-        br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 1080, 'height': 1920})
-        pg.goto((ROOT / 'tools' / 'explain_scene.html').as_uri()); pg.wait_for_timeout(1200)
-        pg.evaluate('d => window.init(d)', dict(lang=L, title=tp[L]['title'], slides=tp[L]['slides'], scene=tp['scene'], tag=tag[L], more='', qr=[], dur=tp.get('dur', [2.6, 8.0, 6.0]), extra=extra))
-        pg.evaluate(f'window.frame({int((2.6 + 6.0) * 30)})'); pg.screenshot(path=str(path))
+        br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 1920, 'height': 1080})
+        pg.goto((ROOT / 'tools' / 'mgram_h.html').as_uri()); pg.wait_for_timeout(1500)
+        n = pg.evaluate('d => window.init(d)', data)
+        for k in range(n):
+            pg.evaluate(f'window.frame({k})'); pg.screenshot(path=str(fr / f'{k:05d}.jpg'), type='jpeg', quality=90)
         br.close()
-    Image.open(path).convert('RGB').crop((0, 0, 1080, 1600)).save(path, optimize=True)
+    secs = n / 25; music.write(tmp / 'm.wav', music.make_calm(secs) * 0.8)
+    dst = pathlib.Path(out) / f'mg_{cid}_{L}.mp4'; part = dst.with_name('.' + dst.name + '.part.mp4')
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '25', '-i', str(fr / '%05d.jpg'), '-i', str(tmp / 'm.wav'), '-map', '0:v', '-map', '1:a',
+                    '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '128k', '-shortest', str(part)], check=True)
+    part.rename(dst); shutil.rmtree(tmp, ignore_errors=True); return dst.name
 
 
 def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); fake = '--fake' in sys.argv
-    for k in ('PIPER_MODEL', 'NAVOIY'): os.environ.pop(k, None)  # music only: 28 videos
-    import explain_video
-    meta = []
+    only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
+    jobs, meta = [], []
     for cid, uz, ru, la, lo in CITIES:
+        if only and cid != only: continue
         try: P = M.place(dict(lat=la, lon=lo, elev=None), fake)
         except Exception as e: print('skip', cid, e, flush=True); continue
-        P.update(uz=uz, ru=ru, elev=None); S = dict(places=[P])
-        sg = lambda v: f"{'+' if v > 0.5 else ''}{round(v)}°".replace('-', '−')
-        T = [v for v in P['t'] if v is not None]; pr = M.daytot(P, 'pr'); sn = M.daytot(P, 'sn'); wet = max(pr, key=pr.get); snd = max(sn, key=sn.get)
-        fz = [v for v in P['fz'] if v is not None]
-        def tx(L):
-            U = L == 'uz'; dn = f"{int(wet[8:10])} {M.MO[L][int(wet[5:7]) - 1]}"; ds = f"{int(snd[8:10])} {M.MO[L][int(snd[5:7]) - 1]}"
-            a = (f"Harorat {sg(min(T))} dan {sg(max(T))} gacha. " if U else f"Температура от {sg(min(T))} до {sg(max(T))}. ") + \
-                ((f"Eng ko‘p yog‘in — {dn}, {round(pr[wet], 1)} mm." if U else f"Больше всего осадков — {dn}, {round(pr[wet], 1)} мм.") if pr[wet] >= 0.3 else ('Yog‘in deyarli kutilmaydi.' if U else 'Осадков почти не ожидается.'))
-            b = ((f"Qor: jami {round(sum(sn.values()), 1)} sm, eng ko‘p — {ds}." if U else f"Снег: всего {round(sum(sn.values()), 1)} см, больше всего — {ds}.") if sum(sn.values()) >= 0.3 else
-                 (f"0° balandligi {round(min(fz))} metrgacha tushadi." if U else f"Высота 0° опускается до {round(min(fz))} метров.") if fz else ('Prognoz har kuni yangilanadi.' if U else 'Прогноз обновляется каждый день.'))
-            return [a, b]
-        ex = lambda L: dict(theme='soft', places=[dict(name=P[L], elev=None, time=P['time'], t=P['t'], pr=P['pr'], sn=P['sn'], ws=P['ws'], wd=P['wd'], p=P['p'], fz=P['fz'], clouds=P['clouds'],
-                                         days=[f"{M.WD[L][dt.date.fromisoformat(d).weekday()]} {int(d[8:10])}" for d in dict.fromkeys(t[:10] for t in P['time'])])])
-        LEG = {'uz': 'Belgilar nimani anglatadi?', 'ru': 'Что означают обозначения?'}
-        tp = {'id': 'mg', 'scene': ['mgram0', 'mglegend', 'mgram0f'], 'dur': [2.6, 9.0, 14.0, 8.0],
-              'uz': {'title': f'{uz}: 7 kun soatma-soat', 'slides': [tx('uz')[0], LEG['uz'], tx('uz')[1]]}, 'ru': {'title': f'{ru}: 7 дней по часам', 'slides': [tx('ru')[0], LEG['ru'], tx('ru')[1]]}}
-        TAG = {'uz': '7 kun, har 3 soat · harorat, shamol, bulut, yog‘in', 'ru': '7 дней, каждые 3 часа · температура, ветер, облака, осадки'}
-        for L in ('uz', 'ru'): explain_video.render(tp, out, [L], name=f'mg_{cid}', extra=ex(L), tag=TAG); still(tp, L, ex(L), TAG, out / f'mg_{cid}_{L}.png')
-        meta.append(dict(id=cid, uz=uz, ru=ru, lat=la, lon=lo)); time.sleep(1.5)
+        for L in ('uz', 'ru'):
+            days = [f"{M.WD[L][dt.date.fromisoformat(d).weekday()]} {int(d[8:10])}" for d in dict.fromkeys(t[:10] for t in P['time'])]
+            jobs.append((cid, L, dict(lang=L, name=uz if L == 'uz' else ru, days=days, **{k: P[k] for k in ('time', 't', 'td', 'ws', 'wg', 'wd', 'code', 'pr', 'sn', 'p', 'fz', 'clouds')}), str(out)))
+        meta.append(dict(id=cid, uz=uz, ru=ru, lat=la, lon=lo)); time.sleep(1.2)
+    with ProcessPoolExecutor(3) as ex:
+        for r in ex.map(video, jobs): print('done', r, flush=True)
     json.dump(dict(made=(dt.datetime.utcnow() + dt.timedelta(hours=5)).isoformat(timespec='minutes'), cities=meta), open(out / 'mgcities.json', 'w'), ensure_ascii=False)
 
 

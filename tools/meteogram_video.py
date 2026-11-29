@@ -36,9 +36,10 @@ def place(p, fake=False):
                  precipitation=list(np.clip(rnd.normal(0, 0.4, n) + 0.6 * np.exp(-((hrs - 50) / 8) ** 2) * 3, 0, None)), snowfall=list(np.clip(rnd.normal(0, 0.2, n) + 0.5 * np.exp(-((hrs - 52) / 8) ** 2) * 3, 0, None)),
                  wind_speed_10m=list(3 + 3 * rnd.random(n)), wind_direction_10m=list(300 + 30 * rnd.random(n)), pressure_msl=list(1024 + 4 * np.cos(hrs / 30)), freezing_level_height=list(1500 + 800 * np.sin(hrs / 20)))
         for l in LEV: H[f'cloud_cover_{l}hPa'] = list(np.clip(60 * np.exp(-((hrs - 50) / 12) ** 2) * (1.4 if l in (700, 600, 500) else 0.8) + rnd.normal(0, 15, n), 0, 100)); H[f'geopotential_height_{l}hPa'] = [STD_H[l]] * n
+        H.update(dew_point_2m=[v - 4 for v in H['temperature_2m']], wind_gusts_10m=[v * 1.8 for v in H['wind_speed_10m']], weather_code=[int(x) for x in rnd.choice([0, 1, 2, 3, 61, 71, 45], n)])
         H.update(cloud_cover_low=H['cloud_cover_850hPa'], cloud_cover_mid=H['cloud_cover_600hPa'], cloud_cover_high=H['cloud_cover_300hPa'])
     else:
-        v = ['temperature_2m', 'precipitation', 'snowfall', 'wind_speed_10m', 'wind_direction_10m', 'pressure_msl', 'freezing_level_height', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high']
+        v = ['temperature_2m', 'dew_point_2m', 'wind_gusts_10m', 'weather_code', 'precipitation', 'snowfall', 'wind_speed_10m', 'wind_direction_10m', 'pressure_msl', 'freezing_level_height', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high']
         v += [f'cloud_cover_{l}hPa' for l in LEV] + [f'geopotential_height_{l}hPa' for l in LEV]
         q = dict(latitude=p['lat'], longitude=p['lon'], hourly=','.join(v), forecast_days=7, timezone='Asia/Tashkent', wind_speed_unit='ms')
         if p['elev']: q['elevation'] = p['elev']
@@ -57,7 +58,9 @@ def place(p, fake=False):
     else:  # the three bands at their usual heights
         for k, hh in (('cloud_cover_low', 1200), ('cloud_cover_mid', 4500), ('cloud_cover_high', 8500)):
             c = num(k); clouds.append(dict(h=[hh] * len(idx), c=[0 if not np.isfinite(c[i]) else round(float(c[i])) for i in idx]))
-    return dict(time=[H['time'][i] for i in idx], t=at(T), pr=s3(PR), sn=s3(SN), ws=at(WS), wd=at(WDIR, 0), p=at(PM), fz=at(FZ, 0), clouds=clouds, levels=lev_ok)
+    TD, WG_, WC = num('dew_point_2m'), num('wind_gusts_10m'), num('weather_code')
+    wcode = [int(np.nanmax(WC[i:i + 3])) if np.isfinite(WC[i:i + 3]).any() else 0 for i in idx]  # the 3 hours' worst weather
+    return dict(time=[H['time'][i] for i in idx], t=at(T), td=at(TD), wg=at(WG_), code=wcode, pr=s3(PR), sn=s3(SN), ws=at(WS), wd=at(WDIR, 0), p=at(PM), fz=at(FZ, 0), clouds=clouds, levels=lev_ok)
 
 
 def build(fake=False):
