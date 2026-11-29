@@ -8,6 +8,4 @@ jobs:
     steps:
       - env: {CF: '${{ secrets.CLOUDFLARE_API_TOKEN }}', LIKE: '${{ inputs.like }}'}
         run: |
-          A=ed0f287fbf7471f481c3b797c091d6bc; DBID=19e0f252-1086-4e37-9722-e63a9ccf730d
-          q=$(jq -nc --arg l "$LIKE" '{sql:"SELECT k, substr(v,1,300) AS v FROM meta WHERE k LIKE ?1 ORDER BY k", params:[$l]}')
-          curl -sS -X POST "https://api.cloudflare.com/client/v4/accounts/$A/d1/database/$DBID/query" -H "Authorization: Bearer $CF" -H 'Content-Type: application/json' -d "$q" | jq -c '.success, .errors, (.result[0].results // [])[]'
+          curl -sS https://osmon-bot.vafoev-otabek97.workers.dev/jobs; echo

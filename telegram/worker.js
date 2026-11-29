@@ -176,6 +176,10 @@ export default {
     if (req.method === 'GET' && url.pathname === '/setup') return setup(env, url);
     if (url.pathname === '/hit' || url.pathname === '/stats') return visits(req, env, url);
     if (req.method === 'GET' && url.pathname === '/invite') return new Response(JSON.stringify(await invite(env, +(url.searchParams.get('n') || 12))), { headers: { 'content-type': 'application/json' } });
+    if (req.method === 'GET' && url.pathname === '/jobs') { await db(env); const o = {};  // the progress of the bot's own posting jobs (counters only, no user data)
+      for (const k of ['fixmg', 'fixmg_k', 'fixmg_ids', 'fixmg_scan', 'fixsnow2']) o[k] = await kv(env, k);
+      const d = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10), m = JSON.parse((await kv(env, 'mgv_' + d)) || '{}'); o['mgv_' + d] = { sha: (m.sha || '').slice(0, 7), step: m.step, done: m.done, last_user_batch: !!m.last };
+      return new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } }); }
     if (req.method === 'GET' && url.pathname === '/chan') { await db(env); const r = (await env.DB.prepare('SELECT sec, hour, last_day FROM notif WHERE chat_id = ?1 ORDER BY hour').bind(CHAN).all()).results; return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } }); }  // the channel's schedule (sections and hours only)
     if (req.method === 'GET' && url.pathname === '/broadcast') { const r = await broadcast(env); return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } }); }
     if (req.method !== 'POST') return new Response('Osmon bot is running. Open /setup once to connect it to Telegram.');
