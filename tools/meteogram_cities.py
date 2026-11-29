@@ -120,7 +120,7 @@ def main():
             days = [f"{M.WD[L][dt.date.fromisoformat(d).weekday()]} {int(d[8:10])}" for d in dict.fromkeys(t[:10] for t in P['time'])]
             jobs.append((cid, L, dict(lang=L, name=uz if L == 'uz' else ru, days=days, mapf=MF, mapw=WF, uz=UZ, adm=ADM, nb=NB, wat=WAT, riv=RIV, towns=TW, cid=cid, lat=la, lon=lo, **{k: P[k] for k in ('time', 't', 'td', 'ws', 'wg', 'wd', 'code', 'pr', 'sn', 'p', 'fz', 'clouds')}), str(out)))
         meta.append(dict(id=cid, uz=uz, ru=ru, lat=la, lon=lo)); time.sleep(1.2)
-    with ProcessPoolExecutor(3) as ex:
+    with ProcessPoolExecutor(4) as ex:
         for r in ex.map(video, jobs): print('done', r, flush=True)
     json.dump(dict(made=(dt.datetime.utcnow() + dt.timedelta(hours=5)).isoformat(timespec='minutes'), cities=meta), open(out / 'mgcities.json', 'w'), ensure_ascii=False)
 

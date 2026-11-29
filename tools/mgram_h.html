@@ -15,7 +15,7 @@ const INK = '#3d4b63', MUT = '#8e9bb0', FAINT = '#c3ccd9';
 const CX0 = 30, CY0 = 104, CX1 = 1890, CY1 = 986, LX = 250, RX = 1838;
 const R = { day: [114, 150], hr: [150, 174], ic: [178, 226], t: [230, 300], w: [304, 372], cl: [378, 800], fz: [806, 848], lg: [858, 976] };
 const CLT = 412, CLB = 690, PB = 792, PH = 86;  // the clouds' band (10 km … 0), the precipitation's base and height
-const T0 = 0.4, SW = 8.0, TOUR0 = 9.0, STEP = 2.3, INTRO = 7.8;  // INTRO: the big map of the 7 days first
+const T0 = 0.4, SW = 12.0, TOUR0 = 13.0, STEP = 3.2, INTRO = 17.0;  // slow enough to follow: the big map 16 s, the sweep 12 s, each row 3.2 s  // INTRO: the big map of the 7 days first
 const ROWS = ['t', 'ic', 'w', 'cl', 'pr', 'fz'];
 let N = 0, CW = 0; const XC = i => LX + CW * (i + 0.5);
 const fmtT = v => `${v > 0.5 ? '+' : ''}${Math.round(v)}`.replace('-', '−');
@@ -109,7 +109,7 @@ function intro(tt) {
   X.strokeStyle = INK; X.lineWidth = 4; [12, 21].forEach(r => { X.beginPath(); X.arc(64, 52, r, -1.2, 4.9); X.stroke(); }); X.fillStyle = '#f2a65a'; X.beginPath(); X.arc(64, 52, 6, 0, 7); X.fill();
   txt('osmon', 96, 62, 28, INK, 800); txt(`${D.name} · ${tr('yog‘in va bulutlar harakati · 7 kun', 'движение осадков и облаков · 7 дней')}`, 240, 63, 32, INK, 800);
   const x0 = 120, y0 = 104, w = 1680, h = 900; X.save(); X.shadowColor = 'rgba(90,110,150,0.16)'; X.shadowBlur = 40; X.shadowOffsetY = 12; X.fillStyle = '#fff'; rr(x0, y0, w, h, 26); X.fill(); X.restore();
-  const fi = clamp((tt - 0.3) / (INTRO - 1.4), 0, 1) * (N - 1); drawMap(x0 + 24, y0 + 24, w - 48, h - 96, true, fi, tt);
+  const fi = clamp((tt - 0.4) / (INTRO - 1.6), 0, 1) * (N - 1); drawMap(x0 + 24, y0 + 24, w - 48, h - 96, true, fi, tt);
   // the time, the legend
   X.fillStyle = 'rgba(255,255,255,0.92)'; rr(x0 + w - 330, y0 + 22, 300, 52, 26); X.fill(); txt(whenLabel(fi), x0 + w - 180, y0 + 58, 26, INK, 800, 'center');
   let lx = x0 + 40; const ly = y0 + h - 34;
@@ -211,7 +211,7 @@ function chart(t) {
   // the map of Uzbekistan: a floating card at the bottom right, the weather moving in step with the chart
   if (D.uz) { const mx0 = 1584, my0 = 842, mw = 290, mh = 206;
     X.save(); X.shadowColor = 'rgba(90,110,150,0.18)'; X.shadowBlur = 30; X.shadowOffsetY = 8; X.fillStyle = '#fff'; rr(mx0 - 8, my0 - 8, mw + 16, mh + 16, 20); X.fill(); X.restore();
-    const fiS = rv < N ? rv : ((t - TOUR0 > 0 ? (t - TOUR0) : 0) / 7 * N) % N; drawMap(mx0, my0, mw, mh, false, fiS, t);
+    const fiS = rv < N ? rv : ((t - TOUR0 > 0 ? (t - TOUR0) : 0) / 14 * N) % N; drawMap(mx0, my0, mw, mh, false, fiS, t);
     X.fillStyle = 'rgba(255,255,255,0.92)'; rr(mx0 + 6, my0 + mh - 30, 150, 24, 12); X.fill(); txt(whenLabel(fiS), mx0 + 81, my0 + mh - 13, 14, INK, 800, 'center'); }
   // the playhead
   if (rv < N) { const px = LX + rv * CW; X.globalAlpha = 0.75; X.strokeStyle = '#f2b39a'; X.lineWidth = 3; X.beginPath(); X.moveTo(px, R.day[0]); X.lineTo(px, R.fz[1]); X.stroke(); X.globalAlpha = 1; }
