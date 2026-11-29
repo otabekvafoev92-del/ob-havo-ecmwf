@@ -74,6 +74,13 @@ def main():
     G = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']['UZ']['rings']
     UZ = [[[round(x, 2), round(y, 2)] for x, y in r[::2]] for r in G if len(r) > 20]  # the country's outline (every 2nd point) for the small map
     TW = [[c[0], c[3], c[4], c[1], c[2]] for c in CITIES]
+    BB = (54.5, 74.5, 36.2, 46.6)  # the map's box with a margin
+    inbb = lambda r: any(BB[0] <= x <= BB[1] and BB[2] <= y <= BB[3] for x, y in r)
+    GC = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']
+    NB = [dict(id=k, r=[[[round(x, 2), round(y, 2)] for x, y in r] for r in GC[k]['rings'] if inbb(r)]) for k in ('KZ', 'KG', 'TJ', 'TM', 'AF') if k in GC]
+    GW = json.load(open(ROOT / 'prob' / 'geo_water.json'))
+    WAT = [[[round(x, 2), round(y, 2)] for x, y in r] for r in list(GW['ocean']) + [l['r'] for l in GW['lakes']] if inbb(r)]
+    RIV = [[[round(x, 2), round(y, 2)] for x, y in v['c']] for v in GW['rivers'] if inbb(v['c'])]
     A1 = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']['adm1']  # the regions, for the map's lines and the city's region
     ADM = [dict(c=[sum(x for r in a['r'] for x, _ in r) / max(1, sum(len(r) for r in a['r'])), sum(y for r in a['r'] for _, y in r) / max(1, sum(len(r) for r in a['r']))],
                 r=[[[round(x, 2), round(y, 2)] for x, y in r] for r in a['r']]) for a in A1]
@@ -84,7 +91,7 @@ def main():
         MF = map_frames(RG, P['time']) if RG is not None else None
         for L in ('uz', 'ru'):
             days = [f"{M.WD[L][dt.date.fromisoformat(d).weekday()]} {int(d[8:10])}" for d in dict.fromkeys(t[:10] for t in P['time'])]
-            jobs.append((cid, L, dict(lang=L, name=uz if L == 'uz' else ru, days=days, mapf=MF, uz=UZ, adm=ADM, towns=TW, cid=cid, lat=la, lon=lo, **{k: P[k] for k in ('time', 't', 'td', 'ws', 'wg', 'wd', 'code', 'pr', 'sn', 'p', 'fz', 'clouds')}), str(out)))
+            jobs.append((cid, L, dict(lang=L, name=uz if L == 'uz' else ru, days=days, mapf=MF, uz=UZ, adm=ADM, nb=NB, wat=WAT, riv=RIV, towns=TW, cid=cid, lat=la, lon=lo, **{k: P[k] for k in ('time', 't', 'td', 'ws', 'wg', 'wd', 'code', 'pr', 'sn', 'p', 'fz', 'clouds')}), str(out)))
         meta.append(dict(id=cid, uz=uz, ru=ru, lat=la, lon=lo)); time.sleep(1.2)
     with ProcessPoolExecutor(3) as ex:
         for r in ex.map(video, jobs): print('done', r, flush=True)

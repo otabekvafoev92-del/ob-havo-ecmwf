@@ -45,29 +45,62 @@ const WXC = {};
 function wxCanvas(j) { if (WXC[j]) return WXC[j]; const M = D.mapf, c = document.createElement('canvas'); c.width = M.nx; c.height = M.ny; const o = c.getContext('2d'), im = o.createImageData(M.nx, M.ny), d = im.data, f = M.f[j] || [];
   for (let i = 0; i < f.length; i++) { const v = f[i], p = v & 127, sn = v & 128, cl = Math.floor(v / 256) / 9; let r = 150, g = 160, b = 178, a = cl * 0.42;
     const pa = clamp((p - 15) / 55, 0, 1) * 0.88; if (pa > 0) { const [pr, pg, pb] = sn ? [154, 135, 224] : [95, 158, 230]; r = r * (1 - pa) + pr * pa; g = g * (1 - pa) + pg * pa; b = b * (1 - pa) + pb * pa; a = Math.max(a, pa); }
-    d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = a * 255; }
+    const gx = i % M.nx, gy = Math.floor(i / M.nx), ef = clamp(Math.min(gx, M.nx - 1 - gx, gy, M.ny - 1 - gy) / 7, 0, 1);  // the grid's edges fade out
+    d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = a * 255 * ef * ef * (3 - 2 * ef); }
   o.putImageData(im, 0, 0); return (WXC[j] = c); }
-function mapGeo(x0, y0, w, h) { const lo0 = 55.8, lo1 = 73.4, la0 = 37.0, la1 = 45.8, cs = Math.cos(41.4 * Math.PI / 180), sc = Math.min(w / ((lo1 - lo0) * cs), h / (la1 - la0)),
+function mapGeo(x0, y0, w, h) { const lo0 = 55.4, lo1 = 73.8, la0 = 36.75, la1 = 46.0, cs = Math.cos(41.4 * Math.PI / 180), sc = Math.min(w / ((lo1 - lo0) * cs), h / (la1 - la0)),
   ox = x0 + (w - (lo1 - lo0) * cs * sc) / 2, oy = y0 + (h - (la1 - la0) * sc) / 2; return (lo, la) => [ox + (lo - lo0) * cs * sc, oy + (la1 - la) * sc]; }
 function drawWx(Pj, fi) { const M = D.mapf; if (!M || !M.f.length) return; const j0 = clamp(Math.floor(fi), 0, M.f.length - 1), j1 = Math.min(M.f.length - 1, j0 + 1), a = fi - Math.floor(fi);
   const [xa, ya] = Pj(M.lon[0], M.lat[0]), [xb, yb] = Pj(M.lon[1], M.lat[1]); X.imageSmoothingEnabled = true; X.imageSmoothingQuality = 'high';
   X.save(); X.globalAlpha = 1; X.drawImage(wxCanvas(j0), xa, ya, xb - xa, yb - ya); if (a > 0.02) { X.globalAlpha = a; X.drawImage(wxCanvas(j1), xa, ya, xb - xa, yb - ya); } X.restore(); }
 function countryPath(Pj, rs) { X.beginPath(); for (const r of rs) r.forEach(([lo, la], j) => { const [x, y] = Pj(lo, la); j ? X.lineTo(x, y) : X.moveTo(x, y); }); X.closePath(); }
 function whenLabel(fi) { const i = clamp(Math.round(fi), 0, N - 1), tm = D.time[i], d = tm.slice(0, 10); const days = [...new Set(D.time.map(q => q.slice(0, 10)))]; return `${D.days[days.indexOf(d)] || d} · ${tm.slice(11, 16)}`; }
+
+const MAPL = {};
+function mapLayers(x0, y0, w, h, big) {
+  const key = [x0, y0, w, h].join(); if (MAPL[key]) return MAPL[key];
+  const Pj = mapGeo(x0, y0, w, h), mk = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const base = mk(), top = mk(), b = base.getContext('2d'), tp = top.getContext('2d');
+  const path = (c, rs) => { c.beginPath(); for (const r of rs) r.forEach(([lo, la], j) => { const [x, y] = Pj(lo, la); j ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); };
+  b.save(); b.beginPath(); b.roundRect(x0, y0, w, h, big ? 18 : 12); b.clip();
+  b.fillStyle = '#e9eef5'; b.fillRect(x0, y0, w, h);                                   // beyond the neighbours: the soft grey of far land
+  for (const n of D.nb || []) { path(b, n.r); b.fillStyle = '#f1f3f8'; b.fill('evenodd'); b.strokeStyle = '#cdd5e1'; b.lineWidth = big ? 1.4 : 0.8; b.stroke(); }
+  for (const a of D.adm || []) { path(b, a.r); b.fillStyle = '#ffffff'; b.fill('evenodd'); }  // Uzbekistan white
+  b.fillStyle = '#d3e4f6'; for (const r of D.wat || []) { path(b, [r]); b.fill(); }       // the Aral, the lakes, the Caspian
+  b.restore();
+  // on top of the weather: the rivers, the regions' lines, the border (the outer half of a thick stroke round every region)
+  tp.save(); tp.beginPath(); tp.roundRect(x0, y0, w, h, big ? 18 : 12); tp.clip();
+  tp.strokeStyle = 'rgba(120,170,225,0.55)'; tp.lineWidth = big ? 1.6 : 0.8; for (const v of D.riv || []) { tp.beginPath(); v.forEach(([lo, la], j) => { const [x, y] = Pj(lo, la); j ? tp.lineTo(x, y) : tp.moveTo(x, y); }); tp.stroke(); }
+  tp.strokeStyle = 'rgba(150,162,186,0.6)'; tp.lineWidth = big ? 1.1 : 0.7; for (const a of D.adm || []) { path(tp, a.r); tp.stroke(); }
+  const ol = mk(), o = ol.getContext('2d'); o.strokeStyle = '#6f7d97'; o.lineWidth = big ? 5 : 3; o.lineJoin = 'round';
+  for (const a of D.adm || []) { path(o, a.r); o.stroke(); } o.globalCompositeOperation = 'destination-out'; for (const a of D.adm || []) { path(o, a.r); o.fill('evenodd'); }
+  tp.drawImage(ol, 0, 0);
+  if (big) { const NM = { KZ: ['QOZOG‘ISTON', 'КАЗАХСТАН', 64.5, 45.4], KG: ['QIRG‘IZISTON', 'КЫРГЫЗСТАН', 73.1, 42.3], TJ: ['TOJIKISTON', 'ТАДЖИКИСТАН', 70.6, 38.4], TM: ['TURKMANISTON', 'ТУРКМЕНИСТАН', 58.6, 39.1], AF: ['AFG‘ONISTON', 'АФГАНИСТАН', 66.3, 36.95] };
+    tp.font = '700 17px Manrope, Inter, sans-serif'; tp.fillStyle = 'rgba(125,138,162,0.75)'; tp.textAlign = 'center';
+    for (const n of D.nb || []) { const q = NM[n.id]; if (!q) continue; const [x, y] = Pj(q[2], q[3]); if (x > x0 + 60 && x < x0 + w - 60 && y > y0 + 20 && y < y0 + h - 10) tp.fillText(D.lang === 'uz' ? q[0] : q[1], x, y); }
+    const [ax, ay] = Pj(59.6, 45.2); tp.font = 'italic 600 16px Manrope, Inter, sans-serif'; tp.fillStyle = 'rgba(90,140,200,0.8)'; tp.fillText(D.lang === 'uz' ? 'Orol' : 'Арал', ax, ay); tp.textAlign = 'left'; }
+  tp.restore();
+  return (MAPL[key] = { Pj, base, top });
+}
+function drawMap(x0, y0, w, h, big, fi, tt) {
+  const L = mapLayers(x0, y0, w, h, big); X.drawImage(L.base, 0, 0);
+  X.save(); X.beginPath(); X.roundRect(x0, y0, w, h, big ? 18 : 12); X.clip(); drawWx(L.Pj, fi); X.restore();
+  X.drawImage(L.top, 0, 0);
+  for (const [id, la, lo, nu, nr] of D.towns || []) { const [x, y] = L.Pj(lo, la), me = id === D.cid; X.fillStyle = me ? '#f08a4b' : '#6f7d97'; X.beginPath(); X.arc(x, y, me ? (big ? 10 : 6.5) : (big ? 5 : 2.8), 0, 7); X.fill();
+    if (big) { const nm = D.lang === 'uz' ? nu : nr; X.font = `${me ? 800 : 700} ${me ? 24 : 17}px Manrope, Inter, sans-serif`; const nw = X.measureText(nm).width + 16;
+      X.fillStyle = me ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.78)'; rr(x + 12, y - (me ? 16 : 12), nw, me ? 32 : 24, 12); X.fill(); txt(nm, x + 20, y + (me ? 8 : 6), me ? 24 : 17, me ? '#d9733a' : INK, me ? 800 : 700); } }
+  const [cx_, cy_] = L.Pj(D.lon, D.lat), pu = (tt * 0.8) % 1; X.strokeStyle = `rgba(240,138,75,${0.6 * (1 - pu)})`; X.lineWidth = big ? 3 : 2.2; X.beginPath(); X.arc(cx_, cy_, (big ? 12 : 8) + pu * (big ? 26 : 14), 0, 7); X.stroke();
+  if (!big) { X.font = '800 17px Manrope, Inter, sans-serif'; const nw = X.measureText(D.name).width + 16, lx_ = clamp(cx_ - nw / 2, x0 + 4, x0 + w - nw - 4), ly_ = cy_ < y0 + 40 ? cy_ + 14 : cy_ - 38;
+    X.fillStyle = 'rgba(255,255,255,0.95)'; rr(lx_, ly_, nw, 25, 12); X.fill(); X.strokeStyle = 'rgba(240,138,75,0.5)'; X.lineWidth = 1.2; X.stroke(); txt(D.name, lx_ + nw / 2, ly_ + 18, 17, '#d9733a', 800, 'center'); }
+  return L;
+}
 // the opening: the big map, the 7 days moving
 function intro(tt) {
   const g = X.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#f5f0fb'); g.addColorStop(0.6, '#ecf3fb'); g.addColorStop(1, '#e5eff9'); X.fillStyle = g; X.fillRect(0, 0, W, H);
   X.strokeStyle = INK; X.lineWidth = 4; [12, 21].forEach(r => { X.beginPath(); X.arc(64, 52, r, -1.2, 4.9); X.stroke(); }); X.fillStyle = '#f2a65a'; X.beginPath(); X.arc(64, 52, 6, 0, 7); X.fill();
   txt('osmon', 96, 62, 28, INK, 800); txt(`${D.name} · ${tr('yog‘in va bulutlar harakati · 7 kun', 'движение осадков и облаков · 7 дней')}`, 240, 63, 32, INK, 800);
   const x0 = 120, y0 = 104, w = 1680, h = 900; X.save(); X.shadowColor = 'rgba(90,110,150,0.16)'; X.shadowBlur = 40; X.shadowOffsetY = 12; X.fillStyle = '#fff'; rr(x0, y0, w, h, 26); X.fill(); X.restore();
-  const Pj = mapGeo(x0 + 40, y0 + 40, w - 80, h - 110), fi = clamp((tt - 0.3) / (INTRO - 1.4), 0, 1) * (N - 1);
-  X.save(); countryPath(Pj, D.uz); X.fillStyle = '#f6f4fb'; X.fill('evenodd'); X.clip('evenodd'); drawWx(Pj, fi);
-  if (D.adm) { X.strokeStyle = 'rgba(150,162,186,0.55)'; X.lineWidth = 1.1; for (const a of D.adm) { countryPath(Pj, a.r); X.stroke(); } } X.restore();
-  countryPath(Pj, D.uz); X.strokeStyle = '#7f8ca4'; X.lineWidth = 2.6; X.stroke();
-  for (const [id, la, lo, nu, nr] of D.towns || []) { const [x, y] = Pj(lo, la), me = id === D.cid; X.fillStyle = me ? '#f08a4b' : '#7d8aa2'; X.beginPath(); X.arc(x, y, me ? 10 : 5, 0, 7); X.fill();
-    const nm = D.lang === 'uz' ? nu : nr; X.font = `${me ? 800 : 700} ${me ? 24 : 17}px Manrope, Inter, sans-serif`; const nw = X.measureText(nm).width + 16;
-    X.fillStyle = me ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.75)'; rr(x + 12, y - (me ? 16 : 12), nw, me ? 32 : 24, 12); X.fill(); txt(nm, x + 20, y + (me ? 8 : 6), me ? 24 : 17, me ? '#d9733a' : INK, me ? 800 : 700); }
-  const [cx_, cy_] = Pj(D.lon, D.lat), pu = (tt * 0.8) % 1; X.strokeStyle = `rgba(240,138,75,${0.6 * (1 - pu)})`; X.lineWidth = 3; X.beginPath(); X.arc(cx_, cy_, 12 + pu * 26, 0, 7); X.stroke();
+  const fi = clamp((tt - 0.3) / (INTRO - 1.4), 0, 1) * (N - 1); drawMap(x0 + 24, y0 + 24, w - 48, h - 96, true, fi, tt);
   // the time, the legend
   X.fillStyle = 'rgba(255,255,255,0.92)'; rr(x0 + w - 330, y0 + 22, 300, 52, 26); X.fill(); txt(whenLabel(fi), x0 + w - 180, y0 + 58, 26, INK, 800, 'center');
   let lx = x0 + 40; const ly = y0 + h - 34;
@@ -166,23 +199,11 @@ function chart(t) {
     if (k === 'dash') { X.strokeStyle = c; X.lineWidth = 3; X.setLineDash([7, 5]); X.beginPath(); X.moveTo(lx, ly - 5); X.lineTo(lx + 30, ly - 5); X.stroke(); X.setLineDash([]); } if (k === 'band') { X.fillStyle = c; rr(lx, ly - 15, 30, 20, 4); X.fill(); }
     const w0 = k === 'bar' ? 22 : 40; txt(s, lx + w0, ly, 18, INK, 700); X.font = '700 18px Manrope, Inter, sans-serif'; lx += w0 + X.measureText(s).width + 38; });
   txt(tr('Ma’lumot: Open-Meteo (ECMWF, GFS, ICON) · chegaralar: Natural Earth', 'Данные: Open-Meteo (ECMWF, GFS, ICON) · границы: Natural Earth'), 1540, R.lg[0] + 90, 15, FAINT, 700, 'right');
-  // the map of Uzbekistan: a floating card at the bottom right — the outline, the regions, the 14 towns; this city in orange, its region tinted
-  if (D.uz) { const mx0 = 1592, my0 = 846, mw = 272, mh = 196, lo0 = 55.8, lo1 = 73.4, la0 = 37.0, la1 = 45.8, cs = Math.cos(41.4 * Math.PI / 180);
-    const sc = Math.min(mw / ((lo1 - lo0) * cs), mh / (la1 - la0)), ox = mx0 + (mw - (lo1 - lo0) * cs * sc) / 2, oy = my0 + (mh - (la1 - la0) * sc) / 2;
-    const P = (lo, la) => [ox + (lo - lo0) * cs * sc, oy + (la1 - la) * sc];
-    const path = rs => { X.beginPath(); for (const r of rs) r.forEach(([lo, la], j) => { const [x, y] = P(lo, la); j ? X.lineTo(x, y) : X.moveTo(x, y); }); X.closePath(); };
-    X.save(); X.shadowColor = 'rgba(90,110,150,0.18)'; X.shadowBlur = 30; X.shadowOffsetY = 8; X.fillStyle = '#fff'; rr(mx0 - 14, my0 - 12, mw + 28, mh + 24, 20); X.fill(); X.restore();
-    path(D.uz); X.fillStyle = '#f4f2fb'; X.fill('evenodd');
-    { const fiS = rv < N ? rv : ((t - TOUR0 > 0 ? (t - TOUR0) : 0) / 7 * N) % N; X.save(); path(D.uz); X.clip('evenodd'); drawWx(P, fiS); X.restore();
-      X.fillStyle = 'rgba(255,255,255,0.9)'; rr(mx0 - 6, my0 + mh - 16, 150, 24, 12); X.fill(); txt(whenLabel(fiS), mx0 + 69, my0 + mh + 1, 14, INK, 800, 'center'); }
-    if (D.adm) { let best = null, bd = 1e9; for (const a of D.adm) { const d = Math.hypot(a.c[0] - D.lon, a.c[1] - D.lat); if (d < bd) { bd = d; best = a; } }
-      if (best) { path(best.r); X.fillStyle = 'rgba(240,160,110,0.22)'; X.fill('evenodd'); }
-      X.save(); path(D.uz); X.clip('evenodd'); X.strokeStyle = 'rgba(160,172,196,0.55)'; X.lineWidth = 0.9; for (const a of D.adm) { path(a.r); X.stroke(); } X.restore(); }
-    path(D.uz); X.strokeStyle = '#8f9cb3'; X.lineWidth = 1.8; X.stroke();
-    for (const [id, la, lo] of D.towns || []) { const [x, y] = P(lo, la); X.fillStyle = id === D.cid ? '#f08a4b' : '#aab6c8'; X.beginPath(); X.arc(x, y, id === D.cid ? 7 : 3.4, 0, 7); X.fill(); }
-    const [cx_, cy_] = P(D.lon, D.lat), pu = (t * 0.8) % 1; X.strokeStyle = `rgba(240,138,75,${0.6 * (1 - pu)})`; X.lineWidth = 2.2; X.beginPath(); X.arc(cx_, cy_, 8 + pu * 14, 0, 7); X.stroke();
-    X.font = '800 17px Manrope, Inter, sans-serif'; const nw = X.measureText(D.name).width + 16, lx_ = clamp(cx_ - nw / 2, mx0 - 8, mx0 + mw - nw + 8), ly_ = cy_ < my0 + 40 ? cy_ + 14 : cy_ - 38;
-    X.fillStyle = 'rgba(255,255,255,0.95)'; rr(lx_, ly_, nw, 25, 12); X.fill(); X.strokeStyle = 'rgba(240,138,75,0.5)'; X.lineWidth = 1.2; X.stroke(); txt(D.name, lx_ + nw / 2, ly_ + 18, 17, '#d9733a', 800, 'center'); }
+  // the map of Uzbekistan: a floating card at the bottom right, the weather moving in step with the chart
+  if (D.uz) { const mx0 = 1584, my0 = 842, mw = 290, mh = 206;
+    X.save(); X.shadowColor = 'rgba(90,110,150,0.18)'; X.shadowBlur = 30; X.shadowOffsetY = 8; X.fillStyle = '#fff'; rr(mx0 - 8, my0 - 8, mw + 16, mh + 16, 20); X.fill(); X.restore();
+    const fiS = rv < N ? rv : ((t - TOUR0 > 0 ? (t - TOUR0) : 0) / 7 * N) % N; drawMap(mx0, my0, mw, mh, false, fiS, t);
+    X.fillStyle = 'rgba(255,255,255,0.92)'; rr(mx0 + 6, my0 + mh - 30, 150, 24, 12); X.fill(); txt(whenLabel(fiS), mx0 + 81, my0 + mh - 13, 14, INK, 800, 'center'); }
   // the playhead
   if (rv < N) { const px = LX + rv * CW; X.globalAlpha = 0.75; X.strokeStyle = '#f2b39a'; X.lineWidth = 3; X.beginPath(); X.moveTo(px, R.day[0]); X.lineTo(px, R.fz[1]); X.stroke(); X.globalAlpha = 1; }
   // the lit row's frame and the line saying what it shows
