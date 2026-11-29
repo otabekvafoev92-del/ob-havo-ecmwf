@@ -2010,6 +2010,7 @@ const CHANGES = { v: '2026-11-28b', text: `🆕 <b>Osmon: 8 новых виде�
 
 Видео собираются сами 2 раза в день (05:23 и 16:23). Ниже — примеры.` };
 // a one-off post to the channel, pinned: sent once on the next cron run after a deploy (meta key ann_v)
+const FIX113_AFTER = '2026-11-29T04:40:00Z';
 const ANNOUNCE = { v: '2026-11-28-ymap', url: 'https://osmon-obhavo.pages.dev/live.html', btn: '🗺 Xaritani ochish · Открыть карту', text: `🗺 <b>Endi ob-havo Yandex xaritada!</b>
 
 Yog‘in, bulutlar va harorat — soatma-soat, 7 kun oldinga. Xaritani yaqinlashtiring: ko‘changiz va mahallangiz uchun aniq prognoz. Butun dunyo ob-havosi ham bor.
@@ -2020,6 +2021,14 @@ Yog‘in, bulutlar va harorat — soatma-soat, 7 kun oldinga. Xaritani yaqinlash
 Осадки, облака и температура по часам на 7 дней вперёд. Приблизьте карту — прогноз для вашей улицы и махалли. Погода есть по всему миру.
 📍 — запомнить ваше место, ☆ — избранное.` };
 async function annTick(env) {
+  if ((await kv(env, 'fix113')) !== '1') {  // the 07:30 short (message 113) had its title cut: its video replaced by the rebuilt one, once it is on the branch
+    const b = await ghApi(env, 'branches/extra').then(r => r.ok ? r.json() : null).catch(() => null);
+    if (b && b.commit && Date.parse(b.commit.commit.committer.date) > Date.parse(FIX113_AFTER)) {
+      const r = await tg(env, 'editMessageMedia', { chat_id: CHAN, message_id: 113, media: { type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/short_uz.mp4`, supports_streaming: true, width: 1080, height: 1920,
+        caption: `🎬 ${FLAG.UZ} <b>Bugun kunduzi 14 viloyatda</b>\nSoatma-soat harorat va yog‘in — har bir viloyat uchun.`, parse_mode: 'HTML' } });
+      console.log('fix113', r && r.ok, r && r.description); if (r && r.ok) await setKv(env, 'fix113', '1');
+    }
+  }
   if ((await kv(env, 'ann_edit72')) !== '1') {  // the pinned map post (message 72): its button to the short address
     const r = await tg(env, 'editMessageReplyMarkup', { chat_id: CHAN, message_id: 72, reply_markup: { inline_keyboard: [[{ text: ANNOUNCE.btn, url: ANNOUNCE.url }]] } });
     console.log('edit 72', r && r.ok, r && r.description); if (r && (r.ok || /not modified/i.test(r.description || ''))) await setKv(env, 'ann_edit72', '1');

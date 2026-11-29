@@ -86,22 +86,35 @@ function footer() {
   X.textAlign = 'center'; X.font = '600 28px Manrope, Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.9)';
   X.save(); X.shadowColor = 'rgba(8,24,52,0.85)'; X.shadowBlur = 10; X.fillStyle = '#fff'; X.fillText('Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', W / 2, H - 70); X.restore(); X.textAlign = 'left';
 }
+// text that always fits: wraps into up to `lines` lines, and shrinks the font until every line is within `maxw`
+function fitText(txt, x, y, maxw, weight, size, lines = 1, lh = 1.12) {
+  let fs = size, L;
+  for (; fs >= 18; fs -= 2) {
+    X.font = `${weight} ${fs}px Manrope, Inter, sans-serif`;
+    const words = String(txt).split(' '); L = []; let cur = '';
+    for (const w of words) { const t2 = cur ? cur + ' ' + w : w; if (X.measureText(t2).width > maxw && cur) { L.push(cur); cur = w; } else cur = t2; }
+    if (cur) L.push(cur);
+    if (L.length <= lines && L.every(l => X.measureText(l).width <= maxw)) break;
+  }
+  L.forEach((l, i) => X.fillText(l, x, y + i * fs * lh));
+  return L.length * fs * lh;  // the height used
+}
 function cover(t) {
   const a = ease(t / 0.8), out = clamp((T0 - t) / 0.5, 0, 1);
   X.globalAlpha = out; logo(W / 2, H * 0.30 - (1 - a) * 60, 120 * (0.8 + 0.2 * a));
-  X.textAlign = 'center'; X.fillStyle = '#fff'; X.font = '800 92px Manrope, Inter, sans-serif'; X.globalAlpha = out * a; X.fillText(D.title, W / 2, H * 0.47);
-  X.font = '700 54px Manrope, Inter, sans-serif'; X.fillStyle = '#FFB020'; X.globalAlpha = out * ease((t - 0.4) / 0.8); X.fillText(D.sub, W / 2, H * 0.53);
-  X.font = '600 34px Manrope, Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.85)'; X.globalAlpha = out * ease((t - 0.8) / 0.8); X.fillText(D.lead, W / 2, H * 0.585);
+  X.textAlign = 'center'; X.fillStyle = '#fff'; X.globalAlpha = out * a; const th = fitText(D.title, W / 2, H * 0.47, W - 120, 800, 92, 2), dy = th - 92 * 1.12;
+  X.fillStyle = '#FFB020'; X.globalAlpha = out * ease((t - 0.4) / 0.8); fitText(D.sub, W / 2, H * 0.53 + dy, W - 120, 700, 54);
+  X.fillStyle = 'rgba(255,255,255,0.85)'; X.globalAlpha = out * ease((t - 0.8) / 0.8); fitText(D.lead, W / 2, H * 0.585 + dy, W - 120, 600, 34, 2);
   X.textAlign = 'left'; X.globalAlpha = 1;
 }
 function page(pi, t) {
   const rows = D.rows.slice(pi * 5, pi * 5 + 5), out = clamp((TP - t) / 0.45, 0, 1);
-  X.fillStyle = '#fff'; X.font = '800 58px Manrope, Inter, sans-serif'; X.globalAlpha = ease(t / 0.5) * out; X.fillText(D.title, 60, 260);
-  X.font = '600 32px Manrope, Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.8)'; X.fillText(D.sub, 60, 312); X.globalAlpha = 1;
+  X.fillStyle = '#fff'; X.globalAlpha = ease(t / 0.5) * out; fitText(D.title, 60, 260, W - 120, 800, 58);
+  X.fillStyle = 'rgba(255,255,255,0.8)'; fitText(D.sub, 60, 312, W - 120, 600, 32); X.globalAlpha = 1;
   rows.forEach((r, j) => {
     const a = ease((t - 0.15 - j * 0.18) / 0.6), x = 50 + (1 - a) * 600, y = 372 + j * 272, w = W - 100, h = 256;
     X.globalAlpha = a * out; X.save(); X.beginPath(); X.roundRect(x, y, w, h, 34); X.fillStyle = 'rgba(6,20,48,0.62)'; X.fill(); X.restore(); glass(x, y, w, h);  // a dark glass: readable over the snow too
-    X.fillStyle = '#fff'; X.font = '800 54px Manrope, Inter, sans-serif'; X.fillText(r.name, x + 46, y + 98);
+    X.fillStyle = '#fff'; fitText(r.name, x + 46, y + 98, w - 470, 800, 54);
     // the chance of precipitation as a little bar
     const pc = clamp(r.p, 0, 100), bw = 300 * ease((t - 0.5 - j * 0.18) / 0.8) * pc / 100;
     X.fillStyle = 'rgba(255,255,255,0.22)'; X.beginPath(); X.roundRect(x + 46, y + 140, 300, 18, 9); X.fill();
