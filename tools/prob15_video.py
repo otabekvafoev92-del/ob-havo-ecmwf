@@ -197,8 +197,11 @@ def relief_layer(x0, x1, la0, la1, w=1600, h=640):
     return out
 
 
+TSTOPS = [(-15, '#4b2a8f'), (-5, '#2f5fc4'), (0, '#3f8fdd'), (6, '#2a9d8f'), (12, '#7cad3a'), (18, '#e3a21a'), (25, '#e0601b'), (32, '#c0262d')]  # (another project may set its own)
+
+
 def tcol(t):  # the colour of a temperature circle: violet in frost, blue when cold, green when cool, orange and red when warm
-    stops = [(-15, '#4b2a8f'), (-5, '#2f5fc4'), (0, '#3f8fdd'), (6, '#2a9d8f'), (12, '#7cad3a'), (18, '#e3a21a'), (25, '#e0601b'), (32, '#c0262d')]
+    stops = TSTOPS
     for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
         if t <= t1:
             a = np.clip((t - t0) / (t1 - t0), 0, 1); c0, c1 = np.array(matplotlib.colors.to_rgb(c0)), np.array(matplotlib.colors.to_rgb(c1)); return tuple(c0 + (c1 - c0) * a)
