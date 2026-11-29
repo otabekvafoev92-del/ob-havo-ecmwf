@@ -16,6 +16,35 @@ CITIES = [('tashkent', 'Toshkent', 'Ташкент', 41.311, 69.279), ('nurafsho
           ('urgench', 'Urganch', 'Ургенч', 41.55, 60.631), ('nukus', 'Nukus', 'Нукус', 42.461, 59.611)]
 
 
+SITE = 'https://otabekvafoev92-del.github.io/ob-havo-ecmwf'
+
+
+def region_grid(fake=False):
+    """The site's hourly grid over Uzbekistan (prob/hr/UZ_live: chance of rain/snow, temperature, clouds), thinned to ~110 px wide."""
+    import numpy as np, requests
+    if fake:
+        nx, ny, NH = 110, 56, 180; rnd = np.random.default_rng(4)
+        from scipy.ndimage import gaussian_filter
+        P = np.clip(gaussian_filter(rnd.standard_normal((NH, ny, nx)), (6, 5, 5)) * 600 + 20, 0, 100); T = np.full_like(P, 3.0); T[:, :ny // 3] = -3; C = np.clip(P / 80 + 0.2, 0, 1)
+        start = (dt.datetime.utcnow() + dt.timedelta(hours=5)).strftime('%Y-%m-%dT00:00'); return dict(start=start, lon=[55.5, 73.5], lat=[46.0, 37.0], P=P, T=T, C=C)
+    J = requests.get(SITE + '/prob/hr/UZ_live.json', timeout=60).json(); b = requests.get(SITE + '/prob/hr/UZ_live.bin', timeout=120).content
+    nx, ny, NH = J['nx'], J['ny'], J['hours']; a = np.frombuffer(b, np.uint8)[:NH * 4 * ny * nx].reshape(NH, 4, ny, nx).astype(np.float32)
+    a[a == 255] = np.nan; st = max(1, int(np.ceil(nx / 110)))
+    sc = J.get('scale', [[2.5, 0], [2, 60], [250, 0], [5, 0]]); f = lambda k: (a[:, k, ::st, ::st] / sc[k][0] - sc[k][1])
+    return dict(start=J['start'], lon=J['lon'], lat=J['lat'], P=f(0), T=f(1), C=f(2))
+
+
+def map_frames(G, times):
+    """The grid at each column's time: one int per cell = chance (0–100) + 128 if snow + 256 × clouds (0–9)."""
+    import numpy as np
+    t0 = dt.datetime.fromisoformat(G['start']); out = []
+    for tm in times:
+        h = int(round((dt.datetime.fromisoformat(tm) - t0).total_seconds() / 3600)); h = max(0, min(G['P'].shape[0] - 1, h))
+        P, T, C = np.nan_to_num(G['P'][h]), np.nan_to_num(G['T'][h], nan=5), np.nan_to_num(G['C'][h])
+        out.append((np.clip(np.round(P), 0, 100) + 128 * (T <= 0.5) + 256 * np.clip(np.round(C * 9), 0, 9)).astype(int).ravel().tolist())
+    ny, nx = G['P'].shape[1:]; return dict(nx=int(nx), ny=int(ny), lon=G['lon'], lat=G['lat'], f=out)
+
+
 def video(job):
     """One city in one language: the frames from the page, then the music, → mg_<id>_<lang>.mp4"""
     cid, L, data, out = job
@@ -40,9 +69,11 @@ def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); fake = '--fake' in sys.argv
     only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
     jobs, meta = [], []
+    try: RG = region_grid(fake)
+    except Exception as e: print('no region grid', e, flush=True); RG = None
     G = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']['UZ']['rings']
     UZ = [[[round(x, 2), round(y, 2)] for x, y in r[::2]] for r in G if len(r) > 20]  # the country's outline (every 2nd point) for the small map
-    TW = [[c[0], c[3], c[4]] for c in CITIES]
+    TW = [[c[0], c[3], c[4], c[1], c[2]] for c in CITIES]
     A1 = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']['adm1']  # the regions, for the map's lines and the city's region
     ADM = [dict(c=[sum(x for r in a['r'] for x, _ in r) / max(1, sum(len(r) for r in a['r'])), sum(y for r in a['r'] for _, y in r) / max(1, sum(len(r) for r in a['r']))],
                 r=[[[round(x, 2), round(y, 2)] for x, y in r] for r in a['r']]) for a in A1]
@@ -50,9 +81,10 @@ def main():
         if only and cid != only: continue
         try: P = M.place(dict(lat=la, lon=lo, elev=None), fake)
         except Exception as e: print('skip', cid, e, flush=True); continue
+        MF = map_frames(RG, P['time']) if RG is not None else None
         for L in ('uz', 'ru'):
             days = [f"{M.WD[L][dt.date.fromisoformat(d).weekday()]} {int(d[8:10])}" for d in dict.fromkeys(t[:10] for t in P['time'])]
-            jobs.append((cid, L, dict(lang=L, name=uz if L == 'uz' else ru, days=days, uz=UZ, adm=ADM, towns=TW, cid=cid, lat=la, lon=lo, **{k: P[k] for k in ('time', 't', 'td', 'ws', 'wg', 'wd', 'code', 'pr', 'sn', 'p', 'fz', 'clouds')}), str(out)))
+            jobs.append((cid, L, dict(lang=L, name=uz if L == 'uz' else ru, days=days, mapf=MF, uz=UZ, adm=ADM, towns=TW, cid=cid, lat=la, lon=lo, **{k: P[k] for k in ('time', 't', 'td', 'ws', 'wg', 'wd', 'code', 'pr', 'sn', 'p', 'fz', 'clouds')}), str(out)))
         meta.append(dict(id=cid, uz=uz, ru=ru, lat=la, lon=lo)); time.sleep(1.2)
     with ProcessPoolExecutor(3) as ex:
         for r in ex.map(video, jobs): print('done', r, flush=True)

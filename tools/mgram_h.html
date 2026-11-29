@@ -6,8 +6,8 @@
 // weather icons, temperature / dew point, wind / gusts, clouds by height with pressure and precipitation, the freezing level —
 // a soft light design. window.init(D) then window.frame(k) at 25 fps: the columns sweep in, then each row is lit in turn with a
 // line under the chart saying what it shows, then the whole chart with the bot's address.
-const cv = document.getElementById('c'), X = cv.getContext('2d'), W = 1920, H = 1080, FPS = 25;
-let D = null;
+const cv = document.getElementById('c'), W = 1920, H = 1080, FPS = 25;
+let D = null, X = cv.getContext('2d');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const tr = (u, r) => D.lang === 'uz' ? u : r;
 const INK = '#3d4b63', MUT = '#8e9bb0', FAINT = '#c3ccd9';
@@ -15,7 +15,7 @@ const INK = '#3d4b63', MUT = '#8e9bb0', FAINT = '#c3ccd9';
 const CX0 = 30, CY0 = 104, CX1 = 1890, CY1 = 986, LX = 250, RX = 1838;
 const R = { day: [114, 150], hr: [150, 174], ic: [178, 226], t: [230, 300], w: [304, 372], cl: [378, 800], fz: [806, 848], lg: [858, 976] };
 const CLT = 412, CLB = 690, PB = 792, PH = 86;  // the clouds' band (10 km … 0), the precipitation's base and height
-const T0 = 0.4, SW = 8.0, TOUR0 = 9.0, STEP = 2.3;
+const T0 = 0.4, SW = 8.0, TOUR0 = 9.0, STEP = 2.3, INTRO = 7.8;  // INTRO: the big map of the 7 days first
 const ROWS = ['t', 'ic', 'w', 'cl', 'pr', 'fz'];
 let N = 0, CW = 0; const XC = i => LX + CW * (i + 0.5);
 const fmtT = v => `${v > 0.5 ? '+' : ''}${Math.round(v)}`.replace('-', '−');
@@ -39,12 +39,57 @@ function icon(i, x, y) {
 const tcol = v => v <= 0 ? '#6b95d6' : v < 10 ? '#7aa6c9' : v < 20 ? '#e3a074' : '#df7f5c';
 function fzcol(m) { if (m == null) return '#f1f3f7'; if (m < 300) return '#efd3ec'; if (m < 1000) return '#dbe2fb'; if (m < 2000) return '#d6ecf7'; if (m < 3000) return '#dff2df'; return '#eef6d9'; }
 
+
+// the weather over Uzbekistan from the site's grid (D.mapf): clouds soft grey, rain blue, snow lilac; frame fi (fractional: two frames blended)
+const WXC = {};
+function wxCanvas(j) { if (WXC[j]) return WXC[j]; const M = D.mapf, c = document.createElement('canvas'); c.width = M.nx; c.height = M.ny; const o = c.getContext('2d'), im = o.createImageData(M.nx, M.ny), d = im.data, f = M.f[j] || [];
+  for (let i = 0; i < f.length; i++) { const v = f[i], p = v & 127, sn = v & 128, cl = Math.floor(v / 256) / 9; let r = 150, g = 160, b = 178, a = cl * 0.42;
+    const pa = clamp((p - 15) / 55, 0, 1) * 0.88; if (pa > 0) { const [pr, pg, pb] = sn ? [154, 135, 224] : [95, 158, 230]; r = r * (1 - pa) + pr * pa; g = g * (1 - pa) + pg * pa; b = b * (1 - pa) + pb * pa; a = Math.max(a, pa); }
+    d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = a * 255; }
+  o.putImageData(im, 0, 0); return (WXC[j] = c); }
+function mapGeo(x0, y0, w, h) { const lo0 = 55.8, lo1 = 73.4, la0 = 37.0, la1 = 45.8, cs = Math.cos(41.4 * Math.PI / 180), sc = Math.min(w / ((lo1 - lo0) * cs), h / (la1 - la0)),
+  ox = x0 + (w - (lo1 - lo0) * cs * sc) / 2, oy = y0 + (h - (la1 - la0) * sc) / 2; return (lo, la) => [ox + (lo - lo0) * cs * sc, oy + (la1 - la) * sc]; }
+function drawWx(Pj, fi) { const M = D.mapf; if (!M || !M.f.length) return; const j0 = clamp(Math.floor(fi), 0, M.f.length - 1), j1 = Math.min(M.f.length - 1, j0 + 1), a = fi - Math.floor(fi);
+  const [xa, ya] = Pj(M.lon[0], M.lat[0]), [xb, yb] = Pj(M.lon[1], M.lat[1]); X.imageSmoothingEnabled = true; X.imageSmoothingQuality = 'high';
+  X.save(); X.globalAlpha = 1; X.drawImage(wxCanvas(j0), xa, ya, xb - xa, yb - ya); if (a > 0.02) { X.globalAlpha = a; X.drawImage(wxCanvas(j1), xa, ya, xb - xa, yb - ya); } X.restore(); }
+function countryPath(Pj, rs) { X.beginPath(); for (const r of rs) r.forEach(([lo, la], j) => { const [x, y] = Pj(lo, la); j ? X.lineTo(x, y) : X.moveTo(x, y); }); X.closePath(); }
+function whenLabel(fi) { const i = clamp(Math.round(fi), 0, N - 1), tm = D.time[i], d = tm.slice(0, 10); const days = [...new Set(D.time.map(q => q.slice(0, 10)))]; return `${D.days[days.indexOf(d)] || d} · ${tm.slice(11, 16)}`; }
+// the opening: the big map, the 7 days moving
+function intro(tt) {
+  const g = X.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#f5f0fb'); g.addColorStop(0.6, '#ecf3fb'); g.addColorStop(1, '#e5eff9'); X.fillStyle = g; X.fillRect(0, 0, W, H);
+  X.strokeStyle = INK; X.lineWidth = 4; [12, 21].forEach(r => { X.beginPath(); X.arc(64, 52, r, -1.2, 4.9); X.stroke(); }); X.fillStyle = '#f2a65a'; X.beginPath(); X.arc(64, 52, 6, 0, 7); X.fill();
+  txt('osmon', 96, 62, 28, INK, 800); txt(`${D.name} · ${tr('yog‘in va bulutlar harakati · 7 kun', 'движение осадков и облаков · 7 дней')}`, 240, 63, 32, INK, 800);
+  const x0 = 120, y0 = 104, w = 1680, h = 900; X.save(); X.shadowColor = 'rgba(90,110,150,0.16)'; X.shadowBlur = 40; X.shadowOffsetY = 12; X.fillStyle = '#fff'; rr(x0, y0, w, h, 26); X.fill(); X.restore();
+  const Pj = mapGeo(x0 + 40, y0 + 40, w - 80, h - 110), fi = clamp((tt - 0.3) / (INTRO - 1.4), 0, 1) * (N - 1);
+  X.save(); countryPath(Pj, D.uz); X.fillStyle = '#f6f4fb'; X.fill('evenodd'); X.clip('evenodd'); drawWx(Pj, fi);
+  if (D.adm) { X.strokeStyle = 'rgba(150,162,186,0.55)'; X.lineWidth = 1.1; for (const a of D.adm) { countryPath(Pj, a.r); X.stroke(); } } X.restore();
+  countryPath(Pj, D.uz); X.strokeStyle = '#7f8ca4'; X.lineWidth = 2.6; X.stroke();
+  for (const [id, la, lo, nu, nr] of D.towns || []) { const [x, y] = Pj(lo, la), me = id === D.cid; X.fillStyle = me ? '#f08a4b' : '#7d8aa2'; X.beginPath(); X.arc(x, y, me ? 10 : 5, 0, 7); X.fill();
+    const nm = D.lang === 'uz' ? nu : nr; X.font = `${me ? 800 : 700} ${me ? 24 : 17}px Manrope, Inter, sans-serif`; const nw = X.measureText(nm).width + 16;
+    X.fillStyle = me ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.75)'; rr(x + 12, y - (me ? 16 : 12), nw, me ? 32 : 24, 12); X.fill(); txt(nm, x + 20, y + (me ? 8 : 6), me ? 24 : 17, me ? '#d9733a' : INK, me ? 800 : 700); }
+  const [cx_, cy_] = Pj(D.lon, D.lat), pu = (tt * 0.8) % 1; X.strokeStyle = `rgba(240,138,75,${0.6 * (1 - pu)})`; X.lineWidth = 3; X.beginPath(); X.arc(cx_, cy_, 12 + pu * 26, 0, 7); X.stroke();
+  // the time, the legend
+  X.fillStyle = 'rgba(255,255,255,0.92)'; rr(x0 + w - 330, y0 + 22, 300, 52, 26); X.fill(); txt(whenLabel(fi), x0 + w - 180, y0 + 58, 26, INK, 800, 'center');
+  let lx = x0 + 40; const ly = y0 + h - 34;
+  for (const [c, s] of [['#5f9ee6', tr('yomg‘ir', 'дождь')], ['#9a87e0', tr('qor', 'снег')], ['#b4bdcb', tr('bulut', 'облака')]]) { X.fillStyle = c; rr(lx, ly - 18, 30, 22, 6); X.fill(); txt(s, lx + 40, ly, 21, INK, 700); X.font = '700 21px Manrope, Inter, sans-serif'; lx += 40 + X.measureText(s).width + 36; }
+  txt(tr('rang qanchalik to‘q — yog‘in ehtimoli shunchalik yuqori', 'чем ярче цвет — тем выше вероятность осадков'), lx + 10, ly, 19, MUT, 700);
+  // the progress along the 7 days
+  const pw = 420, px = x0 + w - pw - 40; X.fillStyle = 'rgba(61,75,99,0.1)'; rr(px, ly - 12, pw, 8, 4); X.fill(); X.fillStyle = '#f2a67e'; rr(px, ly - 12, pw * fi / (N - 1), 8, 4); X.fill();
+}
+
 function init(d) { D = d; N = D.time.length; CW = (RX - LX) / N; return Math.round(total() * FPS); }
-function total() { return TOUR0 + ROWS.length * STEP + 3.2; }
+function total() { return INTRO + TOUR0 + ROWS.length * STEP + 3.2; }
 window.init = init;
 
 function frame(k) {
-  const t = k / FPS, rv = clamp((t - T0) / SW, 0, 1) * N;
+  const tA = k / FPS;
+  if (tA < INTRO - 0.6) { intro(tA); return; }
+  if (tA < INTRO) { chart(0); const a = (INTRO - tA) / 0.6; const oc = OC(); const o = oc.getContext('2d'); const keep = X; X = o; intro(tA); X = keep; X.globalAlpha = a; X.drawImage(oc, 0, 0); X.globalAlpha = 1; return; }
+  chart(tA - INTRO);
+}
+let OCV = null; const OC = () => OCV || (OCV = Object.assign(document.createElement('canvas'), { width: W, height: H }));
+function chart(t) {
+  const rv = clamp((t - T0) / SW, 0, 1) * N;
   const tour = t >= TOUR0 && t < TOUR0 + ROWS.length * STEP ? ROWS[Math.floor((t - TOUR0) / STEP)] : null, tl = tour ? (t - TOUR0) % STEP : 0;
   const lit = r => !tour || tour === r ? 1 : 0.28;
   // the background: a soft morning sky
@@ -128,9 +173,11 @@ function frame(k) {
     const path = rs => { X.beginPath(); for (const r of rs) r.forEach(([lo, la], j) => { const [x, y] = P(lo, la); j ? X.lineTo(x, y) : X.moveTo(x, y); }); X.closePath(); };
     X.save(); X.shadowColor = 'rgba(90,110,150,0.18)'; X.shadowBlur = 30; X.shadowOffsetY = 8; X.fillStyle = '#fff'; rr(mx0 - 14, my0 - 12, mw + 28, mh + 24, 20); X.fill(); X.restore();
     path(D.uz); X.fillStyle = '#f4f2fb'; X.fill('evenodd');
+    { const fiS = rv < N ? rv : ((t - TOUR0 > 0 ? (t - TOUR0) : 0) / 7 * N) % N; X.save(); path(D.uz); X.clip('evenodd'); drawWx(P, fiS); X.restore();
+      X.fillStyle = 'rgba(255,255,255,0.9)'; rr(mx0 - 6, my0 + mh - 16, 150, 24, 12); X.fill(); txt(whenLabel(fiS), mx0 + 69, my0 + mh + 1, 14, INK, 800, 'center'); }
     if (D.adm) { let best = null, bd = 1e9; for (const a of D.adm) { const d = Math.hypot(a.c[0] - D.lon, a.c[1] - D.lat); if (d < bd) { bd = d; best = a; } }
       if (best) { path(best.r); X.fillStyle = 'rgba(240,160,110,0.22)'; X.fill('evenodd'); }
-      X.strokeStyle = 'rgba(160,172,196,0.55)'; X.lineWidth = 0.9; for (const a of D.adm) { path(a.r); X.stroke(); } }
+      X.save(); path(D.uz); X.clip('evenodd'); X.strokeStyle = 'rgba(160,172,196,0.55)'; X.lineWidth = 0.9; for (const a of D.adm) { path(a.r); X.stroke(); } X.restore(); }
     path(D.uz); X.strokeStyle = '#8f9cb3'; X.lineWidth = 1.8; X.stroke();
     for (const [id, la, lo] of D.towns || []) { const [x, y] = P(lo, la); X.fillStyle = id === D.cid ? '#f08a4b' : '#aab6c8'; X.beginPath(); X.arc(x, y, id === D.cid ? 7 : 3.4, 0, 7); X.fill(); }
     const [cx_, cy_] = P(D.lon, D.lat), pu = (t * 0.8) % 1; X.strokeStyle = `rgba(240,138,75,${0.6 * (1 - pu)})`; X.lineWidth = 2.2; X.beginPath(); X.arc(cx_, cy_, 8 + pu * 14, 0, 7); X.stroke();
