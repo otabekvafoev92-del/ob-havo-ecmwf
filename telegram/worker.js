@@ -178,6 +178,7 @@ export default {
     if (req.method === 'GET' && url.pathname === '/invite') return new Response(JSON.stringify(await invite(env, +(url.searchParams.get('n') || 12))), { headers: { 'content-type': 'application/json' } });
     if (req.method === 'GET' && url.pathname === '/jobs') { await db(env); const o = {};  // the progress of the bot's own posting jobs (counters only, no user data)
       for (const k of ['fixmg', 'fixmg_k', 'fixmg_ids', 'fixmg_scan', 'fixsnow2']) o[k] = await kv(env, k);
+      for (const k of ['uz7', 'world', 'frost']) { const q = JSON.parse((await kv(env, 'spec_' + k + '_2026-11-29')) || '{}'); o[k + '_mid'] = q.mid || null; }
       const d = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10), m = JSON.parse((await kv(env, 'mgv_' + d)) || '{}'); o['mgv_' + d] = { sha: (m.sha || '').slice(0, 7), step: m.step, done: m.done, last_user_batch: !!m.last };
       return new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } }); }
     if (req.method === 'GET' && url.pathname === '/chan') { await db(env); const r = (await env.DB.prepare('SELECT sec, hour, last_day FROM notif WHERE chat_id = ?1 ORDER BY hour').bind(CHAN).all()).results; return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } }); }  // the channel's schedule (sections and hours only)
@@ -2066,6 +2067,7 @@ async function fixMgTick(env) {
   let F = JSON.parse((await kv(env, 'fixmg_ids')) || '{}');
   if (!F.uz || !F.ru) {
     const admin = await kv(env, 'admin'); let i = +(await kv(env, 'fixmg_scan') || (+(await kv(env, 'fixsnow_mid')) || 112));
+    const u7 = JSON.parse((await kv(env, 'spec_uz7_2026-11-29')) || '{}'), m7 = u7.mid ? Math.max(u7.mid.uz || 0, u7.mid.ru || 0) : 0; if (m7 + 1 > i) i = m7 + 1;  // the albums came after the 16:00 video
     for (let n = 0; n < 14 && i <= 400 && !(F.uz && F.ru); n++, i++) {
       const r = await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: i, disable_notification: true }); if (!r.ok) continue; const m = r.result;
       if (m.video && /^📈 Viloyatlar/.test(m.caption || '') && !F.uz) F.uz = i; if (m.video && /^📈 Области/.test(m.caption || '') && !F.ru) F.ru = i;
