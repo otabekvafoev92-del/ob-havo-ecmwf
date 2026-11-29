@@ -120,18 +120,22 @@ function frame(k) {
   items.forEach(([k, c, s]) => { X.globalAlpha = 1; if (k === 'bar') { X.fillStyle = c; rr(lx, ly - 16, 14, 22, 3); X.fill(); } if (k === 'cloud') { X.fillStyle = c; rr(lx, ly - 14, 28, 18, 4); X.fill(); } if (k === 'line') { X.strokeStyle = c; X.lineWidth = 2.5; X.beginPath(); X.moveTo(lx, ly - 2); X.bezierCurveTo(lx + 8, ly - 14, lx + 18, ly + 8, lx + 28, ly - 6); X.stroke(); }
     if (k === 'dash') { X.strokeStyle = c; X.lineWidth = 3; X.setLineDash([7, 5]); X.beginPath(); X.moveTo(lx, ly - 5); X.lineTo(lx + 30, ly - 5); X.stroke(); X.setLineDash([]); } if (k === 'band') { X.fillStyle = c; rr(lx, ly - 15, 30, 20, 4); X.fill(); }
     const w0 = k === 'bar' ? 22 : 40; txt(s, lx + w0, ly, 18, INK, 700); X.font = '700 18px Manrope, Inter, sans-serif'; lx += w0 + X.measureText(s).width + 38; });
-  txt(tr('Ma’lumot: Open-Meteo (ECMWF, GFS, ICON)', 'Данные: Open-Meteo (ECMWF, GFS, ICON)'), 1560, R.lg[0] + 90, 15, FAINT, 700, 'right');
-  // the small map of Uzbekistan: the outline, the 14 towns, this one in orange with its name
-  if (D.uz) { const mx0 = 1590, my0 = R.lg[0] + 4, mw = 240, mh = 104, lo0 = 55.8, lo1 = 73.4, la0 = 37.0, la1 = 45.8, cs = Math.cos(41.4 * Math.PI / 180);
+  txt(tr('Ma’lumot: Open-Meteo (ECMWF, GFS, ICON) · chegaralar: Natural Earth', 'Данные: Open-Meteo (ECMWF, GFS, ICON) · границы: Natural Earth'), 1540, R.lg[0] + 90, 15, FAINT, 700, 'right');
+  // the map of Uzbekistan: a floating card at the bottom right — the outline, the regions, the 14 towns; this city in orange, its region tinted
+  if (D.uz) { const mx0 = 1592, my0 = 846, mw = 272, mh = 196, lo0 = 55.8, lo1 = 73.4, la0 = 37.0, la1 = 45.8, cs = Math.cos(41.4 * Math.PI / 180);
     const sc = Math.min(mw / ((lo1 - lo0) * cs), mh / (la1 - la0)), ox = mx0 + (mw - (lo1 - lo0) * cs * sc) / 2, oy = my0 + (mh - (la1 - la0) * sc) / 2;
     const P = (lo, la) => [ox + (lo - lo0) * cs * sc, oy + (la1 - la) * sc];
-    X.fillStyle = 'rgba(232,240,250,0.7)'; rr(mx0 - 10, my0 - 8, mw + 20, mh + 16, 16); X.fill();
-    X.beginPath(); for (const r of D.uz) r.forEach(([lo, la], j) => { const [x, y] = P(lo, la); j ? X.lineTo(x, y) : X.moveTo(x, y); }); X.closePath();
-    X.fillStyle = '#ffffff'; X.fill('evenodd'); X.strokeStyle = '#a9b6c9'; X.lineWidth = 1.6; X.stroke();
-    for (const [id, la, lo] of D.towns || []) { const [x, y] = P(lo, la); X.fillStyle = id === D.cid ? '#f08a4b' : '#b9c4d4'; X.beginPath(); X.arc(x, y, id === D.cid ? 6.5 : 3, 0, 7); X.fill(); }
-    const [cx_, cy_] = P(D.lon, D.lat), pu = 0.5 + 0.5 * Math.sin(t * 3); X.strokeStyle = `rgba(240,138,75,${0.55 * (1 - pu)})`; X.lineWidth = 2; X.beginPath(); X.arc(cx_, cy_, 7 + pu * 9, 0, 7); X.stroke();
-    X.font = '800 15px Manrope, Inter, sans-serif'; const nw = X.measureText(D.name).width + 14, lx_ = clamp(cx_ - nw / 2, mx0 - 6, mx0 + mw - nw + 6), ly_ = cy_ < my0 + 30 ? cy_ + 12 : cy_ - 34;
-    X.fillStyle = 'rgba(255,255,255,0.92)'; rr(lx_, ly_, nw, 22, 11); X.fill(); txt(D.name, lx_ + nw / 2, ly_ + 16, 15, '#d9733a', 800, 'center'); }
+    const path = rs => { X.beginPath(); for (const r of rs) r.forEach(([lo, la], j) => { const [x, y] = P(lo, la); j ? X.lineTo(x, y) : X.moveTo(x, y); }); X.closePath(); };
+    X.save(); X.shadowColor = 'rgba(90,110,150,0.18)'; X.shadowBlur = 30; X.shadowOffsetY = 8; X.fillStyle = '#fff'; rr(mx0 - 14, my0 - 12, mw + 28, mh + 24, 20); X.fill(); X.restore();
+    path(D.uz); X.fillStyle = '#f4f2fb'; X.fill('evenodd');
+    if (D.adm) { let best = null, bd = 1e9; for (const a of D.adm) { const d = Math.hypot(a.c[0] - D.lon, a.c[1] - D.lat); if (d < bd) { bd = d; best = a; } }
+      if (best) { path(best.r); X.fillStyle = 'rgba(240,160,110,0.22)'; X.fill('evenodd'); }
+      X.strokeStyle = 'rgba(160,172,196,0.55)'; X.lineWidth = 0.9; for (const a of D.adm) { path(a.r); X.stroke(); } }
+    path(D.uz); X.strokeStyle = '#8f9cb3'; X.lineWidth = 1.8; X.stroke();
+    for (const [id, la, lo] of D.towns || []) { const [x, y] = P(lo, la); X.fillStyle = id === D.cid ? '#f08a4b' : '#aab6c8'; X.beginPath(); X.arc(x, y, id === D.cid ? 7 : 3.4, 0, 7); X.fill(); }
+    const [cx_, cy_] = P(D.lon, D.lat), pu = (t * 0.8) % 1; X.strokeStyle = `rgba(240,138,75,${0.6 * (1 - pu)})`; X.lineWidth = 2.2; X.beginPath(); X.arc(cx_, cy_, 8 + pu * 14, 0, 7); X.stroke();
+    X.font = '800 17px Manrope, Inter, sans-serif'; const nw = X.measureText(D.name).width + 16, lx_ = clamp(cx_ - nw / 2, mx0 - 8, mx0 + mw - nw + 8), ly_ = cy_ < my0 + 40 ? cy_ + 14 : cy_ - 38;
+    X.fillStyle = 'rgba(255,255,255,0.95)'; rr(lx_, ly_, nw, 25, 12); X.fill(); X.strokeStyle = 'rgba(240,138,75,0.5)'; X.lineWidth = 1.2; X.stroke(); txt(D.name, lx_ + nw / 2, ly_ + 18, 17, '#d9733a', 800, 'center'); }
   // the playhead
   if (rv < N) { const px = LX + rv * CW; X.globalAlpha = 0.75; X.strokeStyle = '#f2b39a'; X.lineWidth = 3; X.beginPath(); X.moveTo(px, R.day[0]); X.lineTo(px, R.fz[1]); X.stroke(); X.globalAlpha = 1; }
   // the lit row's frame and the line saying what it shows
@@ -147,7 +151,7 @@ function frame(k) {
   if (tour) { cap = CAP[tour]; ca = ease(tl / 0.35) * clamp((STEP - tl) / 0.3, 0, 1); }
   else if (t < TOUR0) { cap = tr('Har 3 soatlik prognoz — 7 kun oldinga', 'Прогноз на 7 дней вперёд — каждые 3 часа'); ca = ease((t - 0.3) / 0.6) * clamp((TOUR0 - t) / 0.3, 0, 1); }
   else { cap = tr('Prognoz har kuni yangilanadi · Botda — sizning shahringiz: @ObHavo_ECMWF_bot', 'Прогноз обновляется каждый день · В боте — ваш город: @ObHavo_ECMWF_bot'); ca = ease((t - TOUR0 - ROWS.length * STEP) / 0.5); }
-  X.globalAlpha = ca; txt(cap, W / 2, 1042, 30, INK, 800, 'center'); X.globalAlpha = 1;
+  X.globalAlpha = ca; txt(cap, 790, 1042, 28, INK, 800, 'center'); X.globalAlpha = 1;
 }
 window.frame = frame;
 </script></body></html>
