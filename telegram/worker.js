@@ -195,6 +195,7 @@ export default {
       await run('pv', () => pvTick(env));
       await run('changes', () => changesTick(env));
       await run('ann', () => annTick(env));
+      await run('fixsnow', () => fixSnowTick(env));
       await run('sdesc', () => subsDesc(env));
       const r = await broadcast(env).catch(e => { console.log('broadcast', e && e.stack); return null; });
       if (!r || !r.due) for (const [n, f] of [['alert', alertTick], ['mtn', mtnTick], ['notif', notifTick], ['stats', statsTick], ['backup', backupTick]]) await run(n, () => f(env));
@@ -2011,7 +2012,7 @@ const CHANGES = { v: '2026-11-28b', text: `🆕 <b>Osmon: 8 новых виде�
 
 Видео собираются сами 2 раза в день (05:23 и 16:23). Ниже — примеры.` };
 // a one-off post to the channel, pinned: sent once on the next cron run after a deploy (meta key ann_v)
-const FIX113_AFTER = '2026-11-29T04:40:00Z';
+const FIX113_AFTER = '2026-11-29T04:40:00Z', FIXSNOW_AFTER = '2026-11-29T05:45:00Z';
 const ANNOUNCE = { v: '2026-11-28-ymap', url: 'https://osmon-obhavo.pages.dev/live.html', btn: '🗺 Xaritani ochish · Открыть карту', text: `🗺 <b>Endi ob-havo Yandex xaritada!</b>
 
 Yog‘in, bulutlar va harorat — soatma-soat, 7 kun oldinga. Xaritani yaqinlashtiring: ko‘changiz va mahallangiz uchun aniq prognoz. Butun dunyo ob-havosi ham bor.
@@ -2021,6 +2022,28 @@ Yog‘in, bulutlar va harorat — soatma-soat, 7 kun oldinga. Xaritani yaqinlash
 
 Осадки, облака и температура по часам на 7 дней вперёд. Приблизьте карту — прогноз для вашей улицы и махалли. Погода есть по всему миру.
 📍 — запомнить ваше место, ☆ — избранное.` };
+async function fixSnowTick(env) {  // today's Uzbek snow video in the channel had an accented "minus"/"qor": its video replaced by the rebuilt one, once it is on the branch
+  if ((await kv(env, 'fixsnow')) === '1') return;
+  const b = await ghApi(env, 'branches/snow').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!b || !b.commit || Date.parse(b.commit.commit.committer.date) < Date.parse(FIXSNOW_AFTER)) return;
+  let mid = +(await kv(env, 'fixsnow_mid') || 0);
+  const st = JSON.parse((await kv(env, 'spec_snow_2026-11-29')) || '{}'); if (!mid && st.mid && st.mid.uz) mid = st.mid.uz;
+  if (!mid) {  // not recorded (sent before ids were kept): look for it by forwarding the channel's posts one by one to the admin (deleted right away)
+    const admin = await kv(env, 'admin'); let i = +(await kv(env, 'fixsnow_scan') || 112);
+    for (let n = 0; n < 12 && i <= 260 && !mid; n++, i++) {
+      const r = await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: i, disable_notification: true });
+      if (!r.ok) continue;
+      const m = r.result; if (m.video && /^❄️ Qor qachon yog/.test(m.caption || '')) mid = i;
+      await tg(env, 'deleteMessage', { chat_id: admin, message_id: m.message_id });
+    }
+    await setKv(env, 'fixsnow_scan', String(i));
+    if (!mid) { if (i > 260) await setKv(env, 'fixsnow', '1'); return; }
+    await setKv(env, 'fixsnow_mid', String(mid));
+  }
+  const r = await tg(env, 'editMessageMedia', { chat_id: CHAN, message_id: mid, media: { type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/snow_uz.mp4`, supports_streaming: true, width: 1080, height: 1920,
+    caption: sig(`❄️ <b>Qor qachon yog‘adi?</b>\nECMWF va MET Norway prognozlari bo‘yicha 7 kun: shaharlar va tog‘lar.`), parse_mode: 'HTML' } });
+  console.log('fixsnow', mid, r && r.ok, r && r.description); if (r && r.ok) await setKv(env, 'fixsnow', '1');
+}
 async function annTick(env) {
   if ((await kv(env, 'fix113')) !== '1') {  // the 07:30 short (message 113) had its title cut: its video replaced by the rebuilt one, once it is on the branch
     const b = await ghApi(env, 'branches/extra').then(r => r.ok ? r.json() : null).catch(() => null);
@@ -2115,7 +2138,7 @@ async function specTick(env) {
         const cp = st.cap || S.cap, wh = S.vert ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
         const r = await tg(env, 'sendVideo', L === 'uz' ? { chat_id: CHAN, video: url, supports_streaming: true, ...wh, caption: cp.uz, parse_mode: 'HTML' }
           : { chat_id: S.both ? CHAN : await kv(env, 'admin'), video: url, supports_streaming: true, ...wh, caption: cp.ru, parse_mode: 'HTML', disable_notification: !S.both }); budget--;  // both: the channel gets the Russian one too
-        const v = r.ok && r.result.video; if (v) st.fid[L] = v.file_id; else console.log('spec', S.id, L, r.description);
+        const v = r.ok && r.result.video; if (v) { st.fid[L] = v.file_id; if (L === 'uz' || S.both) (st.mid = st.mid || {})[L] = r.result.message_id; } else console.log('spec', S.id, L, r.description);
       }
       if (!st.fid.uz) { delete st.fid; continue; }
       st.after = 0; await setKv(env, 'spec_' + S.id, JSON.stringify(st));
