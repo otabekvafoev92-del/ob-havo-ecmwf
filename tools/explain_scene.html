@@ -40,6 +40,44 @@ const SCENES = {
         if (v >= 10) { X.fillStyle = v >= 60 ? '#0d2a52' : '#fff'; X.font = '800 24px Manrope, Inter, sans-serif'; X.textAlign = 'center'; X.fillText(`${Math.round(v)}%`, cx, cy + 9); } });
       X.globalAlpha = 1; });
     X.textAlign = 'center'; X.font = '700 24px Manrope, Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.7)'; X.fillText(tr('qor ehtimoli, %', 'вероятность снега, %'), AX + AW / 2, AY + AH - 24); X.textAlign = 'left'; done(); },
+  siberia(t) { panel('#071a38', '#1c4a86'); const E = D.extra || {};
+    // a sketch of the way: Siberia (top right), the Kazakh steppe, Uzbekistan (bottom left); cold air streams down it
+    const sx = AX + AW * 0.7, sy = AY + AH * 0.24, ux = AX + AW * 0.3, uy = AY + AH * 0.74;
+    X.fillStyle = 'rgba(120,170,230,0.16)'; X.beginPath(); X.ellipse(sx, sy, 330, 190, -0.2, 0, 7); X.fill();
+    const g = X.createRadialGradient(sx, sy, 10, sx, sy, 260); g.addColorStop(0, 'rgba(160,210,255,0.55)'); g.addColorStop(1, 'rgba(160,210,255,0)'); X.fillStyle = g; X.beginPath(); X.arc(sx, sy, 260, 0, 7); X.fill();
+    label(tr('Y', 'В'), sx, sy + 40, '#fff', 130); label(`${E.hpa || ''} ${tr('gPa', 'гПа')}`, sx, sy + 105, '#cfe6ff', 34);
+    label(tr('SIBIR', 'СИБИРЬ'), sx, sy - 95, 'rgba(255,255,255,0.85)', 36);
+    X.fillStyle = 'rgba(255,214,140,0.16)'; X.beginPath(); X.roundRect(ux - 210, uy - 120, 420, 240, 40); X.fill(); X.strokeStyle = 'rgba(255,214,140,0.6)'; X.lineWidth = 3; X.stroke();
+    label(tr('O‘ZBEKISTON', 'УЗБЕКИСТАН'), ux, uy - 60, '#ffd9a0', 34);
+    label(tr('QOZOG‘ISTON', 'КАЗАХСТАН'), AX + AW * 0.25, AY + AH * 0.45, 'rgba(255,255,255,0.5)', 30);
+    const x1 = sx - 150, y1 = sy + 110, x2 = ux + 150, y2 = uy - 130, pt = (f, o) => [x1 + (x2 - x1) * f + o * 0.8, y1 + (y2 - y1) * f + o * 0.6 + Math.sin(f * 5 + o) * 14];
+    for (let k = 0; k < 9; k++) { const o = (k % 3 - 1) * 70, f = ((t * 0.3 + k / 9) % 1); if (f < 0.22) continue; const [ax, ay] = pt(f - 0.22, o), [bx, by] = pt(f, o);
+      X.globalAlpha = Math.sin(f * Math.PI) * 0.9; arrow(ax, ay, bx, by, '#8fd0ff', 9); X.globalAlpha = 1; }
+    const sv = E.sib || {}, uv = E.uzt || {}, sg = v => v == null ? '—' : `${v > 0.5 ? '+' : ''}${Math.round(v)}°`.replace('-', '−');
+    label(`${sv.name || ''}: ${sg(sv.t)}`, sx + 60, sy - 175, '#fff', 34, 'center', 'rgba(30,90,170,0.85)');
+    label(`${uv.name || ''}: ${sg(uv.t)}`, ux, uy + 50, '#fff', 40, 'center', 'rgba(200,110,40,0.85)');
+    X.textAlign = 'left'; done(); },
+  frosttable(t) { panel('#0f2c55', '#1d4680'); const E = D.extra || {}, days = (E.days || []).slice(0, 10), rows = (E.rows || []).slice(0, 8);
+    const x0 = AX + 230, cw = (AW - 260) / Math.max(1, days.length), y0 = AY + 120, rh = (AH - 170) / Math.max(1, rows.length);
+    X.font = '700 21px Manrope, Inter, sans-serif'; X.textAlign = 'center'; X.fillStyle = 'rgba(255,255,255,0.75)'; days.forEach((d, k) => { const [a, b] = d.split(' '); X.fillText(a, x0 + cw * (k + 0.5), y0 - 52); X.fillText(b, x0 + cw * (k + 0.5), y0 - 24); });
+    rows.forEach((r, i) => { const y = y0 + i * rh, al = clamp((t - 0.2 - i * 0.12) / 0.5, 0, 1); X.globalAlpha = al;
+      X.textAlign = 'left'; X.font = '800 25px Manrope, Inter, sans-serif'; X.fillStyle = '#fff'; X.fillText(r.name, AX + 24, y + rh * 0.6);
+      (r.t || []).slice(0, days.length).forEach((v, k) => { if (v == null) return; const cx = x0 + cw * (k + 0.5), cy = y + rh / 2, q = clamp((-v + 2) / 32, 0, 1);
+        X.fillStyle = v > 2 ? 'rgba(255,190,120,0.35)' : `rgba(${Math.round(150 - 120 * q)},${Math.round(200 - 130 * q)},255,${0.35 + 0.6 * q})`; X.beginPath(); X.roundRect(cx - cw * 0.45, cy - rh * 0.38, cw * 0.9, rh * 0.76, 10); X.fill();
+        X.fillStyle = '#fff'; X.font = `800 ${cw < 80 ? 21 : 24}px Manrope, Inter, sans-serif`; X.textAlign = 'center'; X.fillText(`${v > 0.5 ? '+' : ''}${Math.round(v)}`.replace('-', '−'), cx, cy + 8); });
+      X.globalAlpha = 1; });
+    X.textAlign = 'center'; X.font = '700 24px Manrope, Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.7)'; X.fillText(tr('tungi harorat, °C', 'ночная температура, °C'), AX + AW / 2, AY + AH - 22); X.textAlign = 'left'; done(); },
+  frostbars(t) { panel('#0b2345', '#1d4680'); const E = (D.extra || {}).tk || { tmin: [], tmax: [] }, days = (D.extra || {}).days || [], n = Math.min(15, E.tmin.length);
+    const top = AY + 120, bot = AY + AH - 120, lo = Math.min(-12, ...E.tmin.filter(v => v != null)) - 2, hi = Math.max(12, ...E.tmax.filter(v => v != null)) + 2, sc = v => bot - (v - lo) / (hi - lo) * (bot - top);
+    const x0 = AX + 110, cw = (AW - 150) / Math.max(1, n);
+    for (const v of [-10, -5, 0, 10]) { if (v < lo || v > hi) continue; X.strokeStyle = v === 0 ? 'rgba(255,255,255,0.55)' : v < 0 ? 'rgba(143,208,255,0.45)' : 'rgba(255,255,255,0.18)'; X.lineWidth = 2; X.setLineDash(v < 0 ? [10, 8] : []);
+      X.beginPath(); X.moveTo(x0 - 10, sc(v)); X.lineTo(AX + AW - 30, sc(v)); X.stroke(); X.setLineDash([]); X.fillStyle = 'rgba(255,255,255,0.75)'; X.font = '700 24px Manrope, Inter, sans-serif'; X.textAlign = 'right'; X.fillText(`${v > 0 ? '+' : ''}${v}°`.replace('-', '−'), x0 - 18, sc(v) + 8); }
+    for (let k = 0; k < n; k++) { const a = clamp((t - 0.3 - k * 0.08) / 0.4, 0, 1), cx = x0 + cw * (k + 0.5), mn = E.tmin[k], mx = E.tmax[k]; if (mn == null || mx == null) continue;
+      const y1 = sc(mn + (mx - mn) * (1 - a)), y2 = sc(mx); const gg = X.createLinearGradient(0, y2, 0, y1); gg.addColorStop(0, '#ffb070'); gg.addColorStop(1, mn <= -5 ? '#6fb8ff' : '#9fd0ff');
+      X.fillStyle = gg; X.beginPath(); X.roundRect(cx - cw * 0.3, y2, cw * 0.6, Math.max(4, y1 - y2), 10); X.fill();
+      if (a > 0.9) { X.fillStyle = mn <= -5 ? '#bfe3ff' : '#fff'; X.font = '800 22px Manrope, Inter, sans-serif'; X.textAlign = 'center'; X.fillText(`${Math.round(mn)}`.replace('-', '−'), cx, y1 + 28); if (mn <= -5) X.fillText('❄', cx, y1 + 58); }
+      if (k % 2 === 0 && days[k]) { X.fillStyle = 'rgba(255,255,255,0.7)'; X.font = '700 20px Manrope, Inter, sans-serif'; X.textAlign = 'center'; X.fillText(days[k].split(' ')[1], cx, bot + 70); } }
+    label(`${E.name || ''} · ${tr('15 kun', '15 дней')}`, AX + AW / 2, AY + 70, '#fff', 34); X.textAlign = 'left'; done(); },
   snowcheck(t) { panel('#4e8fd8', '#cfe1f3'); const E = (D.extra || {}).now || { name: '', t: 10 }, need = 1;
     const cx = AX + AW / 2, top = AY + 140, bot = AY + AH - 200, sc = v => bot - (clamp(v, -15, 25) + 15) / 40 * (bot - top);
     X.fillStyle = 'rgba(255,255,255,0.35)'; X.beginPath(); X.roundRect(cx - 40, top - 20, 80, bot - top + 60, 40); X.fill();

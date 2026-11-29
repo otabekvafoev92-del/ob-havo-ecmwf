@@ -2128,6 +2128,12 @@ async function specTick(env) {
   }
   if (hr >= 13 || day === '2026-11-29') daily.push({ id: 'snow_' + day, branch: 'snow', file: 'snow_{L}.mp4', vert: true, both: true, audience: 'notif', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
     capJson: 'snowmeta.json', cap: J => ({ uz: `❄️ <b>Qor qachon yog‘adi?</b>\nECMWF va MET Norway prognozlari bo‘yicha 7 kun: shaharlar va tog‘lar.`, ru: `❄️ <b>Когда пойдёт снег?</b>\n7 дней по прогнозам ECMWF и MET Norway: города и горы.` }) });
+  if (hr >= 15 || day === '2026-11-29') daily.push({ id: 'frost_' + day, branch: 'frost', file: 'frost_{L}.mp4', vert: true, both: true, audience: 'notif', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
+    capJson: 'frostmeta.json', cap: J => { const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+      const sg = v => (v >= 0.5 ? '+' : '') + String(Math.round(v)).replace('-', '−'), dn = (n, M) => { const d = new Date(J.days[n] + 'T00:00:00Z'); return `${d.getUTCDate()} ${M[d.getUTCMonth()]}`; }, a = J.arrive, tk = J.tk || [], c = J.coldest || {};
+      return a != null && tk[a] != null
+        ? { uz: `🥶 <b>Sibir sovug‘i keladimi?</b>\nECMWF: sovuq ${dn(a, MU)} atrofida yetib kelishi mumkin — Toshkentda tunda ${sg(tk[a])}° gacha. Sibir antisikloni: ${J.hpa} gPa.`, ru: `🥶 <b>Придут ли сибирские морозы?</b>\nECMWF: холод может дойти около ${dn(a, MR)} — в Ташкенте ночью до ${sg(tk[a])}°. Сибирский антициклон: ${J.hpa} гПа.` }
+        : { uz: `🥶 <b>Sibir sovug‘i keladimi?</b>\nYaqin 15 kunda kuchli Sibir sovug‘i kutilmaydi: Toshkentda eng sovuq tun — ${c.t != null ? sg(c.t) + '°' : '—'}. Sibir antisikloni: ${J.hpa} gPa.`, ru: `🥶 <b>Придут ли сибирские морозы?</b>\nВ ближайшие 15 дней сильного сибирского холода не ожидается: самая холодная ночь в Ташкенте — ${c.t != null ? sg(c.t) + '°' : '—'}. Сибирский антициклон: ${J.hpa} гПа.` }; } });
   for (const S of [...SPECIALS, ...daily]) { const st0 = JSON.parse((await kv(env, 'spec_' + S.id)) || '{}'); if (!st0.done) all.push([S, st0]); }
   all.sort((a, b) => (a[1].fid ? 1 : 0) - (b[1].fid ? 1 : 0));  // a new video reaches the channel first, before the users' batches of an older one
   for (const [S, st] of all) {
@@ -2235,7 +2241,7 @@ async function blastTick(env) {
 }
 // GitHub's own schedules start late (often by hours) or not at all: the bot (Cloudflare's cron is on time) starts the daily builds itself,
 // each once a day at its time, so the videos are ready before they are due
-const STARTS = [['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['snow.yml', 11 * 60 + 50], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
+const STARTS = [['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['snow.yml', 11 * 60 + 50], ['frost.yml', 13 * 60 + 50], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
 async function startTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), mi = now.getUTCHours() * 60 + now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
   for (const [wf, at, tag] of STARTS) {
@@ -2244,7 +2250,7 @@ async function startTick(env) {
     if (st === '2') continue;
     if (st === '1') {  // started: an hour later, no fresh build on its branch → start once more (a failed run)
       if (mi < at + 60) continue;
-      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'snow.yml': 'snow', 'explain.yml': 'explain', 'world-day.yml': 'world' }[wf];
+      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'snow.yml': 'snow', 'frost.yml': 'frost', 'explain.yml': 'explain', 'world-day.yml': 'world' }[wf];
       const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null);
       const t0 = Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + at * 60e3;
       if (b && b.commit && Date.parse(b.commit.commit.committer.date) >= t0) { await setKv(env, key, '2'); continue; }
