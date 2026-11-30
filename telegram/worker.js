@@ -2209,7 +2209,7 @@ async function specTick(env) {
 }
 // the channel's rubrics from the "climate" and "explain" branches: «Bu kun tarixda» every day at 10:00, «Oy yakuni» on the 1st at 09:00,
 // the 30-second explainer on Wednesdays at 19:00 — each once, when its build of the day is on the branch
-const RUBRIC_FROM = '2026-11-29', HIST_ON = false;  // «Bu kun tarixda» paused 30.11 (ERA5 is a grid, not station data)  // the first day the rubrics go out (the first issues are shown to the owner before)
+const RUBRIC_FROM = '2026-11-29', HIST_ON = false;  // «Bu kun tarixda»: from the stations' observations since 30.11 (no longer the ERA5 grid)  // the first day the rubrics go out (the first issues are shown to the owner before)
 // the city meteograms (branch "mgram", tools/meteogram_cities.py): at 12:00 the channel gets them as video albums (uz, then ru), then every
 // subscriber with notifications on gets the video of the city nearest to their saved place (Tashkent if none), in their language
 async function mgramTick(env) {
@@ -2266,12 +2266,12 @@ async function rubricTick(env) {
           const NM = { tashkent: ['Toshkent', 'Ташкент'], nurafshon: ['Toshkent viloyati', 'Ташкентская обл.'], samarkand: ['Samarqand', 'Самарканд'], bukhara: ['Buxoro', 'Бухара'], andijan: ['Andijon', 'Андижан'],
             fergana: ['Farg‘ona', 'Фергана'], namangan: ['Namangan', 'Наманган'], karshi: ['Qarshi', 'Карши'], termez: ['Termiz', 'Термез'], jizzakh: ['Jizzax', 'Джизак'], gulistan: ['Guliston', 'Гулистан'],
             navoi: ['Navoiy', 'Навои'], urgench: ['Urganch', 'Ургенч'], nukus: ['Nukus', 'Нукус'] };
-          const R = J.records, ids = Object.keys(R).filter(k => NM[k] && R[k]), best = (k, lo) => ids.filter(i => R[i][k] && R[i][k][0] != null).sort((x, y) => lo ? R[x][k][0] - R[y][k][0] : R[y][k][0] - R[x][k][0])[0];
-          const hot = best('tx'), cold = best('tn', true), sn = best('sn'), r0 = v => (v >= 0.5 ? '+' : '') + String(Math.round(v)).replace('-', '−'), t = R.tashkent, ru = v => f1(v).replace('.', ',');
-          const line = (L, i, k, unit) => `${NM[i][L]}, ${L ? ru(R[i][k][0]).replace('+', k === 'sn' ? '' : '+') : f1(R[i][k][0]).replace('+', k === 'sn' ? '' : '+')}${unit} (${R[i][k][1]})`;
-          const snowUz = sn && R[sn].sn[0] >= 0.5 ? `\n❄️ Bir kunda eng ko‘p qor — ${line(0, sn, 'sn', ' sm')}` : '', snowRu = sn && R[sn].sn[0] >= 0.5 ? `\n❄️ Больше всего снега за сутки — ${line(1, sn, 'sn', ' см')}` : '';
-          const cap = `📜 <b>Bu kun tarixda · ${dd} ${MOU[mm]}</b>\n1979-yildan beri shu kuni O‘zbekistonda:\n🔥 Eng issiq — ${line(0, hot, 'tx', '°')}\n🥶 Eng sovuq — ${line(0, cold, 'tn', '°')}${snowUz}\n🏙 Toshkent: ${f1(t.tx[0])}° (${t.tx[1]}) dan ${f1(t.tn[0])}° (${t.tn[1]}) gacha\n🌤 Bugun Toshkentda: ${r0(J.today[1])}°…${r0(J.today[0])}°`
-            + `\n\n📜 <b>Этот день в истории · ${dd} ${MOR[mm]}</b>\nС 1979 года в этот день в Узбекистане:\n🔥 Теплее всего — ${line(1, hot, 'tx', '°')}\n🥶 Холоднее всего — ${line(1, cold, 'tn', '°')}${snowRu}\n🏙 Ташкент: от ${ru(t.tn[0])}° (${t.tn[1]}) до ${ru(t.tx[0])}° (${t.tx[1]})\n🌤 Сегодня в Ташкенте: ${r0(J.today[1])}°…${r0(J.today[0])}°\n\n<i>ERA5 (Copernicus / ECMWF)</i>`;
+          const R = J.records, ids = Object.keys(R).filter(k => NM[k] && R[k] && J.src === 'stations'), best = (k, lo) => ids.filter(i => R[i][k] && R[i][k][0] != null).sort((x, y) => lo ? R[x][k][0] - R[y][k][0] : R[y][k][0] - R[x][k][0])[0];
+          const hot = best('tx'), cold = best('tn', true), sn = best('sd'), r0 = v => (v >= 0.5 ? '+' : '') + String(Math.round(v)).replace('-', '−'), t = R.tashkent, ru = v => f1(v).replace('.', ',');
+          const line = (L, i, k, unit) => `${NM[i][L]}, ${k === 'sd' ? Math.round(R[i][k][0]) : (L ? ru(R[i][k][0]) : f1(R[i][k][0]))}${unit} (${R[i][k][1]})`;
+          const snowUz = sn && R[sn].sd[0] >= 1 ? `\n❄️ Eng qalin qor — ${line(0, sn, 'sd', ' sm')}` : '', snowRu = sn && R[sn].sd[0] >= 1 ? `\n❄️ Самый глубокий снег — ${line(1, sn, 'sd', ' см')}` : '';
+          const cap = `📜 <b>Bu kun tarixda · ${dd} ${MOU[mm]}</b>\n1979-yildan beri shu kuni O‘zbekiston meteostansiyalarida:\n🔥 Eng issiq — ${line(0, hot, 'tx', '°')}\n🥶 Eng sovuq — ${line(0, cold, 'tn', '°')}${snowUz}\n🏙 Toshkent: ${f1(t.tx[0])}° (${t.tx[1]}) dan ${f1(t.tn[0])}° (${t.tn[1]}) gacha\n🌤 Bugun Toshkentda: ${r0(J.today[1])}°…${r0(J.today[0])}°`
+            + `\n\n📜 <b>Этот день в истории · ${dd} ${MOR[mm]}</b>\nС 1979 года в этот день на метеостанциях Узбекистана:\n🔥 Теплее всего — ${line(1, hot, 'tx', '°')}\n🥶 Холоднее всего — ${line(1, cold, 'tn', '°')}${snowRu}\n🏙 Ташкент: от ${ru(t.tn[0])}° (${t.tn[1]}) до ${ru(t.tx[0])}° (${t.tx[1]})\n🌤 Сегодня в Ташкенте: ${r0(J.today[1])}°…${r0(J.today[0])}°\n\n<i>Meteostansiyalar kuzatuvi · Наблюдения метеостанций: O‘zgidromet / Узгидромет (NOAA GHCN-Daily, GSOD)</i>`;
           const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media: [{ type: 'photo', media: raw(b.sha, 'history_uz.png'), caption: cap, parse_mode: 'HTML' }, { type: 'photo', media: raw(b.sha, 'history_ru.png') }] });
           if (!r.ok) { console.log('hist', r.description); await setKv(env, 'hist_' + day, ''); }
         }

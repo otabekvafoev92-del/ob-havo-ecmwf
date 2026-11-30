@@ -56,12 +56,12 @@ def isd_stations():
     return out
 
 
-def nearest(p, cands, taken=()):
+def nearest(p, cands, taken=(), r=40):
     best = None
     for sid, (la, lo, name, a, b) in cands.items():
         if b < dt.date.today().year - 1 or sid in taken: continue
         d = km(p[3], p[4], la, lo)
-        if d <= 40 and (best is None or d < best[1]): best = (sid, d, name, a, b)
+        if d <= r and (best is None or d < best[1]): best = (sid, d, name, a, b)
     return best
 
 
@@ -113,7 +113,8 @@ def series(G, S, start, end):
 def choose():
     gh, isd = ghcn_stations(), isd_stations(); pick = {}; tg, ti = set(), set()
     for p in P:
-        g = nearest(p, gh, tg); s = nearest(p, isd, ti)
+        g = nearest(p, gh, tg) or nearest(p, gh, tg, 70); s = nearest(p, isd, ti) or nearest(p, isd, ti, 70)
+        if g and s and g[0][-5:] != s[0][:5]: s = None  # never two stations mixed in one series: GSOD only where it is GHCN's own station
         if g: tg.add(g[0])
         if s: ti.add(s[0])
         pick[p[0]] = dict(ghcn=g, gsod=s)

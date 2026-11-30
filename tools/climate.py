@@ -75,17 +75,17 @@ def fmt(v, lang, plus=True, dec=1):
 
 
 # ---- «Bu kun tarixda»
-TXH = {'uz': dict(title='Bu kun tarixda', sub='{d} · 1979-yildan beri', hot='Eng issiq', cold='Eng sovuq', wet='Eng ko‘p yog‘in', snow='Bir kunda eng ko‘p qor',
-                  today='Bugun prognoz', mm='mm', cm='sm', src='Ma’lumot: ERA5 qayta tahlili (Copernicus / ECMWF), 1979–{y}. Rekordlar — shahar atrofidagi o‘rtacha 25 km katak uchun.',
+TXH = {'uz': dict(title='Bu kun tarixda', sub='{d} · 1979-yildan beri', hot='Eng issiq', cold='Eng sovuq', wet='Eng ko‘p yog‘in', snow='Eng qalin qor',
+                  today='Bugun prognoz', mm='mm', cm='sm', src='Ma’lumot: meteostansiyalar kuzatuvi (O‘zgidromet; NOAA GHCN-Daily / GSOD arxivi), 1979–{y}.',
                   none='qor bo‘lmagan', city='Boshqa shaharlarda bu kun'),
-       'ru': dict(title='Этот день в истории', sub='{d} · с 1979 года', hot='Самое тёплое', cold='Самое холодное', wet='Больше всего осадков', snow='Снегопад за сутки',
-                  today='Прогноз на сегодня', mm='мм', cm='см', src='Данные: реанализ ERA5 (Copernicus / ECMWF), 1979–{y}. Рекорды — для клетки ~25 км вокруг города.',
+       'ru': dict(title='Этот день в истории', sub='{d} · с 1979 года', hot='Самое тёплое', cold='Самое холодное', wet='Больше всего осадков', snow='Самый глубокий снег',
+                  today='Прогноз на сегодня', mm='мм', cm='см', src='Данные: наблюдения метеостанций (Узгидромет; архив NOAA GHCN-Daily / GSOD), 1979–{y}.',
                   none='снега не было', city='В других городах в этот день')}
 
 
-def records(c, md):
+def records(c, md, keys=K):
     s = dt.date.fromisoformat(c['start']); out = {}
-    for k in K:
+    for k in keys:
         best = None
         for i, v in enumerate(c[k]):
             if v is None: continue
@@ -104,9 +104,9 @@ def today_fc(p):
 
 def history(cache, out, day):
     C = json.load(open(cache)); d = dt.date.fromisoformat(day); md = (d.month, d.day); out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True)
-    R = {pid: records(C[pid], md) for pid in HIST if pid in C}
+    R = {pid: records(C[pid], md, ['tx', 'tn', 'pr', 'sd']) for pid in HIST if pid in C and records(C[pid], md, ['tx'])['tx']}  # the station cache (tools/stations.py)
     fc = today_fc(PD['tashkent'])
-    last_year = max(dt.date.fromisoformat(C[pid]['start']).year + len(C[pid]['tx']) // 365 for pid in R)
+    last_year = max(dt.date.fromisoformat(C[pid]['start']).year + (len(C[pid]['tx']) - 1) // 365 for pid in R)
     for lang in ('uz', 'ru'):
         X = TXH[lang]; nm = (lambda pid: PD[pid][2] if lang == 'uz' else PD[pid][1])
         fig = plt.figure(figsize=(10.8, 13.5), dpi=100); fig.patch.set_facecolor(NAVY)
@@ -115,11 +115,11 @@ def history(cache, out, day):
         fig.text(0.06, 0.885, X['title'], fontsize=50, fontweight='bold', color='white', va='center')
         fig.text(0.06, 0.835, X['sub'].format(d=f"{d.day} {MO[lang][d.month - 1]}"), fontsize=24, fontweight='bold', color=AMBER, va='center')
         # Tashkent: four tiles in a row
-        t = R['tashkent']; fig.text(0.06, 0.79, nm('tashkent'), fontsize=28, fontweight='bold', color='white', va='center')
-        snow_ok = t['sn'][0] is not None and t['sn'][0] >= 0.5
+        t = R['tashkent']; [t.setdefault(k, None) for k in ('tx', 'tn', 'pr', 'sd')]; fig.text(0.06, 0.79, nm('tashkent'), fontsize=28, fontweight='bold', color='white', va='center')
+        snow_ok = t['sd'] is not None and t['sd'][0] is not None and t['sd'][0] >= 1
         tiles = [('hot', '#e8452c', fmt(t['tx'][0], lang) + '°', t['tx'][1]), ('cold', '#4ea3ff', fmt(t['tn'][0], lang) + '°', t['tn'][1]),
                  ('wet', '#2bb3a8', f"{fmt(t['pr'][0], lang, False)} {X['mm']}", t['pr'][1]),
-                 ('snow', '#c9b8ff', (f"{fmt(t['sn'][0], lang, False)} {X['cm']}" if snow_ok else '—'), t['sn'][1] if snow_ok else '')]
+                 ('snow', '#c9b8ff', (f"{fmt(t['sd'][0], lang, False, 0)} {X['cm']}" if snow_ok else '—'), t['sd'][1] if snow_ok else '')]
         for i, (k, col, val, yr) in enumerate(tiles):
             x0 = 0.06 + i * 0.225; y0 = 0.635
             fig.patches.append(FancyBboxPatch((x0, y0), 0.205, 0.125, boxstyle='round,pad=0,rounding_size=0.015', transform=fig.transFigure, fc=(1, 1, 1, 0.07), ec=col, lw=2))
@@ -130,19 +130,19 @@ def history(cache, out, day):
                  bbox=dict(boxstyle='round,pad=0.4', fc=(1, 0.69, 0.13, 0.22), ec=AMBER))
         # every region: the warmest and the coldest on this date, and the most snow
         y = 0.545; fig.text(0.06, y, X['city'], fontsize=17, fontweight='bold', color='#c9d6e3', va='center')
-        hdr = {'uz': ('eng issiq', 'eng sovuq', 'bir kunda qor'), 'ru': ('теплее всего', 'холоднее всего', 'снегопад за сутки')}[lang]
+        hdr = {'uz': ('eng issiq', 'eng sovuq', 'eng qalin qor'), 'ru': ('теплее всего', 'холоднее всего', 'глубже всего снег')}[lang]
         for xh, h in zip((0.47, 0.67, 0.85), hdr): fig.text(xh, y - 0.03, h, fontsize=11.5, color='#9fb3c8', va='center', ha='center')
         for jn, pid in enumerate([p for p in HIST if p != 'tashkent' and p in R]):
             r = R[pid]; yy = y - 0.062 - jn * 0.0335
             if jn % 2 == 0: fig.patches.append(matplotlib.patches.Rectangle((0.05, yy - 0.0162), 0.9, 0.0324, transform=fig.transFigure, color=(1, 1, 1, 0.04)))
             name = nm(pid).replace(' (Nurafshon)', '').replace(' (Нурафшон)', '')
             fig.text(0.06, yy, name, fontsize=15, color='white', va='center', fontweight='bold')
-            fig.text(0.47, yy, f"{fmt(r['tx'][0], lang)}° ({r['tx'][1]})", fontsize=14.5, color='#ff8a75', va='center', ha='center', fontweight='bold')
-            fig.text(0.67, yy, f"{fmt(r['tn'][0], lang)}° ({r['tn'][1]})", fontsize=14.5, color='#8cc4ff', va='center', ha='center', fontweight='bold')
-            sv = r['sn']; fig.text(0.85, yy, (f"{fmt(sv[0], lang, False)} {X['cm']} ({sv[1]})" if sv and sv[0] and sv[0] >= 0.5 else '—'), fontsize=14, color='#d9ccff', va='center', ha='center', fontweight='bold')
+            fig.text(0.47, yy, f"{fmt(r['tx'][0], lang)}° ({r['tx'][1]})" if r.get('tx') else '—', fontsize=14.5, color='#ff8a75', va='center', ha='center', fontweight='bold')
+            fig.text(0.67, yy, f"{fmt(r['tn'][0], lang)}° ({r['tn'][1]})" if r.get('tn') else '—', fontsize=14.5, color='#8cc4ff', va='center', ha='center', fontweight='bold')
+            sv = r['sd']; fig.text(0.85, yy, (f"{fmt(sv[0], lang, False, 0)} {X['cm']} ({sv[1]})" if sv and sv[0] and sv[0] >= 1 else '—'), fontsize=14, color='#d9ccff', va='center', ha='center', fontweight='bold')
         fig.text(0.06, 0.03, X['src'].format(y=last_year), fontsize=11.5, color='#9fb3c8', va='center', wrap=True)
         fig.savefig(out / f'history_{lang}.png', facecolor=NAVY); plt.close(fig)
-    json.dump({'day': day, 'records': R, 'today': fc}, open(out / 'history.json', 'w'), default=str)
+    json.dump({'day': day, 'records': R, 'today': fc, 'src': 'stations', 'st': {pid: [C[pid].get('name'), C[pid].get('km')] for pid in R}}, open(out / 'history.json', 'w'), default=str)
     print('history', day, R['tashkent'], fc, flush=True)
 
 

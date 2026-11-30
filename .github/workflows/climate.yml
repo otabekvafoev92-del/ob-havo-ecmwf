@@ -22,9 +22,11 @@ jobs:
           pip install -q numpy matplotlib requests
           mkdir -p cl
           git fetch -q origin climate 2>/dev/null && git show origin/climate:era5.json > cl/era5.json 2>/dev/null || rm -f cl/era5.json
-          python -u tools/climate.py update cl/era5.json
+          git show origin/climate:stations.json > cl/stations.json 2>/dev/null || rm -f cl/stations.json
+          python -u tools/climate.py update cl/era5.json || echo 'era5 not extended'   # (the month summary still uses ERA5)
+          python -u tools/stations.py update cl/stations.json
           D="${{ inputs.day }}"; [ -n "$D" ] || D=$(TZ=Asia/Tashkent date +%F)
-          python -u tools/climate.py history cl/era5.json cl "$D"
+          python -u tools/climate.py history cl/stations.json cl "$D"
           M="${{ inputs.month }}"
           if [ -z "$M" ] && [ "$(TZ=Asia/Tashkent date +%d)" = "01" ]; then M=$(TZ=Asia/Tashkent date -d 'yesterday' +%Y-%m); fi
           if [ -n "$M" ]; then python -u tools/climate.py month cl "$M" || echo "month failed"; fi
