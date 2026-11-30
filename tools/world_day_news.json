@@ -38,5 +38,15 @@
   "uz": "Gretsiya g‘arbida qizil xavf darajasi: kuchli jala va toshqin xavfi. Egey dengizida shamol 10 ballgacha, tog‘larda qor va sovuq.",
   "ru_t": "Греция: мощный шторм",
   "ru": "На западе Греции красный уровень опасности: ливни и угроза наводнений. В Эгейском море ветер до 10 баллов, в горах снег и похолодание."
+ },
+ {
+  "day": "2026-11-30",
+  "lat": 37.98,
+  "lon": 23.73,
+  "src": "ProtoThema / AMNA",
+  "uz_t": "Gretsiya: «Argos» Afinani bosdi",
+  "uz": "Penteli tog‘ida shamol 162 km/soatga yetdi, Simonopetrada 158 mm yomg‘ir yog‘di. Attikada 295 chaqiruv, maktablar yopildi, paromlar portda qoldi.",
+  "ru_t": "Греция: шторм «Аргос» в Афинах",
+  "ru": "Порывы до 162 км/ч на горе Пентели, 158 мм дождя в Симонопетре. В Аттике 295 вызовов, закрыты школы, паромы стоят в портах."
  }
 ]
