@@ -97,5 +97,16 @@
     "Зима наступает не потому, что Земля удаляется от Солнца. Ось Земли наклонена на 23,4°, и зимой наше полушарие отвёрнуто от Солнца.",
     "Солнечные лучи падают наискосок: та же энергия распределяется на большую площадь и греет слабее. К тому же день короче, а ночь длиннее.",
     "В Ташкенте в конце декабря полуденное Солнце поднимается всего на 25°, а день длится чуть больше 9 часов. В июне Солнце на высоте 72°, день около 15 часов.",
-    "Удивительно, но ближе всего к Солнцу Земля бывает в начале января. Значит, зимний холод зависит не от расстояния, а от угла лучей и длины дня."]}}
+    "Удивительно, но ближе всего к Солнцу Земля бывает в начале января. Значит, зимний холод зависит не от расстояния, а от угла лучей и длины дня."]}},
+ {"id": "clear-night-cold", "day": "2026-11-30", "scene": ["highnight", "city", "frost", "frost2"],
+  "uz": {"title": "Nega ochiq tunda sovuqroq bo‘ladi?", "slides": [
+    "Bulutsiz tunda havo bulutli tundagidan sezilarli sovuq bo‘ladi. Sababi — yer kunduzi to‘plagan issiqligini tunda infraqizil nur sifatida chiqaradi.",
+    "Bulutlar bu nurni yutib, bir qismini yerga qaytaradi — xuddi ko‘rpa kabi. Osmon ochiq bo‘lsa, issiqlik to‘g‘ri koinotga ketadi va yer tez soviydi.",
+    "O‘zbekistonda sovuq front o‘tgach, osmon ochilib, shamol tinadi. Ana shunda vodiy va pastqamliklarda tongda qirov tushadi, harorat 0° dan pastga tushadi.",
+    "Maslahat: prognozda «ochiq osmon, shamolsiz tun» bo‘lsa, tongda sovuq va yo‘llarda muz kuting. Nozik o‘simliklarni yoping, haydovchilar ehtiyot bo‘lsin."]},
+  "ru": {"title": "Почему ясной ночью холоднее?", "slides": [
+    "Безоблачной ночью гораздо холоднее, чем пасмурной. Причина в том, что земля ночью отдаёт накопленное за день тепло в виде инфракрасного излучения.",
+    "Облака поглощают это излучение и часть возвращают обратно к земле, как одеяло. Если небо ясное, тепло уходит прямо в космос, и земля быстро остывает.",
+    "В Узбекистане после холодного фронта небо проясняется и ветер стихает. Тогда в долинах и низинах к утру выпадает иней, а температура опускается ниже нуля.",
+    "Совет: если в прогнозе ясная и безветренная ночь, ждите утром мороз и гололёд на дорогах. Укройте нежные растения, а водителям стоит быть осторожнее."]}}
 ]
