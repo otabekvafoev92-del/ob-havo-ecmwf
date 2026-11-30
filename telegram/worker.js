@@ -2209,7 +2209,7 @@ async function specTick(env) {
 }
 // the channel's rubrics from the "climate" and "explain" branches: «Bu kun tarixda» every day at 10:00, «Oy yakuni» on the 1st at 09:00,
 // the 30-second explainer on Wednesdays at 19:00 — each once, when its build of the day is on the branch
-const RUBRIC_FROM = '2026-11-29';  // the first day the rubrics go out (the first issues are shown to the owner before)
+const RUBRIC_FROM = '2026-11-29', HIST_ON = false;  // «Bu kun tarixda» paused 30.11 (ERA5 is a grid, not station data)  // the first day the rubrics go out (the first issues are shown to the owner before)
 // the city meteograms (branch "mgram", tools/meteogram_cities.py): at 12:00 the channel gets them as video albums (uz, then ru), then every
 // subscriber with notifications on gets the video of the city nearest to their saved place (Tashkent if none), in their language
 async function mgramTick(env) {
@@ -2258,7 +2258,7 @@ async function rubricTick(env) {
   if ((hr >= 10 || (dd === 1 && hr >= 9)) && (!(await kv(env, 'hist_' + day)) || (dd === 1 && !(await kv(env, 'month_' + day))))) {
     const b = await branch('climate');
     if (b && b.date >= todayStart) {
-      if (hr >= 10 && !(await kv(env, 'hist_' + day))) {
+      if (HIST_ON && hr >= 10 && !(await kv(env, 'hist_' + day))) {
         const J = await fetch(raw(b.sha, 'history.json')).then(r => r.ok ? r.json() : null).catch(() => null);
         if (J && J.day === day) {
           await setKv(env, 'hist_' + day, '1');
