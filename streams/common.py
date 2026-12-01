@@ -44,24 +44,28 @@ def base(run, step, res):
     return f'{ECM}/{d}/{h}z/ifs/{res}/oper/{d}{h}0000-{step}h-oper-fc'
 
 
-def layout(run, step):
+def layout(run, step, only=None):
     """Which files hold the step: 0.1° (separate -sfc and -pl files) or the combined 0.25° one. → {'res', 'sfc', 'pl'} or None."""
-    b = base(run, step, '0p1')
-    if get(b + '-sfc.index', tries=2): return dict(res='0p1', sfc=b + '-sfc', pl=b + '-pl')
-    b = base(run, step, '0p25')
-    if get(b + '.index', tries=2): return dict(res='0p25', sfc=b, pl=b)
+    if only in (None, '0p1'):
+        b = base(run, step, '0p1')
+        if get(b + '-sfc.index', tries=2): return dict(res='0p1', sfc=b + '-sfc', pl=b + '-pl')
+    if only in (None, '0p25'):
+        b = base(run, step, '0p25')
+        if get(b + '.index', tries=2): return dict(res='0p25', sfc=b, pl=b)
     return None
 
 
 def find_run(need_long=False, now=None):
-    """The newest run whose last 3-hourly step (144 h) is already out; need_long → 00/12 UTC runs only (they go to 360 h)."""
+    """The newest run with every 3-hourly step (144 h) already out, at 0.1° (≈9 km; it comes ~2 h after the 0.25° copy); only when no 0.1° run
+    of the last 30 h is complete does the 0.25° one serve. need_long → 00/12 UTC runs only (they go on to 360 h)."""
     now = now or dt.datetime.utcnow()
     t = now.replace(minute=0, second=0, microsecond=0); t -= dt.timedelta(hours=t.hour % 6)
-    for k in range(10):
-        r = t - dt.timedelta(hours=6 * k)
-        if need_long and r.hour % 12: continue
-        lay = layout(r, 144 if not need_long else 360)
-        if lay: log('run', r.isoformat(), lay['res']); return r, lay['res']
+    for want in ('0p1', '0p25'):
+        for k in range(6 if want == '0p1' else 10):
+            r = t - dt.timedelta(hours=6 * k)
+            if need_long and r.hour % 12: continue
+            lay = layout(r, 360 if need_long else 144, only=want)
+            if lay: log('run', r.isoformat(), lay['res']); return r, lay['res']
     return None, None
 
 
@@ -90,7 +94,7 @@ def sample(g, lat, lon):
 def fetch_step(run, res, step, want_sfc, want_pl, levels, pts):
     """{key: [value per point]} for one step; key is 'param' (surface) or 'param@level'. Missing → None."""
     out = {}
-    lay = layout(run, step) if res == '0p1' else dict(sfc=base(run, step, '0p25'), pl=base(run, step, '0p25'))
+    lay = layout(run, step, only=res)
     if not lay: return out
     for kind, want in (('sfc', want_sfc), ('pl', want_pl)):
         if not want: continue
