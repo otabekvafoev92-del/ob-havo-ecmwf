@@ -2164,8 +2164,7 @@ async function specTick(env) {
     if (mi >= 450 && mi < 720) daily.push({ id: 'short_m_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00).toISOString(), cap: sc('Bugun kunduzi 14 viloyatda', 'Сегодня днём в 14 областях') });
     if (mi >= 1110) daily.push({ id: 'short_e_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00 + 12 * 3600e3).toISOString(), cap: sc('Bugun kechasi 14 viloyatda', 'Сегодня ночью в 14 областях') });
   }
-  if (hr >= 13 || day === '2026-11-29') daily.push({ id: 'snow_' + day, branch: 'snow', file: 'snow_{L}.mp4', vert: true, both: true, audience: 'notif', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
-    capJson: 'snowmeta.json', cap: J => ({ uz: `❄️ <b>Qor qachon yog‘adi?</b>\nECMWF va MET Norway prognozlari bo‘yicha 7 kun: shaharlar va tog‘lar.`, ru: `❄️ <b>Когда пойдёт снег?</b>\n7 дней по прогнозам ECMWF и MET Norway: города и горы.` }) });
+  // «Qor qachon yog‘adi?» (snow_{L}.mp4) is switched off 02.12.2026: no longer sent to the channel
   if (hr >= 15 || day === '2026-11-29') daily.push({ id: 'frost_' + day, branch: 'frost', file: 'frost_{L}.mp4', vert: true, both: true, audience: 'notif', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
     capJson: 'frostmeta.json', cap: J => { const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
       const sg = v => (v >= 0.5 ? '+' : '') + String(Math.round(v)).replace('-', '−'), dn = (n, M) => { const d = new Date(J.days[n] + 'T00:00:00Z'); return `${d.getUTCDate()} ${M[d.getUTCMonth()]}`; }, a = J.arrive, tk = J.tk || [], c = J.coldest || {};
@@ -2317,7 +2316,7 @@ async function blastTick(env) {
 }
 // GitHub's own schedules start late (often by hours) or not at all: the bot (Cloudflare's cron is on time) starts the daily builds itself,
 // each once a day at its time, so the videos are ready before they are due
-const STARTS = [['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['snow.yml', 11 * 60 + 50], ['frost.yml', 13 * 60 + 50], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
+const STARTS = [['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['frost.yml', 13 * 60 + 50], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
 async function startTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), mi = now.getUTCHours() * 60 + now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
   for (const [wf, at, tag] of STARTS) {
