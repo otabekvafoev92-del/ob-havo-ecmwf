@@ -1,0 +1,10 @@
+name: Points · probe (temporary)
+on: {workflow_dispatch: {}}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for s in 90 93 96 144 150; do
+            echo "== step $s"; curl -s "https://storage.googleapis.com/ecmwf-open-data/20261201/00z/ifs/0p1/oper/20261201000000-${s}h-oper-fc-sfc.index" | python3 -c "import sys,json; print(sorted({json.loads(l)['param'] for l in sys.stdin if l.strip()}))"
+          done
