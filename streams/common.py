@@ -131,7 +131,7 @@ def run_stream(name, want_sfc, want_pl, levels, outdir):
     runB = resB = None
     if run.hour % 12:
         runB, resB = find_run(need_long=True)
-    ids = [run.isoformat() + 'Z', runB.isoformat() + 'Z' if runB else None]
+    ids = [run.isoformat() + 'Z', runB.isoformat() + 'Z' if runB else None, 'v2']  # v: the code's version (a change of it refetches the same runs)
     f = outdir / 'data.json'
     if f.exists():
         try:
