@@ -1,0 +1,12 @@
+name: Points · probe (temporary)
+on: {workflow_dispatch: {}}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for r in 20261201/06z 20261201/00z 20261130/18z; do
+            echo "== $r"
+            curl -s "https://storage.googleapis.com/storage/v1/b/ecmwf-open-data/o?prefix=$r/ifs/0p1/&delimiter=/&maxResults=5" | head -c 600; echo
+            curl -s "https://storage.googleapis.com/storage/v1/b/ecmwf-open-data/o?prefix=$r/ifs/0p1/oper/&maxResults=8&fields=items(name,size)" | head -c 900; echo
+          done
