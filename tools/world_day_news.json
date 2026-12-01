@@ -48,5 +48,25 @@
   "uz": "Penteli tog‘ida shamol 162 km/soatga yetdi, Simonopetrada 158 mm yomg‘ir yog‘di. Attikada 295 chaqiruv, maktablar yopildi, paromlar portda qoldi.",
   "ru_t": "Греция: шторм «Аргос» в Афинах",
   "ru": "Порывы до 162 км/ч на горе Пентели, 158 мм дождя в Симонопетре. В Аттике 295 вызовов, закрыты школы, паромы стоят в портах."
+ },
+ {
+  "day": "2026-12-01",
+  "lat": 34.05,
+  "lon": -118.25,
+  "src": "ABC News",
+  "uz_t": "AQSh: Kaliforniyada toshqin xavfi",
+  "uz": "23 mln kishi uchun toshqin ogohlantirishi, kam uchraydigan 4/4 xavf darajasi. Los-Anjelesda 50–100 mm, tog‘larda 200 mm gacha yomg‘ir kutilmoqda.",
+  "ru_t": "США: ливни в Калифорнии",
+  "ru": "Предупреждение о наводнении для 23 млн человек, редкий 4-й уровень риска. В Лос-Анджелесе ожидают 50–100 мм дождя, в горах до 200 мм; объявлены эвакуации."
+ },
+ {
+  "day": "2026-12-01",
+  "lat": -18.5,
+  "lon": 122.5,
+  "src": "BoM / Perth Now",
+  "uz_t": "Avstraliya: G‘arbda jazirama",
+  "uz": "Issiqlik to‘lqini va yong‘in xavfi haqida ogohlantirish. Brumda +42°C, Kimberlida 45°C atrofida; Uoteru hududida o‘ta yuqori yong‘in xavfi.",
+  "ru_t": "Австралия: жара на западе",
+  "ru": "Объявлены предупреждения о жаре и пожарной опасности. В Бруме до +42°C, на севере около +45°C; в районе Уотеру экстремальная пожароопасность."
  }
 ]
