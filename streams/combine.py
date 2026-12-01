@@ -91,5 +91,5 @@ if __name__ == '__main__':
     if miss: raise SystemExit('streams missing: ' + ','.join(miss))
     runs = {n: s['runs'] for n, s in zip('wpct', (W, P, C, T))}
     res = build(W, P, C, T)
-    pathlib.Path(sys.argv[5]).write_text(json.dumps(dict(model=T['model'], res=T['res'], runs=runs, made=dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', points=res), ensure_ascii=False, separators=(',', ':')))
+    pathlib.Path(sys.argv[5]).write_text(json.dumps(dict(model=T['model'], res=T['blocks'][0]['res'], runs=runs, made=dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', points=res), ensure_ascii=False, separators=(',', ':')))
     print('combined', len(res), 'points', runs)
