@@ -107,6 +107,7 @@ def fetch_step(run, res, step, want_sfc, want_pl, levels, pts):
             if lt == 'pl' and lv not in levels: continue
             buf = get(lay[kind] + '.grib2', rng=(x['_offset'], x['_offset'] + x['_length'] - 1))
             if not buf: continue
+            if p in ('10fg3', '10fg6'): p = '10fg'  # the gust's maximum over 3 h (93–144 h) or 6 h (after) has its own name in the files
             g = decode(buf); out[p if lv is None else f'{p}@{lv}'] = [sample(g, la, lo) for _, la, lo, _ in pts]
     return out
 
@@ -140,7 +141,7 @@ def run_stream(name, want_sfc, want_pl, levels, outdir):
     if len(A['steps']) < 40: raise SystemExit(f"too few steps downloaded: {len(A['steps'])}")
     blocks = [A]
     if runB:
-        B, _ = block(runB, resB, [120, 126, 132, 138, 144, 150, 156, 162, 168], want_sfc, want_pl, levels, pts); blocks.append(B)
+        B, _ = block(runB, resB, [120, 126, 132, 138, 144] + list(range(150, 193, 6)), want_sfc, want_pl, levels, pts); blocks.append(B)
     meta = dict(model='ECMWF IFS HRES open data (CC BY 4.0)', stream=name, runs=ids, made=dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z',
                 points={p[0]: dict(lat=p[1], lon=p[2], elev=p[3]) for p in pts})
     f.write_text(json.dumps(dict(meta, blocks=blocks), separators=(',', ':')))
