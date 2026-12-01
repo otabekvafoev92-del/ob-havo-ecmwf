@@ -1,12 +1,13 @@
 """«7 kun soatma-soat» — a meteogram video: Tashkent and the Chimgan mountains, 7 days in 3-hour steps: temperature, wind,
 the clouds by height (0–10 km, from the cloud cover on pressure levels), sea-level pressure, the freezing level, rain and snow.
-Data: Open-Meteo (best match of the global models: ECMWF, GFS, ICON), free. Vertical, voiced, uz and ru (explain_video.render, scenes mgram*).
+Data: our own ECMWF IFS HRES 0.1° (≈9 km) point forecasts (tools/ecmwf_points.py, streams/), open data CC BY 4.0. Vertical, voiced, uz and ru (explain_video.render, scenes mgram*).
 Usage: python3 tools/meteogram_video.py OUTDIR [--fake] [--text]  → OUTDIR/mgram_<lang>.mp4, OUTDIR/mgram.json, OUTDIR/mgrammeta.json"""
 import json, pathlib, sys, time, datetime as dt
 import numpy as np, requests
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+import ecmwf_points  # noqa: E402
 PLACES = [dict(uz='Toshkent', ru='Ташкент', lat=41.311, lon=69.279, elev=None), dict(uz='Chimyon tog‘lari', ru='Горы Чимгана', lat=41.53, lon=70.03, elev=1600)]
 LEV = [1000, 925, 850, 700, 600, 500, 400, 300, 250, 200]
 STD_H = {1000: 110, 925: 760, 850: 1460, 700: 3010, 600: 4200, 500: 5570, 400: 7190, 300: 9160, 250: 10360, 200: 11780}  # standard atmosphere, m
@@ -39,11 +40,7 @@ def place(p, fake=False):
         H.update(dew_point_2m=[v - 4 for v in H['temperature_2m']], wind_gusts_10m=[v * 1.8 for v in H['wind_speed_10m']], weather_code=[int(x) for x in rnd.choice([0, 1, 2, 3, 61, 71, 45], n)])
         H.update(cloud_cover_low=H['cloud_cover_850hPa'], cloud_cover_mid=H['cloud_cover_600hPa'], cloud_cover_high=H['cloud_cover_300hPa'])
     else:
-        v = ['temperature_2m', 'dew_point_2m', 'wind_gusts_10m', 'weather_code', 'precipitation', 'snowfall', 'wind_speed_10m', 'wind_direction_10m', 'pressure_msl', 'freezing_level_height', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high']
-        v += [f'cloud_cover_{l}hPa' for l in LEV] + [f'geopotential_height_{l}hPa' for l in LEV]
-        q = dict(latitude=p['lat'], longitude=p['lon'], hourly=','.join(v), forecast_days=7, timezone='Asia/Tashkent', wind_speed_unit='ms')
-        if p['elev']: q['elevation'] = p['elev']
-        H = get(q)['hourly']
+        H = ecmwf_points.hourly(p['lat'], p['lon'])
     n = len(H['time']); idx = list(range(0, n, 3))
     num = lambda a: np.array([np.nan if x is None else x for x in (H.get(a) or [None] * n)], float)
     T, PR, SN, WS, WDIR, PM, FZ = (num(k) for k in ('temperature_2m', 'precipitation', 'snowfall', 'wind_speed_10m', 'wind_direction_10m', 'pressure_msl', 'freezing_level_height'))
