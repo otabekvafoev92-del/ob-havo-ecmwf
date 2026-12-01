@@ -18,8 +18,9 @@ def log(*a): print(dt.datetime.utcnow().strftime('%H:%M:%S'), *a, flush=True)
 
 def points():
     """[(id, lat, lon, elevation or None)]: the 14 places of the channel + Chimgan (elevation → temperature correction)."""
-    sys.path.insert(0, str(ROOT / 'tools'))
-    from climate import P  # (id, ru, uz, lat, lon, iso)
+    import ast  # read the list from the source (importing tools/climate.py would pull in matplotlib)
+    src = (ROOT / 'tools' / 'lfl.py').read_text()
+    P = next(ast.literal_eval(n.value) for n in ast.parse(src).body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'P')  # (id, ru, uz, lat, lon, iso)
     out = [(p[0], p[3], p[4], None) for p in P]
     out.append(('chimgan', 41.53, 70.03, 1600))
     return out
