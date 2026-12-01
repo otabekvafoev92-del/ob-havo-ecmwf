@@ -1,0 +1,29 @@
+name: Points · precip
+# One independent stream of the point forecasts (ECMWF IFS HRES open data, 0.1°): only the `precip` fields are downloaded, only their values at our points are kept → branch "pt-precip".
+# Every 2 hours it looks for a new run and does nothing when there is none (so a new run is picked up soon after ECMWF publishes it).
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch: {}
+permissions: {contents: write}
+concurrency: {group: pt-precip, cancel-in-progress: false}
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install -q eccodes numpy requests
+          mkdir -p out
+          git fetch -q origin pt-precip 2>/dev/null && git show origin/pt-precip:data.json > out/data.json 2>/dev/null || rm -f out/data.json
+          before=$(md5sum out/data.json 2>/dev/null | cut -d' ' -f1)
+          python -u streams/run_stream.py precip out
+          after=$(md5sum out/data.json | cut -d' ' -f1)
+          if [ "$before" != "$after" ]; then
+            cd out && git init -q && git checkout -q -b pt-precip && git add -A \
+              && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "pt-precip $(date -u +%FT%H:%MZ)" \
+              && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pt-precip
+          fi

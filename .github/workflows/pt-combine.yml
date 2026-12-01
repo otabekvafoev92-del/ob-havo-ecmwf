@@ -1,0 +1,27 @@
+name: Points · combine
+# The four streams (wind, precip, clouds, temp) → hourly point forecasts for 7 days with Open-Meteo's field names → branch "points" (points.json).
+# Starts when any stream has a new run.
+on:
+  workflow_run:
+    workflows: ['Points · wind', 'Points · precip', 'Points · clouds', 'Points · temp']
+    types: [completed]
+  workflow_dispatch: {}
+permissions: {contents: write}
+concurrency: {group: pt-combine, cancel-in-progress: true}
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install -q numpy
+          for n in wind precip clouds temp; do
+            mkdir -p s/$n; git fetch -q origin pt-$n 2>/dev/null && git show origin/pt-$n:data.json > s/$n/data.json 2>/dev/null || { echo "no stream $n yet"; exit 0; }
+          done
+          mkdir -p out && python -u streams/combine.py s/wind s/precip s/clouds s/temp out/points.json
+          cd out && git init -q && git checkout -q -b points && git add -A \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "points $(date -u +%FT%H:%MZ)" \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" points
