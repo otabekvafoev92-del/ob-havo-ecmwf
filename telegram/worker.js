@@ -2219,17 +2219,17 @@ async function mgramTick(env) {
   if (!st.sha) {
     const b = await ghApi(env, 'branches/mgram').then(r => r.ok ? r.json() : null).catch(() => null);
     if (!b || !b.commit || Date.parse(b.commit.commit.committer.date) < Date.parse(day === '2026-11-29' ? '2026-11-29T09:45:00Z' : day + 'T00:00:00Z') - (day === '2026-11-29' ? 0 : TZ * 3600e3)) return;  // today: the 7-day video build
-    st.sha = b.commit.sha; const J = await fetch(raw('mgcities.json')).then(r => r.ok ? r.json() : null).catch(() => null); if (!J || !J.cities || !J.cities.length) return;
+    const sha0 = b.commit.sha; st.sha = sha0; const J = await fetch(raw('mgcities.json')).then(r => r.ok ? r.json() : null).catch(() => null); if (!J || !J.cities || !J.cities.length) { st.sha = null; return; }
+    if (!J.all && day !== '2026-11-29') { st.sha = null; return; }  // a build without the one big video (the old code): wait for the new one
     st.cities = J.cities.map(c => [c.id, c.uz, c.ru, c.lat, c.lon]); st.step = 0; st.fid = { uz: {}, ru: {} }; st.last = 0; await save();
   }
   const CAP = { uz: '📈 <b>Viloyatlar: 7 kun soatma-soat</b>\nHarorat, shamol, bulutlar balandlik bo‘yicha, bosim va yog‘in — har bir viloyat markazi uchun. Botda — sizning shahringiz.',
     ru: '📈 <b>Области: 7 дней по часам</b>\nТемпература, ветер, облака по высоте, давление и осадки — для каждого областного центра. В боте — ваш город.' };
-  while (st.step < 4) {  // the channel first: uz 1–10, uz 11–14, ru 1–10, ru 11–14
-    const L = st.step < 2 ? 'uz' : 'ru', part = st.step % 2, list = st.cities.slice(part * 10, part * 10 + 10); if (!list.length) { st.step++; continue; }
-    const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, disable_notification: L === 'ru' || part === 1, media: list.map((c, k) => ({ type: 'video', media: raw(`mg_${c[0]}_${L}.mp4`), supports_streaming: true, width: 1920, height: 1080,
-      ...(k === 0 && part === 0 ? { caption: CAP[L], parse_mode: 'HTML' } : {}) })) });
-    if (!r.ok) { console.log('mgram chan', L, part, r.description); return; }
-    st.mid = st.mid || { uz: {}, ru: {} }; r.result.forEach((m, k) => { if (m.video && list[k]) { st.fid[L][list[k][0]] = m.video.file_id; st.mid[L][list[k][0]] = m.message_id; } }); await setKv(env, 'mgfid', JSON.stringify({ day, sha: st.sha, fid: st.fid })); await setKv(env, 'mgmid_' + day, JSON.stringify(st.mid)); st.step++; await save();
+  while (st.step < 2) {  // the channel: ONE video with every city — uz first, then ru (without sound)
+    const L = st.step === 0 ? 'uz' : 'ru';
+    const r = await tg(env, 'sendVideo', { chat_id: CHAN, disable_notification: L === 'ru', video: raw(`mg_all_${L}.mp4`), supports_streaming: true, width: 1920, height: 1080, caption: CAP[L], parse_mode: 'HTML' });
+    if (!r.ok) { console.log('mgram chan', L, r.description); return; }
+    st.step++; await save();
   }
   const rows = (await env.DB.prepare('SELECT n.chat_id AS chat_id, COALESCE(u.lang, MAX(n.lang)) AS lang, w.lat AS lat, w.lon AS lon FROM notif n LEFT JOIN users u ON u.chat_id = n.chat_id LEFT JOIN watch w ON w.chat_id = n.chat_id WHERE n.chat_id > ?1 GROUP BY n.chat_id ORDER BY n.chat_id LIMIT 8').bind(st.last || 0).all()).results;
   if (!rows.length) { st.done = 1; await save(); return; }
@@ -2237,10 +2237,10 @@ async function mgramTick(env) {
   for (const u of rows) {
     const L = u.lang === 'uz' ? 'uz' : 'ru'; let c = st.cities[0];
     if (u.lat != null && u.lon != null) { let bd = 1e9; for (const x of st.cities) { const d = Math.hypot(x[3] - u.lat, (x[4] - u.lon) * Math.cos(u.lat * Math.PI / 180)); if (d < bd) { bd = d; c = x; } } if (bd > 6) c = st.cities[0]; }
-    const fid = st.fid[L][c[0]] || st.fid.uz[c[0]];
+    const fid = st.fid[L][c[0]] || raw(`mg_${c[0]}_${L}.mp4`);  // the city's own video: by link the first time, then by file id
     if (fid) { const r = await tg(env, 'sendVideo', { chat_id: u.chat_id, video: fid, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML', disable_notification: quiet, reply_markup: { inline_keyboard: [[{ text: L === 'uz' ? '📈 Boshqa shahar' : '📈 Другой город', callback_data: `MG:${L}:list` }]] },
       caption: L === 'uz' ? `📈 <b>${c[1]}: 7 kun soatma-soat</b>\nHarorat, shamol, bulutlar, bosim va yog‘in — har 3 soat.` : `📈 <b>${c[2]}: 7 дней по часам</b>\nТемпература, ветер, облака, давление и осадки — каждые 3 часа.` });
-      if (!r.ok) console.log('mgram user', u.chat_id, r.description); }
+      if (!r.ok) console.log('mgram user', u.chat_id, r.description); else if (r.result && r.result.video && typeof fid === 'string' && fid.startsWith('http')) st.fid[L][c[0]] = r.result.video.file_id; }
     st.last = u.chat_id;
   }
   await save();

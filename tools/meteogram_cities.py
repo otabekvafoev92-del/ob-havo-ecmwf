@@ -90,6 +90,30 @@ def video(job):
     part.rename(dst); shutil.rmtree(tmp, ignore_errors=True); return dst.name
 
 
+def video_all(L, intro_data, city_jobs, out):
+    """ONE video in language L with every city: the big map first (10 s, neutral title), then each city's chart (7 s) → mg_all_<L>.mp4"""
+    from playwright.sync_api import sync_playwright
+    import music
+    tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir(); k0 = 0
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 1920, 'height': 1080})
+        pg.goto((ROOT / 'tools' / 'mgram_h.html').as_uri()); pg.wait_for_timeout(1500)
+        pg.evaluate("window.mode('intro')"); n = pg.evaluate('d => window.init(d)', intro_data)
+        for k in range(int(10.0 * 25)):  # only the map part (and its fade into the chart)
+            pg.evaluate(f'window.frame({k})'); pg.screenshot(path=str(fr / f'{k0:05d}.jpg'), type='jpeg', quality=88); k0 += 1
+        pg.evaluate("window.mode('city')")
+        for data in city_jobs:
+            n = pg.evaluate('d => window.init(d)', data)
+            for k in range(n):
+                pg.evaluate(f'window.frame({k})'); pg.screenshot(path=str(fr / f'{k0:05d}.jpg'), type='jpeg', quality=88); k0 += 1
+        br.close()
+    secs = k0 / 25; music.write(tmp / 'm.wav', music.make_calm(secs) * 0.8)
+    dst = pathlib.Path(out) / f'mg_all_{L}.mp4'; part = dst.with_name('.' + dst.name + '.part.mp4')
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '25', '-i', str(fr / '%05d.jpg'), '-i', str(tmp / 'm.wav'), '-map', '0:v', '-map', '1:a',
+                    '-c:v', 'libx264', '-crf', '23', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '128k', '-shortest', str(part)], check=True)
+    part.rename(dst); shutil.rmtree(tmp, ignore_errors=True); return dst.name
+
+
 def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); fake = '--fake' in sys.argv
     only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
@@ -122,7 +146,15 @@ def main():
         meta.append(dict(id=cid, uz=uz, ru=ru, lat=la, lon=lo)); time.sleep(1.2)
     with ProcessPoolExecutor(4) as ex:
         for r in ex.map(video, jobs): print('done', r, flush=True)
-    json.dump(dict(made=(dt.datetime.utcnow() + dt.timedelta(hours=5)).isoformat(timespec='minutes'), cities=meta), open(out / 'mgcities.json', 'w'), ensure_ascii=False)
+    allv = False
+    if not only and not fake:  # the one video with every city, per language
+        for L in ('uz', 'ru'):
+            mine = [j[2] for j in jobs if j[1] == L]
+            if len(mine) < 2: continue
+            intro = dict(mine[0], name='O‘zbekiston' if L == 'uz' else 'Узбекистан', cid='', lat=0, lon=0)
+            try: print('done', video_all(L, intro, mine, out), flush=True); allv = True
+            except Exception as e: print('all-video failed', L, e, flush=True)
+    json.dump(dict(all=allv, made=(dt.datetime.utcnow() + dt.timedelta(hours=5)).isoformat(timespec='minutes'), cities=meta), open(out / 'mgcities.json', 'w'), ensure_ascii=False)
 
 
 if __name__ == '__main__':
