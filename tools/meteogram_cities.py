@@ -91,7 +91,7 @@ def video(job):
 
 
 def video_all(L, intro_data, city_jobs, out):
-    """ONE video in language L with every city: the big map first (10 s, neutral title), then each city's chart (7 s) → mg_all_<L>.mp4"""
+    """ONE video in language L with every city: the big map first (14 s, neutral title), then each city's chart (10 s) → mg_all_<L>.mp4"""
     from playwright.sync_api import sync_playwright
     import music
     tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir(); k0 = 0
@@ -99,7 +99,7 @@ def video_all(L, intro_data, city_jobs, out):
         br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 1920, 'height': 1080})
         pg.goto((ROOT / 'tools' / 'mgram_h.html').as_uri()); pg.wait_for_timeout(1500)
         pg.evaluate("window.mode('intro')"); n = pg.evaluate('d => window.init(d)', intro_data)
-        for k in range(int(10.0 * 25)):  # only the map part (and its fade into the chart)
+        for k in range(int(14.0 * 25)):  # only the map part (and its fade into the chart)
             pg.evaluate(f'window.frame({k})'); pg.screenshot(path=str(fr / f'{k0:05d}.jpg'), type='jpeg', quality=88); k0 += 1
         pg.evaluate("window.mode('city')")
         for data in city_jobs:

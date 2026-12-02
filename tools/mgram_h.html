@@ -15,7 +15,7 @@ const INK = '#3d4b63', MUT = '#8e9bb0', FAINT = '#c3ccd9';
 const CX0 = 30, CY0 = 104, CX1 = 1890, CY1 = 986, LX = 250, RX = 1838;
 const R = { day: [114, 150], hr: [150, 174], ic: [178, 226], t: [230, 300], w: [304, 372], cl: [378, 800], fz: [806, 848], lg: [858, 976] };
 const CLT = 412, CLB = 690, PB = 792, PH = 86;  // the clouds' band (10 km … 0), the precipitation's base and height
-let T0 = 0.4, SW = 12.0, TOUR0 = 13.0, STEP = 3.2, INTRO = 17.0, SHORT = false;  // slow enough to follow: the big map 16 s, the sweep 12 s, each row 3.2 s  // INTRO: the big map of the 7 days first
+let T0 = 0.4, SW = 16.0, TOUR0 = 17.0, STEP = 4.2, INTRO = 22.0, SHORT = false;  // slowed down by a third (02.12): the map 22 s, the sweep 16 s, each row 4.2 s  // slow enough to follow: the big map 16 s, the sweep 12 s, each row 3.2 s  // INTRO: the big map of the 7 days first
 const ROWS = ['t', 'ic', 'w', 'cl', 'pr', 'fz'];
 let N = 0, CW = 0; const XC = i => LX + CW * (i + 0.5);
 const fmtT = v => `${v > 0.5 ? '+' : ''}${Math.round(v)}`.replace('-', '−');
@@ -132,9 +132,9 @@ function intro(tt) {
 
 function init(d) { D = d; N = D.time.length; CW = (RX - LX) / N; return Math.round(total() * FPS); }
 function total() { return SHORT ? SHORT_SECS : INTRO + TOUR0 + ROWS.length * STEP + 3.2; }
-// the one big video (every city): window.mode('intro') — only the big map (10 s); window.mode('city') — a city's chart, 7 s: the columns sweep in (3 s), then it stays; window.mode('full') — the usual single-city video
-const SHORT_SECS = 7.0;
-window.mode = m => { if (m === 'city') { SHORT = true; T0 = 0.2; SW = 3.0; TOUR0 = 1e9; INTRO = 0; } else if (m === 'intro') { SHORT = false; T0 = 0.4; SW = 12.0; TOUR0 = 13.0; STEP = 3.2; INTRO = 10.0; } else { SHORT = false; T0 = 0.4; SW = 12.0; TOUR0 = 13.0; STEP = 3.2; INTRO = 17.0; } };
+// the one big video (every city): window.mode('intro') — only the big map (14 s); window.mode('city') — a city's chart, 10 s: the columns sweep in (5 s), then it stays; window.mode('full') — the usual single-city video
+const SHORT_SECS = 10.0;
+window.mode = m => { if (m === 'city') { SHORT = true; T0 = 0.2; SW = 5.0; TOUR0 = 1e9; INTRO = 0; } else if (m === 'intro') { SHORT = false; T0 = 0.4; SW = 16.0; TOUR0 = 17.0; STEP = 4.2; INTRO = 14.0; } else { SHORT = false; T0 = 0.4; SW = 16.0; TOUR0 = 17.0; STEP = 4.2; INTRO = 22.0; } };
 window.init = init;
 
 function frame(k) {
