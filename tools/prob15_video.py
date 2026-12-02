@@ -223,6 +223,35 @@ def level(v, pal):
     return pal[int(np.clip(np.searchsorted(LEVELS, v, side='right') - 1, 0, 4))] if v >= LEVELS[0] else None
 
 
+def legend_panel(fig, X, fr, MAPc, lang, C):
+    """The legend as one tidy card to the right of the map: the three precipitation scales, clouds, the 0° line, wind, thunderstorm, fog."""
+    x0, y0, w, h = 0.812, MAPc[1], 0.176, MAPc[3]
+    cardc, edge = ('#0e1c31', '#25395a') if NIGHT else ('#fffaf0', '#e1d6bd')
+    fig.patches.append(FancyBboxPatch((x0, y0), w, h, boxstyle='round,pad=0,rounding_size=0.012', transform=fig.transFigure, fc=cardc, ec=edge, lw=1.6, zorder=-0.5))
+    fig.text(x0 + 0.014, y0 + h - 0.034, 'ЛЕГЕНДА' if lang == 'ru' else 'BELGILAR', fontsize=12, fontweight='bold', color=ORANGE, va='center')
+    y = y0 + h - 0.095; bw = w - 0.028
+    for R_, nm in ((RR, X['rain']), (MR, X['mix']), (SR, X['snow'])):
+        fig.text(x0 + 0.014, y + 0.026, nm, fontsize=14.5, fontweight='bold', color=INK, va='center')
+        grad_bar(fig, x0 + 0.014, y, bw, 0.02, R_)
+        fig.text(x0 + 0.014, y - 0.016, '10%', fontsize=10, color=MUTED, va='center'); fig.text(x0 + 0.014 + bw, y - 0.016, '100%', fontsize=10, color=MUTED, va='center', ha='right')
+        y -= 0.108
+    fig.text(x0 + 0.014, y + 0.026, 'тучи' if lang == 'ru' else 'bulut', fontsize=14.5, fontweight='bold', color=INK, va='center')
+    g_ = np.linspace(0, 1, 100); cb_ = np.stack([0.40 + 0.38 * g_, 0.44 + 0.36 * g_, 0.52 + 0.30 * g_], -1)
+    bx_ = fig.add_axes([x0 + 0.014, y, bw, 0.02]); bx_.imshow(cb_[None], aspect='auto', interpolation='bilinear'); bx_.axis('off'); y -= 0.062
+    fig.add_artist(matplotlib.lines.Line2D([x0 + 0.014, x0 + 0.04], [y + 0.01] * 2, color='#3d7be0', lw=2, ls=(0, (4, 2.5)), transform=fig.transFigure))
+    fig.text(x0 + 0.046, y + 0.01, '0° — дождь / снег' if lang == 'ru' else '0° — yomg‘ir / qor', fontsize=11.5, color=MUTED, va='center'); y -= 0.05
+    if fr.get('wind') is not None:
+        fig.add_artist(matplotlib.lines.Line2D([x0 + 0.014, x0 + 0.022, x0 + 0.03, x0 + 0.038], [y + 0.005, y + 0.015, y + 0.008, y + 0.017], color=MUTED, lw=1.5, transform=fig.transFigure))
+        fig.text(x0 + 0.046, y + 0.01, X['wind'], fontsize=11.5, color=MUTED, va='center'); y -= 0.05
+    lg = fig.add_axes([x0 + 0.012, y - 0.004, 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 500)
+    fig.text(x0 + 0.046, y + 0.01, 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=11.5, color=MUTED, va='center'); y -= 0.05
+    if C.get('land') is None:
+        with matplotlib.rc_context({'hatch.color': '#a39a8a', 'hatch.linewidth': 1.0}):
+            fig.patches.append(FancyBboxPatch((x0 + 0.014, y), 0.026, 0.022, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#efe8dc', ec='#cfc5b4', hatch='---', lw=0.6))
+        fig.text(x0 + 0.046, y + 0.011, 'туман' if lang == 'ru' else 'tuman', fontsize=11.5, color=MUTED, va='center')
+    fig.text(x0 + 0.014, y0 + 0.022, 'ECMWF IFS 9 км' if lang == 'ru' else 'ECMWF IFS 9 km', fontsize=10, color=FAINT, va='center')
+
+
 def draw(job):
     lang, i = job; C = CTX; V = C['videos'][lang]; fr = V['frames'][i]; X = TX[lang]
     MAPc, LDY, FS, CH = C.get('map', MAP), C.get('ldy', 0.0), C.get('fs', 1.0), C.get('ch', 0.1)  # (another project's layout: the map's box, the legend lifted down, bigger towns, a lower chart)
@@ -319,44 +348,47 @@ def draw(job):
     # progress over the 15 days
     fig.patches.append(Rectangle((0, 0.903), 1, 0.004, transform=fig.transFigure, fc='#2c3e57', ec='none', zorder=0))
     fig.patches.append(Rectangle((0, 0.903), fr['prog'], 0.004, transform=fig.transFigure, fc=ORANGE, ec='none', zorder=0.1))
-    # legend
-    if CM:  # the cloud cover, the precipitation under the clouds, the wind
-        fig.text(0.016, (0.183 - LDY), X['cloud'], fontsize=13, fontweight='bold', color=INK, va='center')
-        g_ = np.linspace(0, 1, 200); cb_ = np.array(matplotlib.colors.to_rgb(LANDC)) * (1 - g_[:, None] ** 1.1 * 0.93) + g_[:, None] ** 1.1 * 0.93
-        bx_ = fig.add_axes([0.11, (0.171 - LDY), 0.24, 0.024]); bx_.imshow(cb_[None], aspect='auto', interpolation='bilinear'); bx_.axis('off')
-        for v_, t_ in ((0.02, X['clear']), (0.98, X['overcast'])): fig.text(0.11 + 0.24 * v_, (0.183 - LDY), t_, fontsize=9.5, fontweight='bold', color=INK, ha='left' if v_ < 0.5 else 'right', va='center')
-        xb = 0.39
-        fig.add_artist(matplotlib.lines.Line2D([xb, xb + 0.008, xb + 0.016, xb + 0.024], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(xb + 0.03, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
-        lg = fig.add_axes([xb + 0.075, (0.165 - LDY), 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
-        fig.text(xb + 0.097, (0.183 - LDY), 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
-    elif TM:  # the temperature scale, the isotherms, the wind
-        fig.text(0.016, (0.183 - LDY), X['temp'], fontsize=13, fontweight='bold', color=INK, va='center')
-        g_ = np.floor(np.linspace(-30, 39.99, 350) / 2) * 2 + 1; bx_ = fig.add_axes([0.11, (0.171 - LDY), 0.42, 0.024]); bx_.imshow(temp_rgb(g_)[None], aspect='auto', interpolation='nearest', extent=(-30, 40, 0, 1)); bx_.axis('off')
-        for v_ in range(-30, 41, 10): fig.text(0.11 + 0.42 * (v_ + 30) / 70 + (0.008 if v_ == -30 else -0.008 if v_ == 40 else 0), (0.183 - LDY), f'{v_:+d}°'.replace('+0°', '0°'), fontsize=9.5, fontweight='bold', color='white' if v_ <= -20 or v_ >= 30 else INK, ha='center', va='center')
-        fig.add_artist(matplotlib.lines.Line2D([0.548, 0.568], [(0.183 - LDY), (0.183 - LDY)], color='#9aa5b1', lw=1.2, transform=fig.transFigure)); fig.text(0.573, (0.183 - LDY), X['iso'], fontsize=12, color=MUTED, va='center')
-        fig.add_artist(matplotlib.lines.Line2D([0.675, 0.698], [(0.183 - LDY), (0.183 - LDY)], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure)); fig.text(0.703, (0.183 - LDY), '0°', fontsize=12, color=MUTED, va='center')
-        if fr.get('wind') is not None:
-            fig.add_artist(matplotlib.lines.Line2D([0.74, 0.748, 0.756, 0.764], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(0.77, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
-    else:
-        xb = 0.016
-        for R_, nm in ((RR, X['rain']), (MR, X['mix']), (SR, X['snow'])):  # the three types as smooth bars, 10 → 100 %
-            fig.text(xb, (0.183 - LDY), nm, fontsize=13, fontweight='bold', color=INK, va='center'); xb += 0.0068 * len(nm) + 0.009
-            grad_bar(fig, xb, (0.171 - LDY), 0.082, 0.024, R_)
-            fig.text(xb + 0.004, (0.183 - LDY), '10', fontsize=9.5, fontweight='bold', color=INK, va='center'); fig.text(xb + 0.078, (0.183 - LDY), '100%', fontsize=9.5, fontweight='bold', color='white', va='center', ha='right')
-            xb += 0.094
-        if fr.get('wind') is not None:
-            fig.add_artist(matplotlib.lines.Line2D([xb + 0.004, 0.012 + xb, 0.02 + xb, 0.028 + xb], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure))
-            fig.text(xb + 0.033, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
-        fig.add_artist(matplotlib.lines.Line2D([0.62, 0.645], [(0.183 - LDY), (0.183 - LDY)], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure))
-        fig.text(0.65, (0.183 - LDY), '0°' + (' — дождь / снег' if lang == 'ru' else ' — yomg‘ir / qor'), fontsize=12, color=MUTED, va='center')
-        fig.patches.append(FancyBboxPatch((0.74, (0.171 - LDY)), 0.036, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#b9bfc7', ec='none'))
-        fig.text(0.781, (0.183 - LDY), 'тучи' if lang == 'ru' else 'bulut', fontsize=12, color=MUTED, va='center')
-        lg = fig.add_axes([0.826, (0.165 - LDY), 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
-        fig.text(0.848, (0.183 - LDY), 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
-        if C.get('land') is None:
-          with matplotlib.rc_context({'hatch.color': '#a39a8a', 'hatch.linewidth': 1.0}):
-            fig.patches.append(FancyBboxPatch((0.918, (0.171 - LDY)), 0.024, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#efe8dc', ec='#cfc5b4', hatch='---', lw=0.6))
-          fig.text(0.945, (0.183 - LDY), 'туман' if lang == 'ru' else 'tuman', fontsize=12, color=MUTED, va='center')
+    # legend: a panel to the right of the map (light/night styles) or the old row under it
+    PANEL = (RELIEF or NIGHT) and bool(C.get('panel')) and not TM and not CM
+    if PANEL: legend_panel(fig, X, fr, MAPc, lang, C)
+    if not PANEL:
+        if CM:  # the cloud cover, the precipitation under the clouds, the wind
+            fig.text(0.016, (0.183 - LDY), X['cloud'], fontsize=13, fontweight='bold', color=INK, va='center')
+            g_ = np.linspace(0, 1, 200); cb_ = np.array(matplotlib.colors.to_rgb(LANDC)) * (1 - g_[:, None] ** 1.1 * 0.93) + g_[:, None] ** 1.1 * 0.93
+            bx_ = fig.add_axes([0.11, (0.171 - LDY), 0.24, 0.024]); bx_.imshow(cb_[None], aspect='auto', interpolation='bilinear'); bx_.axis('off')
+            for v_, t_ in ((0.02, X['clear']), (0.98, X['overcast'])): fig.text(0.11 + 0.24 * v_, (0.183 - LDY), t_, fontsize=9.5, fontweight='bold', color=INK, ha='left' if v_ < 0.5 else 'right', va='center')
+            xb = 0.39
+            fig.add_artist(matplotlib.lines.Line2D([xb, xb + 0.008, xb + 0.016, xb + 0.024], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(xb + 0.03, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
+            lg = fig.add_axes([xb + 0.075, (0.165 - LDY), 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
+            fig.text(xb + 0.097, (0.183 - LDY), 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
+        elif TM:  # the temperature scale, the isotherms, the wind
+            fig.text(0.016, (0.183 - LDY), X['temp'], fontsize=13, fontweight='bold', color=INK, va='center')
+            g_ = np.floor(np.linspace(-30, 39.99, 350) / 2) * 2 + 1; bx_ = fig.add_axes([0.11, (0.171 - LDY), 0.42, 0.024]); bx_.imshow(temp_rgb(g_)[None], aspect='auto', interpolation='nearest', extent=(-30, 40, 0, 1)); bx_.axis('off')
+            for v_ in range(-30, 41, 10): fig.text(0.11 + 0.42 * (v_ + 30) / 70 + (0.008 if v_ == -30 else -0.008 if v_ == 40 else 0), (0.183 - LDY), f'{v_:+d}°'.replace('+0°', '0°'), fontsize=9.5, fontweight='bold', color='white' if v_ <= -20 or v_ >= 30 else INK, ha='center', va='center')
+            fig.add_artist(matplotlib.lines.Line2D([0.548, 0.568], [(0.183 - LDY), (0.183 - LDY)], color='#9aa5b1', lw=1.2, transform=fig.transFigure)); fig.text(0.573, (0.183 - LDY), X['iso'], fontsize=12, color=MUTED, va='center')
+            fig.add_artist(matplotlib.lines.Line2D([0.675, 0.698], [(0.183 - LDY), (0.183 - LDY)], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure)); fig.text(0.703, (0.183 - LDY), '0°', fontsize=12, color=MUTED, va='center')
+            if fr.get('wind') is not None:
+                fig.add_artist(matplotlib.lines.Line2D([0.74, 0.748, 0.756, 0.764], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(0.77, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
+        else:
+            xb = 0.016
+            for R_, nm in ((RR, X['rain']), (MR, X['mix']), (SR, X['snow'])):  # the three types as smooth bars, 10 → 100 %
+                fig.text(xb, (0.183 - LDY), nm, fontsize=13, fontweight='bold', color=INK, va='center'); xb += 0.0068 * len(nm) + 0.009
+                grad_bar(fig, xb, (0.171 - LDY), 0.082, 0.024, R_)
+                fig.text(xb + 0.004, (0.183 - LDY), '10', fontsize=9.5, fontweight='bold', color=INK, va='center'); fig.text(xb + 0.078, (0.183 - LDY), '100%', fontsize=9.5, fontweight='bold', color='white', va='center', ha='right')
+                xb += 0.094
+            if fr.get('wind') is not None:
+                fig.add_artist(matplotlib.lines.Line2D([xb + 0.004, 0.012 + xb, 0.02 + xb, 0.028 + xb], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure))
+                fig.text(xb + 0.033, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
+            fig.add_artist(matplotlib.lines.Line2D([0.62, 0.645], [(0.183 - LDY), (0.183 - LDY)], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure))
+            fig.text(0.65, (0.183 - LDY), '0°' + (' — дождь / снег' if lang == 'ru' else ' — yomg‘ir / qor'), fontsize=12, color=MUTED, va='center')
+            fig.patches.append(FancyBboxPatch((0.74, (0.171 - LDY)), 0.036, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#b9bfc7', ec='none'))
+            fig.text(0.781, (0.183 - LDY), 'тучи' if lang == 'ru' else 'bulut', fontsize=12, color=MUTED, va='center')
+            lg = fig.add_axes([0.826, (0.165 - LDY), 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
+            fig.text(0.848, (0.183 - LDY), 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
+            if C.get('land') is None:
+              with matplotlib.rc_context({'hatch.color': '#a39a8a', 'hatch.linewidth': 1.0}):
+                fig.patches.append(FancyBboxPatch((0.918, (0.171 - LDY)), 0.024, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#efe8dc', ec='#cfc5b4', hatch='---', lw=0.6))
+              fig.text(0.945, (0.183 - LDY), 'туман' if lang == 'ru' else 'tuman', fontsize=12, color=MUTED, va='center')
     ax.text(0.005, 0.01, X['models'].format(n=C['members']), transform=ax.transAxes, ha='left', va='bottom', fontsize=10, color=FAINT, zorder=9)
     # Tashkent: bars of the chance, the temperature line
     mt = next((tw for tw in C['towns'] if tw[0] == C['main']), C['towns'][0])[0 if lang == 'ru' else 1]
@@ -585,7 +617,7 @@ def main(npz, wxp, outd, langs, only=None, view=None):
     rl = relief_layer(ext[0], ext[1], la0, la1) if not proj and os.environ.get('P15_RELIEF', '1') == '1' else None
     print('relief', None if rl is None else rl.shape, flush=True)
     CTX.update(mode=mode, globe=globe if proj and view.get('globe') else None, relief=rl, land=land, deg=DEG, LONu=LONu, LATu=LATu, sea=sea, borders=borders, lon_ext=ext, la0=la0, la1=la1, cosl=cosl, towns=towns, main=tash[0], names=view.get('names', []),
-               title=view.get('title'), intro2=view.get('intro2'), tzl=view.get('tzl'), chart_t=view.get('chart_t'), map=MP_, ldy=view.get('ldy', 0.0), fs=view.get('fs', 1.0), ch=view.get('ch', 0.1),
+               title=view.get('title'), panel=view.get('panel'), intro2=view.get('intro2'), tzl=view.get('tzl'), chart_t=view.get('chart_t'), map=MP_, ldy=view.get('ldy', 0.0), fs=view.get('fs', 1.0), ch=view.get('ch', 0.1),
                members=members, bx=bx, bw=bw, tp=tp, tt=tt, tc=tcl, days=days, qr=qr('https://t.me/ObHavo_ECMWF_bot'), videos={})
     seq = []
     for n_, i in enumerate(keep):  # one frame for every hour of the window (15:00, 16:00, …), the fields eased towards the next window
