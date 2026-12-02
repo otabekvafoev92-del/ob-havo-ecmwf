@@ -81,6 +81,10 @@ TEMP = '#e0601b'
 # "night atlas" style (MAPSTYLE=atlas): a dark basemap, glowing weather, light labels — the channel's own look, hard to copy by eye
 NIGHT = os.environ.get('MAPSTYLE', '') == 'atlas'
 BG, LANDN, TXT_BG = 'white', '#fbfaf6', '#f1f3f5'
+RELIEF = os.environ.get('MAPSTYLE', '') == 'relief'  # "warm relief atlas": a soft cream land, a pale sea, shaded mountains, a teal border — light and easy on the eyes
+if RELIEF:
+    SEA, BG, LANDN, TXT_BG, NAVY = '#c4dde8', '#f7f2e8', '#f1e7d0', '#fffaf0', '#12384a'
+    LINE, BAR_EMPTY = '#e4dccb', '#ece4d2'
 if NIGHT:
     INK, MUTED, FAINT, LINE = '#eef3fa', '#b4c1d3', '#7587a0', '#24344d'
     SEA, BAR_EMPTY, BG, LANDN, TXT_BG = '#0c1728', '#16253c', '#0a1322', '#15263f', '#0b1626'
@@ -200,7 +204,7 @@ def relief_layer(x0, x1, la0, la1, w=1600, h=640):
     hs = LightSource(azdeg=315, altdeg=40).hillshade(el, vert_exag=2.0, dx=mpp, dy=mpp) - math.sin(math.radians(40))
     out = np.zeros((h, w, 4), np.float32)
     shade = np.clip(-hs, 0, 1) * 0.22 + np.clip((el - 1500) / 3000, 0, 1) * 0.05  # the shaded slopes and the high mountains a little grey
-    out[..., :3] = 0.35; out[..., 3] = np.clip(shade * 1.6, 0, 0.26)
+    out[..., :3] = (0.36, 0.27, 0.18) if RELIEF else 0.35; out[..., 3] = np.clip(shade * (3.2 if RELIEF else 1.6), 0, 0.5 if RELIEF else 0.26)
     return out
 
 
@@ -226,7 +230,7 @@ def draw(job):
     # the map
     ax = fig.add_axes(MAPc); x0, x1 = C['lon_ext']; ax.set_xlim(x0, x1); ax.set_ylim(C['la0'], C['la1']); ax.set_aspect(1 / C['cosl']); ax.axis('off')
     CM = C.get('mode') == 'cloud'; SEA_ = SEAC if CM else SEA
-    if C.get('land') is None and (CM or NIGHT): ax.add_patch(Rectangle((x0, C['la0']), x1 - x0, C['la1'] - C['la0'], fc=LANDC if CM else LANDN, ec='none', zorder=0.1))  # (the axes are off: their own face is not drawn)
+    if C.get('land') is None and (CM or NIGHT or RELIEF): ax.add_patch(Rectangle((x0, C['la0']), x1 - x0, C['la1'] - C['la0'], fc=LANDC if CM else LANDN, ec='none', zorder=0.1))  # (the axes are off: their own face is not drawn)
     if C.get('land') is not None:  # a continent: the sea as the background, the land on it
         ax.set_facecolor(SEA_ if C.get('globe') is None else 'white')
         if C.get('globe') is not None: ax.add_patch(matplotlib.patches.Polygon(C['globe'], closed=True, fc=SEA_, ec='#b9cfe3', lw=1.0, zorder=0.3))
@@ -273,11 +277,11 @@ def draw(job):
     # 0° line: where rain turns to snow
     if not CM and np.nanmin(T) < 0 < np.nanmax(T):
         ax.contour(LO, LA, T, levels=[0], colors=['#3d7be0'], linewidths=1.3, linestyles=[(0, (5, 3))], alpha=0.75 * a_in, zorder=2.6)
-    NB_ = {'#a3acb6': '#4a5d7a', '#b7c0ca': '#33465f', '#1c2633': '#7fd4ff'}  # night: the country in a luminous cyan outline, the neighbours and regions fainter
+    NB_ = {'#a3acb6': '#4a5d7a', '#b7c0ca': '#33465f', '#1c2633': '#7fd4ff'} if NIGHT else {'#a3acb6': '#b9a982', '#b7c0ca': '#d1c4a6', '#1c2633': '#0e6b7a'} if RELIEF else {}  # night: the country in a luminous cyan outline, the neighbours and regions fainter
     for rings, col, lw, z in C['borders']:
-        col = NB_.get(col, col) if NIGHT else col
+        col = NB_.get(col, col)
         ax.add_collection(LineCollection(rings, colors=col, linewidths=lw, zorder=z, capstyle='round', joinstyle='round'))
-        if NIGHT and lw >= 2: ax.add_collection(LineCollection(rings, colors=['#7fd4ff'], linewidths=lw * 3.2, alpha=0.12, zorder=z - 0.01, capstyle='round', joinstyle='round'))  # the glow
+        if (NIGHT or RELIEF) and lw >= 2: ax.add_collection(LineCollection(rings, colors=['#7fd4ff' if NIGHT else '#2aa3b5'], linewidths=lw * 3.2, alpha=0.12, zorder=z - 0.01, capstyle='round', joinstyle='round'))  # the glow
     if fr.get('Fg') is not None and not TM and fr['Fg'].max() >= 0.35:  # fog: a pale haze with fine horizontal lines, like on a weather chart
         fg = np.zeros(fr['Fg'].shape + (4,), np.float32); fg[..., :3] = (0.93, 0.9, 0.84); fg[..., 3] = np.clip((fr['Fg'] - 0.3) / 0.5, 0, 1) * 0.8 * a_in
         ax.imshow(fg, extent=(LO[0], LO[-1], LA[0], LA[-1]), origin='lower', interpolation='bicubic', aspect='auto', zorder=2.7)
@@ -304,7 +308,7 @@ def draw(job):
         an = ax.annotate(txt, (tw[3], tw[2]), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=fs, fontweight='bold' if main else 'semibold', color=INK if NIGHT else '#1f2933' if main else '#2f3a46', zorder=9,
                          bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc=TXT_BG, ec=ORANGE if main else 'none', lw=2.0 if main else 0, alpha=0.8 if NIGHT else 0.72))
     brand(ax, 0.995, 0.01, 'Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color=FAINT, zorder=9)
-    for lb_, lo_, la_ in C.get('names', []): ax.text(lo_, la_, lb_, fontsize=10, color='#6d7f99' if NIGHT else '#8a96a3', ha='center', va='center', zorder=3.6, style='italic')
+    for lb_, lo_, la_ in C.get('names', []): ax.text(lo_, la_, lb_, fontsize=10, color='#6d7f99' if NIGHT else '#9a8c6e' if RELIEF else '#8a96a3', ha='center', va='center', zorder=3.6, style='italic')
     # header
     fig.patches.append(Rectangle((0, 0.906), 1, 0.094, transform=fig.transFigure, fc=NAVY, ec='none', zorder=-1))
     from brand import mark; mark(fig, 0.016 + 22 / W, 0.953, 44, ink='#ffffff', rings=(20, 32, 44))  # the channel's logo
