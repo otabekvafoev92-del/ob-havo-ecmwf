@@ -197,6 +197,7 @@ export default {
     if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
+      await run('pt', () => ptTick(env));
       await run('pv', () => pvTick(env));
       await run('changes', () => changesTick(env));
       await run('ann', () => annTick(env));
@@ -2512,6 +2513,17 @@ async function staleTick(env) {
   if (admin && Date.now() - +(await kv(env, 'stale_at') || 0) > 12 * 3600e3) {
     await setKv(env, 'stale_at', String(Date.now()));
     await tg(env, 'sendMessage', { chat_id: admin, text: `⚠️ Данные сайта и бота не обновлялись ${Math.round(age)} ч.${why}\nЧтобы я сам перезапускал пропущенные сборки, добавьте в Cloudflare секрет GH_TOKEN (токен GitHub с правом Actions: Read and write).` });
+  }
+}
+// the point-forecast streams (ECMWF IFS HRES 0.1°: wind, precip, clouds, temp → streams/): GitHub's own schedule does not fire in this repository, so the
+// worker starts the four stream workflows every 2.5 h; each one looks for a new ECMWF run and does nothing when there is none
+async function ptTick(env) {
+  if (!env.GH_TOKEN) return;
+  const last = +(await kv(env, 'pt_kick') || 0); if (Date.now() - last < 2.5 * 3600e3) return;
+  await setKv(env, 'pt_kick', String(Date.now()));
+  for (const w of ['pt-wind', 'pt-precip', 'pt-clouds', 'pt-temp']) {
+    const r = await ghApi(env, `actions/workflows/${w}.yml/dispatches`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: 'main' }) });
+    console.log('pt start', w, r.status);
   }
 }
 const dayLabel = (d, lang) => { const dt = new Date(d + 'T12:00:00Z'); return `${WD[lang][dt.getUTCDay()]} ${String(dt.getUTCDate()).padStart(2, '0')}.${String(dt.getUTCMonth() + 1).padStart(2, '0')}`; };
