@@ -78,6 +78,12 @@ BAR_EMPTY = '#e7edf3'
 INK, MUTED, FAINT, LINE = '#15202b', '#5b6876', '#98a3ae', '#dfe5ec'
 NAVY, ORANGE, SEA = '#14233a', '#f08a24', '#e3eef8'
 TEMP = '#e0601b'
+# "night atlas" style (MAPSTYLE=atlas): a dark basemap, glowing weather, light labels — the channel's own look, hard to copy by eye
+NIGHT = os.environ.get('MAPSTYLE', '') == 'atlas'
+BG, LANDN, TXT_BG = 'white', '#fbfaf6', '#f1f3f5'
+if NIGHT:
+    INK, MUTED, FAINT, LINE = '#eef3fa', '#b4c1d3', '#7587a0', '#24344d'
+    SEA, BAR_EMPTY, BG, LANDN, TXT_BG = '#0c1728', '#16253c', '#0a1322', '#15263f', '#0b1626'
 TOWNS = [('Ташкент', 'Toshkent', 41.31, 69.28), ('Самарканд', 'Samarqand', 39.65, 66.96), ('Бухара', 'Buxoro', 39.77, 64.42), ('Нукус', 'Nukus', 42.46, 59.6),
          ('Ургенч', 'Urganch', 41.55, 60.63), ('Наманган', 'Namangan', 41.0, 71.67), ('Андижан', 'Andijon', 40.78, 72.34), ('Фергана', 'Farg‘ona', 40.39, 71.78),
          ('Карши', 'Qarshi', 38.86, 65.79), ('Термез', 'Termiz', 37.22, 67.28), ('Навои', 'Navoiy', 40.1, 65.38), ('Джизак', 'Jizzax', 40.12, 67.84),
@@ -216,15 +222,15 @@ def level(v, pal):
 def draw(job):
     lang, i = job; C = CTX; V = C['videos'][lang]; fr = V['frames'][i]; X = TX[lang]
     MAPc, LDY, FS, CH = C.get('map', MAP), C.get('ldy', 0.0), C.get('fs', 1.0), C.get('ch', 0.1)  # (another project's layout: the map's box, the legend lifted down, bigger towns, a lower chart)
-    fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI); fig.patch.set_facecolor('white')
+    fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI); fig.patch.set_facecolor(BG)
     # the map
     ax = fig.add_axes(MAPc); x0, x1 = C['lon_ext']; ax.set_xlim(x0, x1); ax.set_ylim(C['la0'], C['la1']); ax.set_aspect(1 / C['cosl']); ax.axis('off')
     CM = C.get('mode') == 'cloud'; SEA_ = SEAC if CM else SEA
-    if C.get('land') is None and CM: ax.add_patch(Rectangle((x0, C['la0']), x1 - x0, C['la1'] - C['la0'], fc=LANDC, ec='none', zorder=0.1))  # (the axes are off: their own face is not drawn)
+    if C.get('land') is None and (CM or NIGHT): ax.add_patch(Rectangle((x0, C['la0']), x1 - x0, C['la1'] - C['la0'], fc=LANDC if CM else LANDN, ec='none', zorder=0.1))  # (the axes are off: their own face is not drawn)
     if C.get('land') is not None:  # a continent: the sea as the background, the land on it
         ax.set_facecolor(SEA_ if C.get('globe') is None else 'white')
         if C.get('globe') is not None: ax.add_patch(matplotlib.patches.Polygon(C['globe'], closed=True, fc=SEA_, ec='#b9cfe3', lw=1.0, zorder=0.3))
-        ax.add_collection(PolyCollection(C['land'], facecolors=LANDC if CM else '#fbfaf6', edgecolors='#b9cfe3', linewidths=0.5, zorder=0.4))
+        ax.add_collection(PolyCollection(C['land'], facecolors=LANDC if CM else LANDN, edgecolors='#b9cfe3', linewidths=0.5, zorder=0.4))
     for r in C['sea']: ax.fill(r[:, 0], r[:, 1], fc=SEA_, ec='#b9cfe3', lw=0.6, zorder=0.5)
     if C.get('relief') is not None:  # the mountains, just noticeable
         ax.imshow(C['relief'], extent=(x0, x1, C['la0'], C['la1']), origin='upper', interpolation='bilinear', aspect='auto', zorder=0.6)
@@ -262,12 +268,16 @@ def draw(job):
         if P.max() >= 50: ax.contour(LO, LA, P, levels=[50, 90], colors=['#ffffff'], linewidths=0.6, alpha=0.4 * a_in, zorder=2.05)
     if fr.get('wind') is not None:  # the wind: thin streams along it, longer and darker where it is stronger
         sg, al, lw = fr['wind']
-        wc = (1, 1, 1) if TM or CM else (0.16, 0.24, 0.34); wk = 1.6 if TM else 1.0  # on the temperature colours: white streams
+        wc = (1, 1, 1) if TM or CM or NIGHT else (0.16, 0.24, 0.34); wk = 1.6 if TM else 1.0  # on the temperature colours: white streams
         if len(sg): ax.add_collection(LineCollection(sg, colors=[wc + (min(1, a_ * wk) * a_in,) for a_ in al], linewidths=lw, zorder=2.4, capstyle='round', joinstyle='round'))
     # 0° line: where rain turns to snow
     if not CM and np.nanmin(T) < 0 < np.nanmax(T):
         ax.contour(LO, LA, T, levels=[0], colors=['#3d7be0'], linewidths=1.3, linestyles=[(0, (5, 3))], alpha=0.75 * a_in, zorder=2.6)
-    for rings, col, lw, z in C['borders']: ax.add_collection(LineCollection(rings, colors=col, linewidths=lw, zorder=z, capstyle='round', joinstyle='round'))
+    NB_ = {'#a3acb6': '#4a5d7a', '#b7c0ca': '#33465f', '#1c2633': '#7fd4ff'}  # night: the country in a luminous cyan outline, the neighbours and regions fainter
+    for rings, col, lw, z in C['borders']:
+        col = NB_.get(col, col) if NIGHT else col
+        ax.add_collection(LineCollection(rings, colors=col, linewidths=lw, zorder=z, capstyle='round', joinstyle='round'))
+        if NIGHT and lw >= 2: ax.add_collection(LineCollection(rings, colors=['#7fd4ff'], linewidths=lw * 3.2, alpha=0.12, zorder=z - 0.01, capstyle='round', joinstyle='round'))  # the glow
     if fr.get('Fg') is not None and not TM and fr['Fg'].max() >= 0.35:  # fog: a pale haze with fine horizontal lines, like on a weather chart
         fg = np.zeros(fr['Fg'].shape + (4,), np.float32); fg[..., :3] = (0.93, 0.9, 0.84); fg[..., 3] = np.clip((fr['Fg'] - 0.3) / 0.5, 0, 1) * 0.8 * a_in
         ax.imshow(fg, extent=(LO[0], LO[-1], LA[0], LA[-1]), origin='lower', interpolation='bicubic', aspect='auto', zorder=2.7)
@@ -291,10 +301,10 @@ def draw(job):
         if st_ and not TM: bolt(ax, tw[3] + 0.36 * C['deg'], tw[2] + 0.32 * C['deg'], 1100 if main else 850, 9.7)
         fs = (17 if main else 13.5) * FS
         txt =  (tw[L] if TM else f"{tw[L]} · {cc_.get(tw[0], 0):.0f}%" if CM else f"{tw[L]}  {p_:.0f}%") + ((' · туман' if lang == 'ru' else ' · tuman') if fg_ else '')
-        an = ax.annotate(txt, (tw[3], tw[2]), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=fs, fontweight='bold' if main else 'semibold', color='#1f2933' if main else '#2f3a46', zorder=9,
-                         bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc='#f1f3f5', ec=ORANGE if main else 'none', lw=2.0 if main else 0, alpha=0.72))
+        an = ax.annotate(txt, (tw[3], tw[2]), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=fs, fontweight='bold' if main else 'semibold', color=INK if NIGHT else '#1f2933' if main else '#2f3a46', zorder=9,
+                         bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc=TXT_BG, ec=ORANGE if main else 'none', lw=2.0 if main else 0, alpha=0.8 if NIGHT else 0.72))
     brand(ax, 0.995, 0.01, 'Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color=FAINT, zorder=9)
-    for lb_, lo_, la_ in C.get('names', []): ax.text(lo_, la_, lb_, fontsize=10, color='#8a96a3', ha='center', va='center', zorder=3.6, style='italic')
+    for lb_, lo_, la_ in C.get('names', []): ax.text(lo_, la_, lb_, fontsize=10, color='#6d7f99' if NIGHT else '#8a96a3', ha='center', va='center', zorder=3.6, style='italic')
     # header
     fig.patches.append(Rectangle((0, 0.906), 1, 0.094, transform=fig.transFigure, fc=NAVY, ec='none', zorder=-1))
     from brand import mark; mark(fig, 0.016 + 22 / W, 0.953, 44, ink='#ffffff', rings=(20, 32, 44))  # the channel's logo
@@ -312,7 +322,7 @@ def draw(job):
         bx_ = fig.add_axes([0.11, (0.171 - LDY), 0.24, 0.024]); bx_.imshow(cb_[None], aspect='auto', interpolation='bilinear'); bx_.axis('off')
         for v_, t_ in ((0.02, X['clear']), (0.98, X['overcast'])): fig.text(0.11 + 0.24 * v_, (0.183 - LDY), t_, fontsize=9.5, fontweight='bold', color=INK, ha='left' if v_ < 0.5 else 'right', va='center')
         xb = 0.39
-        fig.add_artist(matplotlib.lines.Line2D([xb, xb + 0.008, xb + 0.016, xb + 0.024], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color='#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(xb + 0.03, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
+        fig.add_artist(matplotlib.lines.Line2D([xb, xb + 0.008, xb + 0.016, xb + 0.024], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(xb + 0.03, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
         lg = fig.add_axes([xb + 0.075, (0.165 - LDY), 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
         fig.text(xb + 0.097, (0.183 - LDY), 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
     elif TM:  # the temperature scale, the isotherms, the wind
@@ -322,7 +332,7 @@ def draw(job):
         fig.add_artist(matplotlib.lines.Line2D([0.548, 0.568], [(0.183 - LDY), (0.183 - LDY)], color='#9aa5b1', lw=1.2, transform=fig.transFigure)); fig.text(0.573, (0.183 - LDY), X['iso'], fontsize=12, color=MUTED, va='center')
         fig.add_artist(matplotlib.lines.Line2D([0.675, 0.698], [(0.183 - LDY), (0.183 - LDY)], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure)); fig.text(0.703, (0.183 - LDY), '0°', fontsize=12, color=MUTED, va='center')
         if fr.get('wind') is not None:
-            fig.add_artist(matplotlib.lines.Line2D([0.74, 0.748, 0.756, 0.764], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color='#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(0.77, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
+            fig.add_artist(matplotlib.lines.Line2D([0.74, 0.748, 0.756, 0.764], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(0.77, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
     else:
         xb = 0.016
         for R_, nm in ((RR, X['rain']), (MR, X['mix']), (SR, X['snow'])):  # the three types as smooth bars, 10 → 100 %
@@ -331,7 +341,7 @@ def draw(job):
             fig.text(xb + 0.004, (0.183 - LDY), '10', fontsize=9.5, fontweight='bold', color=INK, va='center'); fig.text(xb + 0.078, (0.183 - LDY), '100%', fontsize=9.5, fontweight='bold', color='white', va='center', ha='right')
             xb += 0.094
         if fr.get('wind') is not None:
-            fig.add_artist(matplotlib.lines.Line2D([xb + 0.004, 0.012 + xb, 0.02 + xb, 0.028 + xb], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color='#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure))
+            fig.add_artist(matplotlib.lines.Line2D([xb + 0.004, 0.012 + xb, 0.02 + xb, 0.028 + xb], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure))
             fig.text(xb + 0.033, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
         fig.add_artist(matplotlib.lines.Line2D([0.62, 0.645], [(0.183 - LDY), (0.183 - LDY)], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure))
         fig.text(0.65, (0.183 - LDY), '0°' + (' — дождь / снег' if lang == 'ru' else ' — yomg‘ir / qor'), fontsize=12, color=MUTED, va='center')
@@ -374,27 +384,27 @@ def draw(job):
     if TM: tlo, thi, pad = base_ + pd_, thi_, pd_  # the line on the same scale as the bars
     if CM:  # the clouds video: the cover of the current period written over its bar, no temperature line
         bx.annotate(f"{Pt[s]:.0f}%", (Xc[s], min(Pt[s], 88)), xytext=(0, 6), textcoords='offset points', ha='center', fontsize=13, fontweight='bold', color=INK, zorder=8,
-                    path_effects=[pe.withStroke(linewidth=3, foreground='white')])
+                    path_effects=[pe.withStroke(linewidth=3, foreground=BG)])
     tx.plot(Xc, Tt, color=TEMP, lw=2.2, zorder=6, solid_capstyle='round', alpha=0 if CM else 1); tx.set_ylim(tlo - pad, thi + pad)
     if not CM: tx.plot([Xc[s]], [fr['tash_t']], 'o', ms=9, color=TEMP, mec='white', mew=2, zorder=7)
     if not CM: tx.annotate(f"{fr['tash_t']:+.0f}°".replace('+0°', '0°'), (Xc[s], fr['tash_t']), xytext=(10, 4), textcoords='offset points', ha='left', fontsize=13, fontweight='bold', color=TEMP, zorder=8,
-                path_effects=[pe.withStroke(linewidth=3, foreground='white')])
+                path_effects=[pe.withStroke(linewidth=3, foreground=BG)])
     tx.set_yticks([]); [sp.set_visible(False) for sp in tx.spines.values()]
     # the opening and the closing cards
     if fr.get('card') == 'intro':
-        a = fr['a']; fig.patches.append(Rectangle((0, MAPc[1]), 1, MAPc[3], transform=fig.transFigure, fc='white', alpha=0.86 * a, ec='none', zorder=30))
-        fig.text(0.5, 0.64, 'osmon', fontsize=44, fontweight='bold', color=NAVY, ha='center', va='center', alpha=a, zorder=31)
-        if a > 0.5: mark(fig, 0.5, 0.78, 110, ink=NAVY, rings=(20, 32, 44), zorder=31)
+        a = fr['a']; fig.patches.append(Rectangle((0, MAPc[1]), 1, MAPc[3], transform=fig.transFigure, fc=BG, alpha=0.9 * a, ec='none', zorder=30))
+        fig.text(0.5, 0.64, 'osmon', fontsize=44, fontweight='bold', color='#ffffff' if NIGHT else NAVY, ha='center', va='center', alpha=a, zorder=31)
+        if a > 0.5: mark(fig, 0.5, 0.78, 110, ink='#ffffff' if NIGHT else NAVY, rings=(20, 32, 44), zorder=31)
         fig.text(0.5, 0.56, X['intro1_t' if TM else 'intro1_c' if CM else 'intro1'], fontsize=40, fontweight='bold', color=INK, ha='center', va='center', alpha=a, zorder=31)
         fig.text(0.5, 0.49, (C.get('intro2') or {}).get(lang) or X['intro2'], fontsize=26, color=MUTED, ha='center', va='center', alpha=a, zorder=31)
     if fr.get('card') == 'end':
-        fig.patches.append(Rectangle((0, MAPc[1]), 1, MAPc[3], transform=fig.transFigure, fc='white', alpha=0.9, ec='none', zorder=30))
-        fig.text(0.38, 0.70, 'osmon', fontsize=44, fontweight='bold', color=NAVY, ha='center', va='center', zorder=31)
-        mark(fig, 0.38, 0.84, 100, ink=NAVY, rings=(20, 32, 44), zorder=31)
+        fig.patches.append(Rectangle((0, MAPc[1]), 1, MAPc[3], transform=fig.transFigure, fc=BG, alpha=0.93, ec='none', zorder=30))
+        fig.text(0.38, 0.70, 'osmon', fontsize=44, fontweight='bold', color='#ffffff' if NIGHT else NAVY, ha='center', va='center', zorder=31)
+        mark(fig, 0.38, 0.84, 100, ink='#ffffff' if NIGHT else NAVY, rings=(20, 32, 44), zorder=31)
         fig.text(0.38, 0.60, X['end1'], fontsize=30, fontweight='bold', color=INK, ha='center', va='center', zorder=31)
         fig.text(0.38, 0.53, X['end2'], fontsize=26, color=MUTED, ha='center', va='center', zorder=31)
         qr2(fig)
-    fig.savefig(pathlib.Path(V['dir']) / f'{i:04d}.png', dpi=DPI, facecolor='white')
+    fig.savefig(pathlib.Path(V['dir']) / f'{i:04d}.png', dpi=DPI, facecolor=BG)
     plt.close(fig)
 
 
