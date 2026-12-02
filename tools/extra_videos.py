@@ -1,5 +1,5 @@
 """Eight more videos for the bot and the channel @osmon_obhavo, in the Osmon look (navy header with the logo, the Bot/Kanal signature):
-  pass    — the mountain roads (Qamchiq, Taxtaqoracha, Chimyon road): snow, ice, fog, wind hour by hour for 3 days
+  pass    — the mountain roads (Qamchiq, Taxtaqoracha, Chimyon road): snow, ice, fog, wind in 3-hour steps for 3 days
   frost   — the frost at night for 7 days (orchards, fields, greenhouses)
   dust    — the wind as streams and the dust (CAMS) for 3 days
   models  — how 10 of the world's models see Tashkent for 7 days (temperature lines, rain per model)
@@ -42,7 +42,7 @@ PASSES = [('Qamchiq dovoni', 'Перевал Камчик', 41.07, 70.53, 'Toshk
 RESORTS = [('Chimyon', 'Чимган', 41.56, 70.02), ('Amirsoy', 'Амирсой', 41.49, 70.08), ('Beldersoy', 'Бельдерсай', 41.6, 70.07)]
 WD = {'uz': ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], 'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']}
 T = {'uz': dict(
-        pass_t='Tog‘ yo‘llari · 3 kun soatma-soat', pass_k=['qor', 'muz', 'tuman', 'shamol', 'xavfsiz'], pass_leg='Harorat (chiziq), qor va yomg‘ir (ustunlar), xavf (pastki tasma)',
+        pass_t='Tog‘ yo‘llari · 3 kun, har 3 soatda', pass_k=['qor', 'muz', 'tuman', 'shamol', 'xavfsiz'], pass_leg='Harorat (chiziq), qor va yomg‘ir (ustunlar), xavf (pastki tasma)',
         pass_n='Yo‘lga chiqishdan oldin ko‘ring', frost_t='Tungi sovuq · 7 kun', frost_leg='Tungi eng past harorat · ko‘k — sovuq (0° dan past): bog‘lar va issiqxonalar uchun xavf',
         dust_t='Shamol va chang · 3 kun', dust_leg='Oqimlar — shamol · jigarrang — havodagi chang (CAMS), µg/m³',
         models_t='Modellar bahslashmoqda · Toshkent, 7 kun', models_leg='Har bir chiziq — bitta jahon modeli: harorat °C', models_rain='7 kunda yog‘in, mm (har bir model)',
@@ -52,7 +52,7 @@ T = {'uz': dict(
         sky_moon='Oy: {p}', moon=['yangi oy', 'o‘sayotgan o‘roq', 'birinchi chorak', 'o‘sayotgan oy', 'to‘lin oy', 'kamayayotgan oy', 'oxirgi chorak', 'kamayayotgan o‘roq'],
         src='Open-Meteo: ECMWF, NOAA, DWD, UKMO va boshqalar', src_aq='CAMS (Copernicus) · Open-Meteo', src_snow='NASA GIBS · VIIRS · Open-Meteo', tz='Toshkent vaqti', mm='mm', cm='sm'),
      'ru': dict(
-        pass_t='Горные дороги · 3 дня по часам', pass_k=['снег', 'гололёд', 'туман', 'ветер', 'спокойно'], pass_leg='Температура (линия), снег и дождь (столбики), опасность (полоса внизу)',
+        pass_t='Горные дороги · 3 дня, шаг 3 часа', pass_k=['снег', 'гололёд', 'туман', 'ветер', 'спокойно'], pass_leg='Температура (линия), снег и дождь (столбики), опасность (полоса внизу)',
         pass_n='Посмотрите перед поездкой', frost_t='Заморозки · 7 ночей', frost_leg='Минимальная температура ночью · синее — мороз (ниже 0°): опасно для садов и теплиц',
         dust_t='Ветер и пыль · 3 дня', dust_leg='Потоки — ветер · коричневое — пыль в воздухе (CAMS), мкг/м³',
         models_t='Модели спорят · Ташкент, 7 дней', models_leg='Каждая линия — одна модель мира: температура °C', models_rain='Осадки за 7 дней, мм (по каждой модели)',
@@ -192,6 +192,10 @@ def v_pass(lang, tmp):
         Tm = np.array(hh['temperature_2m'], float); pr = np.nan_to_num(np.array(hh['precipitation'], float)); sn = np.nan_to_num(np.array(hh['snowfall'], float))
         vis = np.nan_to_num(np.array(hh['visibility'], float), nan=20000); gu = np.nan_to_num(np.array(hh['wind_gusts_10m'], float)) / 3.6
         rh = np.nan_to_num(np.array(hh['relative_humidity_2m'], float))
+        m3 = n // 3 * 3  # a step of 3 hours: the temperature at its start, the precipitation and the snow summed, the worst visibility, the strongest gust, the mean humidity
+        Tm, pr, sn = Tm[:m3:3], pr[:m3].reshape(-1, 3).sum(1), sn[:m3].reshape(-1, 3).sum(1)
+        vis, gu, rh = vis[:m3].reshape(-1, 3).min(1), gu[:m3].reshape(-1, 3).max(1), rh[:m3].reshape(-1, 3).mean(1)
+        t = t[:m3:3]; n = len(t)
         risk = np.full(n, 4)  # 0 snow, 1 ice, 2 fog, 3 wind, 4 calm (worst first)
         for i in range(n):
             if sn[i] >= 0.1: risk[i] = 0
@@ -209,9 +213,9 @@ def v_pass(lang, tmp):
             ax.plot(np.arange(k), Tm[:k], color='#e0601b', lw=3.5, zorder=4)
             b2 = ax.twinx(); b2.set_ylim(0, max(4, (pr.max() + 0.5) * 2.2)); b2.bar(np.arange(k) + 0.5, pr[:k], width=0.85, color=np.where(sn[:k] > 0, '#7b61ff', '#1E63C6'), alpha=0.8, zorder=3)
             b2.set_yticks([]); b2.spines[:].set_visible(False)
-            for i in range(0, n, 24):
-                ax.axvline(i, color='#dfe5ec', lw=1, zorder=0); ax.text(i + 12, hi - 0.4, f"{WD[lang][t[i].weekday()]} {t[i]:%d.%m}", ha='center', va='top', fontsize=16, fontweight='bold', color=MUTED)
-            ax.set_xticks(range(0, n + 1, 6)); ax.set_xticklabels([f'{(i % 24):02d}' for i in range(0, n + 1, 6)], fontsize=12, color=MUTED)
+            for i in range(0, n, 8):
+                ax.axvline(i, color='#dfe5ec', lw=1, zorder=0); ax.text(i + 4, hi - 0.4, f"{WD[lang][t[i].weekday()]} {t[i]:%d.%m}", ha='center', va='top', fontsize=16, fontweight='bold', color=MUTED)
+            ax.set_xticks(range(0, n + 1, 2)); ax.set_xticklabels([f'{(i * 3 % 24):02d}' for i in range(0, n + 1, 2)], fontsize=12, color=MUTED)
             ax.tick_params(axis='y', labelsize=13, colors=MUTED); ax.spines[['top', 'right']].set_visible(False); ax.set_ylabel('°C', fontsize=14, color=MUTED)
             rb = fig.add_axes([0.06, 0.17, 0.9, 0.045]); rb.set_xlim(0, n); rb.set_ylim(0, 1); rb.axis('off')
             for i in range(k): rb.add_patch(Rectangle((i, 0), 1, 1, fc=RC[risk[i]], ec='none'))

@@ -422,7 +422,7 @@ def main():
     fields = []
     E0 = fit_ext(55.9, 73.25, 37.15, 45.6, 0.02)  # the whole country, from the Ustyurt to the Fergana valley
     def sequence(fts, kind):
-        N, dur = (6, 0.5) if kind == '12h' else (4, 0.42); stp = 1 if kind == '12h' else 3
+        N, dur = (12, 1.5) if kind == '12h' else (4, 0.42); stp = 3  # both in 3-hour steps
         keys = [tuple(up(x) for x in field(t)) for t in fts]; nz = NOISE.copy(); out = []
         pr_rng = np.random.default_rng(3); NP, TR = 1500, 7
         spawn = lambda n: np.c_[pr_rng.uniform(E0[0], E0[1], n), pr_rng.uniform(E0[2], E0[3], n)]
@@ -460,7 +460,7 @@ def main():
             v = pr[mask]; pct.append(float((v >= 0.2).mean() * 100) if v.size else 0); mx.append(float(v.max()) if v.size else 0)
             sn.append(bool(v.size and (t2[mask][v >= 0.2] <= 0.5).mean() > 0.5) if (v >= 0.2).any() else False)
             loc = t + dt.timedelta(hours=5); lab.append(loc.strftime('%H') if kind == '12h' else (loc.strftime('%d.%m') if loc.hour < 3 else loc.strftime('%H')))
-        return dict(pct=pct, mx=mx, snow=sn, lab=lab, every=(2 if kind == '12h' else 4))
+        return dict(pct=pct, mx=mx, snow=sn, lab=lab, every=(1 if kind == '12h' else 4))
     meta = {'run': run.strftime('%Y-%m-%dT%HZ'), 'made': dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), 'obs': [t.strftime('%H:%MZ') for t in terms]}
     rel = {'uz': relief(E0, UZR)}; relE = {'uz': E0}; print('relief', flush=True)
     borders_uz = [(NB, '#68717d', 1.8, DOT, 0.9, 3), (ADM1, '#7c8794', 1.3, DOT, 0.8, 3.1), (UZR, '#1f2d3d', 3.0, DOT, 1.0, 3.3)]
@@ -468,11 +468,11 @@ def main():
     KINDS = os.environ.get('EV_KINDS', '12h,3d,7d').split(','); REGS = os.environ.get('EV_REGIONS')
     when = lambda t, X: X['at'].format(d=f"{X['wd'][(t + dt.timedelta(hours=5)).weekday()]} {(t + dt.timedelta(hours=5)).day} {X['mon'][(t + dt.timedelta(hours=5)).month - 1]}", h=(t + dt.timedelta(hours=5)).strftime('%H:%M'))
     for kind in ('12h', '3d'):
-        fts = [now + dt.timedelta(hours=h) for h in (range(1, 13) if kind == '12h' else range(3, 73, 3))]
+        fts = [now + dt.timedelta(hours=h) for h in (range(3, 13, 3) if kind == '12h' else range(3, 73, 3))]
         fts = [t for t in fts if (t - run).total_seconds() / 3600 <= steps[-1]]
         seq, keys = sequence(fts, kind); print(kind, len(seq), 'forecast frames', flush=True)
         charts[kind] = chart(keys, fts, MUZ, kind)
-        acc[kind] = sum(k[1] for k in keys[::(3 if kind == '12h' else 1)]); t2end[kind] = keys[-1][0]
+        acc[kind] = sum(k[1] for k in keys); t2end[kind] = keys[-1][0]
         tot = {tw: atu(acc[kind], tw[2], tw[3]) for tw in TOWNS}; wet = max(tot.items(), key=lambda kv: kv[1]); meta[kind] = {'until': fts[-1].strftime('%Y-%m-%dT%HZ'), 'wettest': [wet[0][0], round(wet[1], 1)]}
         if kind == '12h': seq12, keys12, fts12 = seq, keys, fts
         if kind not in KINDS: continue

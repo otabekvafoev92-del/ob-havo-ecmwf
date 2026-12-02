@@ -155,7 +155,7 @@ def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); langs = (sys.argv[2] if len(sys.argv) > 2 else 'ru,uz').split(',')
     D = get_data(sys.argv[3] if len(sys.argv) > 3 else None); np.savez_compressed(out / 'fog_raw.npz', **D)
     times = [dt.datetime.fromisoformat(str(t)) for t in D['times']]; now = dt.datetime.utcnow().replace(minute=0, second=0, microsecond=0)
-    k0 = next((k for k, t in enumerate(times) if t >= now), 0); idx = list(range(k0, min(k0 + 25, len(times))))
+    k0 = next((k for k, t in enumerate(times) if t >= now), 0); idx = list(range(k0, min(k0 + 25, len(times)), 3))  # a step of 3 hours
     loc = lambda t: t + dt.timedelta(hours=5)
     # the list for the bot: the districts with fog in the window, from when to when, the lowest visibility
     A2 = GA['adm2']; regs = {}
@@ -183,7 +183,7 @@ def main():
     CTX.update(sea=[np.asarray(r) for r in WAT['ocean']] + [np.asarray(l_['r']) for l_ in WAT['lakes']], lat=lat, lon=lon, relief=PV.relief_layer(EXT[0], EXT[1], LA0, LA1), count=count,
                borders=[([np.asarray(r) for k, c in G.items() if k != 'UZ' for r in c['rings']], '#a3acb6', 1.0, 3), ([np.asarray(r) for a in GA['adm1'] for r in a['r']], '#b7c0ca', 0.8, 3.05),
                         ([np.asarray(r) for r in G['UZ']['rings']], '#1c2633', 2.6, 3.3)], hl=[f"{loc(times[k]):%H}:00" for k in idx], frames={}, dir={})
-    N = 4
+    N = 12  # in-between frames per 3-hour step
     for lang in langs:
         X = TX[lang]; Lk = 'ru' if lang == 'ru' else 'uz'; F = []
         for n_, k in enumerate(idx):
@@ -197,7 +197,7 @@ def main():
             towns = [(vis_text(D['tv'][t, k], D['tc'][t, k], X), float(fogness(D['tv'][t, k], D['tc'][t, k]))) for t in range(len(PV.TOWNS))]
             for q in range(N if n_ < len(idx) - 1 else 1):
                 a = q / N; t = loc(times[k])
-                F.append(dict(F=(1 - a) * Fg[k] + a * Fg[j2], dist=dist, towns=towns, n=count[n_], s=n_, when=f"{X['wd'][t.weekday()]} {t:%d.%m} · {t:%H}:00", prog=(n_ + a) / max(1, len(idx) - 1), d=0.75 / N))
+                F.append(dict(F=(1 - a) * Fg[k] + a * Fg[j2], dist=dist, towns=towns, n=count[n_], s=n_, when=f"{X['wd'][t.weekday()]} {t:%d.%m} · {t:%H}:00", prog=(n_ + a) / max(1, len(idx) - 1), d=2.25 / N))
         F[-1] = dict(F[-1], d=1.5)
         intro = [dict(F[0], card='intro', a=1.0, fade=0.0, d=1.4)] + [dict(F[0], card='intro', a=float(a_), fade=float(1 - a_), d=0.07) for a_ in np.linspace(1, 0, 9)[1:]]
         CTX['frames'][lang] = intro + F + [dict(F[-1], card='end', d=3.0)]; CTX['dir'][lang] = tempfile.mkdtemp()

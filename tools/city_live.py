@@ -1,4 +1,4 @@
-"""A live weather animation for a province's capital, 48 hours hour by hour (Full HD, ~24 s):
+"""A live weather animation for a province's capital, 48 hours in 3-hour steps (Full HD, ~24 s):
 left — the city from above: its boundary and its buildings (OpenStreetMap), with the weather moving over it (rain, snow, fog, cloud shade);
 right — the city's skyline under its sky: the sun and the moon on their way, clouds drifting with the wind, rain or snow falling, lightning, fog;
 below — the 48 hours: temperature, precipitation, the moment shown.
@@ -268,21 +268,21 @@ def render(c, lang, out, shape):
     and captured frame by frame with Playwright; 30 fps, 48 hours in ~19 s."""
     import base64, io
     from playwright.sync_api import sync_playwright
-    rings, M, R = shape; L = X[lang]; A = weather(c); n = len(A['t']) - 1
+    rings, M, R = shape; L = X[lang]; A = weather(c); idx = list(range(0, len(A['t']), 3)); n = len(idx) - 1  # a step of 3 hours
     tmp = pathlib.Path(tempfile.mkdtemp())
     def png(night):
         from PIL import Image
         b = io.BytesIO(); Image.fromarray(city_img(rings, M, R, night)).save(b, 'JPEG', quality=88); return 'data:image/jpeg;base64,' + base64.b64encode(b.getvalue()).decode()
     hours = [dict(t=A['t'][i].strftime('%Y-%m-%dT%H:%M:00Z'), T=float(np.nan_to_num(A['temperature_2m'][i])), F=float(np.nan_to_num(A['apparent_temperature'][i])),
-                  p=float(np.nan_to_num(A['precipitation'][i])), s=float(np.nan_to_num(A['snowfall'][i])), code=int(np.nan_to_num(A['weather_code'][i])),
+                  p=float(np.nansum(A['precipitation'][i:i + 3])), s=float(np.nansum(A['snowfall'][i:i + 3])), code=int(np.nan_to_num(A['weather_code'][i])),
                   cl=float(np.nan_to_num(A['cloud_cover'][i])), vis=float(np.nan_to_num(A['visibility'][i], nan=20000)), ws=float(np.nan_to_num(A['wind_speed_10m'][i])),
-                  wd=float(np.nan_to_num(A['wind_direction_10m'][i])), rh=float(np.nan_to_num(A['relative_humidity_2m'][i]))) for i in range(n + 1)]
+                  wd=float(np.nan_to_num(A['wind_direction_10m'][i])), rh=float(np.nan_to_num(A['relative_humidity_2m'][i]))) for i in idx]
     sun = {d: [a.hour + a.minute / 60, b.hour + b.minute / 60] for d, (a, b) in A['sun'].items()}
     name = c[0] if lang == 'uz' else c[1]
-    data = dict(hours=hours, sun=sun, name=name, tower=c[0] == 'Toshkent', fph=15,
+    data = dict(hours=hours, sun=sun, name=name, tower=c[0] == 'Toshkent', fph=45,
                 lab=dict(title=TITLE[lang], src=L['src'], wd=L['wd'], wx={str(k): v for k, v in L['wx'].items()}, feels=L['feels'], wind=L['wind'], ms=L['ms'], hum=L['hum'],
                          mapcap=MAPCAP[lang].format(n=name)), map=dict(day=png(False), night=png(True)))
-    N = n * 15
+    N = n * 45
     with sync_playwright() as pw:
         br = pw.chromium.launch(); pg = br.new_page(viewport={'width': W, 'height': H})
         pg.goto((ROOT / 'tools' / 'city_scene.html').as_uri()); pg.wait_for_timeout(1500)

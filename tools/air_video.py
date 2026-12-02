@@ -166,7 +166,7 @@ def main():
     D = get_data(sys.argv[3] if len(sys.argv) > 3 else None)
     np.savez_compressed(out / 'air.npz', **D)
     times = [dt.datetime.fromisoformat(str(t)) for t in D['times']]; now = dt.datetime.utcnow().replace(minute=0, second=0, microsecond=0)
-    k0 = next((k for k, t in enumerate(times) if t >= now), 0); idx = list(range(k0, min(k0 + 25, len(times))))
+    k0 = next((k for k, t in enumerate(times) if t >= now), 0); idx = list(range(k0, min(k0 + 25, len(times)), 3))  # a step of 3 hours
     UP = 6; lat = np.linspace(LATS[0], LATS[-1], len(LATS) * UP); lon = np.linspace(LONS[0], LONS[-1], len(LONS) * UP)
     up = lambda a: gaussian_filter(zoom(np.nan_to_num(a, nan=np.nanmean(a) if np.isfinite(a).any() else 0), UP, order=3), 2.0)
     Ag = {k: np.clip(up(D['g_us_aqi'][..., k]), 0, 500) for k in idx}; Dg = {k: np.clip(up(D['g_dust'][..., k]), 0, None) for k in idx}
@@ -178,7 +178,7 @@ def main():
     CTX.update(sea=[np.asarray(r) for r in WAT['ocean']] + [np.asarray(l_['r']) for l_ in WAT['lakes']], borders=borders, lat=lat, lon=lon,
                relief=PV.relief_layer(EXT[0], EXT[1], LA0, LA1), tash=np.array([float(np.nan_to_num(D['t_us_aqi'][0, k])) for k in idx]),
                hl=[f"{loc(times[k]):%H}:00" for k in idx], frames={}, dir={})
-    N = 4  # in-between frames per hour
+    N = 12  # in-between frames per 3-hour step
     for lang in langs:
         X = TX[lang]; F = []
         for n_, k in enumerate(idx):
@@ -187,7 +187,7 @@ def main():
                 a = q / N; A = (1 - a) * Ag[k] + a * Ag[j]; Du = (1 - a) * Dg[k] + a * Dg[j]
                 towns = [((1 - a) * x + a * y, (1 - a) * p + a * p2, d) for x, y, p, p2, d in zip(tw('us_aqi', k), tw('us_aqi', j), tw('pm2_5', k), tw('pm2_5', j), tw('dust', k))]
                 t = loc(times[k])
-                F.append(dict(A=A, Du=Du, towns=towns, s=n_, when=f"{X['wd'][t.weekday()]} {t:%d.%m} · {t:%H}:00", prog=(n_ + a) / max(1, len(idx) - 1), d=0.75 / N))
+                F.append(dict(A=A, Du=Du, towns=towns, s=n_, when=f"{X['wd'][t.weekday()]} {t:%d.%m} · {t:%H}:00", prog=(n_ + a) / max(1, len(idx) - 1), d=2.25 / N))
         F[-1] = dict(F[-1], d=1.5)
         intro = [dict(F[0], card='intro', a=1.0, fade=0.0, d=1.4)] + [dict(F[0], card='intro', a=float(a_), fade=float(1 - a_), d=0.07) for a_ in np.linspace(1, 0, 9)[1:]]
         CTX['frames'][lang] = intro + F + [dict(F[-1], card='end', d=3.0)]; CTX['dir'][lang] = tempfile.mkdtemp()
