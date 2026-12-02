@@ -13,7 +13,7 @@ if not LIGHT:
     P.RR = P._ramp(GREEN[:4] + ['#145a2b'])
 P.TSTOPS = [(-15, '#4b2a8f'), (-5, '#2f5fc4'), (0, '#3f8fdd'), (7.49, '#3577c7'), (7.5, '#e7a823'), (18, '#e3871a'), (25, '#e0601b'), (32, '#c0262d')]  # no green circles on the green rain: blue up to +7°, then amber
 TOWNS = P.TOWNS
-VIEW = dict(stem='uz7', hours=7 * 24 + 6, days=7, lat=(36.88, 45.62), lc=64.9, map=(0.0, 0.178, 0.80 if LIGHT else 1.0, 0.728), panel=LIGHT, ldy=0.03, ch=0.075, fs=1.32,
+VIEW = dict(stem='uz7', hours=7 * 24 + 6, days=7, lat=(36.88, 45.62), lc=64.9, map=(0.0, 0.178, 0.80 if LIGHT else 1.0, 0.70 if LIGHT else 0.728), panel=LIGHT, ldy=0.03, ch=0.075, fs=1.32,
             title={'uz': 'Yog‘ingarchilik ehtimoli va harorat · 7 kun', 'ru': 'Вероятность осадков и температура · 7 дней'},
             intro2={'uz': 'butun O‘zbekiston bo‘yicha 7 kunga', 'ru': 'на 7 дней по всему Узбекистану'})
 

@@ -225,17 +225,17 @@ def level(v, pal):
 
 def legend_panel(fig, X, fr, MAPc, lang, C):
     """The legend as one tidy card to the right of the map: the three precipitation scales, clouds, the 0° line, wind, thunderstorm, fog."""
-    x0, y0, w, h = 0.812, MAPc[1], 0.176, MAPc[3]
+    x0, y0, w, h = 0.835, MAPc[1] + 0.01, 0.15, MAPc[3] - 0.03
     cardc, edge = ('#0e1c31', '#25395a') if NIGHT else ('#fffaf0', '#e1d6bd')
     fig.patches.append(FancyBboxPatch((x0, y0), w, h, boxstyle='round,pad=0,rounding_size=0.012', transform=fig.transFigure, fc=cardc, ec=edge, lw=1.6, zorder=-0.5))
     fig.text(x0 + 0.014, y0 + h - 0.034, 'ЛЕГЕНДА' if lang == 'ru' else 'BELGILAR', fontsize=12, fontweight='bold', color=ORANGE, va='center')
-    y = y0 + h - 0.095; bw = w - 0.028
+    y = y0 + h - 0.115; bw = w - 0.028
     for R_, nm in ((RR, X['rain']), (MR, X['mix']), (SR, X['snow'])):
-        fig.text(x0 + 0.014, y + 0.026, nm, fontsize=14.5, fontweight='bold', color=INK, va='center')
+        fig.text(x0 + 0.014, y + 0.04, nm, fontsize=14.5, fontweight='bold', color=INK, va='center')
         grad_bar(fig, x0 + 0.014, y, bw, 0.02, R_)
         fig.text(x0 + 0.014, y - 0.016, '10%', fontsize=10, color=MUTED, va='center'); fig.text(x0 + 0.014 + bw, y - 0.016, '100%', fontsize=10, color=MUTED, va='center', ha='right')
-        y -= 0.108
-    fig.text(x0 + 0.014, y + 0.026, 'тучи' if lang == 'ru' else 'bulut', fontsize=14.5, fontweight='bold', color=INK, va='center')
+        y -= 0.1
+    fig.text(x0 + 0.014, y + 0.04, 'тучи' if lang == 'ru' else 'bulut', fontsize=14.5, fontweight='bold', color=INK, va='center')
     g_ = np.linspace(0, 1, 100); cb_ = np.stack([0.40 + 0.38 * g_, 0.44 + 0.36 * g_, 0.52 + 0.30 * g_], -1)
     bx_ = fig.add_axes([x0 + 0.014, y, bw, 0.02]); bx_.imshow(cb_[None], aspect='auto', interpolation='bilinear'); bx_.axis('off'); y -= 0.062
     fig.add_artist(matplotlib.lines.Line2D([x0 + 0.014, x0 + 0.04], [y + 0.01] * 2, color='#3d7be0', lw=2, ls=(0, (4, 2.5)), transform=fig.transFigure))
