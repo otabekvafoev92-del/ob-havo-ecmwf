@@ -5,6 +5,8 @@ The labels need a margin: when the map touches the figure's edge, the axes is sh
 import math
 import matplotlib
 from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
+from matplotlib.text import Text
 
 INK = '#5b6b86'
 
@@ -37,23 +39,26 @@ def _lab(v, pos, neg):
 
 
 def decorate(fig):
+    """The labels are figure-level artists with a very high zorder: nothing (a header band, a legend) can cover them."""
     W, H = fig.get_size_inches() * fig.dpi
     for ax in list(fig.axes):
         if not _is_map(fig, ax): continue
         ax._geoframe_done = True
-        p = ax.get_position(); px, py = 74 / W, 34 / H  # the room the labels need (74 px at the sides, 34 px above and below)
-        nx0, nx1, ny0, ny1 = max(p.x0, px), min(p.x1, 1 - px), max(p.y0, py), min(p.y1, 1 - py)
-        if (nx0, nx1, ny0, ny1) != (p.x0, p.x1, p.y0, p.y1): ax.set_position([nx0, ny0, nx1 - nx0, ny1 - ny0])
+        p = ax.get_position(); px, py = 74 / W, 34 / H  # the room the labels need (74 px at the sides, 34 px at the bottom)
+        top = 30 / H  # and 30 px more above: under the header band the longitude labels need a clear strip of their own
+        nx0, nx1, ny0, ny1 = max(p.x0, px), min(p.x1, 1 - px), max(p.y0, py), p.y1 - top
+        ax.set_position([nx0, ny0, nx1 - nx0, ny1 - ny0]); ax.apply_aspect()
         x0, x1 = ax.get_xlim(); y0, y1 = ax.get_ylim(); fs = max(8, min(14, H / 80))
         tx, ty = ax.get_xaxis_transform(), ax.get_yaxis_transform()
-        kw = dict(fontsize=fs, color=INK, fontweight='bold', clip_on=False, zorder=50)
+        def line(xs, ys, tr): fig.add_artist(Line2D(xs, ys, transform=tr, color=INK, lw=1.2, zorder=100, clip_on=False))
+        def text(x, y, s_, tr, ha, va): fig.add_artist(Text(x, y, s_, transform=tr, ha=ha, va=va, fontsize=fs, color=INK, fontweight='bold', zorder=100, clip_on=False))
         sx, sy = _step(abs(x1 - x0)), _step(abs(y1 - y0))
         for v in _ticks(x0, x1, sx):
-            ax.plot([v, v], [-0.012, 0], transform=tx, color=INK, lw=1.2, clip_on=False, zorder=50); ax.plot([v, v], [1, 1.012], transform=tx, color=INK, lw=1.2, clip_on=False, zorder=50)
-            ax.text(v, -0.018, _lab(v, 'E', 'W'), transform=tx, ha='center', va='top', **kw); ax.text(v, 1.018, _lab(v, 'E', 'W'), transform=tx, ha='center', va='bottom', **kw)
+            line([v, v], [-0.012, 0], tx); line([v, v], [1, 1.012], tx)
+            text(v, -0.018, _lab(v, 'E', 'W'), tx, 'center', 'top'); text(v, 1.018, _lab(v, 'E', 'W'), tx, 'center', 'bottom')
         for v in _ticks(y0, y1, sy):
-            ax.plot([-0.008, 0], [v, v], transform=ty, color=INK, lw=1.2, clip_on=False, zorder=50); ax.plot([1, 1.008], [v, v], transform=ty, color=INK, lw=1.2, clip_on=False, zorder=50)
-            ax.text(-0.012, v, _lab(v, 'N', 'S'), transform=ty, ha='right', va='center', **kw); ax.text(1.012, v, _lab(v, 'N', 'S'), transform=ty, ha='left', va='center', **kw)
+            line([-0.008, 0], [v, v], ty); line([1, 1.008], [v, v], ty)
+            text(-0.012, v, _lab(v, 'N', 'S'), ty, 'right', 'center'); text(1.012, v, _lab(v, 'N', 'S'), ty, 'left', 'center')
 
 
 _orig = Figure.savefig
