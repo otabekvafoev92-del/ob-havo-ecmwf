@@ -4,6 +4,7 @@ Called by prob/hourly.py with the region's hourly fields (the same numbers as th
   out/hr/<region>_geo.json           the region and district borders with their names (the interactive map draws them)
   out/hr/<region>_adm_<lang>_<k>.png the map of the regions for today (k=0) and tomorrow (k=1), Full HD
 Borders: geoBoundaries (CC BY 4.0)."""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import datetime as dt, json, pathlib
 import numpy as np
 

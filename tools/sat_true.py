@@ -2,6 +2,7 @@
 last two days over Uzbekistan as a video (each pass held, then eased into the next) and the latest clear pass as a Full HD
 picture — in the Osmon look: navy header, borders, the towns in translucent grey labels.
 Usage: python tools/sat_true.py out ru,uz  →  out/sattrue_{lang}.mp4, out/sattrue_{lang}.jpg, out/meta.json"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import io, os, sys, json, math, pathlib, shutil, subprocess, tempfile, datetime as dt, concurrent.futures as cf
 import numpy as np, requests
 from PIL import Image, ImageFilter

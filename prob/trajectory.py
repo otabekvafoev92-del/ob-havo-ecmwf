@@ -6,6 +6,7 @@ that carries the clouds). The path tells the direction and the moisture source (
   out/hr/<region>_traj_<lang>.png       the map of the paths (Full HD)
 Wind: ECMWF IFS open data (AWS mirror): the analyses of the last two days' runs, then the current run's forecast.
 Usage: python3 prob/trajectory.py prob.npz out [--regions UZ,KZ] [--langs ru,uz]"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import argparse, concurrent.futures as cf, datetime as dt, json, pathlib, sys, time
 import numpy as np
 

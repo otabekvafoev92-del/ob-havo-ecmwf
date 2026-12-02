@@ -4,6 +4,7 @@ navy header with the hour, the towns with the temperature in a circle and the we
 Data: ECMWF IFS open data (prob/moisture.py: HRES to 10 days, then one ensemble member to 15 days), the moisture paths
 48 h back from the towns' heaviest rain (prob/trajectory.py).
 Usage: python tools/moist15_video.py prob.npz out ru,uz [--fields saved.npz]  →  out/moist15_{lang}.mp4"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import sys, os, json, pathlib, tempfile, datetime as dt, multiprocessing as mp
 import numpy as np
 

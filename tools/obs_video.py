@@ -3,6 +3,7 @@ through OGIMET), then the ECMWF forecast for the next 6 hours at the same places
 and out/obs.json (the last observation and the forecast of the main towns, for the bot).
 NOAA ISD / GHCN stopped receiving the stations of Uzbekistan on 24 August 2025, so the reports are taken from the WMO exchange directly.
 Usage: python tools/obs_video.py out ru,uz"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import csv, io, json, re, sys, time, subprocess, tempfile, shutil, datetime as dt, pathlib
 import numpy as np, requests
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt

@@ -2,6 +2,7 @@
   clouds — the last 6 hours of Meteosat IODC infrared (EUMETSAT) with the H SAF rain estimate on top;
   rain   — only where it rains or snows now (H SAF), on a white map: where precipitation falls and how it moves.
 For Uzbekistan, Kazakhstan, Kyrgyzstan, in Russian and Uzbek → out/{R}_{kind}_{lang}.mp4 and out/meta.json."""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import io, json, re, shutil, subprocess, sys, time, datetime as dt, pathlib, tempfile, concurrent.futures as cf
 import numpy as np, requests
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt

@@ -5,6 +5,7 @@ The look: a white map in 3D — tilted like a view from a plane, the mountains i
 borders drawn as dots; clouds and rain moving along the optical flow between the forecast hours; the wind as drifting particles;
 isobars; under the map the dynamics of the rain (how much of the territory gets rain, hour by hour, the current hour marked).
 Out: out/{12h|3d}_{lang}.mp4, out/reg/{id}_{lang}.mp4, out/meta.json.  Usage: python tools/ecmwf_video.py out ru,uz"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import io, json, math, os, sys, shutil, subprocess, tempfile, datetime as dt, pathlib, concurrent.futures as cf, multiprocessing as mp
 import numpy as np, requests
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt

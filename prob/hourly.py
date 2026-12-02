@@ -4,6 +4,7 @@ The 3-hour model windows are interpolated to every hour; each hour stays on scre
 when rain is likely today and tomorrow, what to wear, and a 48-hour strip.
   out/hr/<region>_<lang>.mp4 and out/hr/<region>_<lang>.json (timing and clothing texts for the bot)
 Usage: python3 prob/hourly.py prob.npz wx.npz site/prob [--regions UZ,KZ,...] [--langs uz,ru]"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import argparse, datetime as dt, json, os, pathlib, subprocess, sys, textwrap
 import numpy as np
 

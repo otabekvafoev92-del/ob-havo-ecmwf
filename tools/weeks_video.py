@@ -4,6 +4,7 @@ falls as a share of the normal for that week (%), and the mean temperature of th
 difference from the normal). Under the map: Tashkent week by week.
 Data: Open-Meteo (CC BY 4.0), the same grid as prob/outlook.py.
 Usage: python tools/weeks_video.py out ru,uz [--cache weeks.json]  →  out/weeks_{lang}.mp4, out/weeks.json"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import sys, os, json, pathlib, tempfile, datetime as dt, multiprocessing as mp
 import numpy as np
 

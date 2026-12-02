@@ -3,6 +3,7 @@ Data: Copernicus Atmosphere Monitoring Service (CAMS) global forecast (ECMWF), t
 PM2.5, PM10 and dust on a 0.4° grid and at the twelve towns. CAMS runs twice a day, so the grid is fetched at most every 6 hours
 (kept in out/air.npz) and every hourly run only moves the 24-hour window.
 Usage: python tools/air_video.py out ru,uz [previous_air.npz]  →  out/air24_{lang}.mp4, out/air.npz, out/meta.json"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import sys, os, json, time, math, pathlib, shutil, subprocess, tempfile, datetime as dt, multiprocessing as mp
 import numpy as np, requests
 import matplotlib

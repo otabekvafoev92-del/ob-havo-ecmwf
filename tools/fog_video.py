@@ -3,6 +3,7 @@ with fog (out/fog.json, read by the bot). Data: the Open-Meteo forecast (ECMWF I
 the visibility and the weather code on a 0.75° grid and at the 199 district centres. Fog: weather code 45/48 or visibility under
 1 km; haze 1–2 km. The models are fetched at most every 3 hours (out/fog_raw.npz); every hourly run moves the 24-hour window.
 Usage: python tools/fog_video.py out ru,uz [previous fog_raw.npz]  →  out/fog24_{lang}.mp4, out/fog.json, out/fog_raw.npz"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import sys, os, json, time, math, pathlib, shutil, subprocess, tempfile, datetime as dt, multiprocessing as mp
 import numpy as np, requests
 import matplotlib

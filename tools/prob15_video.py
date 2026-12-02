@@ -5,6 +5,7 @@ over Tashkent's bars, an opening and a closing card with the bot's QR code.
 Data: prob.npz and wx.npz of prob/fetch.py (all models: ECMWF IFS and AIFS, NOAA GFS and GEFS, DWD ICON; 3-hour windows
 for the first 6 days, then 6-hour windows).
 Usage: python tools/prob15_video.py prob.npz wx.npz out ru,uz  →  out/p15_{lang}.mp4"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import sys, os, json, pathlib, shutil, subprocess, tempfile, datetime as dt, multiprocessing as mp
 import numpy as np
 import matplotlib

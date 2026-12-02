@@ -8,6 +8,7 @@ Every frame (30 minutes apart, smoothly interpolated from ECMWF's 3-hourly forec
   out/hr/<region>_moist_<lang>.mp4  (Full HD, about 14 s)
 Data: ECMWF IFS open data (AWS mirror), the current run, steps 0…72 h.
 Usage: python3 prob/moisture.py prob.npz out [--regions UZ,KZ] [--langs ru,uz] [--fields saved.npz]"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, shutil, subprocess, sys, tempfile
 import numpy as np
 

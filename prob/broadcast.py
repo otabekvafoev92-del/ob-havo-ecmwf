@@ -4,6 +4,7 @@ forecast while a side panel explains to viewers what matters (rain, snow, heat, 
 Also writes the YouTube title, description with chapters and tags, and a thumbnail.
   out/yt/briefing_<lang>.mp4, briefing_<lang>.txt, thumb_<lang>.jpg, index.json
 Usage: python3 prob/broadcast.py prob.npz glob.npz wx.npz site/prob [--langs ru,uz]"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import argparse, datetime as dt, json, os, pathlib, subprocess, sys, textwrap
 import numpy as np
 

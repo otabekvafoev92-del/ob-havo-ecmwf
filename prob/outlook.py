@@ -4,6 +4,7 @@ Data: Open-Meteo (https://open-meteo.com, CC BY 4.0), which serves the ECMWF ext
 means with anomalies against the model climate (hindcasts), and its recent-days analysis for the past week.
   out/outlook/<period>_<lang>.png, out/outlook/index.json
 Usage: python3 prob/outlook.py prob.npz wx.npz site/prob [--langs uz,ru,tr]"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import argparse, datetime as dt, json, pathlib, sys, time, calendar
 import numpy as np
 import requests

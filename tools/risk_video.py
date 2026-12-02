@@ -3,6 +3,7 @@ Data: ECMWF ENS ensemble probabilities (open data, CC BY 4.0) for each 24-hour w
 over 5, 10 and 20 mm; with the temperature (2 m, min and max of the day) and the convective energy (CAPE) of wx.npz (GEFS mean)
 for frost below −10°, heat over +35°, heavy snow (precipitation over 10 mm in the cold) and thunderstorms.
 Usage: python tools/risk_video.py DATA_DIR out ru,uz  (DATA_DIR: prob.npz and wx.npz of the last site run)  →  out/risk_{lang}.mp4, out/meta.json"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import sys, os, json, math, pathlib, shutil, subprocess, tempfile, datetime as dt, multiprocessing as mp, concurrent.futures as cf
 import numpy as np, requests
 import matplotlib

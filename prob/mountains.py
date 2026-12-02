@@ -3,6 +3,7 @@ Urgut, Zomin). Daily forecast for 16 days from Open-Meteo (best mix of ECMWF, DW
 spot's own height (the elevation parameter), with the snow cover from the hourly snow depth.
   out/mountains.json
 Usage: python3 prob/mountains.py out"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import datetime as dt, json, pathlib, sys, time
 import requests
 

@@ -65,6 +65,16 @@ function drawWx(Pj, fi) { wxLayer(Pj, fi, D.mapw, 'w'); wxLayer(Pj, fi, D.mapf, 
 function countryPath(Pj, rs) { X.beginPath(); for (const r of rs) r.forEach(([lo, la], j) => { const [x, y] = Pj(lo, la); j ? X.lineTo(x, y) : X.moveTo(x, y); }); X.closePath(); }
 function whenLabel(fi) { const i = clamp(Math.round(fi), 0, N - 1), tm = D.time[i], d = tm.slice(0, 10); const days = [...new Set(D.time.map(q => q.slice(0, 10)))]; return `${D.days[days.indexOf(d)] || d} · ${tm.slice(11, 16)}`; }
 
+// the latitude / longitude of the map, in its margin: ticks and "40°N", "65°E" on the top and on both sides
+function coordLabels(x0, y0, w, h) {
+  const Pj = mapGeo(x0, y0, w, h), a = Pj(60, 40), b = Pj(70, 50), kx = (b[0] - a[0]) / 10, ky = (b[1] - a[1]) / 10;
+  const l0 = 60 + (x0 - a[0]) / kx, l1 = 60 + (x0 + w - a[0]) / kx, t0 = 40 + (y0 + h - a[1]) / ky, t1 = 40 + (y0 - a[1]) / ky;
+  const st = Math.abs(l1 - l0) / 2 > 6 ? 5 : 2, sy = Math.abs(t1 - t0) / 2 > 6 ? 5 : 2;
+  X.save(); X.strokeStyle = 'rgba(91,107,134,0.7)'; X.lineWidth = 1.4;
+  for (let lo = Math.ceil(Math.min(l0, l1) / st) * st; lo <= Math.max(l0, l1); lo += st) { const x = a[0] + (lo - 60) * kx; X.beginPath(); X.moveTo(x, y0 - 7); X.lineTo(x, y0); X.stroke(); txt(`${lo}°E`, x, y0 - 12, 15, MUT, 800, 'center'); }
+  for (let la = Math.ceil(Math.min(t0, t1) / sy) * sy; la <= Math.max(t0, t1); la += sy) { const y = a[1] + (la - 40) * ky; X.beginPath(); X.moveTo(x0 - 7, y); X.lineTo(x0, y); X.moveTo(x0 + w, y); X.lineTo(x0 + w + 7, y); X.stroke(); txt(`${la}°N`, x0 - 11, y + 5, 15, MUT, 800, 'right'); txt(`${la}°N`, x0 + w + 11, y + 5, 15, MUT, 800, 'left'); }
+  X.restore();
+}
 const MAPL = {};
 function mapLayers(x0, y0, w, h, big) {
   const key = [x0, y0, w, h].join(); if (MAPL[key]) return MAPL[key];
@@ -109,9 +119,10 @@ function intro(tt) {
   X.strokeStyle = INK; X.lineWidth = 4; [12, 21].forEach(r => { X.beginPath(); X.arc(64, 52, r, -1.2, 4.9); X.stroke(); }); X.fillStyle = '#f2a65a'; X.beginPath(); X.arc(64, 52, 6, 0, 7); X.fill();
   txt('osmon', 96, 62, 28, INK, 800); txt(`${D.name} · ${tr('yog‘in va bulutlar harakati · 7 kun', 'движение осадков и облаков · 7 дней')}`, 240, 63, 32, INK, 800);
   const x0 = 120, y0 = 104, w = 1680, h = 900; X.save(); X.shadowColor = 'rgba(90,110,150,0.16)'; X.shadowBlur = 40; X.shadowOffsetY = 12; X.fillStyle = '#fff'; rr(x0, y0, w, h, 26); X.fill(); X.restore();
-  const fi = clamp((tt - 0.4) / (INTRO - 1.6), 0, 1) * (N - 1); drawMap(x0 + 24, y0 + 24, w - 48, h - 96, true, fi, tt);
+  const mx = x0 + 84, my = y0 + 52, mw = w - 168, mh = h - 134;  // the map leaves a margin for the latitude / longitude labels
+  const fi = clamp((tt - 0.4) / (INTRO - 1.6), 0, 1) * (N - 1); drawMap(mx, my, mw, mh, true, fi, tt); coordLabels(mx, my, mw, mh);
   // the time, the legend
-  X.fillStyle = 'rgba(255,255,255,0.92)'; rr(x0 + w - 330, y0 + 22, 300, 52, 26); X.fill(); txt(whenLabel(fi), x0 + w - 180, y0 + 58, 26, INK, 800, 'center');
+  X.fillStyle = 'rgba(255,255,255,0.92)'; rr(mx + mw - 322, my + 16, 300, 52, 26); X.fill(); txt(whenLabel(fi), mx + mw - 172, my + 52, 26, INK, 800, 'center');
   let lx = x0 + 40; const ly = y0 + h - 34;
   for (const [c, s] of [['#5f9ee6', tr('yomg‘ir', 'дождь')], ['#9a87e0', tr('qor', 'снег')], ['#b4bdcb', tr('bulut', 'облака')]]) { X.fillStyle = c; rr(lx, ly - 18, 30, 22, 6); X.fill(); txt(s, lx + 40, ly, 21, INK, 700); X.font = '700 21px Manrope, Inter, sans-serif'; lx += 40 + X.measureText(s).width + 36; }
   txt(tr('rang qanchalik to‘q — yog‘in ehtimoli shunchalik yuqori', 'чем ярче цвет — тем выше вероятность осадков'), lx + 10, ly, 19, MUT, 700);

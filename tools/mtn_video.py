@@ -4,6 +4,7 @@ Urgut, Zomin) a card: the day's temperature, the fresh snow or the rain, and whe
 the 10 days of each place as a strip (green good days, violet snow, blue rain, the best day after the snow framed).
 Data: the places — prob/mountains.py (Open-Meteo, corrected to the place's height); the map — ECMWF IFS HRES (prob/moisture.py).
 Usage: python tools/mtn_video.py mountains.json prob.npz out ru,uz  →  out/mtn_{lang}.mp4"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import sys, os, json, math, pathlib, tempfile, datetime as dt, multiprocessing as mp
 import numpy as np
 from scipy.ndimage import zoom, gaussian_filter

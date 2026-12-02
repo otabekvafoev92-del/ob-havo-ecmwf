@@ -9,6 +9,7 @@
   sky     — the night sky: where it is clear tonight, sunset, sunrise, the moon
 Data: Open-Meteo (forecast, multi-model, air quality: CAMS dust), NASA GIBS (VIIRS).
 Usage: python tools/extra_videos.py out uz,ru [names]  →  out/<name>_<lang>.mp4 and out/meta.json"""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import io, sys, json, math, pathlib, shutil, subprocess, tempfile, time, datetime as dt, traceback
 import numpy as np, requests
 from PIL import Image

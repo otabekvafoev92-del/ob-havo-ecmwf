@@ -6,6 +6,7 @@ Input (prob.npz, written by prob/fetch.py or tools/prob_from_browser.py):
   det (S,H,W) uint8 bit flags of deterministic models with ≥0.2 mm, det_names, det_avail (S, ndet) bool,
   amt (S,H,W) uint8 ensemble-mean 6 h amount, q = round(ln(1+mm)·40)
 """
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
 from brand import brand  # noqa: E402  (the channel's mark next to the signature)
