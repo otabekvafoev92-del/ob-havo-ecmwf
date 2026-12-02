@@ -68,5 +68,25 @@
   "uz": "Issiqlik to‘lqini va yong‘in xavfi haqida ogohlantirish. Brumda +42°C, Kimberlida 45°C atrofida; Uoteru hududida o‘ta yuqori yong‘in xavfi.",
   "ru_t": "Австралия: жара на западе",
   "ru": "Объявлены предупреждения о жаре и пожарной опасности. В Бруме до +42°C, на севере около +45°C; в районе Уотеру экстремальная пожароопасность."
+ },
+ {
+  "day": "2026-12-02",
+  "lat": 34.2,
+  "lon": -118.9,
+  "src": "The Weather Channel",
+  "uz_t": "AQSh: Kaliforniyada toshqin",
+  "uz": "Ventura va Los-Anjelesda 100–200 mm yomg‘ir, sel oqimlari. Lake Sherwoodda 1 kishi bedarak, qutqaruvlar; 28 mingdan ortiq elektr uzilishi.",
+  "ru_t": "США: потоп в Калифорнии",
+  "ru": "В Вентуре и Лос-Анджелесе 100–200 мм дождя, сели. В Лейк-Шервуде пропал человек, идут спасработы; более 28 тыс. отключений света."
+ },
+ {
+  "day": "2026-12-02",
+  "lat": -33.87,
+  "lon": 151.2,
+  "src": "BoM",
+  "uz_t": "Avstraliya: jazirama sharqqa",
+  "uz": "Sidneyda o‘ta kuchli issiqlik ogohlantirishi, juma kuni +37°C gacha. Birdsvillda +46°C, Janubiy Avstraliyada +45°C kutilmoqda.",
+  "ru_t": "Австралия: жара идёт на восток",
+  "ru": "В Сиднее экстремальное предупреждение о жаре, в пятницу до +37°C. В Бердсвилле ждут +46°C, на севере Южной Австралии до +45°C."
  }
 ]
