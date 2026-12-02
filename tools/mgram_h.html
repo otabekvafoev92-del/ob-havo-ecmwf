@@ -71,8 +71,8 @@ function coordLabels(x0, y0, w, h) {
   const l0 = 60 + (x0 - a[0]) / kx, l1 = 60 + (x0 + w - a[0]) / kx, t0 = 40 + (y0 + h - a[1]) / ky, t1 = 40 + (y0 - a[1]) / ky;
   const st = Math.abs(l1 - l0) / 2 > 6 ? 5 : 2, sy = Math.abs(t1 - t0) / 2 > 6 ? 5 : 2;
   X.save(); X.strokeStyle = 'rgba(91,107,134,0.7)'; X.lineWidth = 1.4;
-  for (let lo = Math.ceil(Math.min(l0, l1) / st) * st; lo <= Math.max(l0, l1); lo += st) { const x = a[0] + (lo - 60) * kx; X.beginPath(); X.moveTo(x, y0 - 7); X.lineTo(x, y0); X.stroke(); txt(`${lo}°E`, x, y0 - 12, 15, MUT, 800, 'center'); }
-  for (let la = Math.ceil(Math.min(t0, t1) / sy) * sy; la <= Math.max(t0, t1); la += sy) { const y = a[1] + (la - 40) * ky; X.beginPath(); X.moveTo(x0 - 7, y); X.lineTo(x0, y); X.moveTo(x0 + w, y); X.lineTo(x0 + w + 7, y); X.stroke(); txt(`${la}°N`, x0 - 11, y + 5, 15, MUT, 800, 'right'); txt(`${la}°N`, x0 + w + 11, y + 5, 15, MUT, 800, 'left'); }
+  for (let lo = Math.ceil(Math.min(l0, l1) / st) * st; lo <= Math.max(l0, l1); lo += st) { const x = a[0] + (lo - 60) * kx; X.beginPath(); X.moveTo(x, y0 - 7); X.lineTo(x, y0); X.stroke(); txt(`${lo}°E`, x, y0 - 12, 15, '#4d5d78', 800, 'center'); }
+  for (let la = Math.ceil(Math.min(t0, t1) / sy) * sy; la <= Math.max(t0, t1); la += sy) { const y = a[1] + (la - 40) * ky; X.beginPath(); X.moveTo(x0 - 7, y); X.lineTo(x0, y); X.moveTo(x0 + w, y); X.lineTo(x0 + w + 7, y); X.stroke(); txt(`${la}°N`, x0 - 11, y + 5, 15, '#4d5d78', 800, 'right'); txt(`${la}°N`, x0 + w + 11, y + 5, 15, '#4d5d78', 800, 'left'); }
   X.restore();
 }
 const MAPL = {};
