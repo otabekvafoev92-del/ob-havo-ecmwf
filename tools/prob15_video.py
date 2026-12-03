@@ -147,6 +147,7 @@ def bolt(ax, x, y, size=520, z=9.6):
 def place(ax, items, fig):
     """Where each town's label goes: the first spot around its circle (preferred side first) that covers no temperature
     circle and no label already placed. items: [(lon, lat, text, fontsize, main, (dx, dy, ha, va) preferred)] → offsets."""
+    if os.environ.get('P15_STICKY') == '1': return [tuple(it[5]) for it in items]  # a camera move: every label stays on its own side, nothing jumps from frame to frame
     ax.apply_aspect()
     k = fig.dpi / 72; circ = []
     for lo, la, txt, fs, main, pref in items:

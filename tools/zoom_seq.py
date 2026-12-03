@@ -23,19 +23,20 @@ def main():
     ap.add_argument('--name', default='Region'); ap.add_argument('--n', type=int, default=12); ap.add_argument('--lang', default='uz'); ap.add_argument('--part', default='0/1'); ap.add_argument('--join', action='store_true')
     a = ap.parse_args(); data, out = pathlib.Path(a.data), pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     if a.join:  # the frames are all here: blend them into one smooth clip (a few key frames a second, 25 fps out)
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '10', '-i', str(out / 'z_%03d.png'), '-vf', 'minterpolate=fps=25:mi_mode=blend,format=yuv420p', '-c:v', 'libx264', '-crf', '18', str(out / f'zoom_{a.lang}.mp4')], check=True); return
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '25', '-i', str(out / 'z_%03d.png'), '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '18', str(out / f'zoom_{a.lang}.mp4')], check=True); return
     pk, pn = map(int, a.part.split('/'))
     vc, vp = views(data, out, a.lang, a.lat, a.lon, a.name)
     h0 = vc['lat'][1] - vc['lat'][0]; h1 = vp['lat'][1] - vp['lat'][0]
     c0 = (sum(vc['lat']) / 2, vc['lc']); c1 = (sum(vp['lat']) / 2, vp['lc'])
+    me = (a.name, a.name, a.lat, a.lon); towns = [me] + [x for x in vc['towns'] if x[0] != a.name]  # the country's towns plus the region itself, the same list in every frame
     PV.FOG = str(data / 'fog.npz') if (data / 'fog.npz').exists() else None
     npz = data / 'prob.npz'
     for i in range(a.n):
         if i % pn != pk: continue
         t = i / (a.n - 1); e = t * t * t * (t * (6 * t - 15) + 10)  # smootherstep: a very gentle start and stop
         h = h0 ** (1 - e) * h1 ** e; cl = (c0[0] * (1 - e) + c1[0] * e, c0[1] * (1 - e) + c1[1] * e)
-        v = dict(vp if e > 0.5 else vc); v['lat'] = (cl[0] - h / 2, cl[0] + h / 2); v['lc'] = cl[1]
-        if e <= 0.5: v['sig'] = vc.get('sig', 1.2)
+        v = dict(vp); v['lat'] = (cl[0] - h / 2, cl[0] + h / 2); v['lc'] = cl[1]  # one fixed look for the whole move: the region's borders, smoothing and towns
+        v['towns'] = towns; v['main'] = a.name
         PV.main(str(npz), str(data / 'wx.npz'), str(out), [a.lang], only=3, view=v)
         V = PV.CTX['videos'][a.lang]; j = min(len(V['frames']) - 1, 10)  # the first frame after the intro card
         PV.draw((a.lang, j)); shutil.copy(pathlib.Path(V['dir']) / f'{j:04d}.png', out / f'z_{i:03d}.png'); print('frame', i, round(h, 2), flush=True)
