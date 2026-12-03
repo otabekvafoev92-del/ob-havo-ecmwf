@@ -209,7 +209,7 @@ def main():
     import tempfile
     tmp = pathlib.Path(tempfile.mkdtemp())
     for i, im in enumerate(fr): im.save(tmp / f'f{i:05d}.jpg', quality=96, subsampling=0)
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '20', '-i', str(tmp / 'f%05d.jpg'), '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-crf', '17', '-movflags', '+faststart', str(out / 'tk48.mp4')], check=True)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '20', '-i', str(tmp / 'f%05d.jpg'), '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-crf', '17', '-c:a', 'aac', '-b:a', '48k', '-shortest', '-movflags', '+faststart', str(out / 'tk48.mp4')], check=True)
     fr[0].save(out / 'tk48_1.png'); fr[100 + 5 * 20].save(out / 'tk48_2.png'); fr[100 + 5 * n + 40 + 5].save(out / 'tk48_3.png'); fr[-1].save(out / 'tk48_4.png')
 
 

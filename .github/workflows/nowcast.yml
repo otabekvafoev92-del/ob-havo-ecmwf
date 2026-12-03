@@ -1,0 +1,21 @@
+name: Precipitation map 6 h
+# the animated 6-hour precipitation map of Uzbekistan (ECMWF model forecast, not a radar) → branch "nowcast"
+on:
+  workflow_dispatch: {}
+  workflow_run: {workflows: ['Update'], types: [completed]}
+permissions: {contents: write}
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null 2>&1 || true
+          pip install -q numpy pillow requests
+          mkdir -p out && python -u tools/precip_nowcast.py out uz,ru,en
+          cd out && git init -q && git checkout -q -b nowcast && git add -A \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "nowcast $(date -u +%FT%H:%MZ)" \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" nowcast
