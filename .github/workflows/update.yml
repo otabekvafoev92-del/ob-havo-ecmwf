@@ -213,12 +213,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: hr-moist, args: '--regions UZ,KZ,KG --days 3' }  # 3 days + how much falls + the interactive map's data
+          - { part: hr-moist-uz, args: '--regions UZ --days 3' }  # 3 days + how much falls + the interactive map's data: one job per country (29 min in one job)
+          - { part: hr-moist-kz-ru, args: '--regions KZ --days 3 --langs ru' }
+          - { part: hr-moist-kz-uz, args: '--regions KZ --days 3 --langs uz' }
+          - { part: hr-moist-kg, args: '--regions KG --days 3' }
           - { part: hr-moist2-uz, args: '--regions UZ --days 2' }  # 2 days with a window on every region (the bot's ⏱ button)
-          - { part: hr-moist2-kz, args: '--regions KZ --days 2' }
+          - { part: hr-moist2-kz-ru, args: '--regions KZ --days 2 --langs ru' }  # Kazakhstan: 25 min in one job, one job per language now
+          - { part: hr-moist2-kz-uz, args: '--regions KZ --days 2 --langs uz' }
           - { part: hr-moist2-kg, args: '--regions KG --days 2' }
           - { part: hr-moist15-uz, args: '--regions UZ --days 15' }
-          - { part: hr-moist15-kz, args: '--regions KZ --days 15' }
+          - { part: hr-moist15-kz-ru, args: '--regions KZ --days 15 --langs ru' }
+          - { part: hr-moist15-kz-uz, args: '--regions KZ --days 15 --langs uz' }
           - { part: hr-moist15-kg, args: '--regions KG --days 15' }
     steps:
       - uses: actions/checkout@v4
