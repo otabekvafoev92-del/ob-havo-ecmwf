@@ -679,6 +679,116 @@ async function sendTraj(env, chat, lang, rid) {
   return tg(env, 'sendMessage', { chat_id: chat, text: [`🧭 <b>${X.title}</b>`, '', lines.join('\n\n'), '', `<i>${X.foot}</i>`].join('\n').slice(0, 4000), parse_mode: 'HTML' });
 }
 
+/* ---------- 🚗 the weather along a route (paid, one month by Telegram Stars) ----------
+   "из Самарканда в Ташкент завтра в 8" / "Samarqanddan Toshkentga ertaga 8:00": the weather at the cities along the road at the time
+   the car is there (ECMWF IFS HRES hourly points, branch "points", 7 days), the risks, and the best hour to leave within 48 hours. */
+const ROUTE_STARS = 100, ROUTE_DAYS = 30;  // the price of a month in Telegram Stars
+const RT_CITIES = { tashkent: ['ташкент', 'toshkent', 'tashkent'], samarkand: ['самарканд', 'samarqand', 'samarkand'], bukhara: ['бухар', 'buxoro', 'bukhara'], andijan: ['андижан', 'andijon', 'andijan'],
+  fergana: ['фергана', 'fargona', 'fergana', 'farg'], namangan: ['наманган', 'namangan'], karshi: ['карши', 'qarshi', 'karshi'], termez: ['термез', 'termiz', 'termez'], jizzakh: ['джизак', 'жизак', 'jizzax', 'jizzakh'],
+  gulistan: ['гулистан', 'guliston', 'gulistan'], navoi: ['навои', 'навой', 'navoiy', 'navoi'], urgench: ['ургенч', 'urganch', 'urgench'], nukus: ['нукус', 'nukus'], nurafshon: ['нурафшан', 'nurafshon', 'nurafshan'], chimgan: ['чимган', 'chimyon', 'chimgan'] };
+const RT_NAME = { tashkent: ['Ташкент', 'Toshkent'], samarkand: ['Самарканд', 'Samarqand'], bukhara: ['Бухара', 'Buxoro'], andijan: ['Андижан', 'Andijon'], fergana: ['Фергана', 'Farg‘ona'], namangan: ['Наманган', 'Namangan'], karshi: ['Карши', 'Qarshi'],
+  termez: ['Термез', 'Termiz'], jizzakh: ['Джизак', 'Jizzax'], gulistan: ['Гулистан', 'Guliston'], navoi: ['Навои', 'Navoiy'], urgench: ['Ургенч', 'Urganch'], nukus: ['Нукус', 'Nukus'], nurafshon: ['Нурафшан', 'Nurafshon'], chimgan: ['Чимган', 'Chimyon'] };
+const RTX = {
+  ru: { btn: '🚗 Погода по маршруту', ask: '🚗 <b>Погода по маршруту</b>\nНапишите, куда и когда едете, например:\n<i>из Самарканда в Ташкент завтра в 8:00</i>\nЯ посчитаю погоду по дороге на момент, когда вы будете в каждом городе, и подскажу лучшее время выезда. До 5 дней вперёд.',
+    paywall: '🔒 <b>Погода по маршруту</b> — платная функция.\nПодписка на 30 дней: {n} ⭐ (Telegram Stars). Без ограничений по числу маршрутов.\nЧто вы получите: погоду в городах по дороге на момент проезда, риски (снег, гололёд, ветер, туман) и лучшее время выезда.', pay: '⭐ Подписка · {n} Stars', today: 'сегодня', tomorrow: 'завтра',
+    wd: ['воскресенье', 'понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу'], dep: 'Выезд', way: 'в пути около', km: 'км', h: 'ч', m: 'мин', none: 'Не нашёл два города в сообщении. Пример: из Самарканда в Ташкент завтра в 8:00.', far: 'Погоду по маршруту считаю на 5 дней вперёд — выберите время ближе.', nodata: 'Данные пока не готовы, попробуйте через несколько минут.', past: 'Это время уже прошло — укажите время позже.',
+    dry: 'без осадков', rain: 'дождь', snow: 'снег', wind: 'ветер', ms: 'м/с', fog: 'возможен туман', ice: 'возможен гололёд', ok: 'Погода по дороге спокойная, можно ехать.', warn: 'Будьте внимательны:', best: 'Лучшее время выезда в ближайшие двое суток', bestNow: 'Ваше время выезда — одно из лучших.', score: ['спокойная дорога', 'есть риски', 'сложная дорога'], foot: 'Расчёт по прямой между городами и средней скорости 75 км/ч; точная дорога может отличаться. Данные ECMWF. Неофициальный прогноз.', slow: 'Снижайте скорость', ret: 'Подписка действует до {d}.' },
+  uz: { btn: '🚗 Yo‘l bo‘yicha ob-havo', ask: '🚗 <b>Yo‘l bo‘yicha ob-havo</b>\nQayerga va qachon ketayotganingizni yozing, masalan:\n<i>Samarqanddan Toshkentga ertaga 8:00</i>\nYo‘ldagi har bir shaharda siz bo‘ladigan paytdagi ob-havoni hisoblab, eng yaxshi jo‘nash vaqtini aytaman. 5 kungacha.',
+    paywall: '🔒 <b>Yo‘l bo‘yicha ob-havo</b> — pullik xizmat.\n30 kunlik obuna: {n} ⭐ (Telegram Stars). Yo‘nalishlar soni cheklanmagan.\nSiz olasiz: yo‘ldagi shaharlarda o‘tish vaqtidagi ob-havo, xavflar (qor, muzlama, shamol, tuman) va eng yaxshi jo‘nash vaqti.', pay: '⭐ Obuna · {n} Stars', today: 'bugun', tomorrow: 'ertaga',
+    wd: ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'], dep: 'Jo‘nash', way: 'yo‘lda taxminan', km: 'km', h: 'soat', m: 'daqiqa', none: 'Xabarda ikkita shahar topmadim. Masalan: Samarqanddan Toshkentga ertaga 8:00.', far: 'Yo‘l bo‘yicha ob-havoni 5 kunga hisoblayman — yaqinroq vaqtni tanlang.', nodata: 'Ma’lumot hali tayyor emas, bir necha daqiqadan keyin urinib ko‘ring.', past: 'Bu vaqt o‘tib ketgan — keyinroq vaqt yozing.',
+    dry: 'yog‘insiz', rain: 'yomg‘ir', snow: 'qor', wind: 'shamol', ms: 'm/s', fog: 'tuman bo‘lishi mumkin', ice: 'muzlama mumkin', ok: 'Yo‘ldagi ob-havo tinch, yo‘lga chiqish mumkin.', warn: 'Ehtiyot bo‘ling:', best: 'Keyingi ikki kunda eng yaxshi jo‘nash vaqti', bestNow: 'Sizning jo‘nash vaqtingiz eng yaxshilardan biri.', score: ['yo‘l tinch', 'xavflar bor', 'yo‘l qiyin'], foot: 'Hisob shaharlar orasidagi to‘g‘ri chiziq va o‘rtacha 75 km/soat tezlik bo‘yicha; haqiqiy yo‘l farq qilishi mumkin. ECMWF ma’lumoti. Norasmiy prognoz.', slow: 'Tezlikni kamaytiring', ret: 'Obuna {d} gacha amal qiladi.' } };
+const rtNorm = t => String(t).toLowerCase().replace(/ё/g, 'е').replace(/[ʻʼ’‘`']/g, '');
+function parseRoute(text) {
+  const t = rtNorm(text); if (t.length > 160) return null;
+  const hits = []; for (const [id, al] of Object.entries(RT_CITIES)) { let best = -1; for (const a of al) { const i = t.indexOf(a); if (i >= 0 && (best < 0 || i < best)) best = i; } if (best >= 0) hits.push([best, id]); }
+  hits.sort((a, b) => a[0] - b[0]); if (hits.length < 2) return null;
+  const from = hits[0][1], to = hits[1][1]; if (from === to) return null;
+  // the day
+  let day = 0, dayGiven = false;
+  if (/послезавтра|indinga/.test(t)) { day = 2; dayGiven = true; } else if (/завтра|ertaga/.test(t)) { day = 1; dayGiven = true; } else if (/сегодня|bugun/.test(t)) { day = 0; dayGiven = true; }
+  else { const WD = [['воскрес', 'yakshanba'], ['понедел', 'dushanba'], ['вторник', 'seshanba'], ['сред', 'chorshanba'], ['четверг', 'payshanba'], ['пятниц', 'juma'], ['суббот', 'shanba']];
+    const w = WD.findIndex(a => a.some(x => t.includes(x))); if (w >= 0) { const nowWd = new Date(Date.now() + TZ * 3600e3).getUTCDay(); day = (w - nowWd + 7) % 7; dayGiven = true; } }
+  // the time
+  let hh = null, mm = 0, m;
+  if ((m = t.match(/\b(\d{1,2})[:.](\d{2})\b/))) { hh = +m[1]; mm = +m[2]; }
+  else if ((m = t.match(/(?:^|\s)(?:в|к|soat|at)\s*(\d{1,2})(?!\d)/)) || (m = t.match(/\b(\d{1,2})\s*(?:час|soat|утра|вечера|дня|ночи)/))) hh = +m[1];
+  if (hh != null && /вечера|дня/.test(t) && hh < 12) hh += 12;
+  if (hh == null) hh = /утр|ertalab|tong/.test(t) ? 8 : /днем|кунд|kunduz|tush/.test(t) ? 13 : /вечер|kech/.test(t) ? 18 : /ночь|ночью|tun/.test(t) ? 23 : null;
+  if (hh == null || hh > 23 || mm > 59) hh = null;
+  return { from, to, day, dayGiven, hh, mm };
+}
+let RT_CACHE = null;
+async function rtPoints(env) {
+  if (RT_CACHE && Date.now() - RT_CACHE.t < 600e3) return RT_CACHE.d;
+  const b = await ghApi(env, 'branches/points').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+  const d = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha || 'points'}/points.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (d && d.points) RT_CACHE = { t: Date.now(), d }; return d;
+}
+const rtKm = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dl = r(b.lat - a.lat), dn = r(b.lon - a.lon), h = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+function rtStops(D, from, to) {
+  const W = D.where, A = W[from], B = W[to]; if (!A || !B) return null;
+  const km = rtKm(A, B) * 1.25, cl = Math.cos(A.lat * Math.PI / 180), ax = A.lon * cl, bx = B.lon * cl, vx = bx - ax, vy = B.lat - A.lat, vv = vx * vx + vy * vy;
+  const st = [{ id: from, f: 0 }, { id: to, f: 1 }];
+  for (const [id, p] of Object.entries(W)) { if (id === from || id === to) continue;
+    const f = ((p.lon * cl - ax) * vx + (p.lat - A.lat) * vy) / vv; if (f <= 0.08 || f >= 0.92) continue;
+    const px = ax + f * vx, py = A.lat + f * vy, dkm = Math.hypot((p.lon * cl - px) * 111, (p.lat - py) * 111); if (dkm < 45) st.push({ id, f }); }
+  return { km, stops: st.sort((a, b) => a.f - b.f) };
+}
+// the weather of a point at a local time (hours from the first hour of the data)
+function rtAt(D, id, t0, ms) {
+  const P = D.points[id]; if (!P) return null; const i = Math.round((ms - t0) / 3600e3); if (i < 0 || i >= P.time.length) return null;
+  const sum = (k, a, b) => { let s = 0; for (let j = Math.max(0, a); j <= Math.min(P.time.length - 1, b); j++) s += +P[k][j] || 0; return s; };
+  const T = +P.temperature_2m[i], pr = sum('precipitation', i - 1, i + 1) / 3, sn = sum('snowfall', i - 1, i + 1) / 3, g = +P.wind_gusts_10m[i], w = +P.wind_speed_10m[i], dp = +P.dew_point_2m[i], cc = +P.cloud_cover_total[i];
+  const wet = pr >= 0.2, snow = wet && (sn > 0.05 || T <= 0.5), ice = wet && T >= -2 && T <= 1 || (T <= -4 && wet), fog = !wet && T - dp < 1 && w < 3 && T < 12;
+  let r = 0; if (wet) r += snow ? 3 : pr >= 1 ? 2 : 1; if (ice) r += 3; if (g >= 15) r += 2; else if (g >= 11) r += 1; if (fog) r += 1;
+  return { T, pr, wet, snow, ice, fog, g, w, cc, r };
+}
+async function sendRoute(env, chat, lang, R) {
+  const X = RTX[lang] || RTX.ru, L = lang === 'uz' ? 1 : 0, D = await rtPoints(env);
+  if (!D) return tg(env, 'sendMessage', { chat_id: chat, text: X.nodata });
+  const t0 = Date.parse(D.points[Object.keys(D.points)[0]].time[0] + ':00Z') - TZ * 3600e3;  // the data's first hour (local clock) as a real instant
+  const nowL = Date.now(), loc0 = new Date(nowL + TZ * 3600e3);
+  let dep; { const d = new Date(Date.UTC(loc0.getUTCFullYear(), loc0.getUTCMonth(), loc0.getUTCDate() + R.day, R.hh == null ? loc0.getUTCHours() + 1 : R.hh, R.hh == null ? 0 : R.mm)); dep = d.getTime() - TZ * 3600e3; }
+  if (R.hh != null && !R.dayGiven && dep < nowL - 1800e3) dep += 86400e3;  // "в 8" said in the evening: tomorrow
+  if (dep < nowL - 3600e3) return tg(env, 'sendMessage', { chat_id: chat, text: X.past });
+  if (dep > nowL + 120 * 3600e3) return tg(env, 'sendMessage', { chat_id: chat, text: X.far });
+  const rt = rtStops(D, R.from, R.to); if (!rt) return tg(env, 'sendMessage', { chat_id: chat, text: X.nodata });
+  const mins = Math.round(rt.km / 75 * 60), clock = ms => new Date(ms + TZ * 3600e3).toISOString().slice(11, 16);
+  const eval1 = d0 => rt.stops.map(s => ({ s, ms: d0 + s.f * mins * 60e3, w: rtAt(D, s.id, t0, d0 + s.f * mins * 60e3) }));
+  const run = eval1(dep); if (run.some(x => !x.w)) return tg(env, 'sendMessage', { chat_id: chat, text: X.far });
+  const score = r => r.reduce((a, x) => a + x.w.r, 0), sc = score(run), lvl = sc <= 1 ? 0 : sc <= 5 ? 1 : 2, dot = ['🟢', '🟡', '🔴'][lvl];
+  const dayLbl = ms => { const a = new Date(ms + TZ * 3600e3), b = new Date(nowL + TZ * 3600e3), dd = Math.round((Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate()) - Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate())) / 86400e3);
+    return dd === 0 ? X.today : dd === 1 ? X.tomorrow : `${String(a.getUTCDate()).padStart(2, '0')}.${String(a.getUTCMonth() + 1).padStart(2, '0')}`; };
+  const cond = w => w.ice ? `${w.snow ? X.snow : X.rain}, ${X.ice}` : w.wet ? (w.snow ? X.snow : X.rain) : w.fog ? X.fog : X.dry;
+  const lines = run.map(x => `<code>${clock(x.ms)}</code> <b>${RT_NAME[x.s.id][L]}</b> · ${t0s(x.w.T)} · ${cond(x.w)}${x.w.g >= 11 ? ` · ${X.wind} ${Math.round(x.w.g)} ${X.ms}` : ''}`);
+  const warns = []; if (run.some(x => x.w.snow)) warns.push(X.snow); if (run.some(x => x.w.ice)) warns.push(X.ice); if (run.some(x => x.w.g >= 15)) warns.push(X.wind); if (run.some(x => x.w.fog)) warns.push(X.fog);
+  // the best hour to leave: every 2 hours of the next 48
+  let best = null; for (let k = 0; k <= 24; k++) { const d0 = Math.ceil(Math.max(nowL, dep - 12 * 3600e3) / 3600e3) * 3600e3 + k * 2 * 3600e3; if (d0 > nowL + 120 * 3600e3) break; const e = eval1(d0); if (e.some(x => !x.w)) continue; const s = score(e); if (!best || s < best.s || (s === best.s && Math.abs(d0 - dep) < Math.abs(best.d - dep))) best = { d: d0, s }; }
+  const head = `🚗 <b>${RT_NAME[R.from][L]} → ${RT_NAME[R.to][L]}</b>\n${X.dep}: ${dayLbl(dep)}, ${clock(dep)} · ${X.way} ${Math.floor(mins / 60)} ${X.h} ${mins % 60} ${X.m} (${Math.round(rt.km)} ${X.km})`;
+  const sum = `${dot} <b>${X.score[lvl]}</b>${warns.length ? `\n${X.warn} ${[...new Set(warns)].join(', ')}.` : `\n${X.ok}`}`;
+  const bst = best && best.s < sc ? `\n\n🕒 ${X.best}: <b>${dayLbl(best.d)}, ${clock(best.d)}</b>` : best ? `\n\n🕒 ${X.bestNow}` : '';
+  return tg(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', text: [head, '', ...lines, '', sum + bst, '', `<i>${X.foot}</i>`].join('\n') });
+}
+const t0s = v => { const r = Math.round(v); return r === 0 ? '0°' : `${r > 0 ? '+' : '−'}${Math.abs(r)}°`; };
+async function subUntil(env, chat) { return +(await kv(env, `sub_${chat}`) || 0); }
+async function routeEntry(env, chat, lang, R, admin) {
+  const X = RTX[lang] || RTX.ru;
+  if (String(chat) === String(admin) || (await subUntil(env, chat)) > Date.now()) return sendRoute(env, chat, lang, R);
+  return routePaywall(env, chat, lang);
+}
+async function routePaywall(env, chat, lang) {
+  const X = RTX[lang] || RTX.ru, r = await tg(env, 'createInvoiceLink', { title: lang === 'uz' ? 'Yo‘l bo‘yicha ob-havo · 30 kun' : 'Погода по маршруту · 30 дней', description: lang === 'uz' ? 'Cheksiz yo‘nalishlar, 30 kun' : 'Любое число маршрутов, 30 дней', payload: `route30:${chat}`, currency: 'XTR', prices: [{ label: '30', amount: ROUTE_STARS }], subscription_period: ROUTE_DAYS * 86400 });
+  const kb = r.ok ? { inline_keyboard: [[{ text: X.pay.replace('{n}', ROUTE_STARS), url: r.result }]] } : undefined;
+  return tg(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', text: X.paywall.replace('{n}', ROUTE_STARS), ...(kb ? { reply_markup: kb } : {}) });
+}
+async function routePayment(env, msg) {
+  const p = msg.successful_payment, chat = msg.chat.id; if (!p || !/^route30:/.test(p.invoice_payload || '')) return;
+  const until = p.subscription_expiration_date ? p.subscription_expiration_date * 1000 : Date.now() + ROUTE_DAYS * 86400e3;
+  await setKv(env, `sub_${chat}`, String(until));
+  const u = await getUser(env, chat), lang = (u && u.lang) || 'ru', d = new Date(until + TZ * 3600e3).toISOString().slice(0, 10);
+  return tg(env, 'sendMessage', { chat_id: chat, text: `✅ ${(RTX[lang] || RTX.ru).ret.replace('{d}', d)}\n${(RTX[lang] || RTX.ru).ask.replace(/<\/?[bi]>/g, '')}` });
+}
+
 /* ---------- the weather at the person's place: a word only when it matters ----------
    At each entry (/start, or the first message of the day) the bot asks where the person is; the place they send is
    watched until the next time: rain or snow starting (or within the hour), a thunderstorm, great heat, hard frost,
@@ -1303,6 +1413,7 @@ function menuKbInline(env, lang, id) {
     [{ text: T[lang].days, callback_data: `D:${lang}:${id}`, style: 'success' }, { text: (VALL[lang] || VALL.ru), callback_data: `VM:${lang}:${id}`, style: 'primary' }],
     [{ text: T[lang].cities, callback_data: `Y:${lang}:${id}` }, { text: T[lang].sub, callback_data: `B:${lang}:${id}` }],
     [{ text: T[lang].site, web_app: { url: site(env, `prob/${id}/${lang}/prob`) } }, { text: T[lang].back, callback_data: `L:${lang}` }],
+    [{ text: (RTX[lang] || RTX.ru).btn, callback_data: `RT:${lang}:${id}`, style: 'success' }],
     [{ text: (HK[lang] || HK.ru).reset, callback_data: `RS:${lang}` }],
   ] };
 }
@@ -2776,6 +2887,8 @@ async function sendEv(env, chat, lang, which) {
 }
 async function handle(up, env) {
   if (up.my_chat_member) return memberChange(up.my_chat_member, env);
+  if (up.pre_checkout_query) return tg(env, 'answerPreCheckoutQuery', { pre_checkout_query_id: up.pre_checkout_query.id, ok: true });
+  if (up.message && up.message.successful_payment) return routePayment(env, up.message);
   const msg = up.message || up.channel_post, cb = up.callback_query;
   // the same video button twice in a row (a double tap, or Telegram delivering one tap again) sends the video twice: the second one inside 15 s is dropped
   if (cb && cb.data && cb.message && env.DB && /^(SV|ST|CV|TV|EV|DV|AV|MV|TJ|FG|AQV|RV|CAM|VP|MP|WV|GF)\b|^(SV|ST|CV|TV|EV|DV|AV|MV|TJ|FG|AQV|RV|CAM|VP|MP|WV|GF):/.test(cb.data)) {
@@ -2901,6 +3014,7 @@ async function handle(up, env) {
     const cap2 = cap + (pic && pic.k === 'live' ? `\n${X2.live.replace('{t}', `${dm(pic.t)} ${pic.t.slice(11, 16)}`)}` : pic && pic.k === 'pass' ? `\n${X2.pass.replace('{d}', dm(pic.d)).replace('{h}', String(pic.h).padStart(2, '0')).replace('{s}', pic.s)}` : '');
     await tg(env, 'sendPhoto', { chat_id: chat.id, photo: `${sbase}/sattrue_${L}.jpg${sq}`, caption: cap2, parse_mode: 'HTML' });
     return tg(env, 'sendVideo', { chat_id: chat.id, video: `${sbase}/sattrue_${L}.mp4${sq}`, supports_streaming: true, width: 1920, height: 1080 }); }
+  if (kind === 'RT') return tg(env, 'sendMessage', { chat_id: chat.id, parse_mode: 'HTML', text: (RTX[lang] || RTX.ru).ask });
   if (kind === 'NOOP') return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
   if (kind === 'VM' && NAMES[id]) return videoMenu(env, chat.id, lang, id, await getUser(env, chat.id));
   if (kind === 'VP' && NAMES[id]) return videoHub(env, chat.id, lang, id, null);
@@ -3145,6 +3259,7 @@ async function privateMsg(msg, env) {
   if (cmd === 'help') return tg(env, 'sendMessage', { chat_id: chat.id, text: HELP[lang], parse_mode: 'HTML', reply_markup: helpKb(lang) });
   if (cmd === 'bugun' || cmd === 'today') return sendHourly(env, chat.id, u && u.lang && T[u.lang] ? u.lang : cmd === 'today' ? 'ru' : 'uz', (u && NAMES[u.region] && u.region) || 'UZ');
   if (cmd === 'prognoz') return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].pick, reply_markup: countryRk(lang, u && u.region) });
+  if (msg.text && !cmd) { const rr = parseRoute(msg.text); if (rr) return routeEntry(env, chat.id, lang, rr, admin); }  // "из Самарканда в Ташкент завтра в 8"
   if (msg.location) {  // weather right here
     const { latitude: la, longitude: lo } = msg.location;
     await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'typing' });
