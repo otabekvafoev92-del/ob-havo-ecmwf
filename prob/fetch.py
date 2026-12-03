@@ -11,7 +11,7 @@ Sources (all open data, only the precipitation field is downloaded thanks to byt
   UK Met Office global 10 km (to 168 h)       https://met-office-atmospheric-model-data.s3.eu-west-2.amazonaws.com
 Usage: python3 prob/fetch.py out.npz [--run 2026-10-29T00] [--max-step 360]
 """
-import argparse, bz2, datetime as dt, io, json, re, sys, time, concurrent.futures as cf
+import argparse, bz2, datetime as dt, io, json, os, re, sys, time, concurrent.futures as cf
 import numpy as np, requests
 import eccodes
 
@@ -292,8 +292,8 @@ def pick_run(want=None):
         d, h = run.strftime('%Y%m%d'), run.strftime('%H')
         ok = all(get(u, (0, 10)) for u in [
             f'{ECM}/{d}/{h}z/ifs/0p25/enfo/{d}{h}0000-360h-enfo-ef.index',
-            f'{ECM}/{d}/{h}z/aifs-ens/0p25/enfo/{d}{h}0000-360h-enfo-pf.index',
-            f'{GEFS}/gefs.{d}/{h}/atmos/pgrb2ap5/gep30.t{h}z.pgrb2a.0p50.f360.idx'])
+            f'{ECM}/{d}/{h}z/aifs-ens/0p25/enfo/{d}{h}0000-360h-enfo-pf.index']
+            + ([] if os.environ.get('ECMWF_ONLY', '1') != '0' else [f'{GEFS}/gefs.{d}/{h}/atmos/pgrb2ap5/gep30.t{h}z.pgrb2a.0p50.f360.idx']))
         if ok: return run
         log('run not complete:', run)
     raise SystemExit('no complete run')
@@ -318,12 +318,14 @@ def main():
     cnt = [{k: Z(G_) for k in ENS} for G_ in GRIDS]; det = [Z(G_) for G_ in GRIDS]; amt = [Z(G_) for G_ in GRIDS]
     nmem = {k: np.zeros(len(steps), np.int16) for k in ENS}; avail = np.zeros((len(steps), len(DET)), bool)
     prev = {}
-    icon = Icon(run, GRIDS); ieps = IconEps(run, GRIDS); geps = Geps(run, GRIDS)
+    EONLY = os.environ.get('ECMWF_ONLY', '1') != '0'  # only ECMWF's own data (IFS ENS, AIFS ENS, IFS HRES, AIFS single); the other centres' models are not used
+    icon = ieps = geps = None
+    if not EONLY: icon = Icon(run, GRIDS); ieps = IconEps(run, GRIDS); geps = Geps(run, GRIDS)
     pool = cf.ThreadPoolExecutor(a.workers)
     for si, s in enumerate(steps):
         win = wins[si]; jobs = []
-        geps.ahead(s)
-        if si + 1 < len(steps): geps.ahead(steps[si + 1])
+        if not EONLY: geps.ahead(s)
+        if not EONLY and si + 1 < len(steps): geps.ahead(steps[si + 1])
         for j in ecmwf_jobs(run, 'ifs', 'enfo', 'ef', s, 1000): jobs.append(('ifs', j))
         for typ in ('cf', 'pf'):
             for j in ecmwf_jobs(run, 'aifs-ens', 'enfo', typ, s, 1): jobs.append(('aifs', j))
@@ -331,10 +333,10 @@ def main():
         hj = ecmwf_jobs(run, 'ifs', 'oper', 'fc-sfc', s, 1000, res='0p1') or ecmwf_jobs(run, 'ifs', 'oper', 'fc', s, 1000)
         for j in hj: jobs.append(('hres', j))
         for j in ecmwf_jobs(run, 'aifs-single', 'oper', 'fc', s, 1): jobs.append(('aifss', j))
-        urls = [(m, f'{GEFS}/gefs.{d}/{h}/atmos/pgrb2ap5/{"gec00" if m == 0 else f"gep{m:02d}"}.t{h}z.pgrb2a.0p50.f{s:03d}') for m in range(31)]
+        urls = [(m, f'{GEFS}/gefs.{d}/{h}/atmos/pgrb2ap5/{"gec00" if m == 0 else f"gep{m:02d}"}.t{h}z.pgrb2a.0p50.f{s:03d}') for m in range(31)] if not EONLY else []
         for m, j in zip([u[0] for u in urls], pool.map(lambda u: ncep_job(u[1], s, u[0], win), urls)):
             for x in j: jobs.append(('gefs', x))
-        for j in ncep_job(f'{GFS}/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2.0p25.f{s:03d}', s, 0, win): jobs.append(('gfs', j))
+        for j in ([] if EONLY else ncep_job(f'{GFS}/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2.0p25.f{s:03d}', s, 0, win)): jobs.append(('gfs', j))
 
         def work(item):
             sys_, j = item
@@ -356,20 +358,20 @@ def main():
             else:
                 b = DET.index(sys_); avail[si, b] = True
                 for gi in range(len(GRIDS)): det[gi][si] |= ((amount[gi] >= THR) << b).astype(np.uint8)
-        ia = icon.amount(s, win)
+        ia = None if EONLY else icon.amount(s, win)
         if ia is not None:
             b = DET.index('icon'); avail[si, b] = True
             for gi in range(len(GRIDS)): det[gi][si] |= ((ia[gi] >= THR) << b).astype(np.uint8)
-        ua = ukmo_amount(run, s, win, GRIDS)
+        ua = None if EONLY else ukmo_amount(run, s, win, GRIDS)
         if ua is not None:
             b = DET.index('ukmo'); avail[si, b] = True
             for gi in range(len(GRIDS)): det[gi][si] |= ((ua[gi] >= THR) << b).astype(np.uint8)
-        ea = ieps.amounts(s, win) if s <= 72 else None  # ICON-EPS: 3-hourly output only up to 72 h
+        ea = ieps.amounts(s, win) if (not EONLY and s <= 72) else None  # ICON-EPS: 3-hourly output only up to 72 h
         if ea:
             nmem['iconeps'][si] = len(ea)
             for amount in ea:
                 for gi in range(len(GRIDS)): cnt[gi]['iconeps'][si] += (amount[gi] >= THR); sums[gi]['iconeps'] += amount[gi]
-        ga = geps.amounts(s, win)  # Canada GEPS: 3-hourly to 192 h, then 6-hourly (a window it has no output for is left out)
+        ga = None if EONLY else geps.amounts(s, win)  # Canada GEPS: 3-hourly to 192 h, then 6-hourly (a window it has no output for is left out)
         if ga:
             nmem['geps'][si] = len(ga)
             for amount in ga:
@@ -385,23 +387,31 @@ def main():
                             **{f'ens_{k}': cnt[gi][k] for k in ENS}, **{f'n_{k}': nmem[k] for k in ENS})
         log('saved', out)
     if a.wx:
-        # GEFS ensemble mean: 2 m temperature, total cloud cover, 10 m wind and CAPE every 6 h (for snow, clouds and temperature maps)
-        WG = dict(GLOBAL)  # GEFS mean temperature / cloud for the whole world at 0.5° (the maps interpolate their own box from it)
+        # 2 m temperature, total cloud cover, 10 m wind, CAPE and pressure every 3/6 h. ECMWF only: IFS HRES to 240 h (0.25°), after that the mean of IFS ENS members
+        WG = dict(GLOBAL)  # the whole world at 0.5° (the maps interpolate their own box from it)
         wsteps = sorted({0} | set(steps)); Tw = np.full((len(wsteps), WG['H'], WG['W']), np.nan, np.float32); Cw = Tw.copy(); Uw = Tw.copy(); Vw = Tw.copy(); Kw = Tw.copy(); Pw = Tw.copy()
         keep = GRID; GRID = WG; _maps.clear()
+        PAR = {'2t': (Tw, lambda v: v - 273.15), 'tcc': (Cw, lambda v: v * 100 if np.nanmax(v) <= 1.5 else v), '10u': (Uw, lambda v: v), '10v': (Vw, lambda v: v), 'mucape': (Kw, lambda v: v), 'msl': (Pw, lambda v: v / 100)}
+        def ecm_fields(s):
+            """{param: [regridded fields]} of one step: HRES up to 240 h, else the first 12 members of IFS ENS (their mean is taken by the caller)"""
+            hres = s <= 240
+            base = f'{ECM}/{d}/{h}z/ifs/0p25/' + (f'oper/{d}{h}0000-{s}h-oper-fc' if hres else f'enfo/{d}{h}0000-{s}h-enfo-ef')
+            idx = get(base + '.index')
+            if not idx: return {}
+            out, seen = {}, {}
+            for line in idx.decode().strip().split('\n'):
+                x = json.loads(line); k = x.get('param')
+                if k not in PAR: continue
+                if not hres:
+                    mem = int(x.get('number', 0))
+                    if mem > 12: continue
+                    seen[k] = seen.get(k, 0) + 1
+                buf = get(base + '.grib2', (x['_offset'], x['_offset'] + x['_length'] - 1))
+                if buf: out.setdefault(k, []).append(regrid(decode(buf)))
+            return out
         for i, s in enumerate(wsteps):
-            url = f'{GEFS}/gefs.{d}/{h}/atmos/pgrb2ap5/geavg.t{h}z.pgrb2a.0p50.f{s:03d}'
-            idx = get(url + '.idx')
-            if not idx: continue
-            L = idx.decode().strip().split('\n')
-            for key, arr, conv in ((':TMP:2 m above ground:', Tw, lambda v: v - 273.15), (':TCDC:entire atmosphere:', Cw, lambda v: v),
-                                   (':UGRD:10 m above ground:', Uw, lambda v: v), (':VGRD:10 m above ground:', Vw, lambda v: v),
-                                   (':CAPE:180-0 mb above ground:', Kw, lambda v: v),  # convective energy: thunderstorms
-                                   (':PRMSL:mean sea level:', Pw, lambda v: v / 100)):  # sea-level pressure (hPa): the live map's cyclones
-                j = next((k for k, l in enumerate(L) if key in l), None)
-                if j is None or j + 1 >= len(L): continue
-                buf = get(url, (int(L[j].split(':')[1]), int(L[j + 1].split(':')[1]) - 1))
-                if buf: arr[i] = conv(regrid(decode(buf)))
+            for k, fl in ecm_fields(s).items():
+                arr, conv = PAR[k]; arr[i] = conv(np.nanmean(fl, 0) if len(fl) > 1 else fl[0])
         GRID = keep
         np.savez_compressed(a.wx, run=run.strftime('%Y-%m-%dT%H:00:00Z'), steps=np.array(wsteps), grid=np.array(WG, dtype=object), T=Tw.astype(np.float16), C=Cw.astype(np.float16), U=Uw.astype(np.float16), V=Vw.astype(np.float16), K=np.clip(Kw, 0, 60000).astype(np.float16), P=Pw.astype(np.float32))
         log('saved', a.wx)

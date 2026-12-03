@@ -26,7 +26,7 @@ TX = {
                ytitle='Прогноз погоды на 15 дней · {d} · мир, СНГ, Узбекистан | Osmon',
                ydesc='Мультимодельный прогноз погоды на 15 дней: вероятность дождя и снега, температура, сильные осадки.\nМодели: {m}.\n\n{bul}\n\n⏱ Главы:\n{ch}\n\n🤖 Бот с прогнозом для вашего города и предупреждениями: https://t.me/ObHavo_ECMWF_bot\n\n#погода #прогнозпогоды #Узбекистан #Ташкент #ECMWF',
                tags='погода, прогноз погоды, прогноз на 15 дней, Узбекистан, Ташкент, Казахстан, СНГ, ECMWF, осадки, дождь, снег, Osmon'),
-    'uz': dict(title='15 kunlik ob-havo prognozi', sub='Dunyo · MDH va Turkiya · O‘zbekiston', run='Modellar hisobi {run} UTC', models='ECMWF · NOAA · DWD multimodel ansambli',
+    'uz': dict(title='15 kunlik ob-havo prognozi', sub='Dunyo · MDH va Turkiya · O‘zbekiston', run='Modellar hisobi {run} UTC', models='ECMWF IFS va AIFS ansambli',
                world='Dunyo', cis='MDH va Turkiya', uz='O‘zbekiston', cities='O‘zbekiston shaharlari', main='Asosiysi', prob='Yog‘in ehtimoli', today='Bugun', tomorrow='Ertaga',
                warm='Eng issiq', cold='Eng sovuq', rain='Yomg‘ir', snow='Qor', dry='Quruq, yog‘insiz', warn='Ogohlantirishlar', none_warn='Kuchli yog‘in kutilmaydi',
                share='Yog‘in mamlakat hududining {p} % qismida', next='Yaqin kunlar, {city}', rainw='yomg‘ir', snoww='qor', noprec='yog‘insiz', mm='mm',

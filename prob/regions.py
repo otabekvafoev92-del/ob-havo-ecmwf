@@ -68,7 +68,7 @@ T = {
     'uz': {
         'title': 'Yog‘ingarchilik bo‘lish ehtimolligi',
         'title_temp': 'Havo harorati (2 m)', 'title_cloud': 'Bulutlilik', 'legend_temp': '{h}lik davrdagi o‘rtacha harorat, °C', 'legend_cloud': 'Umumiy bulutlilik, % (osmonning qancha qismi yopiq)',
-        'bars_temp': '{city}: harorat har bir davrda (3–6 soat), °C', 'bars_cloud': '{city}: bulutlilik har bir davrda (3–6 soat), %', 'src_wx': 'Harorat va bulutlar: NOAA GEFS ansambl o‘rtachasi',
+        'bars_temp': '{city}: harorat har bir davrda (3–6 soat), °C', 'bars_cloud': '{city}: bulutlilik har bir davrda (3–6 soat), %', 'src_wx': 'Harorat va bulutlar: ECMWF IFS',
         'wd': ['Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan', 'Yak'],
         'rain': 'Yomg‘ir', 'snow': 'Qor', 'clouds': ['Bulutli', 'Qalin bulut'], 'iso': 'Harorat, °C (0° — ko‘k)', 'tline': 'qizil chiziq — harorat',
         'window': '{d1} soat {h1}:00–{h2}:00 ({tz})', 'window2': '{d1} soat {h1}:00 – {d2} soat {h2}:00 ({tz})',
@@ -79,7 +79,7 @@ T = {
     'ru': {
         'title': 'Вероятность осадков',
         'title_temp': 'Температура воздуха (2 м)', 'title_cloud': 'Облачность', 'legend_temp': 'Средняя температура за {h}, °C', 'legend_cloud': 'Общая облачность, % (какая часть неба закрыта)',
-        'bars_temp': '{city}: температура по периодам (3–6 ч), °C', 'bars_cloud': '{city}: облачность по периодам (3–6 ч), %', 'src_wx': 'Температура и облака: среднее ансамбля NOAA GEFS',
+        'bars_temp': '{city}: температура по периодам (3–6 ч), °C', 'bars_cloud': '{city}: облачность по периодам (3–6 ч), %', 'src_wx': 'Температура и облака: ECMWF IFS',
         'wd': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
         'rain': 'Дождь', 'snow': 'Снег', 'clouds': ['Облачно', 'Плотная облачность'], 'iso': 'Температура, °C (0° — синяя)', 'tline': 'красная линия — температура',
         'window': '{d1}, {h1}:00–{h2}:00 ({tz})', 'window2': '{d1} {h1}:00 – {d2} {h2}:00 ({tz})',
@@ -90,7 +90,7 @@ T = {
     'tr': {
         'title': 'Yağış olasılığı',
         'title_temp': 'Hava sıcaklığı (2 m)', 'title_cloud': 'Bulutluluk', 'legend_temp': '{h}lik ortalama sıcaklık, °C', 'legend_cloud': 'Toplam bulutluluk, % (gökyüzünün kapalı kısmı)',
-        'bars_temp': '{city}: dönemlere göre sıcaklık (3–6 saat), °C', 'bars_cloud': '{city}: dönemlere göre bulutluluk (3–6 saat), %', 'src_wx': 'Sıcaklık ve bulutlar: NOAA GEFS topluluk ortalaması',
+        'bars_temp': '{city}: dönemlere göre sıcaklık (3–6 saat), °C', 'bars_cloud': '{city}: dönemlere göre bulutluluk (3–6 saat), %', 'src_wx': 'Sıcaklık ve bulutlar: ECMWF IFS',
         'wd': ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'],
         'rain': 'Yağmur', 'snow': 'Kar', 'clouds': ['Bulutlu', 'Yoğun bulut'], 'iso': 'Sıcaklık, °C (0° mavi)', 'tline': 'kırmızı çizgi: sıcaklık',
         'window': '{d1} saat {h1}:00–{h2}:00 ({tz})', 'window2': '{d1} {h1}:00 – {d2} {h2}:00 ({tz})',

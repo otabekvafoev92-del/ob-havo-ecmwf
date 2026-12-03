@@ -15,9 +15,9 @@ sys.argv = _args
 
 NPZ = sys.argv[1]; OUT = pathlib.Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True); LANGS = (sys.argv[3] if len(sys.argv) > 3 else 'ru,uz').split(',')
 TXT = {'ru': dict(title='Вероятность осадков · 15 дней', chart='Ташкент: вероятность осадков по 6-часовым периодам', badge='{d} · {h1}–{h2}',
-                  line='Модели: {m}', src='Модели: ECMWF IFS и AIFS, NOAA GFS и GEFS, DWD ICON · равный вес каждой системы · Osmon'),
+                  line='Модели: {m}', src='Модели: ECMWF IFS и AIFS · равный вес каждой системы · Osmon'),
        'uz': dict(title='Yog‘ingarchilik ehtimoli · 15 kun', chart='Toshkent: 6 soatlik davrlar bo‘yicha yog‘in ehtimoli', badge='{d} · {h1}–{h2}',
-                  line='Modellar: {m}', src='Modellar: ECMWF IFS va AIFS, NOAA GFS va GEFS, DWD ICON · har bir tizim teng vaznda · Osmon')}
+                  line='Modellar: {m}', src='Modellar: ECMWF IFS va AIFS · har bir tizim teng vaznda · Osmon')}
 
 
 def main():

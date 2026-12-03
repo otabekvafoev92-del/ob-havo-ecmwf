@@ -41,13 +41,13 @@ def page(base, c, region, langs, rel):
            f'<div class="top"><a class="brand" href="../../">☁ Osmon</a><nav class="l">' + ''.join(f'<a href="#{l}">{l.upper()}</a>' for l in langs) + '</nav></div>']
     for l in langs:
         T = TX[l]; nm = c['name'].get(l, first)
-        out.append(f'<section id="{l}" lang="{l}"><h1>{html.escape(nm)}</h1><div class="muted">{T["h"]} · {html.escape(NAMES.get(region, region))} · ECMWF, NOAA, DWD</div>')
+        out.append(f'<section id="{l}" lang="{l}"><h1>{html.escape(nm)}</h1><div class="muted">{T["h"]} · {html.escape(NAMES.get(region, region))} · ECMWF</div>')
         for d, txt in sorted(c['days'].get(l, {}).items()):
             day = dt.date.fromisoformat(d)
             out.append(f'<div class="day"><span class="d">{WD[l][day.weekday()]} {day:%d.%m}</span>{html.escape(txt)}</div>')
         out.append(f'<p><a class="btn" href="https://t.me/ObHavo_ECMWF_bot">{T["bot"]}</a>'
                    f'<a class="btn alt" href="../../#prob/{region}/{l if l != 'tr' else 'ru'}/prob/{quote(c['name'].get(l if l != 'tr' else 'ru', nm))}">{T["map"]}</a><a class="btn alt" href="../">{T["all"]}</a></p></section>')
-    out.append('<p class="muted">Ma’lumotlar: ECMWF (CC BY 4.0), NOAA GFS, DWD ICON · Данные ECMWF, NOAA, DWD</p></main></body></html>')
+    out.append('<p class="muted">Ma’lumotlar: ECMWF (CC BY 4.0) · Данные ECMWF</p></main></body></html>')
     return ''.join(out)
 
 

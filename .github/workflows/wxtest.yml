@@ -1,0 +1,21 @@
+name: Test the ECMWF-only fetch (short run)
+on: {workflow_dispatch: {inputs: {maxstep: {default: '30'}}}}
+permissions: {contents: read}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install -q numpy requests eccodes scipy
+          python -u prob/fetch.py t.npz --max-step ${{ inputs.maxstep }} --glob '' --wx wx_t.npz 2>&1 | tail -25
+          python - <<'PY'
+          import numpy as np
+          z = np.load('wx_t.npz', allow_pickle=True); g = z['grid'].item(); print(z['steps'])
+          lat, lon = 41.311, 69.279; iy = int(round((g['lat0'] - lat) / g['d'])); ix = int(round((lon - g['lon0']) / g['d']))
+          for k in 'TCUVKP': print(k, np.round(z[k][:, iy, ix].astype(float), 1))
+          p = np.load('t.npz', allow_pickle=True); print('ens', list(p['ens_names']), 'members', [int(p['n_' + k].max()) for k in p['ens_names']], 'det', p['det_avail'].any(0).tolist())
+          PY

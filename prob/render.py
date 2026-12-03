@@ -79,15 +79,15 @@ W_COL = ['#16263a', '#1b3d52', '#1d5d66', '#2a7f6c', '#64a35a', '#c9bd45', '#eea
 S2 = {  # words of the city card and the legend
     'uz': {'chance': 'yog‘in ehtimoli', 't': 'Harorat', 'c': 'Bulutlilik', 'a': 'Yog‘in', 'p': 'Yog‘in ehtimoli', 'scale': 'Yog‘in ehtimoli, %', 'iso0': '0° chizig‘i',
            'heavy': '≥ 5 mm', 'storm': '⚡ momaqaldiroq ehtimoli', 'deg': 'havo harorati', 'cl': 'bulutlilik', 'p50': 'yog‘in ehtimoli > 50 %',
-           'wt': 'Shamol (10 m)', 'ws': 'm/s', 'w': 'Shamol', 'wsub': 'shamol tezligi', 'wleg': 'Shamol tezligi, m/s · NOAA GEFS ansambli o‘rtachasi', 'wbars': '{city}: shamol, m/s',
+           'wt': 'Shamol (10 m)', 'ws': 'm/s', 'w': 'Shamol', 'wsub': 'shamol tezligi', 'wleg': 'Shamol tezligi, m/s · ECMWF IFS', 'wbars': '{city}: shamol, m/s',
            'dirs': ['shimoliy', 'shim.-sharqiy', 'sharqiy', 'jan.-sharqiy', 'janubiy', 'jan.-g‘arbiy', 'g‘arbiy', 'shim.-g‘arbiy']},
     'ru': {'chance': 'вероятность осадков', 't': 'Температура', 'c': 'Облачность', 'a': 'Осадки', 'p': 'Вероятность осадков', 'scale': 'Вероятность осадков, %', 'iso0': 'линия 0°',
            'heavy': '≥ 5 мм', 'storm': '⚡ возможна гроза', 'deg': 'температура воздуха', 'cl': 'облачность', 'p50': 'вероятность осадков > 50 %',
-           'wt': 'Ветер (10 м)', 'ws': 'м/с', 'w': 'Ветер', 'wsub': 'скорость ветра', 'wleg': 'Скорость ветра, м/с · среднее ансамбля NOAA GEFS', 'wbars': '{city}: ветер, м/с',
+           'wt': 'Ветер (10 м)', 'ws': 'м/с', 'w': 'Ветер', 'wsub': 'скорость ветра', 'wleg': 'Скорость ветра, м/с · ECMWF IFS', 'wbars': '{city}: ветер, м/с',
            'dirs': ['северный', 'северо-восточный', 'восточный', 'юго-восточный', 'южный', 'юго-западный', 'западный', 'северо-западный']},
     'tr': {'chance': 'yağış olasılığı', 't': 'Sıcaklık', 'c': 'Bulutluluk', 'a': 'Yağış', 'p': 'Yağış olasılığı', 'scale': 'Yağış olasılığı, %', 'iso0': '0° çizgisi',
            'heavy': '≥ 5 mm', 'storm': '⚡ gök gürültülü sağanak', 'deg': 'hava sıcaklığı', 'cl': 'bulutluluk', 'p50': 'yağış olasılığı > %50',
-           'wt': 'Rüzgâr (10 m)', 'ws': 'm/s', 'w': 'Rüzgâr', 'wsub': 'rüzgâr hızı', 'wleg': 'Rüzgâr hızı, m/s · NOAA GEFS topluluk ortalaması', 'wbars': '{city}: rüzgâr, m/s',
+           'wt': 'Rüzgâr (10 m)', 'ws': 'm/s', 'w': 'Rüzgâr', 'wsub': 'rüzgâr hızı', 'wleg': 'Rüzgâr hızı, m/s · ECMWF IFS', 'wbars': '{city}: rüzgâr, m/s',
            'dirs': ['kuzey', 'kuzeydoğu', 'doğu', 'güneydoğu', 'güney', 'güneybatı', 'batı', 'kuzeybatı']},
 }
 ISO_COLD, ISO_WARM = '#7f9cff', '#f0a868'
@@ -136,17 +136,21 @@ def probability(D):
     S, H, W = D['amt'].shape
     num = np.zeros((S, H, W), np.float32); den = np.zeros((S, 1, 1), np.float32)
     used = set(); members = 0
+    EO = os.environ.get('ECMWF_ONLY', '1') != '0'  # ECMWF's own systems only: IFS ENS, AIFS ENS, IFS HRES, AIFS single
     for k in D['ens_names']:
+        if EO and k not in ('ifs', 'aifs'): continue
         n = D['n_' + k].astype(np.float32)[:, None, None]
         ok = n > 0
         num += np.where(ok, D['ens_' + k] / np.maximum(n, 1), 0); den += ok
         if ok.any(): used.add(ENS_LABEL[k]); members = max(members, 0) + int(D['n_' + k].max())
-    avail = D['det_avail'].astype(bool)  # (S, ndet)
+    avail = D['det_avail'].astype(bool).copy()  # (S, ndet)
+    if os.environ.get('ECMWF_ONLY', '1') != '0': avail[:, [i for i, k in enumerate(D['det_names']) if k not in ('hres', 'aifss')]] = False
     nd = avail.sum(1).astype(np.float32)
     if nd.max() > 0:
         bits = D['det']
         cnt = np.zeros((S, H, W), np.float32)
         for i, k in enumerate(D['det_names']):
+            if EO and k not in ('hres', 'aifss'): avail[:, i] = False; continue
             cnt += ((bits >> i) & 1) * avail[:, i][:, None, None]
             if avail[:, i].any(): used.add(DET_LABEL[k]); members += 1
         ok = (nd > 0)[:, None, None]
@@ -853,7 +857,7 @@ def draw_frame(R, D, s, lang, models, members, path, product='prob', comment='',
                 _timeline(fig, R, D, s, run, off, cv, [CL_COL[int(np.clip(np.digitize(c, CL_LV[:-1]) - 1, 0, 4))] if c >= 10 else LOW_BAR for c in cv], (0, 100), lambda x, _: f'{x:.0f}',
                           L['bars_cloud'].format(city=nm), lang=lang)
     # one short credit line under the strip (the full model list is on the site)
-    fig.text(0.012, 0.162, 'ECMWF (CC BY 4.0) · NOAA · DWD · ' + L['run'].format(run=run.strftime('%d.%m %H:%M')), fontsize=6.2, color=MUTED, va='center', zorder=30)
+    fig.text(0.012, 0.162, 'ECMWF (CC BY 4.0) · ' + L['run'].format(run=run.strftime('%d.%m %H:%M')), fontsize=6.2, color=MUTED, va='center', zorder=30)
     fig.savefig(path, dpi=dpi or _CTX.get('dpi', 100), facecolor=BG)
     plt.close(fig)
 
