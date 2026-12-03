@@ -198,8 +198,10 @@ def main():
                 if pid is not None and eff_parent(iso, d) != pid: continue  # only the districts of the same region (city districts are not the oblast's)
                 if box[0] < lo_ < box[1] and box[2] < la_ < box[3]: near.append((n_['ru'], n_.get('uz') or n_['ru'], la_, lo_))
         near += [t for t in towns_of(iso, box, 30)] if not (iso == 'UZ' and pid == 13) else []
+        city = iso == 'UZ' and adm1_at(iso, a.lon, a.lat) == 13
+        if city: near.append(('Янгихаёт р-н', 'Yangihayot tumani', 41.19, 69.22))  # the 12th city district is missing in the data
         near.sort(key=lambda t: math.hypot((t[3] - a.lon) * cl, t[2] - a.lat))  # the nearest first
-        towns = spread([me] + near, 0.11)[:10]
+        towns = spread([me] + near, 0.035 if city else 0.11)[:14 if city else 10]
         view = dict(lat=lat, lc=lc, up=6, sig=5.0, towns=towns, main=nm, intro2={lang: {'ru': f'на 15 дней: {nm}', 'uz': f'15 kunga: {nm}'}[lang]}, borders=borders(iso, adm2=True), off=off, stem='place', src=src_for(lat, (lc - span / 2, lc + span / 2)),
                     title={lang: f"{nm} · {X['title']}"}, tzl={lang: tz}, chart_t={lang: X['chart'].replace('Ташкент', nm).replace('Toshkent', nm)})
         files.append(('place', render(data, out, lang, view)))
