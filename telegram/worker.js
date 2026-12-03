@@ -60,97 +60,137 @@ const T = {
 };
 const HELP = {
   uz: `ℹ️ <b>Osmon — qanday foydalanish</b>
+<i>Ob-havo prognozi: ECMWF modellari (IFS, AIFS)</i>
 
-<b>Pastdagi tugmalar</b>
-⏱ <b>Bugun va ertaga soatma-soat</b> — 48 soatlik ovozli video va «🗺 Interaktiv xarita»: xaritaga bosing — o‘sha joy ob-havosi; pastdagi soatlar chizig‘ini suring; ▶ — ijro, 🔈 — ob-havo ovozi, ⛶ — to‘liq ekran
-🗓 <b>15 kunlik prognoz</b> — shaharni tanlang, kunlar bo‘yicha prognoz keladi
-🎬 <b>15 kunlik video-prognoz</b> — shahringiz yoki davlat uchun yog‘in va harorat videosi
-🏔 <b>Tog‘lar: qor va sayohat</b> — 10 kunlik rasm (qor, yomg‘ir, yaxshi kunlar); joy nomli tugma — batafsil; 🔔 — qor haqida xabar
-🌡 <b>Hozirgi ob-havo</b> — joyingizda hozir qanday
-🌫 <b>Bugungi havo sifati</b> — chang va havo sifati soatma-soat
-🏙 <b>Shaharni tanlash</b> · 🌍 <b>Davlatni almashtirish</b>
-📍 <b>Joyimni yuborish</b> — aynan sizning nuqtangiz uchun prognoz (yoki shunchaki shahar nomini yozing)
-🔔 <b>Har tongi prognoz</b> — kunlik prognoz siz tanlagan vaqtda
-⏰ <b>Bildirishnomalarim</b> — nima va soat nechada kelsin: soatma-soat, haftalar, tog‘lar, havo sifati
-⚠️ <b>Xavfli ob-havo</b> — kuchli yog‘in, chang
-🎯 <b>Prognoz aniqligi</b> — prognozlar haqiqiy ob-havo bilan solishtiriladi
-🗺 <b>Xarita-sayt va globus</b> — sayt Telegram ichida ochiladi
+━━━━━━━━━━━━━━
+📍 <b>1. Aynan sizning joyingiz</b>
+• «📍 Joyimni yuborish» tugmasi yoki shunchaki shahar nomini yozing
+• 🏙 Shaharni tanlash · 🌍 Davlatni almashtirish
 
-<b>Avtomatik yuborish</b>
-Bo‘limlar ostida «⏰ Avtomatik yuborish» tugmasi bor: vaqtni tanlang — bo‘lim o‘zi keladi. O‘chirish — o‘sha yerda yoki «⏰ Bildirishnomalarim» da. Vaqt — Toshkent vaqti.
+⏱ <b>2. Qancha muddatga prognoz</b>
+• <b>48 soat</b> — soatma-soat, 3 soatlik qadam, ovozli video va «🗺 Interaktiv xarita»: xaritaga bosing — o‘sha joy ob-havosi
+• <b>7 kun</b> — aniq nuqta uchun, meteogramma
+• <b>15 kun</b> — uzoq muddatli prognoz, umumiy tendensiya: shahar bo‘yicha va 🎬 video
 
-<b>Guruh yoki kanalda</b>
-1. Botni guruhga qo‘shing (kanalda — admin qilib, «xabar yuborish» huquqi bilan).
-2. Admin /sozla yozadi: til → davlatlar (bir nechta) → «Tayyor» → yuborish vaqti.
-3. Har kuni tanlangan vaqtda har bir davlat uchun post keladi.
-4. Keyin «⏰ Bu chatga nima yuborilsin» chiqadi: soatma-soat, haftalar, tog‘lar, havo sifati, qor xabari — har biriga vaqt, yoki «✅ Hammasini yoqish». Keyinroq: /notify
-/bugun — guruhda hozirgi prognoz.
+🌡 <b>3. Hozir va xavf</b>
+• 🌡 Hozirgi ob-havo
+• 🌫 Havo ssifati — chang, soatma-soat
+• ⚠️ Xavfli ob-havo — kuchli yog‘in, chang
 
-✉️ Savol yoki taklif — /admin, javob shu yerga keladi
-📄 /guide — PDF yo‘riqnoma
+🏔 <b>4. Tog‘lar</b>
+• Qor, yomg‘ir va yaxshi kunlar — 10 kunlik rasm; 🔔 qor haqida xabar
 
-Ma’lumot: ECMWF (IFS, AIFS) modellari; havo sifati — CAMS. Har 3 soatda yangilanadi.`,
+🔔 <b>5. O‘zi kelsin</b>
+• «🔔 Har tongi prognoz» — siz tanlagan vaqtda
+• «⏰ Bildirishnomalarim» — nima va soat nechada kelsin
+• Bo‘limlar ostidagi «⏰ Avtomatik yuborish» — vaqtni tanlang, bo‘lim o‘zi keladi
+• Vaqt — Toshkent vaqti
+
+🎯 <b>6. Ishonch</b>
+• «🎯 Prognoz aniqligi» — prognoz haqiqiy ob-havo bilan solishtiriladi
+• «🗺 Xarita-sayt va globus» — Telegram ichida ochiladi
+
+━━━━━━━━━━━━━━
+👥 <b>Guruh yoki kanalda</b>
+1. Botni qo‘shing (kanalda — admin qilib, «xabar yuborish» huquqi bilan)
+2. Admin /sozla yozadi: til → davlatlar → «Tayyor» → vaqt
+3. Har kuni shu vaqtda har bir davlat uchun post keladi
+4. Keyin «⏰ Bu chatga nima yuborilsin» chiqadi (yoki /notify)
+• /bugun — guruhda hozirgi prognoz
+
+━━━━━━━━━━━━━━
+✉️ Savol yoki taklif — /admin
+📄 To‘liq yo‘riqnoma — /guide
+
+<i>Yangilanish — har 3 soatda. Havo sifati — CAMS.</i>`,
   ru: `ℹ️ <b>Osmon — как пользоваться</b>
+<i>Прогноз погоды: модели ECMWF (IFS, AIFS)</i>
 
-<b>Кнопки внизу экрана</b>
-⏱ <b>Сегодня и завтра по часам</b> — видео со звуком на 48 часов и «🗺 Интерактивная карта»: нажмите на карту — погода в этой точке; тяните полосу часов внизу; ▶ — проиграть, 🔈 — звук погоды, ⛶ — во весь экран
-🗓 <b>Прогноз на 15 дней</b> — выберите город и получите прогноз по дням
-🎬 <b>Видео-прогноз 15 дней</b> — видео осадков и температуры для вашего города или страны
-🏔 <b>Горы: снег и поездки</b> — картинка на 10 дней (снег, дождь, хорошие дни); кнопка с названием места — подробно; 🔔 — сигнал о снеге
-🌡 <b>Погода сейчас</b> — что сейчас в вашем месте
-🌫 <b>Воздух сегодня</b> — пыль и качество воздуха по часам
-🏙 <b>Выбрать город</b> · 🌍 <b>Сменить страну</b>
-📍 <b>Отправить моё место</b> — прогноз точно для вашей точки (или просто напишите название города)
-🔔 <b>Прогноз каждое утро</b> — прогноз на день в выбранное время
-⏰ <b>Мои уведомления</b> — что и во сколько присылать: по часам, недели, горы, воздух
-⚠️ <b>Опасная погода</b> — сильные осадки, пыль
-🎯 <b>Точность прогноза</b> — как прогнозы совпали с фактом
-🗺 <b>Карта-сайт и глобус</b> — сайт прямо в Telegram
+━━━━━━━━━━━━━━
+📍 <b>1. Именно ваше место</b>
+• Кнопка «📍 Отправить моё место» или просто напишите название города
+• 🏙 Выбрать город · 🌍 Сменить страну
 
-<b>Автоотправка</b>
-Под разделами есть кнопка «⏰ Присылать автоматически»: выберите время — и раздел будет приходить сам. Выключить — там же или в «⏰ Мои уведомления». Время — по Ташкенту.
+⏱ <b>2. На какой срок прогноз</b>
+• <b>48 часов</b> — по часам, шаг 3 часа, видео со звуком и «🗺 Интерактивная карта»: нажмите на карту — погода в этой точке
+• <b>7 дней</b> — точечно для вашего места, метеограмма
+• <b>15 дней</b> — долгосрочный прогноз, общая тенденция: по городу и 🎬 видео
 
-<b>В группе или канале</b>
-1. Добавьте бота в группу (в канал — администратором с правом публикации).
-2. Администратор пишет /settings: язык → страны (можно несколько) → «Готово» → время отправки.
-3. Каждый день в выбранное время по каждой стране приходит пост.
-4. Затем появится «⏰ Что присылать в этот чат»: по часам, недели и месяцы, горы, воздух, сигнал о снеге — у каждого своё время, или «✅ Включить всё». Позже: /notify
-/bugun — прогноз в группу прямо сейчас.
+🌡 <b>3. Сейчас и опасное</b>
+• 🌡 Погода сейчас
+• 🌫 Воздух — пыль и качество по часам
+• ⚠️ Опасная погода — сильные осадки, пыль
 
-✉️ Вопрос или предложение — /admin, ответ придёт сюда
-📄 /guide — инструкция в PDF
+🏔 <b>4. Горы</b>
+• Снег, дождь и хорошие дни — картинка на 10 дней; 🔔 сигнал о снеге
 
-Данные: модели ECMWF (IFS, AIFS); качество воздуха — CAMS. Обновление каждые 3 часа.`,
+🔔 <b>5. Чтобы приходило само</b>
+• «🔔 Прогноз каждое утро» — в выбранное вами время
+• «⏰ Мои уведомления» — что и во сколько присылать
+• «⏰ Присылать автоматически» под разделами — выберите время, раздел придёт сам
+• Время — по Ташкенту
+
+🎯 <b>6. Доверие</b>
+• «🎯 Точность прогноза» — прогнозы сравниваются с фактом
+• «🗺 Карта-сайт и глобус» — открывается прямо в Telegram
+
+━━━━━━━━━━━━━━
+👥 <b>В группе или канале</b>
+1. Добавьте бота (в канал — администратором с правом публикации)
+2. Администратор пишет /settings: язык → страны → «Готово» → время
+3. Каждый день в это время по каждой стране приходит пост
+4. Затем появится «⏰ Что присылать в этот чат» (или /notify)
+• /bugun — прогноз в группу прямо сейчас
+
+━━━━━━━━━━━━━━
+✉️ Вопрос или предложение — /admin
+📄 Полная инструкция — /guide
+
+<i>Обновление — каждые 3 часа. Качество воздуха — CAMS.</i>`,
   en: `ℹ️ <b>Osmon — how to use it</b>
+<i>Weather forecast: ECMWF models (IFS, AIFS)</i>
 
-<b>The buttons below</b>
-⏱ <b>Today and tomorrow by the hour</b> — a 48-hour video with sound and «🗺 Interactive map»: tap the map — the weather at that spot; swipe the hours strip; ▶ — play, 🔈 — weather sounds, ⛶ — full screen
-🗓 <b>15-day forecast</b> — choose a city, get the forecast by days
-🎬 <b>15-day video forecast</b> — precipitation and temperature video for your city or country
-🏔 <b>Mountains: snow and trips</b> — a 10-day picture (snow, rain, good days); a place button — details; 🔔 — snow alerts
-🌡 <b>Weather now</b> — right now where you are
-🌫 <b>Air quality today</b> — dust and air quality by the hour
-🏙 <b>Choose a city</b> · 🌍 <b>Change country</b>
-📍 <b>Send my location</b> — the forecast exactly for your spot (or type a city name)
-🔔 <b>Forecast every morning</b> — a daily forecast at the time you choose
-⏰ <b>My notifications</b> — what comes and when: by the hour, weeks, mountains, air quality
-⚠️ <b>Dangerous weather</b> — heavy precipitation, dust
-🎯 <b>Forecast accuracy</b> — forecasts compared with what happened
-🗺 <b>Map website and globe</b> — the website opens inside Telegram
+━━━━━━━━━━━━━━
+📍 <b>1. Your exact place</b>
+• Tap «📍 Send my location» or just type a city name
+• 🏙 Choose a city · 🌍 Change country
 
-<b>Automatic sending</b>
-Under the sections there is a «⏰ Send automatically» button: choose the time — the section comes by itself. To turn it off — the same place or «⏰ My notifications». Time — Tashkent time.
+⏱ <b>2. How far ahead</b>
+• <b>48 hours</b> — by the hour, 3-hour steps, a video with sound and «🗺 Interactive map»: tap the map — the weather at that spot
+• <b>7 days</b> — precise for your place, a meteogram
+• <b>15 days</b> — long-range, shows the general trend: by city and a 🎬 video
 
-<b>In a group or channel</b>
-1. Add the bot to the group (in a channel as an admin allowed to post).
-2. An admin types /settings: language → countries (several) → «Done» → sending time.
-3. Every day at the chosen time a post comes for each country.
-4. Then «⏰ What to send to this chat» appears: by the hour, weeks, mountains, air quality, snow alerts — a time for each or «✅ Turn all on». Later: /notify
+🌡 <b>3. Now and dangerous</b>
+• 🌡 Weather now
+• 🌫 Air quality — dust and quality by the hour
+• ⚠️ Dangerous weather — heavy precipitation, dust
 
-✉️ Questions or ideas — /admin, the answer comes here
-📄 /guide — the PDF guide
+🏔 <b>4. Mountains</b>
+• Snow, rain and good days — a 10-day picture; 🔔 snow alerts
 
-Data: ECMWF (IFS, AIFS) models; air quality — CAMS. Updated every 3 hours.`,
+🔔 <b>5. Have it come by itself</b>
+• «🔔 Forecast every morning» — at the time you choose
+• «⏰ My notifications» — what comes and when
+• «⏰ Send automatically» under the sections — pick the time, the section arrives by itself
+• Time — Tashkent time
+
+🎯 <b>6. Trust</b>
+• «🎯 Forecast accuracy» — forecasts compared with what happened
+• «🗺 Map website and globe» — opens inside Telegram
+
+━━━━━━━━━━━━━━
+👥 <b>In a group or channel</b>
+1. Add the bot (in a channel as an admin allowed to post)
+2. An admin types /settings: language → countries → «Done» → time
+3. Every day at that time a post comes for each country
+4. Then «⏰ What to send to this chat» appears (or /notify)
+• /bugun — the forecast in the group right now
+
+━━━━━━━━━━━━━━
+✉️ Questions or ideas — /admin
+📄 Full guide — /guide
+
+<i>Updated every 3 hours. Air quality — CAMS.</i>`,
 };
 const WD = { uz: ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'], ru: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
 const PER_TICK = 4;      // groups per cron run (Workers free plan: 50 subrequests per run; a group may want several countries)
