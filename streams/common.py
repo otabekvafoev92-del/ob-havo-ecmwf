@@ -23,6 +23,9 @@ def points():
     P = next(ast.literal_eval(n.value) for n in ast.parse(src).body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'P')  # (id, ru, uz, lat, lon, iso)
     out = [(p[0], p[3], p[4], None) for p in P]
     out.append(('chimgan', 41.53, 70.03, 1600))
+    g = json.loads((ROOT / 'prob' / 'geo_admin.json').read_text())['UZ']['adm2']  # the 14 districts of Tashkent (centres) for the 48-hour city video
+    for a in g:
+        if 41.15 < a['c'][1] < 41.45 and 69.05 < a['c'][0] < 69.45: out.append(('tk_' + re.sub(r'\W+', '', a['name']['en']).lower(), round(a['c'][1], 3), round(a['c'][0], 3), None))
     return out
 
 
