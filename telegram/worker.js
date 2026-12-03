@@ -1993,7 +1993,14 @@ function cardSvg(d, bg) {
   const br = d.brief.map(b => wrapT(b, W - 160, 31, false, 2)), nb = br.reduce((s, l) => s + l.length, 0);
   let y = 560, body = '';
   body += T(d.bh, 56, y, 34, '#ffd29c', { b: 1 }); y += 18;
-  for (const L of br) { body += `<circle cx="68" cy="${y + 30}" r="6" fill="#f08a24"/>`; L.forEach((l, i) => { body += T(l, 90, y + 41 + i * 40, 31, '#ffffff'); }); y += 46 * L.length; }
+  {  // a glass panel; every line has a coloured chip by its subject (rain, snow, frost, temperature, wind); lines a little closer than before, the blocks below stay where they were
+    const y0 = y, endOld = y + br.reduce((a, L) => a + 46 * L.length, 0), kind = t => /qor|снег|snow/i.test(t) ? '#c9b8ff' : /sovuq|заморозк|мороз|frost|cold/i.test(t) ? '#7fe0ff' : /yog|дожд|осад|rain|zont|umbrella|зонт/i.test(t) ? '#5fb0ff' : /shamol|ветер|wind/i.test(t) ? '#7ee0a8' : '#ffb347';
+    const nl = br.reduce((a, L) => a + L.length, 0), hh = 18 + br.length * 14 + nl * 36 + 10;
+    body += `<rect x="40" y="${y0 - 6}" width="${W - 80}" height="${hh}" rx="26" fill="#06142e" fill-opacity="0.55" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"/>`;
+    let yy = y0 + 14;
+    for (const L of br) { const col = kind(L.join(' ')); body += `<rect x="62" y="${yy + 8}" width="16" height="16" rx="5" fill="${col}"/>`; L.forEach((l, i) => { body += T(l, 96, yy + 31 + i * 36, 30, '#ffffff'); }); yy += 36 * L.length + 14; }
+    y = endOld;
+  }
   y += 26;
   const cw = (W - 112 - 24) / 2;
   if (!d.two.length) y -= 282;  // no today/tomorrow block (a week): the days come right after the brief
@@ -2051,7 +2058,8 @@ async function realPhoto(env, q) {  // a real photo of the place (Wikipedia's pi
     const r = await fetch(`https://wsrv.nl/?url=${encodeURIComponent(fx)}&w=1080&h=1080&fit=cover&a=attention&output=jpg&q=78`).catch(() => null);
     if (r && r.ok) { const b = b64(await r.arrayBuffer()); await env.DB.prepare('INSERT OR REPLACE INTO bgimg (k, b, t) VALUES (?1, ?2, ?3)').bind(k, b, Date.now()).run(); return b; }
   }
-  const key = `real:${(q.city + '-' + q.country).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  if (/^(Russia|Belarus|Moldova|Armenia|Georgia|Ukraine)$/i.test(q.country || '')) return '';  // their Wikipedia pictures are mostly churches: a made picture (no religious buildings) instead
+  const key = `real2:${(q.city + '-' + q.country).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   const row = await env.DB.prepare('SELECT b, t FROM bgimg WHERE k = ?1').bind(key).first();
   if (row && (row.b || Date.now() - (row.t || 0) < 3600e3)) return row.b;  // none found: try again after an hour
   let b = '';
@@ -2061,8 +2069,8 @@ async function realPhoto(env, q) {  // a real photo of the place (Wikipedia's pi
     for (const u of [...(ov ? [`${W_}&redirects=1&titles=${encodeURIComponent(ov)}`] : []), `${W_}&redirects=1&titles=${encodeURIComponent(q.city)}`, `${W_}&generator=search&gsrlimit=5&gsrsearch=${encodeURIComponent(`${q.city} ${q.country} city`)}`]) {  // the town's own article first
       const j = await fetch(u, { headers: UA }).then(r => r.ok ? r.json() : null).catch(() => null);
       const pages = j && j.query && j.query.pages ? Object.values(j.query.pages).sort((a, c) => (a.index || 0) - (c.index || 0)) : [];
-      const p = ov && u.includes(encodeURIComponent(ov)) ? pages.find(x => x.thumbnail) : pages.find(x => x.thumbnail && /\.jpe?g$/i.test(x.pageimage || '') && !/flag|coat|map|locator|emblem|seal|logo|location|airways|boeing|airbus|bombard|russian_|aircraft/i.test(x.pageimage || '')
-        && !/airport|airways|battle|invasion|front|ghost|district|region|province|fc$|pfk|club|university/i.test(x.title || ''));
+      const p = ov && u.includes(encodeURIComponent(ov)) ? pages.find(x => x.thumbnail) : pages.find(x => x.thumbnail && /\.jpe?g$/i.test(x.pageimage || '') && !/flag|coat|map|locator|emblem|seal|logo|location|airways|boeing|airbus|bombard|russian_|aircraft|church|cathedral|chapel|sobor|monaster|abbey|basilica|kirche|iglesia|eglise|cerkov|cerkev|orthodox|kremlin|cross/i.test(x.pageimage || '')
+        && !/airport|airways|battle|invasion|front|ghost|district|region|province|fc$|pfk|club|university|church|cathedral|monaster/i.test(x.title || ''));
       if (!p) continue;
       const r = await fetch(`https://wsrv.nl/?url=${encodeURIComponent(p.thumbnail.source)}&w=1080&h=1080&fit=cover&a=attention&output=jpg&q=78`);
       if (r.ok) { b = b64(await r.arrayBuffer()); break; }
@@ -2091,7 +2099,7 @@ async function cardBg(env, q) {  // the place's real photo with the season and w
   const row = await env.DB.prepare('SELECT b FROM bgimg WHERE k = ?1').bind(key).first();
   if (row && row.b) return row.b;
   if (!env.AI) return null;
-  const prompt = `Beautiful photorealistic view of ${q.city}, ${q.country}: its famous landmarks and characteristic architecture, ${SE}, ${WXT}, ${q.day ? 'daytime' : 'at night, warm city lights glowing'}. Professional travel photography, wide angle, natural colours, sharp details, no text, no watermark, no logo.`;
+  const prompt = `Beautiful photorealistic view of ${q.city}, ${q.country}: its famous landmarks and characteristic architecture, ${SE}, ${WXT}, ${q.day ? 'daytime' : 'at night, warm city lights glowing'}. Professional travel photography, wide angle, natural colours, sharp details. Do not show any church, cathedral, chapel, cross, onion dome or other religious building. No text, no watermark, no logo.`;
   const r = await env.AI.run('@cf/black-forest-labs/flux-1-schnell', { prompt, steps: 6 }).catch(e => { console.log('bg ai', e && e.message); return null; });
   const b = r && r.image; if (!b) return null;
   await env.DB.prepare('INSERT OR REPLACE INTO bgimg (k, b, t) VALUES (?1, ?2, ?3)').bind(key, b, Date.now()).run();
