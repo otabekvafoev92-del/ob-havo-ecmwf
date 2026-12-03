@@ -529,6 +529,7 @@ function regionsKb(A, lang, rid, cur, zone) {
 const ROADX = {
   ru: { btn: '🚗 Дороги Ташкента в час пик', title: 'Погода на дорогах Ташкента в час пик', am: 'Утро 07–10', pm: 'Вечер 16–21', d: ['Сегодня', 'Завтра'], none: 'Данных пока нет, попробуйте позже.', foot: 'Индекс 1–10 — влияние погоды на дорогу (осадки, гололёд, ветер), а не сами пробки. Данные ECMWF.', why: { snow: 'снег', rain: 'дождь', ice: 'гололёд', wind: 'ветер', ok: 'без помех' }, worst: 'Сложнее всего' },
   uz: { btn: '🚗 Toshkent yo‘llari, tig‘iz soatlar', title: 'Toshkent yo‘llarida ob-havo, tig‘iz soatlar', am: 'Ertalab 07–10', pm: 'Kechqurun 16–21', d: ['Bugun', 'Ertaga'], none: 'Hozircha ma’lumot yo‘q, keyinroq urinib ko‘ring.', foot: '1–10 indeks — ob-havoning yo‘lga ta’siri (yog‘in, muzlama, shamol), tirbandlikning o‘zi emas. ECMWF ma’lumoti.', why: { snow: 'qor', rain: 'yomg‘ir', ice: 'muzlama', wind: 'shamol', ok: 'xalaqitsiz' }, worst: 'Eng qiyin' },
+  en: { btn: '🚗 Tashkent roads at rush hour', title: 'Weather on Tashkent roads at rush hour', am: 'Morning 07–10', pm: 'Evening 16–21', d: ['Today', 'Tomorrow'], none: 'No data yet, try again later.', foot: 'The 1–10 index is the weather\'s effect on the road (precipitation, ice, wind), not the traffic itself. ECMWF data.', why: { snow: 'snow', rain: 'rain', ice: 'ice', wind: 'wind', ok: 'no trouble' }, worst: 'Hardest' },
 };
 async function sendRoad(env, chat, lang) {
   const X = ROADX[lang] || ROADX.ru, L2 = lang === 'uz' ? 'uz' : 'ru', A = await adminData(env, 'UZ');
@@ -654,7 +655,10 @@ const XVX = {
     dust: ['🌪 Shamol va chang', 'Shamol va chang 3 kunga (CAMS)'], models: ['🧮 Modellar bahslashmoqda', '10 ta jahon modeli Toshkentni 7 kunga qanday ko‘rmoqda'], short: ['📱 Ertaga viloyatlarda (vertikal)', 'Ertaga 14 viloyatda'],
     week: ['📊 Hafta yakuni', 'Hafta yakuni: yog‘in, eng issiq va eng sovuq joy'], snow: ['❄️ Tog‘lardagi qor', 'Tog‘lardagi qor: bir hafta oldin va hozir, qor qalinligi prognozi'], sky: ['🌌 Tungi osmon', 'Tungi osmon: qayer ochiq, quyosh botishi va chiqishi, Oy'],
     menu: '🆕 Yangi videolar', none: 'Bu video hali tayyorlanmoqda, keyinroq urinib ko‘ring.' } };
-XVX.en = XVX.ru;
+XVX.en = { pass: ['🏔 Mountain roads (Kamchik)', 'Mountain roads for 3 days by the hour: snow, ice, fog, wind · Kamchik, Takhtakaracha, the road to Chimgan'], frost: ['🥶 Frost: 7 nights', 'Frost for 7 nights: where it is below 0° — protect gardens and greenhouses'],
+  dust: ['🌪 Wind and dust', 'Wind and dust for 3 days (CAMS)'], models: ['🧮 Models disagree', 'How 10 world models see Tashkent for 7 days'], short: ['📱 Tomorrow by region (vertical)', 'Tomorrow in 14 regions'],
+  week: ['📊 Week in review', 'Week in review: precipitation, the warmest and the coldest place'], snow: ['❄️ Snow in the mountains', 'Snow in the mountains: a week ago and now, snow depth forecast'], sky: ['🌌 Night sky', 'Night sky: where it is clear, sunset, sunrise, the Moon'],
+  menu: '🆕 New videos', none: 'This video is still being made, try again later.' };
 async function sendExtra(env, chat, lang, name, sched = false) {
   const wd = new Date(Date.now() + TZ * 3600e3).getUTCDay();
   if (sched && ((name === 'week' && wd !== 0) || (name === 'snow' && wd !== 6))) return { ok: true, skipped: true };  // the weekly ones: Sunday and Saturday
@@ -758,7 +762,11 @@ const RTX = {
   uz: { btn: '🚗 Yo‘l bo‘yicha ob-havo', ask: '🚗 <b>Yo‘l bo‘yicha ob-havo</b>\nQayerga va qachon ketayotganingizni yozing, masalan:\n<i>Samarqanddan Toshkentga ertaga 8:00</i>\nYo‘ldagi har bir shaharda siz bo‘ladigan paytdagi ob-havoni hisoblab, eng yaxshi jo‘nash vaqtini aytaman. 5 kungacha.',
     paywall: '🔒 <b>Yo‘l bo‘yicha ob-havo</b> — pullik xizmat.\n30 kunlik obuna: 30 000 so‘m ≈ {n} ⭐ (Telegram Stars). Yo‘nalishlar soni cheklanmagan.\nSiz olasiz: yo‘ldagi shaharlarda o‘tish vaqtidagi ob-havo, xavflar (qor, muzlama, shamol, tuman) va eng yaxshi jo‘nash vaqti.', pay: '⭐ Obuna · {n} Stars', today: 'bugun', tomorrow: 'ertaga',
     wd: ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'], dep: 'Jo‘nash', way: 'yo‘lda taxminan', km: 'km', h: 'soat', m: 'daqiqa', none: 'Xabarda ikkita shahar topmadim. Masalan: Samarqanddan Toshkentga ertaga 8:00.', far: 'Yo‘l bo‘yicha ob-havoni 5 kunga hisoblayman — yaqinroq vaqtni tanlang.', nodata: 'Ma’lumot hali tayyor emas, bir necha daqiqadan keyin urinib ko‘ring.', past: 'Bu vaqt o‘tib ketgan — keyinroq vaqt yozing.',
-    dry: 'yog‘insiz', rain: 'yomg‘ir', snow: 'qor', wind: 'shamol', ms: 'm/s', fog: 'tuman bo‘lishi mumkin', ice: 'muzlama mumkin', ok: 'Yo‘ldagi ob-havo tinch, yo‘lga chiqish mumkin.', warn: 'Ehtiyot bo‘ling:', best: 'Keyingi ikki kunda eng yaxshi jo‘nash vaqti', bestNow: 'Sizning jo‘nash vaqtingiz eng yaxshilardan biri.', score: ['yo‘l tinch', 'xavflar bor', 'yo‘l qiyin'], foot: 'Hisob shaharlar orasidagi to‘g‘ri chiziq va o‘rtacha 75 km/soat tezlik bo‘yicha; haqiqiy yo‘l farq qilishi mumkin. ECMWF ma’lumoti. Norasmiy prognoz.', slow: 'Tezlikni kamaytiring', ret: 'Obuna {d} gacha amal qiladi.' } };
+    dry: 'yog‘insiz', rain: 'yomg‘ir', snow: 'qor', wind: 'shamol', ms: 'm/s', fog: 'tuman bo‘lishi mumkin', ice: 'muzlama mumkin', ok: 'Yo‘ldagi ob-havo tinch, yo‘lga chiqish mumkin.', warn: 'Ehtiyot bo‘ling:', best: 'Keyingi ikki kunda eng yaxshi jo‘nash vaqti', bestNow: 'Sizning jo‘nash vaqtingiz eng yaxshilardan biri.', score: ['yo‘l tinch', 'xavflar bor', 'yo‘l qiyin'], foot: 'Hisob shaharlar orasidagi to‘g‘ri chiziq va o‘rtacha 75 km/soat tezlik bo‘yicha; haqiqiy yo‘l farq qilishi mumkin. ECMWF ma’lumoti. Norasmiy prognoz.', slow: 'Tezlikni kamaytiring', ret: 'Obuna {d} gacha amal qiladi.' },
+  en: { btn: '🚗 Weather along a route', ask: '🚗 <b>Weather along a route</b>\nWrite where and when you are going, for example:\n<i>from Samarkand to Tashkent tomorrow at 8:00</i>\nI will work out the weather along the road for the moment you reach each city and suggest the best time to leave. Up to 5 days ahead.',
+    paywall: '🔒 <b>Weather along a route</b> is a paid feature.\n30-day subscription: 30,000 sum ≈ {n} ⭐ (Telegram Stars). No limit on the number of routes.\nYou get: the weather in the cities along the way at the time you pass, the risks (snow, ice, wind, fog) and the best time to leave.', pay: '⭐ Subscribe · {n} Stars', today: 'today', tomorrow: 'tomorrow',
+    wd: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], dep: 'Departure', way: 'on the road about', km: 'km', h: 'h', m: 'min', none: 'I could not find two cities in the message. Example: from Samarkand to Tashkent tomorrow at 8:00.', far: 'I work out route weather for 5 days ahead — choose a nearer time.', nodata: 'The data is not ready yet, try again in a few minutes.', past: 'That time has passed — give a later time.',
+    dry: 'dry', rain: 'rain', snow: 'snow', wind: 'wind', ms: 'm/s', fog: 'fog possible', ice: 'ice possible', ok: 'The weather along the road is calm, you can go.', warn: 'Be careful:', best: 'The best time to leave in the next two days', bestNow: 'Your departure time is one of the best.', score: ['calm road', 'some risks', 'difficult road'], foot: 'Calculated on the straight line between cities at an average 75 km/h; the real road may differ. ECMWF data. Unofficial forecast.', slow: 'Slow down', ret: 'The subscription is valid until {d}.' } };
 const rtNorm = t => String(t).toLowerCase().replace(/ё/g, 'е').replace(/[ʻʼ’‘`']/g, '');
 function parseRoute(text) {
   const t = rtNorm(text); if (t.length > 160) return null;
@@ -767,15 +775,16 @@ function parseRoute(text) {
   const from = hits[0][1], to = hits[1][1]; if (from === to) return null;
   // the day
   let day = 0, dayGiven = false;
-  if (/послезавтра|indinga/.test(t)) { day = 2; dayGiven = true; } else if (/завтра|ertaga/.test(t)) { day = 1; dayGiven = true; } else if (/сегодня|bugun/.test(t)) { day = 0; dayGiven = true; }
-  else { const WD = [['воскрес', 'yakshanba'], ['понедел', 'dushanba'], ['вторник', 'seshanba'], ['сред', 'chorshanba'], ['четверг', 'payshanba'], ['пятниц', 'juma'], ['суббот', 'shanba']];
+  if (/послезавтра|indinga|day after tomorrow/.test(t)) { day = 2; dayGiven = true; } else if (/завтра|ertaga|tomorrow/.test(t)) { day = 1; dayGiven = true; } else if (/сегодня|bugun|today/.test(t)) { day = 0; dayGiven = true; }
+  else { const WD = [['воскрес', 'yakshanba', 'sunday'], ['понедел', 'dushanba', 'monday'], ['вторник', 'seshanba', 'tuesday'], ['сред', 'chorshanba', 'wednesday'], ['четверг', 'payshanba', 'thursday'], ['пятниц', 'juma', 'friday'], ['суббот', 'shanba', 'saturday']];
     const w = WD.findIndex(a => a.some(x => t.includes(x))); if (w >= 0) { const nowWd = new Date(Date.now() + TZ * 3600e3).getUTCDay(); day = (w - nowWd + 7) % 7; dayGiven = true; } }
   // the time
   let hh = null, mm = 0, m;
   if ((m = t.match(/\b(\d{1,2})[:.](\d{2})\b/))) { hh = +m[1]; mm = +m[2]; }
   else if ((m = t.match(/(?:^|\s)(?:в|к|soat|at)\s*(\d{1,2})(?!\d)/)) || (m = t.match(/\b(\d{1,2})\s*(?:час|soat|утра|вечера|дня|ночи)/))) hh = +m[1];
   if (hh != null && /вечера|дня/.test(t) && hh < 12) hh += 12;
-  if (hh == null) hh = /утр|ertalab|tong/.test(t) ? 8 : /днем|кунд|kunduz|tush/.test(t) ? 13 : /вечер|kech/.test(t) ? 18 : /ночь|ночью|tun/.test(t) ? 23 : null;
+  if (hh != null && /\bpm\b/.test(t) && hh < 12) hh += 12;
+  if (hh == null) hh = /утр|ertalab|tong|morning/.test(t) ? 8 : /днем|кунд|kunduz|tush|afternoon/.test(t) ? 13 : /вечер|kech|evening/.test(t) ? 18 : /ночь|ночью|tun|night/.test(t) ? 23 : null;
   if (hh == null || hh > 23 || mm > 59) hh = null;
   return { from, to, day, dayGiven, hh, mm };
 }
@@ -1262,7 +1271,9 @@ function rainMenu(env, chat, lang, rid) {
 const SATX = { ru: { cl: '🛰 Спутник онлайн: тучи и осадки', rn: '🌧 Видео со спутника: где идут осадки', capc: 'Спутник Meteosat (EUMETSAT) за 6 часов: белое — ясно, серое — тучи, синее — осадки', capr: 'Где идут осадки: оценка со спутника (H SAF) за 6 часов',
     last: 'последний снимок', none: 'Видео со спутника готовится — загляните через несколько минут.' },
   uz: { cl: '🛰 Sun’iy yo‘ldosh onlayn: bulut va yog‘in', rn: '🌧 Sun’iy yo‘ldosh videosi: yog‘in qayerda', capc: 'Meteosat (EUMETSAT), 6 soat: oq — ochiq osmon, kulrang — bulut, ko‘k — yog‘in', capr: 'Yog‘in qayerda: sun’iy yo‘ldosh bahosi (H SAF), 6 soat',
-    last: 'oxirgi surat', none: 'Sun’iy yo‘ldosh videosi tayyorlanmoqda — bir necha daqiqadan keyin qarang.' } };
+    last: 'oxirgi surat', none: 'Sun’iy yo‘ldosh videosi tayyorlanmoqda — bir necha daqiqadan keyin qarang.' },
+  en: { cl: '🛰 Satellite live: clouds and precipitation', rn: '🌧 Satellite video: where it is raining', capc: 'Meteosat (EUMETSAT), 6 hours: white — clear, grey — cloud, blue — precipitation', capr: 'Where it is raining: satellite estimate (H SAF), 6 hours',
+    last: 'latest image', none: 'The satellite video is being made — look again in a few minutes.' } };
 const satRaw = (f, ref = 'sat') => `https://raw.githubusercontent.com/${REPO}/${ref}/${f}`;
 // the newest commit of the "sat" branch: its files by commit are never served stale by GitHub's cache (the branch name is, up to 5 min)
 async function satRef(env) { const r = await ghApi(env, 'commits/sat').then(x => x.ok ? x.json() : null).catch(() => null); return r && r.sha ? r.sha : 'sat'; }
@@ -1299,7 +1310,9 @@ const BRX = {
   uz: { hi: '☀️ <b>Xayrli tong! {d} uchun brifing</b>', day: 'Kunduzi', night: 'kechasi', ly: '📊 O‘tgan yilga nisbatan ({d}): <b>{x}°</b> — {w}', warmer: 'iliqroq', colder: 'sovuqroq', same: 'xuddi shunday',
     rain: '🌧 Yog‘in: {p}%, ~{mm} mm{h}', hrs: ', {a}:00–{b}:00', dry: '🌤 Yog‘insiz', gust: '💨 Shamol shiddati {g} m/s gacha', tom: '➡️ Ertaga: {i} {a}…{b}°, yog‘in {p}% · o‘tgan yilga {x}°',
     big: '‼️ Ertaga o‘tgan yildan sezilarli {w}', hourly: '⏱ Soatma-soat', sat: '🛰 Sun’iy yo‘ldosh', dyn: '📊 Dinamika', src: 'ECMWF · ERA5', mon: ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'], wd: ['ya', 'du', 'se', 'ch', 'pa', 'ju', 'sh'] } };
-BRX.en = BRX.ru;
+BRX.en = { hi: '☀️ <b>Good morning! Briefing for {d}</b>', day: 'Day', night: 'night', ly: '📊 Against last year ({d}): <b>{x}°</b> — {w}', warmer: 'warmer', colder: 'colder', same: 'the same',
+  rain: '🌧 Precipitation: {p}%, ~{mm} mm{h}', hrs: ', {a}:00–{b}:00', dry: '🌤 No precipitation', gust: '💨 Gusts up to {g} m/s', tom: '➡️ Tomorrow: {i} {a}…{b}°, precipitation {p}% · vs last year {x}°',
+  big: '‼️ Tomorrow is noticeably {w} than a year ago', hourly: '⏱ By the hour', sat: '🛰 Satellite now', dyn: '📊 Dynamics', src: 'ECMWF · ERA5', mon: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], wd: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] };
 const BRC = { UZ: [41.31, 69.28], KZ: [51.17, 71.45], KG: [42.87, 74.59], TJ: [38.56, 68.79], TM: [37.95, 58.38] };
 async function sendBrief(env, chat, lang, rid) {
   const X = BRX[lang] || BRX.ru, u = chat > 0 ? await getUser(env, chat) : null, pl = u && u.place ? JSON.parse(u.place) : null;
@@ -1341,9 +1354,12 @@ const DYN = {
     note: 'Данные: ERA5 и прогноз ECMWF (модель, не метеостанции).' },
   uz: { h: '📊 <b>Ob-havo o‘tgan yilga nisbatan</b> · O‘zbekiston (14 viloyat markazi o‘rtachasi), LFL — o‘tgan yilning shu hafta kunlari', m: 'Shu oy', w: 'Yil boshidan',
     pdf: '📄 PDF-hisobot: grafiklar va xulosalar', pdfc: '📄 Ob-havo o‘tgan yilga nisbatan · PDF: asosiy, haftalar, oy, viloyatlar, biznes ko‘rsatkichlari', xl: '📥 Excel-hisobot: viloyatlar va 199 tuman', xlc: '📊 Ob-havo o‘tgan yilga nisbatan · Excel: xulosa, haftalar, tumanlar (8 hafta + prognoz), shu oy kunlar bo‘yicha', open: '📈 Interaktiv: viloyat, tuman, koordinata', vw: '🎬 Video: yil boshidan haftalar', vm: '🎬 Video: shu oy kunlar bo‘yicha', none: 'Ma’lumot tayyorlanmoqda, birozdan keyin urinib ko‘ring.',
-    note: 'Ma’lumot: ERA5 va ECMWF prognozi (model, meteostansiya emas).' } };
+    note: 'Ma’lumot: ERA5 va ECMWF prognozi (model, meteostansiya emas).' },
+  en: { h: '📊 <b>Weather against last year</b> · Uzbekistan (average of the 14 regional centres), LFL — the same weekdays a year ago', m: 'This month', w: 'Year to date',
+    pdf: '📄 PDF report with charts and conclusions', pdfc: '📄 Weather against last year · PDF: the main points, weeks, month, regions, business indicators', xl: '📥 Excel report: regions and 199 districts', xlc: '📊 Weather against last year · Excel: summary, weeks, districts (8 weeks + forecast), this month by day', open: '📈 Interactive: region, district, coordinates', vw: '🎬 Video: by week since the start of the year', vm: '🎬 Video: this month by day', none: 'The data is being prepared, try again in a few minutes.',
+    note: 'Data: ERA5 and the ECMWF forecast (a model, not weather stations).' } };
 async function sendDyn(env, chat, lang) {
-  const L = lang === 'uz' ? 'uz' : 'ru', X = DYN[L], ref = await lflRef(env);
+  const L = lang === 'uz' ? 'uz' : 'ru', X = DYN[lang] || DYN[L], ref = await lflRef(env);
   const [w, m] = await Promise.all(['weeks', 'month'].map(k => fetch(lflRaw(`UZ_${k}_${L}.json`, ref)).then(r => r.ok ? r.json() : null).catch(() => null)));
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const block = (t, o, n) => o ? `\n\n<b>${t}</b>\n` + o.lines.slice(0, n).map(x => '• ' + esc(x)).join('\n') : '';
@@ -1352,7 +1368,7 @@ async function sendDyn(env, chat, lang) {
     [{ text: X.open, web_app: { url: site(env, `lfl.html?lang=${L}`) } }], [{ text: X.vm, callback_data: `DV:${L}:month` }], [{ text: X.vw, callback_data: `DV:${L}:weeks` }], [{ text: X.pdf, callback_data: `DV:${L}:pdf` }], [{ text: X.xl, callback_data: `DV:${L}:xlsx` }]] } });
 }
 async function sendDynXlsx(env, chat, lang, ext = 'xlsx') {  // the Excel or PDF report (made with the videos, 3 times a day)
-  const L = lang === 'uz' ? 'uz' : 'ru', X = DYN[L], ref = await lflRef(env);
+  const L = lang === 'uz' ? 'uz' : 'ru', X = DYN[lang] || DYN[L], ref = await lflRef(env);
   const f = await fetch(lflRaw(`UZ_lfl_${L}.${ext}`, ref)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   if (!f) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_document' });
@@ -1361,7 +1377,7 @@ async function sendDynXlsx(env, chat, lang, ext = 'xlsx') {  // the Excel or PDF
   return fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendDocument`, { method: 'POST', body: fd }).then(r => r.json()).catch(() => null);
 }
 async function sendDynVideo(env, chat, lang, kind) {
-  const L = lang === 'uz' ? 'uz' : 'ru', X = DYN[L], ref = await lflRef(env);
+  const L = lang === 'uz' ? 'uz' : 'ru', X = DYN[lang] || DYN[L], ref = await lflRef(env);
   const [v, j] = await Promise.all([fetch(lflRaw(`UZ_${kind}_${L}.mp4`, ref)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), fetch(lflRaw(`UZ_${kind}_${L}.json`, ref)).then(r => r.ok ? r.json() : null).catch(() => null)]);
   if (!v) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
@@ -3520,14 +3536,15 @@ async function privateMsg(msg, env) {
 const isQuestion = t => /\?|^(будет|будут|когда|сколько|какая|какой|какие|где|почему|нужен|нужно|можно|стоит|ли|а |как |что |qachon|qancha|qanday|qayerda|bormi|kerakmi|bo‘ladimi|boladimi|yog[‘']?adimi)/i.test(t.trim()) || t.trim().split(/\s+/).length >= 5;
 const AIM = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const ASKX = { ru: { think: '🤖 Смотрю данные…', nf: 'Не понял, о каком месте или времени вопрос. Напишите, например: «будет ли дождь в Самарканде в субботу?» или «сколько осадков было в мае против прошлого года в Ташкенте?»', src: '🤖 Ответ по данным ECMWF / ERA5 (Open-Meteo). Модель, не метеостанции.' },
-  uz: { think: '🤖 Ma’lumotlarni ko‘ryapman…', nf: 'Qaysi joy yoki vaqt haqida so‘rayotganingizni tushunmadim. Masalan: «shanba kuni Samarqandda yomg‘ir bo‘ladimi?» yoki «Toshkentda may oyida o‘tgan yilga nisbatan qancha yog‘in bo‘ldi?»', src: '🤖 ECMWF / ERA5 ma’lumotlari asosida (Open-Meteo). Model, meteostansiya emas.' } };
+  uz: { think: '🤖 Ma’lumotlarni ko‘ryapman…', nf: 'Qaysi joy yoki vaqt haqida so‘rayotganingizni tushunmadim. Masalan: «shanba kuni Samarqandda yomg‘ir bo‘ladimi?» yoki «Toshkentda may oyida o‘tgan yilga nisbatan qancha yog‘in bo‘ldi?»', src: '🤖 ECMWF / ERA5 ma’lumotlari asosida (Open-Meteo). Model, meteostansiya emas.' },
+  en: { think: '🤖 Looking at the data…', nf: 'I did not understand which place or time you mean. Write, for example: “will it rain in Samarkand on Saturday?” or “how much rain fell in May against last year in Tashkent?”', src: '🤖 Answer from ECMWF / ERA5 data (Open-Meteo). A model, not weather stations.' } };
 async function ai(env, messages, json) {
   const r = await env.AI.run(AIM, { messages, max_tokens: json ? 300 : 600, temperature: 0.2, ...(json ? { response_format: { type: 'json_object' } } : {}) });
   const t = r && (typeof r.response === 'string' ? r.response : JSON.stringify(r.response || ''));
   return t || '';
 }
 async function askWeather(env, chat, lang, u, text) {
-  const L = lang === 'uz' ? 'uz' : 'ru', X = ASKX[L], today = todayTZ(), wd = new Date(today + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
+  const L = lang === 'uz' ? 'uz' : 'ru', X = ASKX[lang] || ASKX[L], today = todayTZ(), wd = new Date(today + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'typing' });
   // 1. what is asked
   const q = await ai(env, [{ role: 'system', content: `Today is ${today} (${wd}), Uzbekistan. Extract from the user's weather question a JSON object: {"weather": true|false (is it about weather/climate at all), "place": place name as written or null, "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" (the dates asked about; "tomorrow", "Saturday", "this week", "in May" → concrete dates; if no date: today), "compare_last_year": true|false, "metric": "temp"|"rain"|"snow"|"wind"|"all"}. Only JSON.` }, { role: 'user', content: text }], true);
