@@ -1398,7 +1398,8 @@ async function subMenu(env, chat, lang, rid, which, u) {
 function countryRk(lang, cur) {  // the continents first (then the countries, the towns, the regions and districts), the current country as a shortcut
   const X = RKL[lang] || RKL.ru, C = CONT[lang] || CONT.ru;
   const rows = [[{ text: `${FLAG.world} ${NAMES.world[lang]}` }, { text: X.csearch }], [{ text: C.AS }, { text: C.EU }], [{ text: C.AF }, { text: C.AU }], [{ text: C.NA }, { text: C.SA }], [{ text: C.AN }]];
-  if (cur && NAMES[cur] && FLAG[cur]) rows.unshift([{ text: `✅ ${FLAG[cur]} ${NAMES[cur][lang]}` }]);
+  if (cur && cur !== 'UZ' && NAMES[cur] && FLAG[cur]) rows.unshift([{ text: `✅ ${FLAG[cur]} ${NAMES[cur][lang]}` }]);  // the current country: a shortcut under Uzbekistan
+  rows.unshift([{ text: `${cur === 'UZ' ? '✅ ' : ''}${FLAG.UZ} ${NAMES.UZ[lang]}` }]);  // Uzbekistan always first, one wide button in the middle
   rows.push([{ text: X.home }]);
   return { keyboard: rows, resize_keyboard: true };
 }
@@ -3425,10 +3426,18 @@ async function privateMsg(msg, env) {
       if (!found.length && v.length >= 3 && v !== q) found = await searchPlaces(env, v);
     // countries by the beginning of their name too («Каз» → Казахстан, «Уз» → Узбекистан), in any of the bot's languages
     const nq = norm(q), cHits = nq.length >= 2 ? WORLD.filter(r => [r[1], r[2], r[3], NAMES[r[0]] && NAMES[r[0]].uz, NAMES[r[0]] && NAMES[r[0]].ru].filter(Boolean).some(n => norm(n).startsWith(nq) || norm(n).split(' ').some(w => w.startsWith(nq) && nq.length >= 3))).slice(0, 6) : [];
+    // regions (viloyat / область) by the beginning of the name too: «Самарк» → Samarkand region, «Ферг» → Fergana region
+    let rHits = [];
+    if (nq.length >= 3) {
+      const As = await Promise.all([...ADM].map(r => adminData(env, r).then(A => [r, A]).catch(() => [r, null])));
+      for (const [r, A] of As) if (A) for (const a of A.adm1) if (['uz', 'ru', 'en'].some(l => { const n = norm(admName(a, l).replace(/ обл\.$| viloyati$| region$| Region$/, '')); return n.startsWith(nq); })) rHits.push([r, a]);
+      rHits = rHits.slice(0, 4);
+    }
     const cExact = cHits.find(r => [r[1], r[2], r[3], NAMES[r[0]] && NAMES[r[0]].uz].filter(Boolean).some(n => norm(n) === nq));
     if (cExact && !found.some(p => [p[0], p[1], p[2], p[3]].some(x => norm(x) === nq))) return sendCountry(env, chat.id, lang, cExact[0]);
-    if (cHits.length && !found.some(p => [p[0], p[1], p[2], p[3]].some(x => norm(x) === nq))) {
+    if ((cHits.length || rHits.length) && !found.some(p => [p[0], p[1], p[2], p[3]].some(x => norm(x) === nq))) {
       const rows = cHits.map(r => [{ text: `${flagOf(r[0])} ${wname(r, lang)}`, callback_data: `CY:${lang}:${r[0]}`, style: 'primary' }])
+        .concat(rHits.map(([r, a]) => [{ text: `${FLAG[r]} ${admName(a, lang)}`, callback_data: `RD:${lang}:${r}:${a.id}` }]))
         .concat(found.slice(0, 6).map(p => [{ text: `${FLAG[p[4]] || '📍'} ${pname(p, lang)}${NAMES[p[4]] ? ', ' + NAMES[p[4]][lang] : ' (' + p[4] + ')'}`, callback_data: `Q:${lang}:${(+p[5]).toFixed(3)}:${(+p[6]).toFixed(3)}` }]));
       return tg(env, 'sendMessage', { chat_id: chat.id, text: PT[lang].pick, reply_markup: { inline_keyboard: rows } });
     }
