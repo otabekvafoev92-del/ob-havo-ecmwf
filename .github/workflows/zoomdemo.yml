@@ -11,6 +11,8 @@ on:
 permissions: {contents: write, actions: read}
 jobs:
   v:
+    strategy:
+      matrix: {part: [0, 1, 2, 3, 4, 5]}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env: {GH_TOKEN: '${{ github.token }}'}
@@ -24,6 +26,21 @@ jobs:
           pip install -q numpy scipy matplotlib pyproj qrcode requests eccodes metpy pillow
           id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=npz&per_page=1" --jq '.artifacts[0].workflow_run.id')
           timeout 600 gh run download $id -n npz -D data
-          MAPSTYLE=relief timeout 1500 python -u -W ignore tools/zoom_seq.py data out --lat ${{ inputs.lat }} --lon ${{ inputs.lon }} --name "${{ inputs.name }}" --n 12 --lang uz
+          MAPSTYLE=relief timeout 1800 python -u -W ignore tools/zoom_seq.py data out --lat ${{ inputs.lat }} --lon ${{ inputs.lon }} --name "${{ inputs.name }}" --n 36 --lang uz --part ${{ matrix.part }}/6
+          rm -f out/x.mp4
+      - uses: actions/upload-artifact@v4
+        with: {name: 'zf-${{ matrix.part }}', path: 'out/z_*.png'}
+  j:
+    needs: v
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1}
+      - run: sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq ffmpeg >/dev/null; }
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'zf-*', path: out, merge-multiple: true}
+      - run: |
+          pip install -q numpy
+          python tools/zoom_seq.py x out --lat 0 --lon 0 --join --lang uz
           R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-          cd out && git init -q && git checkout -q -b zoomdemo && git add zoom_uz.mp4 z_*.png && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm zoom && git push -fq "$R" zoomdemo
+          cd out && git init -q && git checkout -q -b zoomdemo && git add zoom_uz.mp4 && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm zoom && git push -fq "$R" zoomdemo
