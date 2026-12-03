@@ -166,7 +166,7 @@ def main():
     fr += [s2(n - 1)] * 40
     # scene 3: districts
     def s3():
-        im, g = new('По районам Ташкента', 'Снег за 48 часов (см) и температура: самая низкая / самая высокая')
+        im, g = new('По районам Ташкента', 'Снег за 48 часов (см), температура мин / макс, справа — час самого сильного снега')
         a0, a1, b0, b1 = 69.05, 69.45, 41.15, 41.45; k_ = math.cos(math.radians(41.3)); sx = min(560 / ((a1 - a0) * k_), 470 / (b1 - b0))
         PX = lambda lo: 48 + (lo - a0) * k_ * sx; PY = lambda la: 140 + (b1 - la) * sx
         mx = max([x['tot'] for x in dist] + [.1]); cols = lambda v: tuple(int(a_ + (b_ - a_) * min(1, v / mx)) for a_, b_ in zip((38, 52, 78), (190, 225, 255)))
@@ -185,7 +185,6 @@ def main():
             g.text((930, yy), f'{x["tot"]:.1f} см', font=F('Bold', 20), fill=SNOW); g.text((1050, yy), f'{sg(x["tmin"])} / {sg(x["tmax"])} °', font=F('Medium', 20), fill=WARM)
             if x['pkv'] >= .05: g.text((1170, yy), hh(tl[x['pk']])[:2] + ' ч', font=F('Regular', 18), fill=MUT)
             yy += 38
-        g.text((660, yy + 4), 'Крайний столбец — час самого сильного снега', font=F('Regular', 15), fill=MUT)
         return im
     fr += [s3()] * 140
     # scene 4: advice
