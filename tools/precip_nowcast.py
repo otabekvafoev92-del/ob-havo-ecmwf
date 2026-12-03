@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SITE = 'https://otabekvafoev92-del.github.io/ob-havo-ecmwf'
 F = hd.font
 W, H = 1280, 720
-BG, FG, MUT, LINE, LAND = (11, 18, 32), (240, 245, 252), (146, 163, 188), (40, 56, 80), (22, 34, 54)
+BG, FG, MUT, LINE, LAND = (252, 253, 255), (20, 34, 56), (104, 120, 144), (224, 231, 240), (240, 245, 251)  # a white page
 HOURS = 6; SUB = 14  # frames per hour
 CITIES = [  # uz, ru, en, lat, lon
     ('Toshkent', 'Ташкент', 'Tashkent', 41.311, 69.279), ('Samarqand', 'Самарканд', 'Samarkand', 39.655, 66.976), ('Buxoro', 'Бухара', 'Bukhara', 39.768, 64.421),
@@ -57,14 +57,14 @@ def load(fake):
 def colour(P, T):
     """Map pixels → RGBA from chance (0..100) and temperature (°C)."""
     q = np.clip((P - 20) / 70, 0, 1)                                    # 0 at 20 %, full at 90 %
-    rain = np.stack([192 - 48 * q, 234 - 44 * q, 216 + 26 * q], -1)     # pastel mint → soft sky blue
-    snow = np.stack([247 - 26 * q, 245 - 40 * q, 255 + 0 * q], -1)      # white → soft lilac
-    mix = np.stack([250 + 0 * q, 190 + 6 * q, 222 + 0 * q], -1)         # soft pink
+    rain = np.stack([160 - 70 * q, 218 - 62 * q, 196 + 40 * q], -1)     # pastel mint → soft sky blue
+    snow = np.stack([214 - 40 * q, 200 - 52 * q, 252 - 6 * q], -1)      # white → soft lilac
+    mix = np.stack([248 + 0 * q, 170 + 6 * q, 208 + 0 * q], -1)         # soft pink
     w_rain = np.clip((T - 0.5) / 1.0, 0, 1)[..., None]
     mixw = 1 - np.abs(1 - 2 * np.clip((T - 0.5) / 1.0, 0, 1))
     rgb = snow * (1 - w_rain) + rain * w_rain
     rgb = rgb * (1 - 0.5 * mixw[..., None]) + mix * 0.5 * mixw[..., None]
-    a = np.clip(0.20 + q * 0.38, 0, 0.58) * (P >= 20)                  # very translucent: the map shows through
+    a = np.clip(0.34 + q * 0.42, 0, 0.76) * (P >= 20)                  # very translucent: the map shows through
     if a.ndim == 2: a = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(7)), float) / 255  # soft, dreamy edges
     return rgb, a
 
@@ -86,8 +86,8 @@ def main():
     def poly(d, rings, **kw):
         for r in rings: d.polygon([(px(x, y)[0] - bx0, px(x, y)[1] - by0) for x, y in r], **kw)
     mask = Image.new('L', (BW, BH), 0); poly(ImageDraw.Draw(mask), M['country'], fill=255); mask = mask.filter(ImageFilter.GaussianBlur(0.8))
-    base = Image.new('RGB', (BW, BH), (15, 24, 40)); bd = ImageDraw.Draw(base)
-    poly(bd, M.get('neighbours', []), fill=(19, 29, 46), outline=(34, 48, 70))
+    base = Image.new('RGB', (BW, BH), (226, 236, 246)); bd = ImageDraw.Draw(base)
+    poly(bd, M.get('neighbours', []), fill=(244, 247, 251), outline=(205, 215, 228))
     poly(bd, M['country'], fill=LAND)
     maskn = np.asarray(mask, float)[..., None] / 255
     # grids resampled to the map once per hour (bicubic), blended in time
@@ -95,8 +95,8 @@ def main():
     hs = list(range(h0, h0 + HOURS + 1)); UP = up(P[hs]); UT = up(T[hs]); UP = np.clip(UP, 0, 100)
     # borders of regions on top
     border = Image.new('RGBA', (BW, BH), (0, 0, 0, 0)); bdr = ImageDraw.Draw(border)
-    for r in M.get('admin', []): bdr.line([(px(x, y)[0] - bx0, px(x, y)[1] - by0) for x, y in r] + [(px(*r[0])[0] - bx0, px(*r[0])[1] - by0)], fill=(120, 140, 175, 70), width=1)
-    for r in M['country']: bdr.line([(px(x, y)[0] - bx0, px(x, y)[1] - by0) for x, y in r], fill=(190, 205, 230, 170), width=max(2, int(1.3 * K)))
+    for r in M.get('admin', []): bdr.line([(px(x, y)[0] - bx0, px(x, y)[1] - by0) for x, y in r] + [(px(*r[0])[0] - bx0, px(*r[0])[1] - by0)], fill=(120, 140, 170, 90), width=1)
+    for r in M['country']: bdr.line([(px(x, y)[0] - bx0, px(x, y)[1] - by0) for x, y in r], fill=(96, 116, 146, 210), width=max(2, int(1.3 * K)))
     ci = lambda la, lo: (int(round((M['lat'][0] - la) / (M['lat'][0] - M['lat'][1]) * (M['ny'] - 1))), int(round((lo - M['lon'][0]) / (M['lon'][1] - M['lon'][0]) * (M['nx'] - 1))))
 
     def at(f):  # f: fractional hour offset 0..HOURS
@@ -116,22 +116,22 @@ def main():
         mim = Image.fromarray(np.clip(mp, 0, 255).astype(np.uint8)).convert('RGBA'); mim.alpha_composite(border); im.paste(mim.convert('RGB'), (bx0, by0))
         d = ImageDraw.Draw(im)
         for c in CITIES:
-            x, y = px(c[4], c[3]); r = 4 * K; d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255), outline=(10, 16, 28), width=max(1, int(K)))
+            x, y = px(c[4], c[3]); r = 4 * K; d.ellipse((x - r, y - r, x + r, y + r), fill=(30, 48, 78), outline=(255, 255, 255), width=max(1, int(1.5 * K)))
             nm = L['loc'](c); fo = F('SemiBold', 15); tw = d.textlength(nm, font=fo)
-            d.text((x + r + 4, y - 11 * K), nm, font=fo, fill=(10, 16, 28), stroke_width=int(3 * K), stroke_fill=(10, 16, 28)); d.text((x + r + 4, y - 11 * K), nm, font=fo, fill=(245, 248, 255))
+            d.text((x + r + 4, y - 11 * K), nm, font=fo, fill=(255, 255, 255), stroke_width=int(3 * K), stroke_fill=(255, 255, 255)); d.text((x + r + 4, y - 11 * K), nm, font=fo, fill=(22, 36, 60))
         # clock
         tm = tl0 + dt.timedelta(minutes=int(round(f * 60))); px_x = 912
         g.text((px_x, 118), L['now'] if f < .5 else '', font=F('Medium', 16), fill=MUT)
         g.text((px_x, 134), f'{tm:%H:%M}', font=F('Bold', 62), fill=FG); g.text((px_x + 190, 168), f'{tm:%d.%m}', font=F('Medium', 24), fill=MUT)
         # progress
-        g.rounded_rectangle((px_x, 218, px_x + 328, 224), 3, fill=LINE); g.rounded_rectangle((px_x, 218, px_x + 328 * f / HOURS, 224), 3, fill=(120, 190, 255))
+        g.rounded_rectangle((px_x, 218, px_x + 328, 224), 3, fill=LINE); g.rounded_rectangle((px_x, 218, px_x + 328 * f / HOURS, 224), 3, fill=(90, 160, 235))
         # cities
         g.text((px_x, 246), L['cities'], font=F('Medium', 16), fill=MUT); y = 272
         for k in SIDE:
             c = CITIES[k]; pc, tc = cell(c[3], c[4], f)
-            if pc < 25: st, col = L['none'], (118, 134, 160); val = ''
+            if pc < 25: st, col = L['none'], (150, 162, 180); val = ''
             else:
-                st = L['snow'] if tc <= .5 else L['mix'] if tc < 1.5 else L['rain']; col = (214, 196, 250) if tc <= .5 else (250, 190, 222) if tc < 1.5 else (140, 200, 240); val = f'{int(round(pc / 5) * 5)}%'
+                st = L['snow'] if tc <= .5 else L['mix'] if tc < 1.5 else L['rain']; col = (150, 120, 225) if tc <= .5 else (225, 120, 175) if tc < 1.5 else (60, 140, 215); val = f'{int(round(pc / 5) * 5)}%'
             g.ellipse((px_x, y + 8, px_x + 12, y + 20), fill=col); g.text((px_x + 22, y), L['loc'](c), font=F('SemiBold', 19), fill=FG)
             g.text((px_x + 142, y + 3), st, font=F('Regular', 15), fill=col)
             if val: g.text((px_x + 328 - g.textlength(val, font=F('Medium', 17)), y + 2), val, font=F('Medium', 17), fill=FG)
@@ -143,13 +143,13 @@ def main():
                 rgb1, _ = colour(np.array(20 + 70 * s / 59.), np.array(T0)); d.rectangle(((px_x + s * 2.4) * K, (ly + 24 + j * 24) * K, (px_x + s * 2.4 + 2.6) * K, (ly + 40 + j * 24) * K), fill=tuple(int(v) for v in rgb1))
             g.text((px_x + 154, ly + 22 + j * 24), lab, font=F('Regular', 15), fill=MUT)
         # warning
-        g.rounded_rectangle((px_x, 558, px_x + 328, 646), 12, fill=(52, 38, 18), outline=(255, 176, 32), width=1)
-        g.text((px_x + 14, 566), '⚠ ' + L['warn'] if False else L['warn'], font=F('Bold', 17), fill=(255, 190, 70))
+        g.rounded_rectangle((px_x, 558, px_x + 328, 646), 12, fill=(255, 245, 224), outline=(232, 160, 40), width=1)
+        g.text((px_x + 14, 566), '⚠ ' + L['warn'] if False else L['warn'], font=F('Bold', 17), fill=(170, 100, 0))
         words, cur, yy = L['warn2'].split(), '', 589; fo = F('Regular', 13)
         for w_ in words:
-            if g.textlength((cur + ' ' + w_).strip(), font=fo) > 300 and cur: g.text((px_x + 14, yy), cur, font=fo, fill=(235, 225, 205)); yy += 16; cur = w_
+            if g.textlength((cur + ' ' + w_).strip(), font=fo) > 300 and cur: g.text((px_x + 14, yy), cur, font=fo, fill=(86, 66, 38)); yy += 16; cur = w_
             else: cur = (cur + ' ' + w_).strip()
-        g.text((px_x + 14, yy), cur, font=fo, fill=(235, 225, 205))
+        g.text((px_x + 14, yy), cur, font=fo, fill=(86, 66, 38))
         foot(im, L['disc'], x=int(40 * K), size=int(13 * K), maxw=int(690 * K), bottom=int(22 * K)); stamp(im, margin=int(24 * K), size=int(20 * K))
         return im
 

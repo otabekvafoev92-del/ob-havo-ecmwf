@@ -360,6 +360,7 @@ const sig = (t, max = 1024, lang, html = false) => {
   for (const d of [full, short]) for (const tail of [`\n\n${quote(d, html)}\n\n${SIGN}`, `\n\n${quote(d, html)}`]) if (b.length + tail.length <= max) return b ? `${b}${tail}` : tail.trim();
   return t;  // too long for the caption: left whole (never cut inside HTML)
 };
+const qTbl = lines => `<blockquote>${lines.map(l => `<code>${esc(l)}</code>`).join('\n')}</blockquote>`;  // a table as a quote (monospace lines kept, so the columns still line up)
 async function tg(env, method, body) {
   if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && (typeof body.caption === 'string' || /^send(Video|Animation)$/.test(method))) body = { ...body, caption: sig(body.caption || '', 1024, undefined, body.parse_mode === 'HTML') };
   else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0]) body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption || '', 1024, undefined, body.media[0].parse_mode === 'HTML') }, ...body.media.slice(1)] };
@@ -506,7 +507,7 @@ function admTable(rows, lang, first) {
   const cut = x => x.length > w ? x.slice(0, w - 1) + '…' : x.padEnd(w);
   const line = (n, a, b) => `${cut(n)} ${a[0].padStart(7)} ${a[1].padEnd(5)} ${b[0].padStart(7)} ${b[1]}`;
   const head = `${(first || H[0]).padEnd(w)} ${H[1].padStart(7)}       ${H[2].padStart(7)}`;
-  return `<pre>${esc([head, '─'.repeat(w + 30), ...rows.map((r, i) => line(nm[i], admCell(r.v[0]), admCell(r.v[1])))].join('\n'))}</pre>`;
+  return qTbl([head, '─'.repeat(w + 30), ...rows.map((r, i) => line(nm[i], admCell(r.v[0]), admCell(r.v[1])))]);
 }
 async function adminData(env, rid) { return fetch(`${base(env)}/prob/hr/${rid}_admin.json?v=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); }
 // Uzbekistan's regions by zones (Valley / Tashkent and the north / Centre / South / West): one button per zone, the regions of a zone open under it
@@ -1105,7 +1106,7 @@ async function sendAir(env, chat, lang, rid) {
     `${X.now}: ${AQ_DOT[b]} <b>${r0(c.us_aqi)}</b> — ${X.bands[b]}`, `   ${X.pm.replace('{a}', r0(c.pm10)).replace('{b}', r0(c.pm2_5))}${c.dust >= 20 ? ` · ${X.dust.replace('{d}', r0(c.dust))}` : ''}`,
     `${X.max}: ${AQ_DOT[aqBand(Hh.us_aqi[mi])]} <b>${r0(Hh.us_aqi[mi])}</b> ${X.bands[aqBand(Hh.us_aqi[mi])]} · ${Hh.time[mi].slice(11, 16)}`,
     ...(X.tips[Math.max(b, aqBand(Hh.us_aqi[mi]))] ? ['', X.tips[Math.max(b, aqBand(Hh.us_aqi[mi]))]] : []),
-    '', `<b>${X.hours}</b>`, `<pre>${hrs.reduce((a, x, i) => a + x.padEnd(14) + (i % 2 ? '\n' : ''), '')}</pre>`,
+    '', `<b>${X.hours}</b>`, qTbl(hrs.reduce((a, x, i) => a + x.padEnd(14) + (i % 2 ? '\n' : ''), '').split('\n').filter(Boolean)),
     `🟢 ≤50 · 🟡 ≤100 · 🟠 ≤150 · 🔴 ≤200 · 🟣 ≤300 · 🟤 >300`, `<i>${X.src}</i>`];
   const kb = chat > 0 ? { inline_keyboard: [[notifBtn(lang, 'air')]] } : undefined;
   // in Uzbekistan the dust map of today goes first (prob/outlook.py, dust0)
@@ -1914,7 +1915,7 @@ async function pointForecast(env, chat, lang, lat, lon, place, kbOver, range) {
   const text = [`${nm} · ${L.head}`, ...(isAdmin ? [`<i>${I.built ? K.upd : K.run} ${u} (UTC${off >= 0 ? '+' : ''}${off})</i>`] : []), '', ...(nowT ? [nowT, ''] : []),
     `<b>${K.brief}</b>`, ...sum.map(x => `▸ ${x}`), '',
     day(D[0], D[0].d === today ? T[lang].tdy : wd(D[0].d)), ...(D[1] ? [day(D[1], D[1].d === tmrw ? T[lang].tmw : wd(D[1].d))] : []), '',
-    ...(rows.length ? [`<b>${K.next}</b>`, `<pre>${esc(pad(K.cDay, cw.d) + pad(K.cT, cw.t) + K.cP)}\n${esc(rows.join('\n'))}</pre>`] : []),
+    ...(rows.length ? [`<b>${K.next}</b>`, qTbl([pad(K.cDay, cw.d) + pad(K.cT, cw.t) + K.cP, ...rows])] : []),
     `<i>${K.note}</i>`].join('\n');
   let kb = kbOver && kbOver.keyboard ? kbOver : null;
   // the picture: the city behind (its season and weather now), the same forecast on it; the text stays the fallback
@@ -3599,7 +3600,7 @@ async function sendAccuracy(env, chat, lang) {
 ${X.wait}`, parse_mode: 'HTML' });
   const rows = (V.cities || []).filter(c => c.n).slice(0, 14).map(c => `${(c.name[lang] || c.name.ru).padEnd(12).slice(0, 12)} ${String(c.rain).padStart(3)}%  ±${c.t_mae ?? '—'}°`);
   const text = [X.t, '', `☂️ ${X.rain}: <b>${o.rain}%</b>`, ...(o.t_mae != null ? [`🌡 ${X.temp}: <b>±${o.t_mae}°</b> (${o.t2}% ${X.t2})`] : []), `📅 ${V.days.length} ${X.days} · ${o.n}`,
-    ...(rows.length ? ['', `<b>${X.city}</b>`, `<pre>${esc(rows.join('\n'))}</pre>`] : []), `<i>${X.how}</i>`].join('\n');
+    ...(rows.length ? ['', `<b>${X.city}</b>`, qTbl(rows)] : []), `<i>${X.how}</i>`].join('\n');
   return tg(env, 'sendMessage', { chat_id: chat, text, parse_mode: 'HTML' });
 }
 // interactive menus: a menu message turns into the next menu in place (no new message); forecasts, videos and long texts stay
@@ -3609,7 +3610,7 @@ async function say(env, cb, payload) {
     if (m) await tg(env, 'editMessageReplyMarkup', { chat_id: payload.chat_id, message_id: m.message_id, reply_markup: { inline_keyboard: [] } });
     return tg(env, 'sendMessage', payload);
   }
-  if (m && typeof m.text === 'string' && m.text.length < 260 && !/<pre>|☂️|🧥/.test(m.text)) {
+  if (m && typeof m.text === 'string' && m.text.length < 260 && !/<pre>|<blockquote>|☂️|🧥/.test(m.text)) {
     const r = await tg(env, 'editMessageText', { ...payload, message_id: m.message_id });
     if (r.ok || /not modified/.test(r.description || '')) return r;
   }
