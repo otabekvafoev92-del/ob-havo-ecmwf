@@ -187,7 +187,7 @@ def main():
             files.append(('country', render(data, out, lang, view)))
     # 2) the place, close: its region and districts
     if a.only in ('', 'place') and a.lat is not None:
-        h = 0.32 if (iso == 'UZ' and a.lat is not None and adm1_at(iso, a.lon, a.lat) == 13) else 1.3; lat = (a.lat - h / 2, a.lat + h / 2); cl = math.cos(math.radians(a.lat)); span = h / cl * AR; lc = a.lon
+        h = 0.32 if (iso == 'UZ' and a.lat is not None and adm1_at(iso, a.lon, a.lat) == 13) else 1.3; sh = -0.015 if h < 0.4 else 0.0; lat = (a.lat - h / 2 + sh, a.lat + h / 2 + sh)  # the city: a little lower, the southern labels keep inside the frame; cl = math.cos(math.radians(a.lat)); span = h / cl * AR; lc = a.lon
         mg = 0.01 if h < 0.4 else None  # the city: the districts lie close, nothing may be cut at the frame's edge
         box = (lc - span / 2 + (mg or 0.15), lc + span / 2 - (mg or 0.15), lat[0] + (mg or 0.1), lat[1] - (mg or 0.1))
         nm = a.name or 'Место'
@@ -196,6 +196,7 @@ def main():
             pid = adm1_at(iso, a.lon, a.lat)
             for d in GA[iso]['adm2']:
                 lo_, la_ = d['c']; n_ = d['name']
+                if pid == 13 and n_.get('uz') == 'Yunusobod tumani': lo_, la_ = 69.285, 41.355  # the data's centre lies on the city's own marker; the district itself is the northern one
                 if pid is not None and eff_parent(iso, d) != pid: continue  # only the districts of the same region (city districts are not the oblast's)
                 if box[0] < lo_ < box[1] and box[2] < la_ < box[3]: near.append((n_['ru'], n_.get('uz') or n_['ru'], la_, lo_))
         near += [t for t in towns_of(iso, box, 30)] if not (iso == 'UZ' and pid == 13) else []
