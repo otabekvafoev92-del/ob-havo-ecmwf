@@ -8,9 +8,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 sys_path_fix = __import__('sys').path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
 from stamp import stamp, foot
+import hd
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-F = lambda n, s: ImageFont.truetype(str(ROOT / 'prob' / 'fonts' / f'GolosText-{n}.ttf'), s)
+F = hd.font
 W, H = 1280, 720
 BG, SEA, LAND, FG, MUT, LINE = (12, 20, 33), (16, 28, 46), (30, 44, 66), (240, 245, 252), (146, 163, 188), (48, 64, 90)
 SNOW, RAIN, DRY = (190, 150, 255), (90, 160, 235), (88, 102, 124)
@@ -61,7 +62,7 @@ def load_borders():
 UZ_SCENES = [('tk', ('Горы Ташкентской области', 'Toshkent viloyati tog‘lari', 'Mountains of the Tashkent region'), ['chimgan', 'amirsoy', 'beldersay', 'charvak', 'kamchik', 'beshtor']),
              ('south', ('Джизак, Самарканд и Сурхандарья', 'Jizzax, Samarqand va Surxondaryo', 'Jizzakh, Samarkand and Surkhandarya'), ['zomin', 'urgut', 'hazrati', 'alpomish', 'boysun'])]
 UZ_TITLE = {'ru': 'Горы Узбекистана: погода на 7 дней', 'uz': 'O‘zbekiston tog‘lari: 7 kunlik ob-havo', 'en': 'Mountains of Uzbekistan: 7-day weather'}
-WBOX = (-170, 180, -88, 80); PFX = 'wm'
+WBOX = (-170, 180, -88, 80); PFX = 'wm'; RANGE = ['']
 
 
 def main():
@@ -92,6 +93,7 @@ def main():
         data[mid] = dict(days=days, cm=sum(x['cm'] for x in ok), rain=sum(x['rain'] for x in ok), tmin=min(x['tmin'] for x in ok), tmax=max(x['tmax'] for x in ok), wd=[dt.date.fromisoformat(x['date']).weekday() if x else None for x in days])
     json.dump({k: {**{a: b for a, b in v.items() if a != 'days'}, 'days': v['days']} for k, v in data.items()}, open(out / f'{PFX}.json', 'w'), ensure_ascii=False)
     print({k: (round(v['cm'], 1), round(v['rain'], 1), round(v['tmin']), round(v['tmax'])) for k, v in list(data.items())[:60]}, flush=True)
+    ds = sorted({x['date'] for v in data.values() for x in v['days'] if x}); RANGE[0] = f'{ds[0][8:10]}.{ds[0][5:7]} – {ds[-1][8:10]}.{ds[-1][5:7]}.{ds[-1][:4]}' if ds else ''
     borders = load_borders()
 
     def col(v): return SNOW if v['cm'] >= 1 else RAIN if v['rain'] >= 1 else DRY
@@ -101,20 +103,20 @@ def main():
         x0, y0, x1, y1 = rect; lo0, lo1, la0, la1 = box; k = math.cos(math.radians((la0 + la1) / 2))
         sx = min((x1 - x0) / ((lo1 - lo0) * k), (y1 - y0) / (la1 - la0)); ox = x0 + ((x1 - x0) - (lo1 - lo0) * k * sx) / 2; oy = y0 + ((y1 - y0) - (la1 - la0) * sx) / 2
         X = lambda lo: ox + (lo - lo0) * k * sx; Y = lambda la: oy + (la1 - la) * sx
-        wm, hm = (lo1 - lo0) * k * sx, (la1 - la0) * sx; sub = Image.new('RGB', (int(wm) + 1, int(hm) + 1), SEA); gs = ImageDraw.Draw(sub)  # drawn on its own picture: nothing leaks over the edge
+        wm, hm = (lo1 - lo0) * k * sx, (la1 - la0) * sx; sub = Image.new('RGB', (int(wm * hd.K) + 1, int(hm * hd.K) + 1), SEA); gs = ImageDraw.Draw(sub)  # drawn on its own picture: nothing leaks over the edge
         for r in borders:
             if r[:, 0].max() < lo0 - 2 or r[:, 0].min() > lo1 + 2 or r[:, 1].max() < la0 - 2 or r[:, 1].min() > la1 + 2: continue
-            pl = [((a - lo0) * k * sx, (la1 - b) * sx) for a, b in r]
+            pl = [((a - lo0) * k * sx * hd.K, (la1 - b) * sx * hd.K) for a, b in r]
             if len(pl) > 2: gs.polygon(pl, fill=LAND, outline=(58, 76, 106))
-        g._image.paste(sub, (int(ox), int(oy)))
+        g._image.paste(sub, (int(ox * hd.K), int(oy * hd.K)))
         return X, Y, (ox, oy, ox + (lo1 - lo0) * k * sx, oy + (la1 - la0) * sx)
 
     def frame_base(lang, title, sub=None):
-        im = Image.new('RGB', (W, H), BG); g = ImageDraw.Draw(im)
+        im = hd.canvas(W, H, BG); g = hd.SG(im)
         g.text((40, 26), title, font=F('Bold', 38), fill=FG)
         if sub: g.text((40, 76), sub, font=F('Regular', 20), fill=MUT)
-        foot(im, TX[lang]['disc'])
-        stamp(im)
+        foot(im, TX[lang]['disc'], size=int(13 * hd.K), x=int(40 * hd.K), maxw=int(690 * hd.K), bottom=int(22 * hd.K))
+        stamp(im, margin=int(24 * hd.K), size=int(20 * hd.K))
         return im, g
 
     def legend(g, lang, x=40, y=108):
@@ -124,7 +126,7 @@ def main():
     def label(lang, m): return m[lang]
 
     def scene_world(lang, n):
-        im, g = frame_base(lang, TX[lang]['title'], TX[lang]['sub']); legend(g, lang)
+        im, g = frame_base(lang, TX[lang]['title'], TX[lang]['sub'] + '  ·  ' + RANGE[0]); legend(g, lang)
         X, Y, rc = mapview(g, WBOX, (40, 140, W - 40, H - 50), 0, lang)
         ids = [i for i in data]
         for j, mid in enumerate(ids[:n]):
@@ -141,7 +143,7 @@ def main():
 
     def scene_region(lang, si, n):
         sid, ttl, ids = SCENES[si]; ids = [i for i in ids if i in data]
-        im, g = frame_base(lang, ttl[['ru', 'uz', 'en'].index(lang)], TX[lang]['sub']); legend(g, lang)
+        im, g = frame_base(lang, ttl[['ru', 'uz', 'en'].index(lang)], TX[lang]['sub'] + '  ·  ' + RANGE[0]); legend(g, lang)
         mapids = [i for i in ids if cat[i]['lat'] > -70] or ids; la = [cat[i]['lat'] for i in mapids]; lo = [cat[i]['lon'] for i in mapids]; pad_lo = max(6, (max(lo) - min(lo)) * .25); pad_la = max(4, (max(la) - min(la)) * .3)
         box = (min(lo) - pad_lo, max(lo) + pad_lo, max(min(la) - pad_la, -85), min(max(la) + pad_la, 85))
         X, Y, rc = mapview(g, box, (40, 140, 400, H - 50), 0, lang)
@@ -176,7 +178,7 @@ def main():
                 if not dd: continue
                 cc = SNOW if dd['cm'] >= 1 else RAIN if dd['rain'] >= 1 else DRY
                 g.rectangle((x0 + 410 + k_ * 58, y + 8, x0 + 410 + k_ * 58 + 54, y + 8 + 24), fill=cc)
-                g.text((x0 + 410 + k_ * 58 + 1, y + 33), DN[lang][v['wd'][k_]], font=F('Regular', 10), fill=MUT)
+                g.text((x0 + 410 + k_ * 58 + 1, y + 33), DN[lang][v['wd'][k_]], font=F('Regular', 10), fill=MUT); g.text((x0 + 410 + k_ * 58 + 1, y + 45), f'{dd["date"][8:10]}.{dd["date"][5:7]}', font=F('Medium', 10), fill=FG)
                 if dd['cm'] >= 1: g.text((x0 + 410 + k_ * 58 + 5, y + 10), f'{dd["cm"]:.0f}', font=F('Bold', 15), fill=(30, 20, 50))
             y += rowh
         return im
@@ -205,8 +207,8 @@ def main():
             fr += [scene_region(lang, si, cnt)] * 60
         fr += [scene_top(lang)] * 120
         tmp = pathlib.Path(tempfile.mkdtemp())
-        for i, im in enumerate(fr): im.save(tmp / f'f{i:05d}.jpg', quality=92)
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '20', '-i', str(tmp / 'f%05d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21', str(out / f'{PFX}_{lang}.mp4')], check=True)
+        for i, im in enumerate(fr): im.save(tmp / f'f{i:05d}.jpg', quality=96, subsampling=0)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '20', '-i', str(tmp / 'f%05d.jpg'), '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-crf', '17', '-movflags', '+faststart', str(out / f'{PFX}_{lang}.mp4')], check=True)
         fr[min(len(fr) - 1, int(n / 3) * 4 + 50)].save(out / f'{PFX}_{lang}.png'); print(lang, len(fr) / 20, 's', flush=True)
 
 

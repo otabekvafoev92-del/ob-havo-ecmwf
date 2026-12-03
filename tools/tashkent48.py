@@ -7,9 +7,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 sys_path_fix = __import__('sys').path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
 from stamp import stamp, foot
+import hd
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-F = lambda n, s: ImageFont.truetype(str(ROOT / 'prob' / 'fonts' / f'GolosText-{n}.ttf'), s)
+F = hd.font
 W, H = 1280, 720
 BG, FG, MUT, LINE = (14, 22, 36), (240, 245, 252), (146, 163, 188), (40, 56, 80)
 SNOW, WET, RAIN, WARM, COLD = (150, 205, 255), (120, 170, 235), (95, 140, 215), (255, 150, 90), (120, 200, 255)
@@ -97,11 +98,11 @@ def main():
     # ------------------------------------------------ frames
     fr = []
     def new(title, sub=None):
-        im = Image.new('RGB', (W, H), BG); g = ImageDraw.Draw(im)
+        im = hd.canvas(W, H, BG); g = hd.SG(im)
         g.text((48, 32), title, font=F('Bold', 40), fill=FG)
         if sub: g.text((48, 84), sub, font=F('Regular', 22), fill=MUT)
-        foot(im, DISC, x=48)
-        stamp(im)
+        foot(im, DISC, x=int(48 * hd.K), size=int(13 * hd.K), maxw=int(690 * hd.K), bottom=int(22 * hd.K))
+        stamp(im, margin=int(24 * hd.K), size=int(20 * hd.K))
         return im, g
     def chip(g, x, y, w, h, big, small, col):
         g.rounded_rectangle((x, y, x + w, y + h), 18, fill=(24, 36, 56), outline=LINE)
@@ -133,7 +134,7 @@ def main():
             g.line((X(k), y0, X(k), y1), fill=LINE); g.text((X(k) - 16, y1 + 6), f'{tl[k].hour:02d}', font=F('Regular', 15), fill=MUT)
         for k in range(n):
             if tl[k].hour == 0: g.text((X(k) - 30, y1 + 28), f'{DN[tl[k].weekday()]} {tl[k]:%d.%m}', font=F('SemiBold', 18), fill=FG)
-        for v in range(int(tmin) + 1, int(tmax), 1 if tmax - tmin <= 8 else 2): g.text((x0 - 40, ty(v) - 10), f'{v}°', font=F('Regular', 14), fill=MUT)
+        for v in [q for q in range(int(tmin) + 1, int(tmax), 1 if tmax - tmin <= 8 else 2) if q != 0]: g.text((x0 - 40, ty(v) - 10), f'{v}°', font=F('Regular', 14), fill=MUT)
         yz = ty(0); g.line((x0, yz, x1, yz), fill=(90, 120, 170), width=1); g.text((x0 - 40, yz - 10), '0°', font=F('Regular', 16), fill=MUT)
         bw = (x1 - x0) / n * .72
         for k in range(min(n, c + 1)):
@@ -149,7 +150,12 @@ def main():
             a = int(chance[k] * 2.2); g.rectangle((X(k) - bw / 2, y1 + 56, X(k) + bw / 2, y1 + 78), fill=(20 + a // 3, 40 + a // 2, 70 + a))
             if tl[k].hour % 6 == 0: g.text((X(k) - 14, y1 + 80), f'{chance[k]:.0f}%', font=F('Regular', 13), fill=MUT)
         g.text((x0 - 70, y1 + 56), 'шанс', font=F('Regular', 14), fill=MUT)
-        g.text((x0, y0 - 24), '— температура °C    ▮ снег, см за час    ▮ дождь, мм    рамка = сильный снегопад', font=F('Regular', 16), fill=MUT)
+        lx = x0
+        for lab, col_, kind_ in (('температура, °C', WARM, 'line'), ('снег, см за час', SNOW, 'box'), ('дождь, мм', RAIN, 'box'), ('рамка — сильный снегопад', (255, 255, 255), 'frame')):
+            if kind_ == 'line': g.line((lx, y0 - 15, lx + 22, y0 - 15), fill=col_, width=4)
+            elif kind_ == 'box': g.rectangle((lx, y0 - 22, lx + 14, y0 - 8), fill=col_)
+            else: g.rectangle((lx, y0 - 22, lx + 14, y0 - 8), outline=col_)
+            g.text((lx + 28, y0 - 26), lab, font=F('Regular', 16), fill=MUT); lx += 28 + g.textlength(lab, font=F('Regular', 16)) + 28
         k = min(c, n - 1)
         g.rounded_rectangle((x0, 118, 860, 148), 10, fill=(24, 36, 56))
         txt = f'{DN[tl[k].weekday()]} {hh(tl[k])}:  {sg(T[k])} °C · {power(cm[k]) if cm[k] >= .05 else "без снега"}' + (f' · {cm[k]:.1f} см/ч' if cm[k] >= .05 else '') + f' · шанс {chance[k]:.0f}%'
@@ -203,8 +209,8 @@ def main():
     fr += [s4()] * 140
     import tempfile
     tmp = pathlib.Path(tempfile.mkdtemp())
-    for i, im in enumerate(fr): im.save(tmp / f'f{i:05d}.jpg', quality=92)
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '20', '-i', str(tmp / 'f%05d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', str(out / 'tk48.mp4')], check=True)
+    for i, im in enumerate(fr): im.save(tmp / f'f{i:05d}.jpg', quality=96, subsampling=0)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '20', '-i', str(tmp / 'f%05d.jpg'), '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-crf', '17', '-movflags', '+faststart', str(out / 'tk48.mp4')], check=True)
     fr[0].save(out / 'tk48_1.png'); fr[100 + 5 * 20].save(out / 'tk48_2.png'); fr[100 + 5 * n + 40 + 5].save(out / 'tk48_3.png'); fr[-1].save(out / 'tk48_4.png')
 
 
