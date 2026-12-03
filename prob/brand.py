@@ -6,6 +6,8 @@ def brand(target, x, y, s, **kw):
     """Draw text `s` like target.text(x, y, s, **kw) and the Osmon mark just left of it (same height as the text, a little taller).
     target: an Axes or a Figure. Returns the text."""
     fig = target.figure if hasattr(target, 'transAxes') and target.figure is not None else target
+    if '@osmon_obhavo' in s:
+        return _stamp(target, fig, x, y, s, **kw)
     t = target.text(x, y, s, **kw)
     try:
         bb = t.get_window_extent(fig.canvas.get_renderer())
@@ -33,3 +35,23 @@ def mark(fig, cx, cy, size, ink='#ffffff', rings=(22, 40), zorder=30):
         a.add_patch(mp.Arc((50, 50), 2 * r, 2 * r, theta1=75, theta2=375, lw=lw, color=ink, capstyle='round'))
     a.add_patch(mp.Circle((50, 50), 10 if len(rings) == 2 else 9, color='#FFB020', lw=0))
     return a
+
+
+def _stamp(target, fig, x, y, s, **kw):
+    """The signature as a dark glass pill: the Osmon mark, then «@osmon_obhavo · @ObHavo_ECMWF_bot» in white; whatever stood before «Bot - @…» (the source line) stays as quiet text left of the pill."""
+    pre = s.split('Bot - @')[0].strip(' ·').strip()
+    fs = float(kw.get('fontsize', 7)) * 1.45
+    ha = kw.get('ha', 'left'); va = kw.get('va', 'center')
+    t = target.text(x, y, '\u2003\u2003\u2002@osmon_obhavo  ·  @ObHavo_ECMWF_bot', fontsize=fs, color='#ffffff', fontweight='semibold', ha=ha, va=va,
+                    transform=kw.get('transform', target.transAxes if hasattr(target, 'transAxes') and 'transform' not in kw else getattr(target, 'transFigure', None)), zorder=(kw.get('zorder') or 9) + 1)
+    try:
+        r = fig.canvas.get_renderer(); bb = t.get_window_extent(r); W, H = fig.bbox.width, fig.bbox.height
+        pad = fs * fig.dpi / 72 * 0.55; h = bb.height + 2 * pad * 0.8
+        t.set_bbox(dict(boxstyle='round,pad=0.55,rounding_size=1.0', fc='#0c1424', ec='#3b4a66', lw=0.6, alpha=0.9))
+        yc = (bb.y0 + bb.y1) / 2; ms = bb.height * 1.5
+        mark(fig, (bb.x0 + ms * 0.55) / W, yc / H, ms, ink='#ffffff', zorder=(kw.get('zorder') or 9) + 3)
+        if pre:
+            fig.text((bb.x0 - pad * 1.6) / W, yc / H, pre, fontsize=float(kw.get('fontsize', 7)), color=kw.get('color', '#8a96a3'), ha='right', va='center', zorder=(kw.get('zorder') or 9))
+    except Exception:
+        pass
+    return t

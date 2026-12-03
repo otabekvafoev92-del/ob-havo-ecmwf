@@ -5,6 +5,8 @@ Usage: python3 tools/tashkent48.py points.json OUTDIR"""
 import json, math, pathlib, subprocess, sys, datetime as dt
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+sys_path_fix = __import__('sys').path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+from stamp import stamp, foot
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 F = lambda n, s: ImageFont.truetype(str(ROOT / 'prob' / 'fonts' / f'GolosText-{n}.ttf'), s)
@@ -98,7 +100,8 @@ def main():
         im = Image.new('RGB', (W, H), BG); g = ImageDraw.Draw(im)
         g.text((48, 32), title, font=F('Bold', 40), fill=FG)
         if sub: g.text((48, 84), sub, font=F('Regular', 22), fill=MUT)
-        g.text((48, H - 34), DISC, font=F('Regular', 15), fill=MUT)
+        foot(im, DISC, x=48)
+        stamp(im)
         return im, g
     def chip(g, x, y, w, h, big, small, col):
         g.rounded_rectangle((x, y, x + w, y + h), 18, fill=(24, 36, 56), outline=LINE)

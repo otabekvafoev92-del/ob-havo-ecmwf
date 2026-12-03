@@ -19,6 +19,7 @@ jobs:
           pip install -q numpy pillow
           mkdir -p pt out && git fetch -q origin points && git show origin/points:points_mtn.json > pt/points_mtn.json
           python -u tools/world_mtn.py pt/points_mtn.json out ru,uz,en
+          python -u tools/world_mtn.py pt/points_mtn.json out ru,uz,en uz   # the mountains of Uzbekistan → um_<lang>.mp4
           cd out && git init -q && git checkout -q -b wmtn && git add -A \
             && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "wmtn $(date -u +%FT%H:%MZ)" \
             && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" wmtn

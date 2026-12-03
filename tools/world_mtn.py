@@ -6,13 +6,15 @@ Usage: python3 tools/world_mtn.py points_mtn.json OUTDIR [ru,uz,en]  →  OUTDIR
 import json, math, pathlib, subprocess, sys, tempfile, datetime as dt
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+sys_path_fix = __import__('sys').path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+from stamp import stamp, foot
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 F = lambda n, s: ImageFont.truetype(str(ROOT / 'prob' / 'fonts' / f'GolosText-{n}.ttf'), s)
 W, H = 1280, 720
 BG, SEA, LAND, FG, MUT, LINE = (12, 20, 33), (16, 28, 46), (30, 44, 66), (240, 245, 252), (146, 163, 188), (48, 64, 90)
 SNOW, RAIN, DRY = (190, 150, 255), (90, 160, 235), (88, 102, 124)
-DN = {'ru': ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'], 'uz': ['du', 'se', 'ch', 'pa', 'ju', 'sh', 'ya'], 'en': ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']}
+DN = {'ru': ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'], 'uz': ['dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba', 'yakshanba'], 'en': ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']}
 TX = {
     'ru': dict(title='Горы мира: погода на 7 дней', sub='Температура на вершине и свежий снег. Прогноз ECMWF, с поправкой на высоту', legend=('снег', 'дождь', 'сухо'), cm='см', mm='мм', dry='сухо', rain='дождь', top='Где больше всего снега за 7 дней', none='Свежего снега нигде не ожидается',
                sum_='вершина', t='температура на вершине', days='7 дней: ', disc='Неофициальный прогноз ECMWF: это не Узгидромет и не государственный канал. Официальную погоду смотрите в Узгидромете.', cold='Холоднее всего'),
@@ -56,14 +58,25 @@ def load_borders():
     return rings
 
 
+UZ_SCENES = [('tk', ('Горы Ташкентской области', 'Toshkent viloyati tog‘lari', 'Mountains of the Tashkent region'), ['chimgan', 'amirsoy', 'beldersay', 'charvak', 'kamchik', 'beshtor']),
+             ('south', ('Джизак, Самарканд и Сурхандарья', 'Jizzax, Samarqand va Surxondaryo', 'Jizzakh, Samarkand and Surkhandarya'), ['zomin', 'urgut', 'hazrati', 'alpomish', 'boysun'])]
+UZ_TITLE = {'ru': 'Горы Узбекистана: погода на 7 дней', 'uz': 'O‘zbekiston tog‘lari: 7 kunlik ob-havo', 'en': 'Mountains of Uzbekistan: 7-day weather'}
+WBOX = (-170, 180, -88, 80); PFX = 'wm'
+
+
 def main():
+    global SCENES, WBOX, PFX
+    UZ = len(sys.argv) > 4 and sys.argv[4] == 'uz'  # the mountains of Uzbekistan instead of the world's
+    if UZ:
+        SCENES = UZ_SCENES; WBOX = (55.5, 74.0, 36.5, 46.0); PFX = 'um'
+        for l in TX: TX[l]['title'] = UZ_TITLE[l]
     d = json.load(open(sys.argv[1])); out = pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
     langs = (sys.argv[3] if len(sys.argv) > 3 else 'ru,uz,en').split(',')
-    cat = {m['id']: m for m in json.load(open(ROOT / 'prob' / 'world_mountains.json'))}
+    cat = {m['id']: m for m in json.load(open(ROOT / 'prob' / ('uz_mountains.json' if UZ else 'world_mountains.json')))}
     P = d['points']; now = dt.datetime.now(dt.UTC).replace(tzinfo=None) + dt.timedelta(hours=5)
     data = {}
     for mid, m in cat.items():
-        pt = P.get('mt_' + mid)
+        pt = P.get(('mt_uz_' if UZ else 'mt_') + mid)
         if not pt: print('no data', mid); continue
         times = [dt.datetime.fromisoformat(x) for x in pt['time']]
         i0 = next((i for i, t in enumerate(times) if t >= now.replace(minute=0, second=0, microsecond=0)), 0)
@@ -77,7 +90,7 @@ def main():
             days.append(dict(date=str(day), tmin=float(np.nanmin(t_)), tmax=float(np.nanmax(t_)), cm=cm, rain=rain))
         ok = [x for x in days if x]
         data[mid] = dict(days=days, cm=sum(x['cm'] for x in ok), rain=sum(x['rain'] for x in ok), tmin=min(x['tmin'] for x in ok), tmax=max(x['tmax'] for x in ok), wd=[dt.date.fromisoformat(x['date']).weekday() if x else None for x in days])
-    json.dump({k: {**{a: b for a, b in v.items() if a != 'days'}, 'days': v['days']} for k, v in data.items()}, open(out / 'wm.json', 'w'), ensure_ascii=False)
+    json.dump({k: {**{a: b for a, b in v.items() if a != 'days'}, 'days': v['days']} for k, v in data.items()}, open(out / f'{PFX}.json', 'w'), ensure_ascii=False)
     print({k: (round(v['cm'], 1), round(v['rain'], 1), round(v['tmin']), round(v['tmax'])) for k, v in list(data.items())[:60]}, flush=True)
     borders = load_borders()
 
@@ -100,7 +113,8 @@ def main():
         im = Image.new('RGB', (W, H), BG); g = ImageDraw.Draw(im)
         g.text((40, 26), title, font=F('Bold', 38), fill=FG)
         if sub: g.text((40, 76), sub, font=F('Regular', 20), fill=MUT)
-        g.text((40, H - 30), TX[lang]['disc'], font=F('Regular', 14), fill=MUT)
+        foot(im, TX[lang]['disc'])
+        stamp(im)
         return im, g
 
     def legend(g, lang, x=40, y=108):
@@ -111,7 +125,7 @@ def main():
 
     def scene_world(lang, n):
         im, g = frame_base(lang, TX[lang]['title'], TX[lang]['sub']); legend(g, lang)
-        X, Y, rc = mapview(g, (-170, 180, -88, 80), (40, 140, W - 40, H - 50), 0, lang)
+        X, Y, rc = mapview(g, WBOX, (40, 140, W - 40, H - 50), 0, lang)
         ids = [i for i in data]
         for j, mid in enumerate(ids[:n]):
             m = cat[mid]; v = data[mid]; c = col(v); r = 6 + min(8, v['cm'] / 4)
@@ -130,7 +144,7 @@ def main():
         im, g = frame_base(lang, ttl[['ru', 'uz', 'en'].index(lang)], TX[lang]['sub']); legend(g, lang)
         mapids = [i for i in ids if cat[i]['lat'] > -70] or ids; la = [cat[i]['lat'] for i in mapids]; lo = [cat[i]['lon'] for i in mapids]; pad_lo = max(6, (max(lo) - min(lo)) * .25); pad_la = max(4, (max(la) - min(la)) * .3)
         box = (min(lo) - pad_lo, max(lo) + pad_lo, max(min(la) - pad_la, -85), min(max(la) + pad_la, 85))
-        X, Y, rc = mapview(g, box, (40, 140, 560, H - 50), 0, lang)
+        X, Y, rc = mapview(g, box, (40, 140, 400, H - 50), 0, lang)
         # markers are the same size; those that fall on top of each other are pushed apart (a thin line leads back to the real spot)
         real = {mid: (X(cat[mid]['lon']), Y(cat[mid]['lat'])) for mid in mapids}; pos = dict(real); R_ = 13
         for _ in range(80):
@@ -145,7 +159,7 @@ def main():
             v = data[mid]; c = col(v); px, py = pos[mid]; rx, ry = real[mid]
             if math.hypot(px - rx, py - ry) > 3: g.line((rx, ry, px, py), fill=(200, 210, 230), width=1); g.ellipse((rx - 2, ry - 2, rx + 2, ry + 2), fill=(200, 210, 230))
             g.ellipse((px - R_, py - R_, px + R_, py + R_), fill=c, outline=(10, 16, 28)); g.text((px - 5 * len(str(j + 1)), py - 9), str(j + 1), font=F('Bold', 15), fill=(10, 16, 28))
-        x0, y = 600, 140
+        x0, y = 420, 140
         pass
         rowh = min(70, (H - 190) // max(len(ids), 1))
         for j, mid in enumerate(ids):
@@ -153,17 +167,17 @@ def main():
             m = cat[mid]; v = data[mid]; c = col(v)
             g.rounded_rectangle((x0, y, W - 40, y + rowh - 6), 12, fill=(22, 34, 54))
             g.ellipse((x0 + 12, y + 10, x0 + 34, y + 32), fill=c); g.text((x0 + 17, y + 11), str(j + 1), font=F('Bold', 15), fill=(10, 16, 28))
-            g.text((x0 + 46, y + 6), fit(g, label(lang, m), F('SemiBold', 19), 270), font=F('SemiBold', 19), fill=FG)
-            g.text((x0 + 46, y + 32), fit(g, f'{m["c" + lang]} · {m["elev"]} m', F('Regular', 14), 270), font=F('Regular', 14), fill=MUT)
+            g.text((x0 + 46, y + 6), fit(g, label(lang, m), F('SemiBold', 19), 225), font=F('SemiBold', 19), fill=FG)
+            g.text((x0 + 46, y + 32), fit(g, f'{m["c" + lang]} · {m["elev"]} m', F('Regular', 14), 225), font=F('Regular', 14), fill=MUT)
             snow = f'{v["cm"]:.0f} {TX[lang]["cm"]}' if v['cm'] >= 1 else (f'{v["rain"]:.0f} {TX[lang]["mm"]}' if v['rain'] >= 1 else TX[lang]['dry'])
-            g.text((x0 + 330, y + 6), snow, font=F('Bold', 18), fill=c if c != DRY else MUT)
-            g.text((x0 + 330, y + 32), f'{sg(v["tmin"])} … {sg(v["tmax"])} °C', font=F('Medium', 15), fill=(255, 170, 110))
+            g.text((x0 + 285, y + 6), snow, font=F('Bold', 18), fill=c if c != DRY else MUT)
+            g.text((x0 + 285, y + 32), f'{sg(v["tmin"])} … {sg(v["tmax"])} °C', font=F('Medium', 15), fill=(255, 170, 110))
             for k_, dd in enumerate(v['days']):
                 if not dd: continue
                 cc = SNOW if dd['cm'] >= 1 else RAIN if dd['rain'] >= 1 else DRY
-                g.rectangle((x0 + 452 + k_ * 26, y + 8, x0 + 452 + k_ * 26 + 23, y + 8 + 24), fill=cc)
-                g.text((x0 + 452 + k_ * 26 + 1, y + 33), DN[lang][v['wd'][k_]], font=F('Regular', 10), fill=MUT)
-                if dd['cm'] >= 1: g.text((x0 + 452 + k_ * 26 + 3, y + 11), f'{dd["cm"]:.0f}', font=F('Bold', 12), fill=(30, 20, 50))
+                g.rectangle((x0 + 410 + k_ * 58, y + 8, x0 + 410 + k_ * 58 + 54, y + 8 + 24), fill=cc)
+                g.text((x0 + 410 + k_ * 58 + 1, y + 33), DN[lang][v['wd'][k_]], font=F('Regular', 10), fill=MUT)
+                if dd['cm'] >= 1: g.text((x0 + 410 + k_ * 58 + 5, y + 10), f'{dd["cm"]:.0f}', font=F('Bold', 15), fill=(30, 20, 50))
             y += rowh
         return im
 
@@ -192,8 +206,8 @@ def main():
         fr += [scene_top(lang)] * 120
         tmp = pathlib.Path(tempfile.mkdtemp())
         for i, im in enumerate(fr): im.save(tmp / f'f{i:05d}.jpg', quality=92)
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '20', '-i', str(tmp / 'f%05d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21', str(out / f'wm_{lang}.mp4')], check=True)
-        fr[min(len(fr) - 1, int(n / 3) * 4 + 50)].save(out / f'wm_{lang}.png'); print(lang, len(fr) / 20, 's', flush=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '20', '-i', str(tmp / 'f%05d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21', str(out / f'{PFX}_{lang}.mp4')], check=True)
+        fr[min(len(fr) - 1, int(n / 3) * 4 + 50)].save(out / f'{PFX}_{lang}.png'); print(lang, len(fr) / 20, 's', flush=True)
 
 
 main()
