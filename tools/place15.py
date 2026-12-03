@@ -69,15 +69,33 @@ def fit(lo0, lo1, la0, la1, pad=0.08):
     return (max(-85, mid - h / 2), min(85, mid + h / 2)), (lo0 + lo1) / 2
 
 
+def national_outline(iso):
+    """the country's outline from the SAME source as its regions (the union of the regions): neighbouring maps draw the shared border a little
+    differently, which showed as doubled lines — so for a country with regions there is one set of lines only."""
+    try:
+        from shapely.geometry import Polygon
+        from shapely.ops import unary_union
+    except Exception: return None
+    polys = []
+    for a in GA[iso]['adm1']:
+        for r in a['r']:
+            try: polys.append(Polygon(r).buffer(0))
+            except Exception: pass
+    u = unary_union(polys); gs = list(u.geoms) if hasattr(u, 'geoms') else [u]
+    return [np.asarray(g.exterior.coords) for g in gs if len(g.exterior.coords) > 8]
+
+
 def borders(iso, adm2=False):
+    if iso in GA:  # one source: the regions' own lines, the outline = their union; no neighbours' copies of the same border
+        out = [([np.asarray(r) for a in GA[iso]['adm1'] for r in a['r']], '#7f8b97', 1.1 if adm2 else 0.9, 3.05)]
+        ol = national_outline(iso)
+        out.append((ol if ol else rings_of(iso), '#1c2633', 2.6, 3.3))
+        return out
     # the neighbours: the detailed Central Asia pack where it has the country, the world pack elsewhere (one line per border)
     nb = [np.asarray(r, float) for k, c in GC.items() if k != iso for r in c['rings']] + [np.asarray(r, float) for k, c in GW['countries'].items() if k != iso and k not in GC for r in c['rings']]
     out = [(nb, '#a3acb6', 1.0, 3)]
-    if iso in GA:
-        out.append(([np.asarray(r) for a in GA[iso]['adm1'] for r in a['r']], '#3b4652' if adm2 else '#b7c0ca', 1.8 if adm2 else 0.8, 3.05))
-        if adm2: out.append(([np.asarray(r) for d in GA[iso]['adm2'] for r in d['r']], '#c3cbd3', 0.6, 3.02))
-    elif iso in GP['admin1']: out.append(([np.asarray(r) for r in GP['admin1'][iso]], '#b7c0ca', 0.8, 3.05))
-    if not (adm2 and iso in GA): out.append((rings_of(iso), '#1c2633', 2.6, 3.3))  # close up: the regions' own lines are the border (one line, not two)
+    if iso in GP['admin1']: out.append(([np.asarray(r) for r in GP['admin1'][iso]], '#b7c0ca', 0.8, 3.05))
+    out.append((rings_of(iso), '#1c2633', 2.6, 3.3))
     return out
 
 

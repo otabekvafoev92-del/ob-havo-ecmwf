@@ -32,7 +32,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: |
           sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter >/dev/null; }
-          pip install -q numpy scipy matplotlib pyproj qrcode requests eccodes metpy pillow
+          pip install -q numpy scipy matplotlib pyproj qrcode requests eccodes metpy pillow shapely
           id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=npz&per_page=1" --jq '.artifacts[0].workflow_run.id')
           timeout 600 gh run download $id -n npz -D data
           if python3 -c "print(1)"; then timeout 600 python -u tools/fog_fetch.py data/prob.npz data/fog.npz || true; fi
