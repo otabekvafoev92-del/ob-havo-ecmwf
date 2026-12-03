@@ -1,8 +1,7 @@
 name: Snow video
 # «Qor qachon yog‘adi?»: snow in Uzbekistan in the next 7 days from ECMWF ENS (our export) and MET Norway, voiced, uz and ru → branch "snow"
 on:
-  schedule:
-    # the schedule is off: the snow video is no longer published (run by hand if needed)
+  # the schedule is off: the snow video is no longer published (run by hand if needed)
   workflow_dispatch:
 permissions: {contents: write}
 concurrency: {group: snow, cancel-in-progress: false}
