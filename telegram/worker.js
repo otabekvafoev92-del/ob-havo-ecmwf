@@ -345,17 +345,25 @@ const SIGN = 'Bot - @ObHavo_ECMWF_bot\nKanal - @osmon_obhavo', SIGN1 = 'Bot - @O
 // every video, picture and forecast text says that this is an unofficial weather service
 const DISC = { ru: 'ℹ️ Неофициальный прогноз: это не Узгидромет и не государственный канал. Официальную погоду смотрите в Узгидромете.', uz: 'ℹ️ Norasmiy prognoz: bu O‘zgidromet ham, davlat kanali ham emas. Rasmiy ob-havo uchun O‘zgidrometga murojaat qiling.', en: 'ℹ️ Unofficial forecast: not Uzhydromet and not a state channel. For the official weather, see Uzhydromet.' };
 const discLang = t => /[а-яё]/i.test(t) ? 'ru' : /\b(the|and|days?|weather|rain|snow|forecast|clouds?|wind)\b/i.test(t) ? 'en' : 'uz';
-const sig = (t, max = 1024, lang) => {
+// the full note (in a quote, collapsed in Telegram when long), in the language of the post; a post with 🇬🇧 (the channel) gets all three
+const DISC_FULL = {
+  uz: 'ℹ️ Ushbu prognoz rasmiy meteorologik ma’lumot hisoblanmaydi. Ma’lumotlar yetakchi xalqaro meteorologik modellar (birinchi navbatda ECMWF) asosida avtomatik ravishda shakllantiriladi va axborot maqsadida taqdim etiladi. Rasmiy ob-havo ma’lumotlari uchun O‘zgidrometning rasmiy resurslariga murojaat qilishingizni tavsiya etamiz.',
+  ru: 'ℹ️ Данный прогноз не является официальным метеорологическим прогнозом. Информация автоматически формируется на основе данных ведущих международных погодных моделей (в первую очередь ECMWF) и предоставляется исключительно в информационных целях. Для получения официальной метеорологической информации рекомендуем обращаться к официальным ресурсам Узгидромета.',
+  en: 'ℹ️ This forecast is not an official meteorological forecast. It is generated automatically from the data of leading international weather models (primarily ECMWF) and is provided for informational purposes only. For official meteorological information, please refer to the official resources of Uzhydromet.' };
+const quote = (t, html) => html ? `<blockquote${t.length > 330 ? ' expandable' : ''}>${t}</blockquote>` : t;
+const sig = (t, max = 1024, lang, html = false) => {
   if (t && t.includes('@osmon_obhavo') && t.includes('ℹ️')) return t;
   const b = (t || '').replace(/\n\nBot - @ObHavo_ECMWF_bot\nKanal - @osmon_obhavo$/, '');
-  const d = b && b.includes('🇬🇧') ? `${DISC.uz}\n${DISC.ru}\n${DISC.en}` : b ? DISC[lang || discLang(b)] : `${DISC.uz}\n${DISC.ru}`;  // a channel post: all three languages; no text: two
-  for (const tail of [`\n\n${d}\n${SIGN}`, `\n\n${d}`]) if (b.length + tail.length <= max) return b ? `${b}${tail}` : tail.trim();
+  const tri = !b || b.includes('🇬🇧'), L = lang || discLang(b);
+  const full = tri ? (b ? [DISC_FULL.uz, DISC_FULL.ru, DISC_FULL.en] : [DISC_FULL.uz, DISC_FULL.ru]).join('\n\n') : DISC_FULL[L];
+  const short = tri ? (b ? [DISC.uz, DISC.ru, DISC.en] : [DISC.uz, DISC.ru]).join('\n') : DISC[L];
+  for (const d of [full, short]) for (const tail of [`\n\n${quote(d, html)}\n\n${SIGN}`, `\n\n${quote(d, html)}`]) if (b.length + tail.length <= max) return b ? `${b}${tail}` : tail.trim();
   return t;  // too long for the caption: left whole (never cut inside HTML)
 };
 async function tg(env, method, body) {
-  if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && (typeof body.caption === 'string' || /^send(Video|Animation)$/.test(method))) body = { ...body, caption: sig(body.caption || '', 1024, body.parse_mode ? undefined : undefined) };
-  else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0]) body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption || ''), ...(body.media[0].parse_mode || !body.media[0].caption ? {} : {}) }, ...body.media.slice(1)] };
-  else if (body && method === 'sendMessage' && typeof body.text === 'string' && (body.text.length >= 250 || body.chat_id === CHAN) && !(body.reply_markup && body.reply_markup.force_reply)) body = { ...body, text: sig(body.text, 4096) };
+  if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && (typeof body.caption === 'string' || /^send(Video|Animation)$/.test(method))) body = { ...body, caption: sig(body.caption || '', 1024, undefined, body.parse_mode === 'HTML') };
+  else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0]) body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption || '', 1024, undefined, body.media[0].parse_mode === 'HTML') }, ...body.media.slice(1)] };
+  else if (body && method === 'sendMessage' && typeof body.text === 'string' && (body.text.length >= 250 || body.chat_id === CHAN) && !(body.reply_markup && body.reply_markup.force_reply)) body = { ...body, text: sig(body.text, 4096, undefined, body.parse_mode === 'HTML') };
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return r.json();
 }
