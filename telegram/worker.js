@@ -2145,6 +2145,25 @@ const REG_VID = [
   ['regions_seg15a_uz.mp4', '15 kunlik ob-havo · 1-qism', 'Toshkent shahri va viloyati, Andijon, Farg‘ona, Namangan, Sirdaryo, Jizzax', 'Прогноз на 15 дней · часть 1', 'г. Ташкент и область, Андижан, Фергана, Наманган, Сырдарья, Джизак'],
   ['regions_seg15b_uz.mp4', '15 kunlik ob-havo · 2-qism', 'Samarqand, Qashqadaryo, Surxondaryo, Buxoro, Navoiy, Xorazm, Qoraqalpog‘iston', 'Прогноз на 15 дней · часть 2', 'Самарканд, Кашкадарья, Сурхандарья, Бухара, Навои, Хорезм, Каракалпакстан'],
   ['regions_seg48_uz.mp4', '48 soatlik ob-havo · 14 viloyat', 'Butun respublika bo‘yicha, har bir viloyatga yaqinlashib', 'Прогноз на 48 часов · 14 областей', 'По всей республике, с приближением к каждой области']];
+async function regionsOutlook(env, head) {  // every province's 15 days from ECMWF IFS (the model itself, not a blend), in Uzbek and Russian
+  const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const q = new URLSearchParams({ latitude: REG_PROV.map(p => p[2]).join(','), longitude: REG_PROV.map(p => p[3]).join(','), daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum', models: 'ecmwf_ifs025', forecast_days: '15', timezone: 'Asia/Tashkent' });
+  let J = await fetch('https://api.open-meteo.com/v1/forecast?' + q).then(r => r.json()); J = Array.isArray(J) ? J : [J];
+  const pick = (d, n) => d[n] || d[n + '_ecmwf_ifs025'];
+  const U = [`🗺 <b>14 viloyat · keyingi 15 kun</b>`], R = [`🗺 <b>14 областей · ближайшие 15 дней</b>`], sg = v => (v > 0.5 ? '+' : '') + String(Math.round(v)).replace('-', '−');
+  REG_PROV.forEach((p, i) => {
+    const d = J[i].daily, pr = pick(d, 'precipitation_sum').map(x => x || 0), sn = pick(d, 'snowfall_sum').map(x => x || 0), k = pr.indexOf(Math.max(...pr)), dt = new Date(d.time[k] + 'T00:00:00Z'), snow = sn[k] >= 0.3;
+    const tt = `${sg(Math.min(...pick(d, 'temperature_2m_min')))}…${sg(Math.max(...pick(d, 'temperature_2m_max')))}°`;
+    const eu = pr[k] < 1 ? 'sezilarli yog‘in kutilmaydi' : `eng ko‘p ${snow ? 'qor' : 'yog‘in'}: ${dt.getUTCDate()}-${MU[dt.getUTCMonth()]}, ≈${Math.round(pr[k])} mm`;
+    const er = pr[k] < 1 ? 'заметных осадков не ожидается' : `больше всего ${snow ? 'снега' : 'осадков'}: ${dt.getUTCDate()} ${MR[dt.getUTCMonth()]}, ≈${Math.round(pr[k])} мм`;
+    U.push(`• <b>${p[0]}</b>: ${tt}; ${eu}`); R.push(`• <b>${p[1]}</b>: ${tt}; ${er}`);
+  });
+  return (head ? head[0] + '\n\n' : '') + U.join('\n') + '\nMa’lumot: ECMWF IFS.\n\n' + (head ? head[1] + '\n\n' : '') + R.join('\n') + '\nДанные: ECMWF IFS.';
+}
+async function regionsFix(env) {  // the first outlook was built from Open-Meteo's own blend; this one is from ECMWF IFS
+  const k = 'reg_fix_20261203'; if (await kv(env, k)) return; await setKv(env, k, '1');
+  try { const r = await tg(env, 'sendMessage', { chat_id: CHAN, text: await regionsOutlook(env, ['🔄 <i>Yangilandi: prognoz ECMWF IFS modelidan olindi.</i>', '🔄 <i>Обновлено: прогноз взят из модели ECMWF IFS.</i>']), parse_mode: 'HTML', disable_web_page_preview: true }); console.log('regionsFix', r.ok, r.description); } catch (e) { console.log('regionsFix', e && e.message); }
+}
 async function regionsOnce(env) {
   const st = JSON.parse((await kv(env, REG_KEY)) || '{}'); if (st.done) return;
   await setKv(env, REG_KEY, JSON.stringify({ ...st, done: true, at: Date.now() }));  // first: never twice
@@ -2159,18 +2178,7 @@ async function regionsOnce(env) {
         const r2 = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd })).json(); if (!r2.ok) throw new Error(r2.description);
       }
     }
-    const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-    const q = new URLSearchParams({ latitude: REG_PROV.map(p => p[2]).join(','), longitude: REG_PROV.map(p => p[3]).join(','), daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum', forecast_days: '15', timezone: 'Asia/Tashkent' });
-    let J = await fetch('https://api.open-meteo.com/v1/forecast?' + q).then(r => r.json()); J = Array.isArray(J) ? J : [J];
-    const U = ['🗺 <b>14 viloyat · keyingi 15 kun</b>'], R = ['🗺 <b>14 областей · ближайшие 15 дней</b>'], sg = v => (v > 0.5 ? '+' : '') + String(Math.round(v)).replace('-', '−');
-    REG_PROV.forEach((p, i) => {
-      const d = J[i].daily, pr = d.precipitation_sum.map(x => x || 0), sn = d.snowfall_sum.map(x => x || 0), k = pr.indexOf(Math.max(...pr)), dt = new Date(d.time[k] + 'T00:00:00Z'), snow = sn[k] >= 0.3;
-      const tt = `${sg(Math.min(...d.temperature_2m_min))}…${sg(Math.max(...d.temperature_2m_max))}°`;
-      const eu = pr[k] < 1 ? 'sezilarli yog‘in kutilmaydi' : `eng ko‘p ${snow ? 'qor' : 'yog‘in'}: ${dt.getUTCDate()}-${MU[dt.getUTCMonth()]}, ≈${Math.round(pr[k])} mm`;
-      const er = pr[k] < 1 ? 'заметных осадков не ожидается' : `больше всего ${snow ? 'снега' : 'осадков'}: ${dt.getUTCDate()} ${MR[dt.getUTCMonth()]}, ≈${Math.round(pr[k])} мм`;
-      U.push(`• <b>${p[0]}</b>: ${tt}; ${eu}`); R.push(`• <b>${p[1]}</b>: ${tt}; ${er}`);
-    });
-    await tg(env, 'sendMessage', { chat_id: CHAN, text: U.join('\n') + '\nMa’lumot: Open-Meteo, ECMWF.\n\n' + R.join('\n') + '\nДанные: Open-Meteo, ECMWF.', parse_mode: 'HTML', disable_web_page_preview: true });
+    await tg(env, 'sendMessage', { chat_id: CHAN, text: await regionsOutlook(env), parse_mode: 'HTML', disable_web_page_preview: true });
   } catch (e) { console.log('regionsOnce', e && e.message); await setKv(env, REG_KEY, JSON.stringify({ done: true, err: String(e && e.message), at: Date.now() })); }
 }
 
@@ -2184,7 +2192,7 @@ const SPECIALS = [
 ];
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
-  await regionsOnce(env);
+  await regionsOnce(env); await regionsFix(env);
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
