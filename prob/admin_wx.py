@@ -56,6 +56,35 @@ def stats(R, loc, win_day, Pw, idx, c):
     return out
 
 
+RUSH = {'am': (7, 10), 'pm': (16, 21)}  # the rush hours of Tashkent, local hours: 07-10 and 16-21
+
+
+def road_index(R, loc, idx, c):
+    """The weather's weight on the roads in the rush hours, 1-10 (not the traffic itself): for [today, tomorrow] x [morning, evening] a list
+    [score, chance %, snow 0/1, ice 0/1, wind, mean temperature]. Rain and above all snow slow the traffic, black ice and strong wind more."""
+    if not len(idx):
+        d = (R.LON - c[0]) ** 2 + (R.LAT - c[1]) ** 2; idx = np.array([int(np.argmin(d))])
+    T = R.T.reshape(R.T.shape[0], -1)[:, idx] if getattr(R, 'T', None) is not None else None
+    W = R.Wd.reshape(R.Wd.shape[0], -1)[:, idx] if getattr(R, 'Wd', None) is not None else None
+    P = np.clip(R.P.reshape(R.P.shape[0], -1)[:, idx], 0, 100)
+    res = []
+    for k in range(2):
+        dd = loc[0].date() + dt.timedelta(days=k); row = []
+        for key, (h0, h1) in RUSH.items():
+            h = [i for i, t in enumerate(loc) if t.date() == dd and h0 <= t.hour < h1]
+            if not h: row.append(None); continue
+            p = float(np.nanmax(np.nanmean(P[h], 1))); t = float(np.nanmean(T[h])) if T is not None else 5.0; w = float(np.nanmax(np.nanmean(W[h], 1))) if W is not None else 0.0
+            snow = int(t <= 0.5); wet = p >= 30
+            ice = int(wet and -2.0 <= t <= 1.0 or (t <= -4 and p >= 20))  # wet at about freezing: glaze; heavy frost with some snow
+            sc = 1.0
+            if wet: sc += (2 + 3 * (p - 30) / 70) if snow else (1 + 2 * (p - 30) / 70)
+            if ice: sc += 2
+            if w >= 8: sc += 1 if w < 12 else 2
+            row.append([int(round(min(10, sc))), int(round(p)), snow, ice, round(w, 1), round(t, 1)])
+        res.append(row)
+    return res
+
+
 def build(R, region, loc, win_day, Pw, out, langs, run):
     """Everything for one country; Pw = the precipitation chance on the model windows (before the hours)."""
     G = load(region)
@@ -66,6 +95,11 @@ def build(R, region, loc, win_day, Pw, out, langs, run):
         res['adm1'].append({'id': a['id'], 'name': a['name'], 'c': a['c'], 'v': stats(R, loc, win_day, Pw, cells_of(a['r'], LON, LAT), a['c'])})
     for a in G['adm2']:
         res['adm2'].append({'p': a['p'], 'name': a['name'], 'c': a['c'], 'v': stats(R, loc, win_day, Pw, cells_of(a['r'], LON, LAT), a['c'])})
+    if region == 'UZ':  # the rush-hour weather index for the districts of Tashkent (the bot's "roads" button)
+        try:
+            res['road'] = [{'name': a['name'], 'v': road_index(R, loc, cells_of(a['r'], LON, LAT), a['c'])} for a in G['adm2'] if 41.15 < a['c'][1] < 41.45 and 69.05 < a['c'][0] < 69.45]
+            res['road_all'] = {'name': {'ru': 'Ташкент', 'uz': 'Toshkent'}, 'v': road_index(R, loc, np.array([], int), (69.27, 41.31))}
+        except Exception as e: print('road index failed:', e, flush=True)
     json.dump(res, open(out / f'{region}_admin.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     json.dump({'adm1': [{'id': a['id'], 'name': a['name'], 'c': a['c'], 'r': a['r']} for a in G['adm1']],
                'adm2': [{'p': a['p'], 'name': a['name'], 'c': a['c'], 'r': a['r']} for a in G['adm2']]},

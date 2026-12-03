@@ -451,8 +451,33 @@ function admTable(rows, lang, first) {
 async function adminData(env, rid) { return fetch(`${base(env)}/prob/hr/${rid}_admin.json?v=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); }
 function regionsKb(A, lang, rid, cur) {
   const b = [...A.adm1].sort((x, y) => admName(x, lang).localeCompare(admName(y, lang))).map(a => ({ text: `${cur === a.id ? '✅ ' : ''}${admName(a, lang).replace(/ обл\.$| viloyati$/, '')}`, callback_data: `RD:${lang}:${rid}:${a.id}` }));
-  const rows = []; for (let i = 0; i < b.length; i += 2) rows.push(b.slice(i, i + 2));
+  const rows = []; if (rid === 'UZ') rows.push([{ text: (ROADX[lang] || ROADX.ru).btn, callback_data: `RR:${lang}:UZ`, style: 'success' }]);
+  for (let i = 0; i < b.length; i += 2) rows.push(b.slice(i, i + 2));
   return { inline_keyboard: rows };
+}
+// 🚗 the weather on the roads of Tashkent in the rush hours (07–10 and 16–21), 1–10, by district (prob/admin_wx.py road_index; ECMWF); not the traffic itself
+const ROADX = {
+  ru: { btn: '🚗 Дороги Ташкента в час пик', title: 'Погода на дорогах Ташкента в час пик', am: 'Утро 07–10', pm: 'Вечер 16–21', d: ['Сегодня', 'Завтра'], none: 'Данных пока нет, попробуйте позже.', foot: 'Индекс 1–10 — влияние погоды на дорогу (осадки, гололёд, ветер), а не сами пробки. Данные ECMWF.', why: { snow: 'снег', rain: 'дождь', ice: 'гололёд', wind: 'ветер', ok: 'без помех' }, worst: 'Сложнее всего' },
+  uz: { btn: '🚗 Toshkent yo‘llari, tig‘iz soatlar', title: 'Toshkent yo‘llarida ob-havo, tig‘iz soatlar', am: 'Ertalab 07–10', pm: 'Kechqurun 16–21', d: ['Bugun', 'Ertaga'], none: 'Hozircha ma’lumot yo‘q, keyinroq urinib ko‘ring.', foot: '1–10 indeks — ob-havoning yo‘lga ta’siri (yog‘in, muzlama, shamol), tirbandlikning o‘zi emas. ECMWF ma’lumoti.', why: { snow: 'qor', rain: 'yomg‘ir', ice: 'muzlama', wind: 'shamol', ok: 'xalaqitsiz' }, worst: 'Eng qiyin' },
+};
+async function sendRoad(env, chat, lang) {
+  const X = ROADX[lang] || ROADX.ru, L2 = lang === 'uz' ? 'uz' : 'ru', A = await adminData(env, 'UZ');
+  if (!A || !A.road || !A.road.length) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
+  const why = e => !e ? '—' : e[3] ? X.why.ice : e[2] && e[1] >= 30 ? X.why.snow : e[1] >= 30 ? X.why.rain : e[4] >= 8 ? X.why.wind : X.why.ok;
+  const bar = n => '█'.repeat(Math.round(n / 2)).padEnd(5, '░');
+  const out = [`🚗 <b>${X.title}</b>`];
+  for (let d = 0; d < 2; d++) {
+    out.push('', `<b>${X.d[d]}</b>`);
+    for (const [pi, lbl] of [[0, X.am], [1, X.pm]]) {
+      const rows = A.road.map(r => ({ n: (r.name[L2] || r.name.ru).replace(/ р-н$| tumani$/, ''), e: r.v[d] && r.v[d][pi] })).filter(r => r.e).sort((a, b) => b.e[0] - a.e[0]);
+      if (!rows.length) continue;
+      const top = rows.slice(0, 4).map(r => `${r.n} ${r.e[0]}/10 (${why(r.e)})`).join(' · '), all = A.road_all && A.road_all.v[d] && A.road_all.v[d][pi];
+      out.push(`${lbl}${all ? ` — ${bar(all[0])} <b>${all[0]}/10</b>, ${why(all)}, ${t0(all[5])}` : ''}`);
+      if (rows[0].e[0] > 1) out.push(`   ${X.worst}: ${esc(top)}`);
+    }
+  }
+  out.push('', `<i>${X.foot}</i>`);
+  return tg(env, 'sendMessage', { chat_id: chat, text: out.join('\n').slice(0, 4000), parse_mode: 'HTML' });
 }
 // the two maps (today, tomorrow), then every region in a line with buttons that open its districts
 async function sendRegions(env, chat, lang, rid) {
@@ -2898,6 +2923,7 @@ async function handle(up, env) {
   if (kind === 'OA') return tg(env, 'sendMessage', { chat_id: chat.id, text: (WKX[lang] || WKX.ru).pick, reply_markup: weeksKb(lang) });  // the old 📅 maps: now the weeks videos
   if (kind === 'MP') return sendMountainText(env, chat.id, lang, id);
   if (kind === 'RG' && ADM.has(id)) return sendRegions(env, chat.id, lang, id);
+  if (kind === 'RR') return sendRoad(env, chat.id, lang);
   if (kind === 'WQ') return watchAsk(env, chat.id, lang, true);
   if (kind === 'TJ' && TRJ.has(id)) return sendMoist15(env, chat.id, lang, id);  // 🧭 was replaced by «where the moisture comes from»
   if (kind === 'MV' && TRJ.has(id)) return sendMoist15(env, chat.id, lang, id);
