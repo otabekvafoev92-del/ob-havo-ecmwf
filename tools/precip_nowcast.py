@@ -57,15 +57,14 @@ def load(fake):
 def colour(P, T):
     """Map pixels → RGBA from chance (0..100) and temperature (°C)."""
     q = np.clip((P - 20) / 70, 0, 1)                                    # 0 at 20 %, full at 90 %
-    rain = np.stack([120 - 85 * q, 215 - 115 * q, 150 + 90 * q], -1)    # light green → deep blue
-    snow = np.stack([235 - 35 * q, 235 - 85 * q, 255 + 0 * q], -1)      # white → violet
-    mix = np.stack([250 + 0 * q, 150 + 20 * q, 205 + 0 * q], -1)        # pink
-    w_snow = np.clip((1.5 - T) / 1.0, 0, 1)[..., None]                  # +0.5° → 1, +1.5° → 0
+    rain = np.stack([168 - 62 * q, 226 - 64 * q, 196 + 40 * q], -1)     # pastel mint → soft sky blue
+    snow = np.stack([240 - 28 * q, 240 - 52 * q, 255 + 0 * q], -1)      # white → soft lilac
+    mix = np.stack([250 + 0 * q, 190 + 6 * q, 222 + 0 * q], -1)         # soft pink
     w_rain = np.clip((T - 0.5) / 1.0, 0, 1)[..., None]
     mixw = 1 - np.abs(1 - 2 * np.clip((T - 0.5) / 1.0, 0, 1))
-    rgb = snow * (1 - w_rain) * (1 - 0.0) + rain * w_rain
-    rgb = rgb * (1 - 0.55 * mixw[..., None]) + mix * 0.55 * mixw[..., None]
-    a = np.clip(q * 0.95 + (P >= 20) * 0.12, 0, 0.95) * (P >= 20)
+    rgb = snow * (1 - w_rain) + rain * w_rain
+    rgb = rgb * (1 - 0.5 * mixw[..., None]) + mix * 0.5 * mixw[..., None]
+    a = np.clip(0.30 + q * 0.50, 0, 0.8) * (P >= 20)                    # translucent: the map shows through
     return rgb, a
 
 
@@ -131,7 +130,7 @@ def main():
             c = CITIES[k]; pc, tc = cell(c[3], c[4], f)
             if pc < 25: st, col = L['none'], (118, 134, 160); val = ''
             else:
-                st = L['snow'] if tc <= .5 else L['mix'] if tc < 1.5 else L['rain']; col = (205, 175, 255) if tc <= .5 else (255, 170, 215) if tc < 1.5 else (110, 190, 245); val = f'{int(round(pc / 5) * 5)}%'
+                st = L['snow'] if tc <= .5 else L['mix'] if tc < 1.5 else L['rain']; col = (214, 196, 250) if tc <= .5 else (250, 190, 222) if tc < 1.5 else (140, 200, 240); val = f'{int(round(pc / 5) * 5)}%'
             g.ellipse((px_x, y + 8, px_x + 12, y + 20), fill=col); g.text((px_x + 22, y), L['loc'](c), font=F('SemiBold', 19), fill=FG)
             g.text((px_x + 142, y + 3), st, font=F('Regular', 15), fill=col)
             if val: g.text((px_x + 328 - g.textlength(val, font=F('Medium', 17)), y + 2), val, font=F('Medium', 17), fill=FG)
