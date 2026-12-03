@@ -20,7 +20,7 @@ def views(data, out, lang, lat, lon, name):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('data'); ap.add_argument('out'); ap.add_argument('--lat', type=float, required=True); ap.add_argument('--lon', type=float, required=True)
-    ap.add_argument('--name', default='Region'); ap.add_argument('--n', type=int, default=12); ap.add_argument('--lang', default='uz'); ap.add_argument('--part', default='0/1'); ap.add_argument('--join', action='store_true')
+    ap.add_argument('--name', default='Region'); ap.add_argument('--n', type=int, default=12); ap.add_argument('--lang', default='uz'); ap.add_argument('--part', default='0/1'); ap.add_argument('--join', action='store_true'); ap.add_argument('--nojoin', action='store_true')
     a = ap.parse_args(); data, out = pathlib.Path(a.data), pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     if a.join:  # the frames are all here: blend them into one smooth clip (a few key frames a second, 25 fps out)
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '25', '-i', str(out / 'z_%03d.png'), '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '18', str(out / f'zoom_{a.lang}.mp4')], check=True); return

@@ -1,0 +1,85 @@
+name: Provinces in one video (15 days and 48 hours)
+# the 14 provinces, one video: the republic → a smooth camera move into the province → its forecast (a frame every 3 hours, its own chart from zero) →
+# back out → the next one; a QR code at the end. Each province is made on its own machine (tools/region_clip.py); the last job joins them (≤ 47 MB: the bot's upload limit is 50 MB).
+on:
+  workflow_dispatch:
+    inputs:
+      lang: {required: false, default: 'uz'}
+      zn: {required: false, default: '54', description: 'frames of the camera move'}
+      only: {required: false, default: '', description: 'a province number 0-13 for a test'}
+permissions: {contents: write, actions: read}
+jobs:
+  v:
+    strategy:
+      fail-fast: false
+      matrix:
+        idx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    if: inputs.only == '' || inputs.only == format('{0}', matrix.idx)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env: {GH_TOKEN: '${{ github.token }}', MAPSTYLE: relief, P15_STICKY: '0'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter >/dev/null; }
+          pip install -q numpy scipy matplotlib pyproj qrcode requests eccodes metpy pillow
+          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=npz&per_page=1" --jq '.artifacts[0].workflow_run.id')
+          timeout 600 gh run download $id -n npz -D data
+          if python3 -c "print(1)"; then timeout 600 python -u tools/fog_fetch.py data/prob.npz data/fog.npz || true; fi
+          P=$(python3 - <<'PY'
+          import json
+          P = [['Toshkent shahri', 41.311, 69.279], ['Toshkent viloyati', 41.0, 69.36], ['Andijon viloyati', 40.783, 72.344], ['Farg‘ona viloyati', 40.384, 71.784],
+               ['Namangan viloyati', 40.998, 71.673], ['Sirdaryo viloyati', 40.49, 68.785], ['Jizzax viloyati', 40.116, 67.842], ['Samarqand viloyati', 39.655, 66.976],
+               ['Qashqadaryo viloyati', 38.861, 65.79], ['Surxondaryo viloyati', 37.224, 67.278], ['Buxoro viloyati', 39.768, 64.421], ['Navoiy viloyati', 40.103, 65.374],
+               ['Xorazm viloyati', 41.55, 60.631], ['Qoraqalpog‘iston Respublikasi', 42.461, 59.611]]
+          print(json.dumps(P[${{ matrix.idx }}], ensure_ascii=False))
+          PY
+          )
+          NAME=$(python3 -c "import json,sys;print(json.loads(sys.argv[1])[0])" "$P"); LAT=$(python3 -c "import json,sys;print(json.loads(sys.argv[1])[1])" "$P"); LON=$(python3 -c "import json,sys;print(json.loads(sys.argv[1])[2])" "$P")
+          echo "$NAME $LAT $LON"
+          L=${{ inputs.lang || 'uz' }}; Z=${{ inputs.zn || '54' }}
+          MAPSTYLE=relief P15_STICKY=1 timeout 5400 python -u -W ignore tools/region_clip.py data out --lat $LAT --lon $LON --name "$NAME" --lang $L --what zoom --zn $Z
+          for w in seg15 seg48; do MAPSTYLE=relief P15_STICKY=0 timeout 2400 python -u -W ignore tools/region_clip.py data out --lat $LAT --lon $LON --name "$NAME" --lang $L --what $w; done
+          # assemble: the republic held a moment → in → the province (dissolved in) → out
+          dur() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1"; }
+          ffmpeg -y -v error -loop 1 -framerate 25 -t 0.8 -i out/republic.png -vf format=yuv420p -c:v libx264 -crf 14 out/hold.mp4
+          for w in seg15 seg48; do
+            ffmpeg -y -v error -i out/hold.mp4 -i out/zoom_in.mp4 -filter_complex "[0][1]concat=n=2:v=1:a=0[a]" -map "[a]" -c:v libx264 -crf 14 -preset veryfast out/A.mp4
+            dA=$(dur out/A.mp4); dS=$(dur out/$w.mp4)
+            ffmpeg -y -v error -i out/A.mp4 -i out/$w.mp4 -i out/zoom_out.mp4 -filter_complex "[0][1]xfade=transition=fade:duration=0.6:offset=$(python3 -c "print(max(0,$dA-0.6))")[x];[x][2]xfade=transition=fade:duration=0.6:offset=$(python3 -c "print(max(0,$dA+$dS-0.6-0.6))")[v]" -map "[v]" -c:v libx264 -crf 15 -preset veryfast -pix_fmt yuv420p out/clip_$w.mp4
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: {name: 'rc-${{ matrix.idx }}', path: 'out/clip_seg*.mp4'}
+  j:
+    needs: v
+    if: always() && inputs.only == ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'rc-*', path: rc}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter >/dev/null; }
+          pip install -q qrcode pillow
+          F=$(fc-match -f '%{file}' 'Inter:bold'); echo "$F"
+          python3 -c "
+          import qrcode
+          q=qrcode.QRCode(box_size=14,border=2); q.add_data('https://t.me/ObHavo_ECMWF_bot'); q.make(); q.make_image(fill_color='#12384a',back_color='white').save('qr.png')"
+          ffmpeg -y -v error -f lavfi -i "color=c=0x12384a:s=1920x1080:r=25:d=3" -vf "drawtext=fontfile=$F:text='osmon':fontsize=110:fontcolor=white:x=(w-tw)/2:y=360,drawtext=fontfile=$F:text='Viloyatlar bo‘yicha ob-havo':fontsize=56:fontcolor=white:x=(w-tw)/2:y=520,drawtext=fontfile=$F:text='14 viloyat · bitta video':fontsize=38:fontcolor=0xf0a24a:x=(w-tw)/2:y=620,format=yuv420p" -c:v libx264 -crf 14 intro.mp4
+          ffmpeg -y -v error -f lavfi -i "color=c=white:s=1920x1080:r=25:d=5" -i qr.png -filter_complex "[0][1]overlay=(W-w)/2:260,drawtext=fontfile=$F:text='Batafsil prognoz botda: QR-kodni skanerlang':fontsize=56:fontcolor=0x12384a:x=(w-tw)/2:y=110,drawtext=fontfile=$F:text='@ObHavo_ECMWF_bot  ·  @osmon_obhavo':fontsize=42:fontcolor=0xe0701b:x=(w-tw)/2:y=960,format=yuv420p[v]" -map "[v]" -c:v libx264 -crf 14 qrend.mp4
+          mkdir -p pub
+          for w in seg15 seg48; do
+            { echo "file intro.mp4"; for k in $(seq 0 13); do f=rc/rc-$k/clip_$w.mp4; [ -f "$f" ] && echo "file $f"; done; echo "file qrend.mp4"; } > l_$w.txt
+            ffmpeg -y -v error -f concat -safe 0 -i l_$w.txt -c:v libx264 -crf 14 -preset veryfast -pix_fmt yuv420p all_$w.mp4
+            D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 all_$w.mp4); BR=$(python3 -c "print(int(47*8*1000*0.95/$D))")
+            echo "$w ${D}s → ${BR}k"
+            ffmpeg -y -v error -i all_$w.mp4 -c:v libx264 -preset slow -b:v ${BR}k -maxrate $((BR*13/10))k -bufsize $((BR*2))k -pix_fmt yuv420p -movflags +faststart pub/regions_${w}_${{ inputs.lang || 'uz' }}.mp4
+          done
+          ls -la pub
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          cd pub && git init -q && git checkout -q -b regions15 && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "regions $(date -u +%FT%H:%MZ)" && git push -fq "$R" regions15
