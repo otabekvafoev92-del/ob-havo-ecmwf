@@ -91,5 +91,9 @@ if __name__ == '__main__':
     if miss: raise SystemExit('streams missing: ' + ','.join(miss))
     runs = {n: s['runs'] for n, s in zip('wpct', (W, P, C, T))}
     res = build(W, P, C, T)
-    pathlib.Path(sys.argv[5]).write_text(json.dumps(dict(model=T['model'], res=T['blocks'][0]['res'], runs=runs, where=T['points'], made=dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', points=res), ensure_ascii=False, separators=(',', ':')))
+    # the main file stays small (the bot reads it): the 15 places; the Tashkent districts and the world's mountains go to their own files next to it
+    out = pathlib.Path(sys.argv[5]); meta = dict(model=T['model'], res=T['blocks'][0]['res'], runs=runs, made=dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z')
+    for name, pre in (('points.json', None), ('points_tk.json', 'tk_'), ('points_mtn.json', 'mt_')):
+        sel = lambda k: (k.startswith(pre) if pre else not k.startswith(('tk_', 'mt_')))
+        (out.parent / name if pre else out).write_text(json.dumps(dict(**meta, where={k: v for k, v in T['points'].items() if sel(k)}, points={k: v for k, v in res.items() if sel(k)}), ensure_ascii=False, separators=(',', ':')))
     print('combined', len(res), 'points', runs)

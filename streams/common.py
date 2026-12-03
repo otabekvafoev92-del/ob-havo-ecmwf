@@ -26,6 +26,8 @@ def points():
     g = json.loads((ROOT / 'prob' / 'geo_admin.json').read_text())['UZ']['adm2']  # the 14 districts of Tashkent (centres) for the 48-hour city video
     for a in g:
         if 41.15 < a['c'][1] < 41.45 and 69.05 < a['c'][0] < 69.45: out.append(('tk_' + re.sub(r'\W+', '', a['name']['en']).lower(), round(a['c'][1], 3), round(a['c'][0], 3), None))
+    for m in json.loads((ROOT / 'prob' / 'world_mountains.json').read_text()):  # the world's mountains (summit height → temperature correction)
+        out.append(('mt_' + m['id'], m['lat'], m['lon'], m['elev']))
     return out
 
 
@@ -134,7 +136,7 @@ def run_stream(name, want_sfc, want_pl, levels, outdir):
     runB = resB = None
     if run.hour % 12:
         runB, resB = find_run(need_long=True)
-    ids = [run.isoformat() + 'Z', runB.isoformat() + 'Z' if runB else None, 'v3']  # v: the code's version (a change of it refetches the same runs)
+    ids = [run.isoformat() + 'Z', runB.isoformat() + 'Z' if runB else None, 'v4']  # v: the code's version (a change of it refetches the same runs)
     f = outdir / 'data.json'
     if f.exists():
         try:

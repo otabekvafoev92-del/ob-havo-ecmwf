@@ -46,7 +46,10 @@ def hh(t): return f'{t.hour:02d}:00'
 
 
 def main():
-    d = json.load(open(sys.argv[1])); out = pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
+    d = json.load(open(sys.argv[1]))
+    tkf = pathlib.Path(sys.argv[1]).with_name('points_tk.json')
+    if tkf.exists(): d['points'].update(json.load(open(tkf))['points'])
+    out = pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
     pts = d['points']; city = pts['tashkent']; times = [dt.datetime.fromisoformat(x) for x in city['time']]
     now = dt.datetime.now(dt.UTC).replace(tzinfo=None) + dt.timedelta(hours=5); i0 = max(0, next(i for i, t in enumerate(times) if t >= now.replace(minute=0, second=0, microsecond=0)))
     n = min(48, len(times) - i0); tl = times[i0:i0 + n]

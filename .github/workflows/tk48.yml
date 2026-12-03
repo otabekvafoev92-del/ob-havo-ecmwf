@@ -13,8 +13,8 @@ jobs:
       - run: |
           sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null 2>&1 || true
           pip install -q numpy pillow requests
-          mkdir -p pt out && git fetch -q origin points && git show origin/points:points.json > pt/points.json
-          python3 -c "import json;d=json.load(open('pt/points.json'));print(sum(k.startswith('tk_') for k in d['points']),'district points')"
+          mkdir -p pt out && git fetch -q origin points && git show origin/points:points.json > pt/points.json; git show origin/points:points_tk.json > pt/points_tk.json 2>/dev/null || true
+          echo ok
           python -u tools/tashkent48.py pt/points.json out
           cd out && git init -q && git checkout -q -b tk48 && git add -A \
             && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "tk48 $(date -u +%FT%H:%MZ)" \
