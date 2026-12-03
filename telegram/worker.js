@@ -302,7 +302,7 @@ const osmonMark = (x, y, size, ink = '#ffffff', op = 1) => `<g transform="transl
 // under every forecast the bot sends: the bot and the channel (media captions, albums, long texts)
 const SIGN = 'Bot - @ObHavo_ECMWF_bot\nKanal - @osmon_obhavo', SIGN1 = 'Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo';
 // every video, picture and forecast text says that this is an unofficial weather service
-const DISC = { ru: 'ℹ️ Неофициальная погода: это не Узгидромет и не государственный погодный канал.', uz: 'ℹ️ Norasmiy ob-havo: bu O‘zgidromet emas va davlat ob-havo kanali emas.', en: 'ℹ️ Unofficial weather: not Uzhydromet and not a state weather service.' };
+const DISC = { ru: 'ℹ️ Неофициальный прогноз: это не Узгидромет и не государственный канал. Официальную погоду смотрите в Узгидромете.', uz: 'ℹ️ Norasmiy prognoz: bu O‘zgidromet ham, davlat kanali ham emas. Rasmiy ob-havo uchun O‘zgidrometga murojaat qiling.', en: 'ℹ️ Unofficial forecast: not Uzhydromet and not a state channel. For the official weather, see Uzhydromet.' };
 const discLang = t => /[а-яё]/i.test(t) ? 'ru' : /\b(the|and|days?|weather|rain|snow|forecast|clouds?|wind)\b/i.test(t) ? 'en' : 'uz';
 const sig = (t, max = 1024, lang) => {
   if (t && t.includes('@osmon_obhavo') && t.includes('ℹ️')) return t;
@@ -314,7 +314,7 @@ const sig = (t, max = 1024, lang) => {
 async function tg(env, method, body) {
   if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && (typeof body.caption === 'string' || /^send(Video|Animation)$/.test(method))) body = { ...body, caption: sig(body.caption || '', 1024, body.parse_mode ? undefined : undefined) };
   else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0]) body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption || ''), ...(body.media[0].parse_mode || !body.media[0].caption ? {} : {}) }, ...body.media.slice(1)] };
-  else if (body && method === 'sendMessage' && typeof body.text === 'string' && body.text.length >= 250 && !(body.reply_markup && body.reply_markup.force_reply)) body = { ...body, text: sig(body.text, 4096) };
+  else if (body && method === 'sendMessage' && typeof body.text === 'string' && (body.text.length >= 250 || body.chat_id === CHAN) && !(body.reply_markup && body.reply_markup.force_reply)) body = { ...body, text: sig(body.text, 4096) };
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return r.json();
 }

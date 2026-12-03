@@ -1,0 +1,23 @@
+name: This month against last year
+# Tashkent: this month's actual days (SYNOP through OGIMET) against the same month a year ago, plus the ECMWF forecast for the rest of the month → branch "compare"
+on:
+  schedule:
+    - cron: '20 3 * * *'
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: compare, cancel-in-progress: false}
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy matplotlib pillow requests pyproj shapely
+      - run: |
+          mkdir -p pt && git fetch -q origin points:refs/remotes/origin/points && git show origin/points:points.json > pt/points.json || echo '{}' > pt/points.json
+          python tools/compare_months.py cmp pt/points.json
+          cd cmp && git init -q && git checkout -q -b compare && git add -A \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "compare $(date -u +%F)" \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" compare
