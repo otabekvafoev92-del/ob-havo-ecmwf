@@ -364,8 +364,12 @@ def draw(job):
             fig.text(xb + 0.097, (0.183 - LDY), 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
         elif TM:  # the temperature scale, the isotherms, the wind
             fig.text(0.016, (0.183 - LDY), X['temp'], fontsize=13, fontweight='bold', color=INK, va='center')
-            g_ = np.floor(np.linspace(-30, 39.99, 350) / 2) * 2 + 1; bx_ = fig.add_axes([0.11, (0.171 - LDY), 0.42, 0.024]); bx_.imshow(temp_rgb(g_)[None], aspect='auto', interpolation='nearest', extent=(-30, 40, 0, 1)); bx_.axis('off')
-            for v_ in range(-30, 41, 10): fig.text(0.11 + 0.42 * (v_ + 30) / 70 + (0.008 if v_ == -30 else -0.008 if v_ == 40 else 0), (0.183 - LDY), f'{v_:+d}°'.replace('+0°', '0°'), fontsize=9.5, fontweight='bold', color='white' if v_ <= -20 or v_ >= 30 else INK, ha='center', va='center')
+            LO_, HI_ = -40, 45; g_ = np.floor(np.linspace(LO_, HI_ - 0.01, 340) / 1) + 0.5; bx_ = fig.add_axes([0.11, (0.171 - LDY), 0.42, 0.024]); bx_.imshow(temp_rgb(g_)[None], aspect='auto', interpolation='bilinear', extent=(LO_, HI_, 0, 1)); bx_.axis('off')
+            xs_ = lambda v: 0.11 + 0.42 * (v - LO_) / (HI_ - LO_)
+            for v_ in range(LO_, HI_ + 1, 5):  # a tick every 5°, a label every 10°, 0° drawn heavy
+                fig.add_artist(matplotlib.lines.Line2D([xs_(v_)] * 2, [(0.171 - LDY), (0.171 - LDY) + (0.024 if v_ == 0 else 0.009)], color='white' if v_ == 0 else '#ffffffaa', lw=2.2 if v_ == 0 else 0.9, transform=fig.transFigure, zorder=30))
+                if v_ % 10 == 0 or v_ == 45: fig.text(xs_(v_) + (0.006 if v_ == LO_ else -0.006 if v_ == HI_ else 0), (0.183 - LDY), f'{v_:+d}°'.replace('+0°', '0°'), fontsize=9.5 if v_ else 11, fontweight='bold', color='white' if v_ <= -20 or v_ >= 30 or v_ == 0 and False else INK, ha='center', va='center', zorder=31)
+            fig.text(xs_(-20), (0.160 - LDY), 'сильный мороз' if lang == 'ru' else 'qattiq sovuq', fontsize=8.5, color=MUTED, ha='center', va='center'); fig.text(xs_(0), (0.160 - LDY), '0° — граница замерзания' if lang == 'ru' else '0° — muzlash chegarasi', fontsize=8.5, color=MUTED, ha='center', va='center'); fig.text(xs_(30), (0.160 - LDY), 'жара' if lang == 'ru' else 'issiq', fontsize=8.5, color=MUTED, ha='center', va='center')
             fig.add_artist(matplotlib.lines.Line2D([0.548, 0.568], [(0.183 - LDY), (0.183 - LDY)], color='#9aa5b1', lw=1.2, transform=fig.transFigure)); fig.text(0.573, (0.183 - LDY), X['iso'], fontsize=12, color=MUTED, va='center')
             fig.add_artist(matplotlib.lines.Line2D([0.675, 0.698], [(0.183 - LDY), (0.183 - LDY)], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure)); fig.text(0.703, (0.183 - LDY), '0°', fontsize=12, color=MUTED, va='center')
             if fr.get('wind') is not None:
@@ -422,7 +426,13 @@ def draw(job):
     if CM:  # the clouds video: the cover of the current period written over its bar, no temperature line
         bx.annotate(f"{Pt[s]:.0f}%", (Xc[s], min(Pt[s], 88)), xytext=(0, 6), textcoords='offset points', ha='center', fontsize=13, fontweight='bold', color=INK, zorder=8,
                     path_effects=[pe.withStroke(linewidth=3, foreground=BG)])
-    tx.plot(Xc, Tt, color=TEMP, lw=2.2, zorder=6, solid_capstyle='round', alpha=0 if CM else 1); tx.set_ylim(tlo - pad, thi + pad)
+    if TM and not CM and len(Xc) > 1:  # temperature mode: the line takes the colour of the legend at every point
+        from matplotlib.collections import LineCollection
+        _xy = np.array([Xc, Tt], float).T.reshape(-1, 1, 2); _seg = np.concatenate([_xy[:-1], _xy[1:]], 1); _tm = (np.array(Tt[:-1], float) + np.array(Tt[1:], float)) / 2
+        tx.add_collection(LineCollection(_seg, colors=temp_rgb(_tm), linewidths=3.4, zorder=6, capstyle='round'))
+        tx.axhline(0, color='#3d7be0', lw=1.0, ls=(0, (4, 2.5)), zorder=2, alpha=0.8)
+    else: tx.plot(Xc, Tt, color=TEMP, lw=2.2, zorder=6, solid_capstyle='round', alpha=0 if CM else 1)
+    tx.set_ylim(tlo - pad, thi + pad)
     if not CM: tx.plot([Xc[s]], [fr['tash_t']], 'o', ms=9, color=TEMP, mec='white', mew=2, zorder=7)
     if not CM: tx.annotate(f"{fr['tash_t']:+.0f}°".replace('+0°', '0°'), (Xc[s], fr['tash_t']), xytext=(10, 4), textcoords='offset points', ha='left', fontsize=13, fontweight='bold', color=TEMP, zorder=8,
                 path_effects=[pe.withStroke(linewidth=3, foreground=BG)])
