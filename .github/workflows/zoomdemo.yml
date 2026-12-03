@@ -40,7 +40,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {pattern: 'zf-*', path: out, merge-multiple: true}
       - run: |
-          pip install -q numpy
-          python tools/zoom_seq.py x out --lat 0 --lon 0 --join --lang uz
+          ffmpeg -y -v error -framerate 10 -i out/z_%03d.png -vf 'minterpolate=fps=25:mi_mode=blend,format=yuv420p' -c:v libx264 -crf 18 out/zoom_uz.mp4
           R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           cd out && git init -q && git checkout -q -b zoomdemo && git add zoom_uz.mp4 && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm zoom && git push -fq "$R" zoomdemo
