@@ -17,7 +17,7 @@ function cloudSprite(seed, w, h) {
   return cv;
 }
 // scenes: cover (0–3 s), three pages of five (4.6 s each), outro (3.2 s)
-const T0 = 3.0, TP = 4.6, TO = 3.2;
+const T0 = 3.0, TP = 8.8, TO = 3.2, HL0 = 1.9, HLD = 1.35;  // a page: the cards slide in, then each region is lit in turn (HLD s each) so there is time to read it
 function total() { return T0 + TP * Math.ceil(D.rows.length / 5) + TO; }
 
 function background(t) {  // a winter New Year evening: stars, a moon, snowy mountains, fir trees with lights, falling snow, a garland on top
@@ -63,10 +63,13 @@ function logo(x, y, s, ink = '#fff') {
   for (const r of [0.42, 0.7, 0.98]) { X.lineWidth = s * 0.14; X.beginPath(); X.arc(0, 0, r * s, -Math.PI * 0.25 + 0.55, -Math.PI * 0.25 - 0.55 + Math.PI * 2); X.stroke(); }
   X.fillStyle = '#FFB020'; X.beginPath(); X.arc(0, 0, s * 0.2, 0, 7); X.fill(); X.restore();
 }
-function icon(code, x, y, s, t) {  // animated: the sun turns, the cloud floats, drops and flakes fall, lightning flashes
+function icon(code, x, y, s, t, night) {  // animated: the sun turns, the cloud floats, drops and flakes fall, lightning flashes
   X.save(); X.translate(x, y);
   const clear = code <= 1, part = code === 2 || code === 3, fog = code === 45 || code === 48, snow = [71, 73, 75, 77, 85, 86].includes(code), rain = !snow && code >= 51 && code < 95, storm = code >= 95;
-  if (clear || part) { X.save(); if (part) X.translate(s * 0.22, -s * 0.2); X.rotate(t * 0.8); X.fillStyle = '#FFB020';
+  if ((clear || part) && night) {  // at night: the moon (a crescent), never the sun
+    const mx = part ? s * 0.22 : 0, my = part ? -s * 0.2 : 0, R = s * 0.32; X.save(); X.shadowColor = 'rgba(200,215,255,0.7)'; X.shadowBlur = s * 0.25; X.fillStyle = '#EAF0FF'; X.beginPath(); X.arc(mx, my, R, 0, 7); X.fill(); X.restore();
+    X.save(); X.beginPath(); X.arc(mx, my, R, 0, 7); X.clip(); X.fillStyle = 'rgba(40,52,92,0.92)'; X.beginPath(); X.arc(mx + R * 0.5, my - R * 0.18, R * 0.82, 0, 7); X.fill(); X.restore();
+  } else if (clear || part) { X.save(); if (part) X.translate(s * 0.22, -s * 0.2); X.rotate(t * 0.8); X.fillStyle = '#FFB020';
     for (let r = 0; r < 10; r++) { X.rotate(Math.PI / 5); X.beginPath(); X.roundRect(s * 0.38, -s * 0.035, s * 0.16, s * 0.07, s * 0.03); X.fill(); }
     X.restore(); X.fillStyle = '#FFC94A'; X.beginPath(); X.arc(part ? s * 0.22 : 0, part ? -s * 0.2 : 0, s * 0.3, 0, 7); X.fill(); }
   if (!clear) { const bob = Math.sin(t * 2.2) * s * 0.03; X.fillStyle = rain || storm || snow ? '#d7e0ea' : '#ffffff';
@@ -120,7 +123,7 @@ function page(pi, t) {
     X.fillStyle = 'rgba(255,255,255,0.22)'; X.beginPath(); X.roundRect(x + 46, y + 140, 300, 18, 9); X.fill();
     X.fillStyle = r.snow ? '#c9b8ff' : '#4ea3ff'; if (bw > 1) { X.beginPath(); X.roundRect(x + 46, y + 140, bw, 18, 9); X.fill(); }
     X.font = '700 28px Manrope, Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.9)'; X.fillText(pc >= 20 ? `${r.snow ? D.lab.snow : D.lab.rain} ${Math.round(pc)}%` : D.lab.dry, x + 364, y + 158);
-    icon(r.code, x + w - 330, y + 108, 98, t + j * 0.3);
+    icon(r.code, x + w - 330, y + 108, 98, t + j * 0.3, r.night);
     const cnt = ease((t - 0.3 - j * 0.18) / 0.9);
     X.textAlign = 'right'; X.font = '800 76px Manrope, Inter, sans-serif'; X.fillStyle = '#fff'; const hi = Math.round(r.hi * cnt);
     X.fillText(`${hi > 0 ? '+' : ''}${hi}°`, x + w - 46, y + 118); X.font = '700 36px Manrope, Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.75)'; const lo = Math.round(r.lo * cnt);
@@ -137,6 +140,14 @@ function page(pi, t) {
     }
     X.globalAlpha = 1;
   });
+  // the region in turn: the others dim, the lit one gets a bright frame (one at a time, long enough to read)
+  const hi = Math.floor((t - HL0) / HLD);
+  if (t >= HL0 - 0.2 && t < TP - 0.4) {
+    const cur = clamp(hi, 0, rows.length - 1), f = clamp((t - HL0) / 0.25, 0, 1) * out; if (hi < rows.length) {
+      rows.forEach((r, j) => { const x = 50, y = 372 + j * 272, w = W - 100, h = 256; if (j !== cur) { X.save(); X.globalAlpha = 0.38 * out * Math.min(1, (t - HL0 + 0.2) / 0.3); X.fillStyle = '#04122a'; X.beginPath(); X.roundRect(x, y, w, h, 34); X.fill(); X.restore(); } });
+      const y = 372 + cur * 272; X.save(); X.globalAlpha = out; X.shadowColor = 'rgba(255,200,90,0.9)'; X.shadowBlur = 26; X.strokeStyle = '#FFD27A'; X.lineWidth = 7; X.beginPath(); X.roundRect(50, y, W - 100, 256, 34); X.stroke(); X.restore();
+    }
+  }
 }
 function outro(t) {
   const a = ease(t / 0.7); X.globalAlpha = a;

@@ -134,7 +134,8 @@ def main():
                 st = L['snow'] if tc <= .5 else L['mix'] if tc < 1.5 else L['rain']; col = (205, 175, 255) if tc <= .5 else (255, 170, 215) if tc < 1.5 else (110, 190, 245); val = f'{int(round(pc / 5) * 5)}%'
             g.ellipse((px_x, y + 8, px_x + 12, y + 20), fill=col); g.text((px_x + 22, y), L['loc'](c), font=F('SemiBold', 19), fill=FG)
             g.text((px_x + 128, y + 3), st, font=F('Regular', 15), fill=col)
-            if val: g.text((px_x + 328 - g.textlength(val, font=F('Medium', 17)), y + 2), val, font=F('Medium', 17), fill=FG); y += 34
+            if val: g.text((px_x + 328 - g.textlength(val, font=F('Medium', 17)), y + 2), val, font=F('Medium', 17), fill=FG)
+            y += 34
         # legend
         ly = 486; g.text((px_x, ly), L['chance'], font=F('Medium', 15), fill=MUT)
         for j, (lab, T0) in enumerate([(L['rain'], 8.0), (L['snow'], -5.0)]):
