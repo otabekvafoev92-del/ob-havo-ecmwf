@@ -59,6 +59,10 @@ jobs:
             ffmpeg -y -v error -i out/A.mp4 -i out/$w.mp4 -i out/zoom_out.mp4 -filter_complex "[0][1]xfade=transition=fade:duration=0.6:offset=$(python3 -c "print(max(0,$dA-0.6))")[x];[x][2]xfade=transition=fade:duration=0.6:offset=$(python3 -c "print(max(0,$dA+$dS-0.6-0.6))")[v]" -map "[v]" -c:v libx264 -crf 15 -preset veryfast -pix_fmt yuv420p out/clip_$w.mp4
           done
           ls -la out
+          if [ -n "${{ inputs.only }}" ]; then  # a test of one province: the clips go to a branch (to look at them)
+            R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"; mkdir -p t && cp out/clip_seg*.mp4 t/
+            cd t && git init -q && git checkout -q -b regions15test && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm test && git push -fq "$R" regions15test
+          fi
       - uses: actions/upload-artifact@v4
         with: {name: 'rc-${{ matrix.idx }}', path: 'out/clip_seg*.mp4'}
   j:
