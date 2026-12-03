@@ -82,7 +82,9 @@ jobs:
           import qrcode
           q=qrcode.QRCode(box_size=14,border=2); q.add_data('https://t.me/ObHavo_ECMWF_bot'); q.make(); q.make_image(fill_color='#12384a',back_color='white').save('qr.png')"
           ffmpeg -y -v error -f lavfi -i "color=c=0x12384a:s=1920x1080:r=25:d=3" -vf "drawtext=fontfile=$F:text='osmon':fontsize=110:fontcolor=white:x=(w-tw)/2:y=360,drawtext=fontfile=$F:text='Viloyatlar bo‘yicha ob-havo':fontsize=56:fontcolor=white:x=(w-tw)/2:y=520,drawtext=fontfile=$F:text='14 viloyat · bitta video':fontsize=38:fontcolor=0xf0a24a:x=(w-tw)/2:y=620,format=yuv420p" -c:v libx264 -crf 14 intro.mp4
-          ffmpeg -y -v error -f lavfi -i "color=c=white:s=1920x1080:r=25:d=5" -i qr.png -filter_complex "[0][1]overlay=(W-w)/2:260,drawtext=fontfile=$F:text='Batafsil prognoz botda: QR-kodni skanerlang':fontsize=56:fontcolor=0x12384a:x=(w-tw)/2:y=110,drawtext=fontfile=$F:text='@ObHavo_ECMWF_bot  ·  @osmon_obhavo':fontsize=42:fontcolor=0xe0701b:x=(w-tw)/2:y=960,format=yuv420p[v]" -map "[v]" -c:v libx264 -crf 14 qrend.mp4
+          printf '%s' 'Batafsil prognoz botda: QR-kodni skanerlang' > t1.txt
+          printf '%s' '@ObHavo_ECMWF_bot  ·  @osmon_obhavo' > t2.txt
+          ffmpeg -y -v error -f lavfi -i "color=c=white:s=1920x1080:r=25:d=5" -i qr.png -filter_complex "[0][1]overlay=(W-w)/2:260[a];[a]drawtext=fontfile=$F:textfile=t1.txt:fontsize=56:fontcolor=0x12384a:x=(w-tw)/2:y=110[b];[b]drawtext=fontfile=$F:textfile=t2.txt:fontsize=42:fontcolor=0xe0701b:x=(w-tw)/2:y=960,format=yuv420p[v]" -map "[v]" -c:v libx264 -crf 14 qrend.mp4
           mkdir -p pub
           for w in seg15 seg48; do
             { echo "file intro.mp4"; for k in $(seq 0 13); do f=rc/rc-$k/clip_$w.mp4; [ -f "$f" ] && echo "file $f"; done; echo "file qrend.mp4"; } > l_$w.txt
