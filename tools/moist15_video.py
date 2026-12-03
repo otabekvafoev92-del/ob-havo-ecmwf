@@ -111,15 +111,14 @@ def draw(job):
     fig.patches.append(Rectangle((0, 0.903), 1, 0.004, transform=fig.transFigure, fc='#2c3e57', ec='none', zorder=0))
     fig.patches.append(Rectangle((0, 0.903), fr['prog'], 0.004, transform=fig.transFigure, fc=PV.ORANGE, ec='none', zorder=0.1))
     # legend: two rows
-    def chips(x, y, cols, labs, w=0.04, dark_from=3):
+    def chips(x, y, cols, labs, w=0.04, dark_from=3, fs=9.5):
         for k, (c, lab) in enumerate(zip(cols, labs)):
             fig.patches.append(FancyBboxPatch((x + k * (w + 0.003), y - 0.012), w, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc=c, ec='#d5dbe1' if k == 0 else 'none'))
-            if lab: fig.text(x + k * (w + 0.003) + w / 2, y, lab, fontsize=9.5, fontweight='bold', color='white' if k >= dark_from else PV.INK, ha='center', va='center')
+            if lab: fig.text(x + k * (w + 0.003) + w / 2, y, lab, fontsize=fs, fontweight='bold', color='white' if k >= dark_from else PV.INK, ha='center', va='center')
         return x + len(cols) * (w + 0.003)
     y1, y2 = 0.186, 0.156
     fig.text(0.016, y1, X['moist'], fontsize=13, fontweight='bold', color=PV.INK, va='center')
-    e = chips(0.105, y1, TCWV_COL[1:], ['', '', '', '', '', ''], w=0.026)
-    fig.text(0.105, y1 - 0.02, X['dry'], fontsize=9.5, color=PV.MUTED, va='center'); fig.text(e - 0.003, y1 - 0.02, X['wet'], fontsize=9.5, color=PV.MUTED, va='center', ha='right')
+    e = chips(0.105, y1, TCWV_COL[1:], [X['dry'], '', '', '', '', X['wet']], w=0.031, dark_from=5, fs=8)
     fig.patches.append(FancyBboxPatch((e + 0.015, y1 - 0.012), 0.04, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#c9cfd6', ec='none'))
     fig.text(e + 0.06, y1, X['cl'], fontsize=12, color=PV.MUTED, va='center')
     fig.text(0.40, y1, X['rain'], fontsize=13, fontweight='bold', color=PV.INK, va='center'); e2 = chips(0.435, y1, RAIN, ['0,3', '1', '2', '4', '7', '12+'], w=0.03, dark_from=2)
