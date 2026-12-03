@@ -53,6 +53,8 @@ jobs:
           node-version: 20
       - run: npm install --no-audit --no-fund
       - name: Fetch and decode ECMWF charts
+        env:
+          DELAY_MS: '350'  # was 900 ms between requests (33 min); a 429 is retried with a growing pause by the script itself
         run: node pipeline/build.mjs site/data
       - uses: actions/setup-python@v5
         with:
