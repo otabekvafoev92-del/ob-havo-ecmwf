@@ -29,11 +29,11 @@ def caption(k):
 
 def outlook():
     lat = ','.join(str(p[2]) for p in PROV); lon = ','.join(str(p[3]) for p in PROV)
-    j = requests.get('https://api.open-meteo.com/v1/forecast', params=dict(latitude=lat, longitude=lon, daily='temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum', forecast_days=15, timezone='Asia/Tashkent'), timeout=60).json()
+    j = requests.get('https://api.open-meteo.com/v1/forecast', params=dict(latitude=lat, longitude=lon, daily='temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum', models='ecmwf_ifs025', forecast_days=15, timezone='Asia/Tashkent'), timeout=60).json()
     j = j if isinstance(j, list) else [j]
     du, dr = ['🗺 <b>14 viloyat · keyingi 15 kun</b>'], ['🗺 <b>14 областей · ближайшие 15 дней</b>']
     for p, r in zip(PROV, j):
-        d = r['daily']; t = d['time']; tmax = max(d['temperature_2m_max']); tmin = min(d['temperature_2m_min'])
+        d = {k.replace('_ecmwf_ifs025', ''): v for k, v in r['daily'].items()}; t = d['time']; tmax = max(d['temperature_2m_max']); tmin = min(d['temperature_2m_min'])
         pr = [x or 0 for x in d['precipitation_sum']]; sn = [x or 0 for x in d['snowfall_sum']]; k = max(range(len(pr)), key=lambda i: pr[i])
         dd = dt.date.fromisoformat(t[k]); snow = sn[k] >= 0.3 or (tmax <= 1)
         tt = f'{tmin:+.0f}…{tmax:+.0f}°'.replace('+0', '0')
@@ -42,7 +42,7 @@ def outlook():
             eu = f'eng ko‘p {"qor" if snow else "yog‘in"}: {dd.day}-{MUZ[dd.month - 1]}, ≈{pr[k]:.0f} mm'
             er = f'больше всего {"снега" if snow else "осадков"}: {dd.day} {MRU[dd.month - 1]}, ≈{pr[k]:.0f} мм'
         du.append(f'• <b>{p[0]}</b>: {tt}; {eu}'); dr.append(f'• <b>{p[1]}</b>: {tt}; {er}')
-    src_u, src_r = '\nMa’lumot: Open-Meteo, ECMWF. Batafsil: @ObHavo_ECMWF_bot', '\nДанные: Open-Meteo, ECMWF. Подробнее: @ObHavo_ECMWF_bot'
+    src_u, src_r = '\nMa’lumot: ECMWF IFS. Batafsil: @ObHavo_ECMWF_bot', '\nДанные: ECMWF IFS. Подробнее: @ObHavo_ECMWF_bot'
     return '\n'.join(du) + src_u + '\n\n' + '\n'.join(dr) + src_r
 
 
