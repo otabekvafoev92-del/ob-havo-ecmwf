@@ -3406,6 +3406,10 @@ async function privateMsg(msg, env) {
     const rk = !cmd && rkAct(text);
     const act = rk === 'back' ? 'home' : rk === 'loc' ? 'location' : rk || (old('today') ? 'hourly' : old('d15') ? 'days' : old('video') ? 'video' : old('more') ? 'countries' : Object.values(PT).some(m => m.locBtn === text) ? 'location' : cmd);
     const ct = !cmd && !rk && contOf(text, lang);
+    if (ct && CONT_REG[ct] && CONT_REG[ct].length && !['AS', 'AN'].includes(ct)) {  // Europe, the Americas, Africa, Oceania: the whole continent's maps (rain, frost, ...) at once, not a list of countries
+      const rid = CONT_REG[ct][0]; await saveUser(env, chat.id, { lang, region: rid });
+      return tg(env, 'sendMessage', { chat_id: chat.id, text: `${FLAG[rid] || '🌍'} <b>${NAMES[rid][lang]}</b> · ${T[lang].menu}`, parse_mode: 'HTML', reply_markup: replyKb(env, lang, rid) });
+    }
     if (ct) return sendCountries(env, chat.id, lang, ct, 0);
     const cid = !cmd && !rk && countryOf(text);
     if (cid) {  // a country from the keyboard: remember it and show its menu
