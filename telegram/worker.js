@@ -301,10 +301,19 @@ async function secret(env) {
 const osmonMark = (x, y, size, ink = '#ffffff', op = 1) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size / 100).toFixed(3)})" opacity="${op}"><g fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round" transform="rotate(-15 50 50)"><circle cx="50" cy="50" r="22" stroke-dasharray="115.19 23.04"/><circle cx="50" cy="50" r="40" stroke-dasharray="209.44 41.89"/></g><circle cx="50" cy="50" r="10" fill="#FFB020"/></g>`;
 // under every forecast the bot sends: the bot and the channel (media captions, albums, long texts)
 const SIGN = 'Bot - @ObHavo_ECMWF_bot\nKanal - @osmon_obhavo', SIGN1 = 'Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo';
-const sig = (t, max = 1024) => (!t || t.includes('@osmon_obhavo') || t.length + SIGN.length + 2 > max) ? t : `${t}\n\n${SIGN}`;
+// every video, picture and forecast text says that this is an unofficial weather service
+const DISC = { ru: 'ℹ️ Неофициальная погода: это не Узгидромет и не государственный погодный канал.', uz: 'ℹ️ Norasmiy ob-havo: bu O‘zgidromet emas va davlat ob-havo kanali emas.', en: 'ℹ️ Unofficial weather: not Uzhydromet and not a state weather service.' };
+const discLang = t => /[а-яё]/i.test(t) ? 'ru' : /\b(the|and|days?|weather|rain|snow|forecast|clouds?|wind)\b/i.test(t) ? 'en' : 'uz';
+const sig = (t, max = 1024, lang) => {
+  if (t && t.includes('@osmon_obhavo') && t.includes('ℹ️')) return t;
+  const b = (t || '').replace(/\n\nBot - @ObHavo_ECMWF_bot\nKanal - @osmon_obhavo$/, '');
+  const d = b ? DISC[lang || discLang(b)] : `${DISC.uz}\n${DISC.ru}`;  // no text: both languages
+  for (const tail of [`\n\n${d}\n${SIGN}`, `\n\n${d}`]) if (b.length + tail.length <= max) return b ? `${b}${tail}` : tail.trim();
+  return t;  // too long for the caption: left whole (never cut inside HTML)
+};
 async function tg(env, method, body) {
-  if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && typeof body.caption === 'string') body = { ...body, caption: sig(body.caption) };
-  else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0] && typeof body.media[0].caption === 'string') body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption) }, ...body.media.slice(1)] };
+  if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && (typeof body.caption === 'string' || /^send(Video|Animation)$/.test(method))) body = { ...body, caption: sig(body.caption || '', 1024, body.parse_mode ? undefined : undefined) };
+  else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0]) body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption || ''), ...(body.media[0].parse_mode || !body.media[0].caption ? {} : {}) }, ...body.media.slice(1)] };
   else if (body && method === 'sendMessage' && typeof body.text === 'string' && body.text.length >= 250 && !(body.reply_markup && body.reply_markup.force_reply)) body = { ...body, text: sig(body.text, 4096) };
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return r.json();
@@ -614,8 +623,9 @@ async function extraMenu(env, chat, lang) {
 }
 async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one menu: two big buttons a row
   const X = VMX[lang] || VMX.ru, b = (t, k) => ({ text: X[t], callback_data: `${k}:${lang}:${rid}` }), pl = u && u.place ? JSON.parse(u.place) : null;
-  const rows = [[b('prob', 'VP'), b('temp', 'TV')], [b('cloud', 'CV'), ...(rid === 'UZ' ? [b('moist', 'MV')] : [])]];
-  if (rid === 'UZ') rows.unshift([{ text: { uz: '📈 Meteogramma · 7 kun · shahringiz', ru: '📈 Метеограмма · 7 дней · ваш город', en: '📈 Meteogram · 7 days · your city' }[lang] || '📈', callback_data: `MG:${lang}:list` }]);
+  const HZ = { ru: ['⏱ 48 часов · шаг 3 ч', '📅 7 дней · метеограмма', '— 15 дней —'], uz: ['⏱ 48 soat · 3 soatlik', '📅 7 kun · meteogramma', '— 15 kun —'], en: ['⏱ 48 hours · 3-hour steps', '📅 7 days · meteogram', '— 15 days —'] }[lang] || [];
+  const rows = [[{ text: HZ[0], callback_data: `T:${lang}:${rid}` }, ...(rid === 'UZ' ? [{ text: HZ[1], callback_data: `MG:${lang}:list` }] : [])], [{ text: HZ[2], callback_data: `NOOP:${lang}:${rid}` }], [b('prob', 'VP'), b('temp', 'TV')], [b('cloud', 'CV'), ...(rid === 'UZ' ? [b('moist', 'MV')] : [])]];
+  if (false) rows.unshift([{ text: { uz: '📈 Meteogramma · 7 kun · shahringiz', ru: '📈 Метеограмма · 7 дней · ваш город', en: '📈 Meteogram · 7 days · your city' }[lang] || '📈', callback_data: `MG:${lang}:list` }]);
   if (rid === 'UZ') rows.push([b('weeks', 'WV'), b('sat', 'ST')], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
   if (pl) rows[rows.length - 1].push({ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place });
   rows.push([{ text: { uz: '🎞 Ob-havo · GIF', ru: '🎞 Погода · GIF', en: '🎞 Weather · GIF' }[lang] || '🎞 GIF', callback_data: `GF:${lang}:${rid}` }]);
@@ -1285,11 +1295,12 @@ async function cityPicker(env, chat, lang, id, u) {
   return tg(env, 'sendMessage', { chat_id: chat, text: `${FLAG[id]} <b>${NAMES[id][lang]}</b> · ${DK[lang].ask}`, parse_mode: 'HTML', reply_markup: { keyboard: rows, resize_keyboard: true, input_field_placeholder: { uz: 'Shahar nomi…', ru: 'Название города…', en: 'City name…' }[lang] } });
 }
 function menuKb(env, lang, id) { return replyKb(env, lang, id); }
+const VALL = { ru: '🎬 Видео · 48 ч · 7 дн · 15 дн', uz: '🎬 Video · 48 soat · 7 kun · 15 kun', en: '🎬 Video · 48 h · 7 d · 15 d' };
 function menuKbInline(env, lang, id) {
   return { inline_keyboard: [
     // coloured buttons (Telegram 2026+): blue = main actions, green = forecast texts, the rest plain
     [{ text: T[lang].today, callback_data: `T:${lang}:${id}`, style: 'primary' }],
-    [{ text: T[lang].days, callback_data: `D:${lang}:${id}`, style: 'success' }, { text: T[lang].all, callback_data: `V:${lang}:${id}`, style: 'primary' }],
+    [{ text: T[lang].days, callback_data: `D:${lang}:${id}`, style: 'success' }, { text: (VALL[lang] || VALL.ru), callback_data: `VM:${lang}:${id}`, style: 'primary' }],
     [{ text: T[lang].cities, callback_data: `Y:${lang}:${id}` }, { text: T[lang].sub, callback_data: `B:${lang}:${id}` }],
     [{ text: T[lang].site, web_app: { url: site(env, `prob/${id}/${lang}/prob`) } }, { text: T[lang].back, callback_data: `L:${lang}` }],
     [{ text: (HK[lang] || HK.ru).reset, callback_data: `RS:${lang}` }],
@@ -2890,6 +2901,8 @@ async function handle(up, env) {
     const cap2 = cap + (pic && pic.k === 'live' ? `\n${X2.live.replace('{t}', `${dm(pic.t)} ${pic.t.slice(11, 16)}`)}` : pic && pic.k === 'pass' ? `\n${X2.pass.replace('{d}', dm(pic.d)).replace('{h}', String(pic.h).padStart(2, '0')).replace('{s}', pic.s)}` : '');
     await tg(env, 'sendPhoto', { chat_id: chat.id, photo: `${sbase}/sattrue_${L}.jpg${sq}`, caption: cap2, parse_mode: 'HTML' });
     return tg(env, 'sendVideo', { chat_id: chat.id, video: `${sbase}/sattrue_${L}.mp4${sq}`, supports_streaming: true, width: 1920, height: 1080 }); }
+  if (kind === 'NOOP') return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
+  if (kind === 'VM' && NAMES[id]) return videoMenu(env, chat.id, lang, id, await getUser(env, chat.id));
   if (kind === 'VP' && NAMES[id]) return videoHub(env, chat.id, lang, id, null);
   if (kind === 'AQV') return sendAir(env, chat.id, lang, 'UZ');
   if (kind === 'RV') return sendRisk(env, chat.id, lang, true);
@@ -3023,7 +3036,7 @@ async function handle(up, env) {
     if (!vids.length) vids = ['prob', 'temp', 'cloud', 'wind'].map(p => M.items.find(i => i.region === id && i.lang === 'ru' && (i.product || 'prob') === p)).filter(Boolean);
     const nv = await newVids(id, lang);  // the new look first: chance of precipitation, temperature, clouds
     const media = nv.length ? nv.map(u => ({ type: 'video', media: `${u}?v=${Math.floor(Date.now() / 1800e3)}`, supports_streaming: true })) : vids.map(v => ({ type: 'video', media: `${base(env)}/prob/${v.video}?v=${fresh()}`, supports_streaming: true }));
-    media[0].caption = forecastText(days, lang, NAMES[id][lang], id, { more: 3, limit: 1000 }) || `${NAMES[id][lang]} · ${T[lang].d15}`;
+    media[0].caption = forecastText(days, lang, NAMES[id][lang], id, { more: 3, limit: 860 }) || `${NAMES[id][lang]} · ${T[lang].d15}`;
     media[0].parse_mode = 'HTML';
     await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' });
     let r = await tg(env, 'sendMediaGroup', { chat_id: chat.id, media });
@@ -3427,7 +3440,7 @@ async function post(env, M, chat, lang0, id0, bot) {
   let vids = ['prob', 'temp', 'cloud', 'wind'].map(p => items.find(i => (i.product || 'prob') === p)).filter(Boolean);
   if (!vids.length) vids = ['prob', 'temp', 'cloud', 'wind'].map(p => M.items.find(i => i.region === id && i.lang === 'ru' && (i.product || 'prob') === p)).filter(Boolean);
   const updated = M.run.slice(8, 10) + '.' + M.run.slice(5, 7) + ' ' + M.run.slice(11, 16) + ' UTC';
-  const cap = forecastText(days, lang, NAMES[id][lang], id, { more: 3, foot: T[lang].swipe, limit: 1024 });
+  const cap = forecastText(days, lang, NAMES[id][lang], id, { more: 3, foot: T[lang].swipe, limit: 860 });
   if (!cap) return { ok: false, description: 'no data' };
   const nv = await newVids(id, lang);
   if (!vids.length && !nv.length) return tg(env, 'sendMessage', { chat_id: chat, text: cap, parse_mode: 'HTML', reply_markup: postKb(env, lang, id, bot, chat), disable_web_page_preview: true });
