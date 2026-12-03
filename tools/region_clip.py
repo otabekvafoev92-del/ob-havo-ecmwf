@@ -27,8 +27,8 @@ def main():
     P15.render = lambda data_, out_, lang_, view: (got.append(view), out_ / 'x.mp4')[1]
     P15.json.dump = lambda *x, **k: None
     sys.argv = ['place15', str(data), str(out), '--lang', a.lang, '--lat', str(a.lat), '--lon', str(a.lon), '--name', a.name, '--iso', 'UZ']
-    P15.main(); vp = got[1]
-    X = PV.TX[a.lang]; short = a.what == 'seg48'
+    P15.main(); vp = got[0] if a.what.startswith('rep') else got[1]  # rep15/rep48: the whole republic, no camera move
+    X = PV.TX[a.lang]; short = a.what in ('seg48', 'rep48')
     v = dict(vp); v['tstep'] = 3
     if short:
         v['hours'] = 48; v['days'] = 2; v['dscale'] = 1.2
