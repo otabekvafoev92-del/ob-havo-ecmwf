@@ -200,6 +200,7 @@ export default {
       await run('pt', () => ptTick(env));
       await run('pv', () => pvTick(env));
       await run('changes', () => changesTick(env));
+      await run('tk48', () => tk48Tick(env));
       await run('ann', () => annTick(env));
       await run('fixsnow', () => fixSnowTick(env));
       await run('fixmg', () => fixMgTick(env));
@@ -2267,6 +2268,18 @@ async function annTick(env) {
   const r = await tg(env, 'sendMessage', { chat_id: CHAN, text: ANNOUNCE.text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: ANNOUNCE.btn, url: ANNOUNCE.url }]] } });
   console.log('announce', r && r.ok, r && r.description);
   if (r && r.ok) { const p = await tg(env, 'pinChatMessage', { chat_id: CHAN, message_id: r.result.message_id }); console.log('pin', p && p.ok, p && p.description); }
+}
+async function tk48Tick(env) {  // the one-off 48-hour snow video of Tashkent (branch tk48, made by the "Tashkent 48 h" workflow): to the admin only, once per build
+  const admin = await kv(env, 'admin'); if (!admin) return;
+  const b = await ghApi(env, 'branches/tk48').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+  if (!sha || (await kv(env, 'tk48_sent')) === sha) return;
+  const base = `https://raw.githubusercontent.com/${REPO}/${sha}/`, j = await fetch(base + 'tk48.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!j) return;
+  await setKv(env, 'tk48_sent', sha);
+  const hm = x => x.slice(11, 16), dm = x => x.slice(8, 10) + '.' + x.slice(5, 7);
+  const cap = j.first ? `❄️ <b>Ташкент, 48 часов</b>\nСнег: ${j.total_cm} см · ${j.snow_type}\nИдёт: ${dm(j.first)} ${hm(j.first)} – ${dm(j.last)} ${hm(j.last)}\nПик: ${dm(j.peak_at)} ${hm(j.peak_at)}, до ${j.peak_cm_h} см/ч\nТемпература: ${Math.round(j.tmin)}…${Math.round(j.tmax)} °C` : '❄️ Ташкент, 48 часов: снега не ожидается.';
+  const r = await tg(env, 'sendVideo', { chat_id: admin, video: base + 'tk48.mp4', supports_streaming: true, width: 1280, height: 720, caption: cap, parse_mode: 'HTML' });
+  console.log('tk48', r && r.ok, r && r.description);
 }
 async function changesTick(env) {
   const admin = await kv(env, 'admin'); if (!admin || (await kv(env, 'changes_v')) === CHANGES.v) return;
