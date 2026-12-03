@@ -57,14 +57,15 @@ def load(fake):
 def colour(P, T):
     """Map pixels → RGBA from chance (0..100) and temperature (°C)."""
     q = np.clip((P - 20) / 70, 0, 1)                                    # 0 at 20 %, full at 90 %
-    rain = np.stack([168 - 62 * q, 226 - 64 * q, 196 + 40 * q], -1)     # pastel mint → soft sky blue
-    snow = np.stack([240 - 28 * q, 240 - 52 * q, 255 + 0 * q], -1)      # white → soft lilac
+    rain = np.stack([192 - 48 * q, 234 - 44 * q, 216 + 26 * q], -1)     # pastel mint → soft sky blue
+    snow = np.stack([247 - 26 * q, 245 - 40 * q, 255 + 0 * q], -1)      # white → soft lilac
     mix = np.stack([250 + 0 * q, 190 + 6 * q, 222 + 0 * q], -1)         # soft pink
     w_rain = np.clip((T - 0.5) / 1.0, 0, 1)[..., None]
     mixw = 1 - np.abs(1 - 2 * np.clip((T - 0.5) / 1.0, 0, 1))
     rgb = snow * (1 - w_rain) + rain * w_rain
     rgb = rgb * (1 - 0.5 * mixw[..., None]) + mix * 0.5 * mixw[..., None]
-    a = np.clip(0.30 + q * 0.50, 0, 0.8) * (P >= 20)                    # translucent: the map shows through
+    a = np.clip(0.20 + q * 0.38, 0, 0.58) * (P >= 20)                  # very translucent: the map shows through
+    if a.ndim == 2: a = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(7)), float) / 255  # soft, dreamy edges
     return rgb, a
 
 
