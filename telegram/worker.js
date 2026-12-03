@@ -2990,6 +2990,7 @@ async function handle(up, env) {
   }
   if (!cb) return;
   const chat = cb.message.chat, [kind, lang0, id] = cb.data.split(':'), lang = lang0 === 'tr' ? 'en' : lang0;
+  if (kind === 'MA' && id === 'langpick') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return tg(env, 'sendMessage', { chat_id: chat.id, text: '🌐 Tilni tanlang · Выберите язык · Choose the language', reply_markup: langKb('LS') }); }  // settings → language (it used to fall into the mountains' handler)
   if (kind === 'MA' && id === 'wkpick') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return tg(env, 'sendMessage', { chat_id: chat.id, text: (WKX[lang] || WKX.ru).pick, reply_markup: weeksKb(lang) }); }
   if (kind === 'MA' && RKL[lang] && RKL[lang][id]) { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return handle({ message: { chat, from: cb.from, text: RKL[lang][id], message_id: cb.message.message_id } }, env); }  // a menu button = its keyboard button
   if (['GL', 'GT', 'GD', 'GH'].includes(kind)) {  // group settings (GF, the GIF button, is not one of them: everyone may press it): GL language → GT toggle countries → GD done → GH hour
