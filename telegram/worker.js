@@ -1424,9 +1424,13 @@ async function sendCountries(env, chat, lang, code, page = 0, edit) {
   if (edit) return tg(env, 'editMessageText', { chat_id: chat, message_id: edit, text, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } });
   return tg(env, 'sendMessage', { chat_id: chat, text, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } });
 }
+// Antarctica has no towns: the research stations north of 70°S (our forecast grid ends there) stand in for them. [ru, uz, en, tr, iso, lat, lon, pop, cap]
+const AQ_STATIONS = [['Беллинсгаузен', 'Bellingsgauzen', 'Bellingshausen', 'Bellingshausen', 'AQ', -62.2, -58.96], ['Эсперанса', 'Esperansa', 'Esperanza', 'Esperanza', 'AQ', -63.4, -57.0], ['Марамбио', 'Marambio', 'Marambio', 'Marambio', 'AQ', -64.24, -56.63],
+  ['Вернадский', 'Vernadskiy', 'Vernadsky', 'Vernadsky', 'AQ', -65.25, -64.26], ['Ротера', 'Rotera', 'Rothera', 'Rothera', 'AQ', -67.57, -68.13], ['Моусон', 'Mouson', 'Mawson', 'Mawson', 'AQ', -67.6, 62.87],
+  ['Сёва', 'Syova', 'Syowa', 'Syowa', 'AQ', -69.0, 39.58], ['Мирный', 'Mirniy', 'Mirny', 'Mirny', 'AQ', -66.55, 93.0], ['Кейси', 'Keysi', 'Casey', 'Casey', 'AQ', -66.28, 110.53], ['Дюмон-д’Юрвиль', 'Dyumon-d’Yurvil', 'Dumont d’Urville', 'Dumont d’Urville', 'AQ', -66.66, 140.0]].map(r => [...r, 0, 0]);
 async function sendCountry(env, chat, lang, iso) {
   const C = CONT[lang] || CONT.ru, r = WORLD.find(x => x[0] === iso); if (!r) return;
-  let towns = (await places(env)).filter(p => p[4] === iso).sort((a, b) => (b[8] || 0) - (a[8] || 0) || b[7] - a[7]).slice(0, 24); const rows = [];
+  let towns = iso === 'AQ' ? AQ_STATIONS : (await places(env)).filter(p => p[4] === iso).sort((a, b) => (b[8] || 0) - (a[8] || 0) || b[7] - a[7]).slice(0, 24); const rows = [];
   if (!towns.length) {  // a small country or territory (Guernsey, Jersey, islands…): its places from the Open-Meteo geocoder
     const lg = lang === 'uz' ? 'uz' : lang === 'en' ? 'en' : 'ru', seen = new Set();
     for (const nm of [r[2], r[1]]) {

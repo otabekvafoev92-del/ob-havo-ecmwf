@@ -40,7 +40,7 @@ def main():
             for r in c['rings']:
                 a_ = np.array(r); boxes.append((a_[:, 0].min(), a_[:, 0].max(), a_[:, 1].min(), a_[:, 1].max()))
     land = lambda l, t: any(b[0] <= l + TILE and b[1] >= l and b[2] <= t and b[3] >= t - TILE for b in boxes)
-    for top in range(80, -60, -TILE):
+    for top in range(80, -90, -TILE):  # down to the South Pole (Antarctica)
         rows = [int(round((90 - top) / 0.5)) + i for i in range(N)]
         for left in range(-180, 180, TILE):
             if not land(left, top): continue
