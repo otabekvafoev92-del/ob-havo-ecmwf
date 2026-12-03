@@ -509,10 +509,19 @@ function admTable(rows, lang, first) {
   return `<pre>${esc([head, '─'.repeat(w + 30), ...rows.map((r, i) => line(nm[i], admCell(r.v[0]), admCell(r.v[1])))].join('\n'))}</pre>`;
 }
 async function adminData(env, rid) { return fetch(`${base(env)}/prob/hr/${rid}_admin.json?v=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); }
-function regionsKb(A, lang, rid, cur) {
-  const b = [...A.adm1].sort((x, y) => admName(x, lang).localeCompare(admName(y, lang))).map(a => ({ text: `${cur === a.id ? '✅ ' : ''}${admName(a, lang).replace(/ обл\.$| viloyati$/, '')}`, callback_data: `RD:${lang}:${rid}:${a.id}` }));
+// Uzbekistan's regions by zones (Valley / Tashkent and the north / Centre / South / West): one button per zone, the regions of a zone open under it
+const ZONES = [['v', '🌄', { uz: 'Vodiy', ru: 'Долина', en: 'Valley' }], ['n', '🏙', { uz: 'Toshkent va shimol', ru: 'Ташкент и север', en: 'Tashkent & north' }], ['c', '🏛', { uz: 'Markaz', ru: 'Центр', en: 'Centre' }], ['s', '☀️', { uz: 'Janub', ru: 'Юг', en: 'South' }], ['w', '🌊', { uz: 'G‘arb', ru: 'Запад', en: 'West' }]];
+const zoneOf = a => { const e = String((a.name && a.name.en) || '').toLowerCase(); return /andijan|namangan|fergana/.test(e) ? 'v' : /tashkent|syrdarya|sirdary|jizzakh|jizzax/.test(e) ? 'n' : /samarkand|bukhara|navoi|navoiy/.test(e) ? 'c' : /kashkadarya|qashqadaryo|surkhandarya|surxondaryo/.test(e) ? 's' : 'w'; };
+function regionsKb(A, lang, rid, cur, zone) {
+  const sorted = [...A.adm1].sort((x, y) => admName(x, lang).localeCompare(admName(y, lang)));
+  const btn = a => ({ text: `${cur === a.id ? '✅ ' : ''}${admName(a, lang).replace(/ обл\.$| viloyati$/, '')}`, callback_data: `RD:${lang}:${rid}:${a.id}` });
   const rows = []; if (rid === 'UZ') rows.push([{ text: (ROADX[lang] || ROADX.ru).btn, callback_data: `RR:${lang}:UZ`, style: 'success' }]);
-  for (let i = 0; i < b.length; i += 2) rows.push(b.slice(i, i + 2));
+  if (rid === 'UZ') {
+    if (zone) { const z = ZONES.find(q => q[0] === zone), b = sorted.filter(a => zoneOf(a) === zone).map(btn); for (let i = 0; i < b.length; i += 2) rows.push(b.slice(i, i + 2)); rows.push([{ text: '⬅️ ' + (z ? z[1] + ' ' + z[2][lang] : ''), callback_data: `RB:${lang}:UZ` }]); return { inline_keyboard: rows }; }
+    const zb = ZONES.map(([k, e, n]) => ({ text: `${e} ${n[lang] || n.ru}`, callback_data: `RZ:${lang}:UZ:${k}` }));
+    for (let i = 0; i < zb.length; i += 2) rows.push(zb.slice(i, i + 2)); return { inline_keyboard: rows };
+  }
+  const b = sorted.map(btn); for (let i = 0; i < b.length; i += 2) rows.push(b.slice(i, i + 2));
   return { inline_keyboard: rows };
 }
 // 🚗 the weather on the roads of Tashkent in the rush hours (07–10 and 16–21), 1–10, by district (prob/admin_wx.py road_index; ECMWF); not the traffic itself
@@ -1409,7 +1418,9 @@ async function subMenu(env, chat, lang, rid, which, u) {
 // countries and cities are keyboards too: the chosen one is marked with ✅
 function countryRk(lang, cur) {  // the continents first (then the countries, the towns, the regions and districts), the current country as a shortcut
   const X = RKL[lang] || RKL.ru, C = CONT[lang] || CONT.ru;
-  const rows = [[{ text: `${FLAG.world} ${NAMES.world[lang]}` }, { text: X.csearch }], [{ text: C.AS }, { text: C.EU }], [{ text: C.AF }, { text: C.AU }], [{ text: C.NA }, { text: C.SA }], [{ text: C.AN }]];
+  const own = ['KZ', 'KG', 'TJ', 'TM', 'AZ', 'AM', 'BY', 'MD', 'RU', 'TR'].filter(c => c !== cur).map(c => ({ text: `${FLAG[c]} ${NAMES[c][lang]}` }));  // the former USSR and the Turkic republics, no continents here
+  const rows = [[{ text: `${FLAG.world} ${NAMES.world[lang]}` }, { text: X.csearch }]];
+  for (let i = 0; i < own.length; i += 2) rows.push(own.slice(i, i + 2));
   if (cur && cur !== 'UZ' && NAMES[cur] && FLAG[cur]) rows.unshift([{ text: `✅ ${FLAG[cur]} ${NAMES[cur][lang]}` }]);  // the current country: a shortcut under Uzbekistan
   rows.unshift([{ text: `${cur === 'UZ' ? '✅ ' : ''}${FLAG.UZ} ${NAMES.UZ[lang]}` }]);  // Uzbekistan always first, one wide button in the middle
   rows.push([{ text: X.home }]);
@@ -3175,6 +3186,7 @@ async function handle(up, env) {
     if (d) { const r = A.adm1.find(a => a.id === d.p), nm = l => `${d.name[l] || d.name.ru}${r ? ', ' + (r.name[l] || r.name.ru) : ''}`;
       return pointForecast(env, chat.id, lang, d.c[1], d.c[0], [nm('ru'), nm('uz'), d.name.en || nm('ru'), nm('ru'), id, d.c[1], d.c[0], 0, 0]); } }
   if (kind === 'RB' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'editMessageText', { ...regionsList(A, lang, id, chat.id), message_id: cb.message.message_id }); }
+  if (kind === 'RZ' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'editMessageReplyMarkup', { chat_id: chat.id, message_id: cb.message.message_id, reply_markup: regionsKb(A, lang, id, undefined, cb.data.split(':')[3]) }); }
   if (kind === 'RD' && ADM.has(id)) return sendDistricts(env, chat.id, lang, id, +cb.data.split(':')[3], cb.message.message_id);
   if (chat.type !== 'private' && ['NS', 'NT', 'NO', 'MS', 'WS', 'WA', 'WX'].includes(kind) && !(await isAdmin(env, chat, cb.from)))
     return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].gAdm });
