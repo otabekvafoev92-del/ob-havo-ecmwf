@@ -26,7 +26,9 @@ CACHE = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else 'satcache'); CACHE.mk
 
 def cached(name, make):
     f = CACHE / name
-    if f.exists(): return Image.open(f).convert('RGBA')
+    if f.exists():
+        try: return Image.open(f).convert('RGBA')
+        except Exception: f.unlink(missing_ok=True)  # a broken file in the cache (a cut-off download): make it again
     im = make()
     if im is not None: im.save(f)
     return im
