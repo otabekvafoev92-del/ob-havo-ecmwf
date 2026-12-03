@@ -2678,6 +2678,12 @@ async function sendEv(env, chat, lang, which) {
 async function handle(up, env) {
   if (up.my_chat_member) return memberChange(up.my_chat_member, env);
   const msg = up.message || up.channel_post, cb = up.callback_query;
+  // the same video button twice in a row (a double tap, or Telegram delivering one tap again) sends the video twice: the second one inside 15 s is dropped
+  if (cb && cb.data && cb.message && env.DB && /^(SV|ST|CV|TV|EV|DV|AV|MV|TJ|FG|AQV|RV|CAM|VP|MP|WV)\b|^(SV|ST|CV|TV|EV|DV|AV|MV|TJ|FG|AQV|RV|CAM|VP|MP|WV):/.test(cb.data)) {
+    const lk = `lk_${cb.message.chat.id}_${cb.data}`, t0 = +(await kv(env, lk) || 0);
+    if (Date.now() - t0 < 15e3) return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
+    await setKv(env, lk, String(Date.now()));
+  }
   if (msg && msg.chat.type === 'private') return privateMsg(msg, env);
   if (msg && msg.text) {
     const chat = msg.chat, group = chat.type !== 'private';
