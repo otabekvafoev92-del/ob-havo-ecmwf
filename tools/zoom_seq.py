@@ -28,7 +28,7 @@ def main():
     vc, vp = views(data, out, a.lang, a.lat, a.lon, a.name)
     h0 = vc['lat'][1] - vc['lat'][0]; h1 = vp['lat'][1] - vp['lat'][0]
     c0 = (sum(vc['lat']) / 2, vc['lc']); c1 = (sum(vp['lat']) / 2, vp['lc'])
-    me = (a.name, a.name, a.lat, a.lon); towns = [me] + [x for x in vc['towns'] if x[0] != a.name]  # the country's towns plus the region itself, the same list in every frame
+    me = (a.name, a.name, a.lat, a.lon); towns = [me] + [x for x in vc['towns'] if x[0] != a.name and math.hypot((x[3] - a.lon) * math.cos(math.radians(a.lat)), x[2] - a.lat) > 0.45]  # the country's town at the same place is the same label (no double Toshkent)  # the country's towns plus the region itself, the same list in every frame
     PV.FOG = str(data / 'fog.npz') if (data / 'fog.npz').exists() else None
     npz = data / 'prob.npz'
     for i in range(a.n):
