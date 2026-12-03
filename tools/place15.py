@@ -138,6 +138,30 @@ def continent(data, out, code, lang):
     f = render(data, out, lang, view); print('continent', code, f, flush=True); return f
 
 
+CITY_TSH = {'Bektemir tumani', 'Chilonzor tumani', 'Mirobod tumani', 'Sergeli tumani', 'Uchtepa tumani', 'Yashnobod tumani'}  # Tashkent city districts the data files under the oblast
+
+
+def eff_parent(iso, d):
+    return 13 if iso == 'UZ' and d['name'].get('uz') in CITY_TSH else d.get('p')
+
+
+def adm1_at(iso, lon, lat):
+    """id of the smallest region polygon holding the point (the city is an enclave of the oblast)."""
+    best = None
+    for a_ in GA.get(iso, {}).get('adm1', []):
+        for r in a_['r']:
+            xs = [q[0] for q in r]; ys = [q[1] for q in r]
+            if not (min(xs) <= lon <= max(xs) and min(ys) <= lat <= max(ys)): continue
+            inside = False; j = len(r) - 1
+            for i in range(len(r)):
+                if (r[i][1] > lat) != (r[j][1] > lat) and lon < (r[j][0] - r[i][0]) * (lat - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]: inside = not inside
+                j = i
+            if inside:
+                area = (max(xs) - min(xs)) * (max(ys) - min(ys))
+                if best is None or area < best[0]: best = (area, a_['id'])
+    return best[1] if best else None
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('data'); ap.add_argument('out'); ap.add_argument('--lang', default='ru')
     ap.add_argument('--lat', type=float); ap.add_argument('--lon', type=float); ap.add_argument('--name', default=''); ap.add_argument('--iso', default='')
@@ -163,15 +187,17 @@ def main():
             files.append(('country', render(data, out, lang, view)))
     # 2) the place, close: its region and districts
     if a.only in ('', 'place') and a.lat is not None:
-        h = 1.3; lat = (a.lat - h / 2, a.lat + h / 2); cl = math.cos(math.radians(a.lat)); span = h / cl * AR; lc = a.lon
+        h = 0.5 if (iso == 'UZ' and a.lat is not None and adm1_at(iso, a.lon, a.lat) == 13) else 1.3; lat = (a.lat - h / 2, a.lat + h / 2); cl = math.cos(math.radians(a.lat)); span = h / cl * AR; lc = a.lon
         box = (lc - span / 2 + 0.15, lc + span / 2 - 0.15, lat[0] + 0.1, lat[1] - 0.1)
         nm = a.name or 'Место'
         me = (nm, nm, a.lat, a.lon); near = []
         if iso in GA:  # the districts' centres around
+            pid = adm1_at(iso, a.lon, a.lat)
             for d in GA[iso]['adm2']:
                 lo_, la_ = d['c']; n_ = d['name']
+                if pid is not None and eff_parent(iso, d) != pid: continue  # only the districts of the same region (city districts are not the oblast's)
                 if box[0] < lo_ < box[1] and box[2] < la_ < box[3]: near.append((n_['ru'], n_.get('uz') or n_['ru'], la_, lo_))
-        near += [t for t in towns_of(iso, box, 30)]
+        near += [t for t in towns_of(iso, box, 30)] if not (iso == 'UZ' and pid == 13) else []
         near.sort(key=lambda t: math.hypot((t[3] - a.lon) * cl, t[2] - a.lat))  # the nearest first
         towns = spread([me] + near, 0.11)[:10]
         view = dict(lat=lat, lc=lc, up=6, sig=5.0, towns=towns, main=nm, intro2={lang: {'ru': f'на 15 дней: {nm}', 'uz': f'15 kunga: {nm}'}[lang]}, borders=borders(iso, adm2=True), off=off, stem='place', src=src_for(lat, (lc - span / 2, lc + span / 2)),
