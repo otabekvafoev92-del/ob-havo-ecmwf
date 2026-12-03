@@ -1418,9 +1418,7 @@ async function subMenu(env, chat, lang, rid, which, u) {
 // countries and cities are keyboards too: the chosen one is marked with ✅
 function countryRk(lang, cur) {  // the continents first (then the countries, the towns, the regions and districts), the current country as a shortcut
   const X = RKL[lang] || RKL.ru, C = CONT[lang] || CONT.ru;
-  const own = ['KZ', 'KG', 'TJ', 'TM', 'AZ', 'AM', 'BY', 'MD', 'RU', 'TR'].filter(c => c !== cur).map(c => ({ text: `${FLAG[c]} ${NAMES[c][lang]}` }));  // the former USSR and the Turkic republics, no continents here
-  const rows = [[{ text: `${FLAG.world} ${NAMES.world[lang]}` }, { text: X.csearch }]];
-  for (let i = 0; i < own.length; i += 2) rows.push(own.slice(i, i + 2));
+  const rows = [[{ text: `${FLAG.world} ${NAMES.world[lang]}` }, { text: X.csearch }], [{ text: C.AS }, { text: C.EU }], [{ text: C.AF }, { text: C.AU }], [{ text: C.NA }, { text: C.SA }], [{ text: C.AN }]];
   if (cur && cur !== 'UZ' && NAMES[cur] && FLAG[cur]) rows.unshift([{ text: `✅ ${FLAG[cur]} ${NAMES[cur][lang]}` }]);  // the current country: a shortcut under Uzbekistan
   rows.unshift([{ text: `${cur === 'UZ' ? '✅ ' : ''}${FLAG.UZ} ${NAMES.UZ[lang]}` }]);  // Uzbekistan always first, one wide button in the middle
   rows.push([{ text: X.home }]);
@@ -1438,7 +1436,8 @@ const wname = (r, lang) => lang === 'ru' ? r[1] : r[2];
 const contOf = (text, lang) => { const t = text.trim(); for (const l of [lang, 'ru', 'uz', 'en']) for (const [k, v] of Object.entries(CONT[l])) if (['AU', 'AN', 'AF', 'AS', 'EU', 'NA', 'SA'].includes(k) && v === t) return k; return null; };
 async function sendCountries(env, chat, lang, code, page = 0, edit) {
   const C = CONT[lang] || CONT.ru, PER = 30;
-  const list = WORLD.filter(r => r[4] === code).sort((a, b) => wname(a, lang).localeCompare(wname(b, lang), lang));
+  const CISTURK = new Set(['KZ', 'KG', 'TJ', 'TM', 'AZ', 'AM', 'BY', 'MD', 'RU', 'TR', 'GE', 'UA', 'LT', 'LV', 'EE']);  // inside Asia and Europe: the former USSR and the Turkic world only
+  const list = WORLD.filter(r => r[4] === code && ((code !== 'AS' && code !== 'EU') || CISTURK.has(r[0]))).sort((a, b) => wname(a, lang).localeCompare(wname(b, lang), lang));
   const pages = Math.max(1, Math.ceil(list.length / PER)), part = list.slice(page * PER, page * PER + PER), rows = [];
   for (const id of CONT_REG[code] || []) if (NAMES[id]) rows.push([{ text: C.whole.replace('{n}', NAMES[id][lang]), callback_data: `CR:${lang}:${id}`, style: 'primary' }]);
   part.forEach((r, i) => { if (i % 3 === 0) rows.push([]); rows[rows.length - 1].push({ text: `${flagOf(r[0])} ${wname(r, lang)}`.slice(0, 40), callback_data: `CY:${lang}:${r[0]}` }); });
