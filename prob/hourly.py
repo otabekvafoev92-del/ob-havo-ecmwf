@@ -87,12 +87,24 @@ P_LV = [30, 50, 70, 90, 101]
 LEG = {'ru': ('Вероятность осадков', 'синий — дождь, сиреневый — снег; пунктир — температура'), 'uz': ('Yog‘in ehtimoli', 'ko‘k — yomg‘ir, binafsha — qor; punktir — harorat'), 'tr': ('Yağış olasılığı', 'mavi — yağmur, mor — kar; kesikli — sıcaklık')}
 
 
-def _kind(p, c, t):
-    """The weather of one place and hour as an icon: sun, part cloud, cloud, rain, snow."""
+OFFS = {'off': 5}  # the viewer's UTC offset of the video being drawn (set before the frames, the pool forks with it)
+
+
+def is_night(t_local, lat, lon, off=None):
+    """True when the sun is below the horizon at this local (naive) time and place."""
+    off = OFFS['off'] if off is None else off
+    u = t_local - dt.timedelta(hours=off); doy = u.timetuple().tm_yday; hh = u.hour + u.minute / 60
+    dec = np.radians(-23.44) * np.cos(2 * np.pi * (doy + 10) / 365.25)
+    ha = np.radians((hh - 12) * 15 + lon)
+    return bool(np.sin(np.radians(lat)) * np.sin(dec) + np.cos(np.radians(lat)) * np.cos(dec) * np.cos(ha) < -0.0145)  # a little below the horizon: twilight counts as day
+
+
+def _kind(p, c, t, night=False):
+    """The weather of one place and hour as an icon: sun or moon, part cloud, cloud, rain, snow."""
     if p >= 50: return 'snow' if t <= 0.5 else 'rain'
     if c >= 0.75: return 'cloud'
-    if c >= 0.3 or p >= 30: return 'part'
-    return 'sun'
+    if c >= 0.3 or p >= 30: return 'mpart' if night else 'part'
+    return 'moon' if night else 'sun'
 
 
 def icon(fig, cx, cy, h, kind):
@@ -106,7 +118,10 @@ def icon(fig, cx, cy, h, kind):
             fig.add_artist(matplotlib.lines.Line2D([cx + (sx + 0.30 * np.cos(a_)) * w, cx + (sx + 0.42 * np.cos(a_)) * w], [cy + (sy + 0.30 * np.sin(a_)) * h, cy + (sy + 0.42 * np.sin(a_)) * h],
                                                    color='#f4b740', lw=1.6, solid_capstyle='round', transform=tf, zorder=9))
         E(sx, sy, 0.22, '#f6c453', 9.5)
-    if kind in ('part', 'cloud', 'rain', 'snow'):
+    if kind in ('moon', 'mpart'):  # a crescent: a pale disc with a second one cut out of it
+        mx, my = (-0.12, 0.12) if kind == 'mpart' else (0, 0)
+        E(mx, my, 0.24, '#f3e3a6', 9.5); E(mx + 0.11, my + 0.07, 0.20, '#ffffff', 9.6)
+    if kind in ('part', 'mpart', 'cloud', 'rain', 'snow'):
         cc = '#9fb0c3' if kind in ('rain', 'snow') else '#b9c6d4'; dy = 0.08 if kind in ('rain', 'snow') else -0.05
         for x, y, r in ((-0.14, dy, 0.18), (0.06, dy + 0.08, 0.24), (0.24, dy - 0.02, 0.16)): E(x, y, r, cc, 11)
         add(matplotlib.patches.FancyBboxPatch((cx - 0.30 * w, cy + (dy - 0.17) * h), 0.6 * w, 0.17 * h, boxstyle='round,pad=0,rounding_size=0.004', transform=tf, fc=cc, ec='none', zorder=11))
@@ -205,17 +220,29 @@ def frame(R, k, lang, path, loc, info, city):
     c = R.value_at(k, city, 'C') if getattr(R, 'C', None) is not None else np.nan; ws = R.value_at(k, city, 'Wd') if getattr(R, 'Wd', None) is not None else np.nan
     snow = np.isfinite(tt) and tt <= 0.5
     fig.text(X0, 0.88, Rn.city_name(city, lang), fontsize=12.5, fontweight='bold', color=Rn.MUTED, va='center')
-    icon(fig, X0 + 0.022, 0.81, 0.07, _kind(v, c if np.isfinite(c) else 0.5, tt if np.isfinite(tt) else 10))
+    night_ = is_night(loc[k], city['lat'], city['lon'])
+    icon(fig, X0 + 0.022, 0.81, 0.07, _kind(v, c if np.isfinite(c) else 0.5, tt if np.isfinite(tt) else 10, night_))
     fig.text(X0 + 0.052, 0.81, Rn.fmt_t(tt) if np.isfinite(tt) else '—', fontsize=30, fontfamily=Rn.DISPLAY, fontweight='bold', color=NAVY, va='center')
     rows = [((X['snow'] if snow else X['rain']).capitalize(), f'{v:.0f} %')]
     if np.isfinite(c): rows.append((L['clouds'][0], f'{c * 100:.0f} %'))
     if np.isfinite(ws): rows.append((X['wind'].capitalize(), f"{ws:.0f} {X['ms']}"))
+    # the mean temperature of the period we are in (the night or the day, as far as the 48 hours go)
+    try:
+        Tm = R.tseries(city)
+        if Tm is not None:
+            nt = [is_night(h, city['lat'], city['lon']) for h in loc[:HOURS]]; a_i = k; b_i = k
+            while a_i > 0 and nt[a_i - 1] == nt[k]: a_i -= 1
+            while b_i < HOURS - 1 and nt[b_i + 1] == nt[k]: b_i += 1
+            mean = float(np.nanmean(Tm[a_i:b_i + 1]))
+            lbl = {'ru': ('Ночью в среднем', 'Днём в среднем'), 'uz': ('Kechasi o‘rtacha', 'Kunduzi o‘rtacha'), 'tr': ('Gece ortalama', 'Gündüz ortalama')}.get(lang, ('Night mean', 'Day mean'))[0 if nt[k] else 1]
+            rows.append((lbl, Rn.fmt_t(mean)))
+    except Exception as e: print('period mean failed:', e, flush=True)
     for i, (a_, b_) in enumerate(rows):
         y = 0.73 - i * 0.045
         fig.text(X0, y, a_, fontsize=10.5, color=Rn.MUTED, va='center'); fig.text(X1, y, b_, fontsize=12.5, fontweight='bold', color=NAVY, va='center', ha='right')
         fig.add_artist(matplotlib.lines.Line2D([X0, X1], [y - 0.022, y - 0.022], color='#e8edf2', lw=0.8, transform=fig.transFigure))
     # today and tomorrow in two short lines each: the range and the chance of rain or snow (the details are in the bot's text)
-    y = 0.565
+    y = 0.52
     for lbl, d in ((X['today'], info['today']), (X['tomorrow'], info['tomorrow'])):
         if not d: continue
         fig.text(X0, y, lbl, fontsize=11.5, fontweight='bold', color=NAVY, va='center'); y -= 0.04
@@ -306,7 +333,7 @@ def main():
             groups.setdefault(Rn.VIEW_TZ.get(lang, 5), []).append(lang)
         first = True
         for vo, langs_g in groups.items():
-            R = Rn.Region(D, geo, region, P, D['amt']); off = vo  # the viewer's time: Tashkent for Russian and Uzbek, Türkiye for Turkish
+            R = Rn.Region(D, geo, region, P, D['amt']); off = vo; OFFS['off'] = vo  # the viewer's time: Tashkent for Russian and Uzbek, Türkiye for Turkish
             # the day's chance from the model windows (before they become hours): the same rule as the daily texts
             win_day = [Rn.local_day(run, st, off, D['win'][i]) for i, st in enumerate(D['steps'])]
             pw = {lang: R.series(R.mains[lang]) for lang in a.langs.split(',') if R.mains.get(lang) is not None}
