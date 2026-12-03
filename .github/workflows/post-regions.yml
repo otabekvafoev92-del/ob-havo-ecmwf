@@ -1,0 +1,23 @@
+name: Post the region videos to the channel
+# a finished video from the "regions15" / "rep15" branch → the channel, a caption in Uzbek and Russian; then every region's outlook in both languages
+on:
+  workflow_dispatch:
+    inputs:
+      branch: {required: false, default: 'regions15'}
+      only: {required: false, default: 'part1,part2,48h'}
+      dry: {required: false, default: ''}
+      chat: {required: false, default: '-1005868797289'}
+permissions: {contents: read}
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install -q requests
+          git clone -q --depth 1 -b ${{ inputs.branch }} "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" vid
+          ls -la vid
+          python tools/post_regions.py "${{ inputs.chat }}" vid --only "${{ inputs.only }}" ${{ inputs.dry && '--dry' || '' }}
+        env: {TELEGRAM_BOT_TOKEN: '${{ secrets.TELEGRAM_BOT_TOKEN }}'}
