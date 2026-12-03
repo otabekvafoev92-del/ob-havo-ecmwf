@@ -510,8 +510,8 @@ function admTable(rows, lang, first) {
 }
 async function adminData(env, rid) { return fetch(`${base(env)}/prob/hr/${rid}_admin.json?v=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); }
 // Uzbekistan's regions by zones (Valley / Tashkent and the north / Centre / South / West): one button per zone, the regions of a zone open under it
-const ZONES = [['v', '🌄', { uz: 'Vodiy', ru: 'Долина', en: 'Valley' }], ['n', '🏙', { uz: 'Toshkent va shimol', ru: 'Ташкент и север', en: 'Tashkent & north' }], ['c', '🏛', { uz: 'Markaz', ru: 'Центр', en: 'Centre' }], ['s', '☀️', { uz: 'Janub', ru: 'Юг', en: 'South' }], ['w', '🌊', { uz: 'G‘arb', ru: 'Запад', en: 'West' }]];
-const zoneOf = a => { const e = String((a.name && a.name.en) || '').toLowerCase(); return /andijan|namangan|fergana/.test(e) ? 'v' : /tashkent|syrdarya|sirdary|jizzakh|jizzax/.test(e) ? 'n' : /samarkand|bukhara|navoi|navoiy/.test(e) ? 'c' : /kashkadarya|qashqadaryo|surkhandarya|surxondaryo/.test(e) ? 's' : 'w'; };
+const ZONES = [['c', '🏙', { uz: 'Markaz (Toshkent)', ru: 'Центр (Ташкент)', en: 'Centre (Tashkent)' }], ['v', '🌄', { uz: 'Vodiy', ru: 'Долина', en: 'Valley' }], ['z', '🏛', { uz: 'Zarafshon', ru: 'Самарканд · Бухара · Навои', en: 'Samarkand · Bukhara · Navoi' }], ['s', '☀️', { uz: 'Janub', ru: 'Юг', en: 'South' }], ['w', '🌊', { uz: 'Shimoli-g‘arb', ru: 'Северо-запад', en: 'North-west' }]];
+const zoneOf = a => { const e = String((a.name && a.name.en) || '').toLowerCase(); return /tashkent|syrdarya|sirdary|jizzakh|jizzax/.test(e) ? 'c' : /andijan|namangan|fergana/.test(e) ? 'v' : /samarkand|bukhara|navoi|navoiy/.test(e) ? 'z' : /kashkadarya|qashqadaryo|surkhandarya|surxondaryo/.test(e) ? 's' : 'w'; };
 function regionsKb(A, lang, rid, cur, zone) {
   const sorted = [...A.adm1].sort((x, y) => admName(x, lang).localeCompare(admName(y, lang)));
   const btn = a => ({ text: `${cur === a.id ? '✅ ' : ''}${admName(a, lang).replace(/ обл\.$| viloyati$/, '')}`, callback_data: `RD:${lang}:${rid}:${a.id}` });
