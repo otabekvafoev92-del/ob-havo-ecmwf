@@ -2262,126 +2262,28 @@ async function placeVideo(env, chat, lang, lat, lon) {
 }
 // the on-demand videos are made by GitHub (place15.yml → branch od-<chat>); every cron run the bot looks for the finished ones and sends them
 // what is new in the bot: sent once to the bot's admin on the next cron run after a deploy
-const CHANGES = { v: '2026-11-28b', text: `🆕 <b>Osmon: 8 новых видео</b> (кнопка «🆕 Новые видео» в меню видео)
+const CHANGES = { v: '2026-12-04', text: `🆕 <b>Что изменилось в Osmon</b> · 4 декабря
 
-🏔 <b>Горные дороги</b> — Камчик, Тахтакарача, дорога на Чимган: снег, гололёд, туман, ветер на 3 дня по часам. В канал — каждый день в 07:00.
-🌪 <b>Ветер и пыль</b> — потоки ветра и пыль (CAMS) на 3 дня. Канал — 10:00.
-❄️ <b>Снег в горах</b> — снимки спутника неделю назад и сейчас + прогноз высоты снега (Чимган, Амирсой, Бельдерсай). Канал — по субботам 11:00.
-🧮 <b>Модели спорят</b> — 10 моделей мира о Ташкенте на 7 дней. Канал — 13:00.
-🥶 <b>Заморозки</b> — минимальная температура на 7 ночей, где ниже 0°. Канал — 18:00.
-📱 <b>Завтра по областям</b> — вертикальное видео 9:16 для историй, Reels, Shorts. Канал — 19:00.
-📊 <b>Итоги недели</b> — осадки за 7 дней, самое тёплое и холодное место. Канал — по воскресеньям 19:00.
-🌌 <b>Ночное небо</b> — где ясно ночью, закат, восход, Луна. Канал — 21:00.
+🌧 <b>Осадки на 6 часов</b> — анимация карты Узбекистана (дождь / снег) на белом фоне, нежные краски, блок «Ogohlantirish»: это модельный прогноз ECMWF, не радар. Версии uz / ru / en.
+🏔 <b>Горы</b> — видео гор Узбекистана и мира в Full HD, дни недели полностью (juma, shanba…) с датами; кнопка «🎞 GIF» отдельно, само видео теперь обычное, не GIF.
+🎬 <b>Видео</b> — у всех видео есть аудиодорожка (Telegram больше не помечает их как GIF); печать бота обновлена.
+🌡 <b>Шкала температуры</b> в видео 15 дней: −40…+45° с делениями каждые 5°, выделена линия 0°, линия динамики внизу окрашена по этой шкале.
+🗺 <b>Подписи координат</b> больше не налезают на легенду (все видео с картой).
+🌙 <b>«Сегодня ночью по областям»</b>: ночью луна вместо солнца, каждая область по очереди подсвечивается.
 
-🎨 <b>Новый логотип</b> во всех видео: знак Osmon в шапке, на первом и последнем кадре и рядом с подписью Bot / Kanal.
-🛰 <b>Спутник</b>: днём — цветной снимок с датой и часом, ночью — облака сейчас (Meteosat, инфракрасный); подпись говорит, что именно на снимке.
+🤖 <b>Бот</b>
+• Под видео и фото в канале — кнопки «Viloyatlar / Области / Regions»: открывают бота и сразу присылают карту регионов.
+• Страны: кнопки континентов вернулись; в Азии — страны СНГ и тюркские; Европа, Америка, Африка, Океания сразу открывают карты всего континента.
+• Области Узбекистана — по зонам: Центр (Ташкент), Долина, Самарканд · Бухара · Навои, Юг, Северо-запад.
+• Таблицы погоды — в формате цитаты.
+• Карточка 15 дней: «Qisqacha» в стеклянной панели с цветными метками; в фото мест нет церквей.
+• English: маршрут, дороги Ташкента, меню новых видео, спутник, брифинг, сравнение с прошлым годом, вопросы боту.
 
-Видео собираются сами 2 раза в день (05:23 и 16:23). Ниже — примеры.` };
-// a one-off post to the channel, pinned: sent once on the next cron run after a deploy (meta key ann_v)
-const FIX113_AFTER = '2026-11-29T04:40:00Z', FIXSNOW_AFTER = '2026-11-29T05:45:00Z', FIXMG_AFTER = '2026-11-29T12:10:00Z';
-const ANNOUNCE = { v: '2026-11-28-ymap', url: 'https://osmon-obhavo.pages.dev/live.html', btn: '🗺 Xaritani ochish · Открыть карту', text: `🗺 <b>Endi ob-havo Yandex xaritada!</b>
-
-Yog‘in, bulutlar va harorat — soatma-soat, 7 kun oldinga. Xaritani yaqinlashtiring: ko‘changiz va mahallangiz uchun aniq prognoz. Butun dunyo ob-havosi ham bor.
-📍 — joylashuvingizni saqlaydi, ☆ — sevimli joy.
-
-🗺 <b>Теперь погода на Яндекс Карте!</b>
-
-Осадки, облака и температура по часам на 7 дней вперёд. Приблизьте карту — прогноз для вашей улицы и махалли. Погода есть по всему миру.
-📍 — запомнить ваше место, ☆ — избранное.` };
-async function fixSnowTick(env) {  // today's snow videos in the channel (uz and ru) replaced by the rebuilt pair (one build: the same numbers in both), once it is on the branch
-  if ((await kv(env, 'fixsnow2')) === '1') return;
-  const b = await ghApi(env, 'branches/snow').then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!b || !b.commit || Date.parse(b.commit.commit.committer.date) < Date.parse(FIXSNOW_AFTER)) return;
-  const CAP = { uz: `❄️ <b>Qor qachon yog‘adi?</b>\nECMWF va MET Norway prognozlari bo‘yicha 7 kun: shaharlar va tog‘lar.`, ru: `❄️ <b>Когда пойдёт снег?</b>\n7 дней по прогнозам ECMWF и MET Norway: города и горы.` };
-  const RE = { uz: /^❄️ Qor qachon yog/, ru: /^❄️ Когда пойдёт снег/ };
-  const mid = { uz: +(await kv(env, 'fixsnow_mid') || 0), ru: +(await kv(env, 'fixsnow_mid_ru') || 0) };
-  if (!mid.uz || !mid.ru) {  // not recorded (sent before ids were kept): found by forwarding the channel's posts one by one to the admin (each deleted right away)
-    const admin = await kv(env, 'admin'); let i = +(await kv(env, 'fixsnow_scan2') || 112);
-    for (let n = 0; n < 12 && i <= 260 && !(mid.uz && mid.ru); n++, i++) {
-      const r = await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: i, disable_notification: true });
-      if (!r.ok) continue; const m = r.result;
-      for (const L of ['uz', 'ru']) if (!mid[L] && m.video && RE[L].test(m.caption || '')) mid[L] = i;
-      await tg(env, 'deleteMessage', { chat_id: admin, message_id: m.message_id });
-    }
-    await setKv(env, 'fixsnow_scan2', String(i)); if (mid.uz) await setKv(env, 'fixsnow_mid', String(mid.uz)); if (mid.ru) await setKv(env, 'fixsnow_mid_ru', String(mid.ru));
-    if (!(mid.uz && mid.ru) && i <= 260) return;
-  }
-  let ok = true;
-  for (const L of ['uz', 'ru']) { if (!mid[L] || (await kv(env, 'fixsnow_done_' + L)) === '1') continue;
-    const r = await tg(env, 'editMessageMedia', { chat_id: CHAN, message_id: mid[L], media: { type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/snow_${L}.mp4`, supports_streaming: true, width: 1080, height: 1920, caption: sig(CAP[L]), parse_mode: 'HTML' } });
-    console.log('fixsnow', L, mid[L], r && r.ok, r && r.description);
-    if (r && (r.ok || /not modified/i.test(r.description || ''))) await setKv(env, 'fixsnow_done_' + L, '1'); else ok = false; }
-  if (ok) await setKv(env, 'fixsnow2', '1');
-}
-// today's city meteograms in the channel (a flicker on the map): each album video replaced by the rebuilt one, once it is on the branch.
-// The posts' ids were not kept then: found by forwarding the channel's posts to the admin (each deleted at once) — the albums are consecutive,
-// uz then ru, each opening with its caption, in the order of the cities
-async function fixMgTick(env) {
-  if ((await kv(env, 'fixmg')) === '1') return;
-  const b = await ghApi(env, 'branches/mgram').then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!b || !b.commit || Date.parse(b.commit.commit.committer.date) < Date.parse(FIXMG_AFTER)) return;
-  const st = JSON.parse((await kv(env, 'mgv_2026-11-29')) || '{}'); if (!st.cities || (st.step || 0) < 4) return;  // the albums not all posted yet: nothing to fix
-  let F = JSON.parse((await kv(env, 'fixmg_ids')) || '{}');
-  if (!F.uz || !F.ru) {
-    const admin = await kv(env, 'admin'); let i = +(await kv(env, 'fixmg_scan') || (+(await kv(env, 'fixsnow_mid')) || 112));
-    const u7 = JSON.parse((await kv(env, 'spec_uz7_2026-11-29')) || '{}'), m7 = u7.mid ? Math.max(u7.mid.uz || 0, u7.mid.ru || 0) : 0; if (m7 + 1 > i) i = m7 + 1;  // the albums came after the 16:00 video
-    for (let n = 0; n < 14 && i <= 400 && !(F.uz && F.ru); n++, i++) {
-      const r = await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: i, disable_notification: true }); if (!r.ok) continue; const m = r.result;
-      if (m.video && /^📈 Viloyatlar/.test(m.caption || '') && !F.uz) F.uz = i; if (m.video && /^📈 Области/.test(m.caption || '') && !F.ru) F.ru = i;
-      await tg(env, 'deleteMessage', { chat_id: admin, message_id: m.message_id });
-    }
-    if (F.uz && !F.ru) F.ru = F.uz + st.cities.length;  // the ru albums follow the uz ones straight away (10 + 4 videos)
-    await setKv(env, 'fixmg_scan', String(i)); await setKv(env, 'fixmg_ids', JSON.stringify(F)); if (!(F.uz && F.ru)) { if (i > 400) await setKv(env, 'fixmg', '1'); return; }
-  }
-  let k = +(await kv(env, 'fixmg_k') || 0); const all = st.cities.length * 2;
-  for (let n = 0; n < 14 && k < all; n++, k++) { const L = k < st.cities.length ? 'uz' : 'ru', j = k % st.cities.length, c = st.cities[j];
-    const r = await tg(env, 'editMessageMedia', { chat_id: CHAN, message_id: F[L] + j, media: { type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/mg_${c[0]}_${L}.mp4`, supports_streaming: true, width: 1920, height: 1080,
-      ...(j === 0 ? { caption: L === 'uz' ? '📈 <b>Viloyatlar: 7 kun soatma-soat</b>\nHarorat, shamol, bulutlar balandlik bo‘yicha, bosim va yog‘in — har bir viloyat markazi uchun. Botda — sizning shahringiz.' : '📈 <b>Области: 7 дней по часам</b>\nТемпература, ветер, облака по высоте, давление и осадки — для каждого областного центра. В боте — ваш город.', parse_mode: 'HTML' } : {}) } });
-    if (r.ok && r.result && r.result.video) st.fid[L][c[0]] = r.result.video.file_id;  // the subscribers still to come get the new video
-    else if (!/not modified/i.test(r.description || '')) console.log('fixmg', L, c[0], r.description); }
-  await setKv(env, 'mgv_2026-11-29', JSON.stringify(st)); await setKv(env, 'mgfid', JSON.stringify({ day: '2026-11-29', sha: b.commit.sha, fid: st.fid }));
-  await setKv(env, 'fixmg_k', String(k)); if (k >= all) await setKv(env, 'fixmg', '1');
-}
-async function annTick(env) {
-  if ((await kv(env, 'fix113')) !== '1') {  // the 07:30 short (message 113) had its title cut: its video replaced by the rebuilt one, once it is on the branch
-    const b = await ghApi(env, 'branches/extra').then(r => r.ok ? r.json() : null).catch(() => null);
-    if (b && b.commit && Date.parse(b.commit.commit.committer.date) > Date.parse(FIX113_AFTER)) {
-      const r = await tg(env, 'editMessageMedia', { chat_id: CHAN, message_id: 113, media: { type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/short_uz.mp4`, supports_streaming: true, width: 1080, height: 1920,
-        caption: `🎬 ${FLAG.UZ} <b>Bugun kunduzi 14 viloyatda</b>\nSoatma-soat harorat va yog‘in — har bir viloyat uchun.`, parse_mode: 'HTML' } });
-      console.log('fix113', r && r.ok, r && r.description); if (r && r.ok) await setKv(env, 'fix113', '1');
-    }
-  }
-  if ((await kv(env, 'ann_edit72')) !== '1') {  // the pinned map post (message 72): its button to the short address
-    const r = await tg(env, 'editMessageReplyMarkup', { chat_id: CHAN, message_id: 72, reply_markup: { inline_keyboard: [[{ text: ANNOUNCE.btn, url: ANNOUNCE.url }]] } });
-    console.log('edit 72', r && r.ok, r && r.description); if (r && (r.ok || /not modified/i.test(r.description || ''))) await setKv(env, 'ann_edit72', '1');
-  }
-  if (!ANNOUNCE || (await kv(env, 'ann_v')) === ANNOUNCE.v) return;
-  await setKv(env, 'ann_v', ANNOUNCE.v);  // first: a failed pin must not post it twice
-  const r = await tg(env, 'sendMessage', { chat_id: CHAN, text: ANNOUNCE.text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: ANNOUNCE.btn, url: ANNOUNCE.url }]] } });
-  console.log('announce', r && r.ok, r && r.description);
-  if (r && r.ok) { const p = await tg(env, 'pinChatMessage', { chat_id: CHAN, message_id: r.result.message_id }); console.log('pin', p && p.ok, p && p.description); }
-}
-async function tk48Tick(env) {
-  return;  // switched off: it was a one-off for the admin and re-sent every rebuild
-  // the one-off 48-hour snow video of Tashkent (branch tk48, made by the "Tashkent 48 h" workflow): to the admin only, once per build
-  const admin = await kv(env, 'admin'); if (!admin) return;
-  const b = await ghApi(env, 'branches/tk48').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
-  if (!sha || (await kv(env, 'tk48_sent')) === sha) return;
-  const base = `https://raw.githubusercontent.com/${REPO}/${sha}/`, j = await fetch(base + 'tk48.json').then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!j) return;
-  await setKv(env, 'tk48_sent', sha);
-  const hm = x => x.slice(11, 16), dm = x => x.slice(8, 10) + '.' + x.slice(5, 7);
-  const cap = j.first ? `❄️ <b>Ташкент, 48 часов</b>\nСнег: ${j.total_cm} см · ${j.snow_type}\nИдёт: ${dm(j.first)} ${hm(j.first)} – ${dm(j.last)} ${hm(j.last)}\nПик: ${dm(j.peak_at)} ${hm(j.peak_at)}, до ${j.peak_cm_h} см/ч\nТемпература: ${Math.round(j.tmin)}…${Math.round(j.tmax)} °C` : '❄️ Ташкент, 48 часов: снега не ожидается.';
-  const r = await tg(env, 'sendVideo', { chat_id: admin, video: base + 'tk48.mp4', supports_streaming: true, width: 1920, height: 1080, caption: cap, parse_mode: 'HTML' });
-  console.log('tk48', r && r.ok, r && r.description);
-}
+🛠 <b>Исправлено</b>: упавшие сборки (видео 15 дней, место, спутник, snow), видео Ташкента больше не дублируется администратору при каждой пересборке.` };
 async function changesTick(env) {
   const admin = await kv(env, 'admin'); if (!admin || (await kv(env, 'changes_v')) === CHANGES.v) return;
   await setKv(env, 'changes_v', CHANGES.v);
   await tg(env, 'sendMessage', { chat_id: admin, text: CHANGES.text, parse_mode: 'HTML' });
-  const lang = ((await getUser(env, +admin)) || {}).lang || 'ru', tash = await nearestPlace(env, 41.311, 69.28, 20);
-  for (const [k, f] of [['short', () => sendExtra(env, +admin, lang, 'short')], ['pass', () => sendExtra(env, +admin, lang, 'pass')], ['models', () => sendExtra(env, +admin, lang, 'models')], ['sky', () => sendExtra(env, +admin, lang, 'sky')]])
-    await f().catch(e => console.log('changes demo', k, e && e.message));
 }
 // the channel @osmon_obhavo: every morning a 15-day video of each of Uzbekistan's 14 provinces (place15.yml, the same close-up as "my place");
 // each is tagged <channel>x<k> so the 14 runs do not share one branch, and pvTick sends it to the channel as soon as it is ready
