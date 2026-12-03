@@ -74,7 +74,7 @@ const HELP = {
 
 🌡 <b>3. Hozir va xavf</b>
 • 🌡 Hozirgi ob-havo
-• 🌫 Havo ssifati — chang, soatma-soat
+• 🌫 Havo sifati — chang, soatma-soat
 • ⚠️ Xavfli ob-havo — kuchli yog‘in, chang
 
 🏔 <b>4. Tog‘lar</b>
