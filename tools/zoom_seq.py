@@ -36,7 +36,7 @@ def main():
         t = i / (a.n - 1); e = t * t * t * (t * (6 * t - 15) + 10)  # smootherstep: a very gentle start and stop
         h = h0 ** (1 - e) * h1 ** e; cl = (c0[0] * (1 - e) + c1[0] * e, c0[1] * (1 - e) + c1[1] * e)
         v = dict(vp); v['lat'] = (cl[0] - h / 2, cl[0] + h / 2); v['lc'] = cl[1]  # one fixed look for the whole move: the region's borders, smoothing and towns
-        v['towns'] = towns; v['main'] = a.name
+        v['towns'] = towns; v['main'] = a.name; v['nochart'] = True
         PV.main(str(npz), str(data / 'wx.npz'), str(out), [a.lang], only=3, view=v)
         V = PV.CTX['videos'][a.lang]; j = min(len(V['frames']) - 1, 10)  # the first frame after the intro card
         PV.draw((a.lang, j)); shutil.copy(pathlib.Path(V['dir']) / f'{j:04d}.png', out / f'z_{i:03d}.png'); print('frame', i, round(h, 2), flush=True)

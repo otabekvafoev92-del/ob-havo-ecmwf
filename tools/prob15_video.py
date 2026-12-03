@@ -394,7 +394,7 @@ def draw(job):
     # Tashkent: bars of the chance, the temperature line
     mt = next((tw for tw in C['towns'] if tw[0] == C['main']), C['towns'][0])[0 if lang == 'ru' else 1]
     ctitle = X['chart_tt'].format(n=mt) if TM else X['chart_tc'].format(n=mt) if CM else (C['chart_t'][lang] if C.get('chart_t') else X['chart'])
-    fig.text(0.016, 0.152 - LDY, ctitle, fontsize=12, fontweight='bold', color=INK, va='center')
+    ct_ = fig.text(0.016, 0.152 - LDY, ctitle, fontsize=12, fontweight='bold', color=INK, va='center')
     bx = fig.add_axes([0.035, 0.035, 0.93, CH]); bx.set_facecolor('none')
     Xc, Wn, Pt, Tt = C['bx'], C['bw'], C['tp'], C['tt']
     if TM:  # the temperature video: the main town's temperature only — bars in the map's colours up to the line
@@ -427,6 +427,7 @@ def draw(job):
     if not CM: tx.annotate(f"{fr['tash_t']:+.0f}°".replace('+0°', '0°'), (Xc[s], fr['tash_t']), xytext=(10, 4), textcoords='offset points', ha='left', fontsize=13, fontweight='bold', color=TEMP, zorder=8,
                 path_effects=[pe.withStroke(linewidth=3, foreground=BG)])
     tx.set_yticks([]); [sp.set_visible(False) for sp in tx.spines.values()]
+    if C.get('nochart'): bx.set_visible(False); tx.set_visible(False); ct_.set_visible(False)  # the approach: no dynamics chart yet
     # the opening and the closing cards
     if fr.get('card') == 'intro':
         a = fr['a']; fig.patches.append(Rectangle((0, MAPc[1]), 1, MAPc[3], transform=fig.transFigure, fc=BG, alpha=0.9 * a, ec='none', zorder=30))
@@ -618,7 +619,7 @@ def main(npz, wxp, outd, langs, only=None, view=None):
     rl = relief_layer(ext[0], ext[1], la0, la1) if not proj and os.environ.get('P15_RELIEF', '1') == '1' else None
     print('relief', None if rl is None else rl.shape, flush=True)
     CTX.update(mode=mode, globe=globe if proj and view.get('globe') else None, relief=rl, land=land, deg=DEG, LONu=LONu, LATu=LATu, sea=sea, borders=borders, lon_ext=ext, la0=la0, la1=la1, cosl=cosl, towns=towns, main=tash[0], names=view.get('names', []),
-               title=view.get('title'), panel=view.get('panel'), intro2=view.get('intro2'), tzl=view.get('tzl'), chart_t=view.get('chart_t'), map=MP_, ldy=view.get('ldy', 0.0), fs=view.get('fs', 1.0), ch=view.get('ch', 0.1),
+               title=view.get('title'), panel=view.get('panel'), nochart=view.get('nochart'), intro2=view.get('intro2'), tzl=view.get('tzl'), chart_t=view.get('chart_t'), map=MP_, ldy=view.get('ldy', 0.0), fs=view.get('fs', 1.0), ch=view.get('ch', 0.1),
                members=members, bx=bx, bw=bw, tp=tp, tt=tt, tc=tcl, days=days, qr=qr('https://t.me/ObHavo_ECMWF_bot'), videos={})
     seq = []
     for n_, i in enumerate(keep):  # one frame for every hour of the window (15:00, 16:00, …), the fields eased towards the next window
