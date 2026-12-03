@@ -2161,6 +2161,23 @@ async function regionsOutlook(env, head) {  // every province's 15 days from ECM
   });
   return (head ? head[0] + '\n\n' : '') + U.join('\n') + '\nMa’lumot: ECMWF IFS.\n\n' + (head ? head[1] + '\n\n' : '') + R.join('\n') + '\nДанные: ECMWF IFS.';
 }
+// one-off (2026-12-03): the weather video as a GIF to the owner only (a try of the new 🎞 button)
+async function gifOnce(env) {
+  const k = 'gif_once_20261203'; if (await kv(env, k)) return; await setKv(env, k, '1');
+  const admin = +(await kv(env, 'admin') || 0); if (!admin) return;
+  try {
+    const url = await vidUrl('UZ', 'ru'); if (!url) return tg(env, 'sendMessage', { chat_id: admin, text: 'GIF: видео пока не готово.' });
+    const cap = '🎞 <b>Узбекистан · осадки и температура · 15 дней</b>\nТак выглядит GIF: играет сам, по кругу. Кнопка «🎞 Погода · GIF» — в меню видео (откройте его заново командой /v).';
+    let r = await tg(env, 'sendAnimation', { chat_id: admin, animation: url + '?v=' + Math.floor(Date.now() / 1800e3), caption: cap, parse_mode: 'HTML', width: 1920, height: 1080 });
+    if (!r.ok) {
+      const g = await fetch(url); if (!g.ok) throw new Error('fetch ' + g.status);
+      const fd = new FormData(); fd.append('chat_id', String(admin)); fd.append('parse_mode', 'HTML'); fd.append('caption', cap); fd.append('animation', await g.blob(), 'weather.mp4');
+      r = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendAnimation`, { method: 'POST', body: fd })).json();
+    }
+    if (!r.ok) await tg(env, 'sendMessage', { chat_id: admin, text: 'GIF: не удалось отправить — ' + (r.description || '?') });
+  } catch (e) { console.log('gifOnce', e && e.message); }
+}
+
 async function regionsFix(env) {  // the first outlook was built from Open-Meteo's own blend; this one is from ECMWF IFS
   const k = 'reg_fix_20261203'; if (await kv(env, k)) return; await setKv(env, k, '1');
   try { const r = await tg(env, 'sendMessage', { chat_id: CHAN, text: await regionsOutlook(env, ['🔄 <i>Yangilandi: prognoz ECMWF IFS modelidan olindi.</i>', '🔄 <i>Обновлено: прогноз взят из модели ECMWF IFS.</i>']), parse_mode: 'HTML', disable_web_page_preview: true }); console.log('regionsFix', r.ok, r.description); } catch (e) { console.log('regionsFix', e && e.message); }
@@ -2193,7 +2210,7 @@ const SPECIALS = [
 ];
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
-  await regionsOnce(env); await regionsFix(env);
+  await regionsOnce(env); await regionsFix(env); await gifOnce(env);
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
