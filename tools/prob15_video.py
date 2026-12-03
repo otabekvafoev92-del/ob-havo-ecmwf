@@ -622,7 +622,7 @@ def main(npz, wxp, outd, langs, only=None, view=None):
     seq = []
     for n_, i in enumerate(keep):  # one frame for every hour of the window (15:00, 16:00, …), the fields eased towards the next window
         nxt = keep[min(n_ + 1, len(keep) - 1)]; N = win[i]
-        for k in range(N):
+        for k in range(0, N, int(view.get('tstep', 1))):  # tstep=3: a frame every 3 hours
             a = k / N; mix = lambda D_: None if D_[i] is None or D_[nxt] is None else (1 - a) * D_[i] + a * D_[nxt]
             seq.append((n_, i, (1 - a) * Pk[i] + a * Pk[nxt], (1 - a) * Tk[i] + a * Tk[nxt], k, mix(Ck), mix(Sk), mix(Fk)))
     tot_h = (steps[keep[-1]] - h0)
@@ -639,7 +639,7 @@ def main(npz, wxp, outd, langs, only=None, view=None):
                 mx = (maximum_filter(Sf, size=24) == Sf) & (Sf >= 0.35)
                 for yy, xx in zip(*np.nonzero(mx)):
                     if not any(abs(LONu[xx] - tw[3]) < 0.7 * DEG and abs(LATu[yy] - tw[2]) < 0.5 * DEG for tw in towns): storms.append((float(LONu[xx]), float(LATu[yy])))
-            frames.append(dict(wind=WIND[len(frames)], P=Pf, T=Tf, Cl=Cf, Fg=Ff, storms=storms[:14], s=n_, when=when, day=X['day'].format(i=min(dayn, view.get('days', 15)), n=view.get('days', 15)), prog=(steps[i] - win[i] + k - h0) / tot_h, d=0.2,
+            frames.append(dict(wind=WIND[len(frames)], P=Pf, T=Tf, Cl=Cf, Fg=Ff, storms=storms[:14], s=n_, when=when, day=X['day'].format(i=min(dayn, view.get('days', 15)), n=view.get('days', 15)), prog=(steps[i] - win[i] + k - h0) / tot_h, d=0.2 * int(view.get('tstep', 1)) * float(view.get('dscale', 1.0)),
                                towns=[(at(Pf, tw[2], tw[3]), at(Tf, tw[2], tw[3]), Sf is not None and at(Sf, tw[2], tw[3]) >= 0.35, Ff is not None and at(Ff, tw[2], tw[3]) >= 0.5) for tw in towns], tash_t=at(Tf, tash[2], tash[3])))
         frames[-1] = dict(frames[-1], d=1.2)
         intro = [dict(frames[0], card='intro', a=1.0, fade=0.0, d=1.6)] + [dict(frames[0], card='intro', a=float(a_), fade=float(1 - a_), d=0.07) for a_ in np.linspace(1, 0, 9)[1:]]
