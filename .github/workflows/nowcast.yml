@@ -2,7 +2,7 @@ name: Precipitation map 6 h
 # the animated 6-hour precipitation map of Uzbekistan (ECMWF model forecast, not a radar) → branch "nowcast"
 on:
   workflow_dispatch: {}
-  workflow_run: {workflows: ['Update'], types: [completed]}
+  workflow_run: {workflows: ['Update ECMWF forecast'], types: [completed]}
 permissions: {contents: write}
 jobs:
   v:

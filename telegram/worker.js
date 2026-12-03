@@ -364,6 +364,8 @@ async function tg(env, method, body) {
   if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && (typeof body.caption === 'string' || /^send(Video|Animation)$/.test(method))) body = { ...body, caption: sig(body.caption || '', 1024, undefined, body.parse_mode === 'HTML') };
   else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0]) body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption || '', 1024, undefined, body.media[0].parse_mode === 'HTML') }, ...body.media.slice(1)] };
   else if (body && method === 'sendMessage' && typeof body.text === 'string' && (body.text.length >= 250 || body.chat_id === CHAN) && !(body.reply_markup && body.reply_markup.force_reply)) body = { ...body, text: sig(body.text, 4096, undefined, body.parse_mode === 'HTML') };
+  // under every video / picture of the channel: buttons that open the bot and send the regions' weather map at once (/start map_<lang>)
+  if (body && body.chat_id === CHAN && /^send(Video|Photo|Animation)$/.test(method) && !body.reply_markup) body = { ...body, reply_markup: { inline_keyboard: [[['uz', '🗺 Viloyatlar'], ['ru', '🗺 Области'], ['en', '🗺 Regions']].map(([l, t]) => ({ text: t, url: `https://t.me/ObHavo_ECMWF_bot?start=map_${l}` }))] } };
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return r.json();
 }
@@ -3273,6 +3275,8 @@ async function privateMsg(msg, env) {
   const u = await getUser(env, chat.id), lang = (u && T[u.lang] && u.lang) || (/^ru/.test(msg.from && msg.from.language_code || '') ? 'ru' : /^uz/.test(msg.from && msg.from.language_code || '') || !(msg.from && msg.from.language_code) ? 'uz' : 'en');
   await refCapture(env, msg, u);
   await saveUser(env, chat.id, who(msg.from));
+  { const dl = text.trim().match(/^\/start(?:@\w+)?\s+map_(uz|ru|en)$/);  // came from a button under a channel post: the regions' weather map right away, in that language
+    if (dl) { const L = dl[1]; await saveUser(env, chat.id, { lang: L }); return sendRegions(env, chat.id, L, 'UZ'); } }
   if (cmd === 'v') return videoMenu(env, chat.id, lang, (u && NAMES[u.region] && u.region) || 'UZ', u);  // the old 12 h / 3 days videos were replaced by the 15-day ones
   const admin = await kv(env, 'admin');
   // the admin answers a user: Reply to the forwarded message
