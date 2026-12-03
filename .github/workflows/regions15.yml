@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       lang: {required: false, default: 'uz'}
-      zn: {required: false, default: '54', description: 'frames of the camera move'}
+      zn: {required: false, default: '108', description: 'frames of the camera move'}
       only: {required: false, default: '', description: 'a province number 0-13 for a test'}
 permissions: {contents: write, actions: read}
 jobs:
@@ -47,7 +47,7 @@ jobs:
           )
           NAME=$(python3 -c "import json,sys;print(json.loads(sys.argv[1])[0])" "$P"); LAT=$(python3 -c "import json,sys;print(json.loads(sys.argv[1])[1])" "$P"); LON=$(python3 -c "import json,sys;print(json.loads(sys.argv[1])[2])" "$P")
           echo "$NAME $LAT $LON"
-          L=${{ inputs.lang || 'uz' }}; Z=${{ inputs.zn || '54' }}
+          L=${{ inputs.lang || 'uz' }}; Z=${{ inputs.zn || '108' }}
           MAPSTYLE=relief P15_STICKY=1 timeout 5400 python -u -W ignore tools/region_clip.py data out --lat $LAT --lon $LON --name "$NAME" --lang $L --what zoom --zn $Z
           for w in seg15 seg48; do MAPSTYLE=relief P15_STICKY=0 timeout 2400 python -u -W ignore tools/region_clip.py data out --lat $LAT --lon $LON --name "$NAME" --lang $L --what $w; done
           # assemble: the republic held a moment → in → the province (dissolved in) → out
