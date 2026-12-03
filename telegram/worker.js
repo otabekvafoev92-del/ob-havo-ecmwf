@@ -3398,9 +3398,11 @@ async function privateMsg(msg, env) {
     if (found.length) return tg(env, 'sendMessage', { chat_id: chat.id, text: PT[lang].pick, reply_markup: { inline_keyboard: found.map(p => [{ text: `${FLAG[p[4]] || '📍'} ${pname(p, lang)}${NAMES[p[4]] ? ', ' + NAMES[p[4]][lang] : ' (' + p[4] + ')'}`, callback_data: `Q:${lang}:${p[5]}:${p[6]}` }]) } });
     return tg(env, 'sendMessage', { chat_id: chat.id, text: PT[lang].nf + '\n\n' + T[lang].menuHint });
   }
-  const kb = langKb('S');  // a returning user goes straight back to the country they chose last time
-  if (u && u.region && NAMES[u.region] && T[u.lang]) kb.inline_keyboard.push([{ text: `▶️ ${FLAG[u.region]} ${NAMES[u.region][u.lang]}`, callback_data: `C:${u.lang}:${u.region}` }]);
-  return tg(env, 'sendMessage', { chat_id: chat.id, text: T.uz.hi + '\n\n' + T.ru.hi.split('\n').slice(0, 2).join('\n') + '\nВыберите язык:', parse_mode: 'HTML', reply_markup: kb });
+  const kb = langKb('S');  // a new start: no "previous country" button, the person begins from the language
+  return tg(env, 'sendMessage', { chat_id: chat.id, parse_mode: 'HTML', reply_markup: kb, text: [
+    '🇺🇿 ☀️ <b>Osmon</b> — ob-havo prognozi (ECMWF: IFS va AIFS)\n15 kunlik prognoz — uzoq muddatli, umumiy tendensiya. Aniq prognoz: 48 soatga (3 soatlik qadam) va 7 kunga — aynan sizning joyingiz uchun.\nTilni tanlang 👇',
+    '🇷🇺 ☀️ <b>Osmon</b> — прогноз погоды (ECMWF: IFS и AIFS)\nПрогноз на 15 дней — долгосрочный, показывает общую тенденцию. Точечный прогноз: на 48 часов (шаг 3 часа) и на 7 дней — для вашего места.\nВыберите язык 👇',
+    '🇬🇧 ☀️ <b>Osmon</b> — weather forecast (ECMWF: IFS and AIFS)\nThe 15-day forecast is long-range: it shows the general trend. The precise forecast is for 48 hours (3-hour steps) and 7 days, for your exact place.\nChoose your language 👇'].join('\n\n') });
 }
 // ---- 🤖 the assistant: a question in words → what, where and when (Workers AI) → the numbers (Open-Meteo: forecast, ERA5 history, last year) → a short answer
 // the model only reads the question and writes the answer from the numbers given to it; the numbers come from the data, never from the model
