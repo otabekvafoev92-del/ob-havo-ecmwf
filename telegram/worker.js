@@ -670,6 +670,7 @@ async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one me
   if (rid === 'UZ') rows.push([b('weeks', 'WV'), b('sat', 'ST')], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
   if (pl) rows[rows.length - 1].push({ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place });
   rows.push([{ text: { uz: '🎞 Ob-havo · GIF', ru: '🎞 Погода · GIF', en: '🎞 Weather · GIF' }[lang] || '🎞 GIF', callback_data: `GF:${lang}:${rid}` }]);
+  rows.push([{ text: { uz: '🏔 Dunyo tog‘lari · 7 kun', ru: '🏔 Горы мира · 7 дней', en: '🏔 Mountains of the world · 7 days' }[lang] || '🏔', callback_data: `WM:${lang}` }]);
   rows.push([{ text: { ru: '📢 Все видео канала @osmon_obhavo', uz: '📢 Kanaldagi barcha videolar · @osmon_obhavo', en: '📢 All the channel’s videos · @osmon_obhavo' }[lang] || '📢 @osmon_obhavo', url: 'https://t.me/osmon_obhavo' }]);
   return tg(env, 'sendMessage', { chat_id: chat, text: X.h.replace('{n}', `${FLAG[rid] || ''} ${NAMES[rid][lang]}`), parse_mode: 'HTML', reply_markup: { inline_keyboard: rows.filter(r => r.length) } });
 }
@@ -3106,6 +3107,14 @@ async function handle(up, env) {
     if (!url) return tg(env, 'sendMessage', { chat_id: chat.id, text: lang === 'uz' ? 'Video tayyorlanmoqda, birozdan keyin qayta urinib ko‘ring.' : lang === 'en' ? 'The video is being made, try again a little later.' : 'Видео готовится, попробуйте чуть позже.' });
     await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' });
     return tg(env, 'sendVideo', { chat_id: chat.id, video: `${url}?v=${Math.floor(Date.now() / 1800e3)}`, caption: `☁️ ${FLAG[id] || ''} <b>${NAMES[id][lang]}</b> · ${X.ccap}`, parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080 });
+  }
+  if (kind === 'WM') {  // the world's mountains, 7 days (branch wmtn, made by the "World mountains" workflow)
+    await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
+    const b = await ghApi(env, 'branches/wmtn').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+    const url = sha && `https://raw.githubusercontent.com/${REPO}/${sha}/wm_${lang}.mp4`;
+    if (!url || !(await fetch(url, { method: 'HEAD' }).then(r => r.ok).catch(() => false))) return tg(env, 'sendMessage', { chat_id: chat.id, text: { uz: 'Video tayyorlanmoqda, birozdan keyin qayta urinib ko‘ring.', ru: 'Видео готовится, попробуйте чуть позже.', en: 'The video is being made, try again a little later.' }[lang] || 'The video is being made, try again a little later.' });
+    await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' });
+    return tg(env, 'sendVideo', { chat_id: chat.id, video: url, supports_streaming: true, width: 1280, height: 720, caption: { uz: '🏔 <b>Dunyo tog‘lari</b> · 7 kun\nCho‘qqidagi harorat va yangi qor: Alp, Kavkaz, Tyan-Shan, Himolay, Andlar, Qoyali tog‘lar va boshqalar.', ru: '🏔 <b>Горы мира</b> · 7 дней\nТемпература на вершине и свежий снег: Альпы, Кавказ, Тянь-Шань, Гималаи, Анды, Скалистые горы и другие.', en: '🏔 <b>Mountains of the world</b> · 7 days\nSummit temperature and fresh snow: the Alps, the Caucasus, the Tian Shan, the Himalaya, the Andes, the Rockies and more.' }[lang], parse_mode: 'HTML' });
   }
   if (kind === 'GF' && NAMES[id]) {  // the videos as GIFs: Telegram plays an animation by itself, muted, in a loop
     const L = lang === 'uz' ? 'uz' : 'ru', t = cb.data.split(':')[3], X = VHX[lang] || VHX.ru;

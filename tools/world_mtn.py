@@ -82,11 +82,12 @@ def main():
         x0, y0, x1, y1 = rect; lo0, lo1, la0, la1 = box; k = math.cos(math.radians((la0 + la1) / 2))
         sx = min((x1 - x0) / ((lo1 - lo0) * k), (y1 - y0) / (la1 - la0)); ox = x0 + ((x1 - x0) - (lo1 - lo0) * k * sx) / 2; oy = y0 + ((y1 - y0) - (la1 - la0) * sx) / 2
         X = lambda lo: ox + (lo - lo0) * k * sx; Y = lambda la: oy + (la1 - la) * sx
-        g.rectangle((ox, oy, ox + (lo1 - lo0) * k * sx, oy + (la1 - la0) * sx), fill=SEA)
+        wm, hm = (lo1 - lo0) * k * sx, (la1 - la0) * sx; sub = Image.new('RGB', (int(wm) + 1, int(hm) + 1), SEA); gs = ImageDraw.Draw(sub)  # drawn on its own picture: nothing leaks over the edge
         for r in borders:
-            if r[:, 0].max() < lo0 or r[:, 0].min() > lo1 or r[:, 1].max() < la0 or r[:, 1].min() > la1: continue
-            pl = [(X(min(max(a, lo0 - 1), lo1 + 1)), Y(min(max(b, la0 - 1), la1 + 1))) for a, b in r]
-            if len(pl) > 2: g.polygon(pl, fill=LAND, outline=(58, 76, 106))
+            if r[:, 0].max() < lo0 - 2 or r[:, 0].min() > lo1 + 2 or r[:, 1].max() < la0 - 2 or r[:, 1].min() > la1 + 2: continue
+            pl = [((a - lo0) * k * sx, (la1 - b) * sx) for a, b in r]
+            if len(pl) > 2: gs.polygon(pl, fill=LAND, outline=(58, 76, 106))
+        g._image.paste(sub, (int(ox), int(oy)))
         return X, Y, (ox, oy, ox + (lo1 - lo0) * k * sx, oy + (la1 - la0) * sx)
 
     def frame_base(lang, title, sub=None):
@@ -104,30 +105,32 @@ def main():
 
     def scene_world(lang, n):
         im, g = frame_base(lang, TX[lang]['title'], TX[lang]['sub']); legend(g, lang)
-        X, Y, rc = mapview(g, (-170, 180, -60, 80), (40, 140, W - 40, H - 50), 0, lang)
+        X, Y, rc = mapview(g, (-170, 180, -88, 80), (40, 140, W - 40, H - 50), 0, lang)
         ids = [i for i in data]
         for j, mid in enumerate(ids[:n]):
             m = cat[mid]; v = data[mid]; c = col(v); r = 6 + min(8, v['cm'] / 4)
             g.ellipse((X(m['lon']) - r, Y(m['lat']) - r, X(m['lon']) + r, Y(m['lat']) + r), fill=c, outline=(10, 16, 28))
-        top = sorted(ids, key=lambda i: -data[i]['cm'])[:6]
+        top = sorted(ids, key=lambda i: -data[i]['cm'])[:12]; placed = []
         for mid in top:
-            if ids.index(mid) >= n or data[mid]['cm'] < 1: continue
+            if ids.index(mid) >= n or data[mid]['cm'] < 1 or len(placed) >= 5: continue
             m = cat[mid]; px, py = X(m['lon']), Y(m['lat']); t = f'{label(lang, m)} · {data[mid]["cm"]:.0f} {TX[lang]["cm"]}'; w_ = g.textlength(t, font=F('SemiBold', 15))
-            g.rounded_rectangle((px + 10, py - 28, px + 18 + w_, py - 6), 6, fill=(20, 30, 48)); g.text((px + 14, py - 26), t, font=F('SemiBold', 15), fill=FG)
+            bx = (min(px + 10, W - 50 - w_), py - 28, min(px + 10, W - 50 - w_) + 8 + w_, py - 6)
+            if any(not (bx[2] < q[0] or bx[0] > q[2] or bx[3] < q[1] or bx[1] > q[3]) for q in placed): continue
+            placed.append(bx); g.rounded_rectangle(bx, 6, fill=(20, 30, 48)); g.text((bx[0] + 4, bx[1] + 2), t, font=F('SemiBold', 15), fill=FG)
         return im
 
     def scene_region(lang, si, n):
         sid, ttl, ids = SCENES[si]; ids = [i for i in ids if i in data]
         im, g = frame_base(lang, ttl[['ru', 'uz', 'en'].index(lang)], TX[lang]['sub']); legend(g, lang)
-        la = [cat[i]['lat'] for i in ids]; lo = [cat[i]['lon'] for i in ids]; pad_lo = max(6, (max(lo) - min(lo)) * .25); pad_la = max(4, (max(la) - min(la)) * .3)
+        mapids = [i for i in ids if cat[i]['lat'] > -70] or ids; la = [cat[i]['lat'] for i in mapids]; lo = [cat[i]['lon'] for i in mapids]; pad_lo = max(6, (max(lo) - min(lo)) * .25); pad_la = max(4, (max(la) - min(la)) * .3)
         box = (min(lo) - pad_lo, max(lo) + pad_lo, max(min(la) - pad_la, -85), min(max(la) + pad_la, 85))
         X, Y, rc = mapview(g, box, (40, 140, 560, H - 50), 0, lang)
         for j, mid in enumerate(ids):
-            m = cat[mid]; v = data[mid]; c = col(v); px, py = X(m['lon']), Y(m['lat']); shown = j < n
+            m = cat[mid]; v = data[mid]; c = col(v); px, py = X(m['lon']), Y(m['lat']); shown = j < n and mid in mapids
             if shown:
                 r = 8 + min(8, v['cm'] / 4); g.ellipse((px - r, py - r, px + r, py + r), fill=c, outline=(10, 16, 28)); g.text((px - 5, py - 9), str(j + 1), font=F('Bold', 14), fill=(10, 16, 28))
         x0, y = 600, 140
-        g.text((x0 + 330, y - 4), TX[lang]['days'].strip(), font=F('Regular', 13), fill=MUT)
+        pass
         rowh = min(70, (H - 190) // max(len(ids), 1))
         for j, mid in enumerate(ids):
             if j >= n: break
@@ -142,9 +145,9 @@ def main():
             for k_, dd in enumerate(v['days']):
                 if not dd: continue
                 cc = SNOW if dd['cm'] >= 1 else RAIN if dd['rain'] >= 1 else DRY
-                g.rectangle((x0 + 400 + k_ * 38, y + 8, x0 + 400 + k_ * 38 + 32, y + 8 + 24), fill=cc)
-                g.text((x0 + 400 + k_ * 38 + 3, y + 33), DN[lang][v['wd'][k_]], font=F('Regular', 11), fill=MUT)
-                if dd['cm'] >= 1: g.text((x0 + 400 + k_ * 38 + 4, y + 11), f'{dd["cm"]:.0f}', font=F('Bold', 14), fill=(30, 20, 50))
+                g.rectangle((x0 + 372 + k_ * 36, y + 8, x0 + 372 + k_ * 36 + 30, y + 8 + 24), fill=cc)
+                g.text((x0 + 372 + k_ * 36 + 3, y + 33), DN[lang][v['wd'][k_]], font=F('Regular', 11), fill=MUT)
+                if dd['cm'] >= 1: g.text((x0 + 372 + k_ * 36 + 4, y + 11), f'{dd["cm"]:.0f}', font=F('Bold', 14), fill=(30, 20, 50))
             y += rowh
         return im
 

@@ -1,0 +1,24 @@
+name: World mountains
+# the world's mountains, 7 days (tools/world_mtn.py): the video in uz / ru / en → branch "wmtn"; the bot's «🏔 Горы мира» button sends it
+on:
+  workflow_run: {workflows: ['Points · combine'], types: [completed]}
+  workflow_dispatch: {}
+permissions: {contents: write}
+concurrency: {group: wmtn, cancel-in-progress: true}
+jobs:
+  v:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null 2>&1 || true
+          pip install -q numpy pillow
+          mkdir -p pt out && git fetch -q origin points && git show origin/points:points_mtn.json > pt/points_mtn.json
+          python -u tools/world_mtn.py pt/points_mtn.json out ru,uz,en
+          cd out && git init -q && git checkout -q -b wmtn && git add -A \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "wmtn $(date -u +%FT%H:%MZ)" \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" wmtn
