@@ -97,14 +97,14 @@ RAINC = [(0.62, 0.84, 1.0), (0.24, 0.56, 0.93), (0.36, 0.22, 0.75)]
 LAND = (0.667, 0.725, 0.549)  # #aab98c
 
 
-def nowcast(ir, m, pr, ir0, m0, steps=12):
+def nowcast(ir, m, pr, ir0, m0, steps=12, gap=4):
     """3 hours ahead by the motion of the clouds: the shift between the picture an hour ago and the last one (optical flow),
     the last clouds and rain carried on along it, 15 minutes a step."""
     import cv2
     from scipy.ndimage import gaussian_filter
     f = lambda i_, m_: (np.clip(np.asarray(i_.convert('L'), float) / 255 * 0.5 + m_ * 0.5, 0, 1) * 255).astype(np.uint8)
     fl = cv2.calcOpticalFlowFarneback(f(ir0, m0), f(ir, m), None, 0.5, 4, 31, 4, 7, 1.5, 0)
-    u, v = (gaussian_filter(fl[..., k], 20) / 4 for k in (0, 1))  # per 15 minutes, smooth
+    u, v = (gaussian_filter(fl[..., k], 9) / max(1, gap) for k in (0, 1))  # per 15 minutes (the real gap between the two pictures: some are missing), lightly smoothed so the local motion is kept
     hh, ww = m.shape; X, Y = np.meshgrid(np.arange(ww, dtype=np.float32), np.arange(hh, dtype=np.float32))
     a_ir = np.ascontiguousarray(np.asarray(ir.convert('RGB'))); a_pr = np.ascontiguousarray(np.asarray(pr)) if pr is not None else None; out = []
     for k in range(1, steps + 1):
@@ -184,7 +184,7 @@ def main():
         FC = []  # 3 hours ahead by the motion of the clouds (the last picture and the one an hour before it)
         ok = [i for i in range(len(times)) if irs[i] is not None and M[i] is not None]
         if len(ok) > 5:
-            try: FC = nowcast(irs[ok[-1]], M[ok[-1]], P[-1], irs[ok[-5]], M[ok[-5]])
+            try: FC = nowcast(irs[ok[-1]], M[ok[-1]], P[-1], irs[ok[-5]], M[ok[-5]], gap=ok[-1] - ok[-5])
             except Exception as e: print('nowcast', e, flush=True)
         seq = [(t, ir, pr, cm, False) for t, ir, pr, cm in zip(times, irs, P, M)] + [(end + dt.timedelta(minutes=15 * (k + 1)), a, c, b, True) for k, (a, b, c) in enumerate(FC)]
         sea = [np.asarray(r) for r in WAT['ocean']] + [np.asarray(l['r']) for l in WAT['lakes']]
@@ -232,7 +232,7 @@ def main():
                     fig.savefig(fd / f'{n:03d}.png', facecolor=fig.get_facecolor()); plt.close(fig); shutil.copy(fd / f'{n:03d}.png', fr_); n += 1
                 mp4 = OUT / f'{R}_{kind}_{lang}.mp4'
                 subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '3', '-i', str(fd / '%03d.png'), '-vf',
-                                'tpad=stop_mode=clone:stop_duration=1,framerate=fps=24:interp_start=0:interp_end=255:scene=100,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p',
+                                'tpad=stop_mode=clone:stop_duration=0.4,framerate=fps=24:interp_start=0:interp_end=255:scene=100,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p',
                                 '-c:v', 'libx264', '-crf', '21', '-movflags', '+faststart', str(mp4)], check=True)
                 print(mp4.name, n, 'frames', mp4.stat().st_size // 1024, 'KB', flush=True)
     old = time.time() - 8 * 3600  # the cache keeps 8 hours
