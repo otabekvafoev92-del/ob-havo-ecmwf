@@ -133,7 +133,7 @@ def main():
         for k in range(0, n, 3):
             g.line((X(k), y0, X(k), y1), fill=LINE); g.text((X(k) - 16, y1 + 6), f'{tl[k].hour:02d}', font=F('Regular', 15), fill=MUT)
         for k in range(n):
-            if tl[k].hour == 0: g.text((X(k) - 30, y1 + 28), f'{DN[tl[k].weekday()]} {tl[k]:%d.%m}', font=F('SemiBold', 18), fill=FG)
+            if tl[k].hour == 0: g.text((min(X(k) - 30, W - 215), y1 + 28), f'{DN[tl[k].weekday()]} {tl[k]:%d.%m}', font=F('SemiBold', 18), fill=FG)
         for v in [q for q in range(int(tmin) + 1, int(tmax), 1 if tmax - tmin <= 8 else 2) if q != 0]: g.text((x0 - 40, ty(v) - 10), f'{v}°', font=F('Regular', 14), fill=MUT)
         yz = ty(0); g.line((x0, yz, x1, yz), fill=(90, 120, 170), width=1); g.text((x0 - 40, yz - 10), '0°', font=F('Regular', 16), fill=MUT)
         bw = (x1 - x0) / n * .72
