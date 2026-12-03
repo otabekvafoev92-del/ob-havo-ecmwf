@@ -37,6 +37,12 @@ SCENES = [  # id, titles (ru, uz, en), mountains
 def ratio(t): return 6 if t > 0 else 8 if t > -1 else 10 if t > -3 else 12 if t > -8 else 15
 
 
+def fit(g, t, font, w):
+    if g.textlength(t, font=font) <= w: return t
+    while len(t) > 3 and g.textlength(t + '…', font=font) > w: t = t[:-1]
+    return t.rstrip() + '…'
+
+
 def sg(v): return f'{round(v):+d}'.replace('+0', '0').replace('-0', '0')
 
 
@@ -125,10 +131,20 @@ def main():
         mapids = [i for i in ids if cat[i]['lat'] > -70] or ids; la = [cat[i]['lat'] for i in mapids]; lo = [cat[i]['lon'] for i in mapids]; pad_lo = max(6, (max(lo) - min(lo)) * .25); pad_la = max(4, (max(la) - min(la)) * .3)
         box = (min(lo) - pad_lo, max(lo) + pad_lo, max(min(la) - pad_la, -85), min(max(la) + pad_la, 85))
         X, Y, rc = mapview(g, box, (40, 140, 560, H - 50), 0, lang)
+        # markers are the same size; those that fall on top of each other are pushed apart (a thin line leads back to the real spot)
+        real = {mid: (X(cat[mid]['lon']), Y(cat[mid]['lat'])) for mid in mapids}; pos = dict(real); R_ = 13
+        for _ in range(80):
+            for a_ in mapids:
+                for b_ in mapids:
+                    if a_ >= b_: continue
+                    dx, dy = pos[b_][0] - pos[a_][0], pos[b_][1] - pos[a_][1]; dd = math.hypot(dx, dy) or .01
+                    if dd < 2 * R_ + 2:
+                        f_ = (2 * R_ + 2 - dd) / 2 / dd; pos[a_] = (pos[a_][0] - dx * f_, pos[a_][1] - dy * f_); pos[b_] = (pos[b_][0] + dx * f_, pos[b_][1] + dy * f_)
         for j, mid in enumerate(ids):
-            m = cat[mid]; v = data[mid]; c = col(v); px, py = X(m['lon']), Y(m['lat']); shown = j < n and mid in mapids
-            if shown:
-                r = 8 + min(8, v['cm'] / 4); g.ellipse((px - r, py - r, px + r, py + r), fill=c, outline=(10, 16, 28)); g.text((px - 5, py - 9), str(j + 1), font=F('Bold', 14), fill=(10, 16, 28))
+            if j >= n or mid not in mapids: continue
+            v = data[mid]; c = col(v); px, py = pos[mid]; rx, ry = real[mid]
+            if math.hypot(px - rx, py - ry) > 3: g.line((rx, ry, px, py), fill=(200, 210, 230), width=1); g.ellipse((rx - 2, ry - 2, rx + 2, ry + 2), fill=(200, 210, 230))
+            g.ellipse((px - R_, py - R_, px + R_, py + R_), fill=c, outline=(10, 16, 28)); g.text((px - 5 * len(str(j + 1)), py - 9), str(j + 1), font=F('Bold', 15), fill=(10, 16, 28))
         x0, y = 600, 140
         pass
         rowh = min(70, (H - 190) // max(len(ids), 1))
@@ -137,17 +153,17 @@ def main():
             m = cat[mid]; v = data[mid]; c = col(v)
             g.rounded_rectangle((x0, y, W - 40, y + rowh - 6), 12, fill=(22, 34, 54))
             g.ellipse((x0 + 12, y + 10, x0 + 34, y + 32), fill=c); g.text((x0 + 17, y + 11), str(j + 1), font=F('Bold', 15), fill=(10, 16, 28))
-            g.text((x0 + 46, y + 6), label(lang, m), font=F('SemiBold', 19), fill=FG)
-            g.text((x0 + 46, y + 32), f'{m["c" + lang]} · {m["elev"]} m', font=F('Regular', 14), fill=MUT)
-            snow = f'{v["cm"]:.0f} {TX[lang]["cm"]}' if v['cm'] >= 1 else (f'{TX[lang]["rain"]} {v["rain"]:.0f} {TX[lang]["mm"]}' if v['rain'] >= 1 else TX[lang]['dry'])
-            g.text((x0 + 250, y + 6), snow, font=F('Bold', 20), fill=c if c != DRY else MUT)
-            g.text((x0 + 250, y + 32), f'{sg(v["tmin"])} … {sg(v["tmax"])} °C', font=F('Medium', 15), fill=(255, 170, 110))
+            g.text((x0 + 46, y + 6), fit(g, label(lang, m), F('SemiBold', 19), 270), font=F('SemiBold', 19), fill=FG)
+            g.text((x0 + 46, y + 32), fit(g, f'{m["c" + lang]} · {m["elev"]} m', F('Regular', 14), 270), font=F('Regular', 14), fill=MUT)
+            snow = f'{v["cm"]:.0f} {TX[lang]["cm"]}' if v['cm'] >= 1 else (f'{v["rain"]:.0f} {TX[lang]["mm"]}' if v['rain'] >= 1 else TX[lang]['dry'])
+            g.text((x0 + 330, y + 6), snow, font=F('Bold', 18), fill=c if c != DRY else MUT)
+            g.text((x0 + 330, y + 32), f'{sg(v["tmin"])} … {sg(v["tmax"])} °C', font=F('Medium', 15), fill=(255, 170, 110))
             for k_, dd in enumerate(v['days']):
                 if not dd: continue
                 cc = SNOW if dd['cm'] >= 1 else RAIN if dd['rain'] >= 1 else DRY
-                g.rectangle((x0 + 372 + k_ * 36, y + 8, x0 + 372 + k_ * 36 + 30, y + 8 + 24), fill=cc)
-                g.text((x0 + 372 + k_ * 36 + 3, y + 33), DN[lang][v['wd'][k_]], font=F('Regular', 11), fill=MUT)
-                if dd['cm'] >= 1: g.text((x0 + 372 + k_ * 36 + 4, y + 11), f'{dd["cm"]:.0f}', font=F('Bold', 14), fill=(30, 20, 50))
+                g.rectangle((x0 + 452 + k_ * 26, y + 8, x0 + 452 + k_ * 26 + 23, y + 8 + 24), fill=cc)
+                g.text((x0 + 452 + k_ * 26 + 1, y + 33), DN[lang][v['wd'][k_]], font=F('Regular', 10), fill=MUT)
+                if dd['cm'] >= 1: g.text((x0 + 452 + k_ * 26 + 3, y + 11), f'{dd["cm"]:.0f}', font=F('Bold', 12), fill=(30, 20, 50))
             y += rowh
         return im
 
