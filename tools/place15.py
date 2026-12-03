@@ -187,8 +187,9 @@ def main():
             files.append(('country', render(data, out, lang, view)))
     # 2) the place, close: its region and districts
     if a.only in ('', 'place') and a.lat is not None:
-        h = 0.5 if (iso == 'UZ' and a.lat is not None and adm1_at(iso, a.lon, a.lat) == 13) else 1.3; lat = (a.lat - h / 2, a.lat + h / 2); cl = math.cos(math.radians(a.lat)); span = h / cl * AR; lc = a.lon
-        box = (lc - span / 2 + 0.15, lc + span / 2 - 0.15, lat[0] + 0.1, lat[1] - 0.1)
+        h = 0.32 if (iso == 'UZ' and a.lat is not None and adm1_at(iso, a.lon, a.lat) == 13) else 1.3; lat = (a.lat - h / 2, a.lat + h / 2); cl = math.cos(math.radians(a.lat)); span = h / cl * AR; lc = a.lon
+        mg = 0.01 if h < 0.4 else None  # the city: the districts lie close, nothing may be cut at the frame's edge
+        box = (lc - span / 2 + (mg or 0.15), lc + span / 2 - (mg or 0.15), lat[0] + (mg or 0.1), lat[1] - (mg or 0.1))
         nm = a.name or 'Место'
         me = (nm, nm, a.lat, a.lon); near = []
         if iso in GA:  # the districts' centres around
