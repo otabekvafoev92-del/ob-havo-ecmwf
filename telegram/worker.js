@@ -593,6 +593,7 @@ async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one me
   if (rid === 'UZ') rows.unshift([{ text: { uz: '📈 Meteogramma · 7 kun · shahringiz', ru: '📈 Метеограмма · 7 дней · ваш город', en: '📈 Meteogram · 7 days · your city' }[lang] || '📈', callback_data: `MG:${lang}:list` }]);
   if (rid === 'UZ') rows.push([b('weeks', 'WV'), b('sat', 'ST')], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
   if (pl) rows[rows.length - 1].push({ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place });
+  rows.push([{ text: { uz: '🎞 Ob-havo · GIF', ru: '🎞 Погода · GIF', en: '🎞 Weather · GIF' }[lang] || '🎞 GIF', callback_data: `GF:${lang}:${rid}` }]);
   rows.push([{ text: { ru: '📢 Все видео канала @osmon_obhavo', uz: '📢 Kanaldagi barcha videolar · @osmon_obhavo', en: '📢 All the channel’s videos · @osmon_obhavo' }[lang] || '📢 @osmon_obhavo', url: 'https://t.me/osmon_obhavo' }]);
   return tg(env, 'sendMessage', { chat_id: chat, text: X.h.replace('{n}', `${FLAG[rid] || ''} ${NAMES[rid][lang]}`), parse_mode: 'HTML', reply_markup: { inline_keyboard: rows.filter(r => r.length) } });
 }
@@ -2725,7 +2726,7 @@ async function handle(up, env) {
   if (up.my_chat_member) return memberChange(up.my_chat_member, env);
   const msg = up.message || up.channel_post, cb = up.callback_query;
   // the same video button twice in a row (a double tap, or Telegram delivering one tap again) sends the video twice: the second one inside 15 s is dropped
-  if (cb && cb.data && cb.message && env.DB && /^(SV|ST|CV|TV|EV|DV|AV|MV|TJ|FG|AQV|RV|CAM|VP|MP|WV)\b|^(SV|ST|CV|TV|EV|DV|AV|MV|TJ|FG|AQV|RV|CAM|VP|MP|WV):/.test(cb.data)) {
+  if (cb && cb.data && cb.message && env.DB && /^(SV|ST|CV|TV|EV|DV|AV|MV|TJ|FG|AQV|RV|CAM|VP|MP|WV|GF)\b|^(SV|ST|CV|TV|EV|DV|AV|MV|TJ|FG|AQV|RV|CAM|VP|MP|WV|GF):/.test(cb.data)) {
     const lk = `lk_${cb.message.chat.id}_${cb.data}`, t0 = +(await kv(env, lk) || 0);
     if (Date.now() - t0 < 15e3) return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
     await setKv(env, lk, String(Date.now()));
@@ -2858,6 +2859,16 @@ async function handle(up, env) {
     if (!url) return tg(env, 'sendMessage', { chat_id: chat.id, text: lang === 'uz' ? 'Video tayyorlanmoqda, birozdan keyin qayta urinib ko‘ring.' : lang === 'en' ? 'The video is being made, try again a little later.' : 'Видео готовится, попробуйте чуть позже.' });
     await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' });
     return tg(env, 'sendVideo', { chat_id: chat.id, video: `${url}?v=${Math.floor(Date.now() / 1800e3)}`, caption: `☁️ ${FLAG[id] || ''} <b>${NAMES[id][lang]}</b> · ${X.ccap}`, parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080 });
+  }
+  if (kind === 'GF' && NAMES[id]) {  // the videos as GIFs: Telegram plays an animation by itself, muted, in a loop
+    const L = lang === 'uz' ? 'uz' : 'ru', t = cb.data.split(':')[3], X = VHX[lang] || VHX.ru;
+    const nm = { uz: { p: '🌧 Yog‘in', t: '🌡 Harorat', c: '☁️ Bulut va momaqaldiroq' }, ru: { p: '🌧 Осадки', t: '🌡 Температура', c: '☁️ Тучи и грозы' }, en: { p: '🌧 Precipitation', t: '🌡 Temperature', c: '☁️ Clouds' } }[lang] || {};
+    if (!t) return tg(env, 'sendMessage', { chat_id: chat.id, text: { uz: '🎞 <b>GIF</b> · qaysi videoni yuboray?', ru: '🎞 <b>GIF</b> · какое видео прислать?', en: '🎞 <b>GIF</b> · which video?' }[lang] || '🎞 GIF', parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: ['p', 't', 'c'].map(k => [{ text: `${nm[k]} · 15 ${lang === 'uz' ? 'kun' : lang === 'en' ? 'days' : 'дней'}`, callback_data: `GF:${lang}:${id}:${k}` }]) } });
+    const url = await vidUrl(id, L, t === 't' ? '_t' : t === 'c' ? '_c' : '');
+    if (!url) return tg(env, 'sendMessage', { chat_id: chat.id, text: lang === 'uz' ? 'Video tayyorlanmoqda, birozdan keyin qayta urinib ko‘ring.' : lang === 'en' ? 'The video is being made, try again a little later.' : 'Видео готовится, попробуйте позже.' });
+    await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' });
+    return tg(env, 'sendAnimation', { chat_id: chat.id, animation: `${url}?v=${Math.floor(Date.now() / 1800e3)}`, caption: `🎞 ${FLAG[id] || ''} <b>${NAMES[id][lang]}</b> · ${nm[t] || ''}`, parse_mode: 'HTML', width: 1920, height: 1080 });
   }
   if (kind === 'TV' && NAMES[id]) {  // the 15-day temperature video of the place's country or continent
     const L = lang === 'uz' ? 'uz' : 'ru', url = await vidUrl(id, L, '_t'), X = VHX[lang] || VHX.ru;
