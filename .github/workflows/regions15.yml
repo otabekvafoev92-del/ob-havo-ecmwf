@@ -81,18 +81,24 @@ jobs:
           python3 -c "
           import qrcode
           q=qrcode.QRCode(box_size=14,border=2); q.add_data('https://t.me/ObHavo_ECMWF_bot'); q.make(); q.make_image(fill_color='#12384a',back_color='white').save('qr.png')"
-          ffmpeg -y -v error -f lavfi -i "color=c=0x12384a:s=1920x1080:r=25:d=3" -vf "drawtext=fontfile=$F:text='osmon':fontsize=110:fontcolor=white:x=(w-tw)/2:y=360,drawtext=fontfile=$F:text='Viloyatlar bo‘yicha ob-havo':fontsize=56:fontcolor=white:x=(w-tw)/2:y=520,drawtext=fontfile=$F:text='14 viloyat · bitta video':fontsize=38:fontcolor=0xf0a24a:x=(w-tw)/2:y=620,format=yuv420p" -c:v libx264 -crf 14 intro.mp4
           printf '%s' 'Batafsil prognoz botda: QR-kodni skanerlang' > t1.txt
           printf '%s' '@ObHavo_ECMWF_bot  ·  @osmon_obhavo' > t2.txt
           ffmpeg -y -v error -f lavfi -i "color=c=white:s=1920x1080:r=25:d=5" -i qr.png -filter_complex "[0][1]overlay=(W-w)/2:260[a];[a]drawtext=fontfile=$F:textfile=t1.txt:fontsize=56:fontcolor=0x12384a:x=(w-tw)/2:y=110[b];[b]drawtext=fontfile=$F:textfile=t2.txt:fontsize=42:fontcolor=0xe0701b:x=(w-tw)/2:y=960,format=yuv420p[v]" -map "[v]" -c:v libx264 -crf 14 qrend.mp4
           mkdir -p pub
-          mk() { # name  indices
-            { echo "file intro.mp4"; for k in $2; do f=rc/rc-$k/clip_$3.mp4; [ -f "$f" ] && echo "file $f"; done; echo "file qrend.mp4"; } > l_$1.txt
+          intro() { # name  line2  line3  line4
+            printf '%s' "$2" > i2.txt; printf '%s' "$3" > i3.txt; printf '%s' "$4" > i4.txt
+            ffmpeg -y -v error -f lavfi -i "color=c=0x12384a:s=1920x1080:r=25:d=4" -vf "drawtext=fontfile=$F:text='osmon':fontsize=110:fontcolor=white:x=(w-tw)/2:y=250,drawtext=fontfile=$F:textfile=i2.txt:fontsize=60:fontcolor=white:x=(w-tw)/2:y=440,drawtext=fontfile=$F:textfile=i3.txt:fontsize=44:fontcolor=0xf0a24a:x=(w-tw)/2:y=560,drawtext=fontfile=$F:textfile=i4.txt:fontsize=38:fontcolor=0xc9d6df:x=(w-tw)/2:y=650,format=yuv420p" -c:v libx264 -crf 14 intro_$1.mp4
+          }
+          mk() { # name  indices  clip
+            { echo "file intro_$1.mp4"; for k in $2; do f=rc/rc-$k/clip_$3.mp4; [ -f "$f" ] && echo "file $f"; done; echo "file qrend.mp4"; } > l_$1.txt
             ffmpeg -y -v error -f concat -safe 0 -i l_$1.txt -c:v libx264 -crf 14 -preset veryfast -pix_fmt yuv420p all_$1.mp4
             D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 all_$1.mp4); BR=$(python3 -c "print(int(47*8*1000*0.95/$D))")
             echo "$1 ${D}s → ${BR}k"
             ffmpeg -y -v error -i all_$1.mp4 -c:v libx264 -preset slow -b:v ${BR}k -maxrate $((BR*13/10))k -bufsize $((BR*2))k -pix_fmt yuv420p -movflags +faststart pub/regions_$1_${{ inputs.lang || 'uz' }}.mp4
           }
+          intro seg15a "Viloyatlar bo‘yicha 15 kunlik ob-havo" "Yog‘ingarchilik ehtimoli va harorat · har 3 soatda" "1-qism: Toshkent sh., Toshkent v., Andijon, Farg‘ona, Namangan, Sirdaryo, Jizzax"
+          intro seg15b "Viloyatlar bo‘yicha 15 kunlik ob-havo" "Yog‘ingarchilik ehtimoli va harorat · har 3 soatda" "2-qism: Samarqand, Qashqadaryo, Surxondaryo, Buxoro, Navoiy, Xorazm, Qoraqalpog‘iston"
+          intro seg48 "Viloyatlar bo‘yicha 48 soatlik ob-havo" "Yog‘ingarchilik ehtimoli va harorat · har 3 soatda" "14 viloyat · bitta video"
           mk seg15a "$(seq 0 6)" seg15; mk seg15b "$(seq 7 13)" seg15; mk seg48 "$(seq 0 13)" seg48
           ls -la pub
           R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
