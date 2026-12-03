@@ -307,7 +307,7 @@ const discLang = t => /[а-яё]/i.test(t) ? 'ru' : /\b(the|and|days?|weather|ra
 const sig = (t, max = 1024, lang) => {
   if (t && t.includes('@osmon_obhavo') && t.includes('ℹ️')) return t;
   const b = (t || '').replace(/\n\nBot - @ObHavo_ECMWF_bot\nKanal - @osmon_obhavo$/, '');
-  const d = b ? DISC[lang || discLang(b)] : `${DISC.uz}\n${DISC.ru}`;  // no text: both languages
+  const d = b && b.includes('🇬🇧') ? `${DISC.uz}\n${DISC.ru}\n${DISC.en}` : b ? DISC[lang || discLang(b)] : `${DISC.uz}\n${DISC.ru}`;  // a channel post: all three languages; no text: two
   for (const tail of [`\n\n${d}\n${SIGN}`, `\n\n${d}`]) if (b.length + tail.length <= max) return b ? `${b}${tail}` : tail.trim();
   return t;  // too long for the caption: left whole (never cut inside HTML)
 };
@@ -682,7 +682,7 @@ async function sendTraj(env, chat, lang, rid) {
 /* ---------- 🚗 the weather along a route (paid, one month by Telegram Stars) ----------
    "из Самарканда в Ташкент завтра в 8" / "Samarqanddan Toshkentga ertaga 8:00": the weather at the cities along the road at the time
    the car is there (ECMWF IFS HRES hourly points, branch "points", 7 days), the risks, and the best hour to leave within 48 hours. */
-const ROUTE_STARS = 100, ROUTE_DAYS = 30;  // the price of a month in Telegram Stars
+const ROUTE_STARS = 120, ROUTE_STARS_REF = 80, ROUTE_DAYS = 30;  // a month in Telegram Stars: about 30 000 so'm, and 20 000 (a third off) once a friend has joined by the person's link; check the Stars rate before launch
 const RT_CITIES = { tashkent: ['ташкент', 'toshkent', 'tashkent'], samarkand: ['самарканд', 'samarqand', 'samarkand'], bukhara: ['бухар', 'buxoro', 'bukhara'], andijan: ['андижан', 'andijon', 'andijan'],
   fergana: ['фергана', 'fargona', 'fergana', 'farg'], namangan: ['наманган', 'namangan'], karshi: ['карши', 'qarshi', 'karshi'], termez: ['термез', 'termiz', 'termez'], jizzakh: ['джизак', 'жизак', 'jizzax', 'jizzakh'],
   gulistan: ['гулистан', 'guliston', 'gulistan'], navoi: ['навои', 'навой', 'navoiy', 'navoi'], urgench: ['ургенч', 'urganch', 'urgench'], nukus: ['нукус', 'nukus'], nurafshon: ['нурафшан', 'nurafshon', 'nurafshan'], chimgan: ['чимган', 'chimyon', 'chimgan'] };
@@ -690,11 +690,11 @@ const RT_NAME = { tashkent: ['Ташкент', 'Toshkent'], samarkand: ['Сам�
   termez: ['Термез', 'Termiz'], jizzakh: ['Джизак', 'Jizzax'], gulistan: ['Гулистан', 'Guliston'], navoi: ['Навои', 'Navoiy'], urgench: ['Ургенч', 'Urganch'], nukus: ['Нукус', 'Nukus'], nurafshon: ['Нурафшан', 'Nurafshon'], chimgan: ['Чимган', 'Chimyon'] };
 const RTX = {
   ru: { btn: '🚗 Погода по маршруту', ask: '🚗 <b>Погода по маршруту</b>\nНапишите, куда и когда едете, например:\n<i>из Самарканда в Ташкент завтра в 8:00</i>\nЯ посчитаю погоду по дороге на момент, когда вы будете в каждом городе, и подскажу лучшее время выезда. До 5 дней вперёд.',
-    paywall: '🔒 <b>Погода по маршруту</b> — платная функция.\nПодписка на 30 дней: {n} ⭐ (Telegram Stars). Без ограничений по числу маршрутов.\nЧто вы получите: погоду в городах по дороге на момент проезда, риски (снег, гололёд, ветер, туман) и лучшее время выезда.', pay: '⭐ Подписка · {n} Stars', today: 'сегодня', tomorrow: 'завтра',
+    paywall: '🔒 <b>Погода по маршруту</b> — платная функция.\nПодписка на 30 дней: 30 000 сумов ≈ {n} ⭐ (Telegram Stars). Без ограничений по числу маршрутов.\nЧто вы получите: погоду в городах по дороге на момент проезда, риски (снег, гололёд, ветер, туман) и лучшее время выезда.', pay: '⭐ Подписка · {n} Stars', today: 'сегодня', tomorrow: 'завтра',
     wd: ['воскресенье', 'понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу'], dep: 'Выезд', way: 'в пути около', km: 'км', h: 'ч', m: 'мин', none: 'Не нашёл два города в сообщении. Пример: из Самарканда в Ташкент завтра в 8:00.', far: 'Погоду по маршруту считаю на 5 дней вперёд — выберите время ближе.', nodata: 'Данные пока не готовы, попробуйте через несколько минут.', past: 'Это время уже прошло — укажите время позже.',
     dry: 'без осадков', rain: 'дождь', snow: 'снег', wind: 'ветер', ms: 'м/с', fog: 'возможен туман', ice: 'возможен гололёд', ok: 'Погода по дороге спокойная, можно ехать.', warn: 'Будьте внимательны:', best: 'Лучшее время выезда в ближайшие двое суток', bestNow: 'Ваше время выезда — одно из лучших.', score: ['спокойная дорога', 'есть риски', 'сложная дорога'], foot: 'Расчёт по прямой между городами и средней скорости 75 км/ч; точная дорога может отличаться. Данные ECMWF. Неофициальный прогноз.', slow: 'Снижайте скорость', ret: 'Подписка действует до {d}.' },
   uz: { btn: '🚗 Yo‘l bo‘yicha ob-havo', ask: '🚗 <b>Yo‘l bo‘yicha ob-havo</b>\nQayerga va qachon ketayotganingizni yozing, masalan:\n<i>Samarqanddan Toshkentga ertaga 8:00</i>\nYo‘ldagi har bir shaharda siz bo‘ladigan paytdagi ob-havoni hisoblab, eng yaxshi jo‘nash vaqtini aytaman. 5 kungacha.',
-    paywall: '🔒 <b>Yo‘l bo‘yicha ob-havo</b> — pullik xizmat.\n30 kunlik obuna: {n} ⭐ (Telegram Stars). Yo‘nalishlar soni cheklanmagan.\nSiz olasiz: yo‘ldagi shaharlarda o‘tish vaqtidagi ob-havo, xavflar (qor, muzlama, shamol, tuman) va eng yaxshi jo‘nash vaqti.', pay: '⭐ Obuna · {n} Stars', today: 'bugun', tomorrow: 'ertaga',
+    paywall: '🔒 <b>Yo‘l bo‘yicha ob-havo</b> — pullik xizmat.\n30 kunlik obuna: 30 000 so‘m ≈ {n} ⭐ (Telegram Stars). Yo‘nalishlar soni cheklanmagan.\nSiz olasiz: yo‘ldagi shaharlarda o‘tish vaqtidagi ob-havo, xavflar (qor, muzlama, shamol, tuman) va eng yaxshi jo‘nash vaqti.', pay: '⭐ Obuna · {n} Stars', today: 'bugun', tomorrow: 'ertaga',
     wd: ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'], dep: 'Jo‘nash', way: 'yo‘lda taxminan', km: 'km', h: 'soat', m: 'daqiqa', none: 'Xabarda ikkita shahar topmadim. Masalan: Samarqanddan Toshkentga ertaga 8:00.', far: 'Yo‘l bo‘yicha ob-havoni 5 kunga hisoblayman — yaqinroq vaqtni tanlang.', nodata: 'Ma’lumot hali tayyor emas, bir necha daqiqadan keyin urinib ko‘ring.', past: 'Bu vaqt o‘tib ketgan — keyinroq vaqt yozing.',
     dry: 'yog‘insiz', rain: 'yomg‘ir', snow: 'qor', wind: 'shamol', ms: 'm/s', fog: 'tuman bo‘lishi mumkin', ice: 'muzlama mumkin', ok: 'Yo‘ldagi ob-havo tinch, yo‘lga chiqish mumkin.', warn: 'Ehtiyot bo‘ling:', best: 'Keyingi ikki kunda eng yaxshi jo‘nash vaqti', bestNow: 'Sizning jo‘nash vaqtingiz eng yaxshilardan biri.', score: ['yo‘l tinch', 'xavflar bor', 'yo‘l qiyin'], foot: 'Hisob shaharlar orasidagi to‘g‘ri chiziq va o‘rtacha 75 km/soat tezlik bo‘yicha; haqiqiy yo‘l farq qilishi mumkin. ECMWF ma’lumoti. Norasmiy prognoz.', slow: 'Tezlikni kamaytiring', ret: 'Obuna {d} gacha amal qiladi.' } };
 const rtNorm = t => String(t).toLowerCase().replace(/ё/g, 'е').replace(/[ʻʼ’‘`']/g, '');
@@ -776,10 +776,26 @@ async function routeEntry(env, chat, lang, R, admin) {
   if (String(chat) === String(admin) || (await subUntil(env, chat)) > Date.now()) return sendRoute(env, chat, lang, R);
   return routePaywall(env, chat, lang);
 }
+const refCount = async (env, chat) => +(await kv(env, `refs_${chat}`) || 0);
+const REFX = { ru: { btn: '👥 Пригласить друга: −33%', msg: '👥 <b>Пригласите друга — подписка дешевле на треть</b>\nОтправьте другу эту ссылку. Когда он запустит бота, ваша подписка станет 20 000 сумов вместо 30 000 (≈ {n} ⭐).\n\n{l}\n\nПриглашено друзей: <b>{c}</b>', joined: '🎉 По вашей ссылке в бота пришёл друг! Теперь подписка на «Погоду по маршруту» для вас на треть дешевле.' },
+  uz: { btn: '👥 Do‘st taklif qilish: −33%', msg: '👥 <b>Do‘stingizni taklif qiling — obuna uchdan bir arzonroq</b>\nUshbu havolani do‘stingizga yuboring. U botni ishga tushirganda sizning obunangiz 30 000 so‘m o‘rniga 20 000 so‘m bo‘ladi (≈ {n} ⭐).\n\n{l}\n\nTaklif qilingan do‘stlar: <b>{c}</b>', joined: '🎉 Havolangiz orqali botga do‘stingiz keldi! Endi «Yo‘l bo‘yicha ob-havo» obunasi siz uchun uchdan bir arzon.' },
+  en: { btn: '👥 Invite a friend: −33%', msg: '👥 <b>Invite a friend — a third off the subscription</b>\nSend this link to a friend. When they start the bot, your subscription costs 20 000 so‘m instead of 30 000 (≈ {n} ⭐).\n\n{l}\n\nFriends invited: <b>{c}</b>', joined: '🎉 A friend joined by your link! The route-weather subscription is now a third cheaper for you.' } };
+const refLink = chat => `https://t.me/ObHavo_ECMWF_bot?start=ref_${chat}`;
+async function sendInvite(env, chat, lang) {
+  const X = REFX[lang] || REFX.ru, c = await refCount(env, chat);
+  return tg(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true, text: X.msg.replace('{n}', ROUTE_STARS_REF).replace('{l}', refLink(chat)).replace('{c}', c) });
+}
+async function refCapture(env, msg, u) {  // /start ref_<id> by a new user: remember who invited, tell the inviter
+  const m = (msg.text || '').match(/^\/start(?:@\w+)?\s+ref_(\d+)/); if (!m || u) return;
+  const inv = +m[1], me = msg.chat.id; if (!inv || inv === me || (await kv(env, `refby_${me}`))) return;
+  await setKv(env, `refby_${me}`, String(inv)); await setKv(env, `refs_${inv}`, String((await refCount(env, inv)) + 1));
+  const iu = await getUser(env, inv), L = (iu && iu.lang) || 'ru'; await tg(env, 'sendMessage', { chat_id: inv, text: (REFX[L] || REFX.ru).joined }).catch(() => null);
+}
 async function routePaywall(env, chat, lang) {
-  const X = RTX[lang] || RTX.ru, r = await tg(env, 'createInvoiceLink', { title: lang === 'uz' ? 'Yo‘l bo‘yicha ob-havo · 30 kun' : 'Погода по маршруту · 30 дней', description: lang === 'uz' ? 'Cheksiz yo‘nalishlar, 30 kun' : 'Любое число маршрутов, 30 дней', payload: `route30:${chat}`, currency: 'XTR', prices: [{ label: '30', amount: ROUTE_STARS }], subscription_period: ROUTE_DAYS * 86400 });
-  const kb = r.ok ? { inline_keyboard: [[{ text: X.pay.replace('{n}', ROUTE_STARS), url: r.result }]] } : undefined;
-  return tg(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', text: X.paywall.replace('{n}', ROUTE_STARS), ...(kb ? { reply_markup: kb } : {}) });
+  const stars = (await refCount(env, chat)) > 0 ? ROUTE_STARS_REF : ROUTE_STARS;
+  const X = RTX[lang] || RTX.ru, r = await tg(env, 'createInvoiceLink', { title: lang === 'uz' ? 'Yo‘l bo‘yicha ob-havo · 30 kun' : 'Погода по маршруту · 30 дней', description: lang === 'uz' ? 'Cheksiz yo‘nalishlar, 30 kun' : 'Любое число маршрутов, 30 дней', payload: `route30:${chat}`, currency: 'XTR', prices: [{ label: '30', amount: stars }], subscription_period: ROUTE_DAYS * 86400 });
+  const kb = r.ok ? { inline_keyboard: [[{ text: X.pay.replace('{n}', stars), url: r.result }], ...(stars === ROUTE_STARS ? [[{ text: (REFX[lang] || REFX.ru).btn, callback_data: `RF:${lang}:x` }]] : [])] } : undefined;
+  return tg(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', text: X.paywall.replace('{n}', stars), ...(kb ? { reply_markup: kb } : {}) });
 }
 async function routePayment(env, msg) {
   const p = msg.successful_payment, chat = msg.chat.id; if (!p || !/^route30:/.test(p.invoice_payload || '')) return;
@@ -2346,6 +2362,8 @@ async function regionsOnce(env) {
   } catch (e) { console.log('regionsOnce', e && e.message); await setKv(env, REG_KEY, JSON.stringify({ done: true, err: String(e && e.message), at: Date.now() })); }
 }
 
+// a channel post: one video, one caption in Uzbek, Russian and English (English only where the post has it)
+const triCap = c => c.en ? `🇺🇿 ${c.uz}\n\n🇷🇺 ${c.ru}\n\n🇬🇧 ${c.en}` : `🇺🇿 ${c.uz}\n\n🇷🇺 ${c.ru}`;
 const SPECIALS_ON = true;  // each video below goes once its build (after its `after`) is checked
 const SPECIALS = [
   { id: 'smog_voiced', branch: 'explain', after: '2026-11-28T22:05:00Z', file: 'explain_{L}.mp4', vert: true, both: true, capJson: 'explain.json',
@@ -2360,19 +2378,20 @@ async function specTick(env) {
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
-  const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10), MO = { uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'] };
+  const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10), MO = { en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'] };
   const dd = now.getUTCDate(), mm = now.getUTCMonth();
   const daily = hr >= 17 ? [{ id: 'world_' + day, branch: 'world', file: 'world_{L}.mp4', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: {
     uz: `🌍 <b>Dunyoda ob-havo · ${dd} ${MO.uz[mm]}</b>\nEng issiq va eng sovuq joy, eng ko‘p yog‘in va qor, eng kuchli shamol — va kun voqealari.`,
-    ru: `🌍 <b>Погода в мире · ${dd} ${MO.ru[mm]}</b>\nСамое жаркое и самое холодное место, больше всего осадков и снега, самый сильный ветер — и события дня.` } }] : [];
+    ru: `🌍 <b>Погода в мире · ${dd} ${MO.ru[mm]}</b>\nСамое жаркое и самое холодное место, больше всего осадков и снега, самый сильный ветер — и события дня.`,
+    en: `🌍 <b>Weather around the world · ${dd} ${MO.en[mm]}</b>\nThe hottest and the coldest place, the most rain and snow, the strongest wind — and the events of the day.` } }] : [];
   const all = [];
   if (hr >= 19) daily.push({ id: 'expl_' + day, branch: 'explain', file: 'explain_{L}.mp4', vert: true, both: true, after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
     capJson: 'explain.json', cap: J => ({ uz: `💡 <b>${J.uz}</b>\n30 soniyada tushuntiramiz — ovozli.`, ru: `💡 <b>${J.ru}</b>\nОбъясняем за 30 секунд — с озвучкой.` }) });
   { // the vertical short by provinces, hour by hour: in the morning today's daytime (07:30), in the evening tonight (18:30) — the channel and everyone with notifications on
     const mi = now.getUTCHours() * 60 + now.getUTCMinutes(), t00 = Date.parse(day + 'T00:00:00Z') - TZ * 3600e3;
-    const sc = (uz, ru) => ({ uz: `🎬 ${FLAG.UZ} <b>${uz}</b>\nSoatma-soat harorat va yog‘in — har bir viloyat uchun.`, ru: `🎬 ${FLAG.UZ} <b>${ru}</b>\nТемпература и осадки по часам — для каждой области.` });
-    if (mi >= 450 && mi < 720) daily.push({ id: 'short_m_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00).toISOString(), cap: sc('Bugun kunduzi 14 viloyatda', 'Сегодня днём в 14 областях') });
-    if (mi >= 1110) daily.push({ id: 'short_e_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00 + 12 * 3600e3).toISOString(), cap: sc('Bugun kechasi 14 viloyatda', 'Сегодня ночью в 14 областях') });
+    const sc = (uz, ru, en) => ({ en: `🎬 ${FLAG.UZ} <b>${en}</b>\nHour-by-hour temperature and precipitation — for every region.`, uz: `🎬 ${FLAG.UZ} <b>${uz}</b>\nSoatma-soat harorat va yog‘in — har bir viloyat uchun.`, ru: `🎬 ${FLAG.UZ} <b>${ru}</b>\nТемпература и осадки по часам — для каждой области.` });
+    if (mi >= 450 && mi < 720) daily.push({ id: 'short_m_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00).toISOString(), cap: sc('Bugun kunduzi 14 viloyatda', 'Сегодня днём в 14 областях', 'Today by day in 14 regions') });
+    if (mi >= 1110) daily.push({ id: 'short_e_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00 + 12 * 3600e3).toISOString(), cap: sc('Bugun kechasi 14 viloyatda', 'Сегодня ночью в 14 областях', 'Tonight in 14 regions') });
   }
   // «Qor qachon yog‘adi?» (snow_{L}.mp4) is switched off 02.12.2026: no longer sent to the channel
   // «Sibir sovug‘i keladimi?» was a one-off (switched off 03.12.2026): it is no longer sent every day
@@ -3014,6 +3033,7 @@ async function handle(up, env) {
     const cap2 = cap + (pic && pic.k === 'live' ? `\n${X2.live.replace('{t}', `${dm(pic.t)} ${pic.t.slice(11, 16)}`)}` : pic && pic.k === 'pass' ? `\n${X2.pass.replace('{d}', dm(pic.d)).replace('{h}', String(pic.h).padStart(2, '0')).replace('{s}', pic.s)}` : '');
     await tg(env, 'sendPhoto', { chat_id: chat.id, photo: `${sbase}/sattrue_${L}.jpg${sq}`, caption: cap2, parse_mode: 'HTML' });
     return tg(env, 'sendVideo', { chat_id: chat.id, video: `${sbase}/sattrue_${L}.mp4${sq}`, supports_streaming: true, width: 1920, height: 1080 }); }
+  if (kind === 'RF') return sendInvite(env, chat.id, lang);
   if (kind === 'RT') return tg(env, 'sendMessage', { chat_id: chat.id, parse_mode: 'HTML', text: (RTX[lang] || RTX.ru).ask });
   if (kind === 'NOOP') return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
   if (kind === 'VM' && NAMES[id]) return videoMenu(env, chat.id, lang, id, await getUser(env, chat.id));
@@ -3165,6 +3185,7 @@ async function handle(up, env) {
 async function privateMsg(msg, env) {
   const chat = msg.chat, text = msg.text || '', cmd = (text.trim().match(/^\/(\w+)(@\w+)?/) || [])[1];
   const u = await getUser(env, chat.id), lang = (u && T[u.lang] && u.lang) || (/^ru/.test(msg.from && msg.from.language_code || '') ? 'ru' : /^uz/.test(msg.from && msg.from.language_code || '') || !(msg.from && msg.from.language_code) ? 'uz' : 'en');
+  await refCapture(env, msg, u);
   await saveUser(env, chat.id, who(msg.from));
   if (cmd === 'v') return videoMenu(env, chat.id, lang, (u && NAMES[u.region] && u.region) || 'UZ', u);  // the old 12 h / 3 days videos were replaced by the 15-day ones
   const admin = await kv(env, 'admin');
