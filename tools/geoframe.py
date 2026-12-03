@@ -46,7 +46,8 @@ def decorate(fig):
         ax._geoframe_done = True
         p = ax.get_position(); px, py = 74 / W, 34 / H  # the room the labels need (74 px at the sides, 34 px at the bottom)
         top = 30 / H  # and 30 px more above: under the header band the longitude labels need a clear strip of their own
-        nx0, nx1, ny0, ny1 = max(p.x0, px), min(p.x1, 1 - px), max(p.y0, py), p.y1 - top
+        ny_ = p.y0 + py if p.y0 > py else py  # something sits under the map (a legend row): the labels go into a strip of their own above it, the map gives up that much
+        nx0, nx1, ny0, ny1 = max(p.x0, px), min(p.x1, 1 - px), ny_, p.y1 - top
         ax.set_position([nx0, ny0, nx1 - nx0, ny1 - ny0]); ax.apply_aspect()
         x0, x1 = ax.get_xlim(); y0, y1 = ax.get_ylim(); fs = max(8, min(14, H / 80))
         tx, ty = ax.get_xaxis_transform(), ax.get_yaxis_transform()
