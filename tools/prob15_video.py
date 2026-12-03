@@ -427,7 +427,6 @@ def draw(job):
         bx.annotate(f"{Pt[s]:.0f}%", (Xc[s], min(Pt[s], 88)), xytext=(0, 6), textcoords='offset points', ha='center', fontsize=13, fontweight='bold', color=INK, zorder=8,
                     path_effects=[pe.withStroke(linewidth=3, foreground=BG)])
     if TM and not CM and len(Xc) > 1:  # temperature mode: the line takes the colour of the legend at every point
-        from matplotlib.collections import LineCollection
         _xy = np.array([Xc, Tt], float).T.reshape(-1, 1, 2); _seg = np.concatenate([_xy[:-1], _xy[1:]], 1); _tm = (np.array(Tt[:-1], float) + np.array(Tt[1:], float)) / 2
         tx.add_collection(LineCollection(_seg, colors=temp_rgb(_tm), linewidths=3.4, zorder=6, capstyle='round'))
         tx.axhline(0, color='#3d7be0', lw=1.0, ls=(0, (4, 2.5)), zorder=2, alpha=0.8)
