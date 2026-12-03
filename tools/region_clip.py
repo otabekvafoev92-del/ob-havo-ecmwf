@@ -9,6 +9,9 @@ sys.path.insert(0, str(ROOT / 'tools')); sys.path.insert(0, str(ROOT / 'prob'))
 def ff(*a): subprocess.run(['ffmpeg', '-y', '-v', 'error', *a], check=True)
 
 
+SLOW = float(os.environ.get('SLOW', '2'))  # playback speed 0.5 = every frame is shown twice as long
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('data'); ap.add_argument('out'); ap.add_argument('--lat', type=float, required=True); ap.add_argument('--lon', type=float, required=True)
     ap.add_argument('--name', required=True); ap.add_argument('--lang', default='uz'); ap.add_argument('--what', required=True); ap.add_argument('--zn', type=int, default=54)
@@ -16,7 +19,7 @@ def main():
     if a.what == 'zoom':
         zd = out / 'zf'
         subprocess.run([sys.executable, '-u', '-W', 'ignore', str(ROOT / 'tools' / 'zoom_seq.py'), str(data), str(zd), '--lat', str(a.lat), '--lon', str(a.lon), '--name', a.name, '--n', str(a.zn), '--lang', a.lang, '--nojoin'], check=True)
-        ff('-framerate', '25', '-i', str(zd / 'z_%03d.png'), '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '14', '-preset', 'veryfast', str(out / 'zoom_in.mp4'))
+        ff('-framerate', f'{25 / SLOW:.4f}', '-i', str(zd / 'z_%03d.png'), '-vf', 'framerate=fps=25:interp_start=0:interp_end=255:scene=100,format=yuv420p', '-c:v', 'libx264', '-crf', '14', '-preset', 'veryfast', str(out / 'zoom_in.mp4'))
         ff('-i', str(out / 'zoom_in.mp4'), '-vf', 'reverse', '-c:v', 'libx264', '-crf', '14', '-preset', 'veryfast', str(out / 'zoom_out.mp4'))
         shutil.copy(zd / 'z_000.png', out / 'republic.png'); shutil.rmtree(zd); return
     import place15 as P15, prob15_video as PV
@@ -40,7 +43,7 @@ def main():
     fd = pathlib.Path(V['dir']); sd = out / 'sq'; sd.mkdir(exist_ok=True)
     for n, i in enumerate(range(lo, hi)): shutil.copy(fd / f'{i:04d}.png', sd / f'{n:04d}.png')
     d = fr[lo]['d']
-    ff('-framerate', f'{1 / d:.6f}', '-i', str(sd / '%04d.png'), '-vf', 'framerate=fps=25:interp_start=0:interp_end=255:scene=100,format=yuv420p', '-c:v', 'libx264', '-crf', '14', '-preset', 'veryfast', str(out / f'{a.what}.mp4'))
+    ff('-framerate', f'{1 / (d * SLOW):.6f}', '-i', str(sd / '%04d.png'), '-vf', 'framerate=fps=25:interp_start=0:interp_end=255:scene=100,format=yuv420p', '-c:v', 'libx264', '-crf', '14', '-preset', 'veryfast', str(out / f'{a.what}.mp4'))
     shutil.rmtree(sd); print('segment', a.what, hi - lo, 'frames', d, 's each', flush=True)
 
 
