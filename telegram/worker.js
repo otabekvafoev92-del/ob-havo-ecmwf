@@ -2138,6 +2138,42 @@ async function chanShortTick(env) {
 }
 // special videos (El Niño, the world's day…): when a build has put the file on its branch, the channel gets it once, then every
 // person who uses the bot, a few per run (Workers: 50 requests a run), by Telegram's file id; quietly at night
+// one-off (2026-12-03): the three province videos (15 days ×2, 48 hours) → the channel, ONE post each in Uzbek AND Russian, then every province's outlook in both languages
+const REG_SHA = 'd6bab9fcff2c6f75d2eb512d155464fef932c644', REG_KEY = 'reg_once_20261203';
+const REG_PROV = [['Toshkent shahri', 'г. Ташкент', 41.311, 69.279], ['Toshkent viloyati', 'Ташкентская область', 41.0, 69.36], ['Andijon viloyati', 'Андижанская область', 40.783, 72.344], ['Farg‘ona viloyati', 'Ферганская область', 40.384, 71.784], ['Namangan viloyati', 'Наманганская область', 40.998, 71.673], ['Sirdaryo viloyati', 'Сырдарьинская область', 40.49, 68.785], ['Jizzax viloyati', 'Джизакская область', 40.116, 67.842], ['Samarqand viloyati', 'Самаркандская область', 39.655, 66.976], ['Qashqadaryo viloyati', 'Кашкадарьинская область', 38.861, 65.79], ['Surxondaryo viloyati', 'Сурхандарьинская область', 37.224, 67.278], ['Buxoro viloyati', 'Бухарская область', 39.768, 64.421], ['Navoiy viloyati', 'Навоийская область', 40.103, 65.374], ['Xorazm viloyati', 'Хорезмская область', 41.55, 60.631], ['Qoraqalpog‘iston Respublikasi', 'Республика Каракалпакстан', 42.461, 59.611]];
+const REG_VID = [
+  ['regions_seg15a_uz.mp4', '15 kunlik ob-havo · 1-qism', 'Toshkent shahri va viloyati, Andijon, Farg‘ona, Namangan, Sirdaryo, Jizzax', 'Прогноз на 15 дней · часть 1', 'г. Ташкент и область, Андижан, Фергана, Наманган, Сырдарья, Джизак'],
+  ['regions_seg15b_uz.mp4', '15 kunlik ob-havo · 2-qism', 'Samarqand, Qashqadaryo, Surxondaryo, Buxoro, Navoiy, Xorazm, Qoraqalpog‘iston', 'Прогноз на 15 дней · часть 2', 'Самарканд, Кашкадарья, Сурхандарья, Бухара, Навои, Хорезм, Каракалпакстан'],
+  ['regions_seg48_uz.mp4', '48 soatlik ob-havo · 14 viloyat', 'Butun respublika bo‘yicha, har bir viloyatga yaqinlashib', 'Прогноз на 48 часов · 14 областей', 'По всей республике, с приближением к каждой области']];
+async function regionsOnce(env) {
+  const st = JSON.parse((await kv(env, REG_KEY)) || '{}'); if (st.done) return;
+  await setKv(env, REG_KEY, JSON.stringify({ ...st, done: true, at: Date.now() }));  // first: never twice
+  const raw = f => `https://raw.githubusercontent.com/${REPO}/${REG_SHA}/${f}`;
+  try {
+    for (const [f, tu, su, tr, sr] of REG_VID) {
+      const cap = `🎬 <b>${tu}</b>\n${su}.\nPastdagi grafik: ustunlar — yog‘in ehtimoli, chiziq — harorat. Har 3 soatda bitta kadr.\n\n🎬 <b>${tr}</b>\n${sr}.\nГрафик внизу: столбики — вероятность осадков, линия — температура. Один кадр каждые 3 часа.`;
+      const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: raw(f), supports_streaming: true, width: 1920, height: 1080, caption: cap, parse_mode: 'HTML' });
+      if (!r.ok) {  // a file of ~44 MB is too big for Telegram to fetch by a link: upload it ourselves
+        const g = await fetch(raw(f)); if (!g.ok) throw new Error('fetch ' + f);
+        const fd = new FormData(); fd.append('chat_id', String(CHAN)); fd.append('supports_streaming', 'true'); fd.append('width', '1920'); fd.append('height', '1080'); fd.append('parse_mode', 'HTML'); fd.append('caption', sig(cap)); fd.append('video', await g.blob(), f);
+        const r2 = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd })).json(); if (!r2.ok) throw new Error(r2.description);
+      }
+    }
+    const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    const q = new URLSearchParams({ latitude: REG_PROV.map(p => p[2]).join(','), longitude: REG_PROV.map(p => p[3]).join(','), daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum', forecast_days: '15', timezone: 'Asia/Tashkent' });
+    let J = await fetch('https://api.open-meteo.com/v1/forecast?' + q).then(r => r.json()); J = Array.isArray(J) ? J : [J];
+    const U = ['🗺 <b>14 viloyat · keyingi 15 kun</b>'], R = ['🗺 <b>14 областей · ближайшие 15 дней</b>'], sg = v => (v > 0.5 ? '+' : '') + String(Math.round(v)).replace('-', '−');
+    REG_PROV.forEach((p, i) => {
+      const d = J[i].daily, pr = d.precipitation_sum.map(x => x || 0), sn = d.snowfall_sum.map(x => x || 0), k = pr.indexOf(Math.max(...pr)), dt = new Date(d.time[k] + 'T00:00:00Z'), snow = sn[k] >= 0.3;
+      const tt = `${sg(Math.min(...d.temperature_2m_min))}…${sg(Math.max(...d.temperature_2m_max))}°`;
+      const eu = pr[k] < 1 ? 'sezilarli yog‘in kutilmaydi' : `eng ko‘p ${snow ? 'qor' : 'yog‘in'}: ${dt.getUTCDate()}-${MU[dt.getUTCMonth()]}, ≈${Math.round(pr[k])} mm`;
+      const er = pr[k] < 1 ? 'заметных осадков не ожидается' : `больше всего ${snow ? 'снега' : 'осадков'}: ${dt.getUTCDate()} ${MR[dt.getUTCMonth()]}, ≈${Math.round(pr[k])} мм`;
+      U.push(`• <b>${p[0]}</b>: ${tt}; ${eu}`); R.push(`• <b>${p[1]}</b>: ${tt}; ${er}`);
+    });
+    await tg(env, 'sendMessage', { chat_id: CHAN, text: U.join('\n') + '\nMa’lumot: Open-Meteo, ECMWF.\n\n' + R.join('\n') + '\nДанные: Open-Meteo, ECMWF.', parse_mode: 'HTML', disable_web_page_preview: true });
+  } catch (e) { console.log('regionsOnce', e && e.message); await setKv(env, REG_KEY, JSON.stringify({ done: true, err: String(e && e.message), at: Date.now() })); }
+}
+
 const SPECIALS_ON = true;  // each video below goes once its build (after its `after`) is checked
 const SPECIALS = [
   { id: 'smog_voiced', branch: 'explain', after: '2026-11-28T22:05:00Z', file: 'explain_{L}.mp4', vert: true, both: true, capJson: 'explain.json',
@@ -2148,6 +2184,7 @@ const SPECIALS = [
 ];
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
+  await regionsOnce(env);
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
