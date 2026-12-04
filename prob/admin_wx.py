@@ -148,6 +148,8 @@ def picture(R, G, res, region, lang, k, loc, path):
     ax.add_collection(LC([P_(r) for a in G['adm2'] for r in a['r']], colors='#a3b3c4', linewidths=0.55, alpha=0.85, zorder=3))  # districts, clearly visible
     ax.add_collection(LC([P_(r) for a in G['adm1'] for r in a['r']], colors='#8a9bb0', linewidths=1.0, zorder=3.5))  # regions
     ax.add_collection(LC(rings, colors=NAVY, linewidths=1.8, zorder=4))
+    from matplotlib.path import Path as _MP
+    CPATHS = [_MP(r) for r in rings]
     # a label per region: the name, the temperatures, the chance — moved apart where they would overlap
     fig.canvas.draw(); rnd = fig.canvas.get_renderer(); placed = []
     labs = sorted(res['adm1'], key=lambda a: -len(a['name']['ru']))
@@ -159,13 +161,30 @@ def picture(R, G, res, region, lang, k, loc, path):
         t = f"{Rn.fmt_t(v[0])}…{Rn.fmt_t(v[1])}" if v[0] is not None else ''
         pr = (f"{'❄' if v[3] else '☂'} {v[2]}%") if v[2] >= 20 else X['low']
         cx, cy = R.proj(*a['c'])
-        for dy in (0, 1, -1, 2, -2, 3, -3):
-            y_ = cy + dy * (f1 - f0) * 0.035
-            tx = ax.text(cx, y_, f"{nm}\n{t}  {pr}", fontsize=7.6 if region == 'KZ' else 8.2, ha='center', va='center', color=NAVY, fontweight='bold', linespacing=1.25, zorder=8,
-                         bbox=dict(boxstyle='round,pad=0.28,rounding_size=0.6', fc='#ffffffe6', ec='#c9d3de', lw=0.6))
-            bb = tx.get_window_extent(rnd).expanded(1.04, 1.1)
-            if not any(bb.overlaps(o) for o in placed): placed.append(bb); break
-            tx.remove()
+        sx_, sy_ = (e1 - e0), (f1 - f0)
+        # the label goes OFF the map: from the region's centre outwards (up first), to the nearest free place that is outside the country
+        # and clear of the other labels; a thin line joins it to its region (a dot at the centre). If nothing is free, the old place.
+        cand = [(0, 0)] + [(dx * r * 0.06, dy * r * 0.06) for r in (1, 2, 3, 4, 5, 6) for dx, dy in ((0, 1), (0.7, 1), (-0.7, 1), (1, 0.4), (-1, 0.4), (1, -0.5), (-1, -0.5), (0, -1))]
+        done = False
+        for pas in (0, 1):  # pass 0: only places outside the country; pass 1: anywhere free
+            for dx, dy in cand:
+                x_, y_ = cx + dx * sx_, cy + dy * sy_
+                tx = ax.text(x_, y_, f"{nm}\n{t}  {pr}", fontsize=7.6 if region == 'KZ' else 8.2, ha='center', va='center', color=NAVY, fontweight='bold', linespacing=1.25, zorder=8,
+                             bbox=dict(boxstyle='round,pad=0.28,rounding_size=0.6', fc='#ffffffe6', ec='#c9d3de', lw=0.6))
+                bb = tx.get_window_extent(rnd).expanded(1.04, 1.1)
+                ok = not any(bb.overlaps(o) for o in placed) and ax.bbox.x0 <= bb.x0 and bb.x1 <= ax.bbox.x1 and ax.bbox.y0 <= bb.y0 and bb.y1 <= ax.bbox.y1
+                if ok and pas == 0 and (dx or dy):
+                    inv = ax.transData.inverted(); (X0, Y0), (X1, Y1) = inv.transform([(bb.x0, bb.y0), (bb.x1, bb.y1)])
+                    pts = [(X0, Y0), (X0, Y1), (X1, Y0), (X1, Y1), ((X0 + X1) / 2, (Y0 + Y1) / 2), (X0, (Y0 + Y1) / 2), (X1, (Y0 + Y1) / 2)]
+                    ok = not any(pa.contains_points(pts).any() for pa in CPATHS)
+                elif ok and pas == 0: ok = False  # staying on the region is the last resort
+                if ok:
+                    placed.append(bb); done = True
+                    if dx or dy:
+                        ax.plot([cx, x_], [cy, y_], color=NAVY, lw=0.8, alpha=0.7, zorder=7.8, solid_capstyle='round'); ax.plot([cx], [cy], 'o', ms=3.2, color=NAVY, zorder=7.9)
+                    break
+                tx.remove()
+            if done: break
     # the legend under the map
     lx = 0.016
     for cs, lab in ((RAIN_C, ''), (SNOW_C, '')):
