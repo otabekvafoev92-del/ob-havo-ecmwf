@@ -554,7 +554,7 @@ async function sendRoad(env, chat, lang) {
 async function sendRegions(env, chat, lang, rid) {
   const X = RGX[lang] || RGX.ru, A = await adminData(env, rid);
   if (!A) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
-  const L = lang === 'en' ? 'ru' : lang, v = encodeURIComponent(A.run) + '-r3';  // r3: the picture's own version (a new design is a new address, or Telegram shows the old one from its cache)
+  const L = lang === 'en' ? 'ru' : lang, v = encodeURIComponent(A.run) + '-r4';  // r4 (fill by district): the picture's own version (a new design is a new address, or Telegram shows the old one from its cache)
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
   await tg(env, 'sendMediaGroup', { chat_id: chat, media: [0, 1].map(k => ({ type: 'photo', media: `${base(env)}/prob/hr/${rid}_adm_${L}_${k}.png?v=${v}`, ...(k ? {} : { caption: `${FLAG[rid]} ${NAMES[rid][lang]} · ${X.title}` }) })) });
   return tg(env, 'sendMessage', regionsList(A, lang, rid, chat));
@@ -1220,6 +1220,15 @@ async function chanFix(env) {
   }
   await setKv(env, `chan_rep_2026-12-04`, '');
   await tg(env, 'sendMessage', { chat_id: admin, text: `Канал: удалено постов с республиканским видео — ${del}. Новый пост уйдёт после пересборки видео.` });
+}
+// 04.12.2026 once: when the first forecast update after the district-fill change has finished, the region maps go to the owner in the bot
+async function adminMapOnce(env) {
+  const admin = await kv(env, 'admin'); if (!admin || (await kv(env, 'admin_map_20261204'))) return;
+  const j = await ghApi(env, 'actions/workflows/update.yml/runs?status=success&per_page=3').then(r => r.ok ? r.json() : null).catch(() => null);
+  const ok = j && (j.workflow_runs || []).some(r => Date.parse(r.created_at) > Date.parse('2026-12-04T12:47:00Z') && Date.now() - Date.parse(r.updated_at) > 4 * 60e3);
+  if (!ok) return;
+  await setKv(env, 'admin_map_20261204', '1');
+  await sendRegions(env, admin, 'uz', 'UZ').catch(e => console.log('admin map', e && e.message));
 }
 async function camOnce(env) {  // 04.12.2026: the Amirsoy video had not updated since the day before; once a fresh recording of today is there, the channel gets it
   const k = 'cam_once_20261204'; if (await kv(env, k)) return;
@@ -2439,7 +2448,7 @@ const SPECIALS = [
 ];
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
-  await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env); await chanFix(env);
+  await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env); await chanFix(env); await adminMapOnce(env);
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
