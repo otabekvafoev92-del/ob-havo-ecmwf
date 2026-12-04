@@ -73,7 +73,7 @@ const HELP = {
 • <b>15 kun</b> — uzoq muddatli prognoz, umumiy tendensiya: shahar bo‘yicha va 🎬 video
 
 🌡 <b>3. Hozir va xavf</b>
-• 🌡 Hozirgi ob-havo
+• 🌡 Bugungi ob-havo — hozir va soatma-soat
 • 🌫 Havo sifati — chang, soatma-soat
 • ⚠️ Xavfli ob-havo — kuchli yog‘in, chang
 
@@ -117,7 +117,7 @@ const HELP = {
 • <b>15 дней</b> — долгосрочный прогноз, общая тенденция: по городу и 🎬 видео
 
 🌡 <b>3. Сейчас и опасное</b>
-• 🌡 Погода сейчас
+• 🌡 Погода на сегодня — сейчас и по часам
 • 🌫 Воздух — пыль и качество по часам
 • ⚠️ Опасная погода — сильные осадки, пыль
 
@@ -161,7 +161,7 @@ const HELP = {
 • <b>15 days</b> — long-range, shows the general trend: by city and a 🎬 video
 
 🌡 <b>3. Now and dangerous</b>
-• 🌡 Weather now
+• 🌡 Today’s weather — now and by the hour
 • 🌫 Air quality — dust and quality by the hour
 • ⚠️ Dangerous weather — heavy precipitation, dust
 
@@ -1287,9 +1287,9 @@ async function mtnTick(env) {
 }
 // the menu is a keyboard under the input field (white buttons, as in the screenshot): one place for everything, no buttons under messages
 const RKL = {
-  ru: { fog: '🌫 Туман: где и когда', csearch: '🔎 Поиск страны или города', evv: '🎬 Видео: тучи 12 ч и 3 дня', brief: '☀️ Утренний брифинг', dyn: '📊 Динамика к прошлому году', rain: '🌧 Осадки и тучи', more: '⚙️ Ещё', traj: '🧭 Откуда придут осадки', hourly: '⏱ Сегодня и завтра по часам', regions: '🗺 Погода по регионам', days: '🗓 Прогноз на 15 дней', video: '🎬 Видео-прогноз 15 дней', outlook: '📅 Недели и месяцы (карты)', mtn: '🏔 Горы: снег и поездки', now: '🌡 Погода сейчас', air: '🌫 Воздух сегодня', cities: '🏙 Выбрать город', loc: '📍 Отправить моё место', countries: '🌍 Сменить страну', daily: '🔔 Прогноз каждое утро', notif: '⏰ Мои уведомления', accuracy: '🎯 Точность прогноза', alerts: '⚠️ Опасная погода', site: '🗺 Карта-сайт и глобус', home: '🏠 Главное меню', reset: '🔄 Начать заново', back: '⬅️ Назад', help: 'ℹ️ Инструкция' },
-  uz: { fog: '🌫 Tuman: qayerda va qachon', csearch: '🔎 Davlat yoki shahar qidirish', evv: '🎬 Video: bulutlar 12 soat va 3 kun', brief: '☀️ Ertalabki brifing', dyn: '📊 O‘tgan yilga nisbatan dinamika', rain: '🌧 Yog‘in va bulutlar', more: '⚙️ Yana', traj: '🧭 Yog‘in qayerdan keladi', hourly: '⏱ Bugun va ertaga soatma-soat', regions: '🗺 Viloyatlar bo‘yicha', days: '🗓 15 kunlik prognoz', video: '🎬 15 kunlik video-prognoz', outlook: '📅 Haftalar va oylar (xaritalar)', mtn: '🏔 Tog‘lar: qor va sayohat', now: '🌡 Hozirgi ob-havo', air: '🌫 Bugungi havo sifati', cities: '🏙 Shaharni tanlash', loc: '📍 Joyimni yuborish', countries: '🌍 Davlatni almashtirish', daily: '🔔 Har tongi prognoz', notif: '⏰ Bildirishnomalarim', accuracy: '🎯 Prognoz aniqligi', alerts: '⚠️ Xavfli ob-havo', site: '🗺 Xarita-sayt va globus', home: '🏠 Bosh menyu', reset: '🔄 Qaytadan boshlash', back: '⬅️ Orqaga', help: 'ℹ️ Yo‘riqnoma' },
-  en: { fog: '🌫 Fog: where and when', csearch: '🔎 Find a country or city', evv: '🎬 Video: clouds 12 hours and 3 days', brief: '☀️ Morning summary', dyn: '📊 Compared with last year', rain: '🌧 Precipitation and clouds', more: '⚙️ More', traj: '🧭 Where the rain comes from', hourly: '⏱ Today and tomorrow by the hour', regions: '🗺 By regions', days: '🗓 15-day forecast', video: '🎬 15-day video forecast', outlook: '📅 Weeks and months (maps)', mtn: '🏔 Mountains: snow and trips', now: '🌡 Weather now', air: '🌫 Air quality today', cities: '🏙 Choose a city', loc: '📍 Send my location', countries: '🌍 Change country', daily: '🔔 Forecast every morning', notif: '⏰ My notifications', accuracy: '🎯 Forecast accuracy', alerts: '⚠️ Dangerous weather', site: '🗺 Map website and globe', home: '🏠 Main menu', reset: '🔄 Start over', back: '⬅️ Back', help: 'ℹ️ Guide' } };
+  ru: { fog: '🌫 Туман: где и когда', csearch: '🔎 Поиск страны или города', evv: '🎬 Видео: тучи 12 ч и 3 дня', brief: '☀️ Утренний брифинг', dyn: '📊 Динамика к прошлому году', rain: '🌧 Осадки и тучи', more: '⚙️ Ещё', traj: '🧭 Откуда придут осадки', hourly: '⏱ Сегодня и завтра по часам', regions: '🗺 Погода по регионам', days: '🗓 Прогноз на 15 дней', video: '🎬 Видео-прогноз 15 дней', outlook: '📅 Недели и месяцы (карты)', mtn: '🏔 Горы: снег и поездки', now: '🌡 Погода на сегодня', air: '🌫 Воздух сегодня', cities: '🏙 Выбрать город', loc: '📍 Отправить моё место', countries: '🌍 Сменить страну', daily: '🔔 Прогноз каждое утро', notif: '⏰ Мои уведомления', accuracy: '🎯 Точность прогноза', alerts: '⚠️ Опасная погода', site: '🗺 Карта-сайт и глобус', home: '🏠 Главное меню', reset: '🔄 Начать заново', back: '⬅️ Назад', help: 'ℹ️ Инструкция' },
+  uz: { fog: '🌫 Tuman: qayerda va qachon', csearch: '🔎 Davlat yoki shahar qidirish', evv: '🎬 Video: bulutlar 12 soat va 3 kun', brief: '☀️ Ertalabki brifing', dyn: '📊 O‘tgan yilga nisbatan dinamika', rain: '🌧 Yog‘in va bulutlar', more: '⚙️ Yana', traj: '🧭 Yog‘in qayerdan keladi', hourly: '⏱ Bugun va ertaga soatma-soat', regions: '🗺 Viloyatlar bo‘yicha', days: '🗓 15 kunlik prognoz', video: '🎬 15 kunlik video-prognoz', outlook: '📅 Haftalar va oylar (xaritalar)', mtn: '🏔 Tog‘lar: qor va sayohat', now: '🌡 Bugungi ob-havo', air: '🌫 Bugungi havo sifati', cities: '🏙 Shaharni tanlash', loc: '📍 Joyimni yuborish', countries: '🌍 Davlatni almashtirish', daily: '🔔 Har tongi prognoz', notif: '⏰ Bildirishnomalarim', accuracy: '🎯 Prognoz aniqligi', alerts: '⚠️ Xavfli ob-havo', site: '🗺 Xarita-sayt va globus', home: '🏠 Bosh menyu', reset: '🔄 Qaytadan boshlash', back: '⬅️ Orqaga', help: 'ℹ️ Yo‘riqnoma' },
+  en: { fog: '🌫 Fog: where and when', csearch: '🔎 Find a country or city', evv: '🎬 Video: clouds 12 hours and 3 days', brief: '☀️ Morning summary', dyn: '📊 Compared with last year', rain: '🌧 Precipitation and clouds', more: '⚙️ More', traj: '🧭 Where the rain comes from', hourly: '⏱ Today and tomorrow by the hour', regions: '🗺 By regions', days: '🗓 15-day forecast', video: '🎬 15-day video forecast', outlook: '📅 Weeks and months (maps)', mtn: '🏔 Mountains: snow and trips', now: '🌡 Today’s weather', air: '🌫 Air quality today', cities: '🏙 Choose a city', loc: '📍 Send my location', countries: '🌍 Change country', daily: '🔔 Forecast every morning', notif: '⏰ My notifications', accuracy: '🎯 Forecast accuracy', alerts: '⚠️ Dangerous weather', site: '🗺 Map website and globe', home: '🏠 Main menu', reset: '🔄 Start over', back: '⬅️ Back', help: 'ℹ️ Guide' } };
 // the labels the keyboard had before (people may still have the old keyboard on their phone): they keep working
 const RKL_OLD = {
   ru: { days: '🗓 15 дней', video: '🎬 Видео на 15 дней', outlook: '📅 Недели и месяцы', mtn: '🏔 Горы и снег', now: '🌡 Сейчас', cities: '🏙 Города', loc: '📍 Моё место', countries: '🌍 Страны', daily: '🔔 Каждый день', accuracy: '🎯 Точность', alerts: '⚠️ Предупреждения', site: '🗺 Сайт и глобус', home: '🏠 Главная', reset: '🔄 Сбросить', help: 'ℹ️ Помощь' },
@@ -1432,7 +1432,7 @@ function moreMenu(env, chat, lang, rid) {
     [a('air'), a('alerts')], ...(rid === 'UZ' ? [[a('mtn'), a('dyn')]] : []), [a('notif'), a('daily')], [a('brief'), a('cities')], [a('accuracy')], [{ text: lang === 'uz' ? '📊 Ob-havo o‘tgan yilga nisbatan' : '📊 Погода против прошлого года', web_app: { url: site(env, `lfl.html?lang=${lang}`) } }], [{ text: R.site, web_app: { url: site(env, `prob/${rid}/${lang}/prob`) } }],
     ...(TRJ.has(rid) ? [] : []), [a('help'), a('reset')]] } });
 }
-const rkAct = text => { for (const L of [...Object.values(RKS), ...Object.values(RKS_OLD), ...Object.values(RKL), ...Object.values(RKL_OLD)]) for (const [k, v] of Object.entries(L)) if (v === text) return k; return null; };
+const rkAct = text => { if (['🌡 Погода сейчас', '🌡 Hozirgi ob-havo', '🌡 Weather now'].includes(text)) return 'now'; for (const L of [...Object.values(RKS), ...Object.values(RKS_OLD), ...Object.values(RKL), ...Object.values(RKL_OLD)]) for (const [k, v] of Object.entries(L)) if (v === text) return k; return null; };
 // the main keyboard: 2 × 3 by geography — Uzbekistan and the world first, then my place and the mountains, then the videos and the settings
 const RKS = {
   ru: { uzb: '🇺🇿 Узбекистан', world: '🌍 Мир', loc: '📍 Моё место', mtnair: '⛰️ Погода в горах', video: '▶️ Видео', settings: '⚙️ Настройки' },
@@ -1886,7 +1886,7 @@ async function pointForecast(env, chat, lang, lat, lon, place, kbOver, range) {
   const run = Date.parse(I.run), days = new Map(), wins = [];
   for (let s = 0; s < S; s++) {
     const mid = new Date(run + (I.steps[s] - I.win[s] / 2 + off) * 3600e3).toISOString().slice(0, 10);
-    wins.push({ d: mid, h1: new Date(run + (I.steps[s] - I.win[s] + off) * 3600e3).getUTCHours(), h2: new Date(run + (I.steps[s] + off) * 3600e3).getUTCHours() || 24, p: val(s, 0) / 2.5, t: val(s, 1) / 2 - 60, w: val(s, 3) / 5 });
+    wins.push({ d: mid, h1: new Date(run + (I.steps[s] - I.win[s] + off) * 3600e3).getUTCHours(), h2: new Date(run + (I.steps[s] + off) * 3600e3).getUTCHours() || 24, p: val(s, 0) / 2.5, t: val(s, 1) / 2 - 60, w: val(s, 3) / 5, c: val(s, 2) / 250 });
     const d = days.get(mid) || { P: 0, T: [], A: 0, C: [], W: 0, wetT: [] };
     const p = val(s, 0) / 2.5, t = val(s, 1) / 2 - 60, c = val(s, 2) / 250, w = val(s, 3) / 5, a = Math.expm1(val(s, 4) / 40);
     if (isFinite(p)) d.P = Math.max(d.P, p); if (isFinite(t)) d.T.push(t); if (isFinite(a)) d.A += a; if (isFinite(c)) d.C.push(c); if (isFinite(w)) d.W = Math.max(d.W, w);
@@ -1946,6 +1946,19 @@ async function pointForecast(env, chat, lang, lat, lon, place, kbOver, range) {
   };
   const detail = x => `\n      ☂️ ${umbr(x)}\n      🧥 ${K.wear}: ${wearText(lang, x.lo, x.hi, x.p, x.snow, x.w)}`;
   const day = (x, w) => `${x.ic} <b>${w}</b> · ${wd(x.d)}\n      ${deg(x.lo)}…${deg(x.hi)} · ${pr(x)}${isFinite(x.w) && x.w >= 5 ? ` · ${K.windW} ${Math.round(x.w)} ${L.ms}` : ''}${detail(x)}`;
+  if (range === 'todaytxt') {  // 🌡 today's weather as text: the weather now, then today's 3-hour windows of the chosen place
+    const X = { ru: { h: 'Сегодня', hh: 'По часам · шаг 3 ч', ms: 'м/с', src: 'ECMWF · NOAA · DWD (мультимодель)', none: 'На сегодня больше окон нет — смотрите завтра: «🗓 15 дней».' },
+      uz: { h: 'Bugun', hh: 'Soatma-soat · 3 soatlik qadam', ms: 'm/s', src: 'ECMWF · NOAA · DWD (multimodel)', none: 'Bugun uchun boshqa oraliq yo‘q — ertangi kunni «🗓 15 kun»dan ko‘ring.' },
+      en: { h: 'Today', hh: 'By the hour · 3-hour steps', ms: 'm/s', src: 'ECMWF · NOAA · DWD (multimodel)', none: 'No more windows today — see tomorrow in «🗓 15 days».' } }[lang] || {};
+    const wh = place ? null : await whereIs(env, lat, lon, lang).catch(() => null), nm = place ? pname(place, lang) : (wh && wh.short) || `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+    const cl = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`, c = await nowWeather(lat, lon), nl = nowLine(c, lang), hh = v => String(v % 24).padStart(2, '0');
+    const hr = new Date(Date.now() + off * 3600e3).getUTCHours(), rows = wins.filter(w => w.d === today && isFinite(w.t) && w.h2 > hr).map(w => {
+      const p = Math.round(w.p), snow = w.t <= 0.5, night = w.h1 >= 21 || w.h2 <= 6;
+      const ic = p >= 60 ? (snow ? '❄️' : '🌧') : p >= 35 ? (snow ? '🌨' : '🌦') : w.c > 0.7 ? '☁️' : w.c > 0.35 ? '⛅' : night ? '🌙' : '☀️';
+      return `${hh(w.h1)}–${hh(w.h2)}  ${ic}  <b>${deg(w.t)}</b>${p >= 20 ? ` · ${p}%` : ''}${isFinite(w.w) && w.w >= 1 ? ` · 💨 ${Math.round(w.w)} ${X.ms}` : ''}`; });
+    const out = [`📍 <b>${esc(nm)}</b>`, `<i>${cl}</i>`, '', nl, '', `<b>${X.h}, ${dayLabel(today, lang)}</b> · ${X.hh}`, rows.length ? `<blockquote>${rows.join('\n')}</blockquote>` : X.none, '', `<i>${X.src}</i>`].filter(v => v != null);
+    return tg(env, 'sendMessage', { chat_id: chat, text: out.join('\n').slice(0, 4000), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[pvBtn(lang, lat, lon)]] } });
+  }
   if (range === 'photo') return photo15(env, chat, lang, lat, lon, place, D);  // the 15 days as one picture
   if (range) {  // one week (or any days asked for), day by day
     const WX = WKX[lang] || WKX.ru, [a, b] = range, Dw = D.filter(x => x.d >= a && x.d <= b);
@@ -3461,7 +3474,7 @@ async function privateMsg(msg, env) {
       const pl = u && u.place ? JSON.parse(u.place) : null;
       if (pl) {  // just the weather right now, short; the 15 days are one button away
         const np = await nearestPlace(env, pl[0], pl[1]), c = await nowWeather(+pl[0], +pl[1]), line = nowLine(c, lang);
-        return pointForecast(env, chat.id, lang, pl[0], pl[1], np);  // the picture: the weather now at the top, the days below
+        return pointForecast(env, chat.id, lang, pl[0], pl[1], np, undefined, 'todaytxt');  // the text: the weather now and today by the hour
       }
       return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].locAsk, reply_markup: locOnce(lang) });
     }
