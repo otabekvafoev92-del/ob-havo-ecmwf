@@ -33,12 +33,12 @@ X = {'uz': dict(title='Shahar ob-havosi jonli · 48 soat', now='hozir', feels='h
                 wx={0: 'ochiq', 1: 'asosan ochiq', 2: 'qisman bulutli', 3: 'bulutli', 45: 'tuman', 48: 'qirovli tuman', 51: 'mayda yomg‘ir', 53: 'mayda yomg‘ir', 55: 'mayda yomg‘ir',
                     61: 'yomg‘ir', 63: 'yomg‘ir', 65: 'kuchli yomg‘ir', 66: 'muzli yomg‘ir', 67: 'muzli yomg‘ir', 71: 'qor', 73: 'qor', 75: 'kuchli qor', 77: 'qor donalari',
                     80: 'jala', 81: 'jala', 82: 'kuchli jala', 85: 'qor', 86: 'kuchli qor', 95: 'momaqaldiroq', 96: 'do‘lli momaqaldiroq', 99: 'do‘lli momaqaldiroq'},
-                wd=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], src='Open-Meteo · OpenStreetMap', dirs=['shim.', 'shim.-sharq', 'sharq', 'jan.-sharq', 'janub', 'jan.-g‘arb', 'g‘arb', 'shim.-g‘arb']),
+                wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], src='Open-Meteo · OpenStreetMap', dirs=['shim.', 'shim.-sharq', 'sharq', 'jan.-sharq', 'janub', 'jan.-g‘arb', 'g‘arb', 'shim.-g‘arb']),
      'ru': dict(title='Погода в городе вживую · 48 часов', now='сейчас', feels='ощущается', wind='ветер', ms='м/с', prec='осадки', mm='мм', hum='влажность',
                 wx={0: 'ясно', 1: 'малооблачно', 2: 'переменная облачность', 3: 'пасмурно', 45: 'туман', 48: 'туман с изморозью', 51: 'морось', 53: 'морось', 55: 'морось',
                     61: 'дождь', 63: 'дождь', 65: 'сильный дождь', 66: 'ледяной дождь', 67: 'ледяной дождь', 71: 'снег', 73: 'снег', 75: 'сильный снег', 77: 'снежная крупа',
                     80: 'ливень', 81: 'ливень', 82: 'сильный ливень', 85: 'снегопад', 86: 'сильный снегопад', 95: 'гроза', 96: 'гроза с градом', 99: 'гроза с градом'},
-                wd=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], src='Open-Meteo · OpenStreetMap', dirs=['северный', 'северо-восточный', 'восточный', 'юго-восточный', 'южный', 'юго-западный', 'западный', 'северо-западный'])}
+                wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], src='Open-Meteo · OpenStreetMap', dirs=['северный', 'северо-восточный', 'восточный', 'юго-восточный', 'южный', 'юго-западный', 'западный', 'северо-западный'])}
 FPH = 4  # frames per hour (12 fps → a third of a second an hour; ~16 s for 48 hours)
 
 

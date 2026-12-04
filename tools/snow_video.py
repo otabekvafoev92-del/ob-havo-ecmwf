@@ -14,7 +14,7 @@ UA = {'User-Agent': 'osmon-obhavo/1.0 github.com/otabekvafoev92-del/ob-havo-ecmw
 PLACES = [('Toshkent', 'Ташкент', 41.311, 69.279), ('Chimyon (tog‘)', 'Чимган (горы)', 41.53, 70.03), ('Samarqand', 'Самарканд', 39.655, 66.976),
           ('Farg‘ona', 'Фергана', 40.384, 71.784), ('Namangan', 'Наманган', 40.998, 71.673), ('Jizzax', 'Джизак', 40.116, 67.842),
           ('Qarshi', 'Карши', 38.861, 65.79), ('Buxoro', 'Бухара', 39.768, 64.421), ('Nukus', 'Нукус', 42.461, 59.611)]
-WD = {'uz': ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], 'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']}
+WD = {'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], 'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']}
 MO = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
       'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']}
 SNOW_T = 1.0

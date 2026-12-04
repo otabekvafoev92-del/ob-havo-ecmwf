@@ -20,11 +20,11 @@ PCT_LV = [0, 25, 50, 80, 120, 150, 200, 300, 2000]
 PCT_COL = ['#a0632c', '#cf9a5c', '#ead2a8', '#ffffff', '#cfe6f7', '#93c6ee', '#4a98e0', '#1c58b0']
 TX = {'ru': dict(title='Погода по неделям', week='Неделя {n}', dtitle='Неделя по дням', dleg='Дождь, мм', sleg='Снег, см', clouds='тучи', dchart='Ташкент: дождь (мм) и снег (см) по дням, температура днём и ночью', past='прошедшая неделя · факт', fc='прогноз ECMWF EC46', leg='Осадки за неделю, % от нормы',
                  less='меньше нормы', norm='около нормы', more='больше нормы', circ='в кружке — средняя температура недели, °C', chart='Ташкент: осадки по неделям (% от нормы) и средняя температура',
-                 dtn='{d:+.0f}° к норме', wd=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], intro1='Погода по неделям', intro2='осадки к норме и температура на 6 недель',
+                 dtn='{d:+.0f}° к норме', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], intro1='Погода по неделям', intro2='осадки к норме и температура на 6 недель',
                  end1='Погода в вашем районе и посёлке', end2='в Telegram-боте @ObHavo_ECMWF_bot', src='Данные: Open-Meteo (ECMWF EC46, анализ моделей)'),
       'uz': dict(title='Haftalar bo‘yicha ob-havo', week='Hafta {n}', dtitle='Hafta kunma-kun', dleg='Yomg‘ir, mm', sleg='Qor, sm', clouds='bulut', dchart='Toshkent: kunlar bo‘yicha yomg‘ir (mm) va qor (sm), kunduzgi va tungi harorat', past='o‘tgan hafta · fakt', fc='ECMWF EC46 prognozi', leg='Haftalik yog‘in, me’yorga nisbatan %',
                  less='me’yordan kam', norm='me’yor atrofida', more='me’yordan ko‘p', circ='doirada — haftaning o‘rtacha harorati, °C', chart='Toshkent: haftalar bo‘yicha yog‘in (me’yorga %) va o‘rtacha harorat',
-                 dtn='me’yorga {d:+.0f}°', wd=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], intro1='Haftalar bo‘yicha ob-havo', intro2='6 haftaga yog‘in (me’yorga) va harorat',
+                 dtn='me’yorga {d:+.0f}°', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], intro1='Haftalar bo‘yicha ob-havo', intro2='6 haftaga yog‘in (me’yorga) va harorat',
                  end1='Tumaningiz va qishlog‘ingiz ob-havosi', end2='Telegram-botda: @ObHavo_ECMWF_bot', src='Ma’lumotlar: Open-Meteo (ECMWF EC46, modellar tahlili)')}
 W, H = PV.W, PV.H
 CTX = {}

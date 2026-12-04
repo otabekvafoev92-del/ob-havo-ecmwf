@@ -36,18 +36,33 @@ SNOW = ['#f1e3f5', '#dfb6ea', '#c486da', '#a055c2', '#6c2795']
 MIX = ['#fde3ec', '#f6b9d2', '#e886b4', '#cc5593', '#96296e']  # wet snow, rain with snow: raspberry, between the blue rain and the violet snow
 _PS = np.array([10, 20, 40, 60, 80, 95], float)  # the palettes' five colours sit in the middle of their bands; between them the colour flows
 _ramp = lambda pal: np.array([matplotlib.colors.to_rgb(pal[0])] + [matplotlib.colors.to_rgb(c) for c in pal])
-RR, MR, SR = _ramp(RAIN[:4] + ['#0f3a8c']), _ramp(MIX), _ramp(SNOW)  # the map's rain ends in deep blue (violet is the snow's)
+RR, MR, SR = _ramp(RAIN[:4] + ['#0f3a8c']), _ramp(MIX), _ramp(SNOW)
+RAIN_B = [matplotlib.colors.to_hex(c) for c in RR[1:]]  # the chart's rain bars: the same five colours as the map layers and the legend  # the map's rain ends in deep blue (violet is the snow's)
+
+
+BANDS = np.array([10, 30, 50, 70, 90], float); BCEN = np.array([20, 40, 60, 80, 95], float)  # five layers: 10–30, 30–50, 50–70, 70–90, 90–100 %
 
 
 def precip_rgba(P, sf, a_in=1.0):
-    """The chance of precipitation as one smooth layer, no gaps and no steps: the colour flows with the chance (light → deep) and with
-    the type — rain (blue), wet snow (raspberry), snow (violet) — by the snow share sf 0…1; the edge fades in from 6 % to 20 %."""
-    col = lambda R: np.stack([np.interp(P, _PS, R[:, k]) for k in range(3)], -1)
+    """The chance of precipitation as FIVE LAYERS (10–30, 30–50, 50–70, 70–90, 90–100 %), each one flat colour exactly like its legend chip;
+    the type — rain (blue), wet snow (raspberry), snow (violet) — by the snow share sf 0…1. Edges are only softened by the image resampling."""
+    k = np.clip(np.searchsorted(BANDS, np.nan_to_num(P), side='right') - 1, 0, 4)
+    Pq = BCEN[k]
+    col = lambda R: np.stack([np.interp(Pq, _PS, R[:, j]) for j in range(3)], -1)
     s = sf[..., None]; lo = np.clip(s * 2, 0, 1); hi = np.clip(s * 2 - 1, 0, 1)
     cr, cm, cs = col(RR), col(MR), col(SR)
     c = np.where(s < 0.5, cr * (1 - lo) + cm * lo, cm * (1 - hi) + cs * hi)
-    al = np.clip((P - 6) / 14, 0, 1) ** 1.3 * (0.8 + 0.12 * np.clip((P - 20) / 60, 0, 1)) * a_in
+    al = np.where(P >= BANDS[0], 0.62 + 0.07 * k, 0.0) * a_in
     return np.dstack([c, al]).astype(np.float32)
+
+
+def band_bar(fig, x, y, w, h, R, labs=('10', '30', '50', '70', '90'), fs=9.5):
+    """The legend of a precipitation type: five separate chips, one per layer of the map, the lower bound of the layer on each."""
+    gap = 0.0025; cw = (w - gap * 4) / 5
+    for k in range(5):
+        c = R[k + 1]; xx = x + k * (cw + gap)
+        fig.patches.append(FancyBboxPatch((xx, y), cw, h, boxstyle='round,pad=0,rounding_size=0.003', transform=fig.transFigure, fc=c, ec='none', zorder=20))
+        fig.text(xx + cw / 2, y + h / 2, labs[k], fontsize=fs, fontweight='bold', color='white' if k >= 2 or (R is MR and k >= 2) else INK, ha='center', va='center', zorder=21)
 
 
 # the temperature map's colours (like the professional weather maps): violet frost → blue → cyan around 0° → green → yellow → orange → red heat
@@ -98,11 +113,11 @@ OFF = {'Ташкент': (-30, 6, 'right', 'center'), 'Самарканд': (26,
        'Карши': (-26, -10, 'right', 'top'), 'Гулистан': (-24, -12, 'right', 'top'), 'Коканд': (-10, -26, 'right', 'top'), 'Термез': (28, 0, 'left', 'center'), 'Навои': (-6, 28, 'right', 'bottom'), 'Джизак': (8, 28, 'left', 'bottom')}
 TX = {'ru': dict(title='Вероятность осадков и температура · 15 дней', tz='по Ташкенту', day='день {i} из {n}', rain='дождь', snow='снег', mix='мокрый снег', wind='ветер', temp='температура', iso='изотермы через 5°', cloud='облачность', clear='ясно', overcast='сплошные тучи', title_c='Тучи и грозы · 15 дней', intro1_c='Тучи и грозы', title_t='Температура воздуха · 15 дней', chart_tt='{n}: температура по периодам, °C', chart_tc='{n}: облачность по периодам, %', intro1_t='Температура воздуха',
                  leg='Вероятность осадков (больше 0,2 мм) за период, %', models='Модели: ECMWF IFS и AIFS · {n} вариантов прогноза',
-                 chart='Ташкент: вероятность осадков по периодам (столбики) и температура (линия)', wd=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+                 chart='Ташкент: вероятность осадков по периодам (столбики) и температура (линия)', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
                  intro1='Осадки и температура', intro2='на 15 дней по всему Узбекистану', end1='Погода в вашем районе и посёлке', end2='в Telegram-боте @ObHavo_ECMWF_bot'),
       'uz': dict(title='Yog‘ingarchilik ehtimoli va harorat · 15 kun', tz='Toshkent vaqti', day='{i}-kun / {n}', rain='yomg‘ir', snow='qor', mix='ho‘l qor', wind='shamol', temp='harorat', iso='har 5° izoterma', cloud='bulutlilik', clear='ochiq', overcast='qalin bulut', title_c='Bulut va momaqaldiroq · 15 kun', intro1_c='Bulut va momaqaldiroq', title_t='Havo harorati · 15 kun', chart_tt='{n}: davrlar bo‘yicha harorat, °C', chart_tc='{n}: davrlar bo‘yicha bulutlilik, %', intro1_t='Havo harorati',
                  leg='Davr ichida yog‘ingarchilik (0,2 mm dan ko‘p) ehtimoli, %', models='Modellar: ECMWF IFS va AIFS · {n} ta prognoz varianti',
-                 chart='Toshkent: davrlar bo‘yicha yog‘in ehtimoli (ustunlar) va harorat (chiziq)', wd=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'],
+                 chart='Toshkent: davrlar bo‘yicha yog‘in ehtimoli (ustunlar) va harorat (chiziq)', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
                  intro1='Yog‘ingarchilik va harorat', intro2='butun O‘zbekiston bo‘yicha 15 kunga', end1='Tumaningiz va qishlog‘ingiz ob-havosi', end2='Telegram-botda: @ObHavo_ECMWF_bot')}
 MAP = (0.0, 0.205, 1.0, 0.701)  # the map: the full width, between the header and the legend
 LAT0, LAT1 = 36.95, 45.95
@@ -233,8 +248,8 @@ def legend_panel(fig, X, fr, MAPc, lang, C):
     y = y0 + h - 0.115; bw = w - 0.028
     for R_, nm in ((RR, X['rain']), (MR, X['mix']), (SR, X['snow'])):
         fig.text(x0 + 0.014, y + 0.04, nm, fontsize=14.5, fontweight='bold', color=INK, va='center')
-        grad_bar(fig, x0 + 0.014, y, bw, 0.02, R_)
-        fig.text(x0 + 0.014, y - 0.016, '10%', fontsize=10, color=MUTED, va='center'); fig.text(x0 + 0.014 + bw, y - 0.016, '100%', fontsize=10, color=MUTED, va='center', ha='right')
+        band_bar(fig, x0 + 0.014, y, bw, 0.026, R_)
+        fig.text(x0 + 0.014 + bw, y - 0.018, '→ 100 %', fontsize=10, color=MUTED, va='center', ha='right')
         y -= 0.1
     fig.text(x0 + 0.014, y + 0.04, 'тучи' if lang == 'ru' else 'bulut', fontsize=14.5, fontweight='bold', color=INK, va='center')
     g_ = np.linspace(0, 1, 100); cb_ = np.stack([0.40 + 0.38 * g_, 0.44 + 0.36 * g_, 0.52 + 0.30 * g_], -1)
@@ -299,7 +314,7 @@ def draw(job):
     if P.max() >= 6 and not TM and not CM:  # (the clouds video shows the clouds and thunderstorms only)
         ax.imshow(precip_rgba(P, sf, a_in * (0.62 if CM else 1)), extent=(LO[0], LO[-1], LA[0], LA[-1]), origin='lower', interpolation='bicubic', aspect='auto', zorder=2)
         ax.set_xlim(x0, x1); ax.set_ylim(C['la0'], C['la1']); ax.set_aspect(1 / C['cosl'])
-        if P.max() >= 50: ax.contour(LO, LA, P, levels=[50, 90], colors=['#ffffff'], linewidths=0.6, alpha=0.4 * a_in, zorder=2.05)
+        if P.max() >= 10: ax.contour(LO, LA, P, levels=[10, 30, 50, 70, 90], colors=['#ffffff'], linewidths=0.7, alpha=0.55 * a_in, zorder=2.05)
     if fr.get('wind') is not None:  # the wind: thin streams along it, longer and darker where it is stronger
         sg, al, lw = fr['wind']
         wc = (1, 1, 1) if TM or CM or NIGHT else (0.16, 0.24, 0.34); wk = 1.6 if TM else 1.0  # on the temperature colours: white streams
@@ -328,7 +343,7 @@ def draw(job):
     offs = place(ax, [(tw[3], tw[2],  (tw[L] if TM else f"{tw[L]} · {cc_.get(tw[0], 0):.0f}%" if CM else f"{tw[L]}  {p_:.0f}%") + (' · туман' if fg_ else ''), (17 if tw[0] == C['main'] else 13.5) * FS, tw[0] == C['main'], OFF.get(tw[0], (24, 0, 'left', 'center'))) for tw, (p_, t_, st_, fg_) in zip(C['towns'], fr['towns'])], fig)
     for tw, (p_, t_, st_, fg_), (dx, dy, ha, va) in zip(C['towns'], fr['towns'], offs):
         main = tw[0] == C['main']
-        col = level(p_, SNOW if t_ <= 0.5 else RAIN)
+        col = level(p_, SNOW if t_ <= 0.5 else RAIN_B)
         tt = f"{t_:+.0f}°".replace('+0°', '0°').replace('-0°', '0°')
         ax.annotate(tt, (tw[3], tw[2]), ha='center', va='center', fontsize=(15 if main else 11.5) * FS, fontweight='bold', color='white', zorder=8.5,
                     bbox=dict(boxstyle='circle,pad=0.32' if not main else 'circle,pad=0.38', fc=tcol(t_), ec=ORANGE if main else 'white', lw=3 if main else 2))
@@ -378,9 +393,9 @@ def draw(job):
             xb = 0.016
             for R_, nm in ((RR, X['rain']), (MR, X['mix']), (SR, X['snow'])):  # the three types as smooth bars, 10 → 100 %
                 fig.text(xb, (0.183 - LDY), nm, fontsize=13, fontweight='bold', color=INK, va='center'); xb += 0.0068 * len(nm) + 0.009
-                grad_bar(fig, xb, (0.171 - LDY), 0.082, 0.024, R_)
-                fig.text(xb + 0.004, (0.183 - LDY), '10', fontsize=9.5, fontweight='bold', color=INK, va='center'); fig.text(xb + 0.078, (0.183 - LDY), '100%', fontsize=9.5, fontweight='bold', color='white', va='center', ha='right')
-                xb += 0.094
+                band_bar(fig, xb, (0.171 - LDY), 0.1, 0.024, R_)
+                fig.text(xb + 0.1 + 0.004, (0.183 - LDY), '%', fontsize=10, color=MUTED, va='center')
+                xb += 0.118
             if fr.get('wind') is not None:
                 fig.add_artist(matplotlib.lines.Line2D([xb + 0.004, 0.012 + xb, 0.02 + xb, 0.028 + xb], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure))
                 fig.text(xb + 0.033, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
@@ -405,7 +420,7 @@ def draw(job):
         Pt = Tt; cols = [tuple(c_) for c_ in temp_rgb(np.asarray(Tt))]
     elif CM:  # the clouds video: the main town's cloud cover only, light (few clouds) → dark grey (overcast)
         Pt = C['tc']; cols = [(0.86 - 0.5 * c_ / 100, 0.88 - 0.48 * c_ / 100, 0.91 - 0.44 * c_ / 100) for c_ in Pt]
-    else: cols = [(level(p_, SNOW if t_ <= 0.5 else RAIN) or BAR_EMPTY) for p_, t_ in zip(Pt, Tt)]
+    else: cols = [(level(p_, SNOW if t_ <= 0.5 else RAIN_B) or BAR_EMPTY) for p_, t_ in zip(Pt, Tt)]
     if TM:
         tlo_, thi_ = np.nanmin(Tt), np.nanmax(Tt); pd_ = max(2, (thi_ - tlo_) * 0.2); base_ = tlo_ - pd_
         bx.bar(Xc, np.asarray(Tt) - base_, bottom=base_, width=Wn * 0.8, color=cols, zorder=2)

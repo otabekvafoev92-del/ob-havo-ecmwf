@@ -22,7 +22,7 @@ TX = {'ru': dict(t='Погода по неделям против прошлог
                  tm='{m}: погода по дням против прошлого года', ttd='Средняя температура за день, °C', ptd='Осадки за день, мм', day='День', since='С 1 {m}',
                  m_mtd='С 1 по {d} {m}: {t}° в среднем — на {x}° {w} прошлого года', m_pr='Осадков {a} мм против {b} мм, дней с осадками {k} против {j}',
                  m_fc='Прогноз до {d} {m}: в среднем {t}° — на {x}° {w}, осадков {a} мм против {b} мм', m_tot='Весь месяц (факт + прогноз): {t}° против {l}°, осадков {a} мм против {b} мм',
-                 m_hi='Самый тёплый к прошлому году день — {a} ({da}°)', m_lo='Самый холодный — {b} ({db}°)', wd=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+                 m_hi='Самый тёплый к прошлому году день — {a} ({da}°)', m_lo='Самый холодный — {b} ({db}°)', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
                  mg=['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
                  mn=['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']),
       'uz': dict(t='Ob-havo haftalar bo‘yicha o‘tgan yilga nisbatan', uz_all='O‘zbekiston · 14 viloyat markazi o‘rtachasi', lfl='LFL: o‘tgan yilning shu hafta kunlari',
@@ -35,7 +35,7 @@ TX = {'ru': dict(t='Погода по неделям против прошлог
                  tm='{m}: ob-havo kunlar bo‘yicha o‘tgan yilga nisbatan', ttd='Kunlik o‘rtacha harorat, °C', ptd='Kunlik yog‘in, mm', day='Kun', since='1 {m}dan',
                  m_mtd='1–{d} {m}: o‘rtacha {t}° — o‘tgan yildan {x}° {w}', m_pr='Yog‘in {a} mm, o‘tgan yil {b} mm; yog‘inli kunlar {k} / {j}',
                  m_fc='{d} {m}gacha prognoz: o‘rtacha {t}° — {x}° {w}, yog‘in {a} / {b} mm', m_tot='Butun oy (fakt + prognoz): {t}° / {l}°, yog‘in {a} / {b} mm',
-                 m_hi='Eng iliq kun — {a} ({da}°)', m_lo='Eng sovuq kun — {b} ({db}°)', wd=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'],
+                 m_hi='Eng iliq kun — {a} ({da}°)', m_lo='Eng sovuq kun — {b} ({db}°)', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
                  mg=['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
                  mn=['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'])}
 X = TX[LANG]

@@ -40,7 +40,7 @@ PASSES = [('Qamchiq dovoni', 'Перевал Камчик', 41.07, 70.53, 'Toshk
           ('Taxtaqoracha dovoni', 'Перевал Тахтакарача', 39.28, 66.92, 'Samarqand — Shahrisabz', 'Самарканд — Шахрисабз'),
           ('Chimyon yo‘li', 'Дорога на Чимган', 41.53, 70.03, 'Chorvoq — Chimyon — Beldersoy', 'Чарвак — Чимган — Бельдерсай')]
 RESORTS = [('Chimyon', 'Чимган', 41.56, 70.02), ('Amirsoy', 'Амирсой', 41.49, 70.08), ('Beldersoy', 'Бельдерсай', 41.6, 70.07)]
-WD = {'uz': ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], 'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']}
+WD = {'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], 'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']}
 T = {'uz': dict(
         pass_t='Tog‘ yo‘llari · 3 kun, har 3 soatda', pass_k=['qor', 'muz', 'tuman', 'shamol', 'xavfsiz'], pass_leg='Harorat (chiziq), qor va yomg‘ir (ustunlar), xavf (pastki tasma)',
         pass_n='Yo‘lga chiqishdan oldin ko‘ring', frost_t='Tungi sovuq · 7 kun', frost_leg='Tungi eng past harorat · ko‘k — sovuq (0° dan past): bog‘lar va issiqxonalar uchun xavf',

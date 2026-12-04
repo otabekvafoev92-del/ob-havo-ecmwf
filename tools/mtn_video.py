@@ -24,12 +24,12 @@ SNOW_LV, SNOW_C = [1, 3, 6, 12, 25, 500], ['#efe6ff', '#d9c4fb', '#bb9cf2', '#9b
 RAIN_LV, RAIN_C = [1, 3, 8, 15, 30, 500], ['#d6ebfa', '#a3cdf1', '#62a6e6', '#2f7ad0', '#1c55a8']
 GOOD = {2: '#bfe7c6', 1: '#e3f4e5', 0: '#ffffff'}
 TX = {'ru': dict(title='Горы Узбекистана · снег и дни для поездки', day='день {i} из {n}', snow='снег, см', rain='дождь, мм', good='хороший день', great='отличный день',
-                 best='лучший день после снега', cm='см', mm='мм', m='м', wd=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], tz='по Ташкенту',
+                 best='лучший день после снега', cm='см', mm='мм', m='м', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], tz='по Ташкенту',
                  v_snow='снег', v_rain='дождь', v_great='✓ отлично', v_good='✓ можно ехать', v_no='не лучший день', fresh='свежий снег на карте за сутки',
                  src='Места: Open-Meteo (ECMWF, DWD, NOAA) с поправкой на высоту · карта: ECMWF IFS · Osmon', intro1='Горы Узбекистана', intro2='снег и лучшие дни для поездки на 10 дней',
                  end1='Чимган, Амирсой, Бельдерсай, Камчик, Ургут, Зомин', end2='каждый день в Telegram-боте @ObHavo_ECMWF_bot'),
       'uz': dict(title='O‘zbekiston tog‘lari · qor va sayohat kunlari', day='{i}-kun / {n}', snow='qor, sm', rain='yomg‘ir, mm', good='yaxshi kun', great='a’lo kun',
-                 best='qordan keyingi eng yaxshi kun', cm='sm', mm='mm', m='m', wd=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], tz='Toshkent vaqti',
+                 best='qordan keyingi eng yaxshi kun', cm='sm', mm='mm', m='m', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], tz='Toshkent vaqti',
                  v_snow='qor', v_rain='yomg‘ir', v_great='✓ a’lo', v_good='✓ borsa bo‘ladi', v_no='yaxshi kun emas', fresh='xaritada bir sutkadagi yangi qor',
                  src='Joylar: Open-Meteo (ECMWF, DWD, NOAA), balandlikka tuzatilgan · xarita: ECMWF IFS · Osmon', intro1='O‘zbekiston tog‘lari', intro2='10 kunga qor va sayohat uchun eng yaxshi kunlar',
                  end1='Chimyon, Amirsoy, Beldersoy, Qamchiq, Urgut, Zomin', end2='har kuni Telegram-botda: @ObHavo_ECMWF_bot')}

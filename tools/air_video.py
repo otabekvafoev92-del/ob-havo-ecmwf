@@ -29,10 +29,10 @@ AST = np.array([0, 35, 50, 75, 100, 150, 200, 300, 400], float)
 ACL = np.array([matplotlib.colors.to_rgb(c) for c in ['#38b26a', '#7fc65a', '#c8d84a', '#f3d23f', '#f5a63a', '#ec6634', '#d6303c', '#8e3b9c', '#6b1532']])
 CATS = [(0, 50, '#5cbf63'), (51, 100, '#f2d23f'), (101, 150, '#f5933a'), (151, 200, '#e0463b'), (201, 300, '#8e3b9c'), (301, 500, '#6b1532')]
 TX = {'ru': dict(title='Качество воздуха · 24 часа', tz='по Ташкенту', src='CAMS (Copernicus, ECMWF) · индекс US AQI', cats=['хорошо', 'умеренно', 'вредно чувствит.', 'вредно', 'очень вредно', 'опасно'],
-                 leg='индекс качества воздуха (AQI)', chart='{n}: индекс качества воздуха по часам', wd=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], dust='пыль',
+                 leg='индекс качества воздуха (AQI)', chart='{n}: индекс качества воздуха по часам', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], dust='пыль',
                  intro1='Качество воздуха', intro2='на 24 часа по всему Узбекистану', end1='Воздух в вашем городе', end2='в Telegram-боте @ObHavo_ECMWF_bot'),
       'uz': dict(title='Havo sifati · 24 soat', tz='Toshkent vaqti', src='CAMS (Copernicus, ECMWF) · US AQI indeksi', cats=['yaxshi', 'o‘rtacha', 'sezgirlarga zararli', 'zararli', 'juda zararli', 'xavfli'],
-                 leg='havo sifati indeksi (AQI)', chart='{n}: soatma-soat havo sifati indeksi', wd=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], dust='chang',
+                 leg='havo sifati indeksi (AQI)', chart='{n}: soatma-soat havo sifati indeksi', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], dust='chang',
                  intro1='Havo sifati', intro2='butun O‘zbekiston bo‘yicha 24 soatga', end1='Shahringizdagi havo', end2='Telegram-botda: @ObHavo_ECMWF_bot')}
 CTX = {}
 

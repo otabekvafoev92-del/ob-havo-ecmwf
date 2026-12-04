@@ -25,12 +25,12 @@ COLD, WARM = '#2f63d6', '#d8432b'
 TX = {'ru': dict(title='Откуда идёт влага · тучи и осадки · 15 дней', tz='по Ташкенту', day='день {i} из {n}', moist='Влажный воздух', dry='сухо', wet='влажно', cl='тучи',
                  rain='дождь', snow='снег', mm='мм за 3 ч', cold='холодный фронт', warm='тёплый фронт', hi='В', lo='Н', hil='антициклон: ясно', lol='циклон: тучи, осадки',
                  path='путь влаги к городу', src='Влага: {s}', wind='тонкие линии — ветер на высоте ~3 км (куда течёт влага)', chart='Ташкент: осадки (мм за 3 ч, столбики) и температура (линия)',
-                 w_dry='сухо', w_cl='облачно', w_fog='туман', wd=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], intro1='Откуда идёт влага', intro2='тучи, осадки и фронты на 15 дней по часам',
+                 w_dry='сухо', w_cl='облачно', w_fog='туман', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], intro1='Откуда идёт влага', intro2='тучи, осадки и фронты на 15 дней по часам',
                  end1='Погода в вашем районе и посёлке', end2='в Telegram-боте @ObHavo_ECMWF_bot', models='ECMWF IFS (до 10 дней), далее ансамбль ECMWF · Osmon'),
       'uz': dict(title='Namlik qayerdan keladi · bulut va yog‘in · 15 kun', tz='Toshkent vaqti', day='{i}-kun / {n}', moist='Nam havo', dry='quruq', wet='nam', cl='bulut',
                  rain='yomg‘ir', snow='qor', mm='mm / 3 soat', cold='sovuq front', warm='iliq front', hi='Y', lo='P', hil='antisiklon: ochiq', lol='siklon: bulut, yog‘in',
                  path='namlikning shaharga yo‘li', src='Namlik: {s}', wind='ingichka chiziqlar — ~3 km balandlikdagi shamol (namlik oqimi)', chart='Toshkent: yog‘in (mm / 3 soat, ustunlar) va harorat (chiziq)',
-                 w_dry='quruq', w_cl='bulutli', w_fog='tuman', wd=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], intro1='Namlik qayerdan keladi', intro2='15 kunga soatma-soat bulut, yog‘in va frontlar',
+                 w_dry='quruq', w_cl='bulutli', w_fog='tuman', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], intro1='Namlik qayerdan keladi', intro2='15 kunga soatma-soat bulut, yog‘in va frontlar',
                  end1='Tumaningiz va qishlog‘ingiz ob-havosi', end2='Telegram-botda: @ObHavo_ECMWF_bot', models='ECMWF IFS (10 kungacha), keyin ECMWF ansambli · Osmon')}
 CTX = {}
 

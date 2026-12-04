@@ -13,7 +13,7 @@ PLACES = [('Novosibirsk', 'Новосибирск', 55.03, 82.92), ('Omsk', 'О�
           ('Toshkent', 'Ташкент', 41.311, 69.279), ('Samarqand', 'Самарканд', 39.655, 66.976), ('Farg‘ona', 'Фергана', 40.384, 71.784), ('Termiz', 'Термез', 37.224, 67.278)]
 TK = 4  # Tashkent's row
 HIGH = (51.0, 96.0)  # near the Siberian High's usual centre (Tuva / north-west Mongolia)
-WD = {'uz': ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], 'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']}
+WD = {'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], 'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']}
 MO = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
       'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']}
 

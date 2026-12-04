@@ -11,7 +11,7 @@ import ecmwf_points  # noqa: E402
 PLACES = [dict(uz='Toshkent', ru='Ташкент', lat=41.311, lon=69.279, elev=None), dict(uz='Chimyon tog‘lari', ru='Горы Чимгана', lat=41.53, lon=70.03, elev=1600)]
 LEV = [1000, 925, 850, 700, 600, 500, 400, 300, 250, 200]
 STD_H = {1000: 110, 925: 760, 850: 1460, 700: 3010, 600: 4200, 500: 5570, 400: 7190, 300: 9160, 250: 10360, 200: 11780}  # standard atmosphere, m
-WD = {'uz': ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], 'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']}
+WD = {'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], 'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']}
 MO = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
       'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']}
 

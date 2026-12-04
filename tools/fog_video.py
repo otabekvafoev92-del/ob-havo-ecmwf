@@ -26,10 +26,10 @@ API = 'https://api.open-meteo.com/v1/forecast'
 GA = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']
 FOGC = ['#e9eef3', '#c9d2dc', '#9aa8b8']  # haze, fog, thick fog
 TX = {'ru': dict(title='Туман · 24 часа', tz='по Ташкенту', src='Open-Meteo: ECMWF, ICON, GFS · видимость', vis='видимость', fog='туман', clear='ясно',
-                 leg=['дымка 1–2 км', 'туман 0,5–1 км', 'густой туман < 500 м'], chart='Районов Узбекистана в тумане по часам', km='км', m='м', wd=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+                 leg=['дымка 1–2 км', 'туман 0,5–1 км', 'густой туман < 500 м'], chart='Районов Узбекистана в тумане по часам', km='км', m='м', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
                  intro1='Туман', intro2='на 24 часа по районам Узбекистана', end1='Туман в вашем районе', end2='в Telegram-боте @ObHavo_ECMWF_bot', nofog='тумана не ожидается'),
       'uz': dict(title='Tuman · 24 soat', tz='Toshkent vaqti', src='Open-Meteo: ECMWF, ICON, GFS · ko‘rinish', vis='ko‘rinish', fog='tuman', clear='ochiq',
-                 leg=['g‘ubor 1–2 km', 'tuman 0,5–1 km', 'quyuq tuman < 500 m'], chart='O‘zbekistonda tumanli tumanlar soni (soatma-soat)', km='km', m='m', wd=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'],
+                 leg=['g‘ubor 1–2 km', 'tuman 0,5–1 km', 'quyuq tuman < 500 m'], chart='O‘zbekistonda tumanli tumanlar soni (soatma-soat)', km='km', m='m', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
                  intro1='Tuman', intro2='O‘zbekiston tumanlari bo‘yicha 24 soatga', end1='Tumaningizdagi tuman', end2='Telegram-botda: @ObHavo_ECMWF_bot', nofog='tuman kutilmaydi')}
 CTX = {}
 
