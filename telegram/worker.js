@@ -2585,18 +2585,35 @@ async function startTick(env) {
     console.log('start', wf, r.status);
   }
 }
+// the channel: ONE video for the republic every morning (no more video per province), uz then ru; under it, in a quote, today's and tomorrow's weather
+// and the average day / night temperature over the 14 regions (prob/hr/UZ_admin.json); sent once the day's build of the "p15" branch is there
+const CHDISC = { uz: 'ℹ️ Ushbu prognoz rasmiy meteorologik ma’lumot hisoblanmaydi. Ma’lumotlar yetakchi xalqaro meteorologik modellar (birinchi navbatda ECMWF) asosida avtomatik ravishda shakllantiriladi va axborot maqsadida taqdim etiladi. Rasmiy ob-havo ma’lumotlari uchun O‘zgidrometning rasmiy resurslariga murojaat qilishingizni tavsiya etamiz.',
+  ru: 'ℹ️ Этот прогноз не является официальной метеорологической информацией. Данные формируются автоматически на основе ведущих международных моделей (прежде всего ECMWF) и предоставляются в информационных целях. Официальные данные — на ресурсах Узгидромета.' };
+function repCaption(A, lang) {
+  const L = lang === 'uz' ? 'uz' : 'ru', sg = v => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const rows = [0, 1].map(k => {
+    const v = (A.adm1 || []).map(a => a.v && a.v[k]).filter(Boolean); if (!v.length || !A.days || !A.days[k]) return null;
+    const night = mean(v.filter(x => x[0] != null).map(x => x[0])), day = mean(v.filter(x => x[1] != null).map(x => x[1])), wet = v.filter(x => x[2] >= 50), snow = wet.filter(x => x[3]).length, n = v.length;
+    const dt = new Date(A.days[k] + 'T12:00:00Z'), wd = (WDF[L])[dt.getUTCDay()], dd = `${dt.getUTCDate()} ${(L === 'uz' ? MU : MR)[dt.getUTCMonth()]}`;
+    const wx = !wet.length ? (L === 'uz' ? '☀️ asosan yog‘insiz' : '☀️ в основном без осадков')
+      : snow >= wet.length / 2 ? (L === 'uz' ? `❄️ qor: ${wet.length} ta viloyatda` : `❄️ снег: в ${wet.length} из ${n} областей`) : (L === 'uz' ? `🌧 yog‘in: ${wet.length} ta viloyatda` : `🌧 осадки: в ${wet.length} из ${n} областей`);
+    return `<b>${k ? (L === 'uz' ? 'Ertaga' : 'Завтра') : (L === 'uz' ? 'Bugun' : 'Сегодня')}, ${wd}, ${dd}</b>\n${wx}\n☀️ ${L === 'uz' ? 'kunduzi' : 'днём'} ${sg(day)} · 🌙 ${L === 'uz' ? 'kechasi' : 'ночью'} ${sg(night)}`;
+  }).filter(Boolean);
+  const head = L === 'uz' ? '🎬 🇺🇿 <b>O‘zbekiston · yog‘ingarchilik ehtimoli va harorat · 15 kun soatma-soat</b>' : '🎬 🇺🇿 <b>Узбекистан · вероятность осадков и температура · 15 дней по часам</b>';
+  const note = L === 'uz' ? '<i>O‘rtacha harorat — 14 viloyat bo‘yicha</i>' : '<i>Средняя температура — по 14 областям</i>';
+  return `${head}\n<blockquote>${rows.join('\n\n')}</blockquote>\n${note}\n\n${CHDISC[L]}\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot`;
+}
 async function chanTick(env) {
-  const now = new Date(Date.now() + TZ * 3600e3); if (now.getUTCHours() < 5) return;
-  const day = now.toISOString().slice(0, 10); let k = +(await kv(env, `chan_prov_${day}`) || 0); if (k >= PROV.length) return;
-  const pend = JSON.parse((await kv(env, 'pv_pend')) || '[]').filter(x => Date.now() - x.t < 90 * 60e3);
-  for (let n = 0; n < 5 && k < PROV.length; n++, k++) {
-    const [name, lat, lon] = PROV[k], tag = `${CHAN}x${k}`;
-    const r = await ghApi(env, 'actions/workflows/place15.yml/dispatches', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ref: 'main', inputs: { lat: String(lat), lon: String(lon), name, iso: 'UZ', lang: 'uz', chat: tag, only: 'place' } }) });
-    if (!r.ok) { console.log('chan prov', name, r.status); break; }
-    pend.push({ c: tag, to: String(CHAN), l: 'uz', lat, lon, L2: 'uz', n: name, f: `${name}, O‘zbekiston · ${lat.toFixed(2)}, ${lon.toFixed(2)}`, cn: 'O‘zbekiston', t: Date.now(), k: ['place'] });
+  const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7 || (await kv(env, `chan_rep_${day}`))) return;
+  const b = await ghApi(env, 'branches/p15').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
+  if (!sha || !made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;  // today's build is not there yet: the next run looks again
+  const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); if (!A || !A.adm1) return;
+  await setKv(env, `chan_rep_${day}`, '1');
+  for (const L of ['uz', 'ru']) {
+    const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `https://raw.githubusercontent.com/${REPO}/${sha}/p15_${L}.mp4`, supports_streaming: true, width: 1920, height: 1080, caption: repCaption(A, L), parse_mode: 'HTML', disable_notification: L === 'ru' });
+    if (!r.ok) { console.log('chan rep', L, r.description); if (L === 'uz') { await setKv(env, `chan_rep_${day}`, ''); return; } }
   }
-  await setKv(env, 'pv_pend', JSON.stringify(pend)); await setKv(env, `chan_prov_${day}`, String(k));
 }
 // every night from 03:00: the places asked for at least twice in the last 7 days are built ahead, so in the morning they go out at once;
 // the video is sent silently to the admin to get Telegram's file id, then that message is deleted
