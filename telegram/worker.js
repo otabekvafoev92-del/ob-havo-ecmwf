@@ -1154,15 +1154,16 @@ const MTA = { ru: { pick: 'Выберите место — расскажу пр
               en: { pick: 'Choose a place — I will tell you about the snow and the best days:', all: '📋 All mountains as text' } };
 function spotLines(sp, M, lang) {
   const X = MTX[lang] || MTX.ru, today = todayTZ(), days = sp.days.filter(d => d.d >= today), snow = days.filter(d => d.sn >= (M.snow_cm || 2)), out = [];
-  out.push(`<b>${esc(sp.name[lang] || sp.name.ru)}</b> · ${sp.elev} ${X.m} · ${esc(sp.area[lang] || sp.area.ru)}`);
-  out.push(snow.length ? `${X.snow}: ${snow.slice(0, 4).map(d => `${dayLabel(d.d, lang)} ~${Math.round(d.sn)} ${X.cm}`).join(', ')}` : X.noSnow);
+  const qt = lines => `<blockquote>${lines.join('\n')}</blockquote>`;
+  out.push(`⛰ <b>${esc(sp.name[lang] || sp.name.ru)}</b> · ${sp.elev} ${X.m} · <i>${esc(sp.area[lang] || sp.area.ru)}</i>`);
+  if (snow.length) { out.push(`${X.snow}:`); out.push(qt(snow.slice(0, 4).map(d => `${dayLabel(d.d, lang)} — <b>~${Math.round(d.sn)} ${X.cm}</b>`))); } else out.push(X.noSnow);
   const rain = days.slice(0, 10).filter(d => (d.rn || 0) >= 2);
-  if (rain.length) out.push(`${X.rain}: ${rain.slice(0, 4).map(d => `${dayLabel(d.d, lang)} ~${Math.round(d.rn)} ${X.mm}`).join(', ')}`);
-  if (days[0] && days[0].depth >= 1) out.push(`${X.cover}: ~${days[0].depth} ${X.cm}`);
+  if (rain.length) { out.push(`${X.rain}:`); out.push(qt(rain.slice(0, 4).map(d => `${dayLabel(d.d, lang)} — ~${Math.round(d.rn)} ${X.mm}`))); }
+  if (days[0] && days[0].depth >= 1) out.push(`${X.cover}: <b>~${days[0].depth} ${X.cm}</b>`);
   const a = snow.length ? afterSnow(sp, snow[0].d) : null;
-  if (a) out.push(`${X.after}: <b>${dayW(a, lang)}</b>`);
+  if (a) out.push(`${X.after}:`, `<b>${dayW(a, lang)}</b>`);
   const g = days.slice(0, 10).filter(d => d.good > 0).sort((p, q) => q.good - p.good || (p.d < q.d ? -1 : 1)).slice(0, 3).sort((p, q) => p.d < q.d ? -1 : 1);
-  if (g.length) { out.push(`${X.go}:`); g.forEach(d => out.push(`   • ${dayW(d, lang)}`)); } else out.push(X.noGo);
+  if (g.length) { out.push(`${X.go}:`); out.push(qt(g.map(d => dayW(d, lang)))); } else out.push(X.noGo);
   return out;
 }
 // the segment buttons: one per place (two in a row, a snowflake where fresh snow is coming), all as text, the snow signal
@@ -2372,6 +2373,9 @@ async function regionsOnce(env) {
 }
 
 // a channel post: one video, one caption in Uzbek, Russian and English (English only where the post has it)
+// a channel video's caption in one structure: the bold title, the details as a quote, the links of the bot and the channel at the end
+const prettyCap = c => { const f = (t, L) => { if (!t || /<blockquote>/.test(t)) return t; const m = t.match(/^([^\n]*<\/b>[^\n]*)\n([\s\S]+)$/); if (!m) return t;
+  return `${m[1]}\n<blockquote>${m[2].trim()}</blockquote>\n🤖 @ObHavo_ECMWF_bot · 📢 @osmon_obhavo`; }; return Object.fromEntries(Object.entries(c || {}).map(([L, t]) => [L, f(t, L)])); };
 const triCap = c => c.en ? `🇺🇿 ${c.uz}\n\n🇷🇺 ${c.ru}\n\n🇬🇧 ${c.en}` : `🇺🇿 ${c.uz}\n\n🇷🇺 ${c.ru}`;
 const SPECIALS_ON = true;  // each video below goes once its build (after its `after`) is checked
 const SPECIALS = [
@@ -2422,7 +2426,7 @@ async function specTick(env) {
       st.fid = {};
       for (const L of ['uz', 'ru']) {
         const url = `https://raw.githubusercontent.com/${REPO}/${sha}/${S.file.replace('{L}', L)}`;
-        const cp = st.cap || S.cap, wh = S.vert ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
+        const cp = prettyCap(st.cap || S.cap), wh = S.vert ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
         const r = await tg(env, 'sendVideo', L === 'uz' ? { chat_id: CHAN, video: url, supports_streaming: true, ...wh, caption: cp.uz, parse_mode: 'HTML' }
           : { chat_id: S.both ? CHAN : await kv(env, 'admin'), video: url, supports_streaming: true, ...wh, caption: cp.ru, parse_mode: 'HTML', disable_notification: !S.both }); budget--;  // both: the channel gets the Russian one too
         const v = r.ok && r.result.video; if (v) { st.fid[L] = v.file_id; if (L === 'uz' || S.both) (st.mid = st.mid || {})[L] = r.result.message_id; } else console.log('spec', S.id, L, r.description);
@@ -2764,7 +2768,8 @@ async function ptTick(env) {
     console.log('pt start', w, r.status);
   }
 }
-const dayLabel = (d, lang) => { const dt = new Date(d + 'T12:00:00Z'); return `${WD[lang][dt.getUTCDay()]} ${String(dt.getUTCDate()).padStart(2, '0')}.${String(dt.getUTCMonth() + 1).padStart(2, '0')}`; };
+const WDF = { uz: ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'], ru: ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
+const dayLabel = (d, lang) => { const dt = new Date(d + 'T12:00:00Z'); return `${(WDF[lang] || WDF.ru)[dt.getUTCDay()]}, ${String(dt.getUTCDate()).padStart(2, '0')}.${String(dt.getUTCMonth() + 1).padStart(2, '0')}`; };
 const localToday = off => new Date(Date.now() + (off || 0) * 3600e3).toISOString().slice(0, 10);
 function forecastText(item, lang, name, id, opt = {}) {
   const days = Object.entries((item && item.days) || {}).filter(([d]) => d >= localToday(item && item.off));
@@ -2780,7 +2785,7 @@ function forecastText(item, lang, name, id, opt = {}) {
   const rest = days.slice(2, 2 + (opt.more ?? 5));
   if (rest.length) {
     out.push(`\n📆 <b>${T[lang].next}</b>`);
-    for (const [d, t] of rest) out.push(`${icon(t)} ${dayLabel(d, lang)} — ${esc(strip(t).replace(/\.\s.*$/, '.'))}`);
+    out.push(`<blockquote>${rest.map(([d, t]) => `${icon(t)} <b>${dayLabel(d, lang)}</b> — ${esc(strip(t).replace(/\.\s.*$/, '.'))}`).join('\n')}</blockquote>`);
   }
   let s = out.join('\n');
   if (opt.foot) s += `\n\n${opt.foot}`;
