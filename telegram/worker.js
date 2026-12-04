@@ -1206,6 +1206,21 @@ async function adminPreview(env) {
     if (!r.ok) { console.log('admin prev', br, r.description); done.pop(); await setKv(env, 'admin_prev_20261204', JSON.stringify(done)); }
   }
 }
+// 04.12.2026 once: delete the republic posts sent at 11:30 (wrong counts in the text); the next chanTick sends the rebuilt video with the new caption
+async function chanFix(env) {
+  const admin = await kv(env, 'admin'); if (!admin || (await kv(env, 'chan_fix_20261204'))) return;
+  await setKv(env, 'chan_fix_20261204', '1');
+  const m = await tg(env, 'sendMessage', { chat_id: CHAN, text: '.', disable_notification: true }); if (!m.ok) { await setKv(env, 'chan_fix_20261204', ''); return; }
+  const N = m.result.message_id; await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: N });
+  let del = 0;
+  for (let id = N - 1; id > N - 15; id--) {
+    const f = await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: id, disable_notification: true }); if (!f.ok) continue;
+    await tg(env, 'deleteMessage', { chat_id: admin, message_id: f.result.message_id });
+    if (/Узбекистан · вероятность осадков и температура|O‘zbekiston · yog‘ingarchilik ehtimoli va harorat/.test(f.result.caption || '') && (await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: id })).ok) del++;
+  }
+  await setKv(env, `chan_rep_2026-12-04`, '');
+  await tg(env, 'sendMessage', { chat_id: admin, text: `Канал: удалено постов с республиканским видео — ${del}. Новый пост уйдёт после пересборки видео.` });
+}
 async function camOnce(env) {  // 04.12.2026: the Amirsoy video had not updated since the day before; once a fresh recording of today is there, the channel gets it
   const k = 'cam_once_20261204'; if (await kv(env, k)) return;
   const b = await ghApi(env, 'branches/cam').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; if (!sha) return;
@@ -2326,7 +2341,7 @@ async function chanShortTick(env) {
   if (h * 60 + mi < 7 * 60 + 28 || h >= 11 || (await kv(env, 'cshort_' + day))) return;
   const b = await ghApi(env, 'branches/extra').then(r => r.ok ? r.json() : null).catch(() => null);
   const made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
-  if (!made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;  // not today's yet: the next run looks again
+  if (!made || made < Date.parse(PREV_AFTER) || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;  // not today's yet: the next run looks again
   await setKv(env, 'cshort_' + day, '1');
   const r = await sendExtra(env, CHAN, 'uz', 'short', true); console.log('chan short', r && r.ok, r && r.description);
   if (!(r && r.ok)) await setKv(env, 'cshort_' + day, '');
@@ -2409,7 +2424,7 @@ const SPECIALS = [
 ];
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
-  await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env);
+  await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env); await chanFix(env);
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
