@@ -3157,8 +3157,9 @@ async function handle(up, env) {
     const nm = { uz: { p: '🌧 Yog‘in', t: '🌡 Harorat', c: '☁️ Bulut va momaqaldiroq' }, ru: { p: '🌧 Осадки', t: '🌡 Температура', c: '☁️ Тучи и грозы' }, en: { p: '🌧 Precipitation', t: '🌡 Temperature', c: '☁️ Clouds' } }[lang] || {};
     if (!t) return tg(env, 'sendMessage', { chat_id: chat.id, text: { uz: '🎞 <b>GIF</b> · qaysi videoni yuboray?', ru: '🎞 <b>GIF</b> · какое видео прислать?', en: '🎞 <b>GIF</b> · which video?' }[lang] || '🎞 GIF', parse_mode: 'HTML',
       reply_markup: { inline_keyboard: ['p', 't', 'c'].map(k => [{ text: `${nm[k]} · 15 ${lang === 'uz' ? 'kun' : lang === 'en' ? 'days' : 'дней'}`, callback_data: `GF:${lang}:${id}:${k}` }]) } });
-    const url = await vidUrl(id, L, t === 't' ? '_t' : t === 'c' ? '_c' : '');
-    if (!url) return tg(env, 'sendMessage', { chat_id: chat.id, text: lang === 'uz' ? 'Video tayyorlanmoqda, birozdan keyin qayta urinib ko‘ring.' : lang === 'en' ? 'The video is being made, try again a little later.' : 'Видео готовится, попробуйте позже.' });
+    const url0 = await vidUrl(id, L, t === 't' ? '_t' : t === 'c' ? '_c' : '');
+    if (!url0) return tg(env, 'sendMessage', { chat_id: chat.id, text: lang === 'uz' ? 'Video tayyorlanmoqda, birozdan keyin qayta urinib ko‘ring.' : lang === 'en' ? 'The video is being made, try again a little later.' : 'Видео готовится, попробуйте позже.' });
+    const gu = url0.replace(/\.mp4$/, '_g.mp4'), url = (await head(gu)) ? gu : url0;  // the copy without the (silent) audio track: only that one Telegram plays as a real GIF
     await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' });
     return tg(env, 'sendAnimation', { chat_id: chat.id, animation: `${url}?v=${Math.floor(Date.now() / 1800e3)}`, caption: `🎞 ${FLAG[id] || ''} <b>${NAMES[id][lang]}</b> · ${nm[t] || ''}`, parse_mode: 'HTML', width: 1920, height: 1080 });
   }

@@ -24,6 +24,7 @@ jobs:
           timeout 600 gh run download $id -n npz -D npz && ls -la npz && date
           if [ "${{ matrix.mode }}" != temp ]; then timeout 900 python -u -W ignore tools/fog_fetch.py npz/prob.npz fog.npz || echo 'no fog'; fi
           P15_MODE=${{ matrix.mode }} timeout 2400 python -u -W ignore tools/prob15_video.py npz/prob.npz npz/wx.npz p15 ru,uz fog.npz
+          for f in p15/*.mp4; do ffmpeg -loglevel error -y -i "$f" -an -c:v copy -movflags +faststart "${f%.mp4}_g.mp4"; done  # without the silent audio track Telegram shows the file as a GIF
           B=p15; [ "${{ matrix.mode }}" = temp ] && B=p15-t; [ "${{ matrix.mode }}" = cloud ] && B=p15-cl
           cd p15 && git init -q && git checkout -q -b $B && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "15 days ${{ matrix.mode }} $(date -u +%F' '%H:%M)"
