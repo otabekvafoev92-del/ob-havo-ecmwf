@@ -1,0 +1,17 @@
+name: Amirsoy once
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+concurrency: {group: cam-once, cancel-in-progress: true}
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          (sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null))
+          pip install -q requests
+          rm -rf cam; timeout 600 python3 -u tools/amirsoy_cam.py cam; cat cam/meta.json | head -c 300; echo
+          if grep -q '"ok": true' cam/meta.json; then
+            cd cam && git init -q && git checkout -q -b cam && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "amirsoy $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" cam && echo pushed
+          fi
