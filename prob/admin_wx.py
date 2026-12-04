@@ -142,8 +142,9 @@ def picture(R, G, res, region, lang, k, loc, path):
         if not v or v[2] < 30: return '#ffffff'
         cs = SNOW_C if v[3] else RAIN_C; return cs[min(3, (v[2] - 30) // 20)]
     by1 = {a['id']: a for a in res['adm1']}
-    for a in G['adm1']:
-        v = by1[a['id']]['v'][k]
+    # the fill goes by DISTRICT (its own grid points): snow in the mountains of a region does not paint the whole region, the plain stays rain or dry
+    for a, ra in zip(G['adm2'], res['adm2']):
+        v = ra['v'][k] if ra.get('v') and ra['v'][k] else None
         ax.add_collection(PC([P_(r) for r in a['r']], facecolor=col(v), edgecolor='none', zorder=2))
     ax.add_collection(LC([P_(r) for a in G['adm2'] for r in a['r']], colors='#a3b3c4', linewidths=0.4, alpha=0.5, zorder=3))  # districts: fine, light
     ax.add_collection(LC([P_(r) for a in G['adm1'] for r in a['r']], colors='#8a9bb0', linewidths=1.0, zorder=3.5))  # regions
