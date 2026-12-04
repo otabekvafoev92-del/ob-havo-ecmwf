@@ -1713,14 +1713,13 @@ function reaction(d, lang, which) {
 // the 2-day video «where the rain comes from», with a window on the person's region when we know it (prob/moisture.py --days 2)
 async function moist2Url(env, lang, id, chat, k = null) {
   const L = lang === 'en' ? 'ru' : lang, head = u => fetch(u, { method: 'HEAD' }).then(r => r.ok).catch(() => false);
-  const nv = await vidUrl(id, L === 'uz' ? 'uz' : 'ru');  // the new look first (the 15-day hourly video: today and tomorrow are its first hours); the old «where the rain comes from» only when there is none
-  if (nv) return `${nv}?v=${Math.floor(Date.now() / 1800e3)}`;
   if (k == null && chat > 0) {
     const u = await getUser(env, chat), pl = u && u.place ? JSON.parse(u.place) : null;
     if (pl) { const A = await adminData(env, id); if (A) { let best = null, bd = 9e9; for (const a of A.adm1) { const d = (a.c[1] - pl[0]) ** 2 + ((a.c[0] - pl[1]) * Math.cos(pl[0] / 57.3)) ** 2; if (d < bd) { bd = d; best = a.id; } } if (bd < 9) k = best; } }
   }
   for (const u of [...(k != null ? [`${base(env)}/prob/hr/${id}_moist2_${L}_${k}.mp4`] : []), `${base(env)}/prob/hr/${id}_moist2_${L}.mp4`]) if (await head(u)) return `${u}?v=${fresh()}`;
-  return null;
+  const nv = await vidUrl(id, L === 'uz' ? 'uz' : 'ru');  // the button says 48 hours: the 2-day video first; the 15-day hourly one only when there is no 2-day video
+  return nv ? `${nv}?v=${Math.floor(Date.now() / 1800e3)}` : null;
 }
 async function sendHourly(env, chat, lang, id) {
   let H = null;
