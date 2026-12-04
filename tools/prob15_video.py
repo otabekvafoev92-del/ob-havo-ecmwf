@@ -182,30 +182,58 @@ def bolt(ax, x, y, size=520, z=9.6):
     ax.scatter([x], [y], marker=BOLT, s=size, c='#ffc21a', edgecolors='#5c3d00', linewidths=1.6, zorder=z)
 
 
-def place(ax, items, fig):
-    """Where each town's label goes: the first spot around its circle (preferred side first) that covers no temperature
-    circle and no label already placed. items: [(lon, lat, text, fontsize, main, (dx, dy, ha, va) preferred)] → offsets."""
+_PLACED = {}
+
+
+def place(ax, items, fig, country=None):
+    """Where each town's label goes. With `country` (the outline rings): OUTSIDE the country, so the map stays free — the nearest free spot clear of the
+    country, of every temperature circle and of the other labels, joined to its dot by a thin line; chosen ONCE per video (the label's text is measured at its longest),
+    so nothing jumps from frame to frame. Without room outside (or without an outline): the first free spot around the circle, as before.
+    items: [(lon, lat, text, fontsize, main, (dx, dy, ha, va) preferred)] → offsets (dx, dy, ha, va)."""
     if os.environ.get('P15_STICKY') == '1': return [tuple(it[5]) for it in items]  # a camera move: every label stays on its own side, nothing jumps from frame to frame
+    key = (tuple((round(it[0], 3), round(it[1], 3)) for it in items), tuple(ax.get_xlim()), tuple(ax.get_ylim()), bool(country))
+    if country and key in _PLACED: return _PLACED[key]
     ax.apply_aspect()
     k = fig.dpi / 72; circ = []
     for lo, la, txt, fs, main, pref in items:
         x, y = ax.transData.transform((lo, la)); circ.append((x, y, (31 if main else 25)))
     boxes, out = [], []
+    from matplotlib.path import Path as _MPath
+    from matplotlib.transforms import Bbox
+    cp = [_MPath(np.asarray(r)) for r in (country or []) if len(r) > 2]; inv = ax.transData.inverted(); AB = ax.bbox
+    def free_of_country(b):
+        if not cp: return True
+        (X0, Y0), (X1, Y1) = inv.transform([(b[0], b[1]), (b[2], b[3])]); px, py = (X1 - X0) * 0.05, (Y1 - Y0) * 0.1
+        bb = Bbox([[min(X0, X1) - px, min(Y0, Y1) - py], [max(X0, X1) + px, max(Y0, Y1) + py]])
+        return not any(pa.intersects_bbox(bb, filled=True) for pa in cp)
     for (lo, la, txt, fs, main, pref), (x, y, r) in zip(items, circ):
-        w, h = len(txt) * fs * 0.6 * k + 14, fs * 1.5 * k + 8
+        w, h = (len(txt) + 5) * fs * 0.6 * k + 14, fs * 1.5 * k + 8
         g = r + 8
-        cands = [pref, (g, 0, 'left', 'center'), (-g, 0, 'right', 'center'), (0, g, 'center', 'bottom'), (0, -g, 'center', 'top'),
-                 (g * 0.8, g * 0.8, 'left', 'bottom'), (-g * 0.8, g * 0.8, 'right', 'bottom'), (g * 0.8, -g * 0.8, 'left', 'top'), (-g * 0.8, -g * 0.8, 'right', 'top'),
-                 (g + 30, 0, 'left', 'center'), (-g - 30, 0, 'right', 'center'), (0, g + 26, 'center', 'bottom'), (0, -g - 26, 'center', 'top')]
+        def hit(b, outside=False):
+            if outside and not (AB.x0 + 4 <= b[0] and b[2] <= AB.x1 - 4 and AB.y0 + 4 <= b[1] and b[3] <= AB.y1 - 4): return True
+            return any(cx + cr > b[0] and cx - cr < b[2] and cy + cr > b[1] and cy - cr < b[3] for cx, cy, cr in circ) or \
+                   any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes)
         best = None
-        for dx, dy, ha, va in cands:
-            bx0 = x + dx - (w if ha == 'right' else w / 2 if ha == 'center' else 0); by0 = y + dy - (h if va == 'top' else h / 2 if va == 'center' else 0)
-            b = (bx0, by0, bx0 + w, by0 + h)
-            hit = any(cx + cr > b[0] and cx - cr < b[2] and cy + cr > b[1] and cy - cr < b[3] for cx, cy, cr in circ) or \
-                  any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes)
-            if not hit: best = (dx, dy, ha, va, b); break
+        if cp:  # outwards: rings of growing distance, around the circle, the free sides first
+            import math
+            for dist in range(int(g + 20), int(g + 520), 28):
+                for ang in (90, 60, 120, 30, 150, 0, 180, -30, -150, -60, -120, -90):
+                    dx, dy = dist * math.cos(math.radians(ang)), dist * math.sin(math.radians(ang))
+                    bx0, by0 = x + dx - w / 2, y + dy - h / 2; b = (bx0, by0, bx0 + w, by0 + h)
+                    if hit(b, True) or not free_of_country(b): continue
+                    best = (dx, dy, 'center', 'center', b); break
+                if best: break
+        if best is None:
+            cands = [pref, (g, 0, 'left', 'center'), (-g, 0, 'right', 'center'), (0, g, 'center', 'bottom'), (0, -g, 'center', 'top'),
+                     (g * 0.8, g * 0.8, 'left', 'bottom'), (-g * 0.8, g * 0.8, 'right', 'bottom'), (g * 0.8, -g * 0.8, 'left', 'top'), (-g * 0.8, -g * 0.8, 'right', 'top'),
+                     (g + 30, 0, 'left', 'center'), (-g - 30, 0, 'right', 'center'), (0, g + 26, 'center', 'bottom'), (0, -g - 26, 'center', 'top')]
+            for dx, dy, ha, va in cands:
+                bx0 = x + dx - (w if ha == 'right' else w / 2 if ha == 'center' else 0); by0 = y + dy - (h if va == 'top' else h / 2 if va == 'center' else 0)
+                b = (bx0, by0, bx0 + w, by0 + h)
+                if not hit(b): best = (dx, dy, ha, va, b); break
         if best is None: dx, dy, ha, va = pref; best = (dx, dy, ha, va, (0, 0, 0, 0))
         boxes.append(best[4]); out.append(best[:4])
+    if country: _PLACED[key] = out
     return out
 
 
@@ -366,7 +394,7 @@ def draw(job):
     cc_ = {}
     if CM and fr.get('Cl') is not None:  # the towns show the cloud cover
         cc_ = {tw[0]: float(fr['Cl'][np.abs(LA - tw[2]).argmin(), np.abs(LO - tw[3]).argmin()]) * 100 for tw in C['towns']}
-    offs = place(ax, [(tw[3], tw[2],  (tw[L] if TM else f"{tw[L]} · {cc_.get(tw[0], 0):.0f}%" if CM else f"{tw[L]}  {p_:.0f}%") + (' · туман' if fg_ else ''), (17 if tw[0] == C['main'] else 13.5) * FS, tw[0] == C['main'], OFF.get(tw[0], (24, 0, 'left', 'center'))) for tw, (p_, t_, st_, fg_) in zip(C['towns'], fr['towns'])], fig)
+    offs = place(ax, [(tw[3], tw[2],  (tw[L] if TM else f"{tw[L]} · {cc_.get(tw[0], 0):.0f}%" if CM else f"{tw[L]}  {p_:.0f}%") + (' · туман' if fg_ else ''), (17 if tw[0] == C['main'] else 13.5) * FS, tw[0] == C['main'], OFF.get(tw[0], (24, 0, 'left', 'center'))) for tw, (p_, t_, st_, fg_) in zip(C['towns'], fr['towns'])], fig, [r_ for rs_, c_, lw_, z_ in C['borders'] if c_ == '#1c2633' for r_ in rs_])
     for tw, (p_, t_, st_, fg_), (dx, dy, ha, va) in zip(C['towns'], fr['towns'], offs):
         main = tw[0] == C['main']
         col = level(p_, SNOW if t_ <= 0.5 else RAIN_B)
@@ -376,8 +404,10 @@ def draw(job):
         if st_ and not TM: bolt(ax, tw[3] + 0.36 * C['deg'], tw[2] + 0.32 * C['deg'], 1100 if main else 850, 9.7)
         fs = (17 if main else 13.5) * FS
         txt =  (tw[L] if TM else f"{tw[L]} · {cc_.get(tw[0], 0):.0f}%" if CM else f"{tw[L]}  {p_:.0f}%") + ((' · туман' if lang == 'ru' else ' · tuman') if fg_ else '')
+        far = (dx * dx + dy * dy) ** 0.5 > 60  # a label out of the country: a thin line to its dot
         an = ax.annotate(txt, (tw[3], tw[2]), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=fs, fontweight='bold' if main else 'semibold', color=INK if NIGHT else '#1f2933' if main else '#2f3a46', zorder=9,
-                         bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc=TXT_BG, ec=ORANGE if main else 'none', lw=2.0 if main else 0, alpha=0.8 if NIGHT else 0.72))
+                         bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc=TXT_BG, ec=ORANGE if main else 'none', lw=2.0 if main else 0, alpha=0.8 if NIGHT else 0.72),
+                         arrowprops=dict(arrowstyle='-', color='#5b6b86' if not NIGHT else '#9db3d1', lw=1.0, alpha=0.8, shrinkA=0, shrinkB=15 if main else 12) if far else None)
     brand(ax, 0.995, 0.01, 'Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color=FAINT, zorder=9)
     for lb_, lo_, la_ in C.get('names', []): ax.text(lo_, la_, lb_, fontsize=10, color='#6d7f99' if NIGHT else '#9a8c6e' if RELIEF else '#8a96a3', ha='center', va='center', zorder=3.6, style='italic')
     # header

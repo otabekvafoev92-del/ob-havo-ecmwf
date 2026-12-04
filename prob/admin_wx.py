@@ -170,7 +170,7 @@ def picture(R, G, res, region, lang, k, loc, path):
     # a label per region: the name, the temperatures, the chance — moved apart where they would overlap
     CPATHS = [_MP(r) for r in outline]
     fig.canvas.draw(); rnd = fig.canvas.get_renderer(); placed = []
-    labs = sorted(res['adm1'], key=lambda a: -len(a['name']['ru']))
+    labs = sorted(res['adm1'], key=lambda a: (0 if a['name']['ru'].startswith('Ташкентская') else 1, -len(a['name']['ru'])))  # Tashkent region first: its label goes straight up, into the free space above it
     for a in labs:
         v = a['v'][k]
         if not v: continue

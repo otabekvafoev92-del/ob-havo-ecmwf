@@ -93,13 +93,14 @@ def draw(job):
         if pr_ >= 0.3: return f"{X['snow'] if sn_ else X['rain']} {pr_:.1f}".replace('.', ',') + (' мм' if lang == 'ru' else ' mm')
         return X['w_fog'] if fog_ else X['w_cl'] if cl_ >= 0.7 else None
     labs = [tw[L] + (f" · {wx_(*v[1:])}" if wx_(*v[1:]) else '') for tw, v in zip(PV.TOWNS, fr['towns'])]
-    offs = PV.place(ax, [(tw[3], tw[2], lb, 17 if tw[0] == 'Ташкент' else 13.5, tw[0] == 'Ташкент', PV.OFF[tw[0]]) for tw, lb in zip(PV.TOWNS, labs)], fig)
+    offs = PV.place(ax, [(tw[3], tw[2], lb, 17 if tw[0] == 'Ташкент' else 13.5, tw[0] == 'Ташкент', PV.OFF[tw[0]]) for tw, lb in zip(PV.TOWNS, labs)], fig, [r_ for rs_, c_, lw_, z_ in C['borders'] if c_ == '#1c2633' for r_ in rs_])
     for tw, (t_, pr_, sn_, cl_, fog_), (dx, dy, ha, va), lb in zip(PV.TOWNS, fr['towns'], offs, labs):
         main = tw[0] == 'Ташкент'
         ax.annotate(PV_deg(t_), (tw[3], tw[2]), ha='center', va='center', fontsize=15 if main else 11.5, fontweight='bold', color='white', zorder=8.5,
                     bbox=dict(boxstyle='circle,pad=0.38' if main else 'circle,pad=0.32', fc=PV.tcol(t_), ec=PV.ORANGE if main else 'white', lw=3 if main else 2))
         ax.annotate(lb, (tw[3], tw[2]), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=17 if main else 13.5,
-                    fontweight='bold' if main else 'semibold', color='#1f2933' if main else '#2f3a46', zorder=9, bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc='#eef1f4', ec=PV.ORANGE if main else 'none', lw=2.0 if main else 0, alpha=0.62))
+                    fontweight='bold' if main else 'semibold', color='#1f2933' if main else '#2f3a46', zorder=9, bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc='#eef1f4', ec=PV.ORANGE if main else 'none', lw=2.0 if main else 0, alpha=0.62),
+                    arrowprops=dict(arrowstyle='-', color='#5b6b86', lw=1.0, alpha=0.8, shrinkA=0, shrinkB=15 if main else 12) if (dx * dx + dy * dy) ** 0.5 > 60 else None)
     PV.brand(ax, 0.995, 0.01, 'Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color=PV.FAINT, zorder=9)
     # header
     fig.patches.append(Rectangle((0, 0.906), 1, 0.094, transform=fig.transFigure, fc=PV.NAVY, ec='none', zorder=-1))
