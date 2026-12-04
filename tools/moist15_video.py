@@ -22,15 +22,15 @@ PR_LV = [0.3, 1, 2, 4, 7, 12, 200]
 RAIN = ['#b9e0fb', '#7cc2f2', '#3f96e6', '#1f6fd0', '#1550a8', '#0d3580']
 SNOW = ['#eadcff', '#d3bcfa', '#b897f0', '#9b72e2', '#7a4bc8', '#5a2da0']
 COLD, WARM = '#2f63d6', '#d8432b'
-TX = {'ru': dict(title='Откуда идёт влага · тучи и осадки · 15 дней', tz='по Ташкенту', day='день {i} из {n}', moist='Влажный воздух', dry='сухо', wet='влажно', cl='тучи',
+TX = {'ru': dict(title='Откуда идёт влага · тучи и осадки · 7 дней', tz='по Ташкенту', day='день {i} из {n}', moist='Влажный воздух', dry='сухо', wet='влажно', cl='тучи',
                  rain='дождь', snow='снег', mm='мм за 3 ч', cold='холодный фронт', warm='тёплый фронт', hi='В', lo='Н', hil='антициклон: ясно', lol='циклон: тучи, осадки',
                  path='путь влаги к городу', src='Влага: {s}', wind='тонкие линии — ветер на высоте ~3 км (куда течёт влага)', chart='Ташкент: осадки (мм за 3 ч, столбики) и температура (линия)',
-                 w_dry='сухо', w_cl='облачно', w_fog='туман', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], intro1='Откуда идёт влага', intro2='тучи, осадки и фронты на 15 дней по часам',
+                 w_dry='сухо', w_cl='облачно', w_fog='туман', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], intro1='Откуда идёт влага', intro2='тучи, осадки и фронты на 7 дней по часам',
                  end1='Погода в вашем районе и посёлке', end2='в Telegram-боте @ObHavo_ECMWF_bot', models='ECMWF IFS (до 10 дней), далее ансамбль ECMWF · Osmon'),
-      'uz': dict(title='Namlik qayerdan keladi · bulut va yog‘in · 15 kun', tz='Toshkent vaqti', day='{i}-kun / {n}', moist='Nam havo', dry='quruq', wet='nam', cl='bulut',
+      'uz': dict(title='Namlik qayerdan keladi · bulut va yog‘in · 7 kun', tz='Toshkent vaqti', day='{i}-kun / {n}', moist='Nam havo', dry='quruq', wet='nam', cl='bulut',
                  rain='yomg‘ir', snow='qor', mm='mm / 3 soat', cold='sovuq front', warm='iliq front', hi='Y', lo='P', hil='antisiklon: ochiq', lol='siklon: bulut, yog‘in',
                  path='namlikning shaharga yo‘li', src='Namlik: {s}', wind='ingichka chiziqlar — ~3 km balandlikdagi shamol (namlik oqimi)', chart='Toshkent: yog‘in (mm / 3 soat, ustunlar) va harorat (chiziq)',
-                 w_dry='quruq', w_cl='bulutli', w_fog='tuman', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], intro1='Namlik qayerdan keladi', intro2='15 kunga soatma-soat bulut, yog‘in va frontlar',
+                 w_dry='quruq', w_cl='bulutli', w_fog='tuman', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], intro1='Namlik qayerdan keladi', intro2='7 kunga soatma-soat bulut, yog‘in va frontlar',
                  end1='Tumaningiz va qishlog‘ingiz ob-havosi', end2='Telegram-botda: @ObHavo_ECMWF_bot', models='ECMWF IFS (10 kungacha), keyin ECMWF ansambli · Osmon')}
 CTX = {}
 
@@ -200,6 +200,7 @@ def setup(F, run, paths, outd, langs, now=None, only=None):
     at = lambda a, la, lo: float(a[np.abs(LATu - la).argmin(), np.abs(LONu - lo).argmin()])
     l0 = int(np.ceil((now - run).total_seconds() / 3600)) + 1; hmax = max(F)
     hours = list(range(max(l0, min(F) + 1), hmax + 1))
+    hours = [h for h in hours if h <= hours[0] + 7 * 24]  # 7 days: after day 10 there is one ensemble scenario only, so the video stops at the exact part of the forecast
     if only: hours = hours[:only]
     # the fronts and the highs and lows at the model's own steps (the frames take the nearest)
     import warnings; warnings.filterwarnings('ignore')
@@ -273,7 +274,7 @@ def setup(F, run, paths, outd, langs, now=None, only=None):
                 t_ = at(g['t2'], tw[2], tw[3]); fog = fr['fog'] is not None and t_ - at(fr['fog'], tw[2], tw[3]) <= 1.0 and at(g['pr'], tw[2], tw[3]) < 0.3
                 towns.append((t_, at(g['pr'], tw[2], tw[3]), t_ <= 0.5, at(g['tcc'], tw[2], tw[3]), fog))
             ps = [dict(p, a=float(np.clip(1 - (abs(h - p['h']) - 18) / 12, 0, 1))) for p in paths if abs(h - p['h']) <= 30]
-            frames.append(dict(fr, when=f"{X['wd'][t.weekday()]} {t:%d.%m} · {t:%H}:00", day=X['day'].format(i=int(np.clip((t.date() - d1).days + 1, 1, 15)), n=15),
+            frames.append(dict(fr, when=f"{X['wd'][t.weekday()]} {t:%d.%m} · {t:%H}:00", day=X['day'].format(i=int(np.clip((t.date() - d1).days + 1, 1, 7)), n=7),
                                prog=(h - hours[0]) / max(1, hours[-1] - hours[0]), d=0.2, towns=towns, tash_t=at(g['t2'], tash[2], tash[3]), paths=[p for p in ps if p['a'] > 0]))
         frames[-1] = dict(frames[-1], d=1.2)
         intro = [dict(frames[0], card='intro', a=1.0, fade=0.0, d=1.6)] + [dict(frames[0], card='intro', a=float(a_), fade=float(1 - a_), d=0.07) for a_ in np.linspace(1, 0, 9)[1:]]
