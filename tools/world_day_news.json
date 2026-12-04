@@ -108,5 +108,25 @@
   "uz": "Jazirama kuchaymoqda: Viktoriya, Janubiy Avstraliya va Yangi Janubiy Uelsda o‘ta yuqori yong‘in xavfi. Melburnda +32°C, Birdsvillda +46°C kutilmoqda.",
   "ru_t": "Австралия: пожарная опасность",
   "ru": "Жара усиливается: экстремальная пожарная опасность в Виктории, Южной Австралии и на юге Нового Южного Уэльса. В Мельбурне +32°C, в Бердсвилле ждут до +46°C."
+ },
+ {
+  "day": "2026-12-04",
+  "lat": -33.87,
+  "lon": 151.2,
+  "src": "ABC News (AU)",
+  "uz_t": "Avstraliya: Sidneyda rekord issiq",
+  "uz": "Sidney bandargohida +39,4°C — 2005 yildan beri eng issiq dekabr kuni. Aeroport va Richmondda +41,7°C. Jazirama ogohlantirishi dushanbagacha amal qiladi.",
+  "ru_t": "Австралия: рекордная жара в Сиднее",
+  "ru": "В гавани Сиднея +39,4°C — самый жаркий декабрьский день с 2005 года. В аэропорту и Ричмонде +41,7°C. Предупреждение о жаре действует до понедельника."
+ },
+ {
+  "day": "2026-12-04",
+  "lat": 31.4,
+  "lon": 34.35,
+  "src": "Al Jazeera",
+  "uz_t": "G‘azo: chodir lagerlarida toshqin",
+  "uz": "Kuchli yomg‘ir 20 mingdan ortiq chodirni suv bosdi yoki buzdi, 4902 oila zarar ko‘rdi. Xon Yunis yaqinida 5 yoshli bola suvga cho‘kib halok bo‘ldi.",
+  "ru_t": "Газа: потоп в палаточных лагерях",
+  "ru": "Ливни затопили или повредили более 20 тыс. палаток, пострадали 4902 семьи. Под Хан-Юнисом утонул пятилетний мальчик."
  }
 ]
