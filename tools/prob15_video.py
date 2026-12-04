@@ -433,7 +433,7 @@ def draw(job):
     mt = next((tw for tw in C['towns'] if tw[0] == C['main']), C['towns'][0])[0 if lang == 'ru' else 1]
     ctitle = X['chart_tt'].format(n=mt) if TM else X['chart_tc'].format(n=mt) if CM else (C['chart_t'][lang] if C.get('chart_t') else X['chart'])
     ct_ = fig.text(0.016, 0.152 - LDY, ctitle, fontsize=12, fontweight='bold', color=INK, va='center')
-    bx = fig.add_axes([0.035, 0.035, 0.93, CH]); bx.set_facecolor('none')
+    bx = fig.add_axes([0.035, 0.058, 0.93, CH - 0.02]); bx.set_facecolor('none')
     Xc, Wn, Pt, Tt = C['bx'], C['bw'], C['tp'], C['tt']
     if TM:  # the temperature video: the main town's temperature only — bars in the map's colours up to the line
         Pt = Tt; cols = [tuple(c_) for c_ in temp_rgb(np.asarray(Tt))]

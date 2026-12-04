@@ -138,7 +138,7 @@ def draw(job):
     # Tashkent's chart
     fig.text(0.016, 0.126, X['chart'], fontsize=12, fontweight='bold', color=PV.INK, va='center')
     ax.text(0.005, 0.01, X['models'], transform=ax.transAxes, ha='left', va='bottom', fontsize=10, color=PV.FAINT, zorder=9)
-    bx = fig.add_axes([0.035, 0.03, 0.93, 0.082]); bx.set_facecolor('none')
+    bx = fig.add_axes([0.035, 0.055, 0.93, 0.065]); bx.set_facecolor('none')
     hx, pmm, tt, sn = C['ch_h'], C['ch_pr'], C['ch_t'], C['ch_sn']
     cols = [(level(p_, PR_LV, SNOW if s_ else RAIN) or '#e7edf3') for p_, s_ in zip(pmm, sn)]
     top = max(4.0, float(np.nanmax(pmm)) * 1.15)
