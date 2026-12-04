@@ -70,6 +70,15 @@ def wind_leg(fig, x, y, lang, col, X, fs=12):
     fig.text(x + 0.076, y, X['wind'], fontsize=fs, color=MUTED, va='center'); fig.text(x + 0.076, y - 0.024, 'м/с' if lang == 'ru' else 'm/s', fontsize=8, color=MUTED, va='center')
 
 
+def _slots(Xc, Wn, H, cols):
+    """All bars of the chart the same width: a 6-hour window is drawn as two 3-hour bars of the same height (the first days have 3-hour windows, later ones 6-hour)."""
+    xs, hs, cs = [], [], []
+    for x, w, h, c in zip(Xc, Wn, H, cols):
+        n = max(1, int(round(w / 3)))
+        for j in range(n): xs.append(x - w / 2 + (j + 0.5) * w / n); hs.append(h); cs.append(c)
+    return np.array(xs), np.array(hs), cs
+
+
 def band_bar(fig, x, y, w, h, R, labs=('10', '30', '50', '70', '90'), fs=9.5):
     """The legend of a precipitation type: five separate chips, one per layer of the map, the lower bound of the layer on each."""
     gap = 0.0025; cw = (w - gap * 4) / 5
@@ -442,8 +451,8 @@ def draw(job):
     else: cols = [(level(p_, SNOW if t_ <= 0.5 else RAIN_B) or BAR_EMPTY) for p_, t_ in zip(Pt, Tt)]
     if TM:
         tlo_, thi_ = np.nanmin(Tt), np.nanmax(Tt); pd_ = max(2, (thi_ - tlo_) * 0.2); base_ = tlo_ - pd_
-        bx.bar(Xc, np.asarray(Tt) - base_, bottom=base_, width=Wn * 0.8, color=cols, zorder=2)
-    else: bx.bar(Xc, np.maximum(Pt, 2), width=Wn * 0.8, color=cols, zorder=2)
+        bx.bar(*_slots(Xc, Wn, np.asarray(Tt) - base_, cols)[:2], bottom=base_, width=2.4, color=_slots(Xc, Wn, np.asarray(Tt) - base_, cols)[2], zorder=2)
+    else: bx.bar(*_slots(Xc, Wn, np.maximum(Pt, 2), cols)[:2], width=2.4, color=_slots(Xc, Wn, np.maximum(Pt, 2), cols)[2], zorder=2)
     s = fr['s']; bx.axvspan(Xc[s] - Wn[s] / 2, Xc[s] + Wn[s] / 2, color=ORANGE, alpha=0.18, lw=0, zorder=1)
     bx.add_patch(Rectangle((Xc[s] - Wn[s] / 2, 0), Wn[s], 100, fill=False, ec=ORANGE, lw=2, zorder=5))
     if TM:
