@@ -175,7 +175,11 @@ def picture(R, G, res, region, lang, k, loc, path):
         v = a['v'][k]
         if not v: continue
         nm = a['name'].get(lang) or a['name']['ru']
+        _tk = a['name']['ru'] in ('Ташкентская обл.', 'Ташкент')  # the region and the city are both "Tashkent": keep the difference
         for s0, s1 in SHORT.get(lang, []): nm = nm.replace(s0, s1)
+        if _tk:
+            reg_ = a['name']['ru'] != 'Ташкент'
+            nm = {'ru': 'Ташкентская обл.' if reg_ else 'г. Ташкент', 'uz': 'Toshkent vil.' if reg_ else 'Toshkent sh.', 'tr': 'Taşkent ili' if reg_ else 'Taşkent şehri'}.get(lang, nm)
         t = f"{Rn.fmt_t(v[0])}…{Rn.fmt_t(v[1])}" if v[0] is not None else ''
         pr = (f"{'❄' if v[3] else '☂'} {v[2]}%") if v[2] >= 20 else X['low']
         cx, cy = R.proj(*a['c'])
