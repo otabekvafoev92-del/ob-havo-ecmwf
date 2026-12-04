@@ -1191,6 +1191,21 @@ async function sendCam(env, chat, lang) {  // the last 30 seconds of the Amirsoy
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
   return tg(env, 'sendVideo', { chat_id: chat, video: sha ? `${base}/amirsoy.mp4` : `${base}/amirsoy.mp4?v=${M.made}`, caption: cap, parse_mode: 'HTML', supports_streaming: true, width: 1280, height: 720 });
 }
+// 04.12.2026: the new 15-day videos go to the owner only (not to the channel): each once, when its build (started after PREV_AFTER) is on its branch
+const PREV_AFTER = '2026-12-04T06:31:00Z', PREV = [['p15', 'p15_uz.mp4', '🌧 Осадки и температура · 15 дней (проверка)'], ['p15-t', 'p15_t_uz.mp4', '🌡 Температура · 15 дней (проверка)'],
+  ['p15-cl', 'p15_c_uz.mp4', '☁️ Облака и грозы · 15 дней (проверка)'], ['m15', 'moist15_uz.mp4', '🧭 Откуда идёт влага · 7 дней (проверка)']];
+async function adminPreview(env) {
+  const admin = await kv(env, 'admin'); if (!admin) return;
+  const done = JSON.parse((await kv(env, 'admin_prev_20261204')) || '[]'); if (done.length >= PREV.length) return;
+  for (const [br, f, cap] of PREV) {
+    if (done.includes(br)) continue;
+    const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+    if (!sha || Date.parse(b.commit.commit.committer.date) < Date.parse(PREV_AFTER)) continue;
+    done.push(br); await setKv(env, 'admin_prev_20261204', JSON.stringify(done));
+    const r = await tg(env, 'sendVideo', { chat_id: admin, video: `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, supports_streaming: true, width: 1920, height: 1080, caption: cap });
+    if (!r.ok) { console.log('admin prev', br, r.description); done.pop(); await setKv(env, 'admin_prev_20261204', JSON.stringify(done)); }
+  }
+}
 async function camOnce(env) {  // 04.12.2026: the Amirsoy video had not updated since the day before; once a fresh recording of today is there, the channel gets it
   const k = 'cam_once_20261204'; if (await kv(env, k)) return;
   const b = await ghApi(env, 'branches/cam').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; if (!sha) return;
@@ -2394,7 +2409,7 @@ const SPECIALS = [
 ];
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
-  await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env);
+  await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env);
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
