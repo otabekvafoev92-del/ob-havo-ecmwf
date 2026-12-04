@@ -1184,12 +1184,19 @@ async function sendCam(env, chat, lang) {  // the last 30 seconds of the Amirsoy
   const base = sha ? `https://raw.githubusercontent.com/${REPO}/${sha}` : `${EVRAW}/cam`;
   const M = await fetch(`${base}/meta.json${sha ? '' : `?v=${Math.floor(Date.now() / 120e3)}`}`).then(r => r.ok ? r.json() : null).catch(() => null);
   if (!M || !M.ok) return tg(env, 'sendMessage', { chat_id: chat, text: { ru: '📹 Камеры Амирсоя сейчас не в сети — попробуйте позже.', uz: '📹 Amirsoy kameralari hozir ishlamayapti — keyinroq urinib ko‘ring.', en: '📹 The Amirsoy cameras are offline now — try later.' }[lang] });
-  const w = M.weather, L2 = lang === 'uz' ? 'uz' : 'ru';
-  const cap = [`📹 <b>${{ ru: 'Амирсой', uz: 'Amirsoy', en: 'Amirsoy' }[lang]}</b> · ${M.cams.map(c => c[L2]).join(' · ')}`, `🕒 ${M.made.slice(8, 10)}.${M.made.slice(5, 7)} ${M.made.slice(11, 16)} ${{ ru: 'по Ташкенту', uz: 'Toshkent vaqti', en: 'Tashkent time' }[lang]}`,
-    w ? `🌡 ${w.temperature_2m > 0 ? '+' : ''}${Math.round(w.temperature_2m)}° · 💨 ${Math.round(w.wind_speed_10m)} ${{ ru: 'м/с', uz: 'm/s', en: 'm/s' }[lang]}${w.snow_depth ? ` · ❄️ ${Math.round(w.snow_depth * 100)} ${{ ru: 'см снега', uz: 'sm qor', en: 'cm of snow' }[lang]}` : ''}` : '',
-  ].filter(Boolean).join('\n');
+  const w = M.weather, capFor = lg => { const L2 = lg === 'uz' ? 'uz' : 'ru'; return [`📹 <b>${{ ru: 'Амирсой', uz: 'Amirsoy', en: 'Amirsoy' }[lg]}</b> · ${M.cams.map(c => c[L2]).join(' · ')}`, `🕒 ${M.made.slice(8, 10)}.${M.made.slice(5, 7)} ${M.made.slice(11, 16)} ${{ ru: 'по Ташкенту', uz: 'Toshkent vaqti', en: 'Tashkent time' }[lg]}`,
+    w ? `🌡 ${w.temperature_2m > 0 ? '+' : ''}${Math.round(w.temperature_2m)}° · 💨 ${Math.round(w.wind_speed_10m)} ${{ ru: 'м/с', uz: 'm/s', en: 'm/s' }[lg]}${w.snow_depth ? ` · ❄️ ${Math.round(w.snow_depth * 100)} ${{ ru: 'см снега', uz: 'sm qor', en: 'cm of snow' }[lg]}` : ''}` : '',
+  ].filter(Boolean).join('\n'); };
+  const cap = chat === CHAN ? `🇺🇿 ${capFor('uz')}\n\n🇷🇺 ${capFor('ru')}` : capFor(lang);
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
   return tg(env, 'sendVideo', { chat_id: chat, video: sha ? `${base}/amirsoy.mp4` : `${base}/amirsoy.mp4?v=${M.made}`, caption: cap, parse_mode: 'HTML', supports_streaming: true, width: 1280, height: 720 });
+}
+async function camOnce(env) {  // 04.12.2026: the Amirsoy video had not updated since the day before; once a fresh recording of today is there, the channel gets it
+  const k = 'cam_once_20261204'; if (await kv(env, k)) return;
+  const b = await ghApi(env, 'branches/cam').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; if (!sha) return;
+  const M = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/meta.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!M || !M.ok || M.made.slice(0, 10) !== new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10)) return;
+  await setKv(env, k, '1'); await sendCam(env, CHAN, 'uz');
 }
 async function sendMountains(env, chat, lang) {
   const X = MTX[lang] || MTX.ru, M = await mountainsData(env);
@@ -2387,7 +2394,7 @@ const SPECIALS = [
 ];
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
-  await regionsOnce(env); await regionsFix(env); await gifOnce(env);
+  await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env);
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
