@@ -2635,6 +2635,20 @@ function repCaption(A, lang) {
   const note = L === 'uz' ? '<i>O‘rtacha harorat — 14 viloyat bo‘yicha</i>' : '<i>Средняя температура — по 14 областям</i>';
   return `${head}\n<blockquote>${rows.join('\n\n')}</blockquote>\n${note}\n\n${CHDISC[L]}\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot`;
 }
+// a second message under the video (a caption is limited to 1024 characters): every region, today and tomorrow, as quotes
+function repRegions(A, lang) {
+  const L = lang === 'uz' ? 'uz' : 'ru', sg = v => v == null ? '–' : `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`;
+  const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const nm = a => { let n = a.name[L] || a.name.ru; if (a.name.ru === 'Ташкент') n = L === 'uz' ? 'Toshkent sh.' : 'г. Ташкент'; else if (a.name.ru === 'Ташкентская обл.') n = L === 'uz' ? 'Toshkent vil.' : 'Ташкентская обл.'; return n.replace(' viloyati', ' vil.').replace(' shahri', ' sh.').replace(' обл.', ' обл.'); };
+  const ic = v => v[2] >= 60 ? (v[3] ? '❄️' : '🌧') : v[2] >= 30 ? '☁️' : '☀️';
+  const blk = k => {
+    if (!A.days || !A.days[k]) return '';
+    const dt = new Date(A.days[k] + 'T12:00:00Z'), head = `${k ? (L === 'uz' ? 'Ertaga' : 'Завтра') : (L === 'uz' ? 'Bugun' : 'Сегодня')}, ${WDF[L][dt.getUTCDay()]}, ${dt.getUTCDate()} ${(L === 'uz' ? MU : MR)[dt.getUTCMonth()]}`;
+    const rows = A.adm1.filter(a => a.v && a.v[k]).map(a => { const v = a.v[k]; return `${ic(v)} <b>${nm(a)}</b> · ${sg(v[1])} / ${sg(v[0])}${v[2] >= 30 ? ` · ${v[2]}%` : ''}`; });
+    return `<b>${head}</b> <i>(${L === 'uz' ? 'kunduzi / kechasi' : 'днём / ночью'})</i>\n<blockquote expandable>${rows.join('\n')}</blockquote>`;
+  };
+  return `${blk(0)}\n\n${blk(1)}`;
+}
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7 || (await kv(env, `chan_rep_${day}`))) return;
   const b = await ghApi(env, 'branches/p15').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
@@ -2643,7 +2657,8 @@ async function chanTick(env) {
   await setKv(env, `chan_rep_${day}`, '1');
   for (const L of ['uz', 'ru']) {
     const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `https://raw.githubusercontent.com/${REPO}/${sha}/p15_${L}.mp4`, supports_streaming: true, width: 1920, height: 1080, caption: repCaption(A, L), parse_mode: 'HTML', disable_notification: L === 'ru' });
-    if (!r.ok) { console.log('chan rep', L, r.description); if (L === 'uz') { await setKv(env, `chan_rep_${day}`, ''); return; } }
+    if (!r.ok) { console.log('chan rep', L, r.description); if (L === 'uz') { await setKv(env, `chan_rep_${day}`, ''); return; } continue; }
+    await tg(env, 'sendMessage', { chat_id: CHAN, text: repRegions(A, L), parse_mode: 'HTML', reply_parameters: { message_id: r.result.message_id }, disable_notification: true });
   }
 }
 // every night from 03:00: the places asked for at least twice in the last 7 days are built ahead, so in the morning they go out at once;
