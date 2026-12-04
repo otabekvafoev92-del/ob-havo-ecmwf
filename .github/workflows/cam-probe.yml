@@ -1,0 +1,13 @@
+name: Amirsoy probe
+on: {workflow_dispatch: {}}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          for d in 7c8231e409fe4d5f9450384993720b5e b65cb31c58e44e308d6807c45db86520 596eb07e695d415ea677aab3fb1581cd 3d01802be4b544c8b4e64aea00e76e6e; do
+            echo "== $d"; curl -s -m 25 -H 'user-agent: Mozilla/5.0' -H 'referer: https://ipeye.ru/' "https://api.ipeye.ru/v1/stream/info/$d" | head -c 400; echo
+            u=$(curl -s -m 25 -H 'user-agent: Mozilla/5.0' -H 'referer: https://ipeye.ru/' "https://api.ipeye.ru/device/url/hls/$d" | head -c 300); echo "url: $u"
+            h=$(echo "$u" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message',''))" 2>/dev/null); [ -n "$h" ] && { curl -s -m 20 -o /dev/null -w "hls http %{http_code} t=%{time_total}\n" -H 'referer: https://ipeye.ru/' "$h" || echo "hls curl failed $?"; }
+          done
