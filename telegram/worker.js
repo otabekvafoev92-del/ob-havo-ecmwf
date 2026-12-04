@@ -2609,10 +2609,11 @@ function repCaption(A, lang) {
   const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   const rows = [0, 1].map(k => {
     const v = (A.adm1 || []).map(a => a.v && a.v[k]).filter(Boolean); if (!v.length || !A.days || !A.days[k]) return null;
-    const night = mean(v.filter(x => x[0] != null).map(x => x[0])), day = mean(v.filter(x => x[1] != null).map(x => x[1])), wet = v.filter(x => x[2] >= 50), snow = wet.filter(x => x[3]).length, n = v.length;
+    const night = mean(v.filter(x => x[0] != null).map(x => x[0])), day = mean(v.filter(x => x[1] != null).map(x => x[1])), wet = v.filter(x => x[2] >= 60), n = v.length;
     const dt = new Date(A.days[k] + 'T12:00:00Z'), wd = (WDF[L])[dt.getUTCDay()], dd = `${dt.getUTCDate()} ${(L === 'uz' ? MU : MR)[dt.getUTCMonth()]}`;
-    const wx = !wet.length ? (L === 'uz' ? '☀️ asosan yog‘insiz' : '☀️ в основном без осадков')
-      : snow >= wet.length / 2 ? (L === 'uz' ? `❄️ qor: ${wet.length} ta viloyatda` : `❄️ снег: в ${wet.length} из ${n} областей`) : (L === 'uz' ? `🌧 yog‘in: ${wet.length} ta viloyatda` : `🌧 осадки: в ${wet.length} из ${n} областей`);
+    const sn = wet.filter(x => x[3]).length, rn = wet.length - sn;  // wet = regions with a chance of 60% and more (the map's darker colours); rain and snow counted apart
+    const parts = [rn ? (L === 'uz' ? `🌧 yomg‘ir: ${rn} ta viloyatda` : `🌧 дождь: ${rn} из ${n} областей`) : '', sn ? (L === 'uz' ? `❄️ qor: ${sn} ta viloyatda` : `❄️ снег: ${sn} из ${n} областей`) : ''].filter(Boolean);
+    const wx = !wet.length ? (L === 'uz' ? '☀️ asosan yog‘insiz (ehtimol 60% dan kam)' : '☀️ в основном без осадков (вероятность ниже 60%)') : parts.join(' · ') + (L === 'uz' ? ' (ehtimol ≥60%)' : ' (вероятность ≥60%)');
     return `<b>${k ? (L === 'uz' ? 'Ertaga' : 'Завтра') : (L === 'uz' ? 'Bugun' : 'Сегодня')}, ${wd}, ${dd}</b>\n${wx}\n☀️ ${L === 'uz' ? 'kunduzi' : 'днём'} ${sg(day)} · 🌙 ${L === 'uz' ? 'kechasi' : 'ночью'} ${sg(night)}`;
   }).filter(Boolean);
   const head = L === 'uz' ? '🎬 🇺🇿 <b>O‘zbekiston · yog‘ingarchilik ehtimoli va harorat · 15 kun soatma-soat</b>' : '🎬 🇺🇿 <b>Узбекистан · вероятность осадков и температура · 15 дней по часам</b>';
