@@ -56,6 +56,20 @@ def precip_rgba(P, sf, a_in=1.0):
     return np.dstack([c, al]).astype(np.float32)
 
 
+CBAND = np.array([0.0, 0.2, 0.4, 0.6, 0.8]); CAL = np.array([0.0, 0.3, 0.52, 0.74, 0.94])  # cloud cover layers 0–20 … 80–100 %
+WCLS = [3, 6, 10, 15]  # wind speed classes, m/s: <3, 3–6, 6–10, 10–15, 15+
+WAL = np.array([0.16, 0.24, 0.34, 0.46, 0.6]); WLW = np.array([0.5, 0.75, 1.0, 1.3, 1.65])
+
+
+def wind_leg(fig, x, y, lang, col, X, fs=12):
+    """The wind legend: five flat classes of the streams (thin and faint → thick and dark), the speed under each one; used by every video with wind."""
+    for k in range(5):
+        xx = x + k * 0.0145
+        fig.add_artist(matplotlib.lines.Line2D([xx, xx + 0.009], [y - 0.006, y + 0.006], color=col, lw=0.6 + 1.1 * WLW[k], alpha=min(1, 0.35 + WAL[k]), transform=fig.transFigure, solid_capstyle='round'))
+        fig.text(xx + 0.0045, y - 0.024, ('<3', '3', '6', '10', '15+')[k], fontsize=8, color=MUTED, ha='center', va='center')
+    fig.text(x + 0.076, y, X['wind'], fontsize=fs, color=MUTED, va='center'); fig.text(x + 0.076, y - 0.024, 'м/с' if lang == 'ru' else 'm/s', fontsize=8, color=MUTED, va='center')
+
+
 def band_bar(fig, x, y, w, h, R, labs=('10', '30', '50', '70', '90'), fs=9.5):
     """The legend of a precipitation type: five separate chips, one per layer of the map, the lower bound of the layer on each."""
     gap = 0.0025; cw = (w - gap * 4) / 5
@@ -252,13 +266,16 @@ def legend_panel(fig, X, fr, MAPc, lang, C):
         fig.text(x0 + 0.014 + bw, y - 0.018, '→ 100 %', fontsize=10, color=MUTED, va='center', ha='right')
         y -= 0.1
     fig.text(x0 + 0.014, y + 0.04, 'тучи' if lang == 'ru' else 'bulut', fontsize=14.5, fontweight='bold', color=INK, va='center')
-    g_ = np.linspace(0, 1, 100); cb_ = np.stack([0.40 + 0.38 * g_, 0.44 + 0.36 * g_, 0.52 + 0.30 * g_], -1)
-    bx_ = fig.add_axes([x0 + 0.014, y, bw, 0.02]); bx_.imshow(cb_[None], aspect='auto', interpolation='bilinear'); bx_.axis('off'); y -= 0.062
+    for k_, (c_, lb_) in enumerate((('#ccd2da', '50'), ('#b4bcc7', '70'), ('#9aa4b2', '85'))):
+        cw_ = (bw - 0.005) / 3; xx_ = x0 + 0.014 + k_ * (cw_ + 0.0025)
+        fig.patches.append(FancyBboxPatch((xx_, y), cw_, 0.026, boxstyle='round,pad=0,rounding_size=0.003', transform=fig.transFigure, fc=c_, ec='none', zorder=20))
+        fig.text(xx_ + cw_ / 2, y + 0.013, lb_, fontsize=9.5, fontweight='bold', color=INK, ha='center', va='center', zorder=21)
+    y -= 0.062
     fig.add_artist(matplotlib.lines.Line2D([x0 + 0.014, x0 + 0.04], [y + 0.01] * 2, color='#3d7be0', lw=2, ls=(0, (4, 2.5)), transform=fig.transFigure))
     fig.text(x0 + 0.046, y + 0.01, '0° — дождь / снег' if lang == 'ru' else '0° — yomg‘ir / qor', fontsize=11.5, color=MUTED, va='center'); y -= 0.05
     if fr.get('wind') is not None:
-        fig.add_artist(matplotlib.lines.Line2D([x0 + 0.014, x0 + 0.022, x0 + 0.03, x0 + 0.038], [y + 0.005, y + 0.015, y + 0.008, y + 0.017], color=MUTED, lw=1.5, transform=fig.transFigure))
-        fig.text(x0 + 0.046, y + 0.01, X['wind'], fontsize=11.5, color=MUTED, va='center'); y -= 0.05
+        wind_leg(fig, x0 + 0.014, y + 0.01, lang, MUTED, X, fs=11)
+        y -= 0.05
     lg = fig.add_axes([x0 + 0.012, y - 0.004, 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 500)
     fig.text(x0 + 0.046, y + 0.01, 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=11.5, color=MUTED, va='center'); y -= 0.05
     if C.get('land') is None:
@@ -304,11 +321,11 @@ def draw(job):
                 ax.annotate(f"{sym} {Tf_[yy, xx]:+.0f}°".replace('+0°', '0°'), (LO[xx], LA[yy]), ha='center', va='center', fontsize=12.5, fontweight='bold', color=col, zorder=7.5,
                             bbox=dict(boxstyle='round,pad=0.25,rounding_size=0.5', fc='white', ec=col, lw=1.4, alpha=0.9 * a_in))
     if CM and fr.get('Cl') is not None:  # the clouds' map: white clouds, thicker where the sky is more covered
-        cl = np.zeros(fr['Cl'].shape + (4,), np.float32); cl[..., :3] = 1.0; cl[..., 3] = np.clip((fr['Cl'] - 0.05) / 0.8, 0, 1) ** 0.9 * 0.95 * a_in
+        cl = np.zeros(fr['Cl'].shape + (4,), np.float32); cl[..., :3] = 1.0; cl[..., 3] = CAL[np.clip(np.searchsorted(CBAND, np.nan_to_num(fr['Cl']), side='right') - 1, 0, 4)] * a_in  # five flat layers
         ax.imshow(cl, extent=(LO[0], LO[-1], LA[0], LA[-1]), origin='lower', interpolation='bicubic', aspect='auto', zorder=1.5)
         ax.set_xlim(x0, x1); ax.set_ylim(C['la0'], C['la1']); ax.set_aspect(1 / C['cosl'])
     elif fr.get('Cl') is not None and not TM:  # clouds: a soft grey veil under the rain, thicker where the sky is more covered
-        cl = np.zeros(fr['Cl'].shape + (4,), np.float32); cl[..., :3] = (0.6, 0.64, 0.7); cl[..., 3] = np.clip((fr['Cl'] - 0.5) / 0.5, 0, 1) ** 1.3 * 0.32 * a_in
+        cl = np.zeros(fr['Cl'].shape + (4,), np.float32); cl[..., :3] = (0.6, 0.64, 0.7); cl[..., 3] = np.array([0, 0.12, 0.22, 0.34])[np.searchsorted([0.5, 0.7, 0.85], np.nan_to_num(fr['Cl']), side='right')] * a_in  # three flat layers: 50–70, 70–85, 85–100 %
         ax.imshow(cl, extent=(LO[0], LO[-1], LA[0], LA[-1]), origin='lower', interpolation='bicubic', aspect='auto', zorder=1.5)
         ax.set_xlim(x0, x1); ax.set_ylim(C['la0'], C['la1']); ax.set_aspect(1 / C['cosl'])
     if P.max() >= 6 and not TM and not CM:  # (the clouds video shows the clouds and thunderstorms only)
@@ -370,13 +387,16 @@ def draw(job):
     if not PANEL:
         if CM:  # the cloud cover, the precipitation under the clouds, the wind
             fig.text(0.016, (0.183 - LDY), X['cloud'], fontsize=13, fontweight='bold', color=INK, va='center')
-            g_ = np.linspace(0, 1, 200); cb_ = np.array(matplotlib.colors.to_rgb(LANDC)) * (1 - g_[:, None] ** 1.1 * 0.93) + g_[:, None] ** 1.1 * 0.93
-            bx_ = fig.add_axes([0.11, (0.171 - LDY), 0.24, 0.024]); bx_.imshow(cb_[None], aspect='auto', interpolation='bilinear'); bx_.axis('off')
-            for v_, t_ in ((0.02, X['clear']), (0.98, X['overcast'])): fig.text(0.11 + 0.24 * v_, (0.183 - LDY), t_, fontsize=9.5, fontweight='bold', color=INK, ha='left' if v_ < 0.5 else 'right', va='center')
-            xb = 0.39
-            fig.add_artist(matplotlib.lines.Line2D([xb, xb + 0.008, xb + 0.016, xb + 0.024], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(xb + 0.03, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
-            lg = fig.add_axes([xb + 0.075, (0.165 - LDY), 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
-            fig.text(xb + 0.097, (0.183 - LDY), 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
+            for k_ in range(5):
+                a_ = CAL[k_]; c_ = tuple(np.array(matplotlib.colors.to_rgb(LANDC)) * (1 - a_) + a_); xx_ = 0.11 + k_ * 0.0485
+                fig.patches.append(FancyBboxPatch((xx_, (0.171 - LDY)), 0.046, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc=c_, ec='#d5dbe1'))
+                fig.text(xx_ + 0.023, (0.183 - LDY), ('0–20', '20–40', '40–60', '60–80', '80–100')[k_], fontsize=8.5, fontweight='bold', color=INK, ha='center', va='center')
+            fig.text(0.11 + 5 * 0.0485 + 0.002, (0.183 - LDY), '%', fontsize=10, color=MUTED, va='center')
+            fig.text(0.11, (0.160 - LDY), X['clear'] + '  →  ' + X['overcast'], fontsize=8.5, color=MUTED, va='center')
+            xb = 0.40
+            wind_leg(fig, xb, (0.183 - LDY), lang, MUTED if NIGHT else '#2a3d57', X)
+            lg = fig.add_axes([xb + 0.19, (0.165 - LDY), 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
+            fig.text(xb + 0.212, (0.183 - LDY), 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
         elif TM:  # the temperature scale, the isotherms, the wind
             fig.text(0.016, (0.183 - LDY), X['temp'], fontsize=13, fontweight='bold', color=INK, va='center')
             LO_, HI_ = -40, 45; g_ = np.floor(np.linspace(LO_, HI_ - 0.01, 340) / 1) + 0.5; bx_ = fig.add_axes([0.11, (0.171 - LDY), 0.42, 0.024]); bx_.imshow(temp_rgb(g_)[None], aspect='auto', interpolation='bilinear', extent=(LO_, HI_, 0, 1)); bx_.axis('off')
@@ -388,23 +408,22 @@ def draw(job):
             fig.add_artist(matplotlib.lines.Line2D([0.548, 0.568], [(0.183 - LDY), (0.183 - LDY)], color='#9aa5b1', lw=1.2, transform=fig.transFigure)); fig.text(0.573, (0.183 - LDY), X['iso'], fontsize=12, color=MUTED, va='center')
             fig.add_artist(matplotlib.lines.Line2D([0.675, 0.698], [(0.183 - LDY), (0.183 - LDY)], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure)); fig.text(0.703, (0.183 - LDY), '0°', fontsize=12, color=MUTED, va='center')
             if fr.get('wind') is not None:
-                fig.add_artist(matplotlib.lines.Line2D([0.74, 0.748, 0.756, 0.764], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure)); fig.text(0.77, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
+                wind_leg(fig, 0.74, (0.183 - LDY), lang, MUTED if NIGHT else '#2a3d57', X)
         else:
             xb = 0.016
             for R_, nm in ((RR, X['rain']), (MR, X['mix']), (SR, X['snow'])):  # the three types as smooth bars, 10 → 100 %
                 fig.text(xb, (0.183 - LDY), nm, fontsize=13, fontweight='bold', color=INK, va='center'); xb += 0.0068 * len(nm) + 0.009
-                band_bar(fig, xb, (0.171 - LDY), 0.1, 0.024, R_)
-                fig.text(xb + 0.1 + 0.004, (0.183 - LDY), '%', fontsize=10, color=MUTED, va='center')
-                xb += 0.118
+                band_bar(fig, xb, (0.171 - LDY), 0.088, 0.024, R_, fs=9)
+                fig.text(xb + 0.088 + 0.004, (0.183 - LDY), '%', fontsize=10, color=MUTED, va='center')
+                xb += 0.106
             if fr.get('wind') is not None:
-                fig.add_artist(matplotlib.lines.Line2D([xb + 0.004, 0.012 + xb, 0.02 + xb, 0.028 + xb], [(0.178 - LDY), (0.186 - LDY), (0.181 - LDY), (0.188 - LDY)], color=MUTED if NIGHT else '#2a3d57', lw=1.3, alpha=0.6, transform=fig.transFigure))
-                fig.text(xb + 0.033, (0.183 - LDY), X['wind'], fontsize=12, color=MUTED, va='center')
-            fig.add_artist(matplotlib.lines.Line2D([0.62, 0.645], [(0.183 - LDY), (0.183 - LDY)], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure))
-            fig.text(0.65, (0.183 - LDY), '0°' + (' — дождь / снег' if lang == 'ru' else ' — yomg‘ir / qor'), fontsize=12, color=MUTED, va='center')
-            fig.patches.append(FancyBboxPatch((0.74, (0.171 - LDY)), 0.036, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#b9bfc7', ec='none'))
-            fig.text(0.781, (0.183 - LDY), 'тучи' if lang == 'ru' else 'bulut', fontsize=12, color=MUTED, va='center')
-            lg = fig.add_axes([0.826, (0.165 - LDY), 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
-            fig.text(0.848, (0.183 - LDY), 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=12, color=MUTED, va='center')
+                wind_leg(fig, xb + 0.004, (0.183 - LDY), lang, MUTED if NIGHT else '#2a3d57', X)
+            fig.add_artist(matplotlib.lines.Line2D([0.632, 0.652], [(0.183 - LDY), (0.183 - LDY)], color='#3d7be0', lw=1.6, ls=(0, (4, 2.5)), transform=fig.transFigure))
+            fig.text(0.656, (0.183 - LDY), '0°' + (' — дождь / снег' if lang == 'ru' else ' — yomg‘ir / qor'), fontsize=11, color=MUTED, va='center')
+            [fig.patches.append(FancyBboxPatch((0.745 + 0.0125 * k_, (0.171 - LDY)), 0.0115, 0.024, boxstyle='round,pad=0,rounding_size=0.002', transform=fig.transFigure, fc=c_, ec='none')) for k_, c_ in enumerate(('#ccd2da', '#b4bcc7', '#9aa4b2'))]
+            fig.text(0.787, (0.183 - LDY), 'тучи' if lang == 'ru' else 'bulut', fontsize=12, color=MUTED, va='center')
+            lg = fig.add_axes([0.832, (0.165 - LDY), 0.02, 0.036]); lg.set_xlim(-1, 1); lg.set_ylim(-1.2, 1.2); lg.axis('off'); bolt(lg, 0, 0, 600)
+            fig.text(0.854, (0.183 - LDY), 'гроза' if lang == 'ru' else 'momaqaldiroq', fontsize=11, color=MUTED, va='center')
             if C.get('land') is None:
               with matplotlib.rc_context({'hatch.color': '#a39a8a', 'hatch.linewidth': 1.0}):
                 fig.patches.append(FancyBboxPatch((0.918, (0.171 - LDY)), 0.024, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#efe8dc', ec='#cfc5b4', hatch='---', lw=0.6))
@@ -532,7 +551,7 @@ def wind_streams(seq, WX, lat_s, lon0, dg, ext, la0, la1, cosl, TF=None, TI=None
             for h_ in hx: h_[jump] = p[jump]
             H_ = np.stack(hx, 1)
         fade = np.sin(np.pi * np.clip(age / life, 0, 1)) ** 0.7
-        al = np.clip(sp / 12, 0.2, 1) * 0.34 * fade; lw = 0.55 + 0.75 * np.clip(sp / 15, 0, 1)
+        wc_ = np.searchsorted(WCLS, sp, side='right'); al = WAL[wc_] * 0.72 * fade; lw = WLW[wc_]  # five flat speed classes, like the legend
         m = (al > 0.02) & (np.abs(np.diff(H_, axis=1)).sum((1, 2)) > 0)
         out.append((H_[m].astype(np.float32), al[m], lw[m]))
     return out
