@@ -192,9 +192,10 @@ def picture(R, G, res, region, lang, k, loc, path):
                 bb = tx.get_window_extent(rnd).expanded(1.04, 1.1)
                 ok = not any(bb.overlaps(o) for o in placed) and ax.bbox.x0 <= bb.x0 and bb.x1 <= ax.bbox.x1 and ax.bbox.y0 <= bb.y0 and bb.y1 <= ax.bbox.y1
                 if ok and pas == 0 and (dx or dy):
+                    from matplotlib.transforms import Bbox
                     inv = ax.transData.inverted(); (X0, Y0), (X1, Y1) = inv.transform([(bb.x0, bb.y0), (bb.x1, bb.y1)])
-                    pts = [(X0, Y0), (X0, Y1), (X1, Y0), (X1, Y1), ((X0 + X1) / 2, (Y0 + Y1) / 2), (X0, (Y0 + Y1) / 2), (X1, (Y0 + Y1) / 2)]
-                    ok = not any(pa.contains_points(pts).any() for pa in CPATHS)
+                    px_, py_ = (X1 - X0) * 0.04, (Y1 - Y0) * 0.08; box_ = Bbox([[X0 - px_, Y0 - py_], [X1 + px_, Y1 + py_]])
+                    ok = not any(pa.intersects_bbox(box_, filled=True) for pa in CPATHS)  # the label's whole box (a little padded) must not touch the country at all, thin tips included
                 elif ok and pas == 0: ok = False  # staying on the region is the last resort
                 if ok:
                     placed.append(bb); done = True
