@@ -2192,7 +2192,7 @@ function chart15(X, nm, lab, D, rc, r1) {  // Chart.js 2 config as code (the lab
       plugins: { datalabels: { display: true } } } };
   return JSON.stringify(cfg).replace(/"@(hi|pc|tk)"/g, (m, k) => F[k]);
 }
-function chart15Svg(X, nm, sub, D, lang) {  // the 15 days as a dark Full HD chart: the day/night temperature band, the chance of rain or snow, the day's icon
+function chart15Svg(X, nm, sub, D, lang, cl) {  // the 15 days as a dark Full HD chart: the day/night temperature band, the chance of rain or snow, the day's icon
   const W = 1920, H = 1080, F = 'font-family="DejaVu Sans, Verdana, sans-serif"', n = D.length;
   const T = (t, x, y, sz, col, o = {}) => `<text x="${x}" y="${y}" ${F} font-size="${sz}" font-weight="${o.b ? 700 : 400}" fill="${col}"${o.a ? ` text-anchor="${o.a}"` : ''}${o.op ? ` fill-opacity="${o.op}"` : ''}>${esc(String(t))}</text>`;
   const x0 = 120, x1 = W - 80, cw = (x1 - x0) / n, cx = i => x0 + cw * (i + 0.5);
@@ -2211,7 +2211,7 @@ function chart15Svg(X, nm, sub, D, lang) {  // the 15 days as a dark Full HD cha
 <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter></defs>
 <rect width="${W}" height="${H}" fill="url(#bg)"/><rect width="${W}" height="${H}" fill="url(#glow)"/>`;
   // the title
-  o += `<rect x="56" y="58" width="10" height="92" rx="5" fill="#f08a24"/>` + T(nm, 90, 112, 56, '#13233c', { b: 1 }) + T(sub, 92, 152, 28, '#c4610f');
+  o += `<rect x="56" y="58" width="10" height="92" rx="5" fill="#f08a24"/>` + T(nm, 90, 112, 56, '#13233c', { b: 1 }) + T(sub, 92, 152, 28, '#c4610f') + (cl ? T(cl, 92, 186, 21, '#7a8aa0') : '');
   const lg = [['#ff8a3d', X.hi], ['#6aa8ff', X.lo], ['#3d8fe6', X.p]]; let lx = W - 80;
   for (const [c, t] of lg.slice().reverse()) { const w = [...t].length * 14 + 54; lx -= w; o += `<rect x="${lx}" y="86" width="${w - 14}" height="44" rx="22" fill="#ffffff" stroke="#d5e2f1" stroke-width="2"/><circle cx="${lx + 22}" cy="108" r="8" fill="${c}"/>` + T(t, lx + 38, 117, 24, '#33445c'); }
   // the columns: today, the weekends
@@ -2243,13 +2243,16 @@ function chart15Svg(X, nm, sub, D, lang) {  // the 15 days as a dark Full HD cha
   return o + '</svg>';
 }
 async function photo15(env, chat, lang, lat, lon, place, D) {
-  const X = PHX[lang] || PHX.ru, nm = place ? pname(place, lang) : `${lat.toFixed(2)}, ${lon.toFixed(2)}`;  // no flag: the picture's font has no flags
-  const cn = place && NAMES[place[4]] ? NAMES[place[4]][lang] : '', sub = [cn, X.t.replace('{n} · ', '')].filter(Boolean).join(' · ');
+  const X = PHX[lang] || PHX.ru, ll = `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+  const wh = place ? null : await whereIs(env, lat, lon, lang).catch(() => null);  // a point on the map: its name from OpenStreetMap (the coordinates go small under the name)
+  const nm = place ? pname(place, lang) : (wh && wh.short) || ll;  // no flag: the picture's font has no flags
+  const cn = place && NAMES[place[4]] ? NAMES[place[4]][lang] : wh && wh.full && wh.full !== wh.short ? wh.full.split(', ').slice(1).join(', ') : '', sub = [cn, X.t.replace('{n} · ', '')].filter(Boolean).join(' · ');
+  const cl = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
   try {
     await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS cards (id TEXT PRIMARY KEY, s TEXT, t INTEGER)').run();
     const id = [...crypto.getRandomValues(new Uint8Array(9))].map(v => v.toString(16).padStart(2, '0')).join('');
-    await env.DB.prepare('INSERT INTO cards (id, s, t) VALUES (?1, ?2, ?3)').bind(id, chart15Svg(X, nm, sub, D, lang), Date.now()).run();
+    await env.DB.prepare('INSERT INTO cards (id, s, t) VALUES (?1, ?2, ?3)').bind(id, chart15Svg(X, nm, sub, D, lang, cl), Date.now()).run();
     const url = `https://wsrv.nl/?url=${encodeURIComponent(`${BOT_ORIGIN}/card/${id}.svg`)}&output=jpg&q=90`;
     const cap = `🖼 <b>${esc(X.t.replace('{n}', nm))}</b>\n<i>${esc(X.src)}</i>`, mk = chat > 0 ? { reply_markup: { inline_keyboard: [[pvBtn(lang, lat, lon)]] } } : {};
     const o = await tg(env, 'sendPhoto', { chat_id: chat, photo: url, caption: cap, parse_mode: 'HTML', ...mk });
