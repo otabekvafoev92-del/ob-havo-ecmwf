@@ -145,12 +145,30 @@ def picture(R, G, res, region, lang, k, loc, path):
     for a in G['adm1']:
         v = by1[a['id']]['v'][k]
         ax.add_collection(PC([P_(r) for r in a['r']], facecolor=col(v), edgecolor='none', zorder=2))
-    ax.add_collection(LC([P_(r) for a in G['adm2'] for r in a['r']], colors='#a3b3c4', linewidths=0.55, alpha=0.85, zorder=3))  # districts, clearly visible
+    ax.add_collection(LC([P_(r) for a in G['adm2'] for r in a['r']], colors='#a3b3c4', linewidths=0.4, alpha=0.5, zorder=3))  # districts: fine, light
     ax.add_collection(LC([P_(r) for a in G['adm1'] for r in a['r']], colors='#8a9bb0', linewidths=1.0, zorder=3.5))  # regions
-    ax.add_collection(LC(rings, colors=NAVY, linewidths=1.8, zorder=4))
+    # ONE outline of the country: the outer edge of the regions themselves (the same source as the fills and the inner borders), so no second, shifted line shows
+    outline = rings
+    try:
+        from shapely.geometry import Polygon
+        from shapely.ops import unary_union
+        U = unary_union([Polygon(P_(r)).buffer(0) for a_ in G['adm1'] for r in a_['r']]); gs = list(U.geoms) if hasattr(U, 'geoms') else [U]
+        outline = [np.asarray(g_.exterior.coords) for g_ in gs if g_.area > 0]
+    except Exception as e: print('outline from regions failed:', e, flush=True)
+    ax.add_collection(LC(outline, colors=NAVY, linewidths=1.8, zorder=4))
+    try:  # the inner lines (districts, regions) never stick out past the outline
+        from matplotlib.patches import PathPatch
+        from matplotlib.path import Path as _P2
+        verts, codes = [], []
+        for r_ in outline: verts += list(r_) + [r_[0]]; codes += [_P2.MOVETO] + [_P2.LINETO] * (len(r_) - 1) + [_P2.CLOSEPOLY]
+        clip_ = PathPatch(_P2(verts, codes), transform=ax.transData, fc='none', ec='none'); ax.add_patch(clip_)
+        for col_ in ax.collections:
+            if col_.get_zorder() in (3, 3.5): col_.set_clip_path(clip_)
+    except Exception as e: print('clip failed:', e, flush=True)
     from matplotlib.path import Path as _MP
-    CPATHS = [_MP(r) for r in rings]
+    CPATHS = []
     # a label per region: the name, the temperatures, the chance — moved apart where they would overlap
+    CPATHS = [_MP(r) for r in outline]
     fig.canvas.draw(); rnd = fig.canvas.get_renderer(); placed = []
     labs = sorted(res['adm1'], key=lambda a: -len(a['name']['ru']))
     for a in labs:
