@@ -554,7 +554,7 @@ async function sendRoad(env, chat, lang) {
 async function sendRegions(env, chat, lang, rid) {
   const X = RGX[lang] || RGX.ru, A = await adminData(env, rid);
   if (!A) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
-  const L = lang === 'en' ? 'ru' : lang, v = encodeURIComponent(A.run);
+  const L = lang === 'en' ? 'ru' : lang, v = encodeURIComponent(A.run) + '-r3';  // r3: the picture's own version (a new design is a new address, or Telegram shows the old one from its cache)
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
   await tg(env, 'sendMediaGroup', { chat_id: chat, media: [0, 1].map(k => ({ type: 'photo', media: `${base(env)}/prob/hr/${rid}_adm_${L}_${k}.png?v=${v}`, ...(k ? {} : { caption: `${FLAG[rid]} ${NAMES[rid][lang]} · ${X.title}` }) })) });
   return tg(env, 'sendMessage', regionsList(A, lang, rid, chat));
