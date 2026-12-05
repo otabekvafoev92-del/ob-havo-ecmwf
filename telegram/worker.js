@@ -2742,7 +2742,7 @@ async function blastTick(env) {
 }
 // GitHub's own schedules start late (often by hours) or not at all: the bot (Cloudflare's cron is on time) starts the daily builds itself,
 // each once a day at its time, so the videos are ready before they are due
-const STARTS = [['chan72.yml', 6 * 60 + 2], ['satfox.yml', 16 * 60 + 50], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
+const STARTS = [['chan72.yml', 6 * 60 + 2], ['satfox.yml', 16 * 60 + 50], ['hazard.yml', 17 * 60 + 20], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
 async function startTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), mi = now.getUTCHours() * 60 + now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
   for (const [wf, at, tag] of STARTS) {
@@ -2751,7 +2751,7 @@ async function startTick(env) {
     if (st === '2') continue;
     if (st === '1') {  // started: an hour later, no fresh build on its branch → start once more (a failed run)
       if (mi < at + 60) continue;
-      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'meteogram.yml': 'mgram', 'explain.yml': 'explain', 'world-day.yml': 'world', 'chan72.yml': 'chan72', 'satfox.yml': 'satfox' }[wf];
+      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'meteogram.yml': 'mgram', 'explain.yml': 'explain', 'world-day.yml': 'world', 'chan72.yml': 'chan72', 'satfox.yml': 'satfox', 'hazard.yml': 'hazard' }[wf];
       const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null);
       const t0 = Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + at * 60e3;
       if (b && b.commit && Date.parse(b.commit.commit.committer.date) >= t0) { await setKv(env, key, '2'); continue; }
@@ -2855,6 +2855,7 @@ async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); await chanAir(env, now, day); if (now.getUTCHours() < 7) return;
   await chanPost72(env, day);
   await chanSat(env, now, day);
+  await chanHazard(env, now, day);
   if (now.getUTCDay() === 0) await chanPost72(env, day, '15');  // Sunday: one post
 }
 // every evening: the day's satellite film (Meteosat IODC, visible light over the daylight hours) — one post, one video, three languages (tools/sat_fox.py, branch satfox)
@@ -2872,6 +2873,19 @@ async function chanSat(env, now, day) {
   const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `https://raw.githubusercontent.com/${REPO}/${sha}/sat.mp4`, supports_streaming: true, width: 1920, height: 1080, duration: meta.duration || 12,
     caption: `${blk('uz')}${SEP}${blk('ru')}${SEP}${blk('en')}\n\nℹ️ EUMETSAT · Meteosat IODC`, parse_mode: 'HTML' });
   if (!r.ok) { console.log('chan sat', r.description); await setKv(env, key, ''); }
+}
+// every evening from 18:00: the hazard story for tomorrow (ice / fog by region; three vertical videos, one album); no post when none is expected (tools/hazard_story.py, branch hazard)
+async function chanHazard(env, now, day) {
+  const key = `chan_hz_${day}`; if (now.getUTCHours() < 18 || (await kv(env, key))) return;
+  const b = await ghApi(env, 'branches/hazard').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
+  if (!sha || !made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day || new Date(made + TZ * 3600e3).getUTCHours() < 17) return;
+  const meta = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/hz.json`).then(r => r.ok ? r.json() : null).catch(() => null); if (!meta) return;
+  await setKv(env, key, '1'); if (meta.none) return;
+  const T = { uz: ['🇺🇿', '⚠️ <b>Ertaga xavfli hodisalar</b>', 'Yaxmalak', 'Tuman'], ru: ['🇷🇺', '⚠️ <b>Завтра: опасные явления</b>', 'Гололедица', 'Туман'], en: ['🇬🇧', '⚠️ <b>Tomorrow: hazards</b>', 'Black ice', 'Fog'] };
+  const blk = L => [`${T[L][0]} ${T[L][1]}`, meta.ice && meta.ice[L] && meta.ice[L].length ? `🧊 <b>${T[L][2]}:</b> ${esc(meta.ice[L].join(', '))}` : '', meta.fog && meta.fog[L] && meta.fog[L].length ? `🌫 <b>${T[L][3]}:</b> ${esc(meta.fog[L].join(', '))}` : ''].filter(Boolean).join('\n');
+  const media = ['uz', 'ru', 'en'].map((L, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${sha}/hz_${L}.mp4`, width: 1080, height: 1920, duration: meta.duration || 5, supports_streaming: true, ...(i ? {} : { caption: `${blk('uz')}\n\n${blk('ru')}\n\n${blk('en')}`.slice(0, 1000), parse_mode: 'HTML' }) }));
+  const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media });
+  if (!r.ok) { console.log('chan hazard', r.description); await setKv(env, key, ''); }
 }
 // every night from 03:00: the places asked for at least twice in the last 7 days are built ahead, so in the morning they go out at once;
 // the video is sent silently to the admin to get Telegram's file id, then that message is deleted
