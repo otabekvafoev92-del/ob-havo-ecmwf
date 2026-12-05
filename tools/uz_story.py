@@ -11,6 +11,7 @@ args = [a for a in sys.argv[1:] if not a.startswith('--')]
 OUT = pathlib.Path(args[0]); OUT.mkdir(parents=True, exist_ok=True)
 W, H, FPS, SEC = 1080, 1920, 24, 5
 FD = '/usr/share/fonts/opentype/inter/'
+MUSIC = ROOT / 'tools' / 'music' / 'toccata.mp3'  # the music under the video (the user's own track)
 GEO = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']; A1, A2 = GEO['adm1'], GEO['adm2']
 
 # Tashkent city has 5 districts in the admin file, the story needs all 12: (ru, uz, en, lon, lat)
@@ -258,8 +259,8 @@ def main():
             rows = [(p[{'ru': 0, 'uz': 1, 'en': 2}[lang]], x[0], x[1], x[2]) for p, x in zip(g, v)]
             for im in frames(bgb, lang, gk, rows, pi, pn, dl, i, len(data), i == 0):
                 im.save(tmp / f'f{n:05d}.jpg', quality=92); n += 1
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-i', str(tmp / 'f%05d.jpg'), '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
-                        '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '32k', '-shortest', '-movflags', '+faststart', str(OUT / f'us_{lang}.mp4')], check=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-i', str(tmp / 'f%05d.jpg'), '-i', str(MUSIC), '-af', f'afade=t=in:d=1,afade=t=out:st={max(0, n / FPS - 1.5):.2f}:d=1.5', '-t', f'{n / FPS:.2f}', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
+                        '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', str(OUT / f'us_{lang}.mp4')], check=True)
         if FIX:
             for i in range(len(data)): Image.open(tmp / f'f{i * FPS * SEC + FPS * 3:05d}.jpg').save(OUT / f'us_{lang}_{i}.jpg')
     shutil.rmtree(tmp, ignore_errors=True)

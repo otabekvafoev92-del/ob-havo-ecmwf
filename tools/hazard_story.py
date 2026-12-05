@@ -10,6 +10,7 @@ FIX = '--fixture' in sys.argv
 OUT = pathlib.Path([a for a in sys.argv[1:] if not a.startswith('--')][0]); OUT.mkdir(parents=True, exist_ok=True)
 W, H, FPS, SEC = 1080, 1920, 24, 5
 FD = '/usr/share/fonts/opentype/inter/'
+MUSIC = ROOT / 'tools' / 'music' / 'toccata.mp3'  # the music under the video (the user's own track)
 G = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']['adm1']
 
 
@@ -159,8 +160,8 @@ def main():
                 s = slide(bg, lang, kind, dl, pl, i, len(hz), k / (FPS * SEC))
                 if k < 8 and i == 0: s = Image.blend(Image.new('RGB', (W, H), (0, 0, 0)), s, smooth(k / 8))
                 s.save(tmp / f'f{n:05d}.jpg', quality=92); n += 1
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-i', str(tmp / 'f%05d.jpg'), '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-c:v', 'libx264', '-preset', 'veryfast',
-                        '-crf', '23', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '32k', '-shortest', '-movflags', '+faststart', str(OUT / f'hz_{lang}.mp4')], check=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-i', str(tmp / 'f%05d.jpg'), '-i', str(MUSIC), '-af', f'afade=t=in:d=1,afade=t=out:st={max(0, n / FPS - 1.5):.2f}:d=1.5', '-t', f'{n / FPS:.2f}', '-c:v', 'libx264', '-preset', 'veryfast',
+                        '-crf', '23', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', str(OUT / f'hz_{lang}.mp4')], check=True)
         if FIX: Image.open(tmp / f'f{n // 4:05d}.jpg').save(OUT / f'hz_{lang}.jpg')
     shutil.rmtree(tmp, ignore_errors=True)
     nms = lambda L: {k: [p[0].get(k) or p[0]['en'] for p in L] for k in ('uz', 'ru', 'en')}
