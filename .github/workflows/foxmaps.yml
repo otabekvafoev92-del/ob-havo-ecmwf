@@ -1,0 +1,25 @@
+name: Forecast maps (Fox look)
+# photos (48 h, 72 h, 7 and 15 days × temperature, precipitation, wind) and videos (72 h, 7 and 15 days) by regions of Uzbekistan, in ru / uz / en (tools/fox_maps.py) → branch "foxmaps"
+on:
+  schedule:
+    - cron: '40 9,21 * * *'   # after the 00 and 12 UTC ECMWF runs reach Open-Meteo
+  workflow_dispatch: {}
+permissions: {contents: write}
+concurrency: {group: foxmaps, cancel-in-progress: true}
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter >/dev/null; }
+          pip install -q numpy pillow requests
+          mkdir -p out; python -u tools/fox_maps.py out
+          du -sh out; ls out | head -60
+          cd out && git init -q && git checkout -q -b foxmaps && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -q -m "foxmaps $(date -u +%F' '%H:%M)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" foxmaps
