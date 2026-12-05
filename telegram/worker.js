@@ -1579,9 +1579,9 @@ async function subMenu(env, chat, lang, rid, which, u) {
   const pl = u && u.place ? JSON.parse(u.place) : CAP[rid] || CAP.UZ;
   let rows;
   const tr = `${base(env)}/live.html?r=UZ&l=${lang}&lat=41.311&lon=69.279&traffic=1`, trB = { text: { ru: '🚗 Пробки на карте (Яндекс)', uz: '🚗 Tirbandliklar xaritada (Yandex)', en: '🚗 Traffic on the map (Yandex)' }[lang] || '🚗 Пробки', ...(chat > 0 ? { web_app: { url: tr } } : { url: tr }) };
-  if (which === 'uzb') rows = [[a('now'), a('days')], [{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [a('regions'), a('alerts')],
+  if (which === 'uzb') rows = [[a('now')], [{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [a('regions'), a('alerts')],
     [{ text: WQB[lang] || WQB.ru, callback_data: `WQ:${lang}` }], [{ text: R.fog, callback_data: `FG:${lang}:UZ` }, { text: M.remind, callback_data: `NS:${lang}:days` }], [trB]];
-  else if (which === 'fc') rows = [[a('now'), a('days')], [{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [a('alerts'), { text: WQB[lang] || WQB.ru, callback_data: `WQ:${lang}` }],
+  else if (which === 'fc') rows = [[a('now')], [{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [a('alerts'), { text: WQB[lang] || WQB.ru, callback_data: `WQ:${lang}` }],
     [{ text: M.remind, callback_data: `NS:${lang}:days` }], [{ text: R.fog, callback_data: `FG:${lang}:${rid}` }, { text: '⏰ ' + R.fog.replace(/^\S+\s/, ''), callback_data: `NS:${lang}:fog` }]];
   else if (which === 'mtnair') rows = [[a('mtn'), a('air')], [a('alerts')]];
   else rows = [[{ text: { ru: '🌐 Язык · Til · Language', uz: '🌐 Til · Язык · Language', en: '🌐 Language · Til · Язык' }[lang] || '🌐 Язык', callback_data: `MA:${lang}:langpick` }],
@@ -1664,7 +1664,7 @@ function menuKbInline(env, lang, id) {
   return { inline_keyboard: [
     // coloured buttons (Telegram 2026+): blue = main actions, green = forecast texts, the rest plain
     [{ text: T[lang].today, callback_data: `T:${lang}:${id}`, style: 'primary' }],
-    [{ text: T[lang].days, callback_data: `D:${lang}:${id}`, style: 'success' }, { text: (VALL[lang] || VALL.ru), callback_data: `VM:${lang}:${id}`, style: 'primary' }],
+    [{ text: (VALL[lang] || VALL.ru), callback_data: `VM:${lang}:${id}`, style: 'primary' }],
     [{ text: T[lang].cities, callback_data: `Y:${lang}:${id}` }, { text: T[lang].sub, callback_data: `B:${lang}:${id}` }],
     [{ text: T[lang].site, web_app: { url: site(env, `prob/${id}/${lang}/prob`) } }, { text: T[lang].back, callback_data: `L:${lang}` }],
     [{ text: (RTX[lang] || RTX.ru).btn, callback_data: `RT:${lang}:${id}`, style: 'success' }],
@@ -2121,11 +2121,11 @@ async function pointForecast(env, chat, lang, lat, lon, place, kbOver, range) {
   if (rid_ && chat > 0 && !(kbOver && kbOver.keyboard)) {
     const u = `${base(env)}/live.html?r=${rid_}&l=${lang}&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&n=${encodeURIComponent(String(nm).replace(/<[^>]+>/g, '').slice(0, 40))}`;
     // (the menu keyboard under the input field is persistent: it stays while this message carries the map button)
-    const mk = { inline_keyboard: [[{ text: (MAPB[lang] || MAPB.ru), web_app: { url: u } }], [phBtn(lang, lat, lon)], [pvBtn(lang, lat, lon)], [h7Btn(lang, lat, lon)], [{ text: (SUBM[lang] || SUBM.ru).remind, callback_data: `NS:${lang}:days` }]] };
+    const mk = { inline_keyboard: [[{ text: (MAPB[lang] || MAPB.ru), web_app: { url: u } }], [{ text: (SUBM[lang] || SUBM.ru).remind, callback_data: `NS:${lang}:days` }]] };
     if (await sendCard(env, chat, cardD, cardQ, capC, mk)) return true;
     return tg(env, 'sendMessage', { chat_id: chat, text: text.slice(0, 4000), parse_mode: 'HTML', reply_markup: mk });
   }
-  const mk2 = chat > 0 ? { inline_keyboard: [[phBtn(lang, lat, lon)], [pvBtn(lang, lat, lon)], [h7Btn(lang, lat, lon)], [{ text: (SUBM[lang] || SUBM.ru).remind, callback_data: `NS:${lang}:days` }]] } : kb;
+  const mk2 = chat > 0 ? { inline_keyboard: [[{ text: (SUBM[lang] || SUBM.ru).remind, callback_data: `NS:${lang}:days` }]] } : kb;
   if (await sendCard(env, chat, cardD, cardQ, capC, mk2)) return true;
   if (chat > 0) return tg(env, 'sendMessage', { chat_id: chat, text: text.slice(0, 4000), parse_mode: 'HTML', reply_markup: mk2 });
   return tg(env, 'sendMessage', { chat_id: chat, text: text.slice(0, 4000), parse_mode: 'HTML', ...(kb ? { reply_markup: kb } : {}) });
