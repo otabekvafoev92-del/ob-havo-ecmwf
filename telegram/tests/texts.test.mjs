@@ -151,3 +151,21 @@ test('two cities with one name in different countries keep their country', () =>
 test('a very long place name does not break the post', () => {
   const p = T.todayPost({ name: 'Городское поселение с очень длинным названием '.repeat(4), country: 'Узбекистан' }, day(), META, 'ru', opt); assert.ok(T.tagsBalanced(p.full)); assert.ok(p.ok);
 });
+
+/* ---------- stage 2: the caption of the 15-day video ---------- */
+const d15 = Array.from({ length: 15 }, (_, i) => ({ date: `2026-12-${String(6 + i).padStart(2, '0')}`, tmax: 6 + (i > 9 ? -4 : 0), tmin: -2 - (i > 9 ? 3 : 0), pop: i === 3 || i === 7 ? 70 : 10, mm: i === 3 ? 4 : 0, gust: 8 + i }));
+test('days15Caption ru: title, conclusion, ranges, note on days 11–15, update time, no junk', () => {
+  const p = T.days15Caption(tash, d15, META, 'ru', opt);
+  assert.ok(p.ok, JSON.stringify(p.errors));
+  assert.match(p.full, /🎬 <b>Прогноз погоды на 15 дней — Ташкент<\/b>/);
+  assert.match(p.full, /<blockquote>[\s\S]*Ожидается похолодание[\s\S]*<\/blockquote>/);
+  assert.match(p.full, /🌡 −5…\+6\s°C/); assert.match(p.full, /🌧[\s\S]*9 декабря/); assert.match(p.full, /💨 Порывы до 22 м\/с/);
+  assert.match(p.full, /Дни 11–15 — предварительный прогноз/); assert.match(p.full, /Обновлено/); assert.match(p.full, /Модели: ECMWF/);
+  assert.ok(!bad(p.full), p.full); assert.ok(T.plainLen(p.full) <= T.CAPTION_LIMIT);
+});
+test('days15Caption uz and missing values', () => {
+  const p = T.days15Caption(tashUz, d15, META, 'uz', opt);
+  assert.ok(p.ok); assert.match(p.full, /15 kunlik ob-havo prognozi — Toshkent/); assert.match(p.full, /11–15-kunlar — dastlabki prognoz/); assert.ok(!bad(p.full));
+  const q = T.days15Caption(tash, d15.map(d => ({ date: d.date })), META, 'ru', opt);
+  assert.ok(!bad(q.full)); assert.ok(!/🌡|💨|🌧/.test(q.full));
+});

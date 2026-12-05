@@ -404,3 +404,24 @@ export function safeText(post, L) {
   L = lg(L); if (post && post.ok && post.full) return { text: post.full, errors: post.errors };
   return { text: null, errors: (post && post.errors) || [], fallback: D[L].unavailable };
 }
+
+/** The caption under the 15-day video (stage 2). days: the 15 daily objects of the video (date,tmax,tmin,pop,mm,gust); the same numbers as in the video. */
+export function days15Caption(place, days, meta, L, opts = {}) {
+  L = lg(L); const X = D[L]; const tz = (place && place.tz) || TZ; const list = (days || []).filter(d => d && d.date);
+  const nm = place && place.name ? esc(place.name) : '';
+  const tmx = list.filter(d => has(d.tmax)), tmn = list.filter(d => has(d.tmin));
+  const lo = tmn.length ? Math.min(...tmn.map(d => d.tmin)) : null, hi = tmx.length ? Math.max(...tmx.map(d => d.tmax)) : null;
+  const wet = list.filter(d => (has(d.pop) && d.pop >= 40) || (has(d.mm) && d.mm >= 1)).map(d => fDate(d.date, L, false));
+  const gusts = list.filter(d => has(d.gust)).map(d => d.gust), gmax = gusts.length ? Math.max(...gusts) : null;
+  const first = tmx.slice(0, 5), last = tmx.slice(-5);
+  const avg = a => a.reduce((s, d) => s + d.tmax, 0) / a.length, dl = first.length && last.length ? avg(last) - avg(first) : 0;
+  const trend = dl >= 2 ? (L === 'ru' ? 'Ожидается потепление' : 'Iliydi') : dl <= -2 ? (L === 'ru' ? 'Ожидается похолодание' : 'Sovuydi') : (L === 'ru' ? 'Температура меняется слабо' : 'Harorat kam o‘zgaradi');
+  const wetTxt = wet.length ? (L === 'ru' ? `осадки вероятны ${wet.slice(0, 4).join(', ')}` : `yog‘in ehtimoli: ${wet.slice(0, 4).join(', ')}`) : (L === 'ru' ? 'существенных осадков не ожидается' : 'sezilarli yog‘in kutilmaydi');
+  const concl = `${trend}, ${wetTxt}.`;
+  const title = `🎬 <b>${L === 'ru' ? 'Прогноз погоды на 15 дней' : '15 kunlik ob-havo prognozi'}${nm ? ` ${DASH} ${nm}` : ''}</b>`;
+  const lines = [has(lo) && has(hi) ? `🌡 ${fTrange(lo, hi)}` : '', wet.length ? `🌧 ${L === 'ru' ? 'Наиболее вероятны осадки' : 'Yog‘in ehtimoli yuqori'}: ${wet.slice(0, 4).join(', ')}` : '', has(gmax) ? `💨 ${L === 'ru' ? 'Порывы до' : 'Zarbalar'} ${L === 'ru' ? '' : 'gacha '}${Math.round(gmax)} ${X.ms}`.replace('  ', ' ') : ''].filter(Boolean);
+  const note = L === 'ru' ? 'Дни 11–15 — предварительный прогноз: чем дальше срок, тем выше вероятность изменений.' : '11–15-kunlar — dastlabki prognoz: muddat qancha uzoq bo‘lsa, o‘zgarish ehtimoli shuncha yuqori.';
+  const full = sanitize([title, quoteP([esc(concl)]), lines.join('\n'), `<i>${esc(note)}</i>`, sourcesLine(meta, L, tz)].filter(Boolean).join('\n\n'));
+  const short = sanitize([title, quoteP([esc(concl)]), lines.join('\n'), `<i>${esc(note)}</i>`].filter(Boolean).join('\n\n'));
+  return finish({ title: `🎬 15`, short, full, conclusion: concl }, { place, meta, L, kind: 'video', ...opts });
+}
