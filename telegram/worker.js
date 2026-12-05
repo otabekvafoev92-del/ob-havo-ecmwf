@@ -369,8 +369,21 @@ async function tg(env, method, body) {
   else if (body && method === 'sendMessage' && typeof body.text === 'string' && (body.text.length >= 250 || body.chat_id === CHAN) && !(body.reply_markup && body.reply_markup.force_reply)) body = { ...body, text: sig(body.text, 4096, undefined, body.parse_mode === 'HTML') };
   // under every video / picture of the channel: buttons that open the bot and send the regions' weather map at once (/start map_<lang>)
   if (body && body.chat_id === CHAN && /^send(Video|Photo|Animation)$/.test(method) && !body.reply_markup) body = { ...body, reply_markup: { inline_keyboard: [[['uz', '🗺 Viloyatlar'], ['ru', '🗺 Области'], ['en', '🗺 Regions']].map(([l, t]) => ({ text: t, url: `https://t.me/ObHavo_ECMWF_bot?start=map_${l}` }))] } };
+  if (body && body.reply_markup && (body.reply_markup.inline_keyboard || body.reply_markup.keyboard)) body = { ...body, reply_markup: dedupeKb(body.reply_markup) };
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return r.json();
+}
+// no duplicated buttons in one keyboard: the same action twice (the same callback / link / web page) or the same text twice (the first stays); empty rows go
+function dedupeKb(rm) {
+  const seen = new Set(), seenT = new Set(), act = b => b.callback_data ? `c:${b.callback_data}` : b.url ? `u:${b.url}` : b.web_app ? `w:${b.web_app.url}` : b.request_location ? 'loc' : '';
+  const keep = (rows, inline) => rows.map(row => row.filter(b => {
+    const a = act(b), t = String(b.text || '').trim().toLowerCase();
+    if (a && seen.has(a)) return false;
+    if (t.length > 2 && seenT.has(t) && !b.request_location) return false;
+    if (a) seen.add(a); seenT.add(t); return true;
+  })).filter(row => row.length);
+  if (rm.inline_keyboard) return { ...rm, inline_keyboard: keep(rm.inline_keyboard, true) };
+  return { ...rm, keyboard: keep(rm.keyboard, false) };
 }
 async function manifest(env, fresh) {
   const r = await fetch(`${base(env)}/prob/manifest.json${fresh ? '?t=' + Date.now() : ''}`, { cf: { cacheTtl: fresh ? 0 : 600 } });
