@@ -680,6 +680,8 @@ async function cityPurgeTick(env) {
   const admin = await kv(env, 'admin'); if (!admin) return;
   await db(env);
   await env.DB.prepare("DELETE FROM notif WHERE sec IN ('c_tash', 'c_r1', 'c_r2')").run().catch(() => {});
+  { const k0 = +(await kv(env, 'cpurge_br') || 0);  // the 15 branches with the finished videos: 5 a run
+    if (k0 < 15) { for (let k = k0; k < Math.min(15, k0 + 5); k++) { const r = await ghApi(env, `git/refs/heads/city-${k}`, { method: 'DELETE' }); if (!r.ok && r.status !== 422 && r.status !== 404) console.log('cpurge branch', k, r.status); } await setKv(env, 'cpurge_br', String(k0 + 5)); } }
   let st = JSON.parse((await kv(env, 'cpurge') || 'null')); if (st && st.done) return;
   const look = async id => {  // the caption of a channel post, or null when there is no such post
     const r = await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: id, disable_notification: true });
