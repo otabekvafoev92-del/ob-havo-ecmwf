@@ -15,8 +15,9 @@ FIX = '--fixture' in sys.argv
 LANGS = (sys.argv[sys.argv.index('--langs') + 1] if '--langs' in sys.argv else 'ru,uz,en').split(',')
 TASH = 5
 LAT0, LAT1 = 36.9, 45.9; TOP = 165                        # the map under the header
-SC = 0.86 * (H - TOP - 20) / (LAT1 - LAT0);  # the map a bit smaller: room around the republic for the labels
-YOFF = 26; COSL = math.cos(math.radians(41)); LONC = 64.6
+MAPTOP = 350                                              # the labels stand above the map in two rows, the map is under them
+SC = (H - MAPTOP - 36) / (LAT1 - LAT0);
+YOFF = 0; COSL = math.cos(math.radians(41)); LONC = 64.6
 LON0, LON1 = LONC - W / 2 / (SC * COSL), LONC + W / 2 / (SC * COSL)
 
 
@@ -26,7 +27,7 @@ def F(w, s):
     return ImageFont.load_default()
 
 
-def px(lon, lat): return ((lon - LON0) * SC * COSL, TOP + YOFF + (LAT1 - lat) * SC)
+def px(lon, lat): return ((lon - LON0) * SC * COSL, MAPTOP + YOFF + (LAT1 - lat) * SC)
 
 
 # ---------- scales (edges → colours, one chip per bin) ----------
@@ -169,7 +170,7 @@ def draw(L, var, vals, title2, foot=None, snow_mode=None, part='full'):
             if len(pts) > 2: d.line(pts + [pts[0]], fill=(255, 255, 255, 235), width=3, joint='curve')
     base_im = im.convert('RGB'); lay = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)  # names, values and header go on their own layer: a cross-fade moves the colours only, the text never ghosts
     # labels: each as near to its region's centre as it can be without touching the others
-    fl = F('Bold', 22); fv = F('ExtraBold', 34); fv2 = F('Bold', 26)
+    fl = F('Bold', 20); fv = F('ExtraBold', 32); fv2 = F('Bold', 25)
     texts = {}
     for a, v in zip(G, vals):
         if var == 't':
@@ -186,30 +187,21 @@ def draw(L, var, vals, title2, foot=None, snow_mode=None, part='full'):
         return max(wn, wv), 92
     hit = lambda b, o: not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3])
     place = {}
-    # names and values stand OUTSIDE the republic, in two columns (west and east of it); an arrow points to the region: the map itself stays open
-    order = sorted(G, key=lambda a: px(*a['c'])[0]); half = len(order) // 2
-    for side, grp in (('L', order[:half]), ('R', order[half:])):
-        grp = sorted(grp, key=lambda a: px(*a['c'])[1])
-        ys = [min(max(px(*a['c'])[1], TOP + 70), H - 140) for a in grp]
-        for i in range(1, len(ys)): ys[i] = max(ys[i], ys[i - 1] + 96)             # not closer than one label
-        over = ys[-1] - (H - 140)
-        if over > 0:
-            ys = [y - over for y in ys]
-            for i in range(len(ys) - 2, -1, -1): ys[i] = min(ys[i], ys[i + 1] - 96)
-        wmax = max(size(a)[0] for a in grp)
-        x = 18 + wmax / 2 + 6 if side == 'L' else W - 18 - wmax / 2 - 6
-        for a, y in zip(grp, ys):
-            cx, cy = px(*a['c']); w, h = size(a); xx = x - wmax / 2 + w / 2 if side == 'L' else x + wmax / 2 - w / 2   # the labels touch the picture's edge side by side
-            boxes.append((xx - w / 2 - 4, y - 48, xx + w / 2 + 4, y + 46)); place[a['id']] = (xx, y, cx, cy)
-    fn = F('SemiBold', 26)
-    for iso, (lo, la) in {'KZ': (62.0, 45.6), 'KG': (75.5, 42.3), 'TJ': (71.8, 37.2), 'TM': (58.5, 37.5), 'AF': (66.5, 36.95)}.items():
-        x, y = px(lo, la); wn = d.textlength(X['neigh'][iso], font=fn); b = (x - wn / 2 - 6, y - 18, x + wn / 2 + 6, y + 18)
-        if 0 < b[0] and b[2] < W - 20 and TOP < b[1] and b[3] < H - 70 and not any(hit(b, o) for o in boxes): d.text((x, y), X['neigh'][iso], font=fn, fill=(246, 250, 255, 255), anchor='mm')
-    for a in G:  # the arrows first, the labels over their tails
-        x, y, cx, cy = place[a['id']]; L_ = math.hypot(x - cx, y - cy)
+    # names and values stand ABOVE the map in two staggered rows; an arrow goes down to each region: the map itself stays open
+    n_ = len(G); x0_, x1_ = 125, W - 125; ROWS = (206, 298); slots = [x0_ + (x1_ - x0_) * i / (n_ - 1) for i in range(n_)]
+    from scipy.optimize import linear_sum_assignment   # which label goes to which slot: the shortest arrows in total, so none of them cross
+    cost = np.array([[math.hypot(px(*a['c'])[0] - sx, px(*a['c'])[1] - 370) for sx in slots] for a in G])
+    ri, ci = linear_sum_assignment(cost)
+    for r_, c_ in zip(ri, ci):
+        a = G[r_]; cx, cy = px(*a['c']); w, h = size(a); x = slots[c_]; y = ROWS[c_ % 2]
+        boxes.append((x - w / 2 - 4, y - 48, x + w / 2 + 4, y + 46)); place[a['id']] = (x, y, cx, cy)
+    YE = 370   # every label has a stem going straight down (through the gap of the lower row), then an arrow to its region
+    for a in G:
+        x, y, cx, cy = place[a['id']]; L_ = math.hypot(cx - x, cy - YE)
         if L_ < 1: continue
-        ux, uy = (cx - x) / L_, (cy - y) / L_; hx, hy = cx - ux * 4, cy - uy * 4; n_ = 15
-        d.line((x, y, hx - ux * n_, hy - uy * n_), fill=(255, 255, 255, 255), width=7); d.line((x, y, hx - ux * n_, hy - uy * n_), fill=(14, 30, 60, 255), width=3)
+        ux, uy = (cx - x) / L_, (cy - YE) / L_; hx, hy = cx - ux * 4, cy - uy * 4; n_ = 15
+        pts_ = [(x, y + 40), (x, YE), (hx - ux * n_, hy - uy * n_)]
+        d.line(pts_, fill=(255, 255, 255, 255), width=7, joint='curve'); d.line(pts_, fill=(14, 30, 60, 255), width=3, joint='curve')
         tri = [(hx, hy), (hx - ux * 24 - uy * 11, hy - uy * 24 + ux * 11), (hx - ux * 24 + uy * 11, hy - uy * 24 - ux * 11)]
         d.polygon(tri, fill=(255, 255, 255, 255)); d.polygon([(hx - ux * 3, hy - uy * 3), (hx - ux * 22 - uy * 8, hy - uy * 22 + ux * 8), (hx - ux * 22 + uy * 8, hy - uy * 22 - ux * 8)], fill=(14, 30, 60, 255))
     for a, v in zip(G, vals):
