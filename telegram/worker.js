@@ -627,7 +627,7 @@ async function sendDistricts(env, chat, lang, rid, id, msgId, photo) {  // photo
   const btn = ds.map(d => ({ text: admName(d, lang).replace(/ р-н$| tumani$/, ''), callback_data: `RX:${lang}:${rid}:${d.i}` })), rows = [];
   for (let i = 0; i < btn.length; i += 3) rows.push(btn.slice(i, i + 3));
   const cc = r.c || (ds[0] && ds[0].c);  // the region's 15 days as a chart, at its centre
-  const kb = { inline_keyboard: [...(cc ? [[{ ...phBtn(lang, +cc[1], +cc[0]), text: `${(PHX[lang] || PHX.ru).btn}: ${admName(r, lang)}` }]] : []), ...rows, [{ text: X.back, callback_data: `RB:${lang}:${rid}` }]] };
+  const kb = { inline_keyboard: [...(rid === 'UZ' ? [[{ text: ({ ru: '🎞 Видео по районам', uz: '🎞 Tumanlar bo‘yicha video', en: '🎞 Video by district' })[lang] || '🎞', callback_data: `UR:${lang}:UZ:${id}` }]] : []), ...(cc ? [[{ ...phBtn(lang, +cc[1], +cc[0]), text: `${(PHX[lang] || PHX.ru).btn}: ${admName(r, lang)}` }]] : []), ...rows, [{ text: X.back, callback_data: `RB:${lang}:${rid}` }]] };
   const body = { chat_id: chat, text, parse_mode: 'HTML', reply_markup: kb };
   if (msgId && !photo) { const e = await tg(env, 'editMessageText', { ...body, message_id: msgId }); if (e.ok || /not modified/.test(e.description || '')) return e; }
   return tg(env, 'sendMessage', body);
@@ -798,6 +798,15 @@ async function sendUstory(env, chat, lang) {
   if (!info || info.meta.day < today) return tg(env, 'sendMessage', { chat_id: chat, text: { ru: 'Видео на завтра выходит каждый вечер, чуть позже будет готово.', uz: 'Ertangi video har kuni kechqurun chiqadi, birozdan keyin tayyor bo‘ladi.', en: 'The video for tomorrow comes out every evening, it will be ready a little later.' }[L] });
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
   return tg(env, 'sendVideo', { chat_id: chat, video: `https://raw.githubusercontent.com/${REPO}/${info.sha}/us_${L}.mp4`, supports_streaming: true, width: 1080, height: 1920, duration: info.meta.duration || 30, caption: `🎞 <b>${{ ru: 'Погода на завтра · вся республика', uz: 'Ertangi ob-havo · butun respublika', en: 'Tomorrow’s weather · the whole republic' }[L]}</b>\n${{ ru: 'Ташкент, область и все регионы: день и ночь', uz: 'Toshkent, viloyat va barcha hududlar: kun va tun', en: 'Tashkent, its region and all regions: day and night' }[L]}`, parse_mode: 'HTML' });
+}
+// the video of one region by its districts and towns (tools/uz_story.py --regions, branch ustory: ur_<region id>_<lang>.mp4)
+async function sendUregion(env, chat, lang, id) {
+  const L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', b = await ghApi(env, 'branches/ustory').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+  const meta = sha ? await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/ur.json`).then(r => r.ok ? r.json() : null).catch(() => null) : null, today = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10), m = meta && meta.regions && meta.regions[id];
+  if (!m || meta.day < today) return tg(env, 'sendMessage', { chat_id: chat, text: { ru: 'Видео по районам выходит каждый вечер, чуть позже будет готово.', uz: 'Tumanlar bo‘yicha video har kuni kechqurun chiqadi, birozdan keyin tayyor bo‘ladi.', en: 'The video by district comes out every evening, it will be ready a little later.' }[L] });
+  const A = await adminData(env, 'UZ'), r = A && A.adm1.find(a => a.id === id);
+  await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+  return tg(env, 'sendVideo', { chat_id: chat, video: `https://raw.githubusercontent.com/${REPO}/${sha}/ur_${id}_${L}.mp4`, supports_streaming: true, width: 1080, height: 1920, duration: m.duration || 15, caption: `🎞 <b>${esc(r ? admName(r, L) : '')}</b> · ${{ ru: 'погода по районам и городам на завтра', uz: 'ertaga tumanlar va shaharlar bo‘yicha ob-havo', en: 'tomorrow’s weather by district and town' }[L]}`, parse_mode: 'HTML' });
 }
 // every evening from 18:00 the owner gets the three videos in the bot, ready to put into the channel's story
 async function ustoryOwner(env, now, day) {
@@ -3595,6 +3604,7 @@ async function handle(up, env) {
   if (kind === 'RF') return sendInvite(env, chat.id, lang);
   if (kind === 'RT') return tg(env, 'sendMessage', { chat_id: chat.id, parse_mode: 'HTML', text: (RTX[lang] || RTX.ru).ask });
   if (kind === 'US') return sendUstory(env, chat.id, lang);
+  if (kind === 'UR') return sendUregion(env, chat.id, lang, +cb.data.split(':')[3]);
   if (kind === 'NOOP') return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
   if (kind === 'FX' && (id === 'v' || id === 'p')) return fxMenu(env, chat.id, lang, id);
   if (kind === 'FH') { const [, , md, hh] = cb.data.split(':'); if ((md === 'v' || md === 'p') && FXT[lang] && [15, 7, 72, 48].includes(+hh) && !(md === 'v' && +hh === 48)) return fxSend(env, chat.id, lang, md, +hh); return; }
