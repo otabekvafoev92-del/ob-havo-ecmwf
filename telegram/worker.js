@@ -1660,9 +1660,10 @@ async function subMenu(env, chat, lang, rid, which, u) {
 // countries and cities are keyboards too: the chosen one is marked with ✅
 function countryRk(lang, cur) {  // the continents first (then the countries, the towns, the regions and districts), the current country as a shortcut
   const X = RKL[lang] || RKL.ru, C = CONT[lang] || CONT.ru;
-  const rows = [[{ text: `${FLAG.world} ${NAMES.world[lang]}` }, { text: X.csearch }], [{ text: C.AS }, { text: C.EU }], [{ text: C.AF }, { text: C.NA }], [{ text: C.SA }]];
-  if (cur && cur !== 'UZ' && NAMES[cur] && FLAG[cur]) rows.unshift([{ text: `✅ ${FLAG[cur]} ${NAMES[cur][lang]}` }]);  // the current country: a shortcut under Uzbekistan
-  rows.unshift([{ text: `${cur === 'UZ' ? '✅ ' : ''}${FLAG.UZ} ${NAMES.UZ[lang]}` }]);  // Uzbekistan always first, one wide button in the middle
+  const rows = [[{ text: `${FLAG.world} ${NAMES.world[lang]}` }], [{ text: C.AS }], [{ text: C.EU }], [{ text: C.AF }], [{ text: C.NA }], [{ text: C.SA }]];
+  if (cur && cur !== 'UZ' && NAMES[cur] && FLAG[cur]) rows.unshift([{ text: `✅ ${FLAG[cur]} ${NAMES[cur][lang]}` }]);  // the current country: a shortcut
+  rows.unshift([{ text: X.csearch }]);  // the search right after Uzbekistan
+  rows.unshift([{ text: `${cur === 'UZ' ? '✅ ' : ''}${FLAG.UZ} ${NAMES.UZ[lang]}` }]);  // Uzbekistan first, one wide button
   rows.unshift([{ text: X.home }]);  // the main menu button is always at the top
   return { keyboard: rows, resize_keyboard: true };
 }
