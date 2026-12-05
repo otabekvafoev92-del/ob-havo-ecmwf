@@ -146,7 +146,7 @@ def label_of(L, a):
     return n.strip()
 
 
-def draw(L, var, vals, title2, foot=None, snow_mode=None):
+def draw(L, var, vals, title2, foot=None, snow_mode=None, part='full'):
     """One frame: header (title, scale strip, period), regions coloured by their value, name + value chips."""
     global BASE
     if BASE is None: BASE = base_layer()
@@ -166,20 +166,22 @@ def draw(L, var, vals, title2, foot=None, snow_mode=None):
         for ring in a['r']:
             pts = [px(*p) for p in ring]
             if len(pts) > 2: d.line(pts + [pts[0]], fill=(255, 255, 255, 235), width=3, joint='curve')
+    base_im = im.convert('RGB'); lay = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)  # names, values and header go on their own layer: a cross-fade moves the colours only, the text never ghosts
     # labels: each as near to its region's centre as it can be without touching the others
     fl = F('Bold', 24); fv = F('ExtraBold', 38); fv2 = F('Bold', 28)
     texts = {}
     for a, v in zip(G, vals):
         if var == 't':
-            hi, lo = v; txt = f"{hi:+.0f}°" if title2.get('single') else f"{hi:+.0f}° / {lo:+.0f}°"; txt = txt.replace('-', '−').replace('+0°', '0°').replace('+0 ', '0 ')
+            hi, lo = v; txt = f"{hi:+.0f}°" if title2.get('single') else f"{hi:+.0f}° / {lo:+.0f}°"; txt = txt.replace('-', '−').replace('+0°', '0°').replace('−0°', '0°').replace('+0 ', '0 ').replace('−0 ', '0 ')
         elif var == 'p':
             mm, sn = v; snow = sn >= 0.5 and sn >= mm * 0.6
             txt = '—' if (mm < 0.5 and sn < 0.5) else (f"{sn:.0f} {X['cm']}" if sn >= 1 else f"{sn:.1f} {X['cm']}") if snow else (f"{mm:.0f} {X['mm']}" if mm >= 10 else f"{mm:.1f} {X['mm']}")
         else: txt = f"{v[0]:.0f} {X['ms']}"
         texts[a['id']] = txt
     boxes = [(28, 24, W - 28, 150)]
-    def size(a):
-        wn = d.textlength(label_of(L, a), font=fl) + 24; wv = d.textlength(texts[a['id']], font=fv2 if len(texts[a['id']]) > 7 else fv) + 28
+    REF = '+88°' if (var == 't' and title2.get('single')) else {'t': '+88° / −88°', 'p': f"88.8 {X['mm']}", 'w': f"88 {X['ms']}"}[var]
+    def size(a):  # the same for every step of a video (the width of the longest possible value): the labels never jump from frame to frame
+        wn = d.textlength(label_of(L, a), font=fl) + 24; wv = d.textlength(REF, font=fv2 if len(REF) > 7 else fv) + 28
         return max(wn, wv), 92
     hit = lambda b, o: not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3])
     place = {}
@@ -202,7 +204,7 @@ def draw(L, var, vals, title2, foot=None, snow_mode=None):
         d.rounded_rectangle((x - wn / 2 - 12, y - 45, x + wn / 2 + 12, y - 11), 8, fill=(255, 255, 255, 245)); d.text((x, y - 28), name, font=fl, fill=(10, 22, 44), anchor='mm')
         if var == 't':
             hi, lo = v; k = binof(0.5 * (hi + lo) if title2.get('mean') else hi, sc); txt = f"{hi:+.0f}°".replace('-', '−') if title2.get('single') else f"{hi:+.0f}° / {lo:+.0f}°".replace('-', '−')
-            if txt.startswith('+0°'): txt = txt.replace('+0', '0', 1)
+            txt = txt.replace('+0°', '0°').replace('−0°', '0°')
             col = cols[k]
         elif var == 'p':
             mm, sn = v; snow = sn >= 0.5 and sn * 1.0 >= mm * 0.6
@@ -232,7 +234,9 @@ def draw(L, var, vals, title2, foot=None, snow_mode=None):
     d.rounded_rectangle((W - 360, H - 62, W - 28, H - 18), 12, fill=(8, 18, 40, 235))
     d.text((W - 194, H - 40), 'OSMON', font=F('ExtraBold', 26), fill=(255, 255, 255, 255), anchor='rm'); d.text((W - 188, H - 40), 'OB-HAVO', font=F('ExtraBold', 26), fill=(255, 196, 61, 255), anchor='lm')
     d.text((34, H - 38), foot or X['src'], font=F('SemiBold', 22), fill=(190, 205, 230, 255), anchor='lm')
-    return im.convert('RGB')
+    if part == 'base': return base_im
+    if part == 'over': return lay
+    return Image.alpha_composite(base_im.convert('RGBA'), lay).convert('RGB')
 
 
 def line_of(L, t0, t1, hrs):
@@ -275,7 +279,7 @@ def render_photo(j):
 
 
 def render_frame(args):
-    path, step = args; draw(*step).save(path, quality=90); return path
+    path, step = args; draw(*step, part='base').save(path, quality=92); draw(*step, part='over').save(path.replace('.jpg', '.png')); return path
 
 
 def make_video(hrs, L, steps, tmp):
@@ -285,15 +289,16 @@ def make_video(hrs, L, steps, tmp):
     with cf.ProcessPoolExecutor(os.cpu_count() or 2) as pool:
         paths = [str(d / f'k{i:03d}.jpg') for i in range(len(steps))]
         list(pool.map(render_frame, zip(paths, steps), chunksize=4))
-    imgs = [Image.open(p).convert('RGB') for p in paths]; out = []
-    for i, im in enumerate(imgs):
-        if i and steps[i][1] == steps[i - 1][1]:   # inside a section: a soft cross-fade from the previous step
-            for k in range(1, fade + 1): out.append(Image.blend(imgs[i - 1], im, k / (fade + 1)))
-        for _ in range(hold): out.append(im)
-    last = len(out)
-    for _ in range(18): out.append(imgs[-1])
-    o = d / 'v'; o.mkdir(exist_ok=True)
-    for i, f in enumerate(out): f.save(o / f'{i:05d}.jpg', quality=88)
+    bases = [Image.open(p).convert('RGB') for p in paths]; o = d / 'v'; o.mkdir(exist_ok=True); cnt = [0]
+    def put(base, ov):
+        Image.alpha_composite(base.convert('RGBA'), ov).convert('RGB').save(o / f"{cnt[0]:05d}.jpg", quality=88); cnt[0] += 1
+    for i, im in enumerate(bases):
+        ov = Image.open(paths[i].replace('.jpg', '.png')).convert('RGBA')
+        if i and steps[i][1] == steps[i - 1][1]:   # inside a section: a soft cross-fade of the colours (names and values stay sharp)
+            for k in range(1, fade + 1): put(Image.blend(bases[i - 1], im, k / (fade + 1)), ov)
+        for _ in range(hold): put(im, ov)
+    for _ in range(18): put(bases[-1], ov)
+    out = range(cnt[0])
     dest = OUT / f'{hrs}_{L}.mp4'
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '24', '-i', str(o / '%05d.jpg'), '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-pix_fmt', 'yuv420p',
                     '-vf', 'scale=1920:1080', '-c:a', 'aac', '-b:a', '24k', '-shortest', '-movflags', '+faststart', str(dest)], check=True)
