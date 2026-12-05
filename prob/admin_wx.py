@@ -10,9 +10,9 @@ import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
 COUNTRIES = ('UZ', 'KZ', 'KG')
-TX = {'ru': dict(title='Погода по регионам', today='Сегодня', tomorrow='Завтра', leg='Вероятность осадков за день: синий — дождь, сиреневый — снег', low='без осадков'),
-      'uz': dict(title='Viloyatlar bo‘yicha ob-havo', today='Bugun', tomorrow='Ertaga', leg='Kunlik yog‘in ehtimoli: ko‘k — yomg‘ir, binafsha — qor', low='yog‘insiz'),
-      'tr': dict(title='Bölgelere göre hava', today='Bugün', tomorrow='Yarın', leg='Günlük yağış olasılığı: mavi — yağmur, mor — kar', low='yağışsız')}
+TX = {'ru': dict(title='Погода по регионам', today='Сегодня', tomorrow='Завтра', leg='Вероятность осадков за день: синий — дождь, сиреневый — снег', low='без осадков', ttitle='Температура по регионам', tleg='Средняя температура дня, °C'),
+      'uz': dict(title='Viloyatlar bo‘yicha ob-havo', today='Bugun', tomorrow='Ertaga', leg='Kunlik yog‘in ehtimoli: ko‘k — yomg‘ir, binafsha — qor', low='yog‘insiz', ttitle='Viloyatlar bo‘yicha harorat', tleg='Kunning o‘rtacha harorati, °C'),
+      'tr': dict(title='Bölgelere göre hava', today='Bugün', tomorrow='Yarın', leg='Günlük yağış olasılığı: mavi — yağmur, mor — kar', low='yağışsız', ttitle='Bölgelere göre sıcaklık', tleg='Günün ortalama sıcaklığı, °C')}
 SHORT = {'ru': [(' обл.', ''), ('Восточно-Казахстанская', 'Вост.-Казахстанская'), ('Западно-Казахстанская', 'Зап.-Казахстанская'), ('Северо-Казахстанская', 'Сев.-Казахстанская')],
          'uz': [(' viloyati', ''), (' shahri', '')], 'tr': [(' bölgesi', '')]}
 
@@ -106,8 +106,9 @@ def build(R, region, loc, win_day, Pw, out, langs, run):
               open(out / f'{region}_geo.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     for lang in langs:
         for k in range(2):
-            try: picture(R, G, res, region, lang, k, loc, out / f'{region}_adm_{lang}_{k}.png')
-            except Exception as e: print('admin picture failed', region, lang, k, e, flush=True)
+            for md, nm_ in (('p', 'adm'), ('t', 'admt')):  # the chance of precipitation and the temperature: the same map, another colouring
+                try: picture(R, G, res, region, lang, k, loc, out / f'{region}_{nm_}_{lang}_{k}.png', md)
+                except Exception as e: print('admin picture failed', region, lang, k, md, e, flush=True)
     print('admin', region, len(res['adm1']), 'regions', len(res['adm2']), 'districts', flush=True)
     return res
 
@@ -195,7 +196,7 @@ def borders(P_, G, region, g1=0.11, g2=0.03):
     _BORDERS[key] = R; return R
 
 
-def picture(R, G, res, region, lang, k, loc, path):
+def picture(R, G, res, region, lang, k, loc, path, mode='p'):
     import render as Rn
     from render import plt, matplotlib
     from regions import NAMES, T as TT
@@ -206,7 +207,7 @@ def picture(R, G, res, region, lang, k, loc, path):
     ink0 = Rn.INK; Rn.INK = '#ffffff'
     try: x = Rn._brand(fig, 0.016, 0.965, size=11)
     finally: Rn.INK = ink0
-    fig.text(x + 0.014, 0.965, f"{NAMES[region][lang]} · {X['title']}", fontsize=14, fontfamily=Rn.DISPLAY, fontweight='bold', color='#ffffff', va='center')
+    fig.text(x + 0.014, 0.965, f"{NAMES[region][lang]} · {X['title'] if mode == 'p' else X['ttitle']}", fontsize=14, fontfamily=Rn.DISPLAY, fontweight='bold', color='#ffffff', va='center')
     d = loc[0].date() + dt.timedelta(days=k)
     fig.text(0.984, 0.965, f"{X['today'] if k == 0 else X['tomorrow']} · {L['wd'][d.weekday()]} {d:%d.%m}", fontsize=15, fontfamily=Rn.DISPLAY, fontweight='bold', color='#f0b88a', ha='right', va='center')
     box = [0.006, 0.075, 0.988, 0.85]; ax = fig.add_axes(box); ax.axis('off')
@@ -221,7 +222,18 @@ def picture(R, G, res, region, lang, k, loc, path):
     PC, LC = matplotlib.collections.PolyCollection, matplotlib.collections.LineCollection
     ax.add_collection(PC([r for c__, rr in R.cpoly.items() if c__ != region for r in rr], facecolor=LAND, edgecolor='#ffffff', linewidths=1.2, zorder=1))
     # each region coloured by its chance of rain (blue) or snow (lilac); dry regions stay white
+    TS = [(-30, '#2f4f9e'), (-20, '#3f78c4'), (-10, '#74a9dd'), (-3, '#b7d6ee'), (0, '#e6f1f8'), (3, '#fdeec4'), (10, '#fbd38d'), (18, '#f5a962'), (26, '#ec7a45'), (33, '#d84a32'), (40, '#a8281f')]
+    def tcol(v):  # a smooth blue → white → orange → red scale by the day's mean temperature
+        if not v or v[0] is None: return '#ffffff'
+        t = (v[0] + v[1]) / 2 if v[1] is not None else v[0]
+        if t <= TS[0][0]: return TS[0][1]
+        if t >= TS[-1][0]: return TS[-1][1]
+        for (t0, c0), (t1, c1) in zip(TS, TS[1:]):
+            if t0 <= t <= t1:
+                a_, b_ = matplotlib.colors.to_rgb(c0), matplotlib.colors.to_rgb(c1); f_ = (t - t0) / (t1 - t0)
+                return matplotlib.colors.to_hex([a_[i] + (b_[i] - a_[i]) * f_ for i in range(3)])
     def col(v):
+        if mode == 't': return tcol(v)
         if not v or v[2] < 30: return '#ffffff'
         cs = SNOW_C if v[3] else RAIN_C; return cs[min(3, (v[2] - 30) // 20)]
     by1 = {a['id']: a for a in res['adm1']}
@@ -271,6 +283,7 @@ def picture(R, G, res, region, lang, k, loc, path):
             nm = {'ru': 'Ташкентская обл.' if reg_ else 'г. Ташкент', 'uz': 'Toshkent vil.' if reg_ else 'Toshkent sh.', 'tr': 'Taşkent ili' if reg_ else 'Taşkent şehri'}.get(lang, nm)
         t = f"{Rn.fmt_t(v[0])}…{Rn.fmt_t(v[1])}" if v[0] is not None else ''
         pr = (f"{'❄' if v[3] else '☂'} {v[2]}%") if v[2] >= 20 else X['low']
+        if mode == 't': t, pr = f"{Rn.fmt_t(v[0])}…{Rn.fmt_t(v[1])}" if v[0] is not None else '', ''
         cx, cy = R.proj(*a['c'])
         sx_, sy_ = (e1 - e0), (f1 - f0)
         # the label goes OFF the map: from the region's centre outwards (up first), to the nearest free place that is outside the country
@@ -280,7 +293,7 @@ def picture(R, G, res, region, lang, k, loc, path):
         for pas in (0, 1):  # pass 0: only places outside the country; pass 1: anywhere free
             for dx, dy in cand:
                 x_, y_ = cx + dx * sx_, cy + dy * sy_
-                tx = ax.text(x_, y_, f"{nm}\n{t}  {pr}", fontsize=7.6 if region == 'KZ' else 8.2, ha='center', va='center', color=NAVY, fontweight='bold', linespacing=1.25, zorder=8,
+                tx = ax.text(x_, y_, f"{nm}\n{t}  {pr}".rstrip() if mode == 'p' else f"{nm}\n{t}", fontsize=7.6 if region == 'KZ' else 8.2, ha='center', va='center', color=NAVY, fontweight='bold', linespacing=1.25, zorder=8,
                              bbox=dict(boxstyle='round,pad=0.28,rounding_size=0.6', fc='#ffffffe6', ec='#c9d3de', lw=0.6))
                 bb = tx.get_window_extent(rnd).expanded(1.04, 1.1)
                 ok = not any(bb.overlaps(o) for o in placed) and ax.bbox.x0 <= bb.x0 and bb.x1 <= ax.bbox.x1 and ax.bbox.y0 <= bb.y0 and bb.y1 <= ax.bbox.y1
@@ -299,10 +312,16 @@ def picture(R, G, res, region, lang, k, loc, path):
             if done: break
     # the legend under the map
     lx = 0.016
-    for cs, lab in ((RAIN_C, ''), (SNOW_C, '')):
+    if mode == 't':
+        for j, (t0, c0) in enumerate(TS):
+            fig.patches.append(matplotlib.patches.Rectangle((lx + j * 0.02, 0.028), 0.02, 0.018, transform=fig.transFigure, facecolor=c0, edgecolor='none'))
+            if j % 2 == 0: fig.text(lx + j * 0.02 + 0.01, 0.017, f"{t0:+d}°".replace('+0', '0'), fontsize=7.5, color='#5b6b80', ha='center', va='center')
+        fig.text(lx + len(TS) * 0.02 + 0.012, 0.037, X['tleg'], fontsize=9, color='#5b6b80', va='center')
+    else:
+      for cs, lab in ((RAIN_C, ''), (SNOW_C, '')):
         for j, c in enumerate(cs):
             fig.patches.append(matplotlib.patches.FancyBboxPatch((lx + j * 0.022, 0.028), 0.02, 0.018, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, facecolor=c, edgecolor='none'))
         lx += 0.1
-    fig.text(lx, 0.037, f"30 · 50 · 70 · 90 %   {X['leg']}", fontsize=9, color='#5b6b80', va='center')
+      fig.text(lx, 0.037, f"30 · 50 · 70 · 90 %   {X['leg']}", fontsize=9, color='#5b6b80', va='center')
     fig.text(0.984, 0.037, 'ECMWF · NOAA · DWD · geoBoundaries', fontsize=8, color='#8a9bb0', ha='right', va='center')
     fig.savefig(path, dpi=150, facecolor=PAPER); plt.close(fig)

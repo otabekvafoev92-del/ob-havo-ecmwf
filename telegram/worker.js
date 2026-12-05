@@ -547,6 +547,14 @@ function admTable(rows, lang, first) {
   const head = `${(first || H[0]).padEnd(w)} ${H[1].padStart(7)}       ${H[2].padStart(7)}`;
   return qTbl([head, '─'.repeat(w + 30), ...rows.map((r, i) => line(nm[i], admCell(r.v[0]), admCell(r.v[1])))]);
 }
+// the same table for the temperature map: the name, today's and tomorrow's night…day °C (a quote, as the regions' table)
+const TBT = { ru: 'Температура: ночь…день, °C', uz: 'Harorat: tun…kun, °C', en: 'Temperature: night…day, °C' };
+function admTableT(rows, lang) {
+  const H = TBH[lang] || TBH.ru, short = n => n.replace(/ viloyati$| обл\.$| области$| tumani$| р-н$| region$| district$/, '');
+  let nm = rows.map(r => short(r.name)); nm = nm.map((x, i) => nm.some((y, j) => j !== i && (y === x || y.startsWith(x + ' '))) ? rows[i].name.replace(/ viloyati$/, ' vil.').replace(/ области$| обл\.$/, ' обл.') : x);
+  const w = Math.min(17, Math.max(...nm.map(x => x.length), 6)), cut = x => x.length > w ? x.slice(0, w - 1) + '…' : x.padEnd(w), c = v => v ? `${t0(v[0])}…${t0(v[1])}`.replace(/°/g, '') : '—';
+  return qTbl([`${H[0].padEnd(w)} ${H[1].padStart(9)} ${H[2].padStart(9)}`, '─'.repeat(w + 20), ...rows.map((r, i) => `${cut(nm[i])} ${c(r.v[0]).padStart(9)} ${c(r.v[1]).padStart(9)}`)]);
+}
 // the source file puts six districts of Tashkent city under the Tashkent region: they go back to the city (by their names; the indexes stay, so every district keeps its forecast)
 const TCITYD = new Set(['Бектемир р-н', 'Сергели р-н', 'Чиланзар р-н', 'Учтепа р-н', 'Яшнобод р-н', 'Мирабад р-н']);
 async function adminData(env, rid) {
@@ -606,12 +614,20 @@ function regionsCaption(A, lang, rid) {
     const out = sig(body, 1024, L, true); if ((out.replace(/<[^>]+>/g, '').length <= 1024 && out.includes('ℹ️')) || (!title && !rule)) return out;
   }
 }
+const regPhotoT = (env, A, lang, rid, k = 0) => `${base(env)}/prob/hr/${rid}_admt_${lang === 'en' ? 'ru' : lang}_${k}.png?v=${encodeURIComponent(A.run) + '-t1'}`;
+function regionsCaptionT(A, lang, rid) {
+  const X = RGX[lang] || RGX.ru, L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', rows = [...A.adm1].sort((x, y) => admName(x, lang).localeCompare(admName(y, lang))).map(a => ({ name: admName(a, lang), v: a.v }));
+  const body = [`${FLAG[rid]} <b>${NAMES[rid][lang]} · ${(TTL[lang] || TTL.ru)}</b>\n`, admTableT(rows, lang), '', `<i>${TBT[L]}</i>`].join('\n');
+  return sig(body, 1024, L, true);
+}
+const TTL = { ru: 'Температура по регионам', uz: 'Viloyatlar bo‘yicha harorat', en: 'Temperature by regions' };
+const TBTN = { ru: '🌡 Карта температуры', uz: '🌡 Harorat xaritasi', en: '🌡 Temperature map' };
 const regPhoto = (env, A, lang, rid, k = 0) => `${base(env)}/prob/hr/${rid}_adm_${lang === 'en' ? 'ru' : lang}_${k}.png?v=${encodeURIComponent(A.run) + '-r4'}`;  // r4 (fill by district): the picture's own version (a new design is a new address, or Telegram shows the old one from its cache)
 async function sendRegions(env, chat, lang, rid) {
   const X = RGX[lang] || RGX.ru, A = await adminData(env, rid);
   if (!A) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
-  const kb = regionsKb(A, lang, rid); kb.inline_keyboard.push([{ text: ({ ru: '🗺 Карта на завтра', uz: '🗺 Ertangi xarita', en: '🗺 Tomorrow’s map' })[lang] || '🗺 Карта на завтра', callback_data: `AX:${lang}:${rid}` }]);
+  const kb = regionsKb(A, lang, rid); kb.inline_keyboard.push([{ text: ({ ru: '🗺 Карта на завтра', uz: '🗺 Ertangi xarita', en: '🗺 Tomorrow’s map' })[lang] || '🗺 Карта на завтра', callback_data: `AX:${lang}:${rid}` }], [{ text: TBTN[lang] || TBTN.ru, callback_data: `AT:${lang}:${rid}` }]);
   return tg(env, 'sendPhoto', { chat_id: chat, photo: regPhoto(env, A, lang, rid), caption: regionsCaption(A, lang, rid), parse_mode: 'HTML', reply_markup: kb });
 }
 function regionsList(A, lang, rid, chat) {
@@ -3586,7 +3602,8 @@ async function handle(up, env) {
     const A = await adminData(env, id), d = A && A.adm2[+cb.data.split(':')[3]];
     if (d) { const r = A.adm1.find(a => a.id === d.p), nm = l => `${d.name[l] || d.name.ru}${r ? ', ' + (r.name[l] || r.name.ru) : ''}`;
       return pointForecast(env, chat.id, lang, d.c[1], d.c[0], [nm('ru'), nm('uz'), d.name.en || nm('ru'), nm('ru'), id, d.c[1], d.c[0], 0, 0]); } }
-  if (kind === 'RB' && ADM.has(id)) { const A = await adminData(env, id); if (A) { if (cb.message.photo) { const k = regionsKb(A, lang, id); k.inline_keyboard.push([{ text: ({ ru: '🗺 Карта на завтра', uz: '🗺 Ertangi xarita', en: '🗺 Tomorrow’s map' })[lang] || '🗺 Карта на завтра', callback_data: `AX:${lang}:${id}` }]); return tg(env, 'editMessageCaption', { chat_id: chat.id, message_id: cb.message.message_id, caption: regionsCaption(A, lang, id), parse_mode: 'HTML', reply_markup: k }); } return tg(env, 'editMessageText', { ...regionsList(A, lang, id, chat.id), message_id: cb.message.message_id }); } }
+  if (kind === 'AT' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'sendPhoto', { chat_id: chat.id, photo: regPhotoT(env, A, lang, id, 0), caption: regionsCaptionT(A, lang, id), parse_mode: 'HTML' }); }
+  if (kind === 'RB' && ADM.has(id)) { const A = await adminData(env, id); if (A) { if (cb.message.photo) { const k = regionsKb(A, lang, id); k.inline_keyboard.push([{ text: ({ ru: '🗺 Карта на завтра', uz: '🗺 Ertangi xarita', en: '🗺 Tomorrow’s map' })[lang] || '🗺 Карта на завтра', callback_data: `AX:${lang}:${id}` }], [{ text: TBTN[lang] || TBTN.ru, callback_data: `AT:${lang}:${id}` }]); return tg(env, 'editMessageCaption', { chat_id: chat.id, message_id: cb.message.message_id, caption: regionsCaption(A, lang, id), parse_mode: 'HTML', reply_markup: k }); } return tg(env, 'editMessageText', { ...regionsList(A, lang, id, chat.id), message_id: cb.message.message_id }); } }
   if (kind === 'RZ' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'editMessageReplyMarkup', { chat_id: chat.id, message_id: cb.message.message_id, reply_markup: regionsKb(A, lang, id, undefined, cb.data.split(':')[3]) }); }
   if (kind === 'RD' && ADM.has(id)) return sendDistricts(env, chat.id, lang, id, +cb.data.split(':')[3], cb.message.message_id, !!cb.message.photo);
   if (chat.type !== 'private' && ['NS', 'NT', 'NO', 'MS', 'WS', 'WA', 'WX'].includes(kind) && !(await isAdmin(env, chat, cb.from)))
