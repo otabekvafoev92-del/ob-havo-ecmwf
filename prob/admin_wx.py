@@ -115,43 +115,83 @@ def build(R, region, loc, win_day, Pw, out, langs, run):
 _BORDERS = {}
 
 
-def borders(P_, G, region, g1=0.06, g2=0.02):
-    """The tiling of the regions and of the districts (shapely): each unit grown by g, overlaps given to the unit that comes first, the outer edge pulled back to the country's outline; so neighbours share
-    exactly one border. Returns the fills of the districts, the lines (country outline, regions' borders, districts' borders) with no line twice, in map coordinates."""
+def borders(P_, G, region, g1=0.11, g2=0.03):
+    """Three layers of borders, each line exactly once: country (the outline), regions, districts.
+    The source polygons do not meet: neighbouring regions are up to 0.2° apart (the source is simplified), so drawing each polygon's own outline gives two parallel lines.
+    Instead: the country = the regions joined (gaps closed, holes filled); it is then PARTITIONED among the regions (and every region among its districts): each unit grown a little,
+    overlaps to the larger unit, what is still left over goes to the neighbour it touches most. Neighbours then share one and the same edge, and one line is drawn for it.
+    Returns the districts' fills and the lines in map coordinates: outline (country), r_lines (regions' inner borders), d_lines (districts' inner borders)."""
     key = region
     if key in _BORDERS: return _BORDERS[key]
-    from shapely.geometry import Polygon, MultiPolygon, LineString, MultiLineString
+    from shapely.geometry import Polygon, LineString
     from shapely.ops import unary_union
+    def parts(g): return [] if g is None or g.is_empty else (list(g.geoms) if hasattr(g, 'geoms') else [g])
     def units(L): return [unary_union([Polygon(P_(r)).buffer(0) for r in a['r']]) for a in L]
-    def tile(U, g, clip_to=None):
-        closed = unary_union([u.buffer(g) for u in U]).buffer(-g)
-        if clip_to is not None: closed = closed.intersection(clip_to)
-        E = [u.buffer(g) for u in U]; out, taken = [], None
-        for e in sorted(range(len(E)), key=lambda i: -U[i].area):  # the larger first: a narrow gap goes to the large neighbour
-            piece = E[e] if taken is None else E[e].difference(taken)
-            taken = E[e] if taken is None else taken.union(E[e]); out.append((e, piece.intersection(closed)))
-        fin = [None] * len(U)
-        for e, pc in out: fin[e] = pc
-        return fin, closed
-    def lines_of(F):
-        return unary_union([f.boundary for f in F if f is not None and not f.is_empty])
-    U1 = units(G['adm1']); F1, C1 = tile(U1, g1)
-    outline_geom = C1.boundary
-    U2 = units(G['adm2']); F2, _ = tile(U2, g2, clip_to=C1)
-    r_all = lines_of(F1); r_in = r_all.difference(outline_geom.buffer(1e-4))   # the regions' inner borders, once
-    d_all = lines_of(F2).difference(outline_geom.buffer(1e-4)).difference(r_all.buffer(0.03))  # the districts' borders, not where they run along a region's border
+    def fill_holes(g): return unary_union([Polygon(q.exterior) for q in parts(g) if hasattr(q, 'exterior')])
+    def clean(g):  # valid, polygons only (GEOS overlay chokes on slivers and on lines left from a difference)
+        g = g.buffer(0) if not g.is_valid else g
+        ps = [q for q in parts(g) if hasattr(q, 'exterior') and q.area > 1e-12]
+        return unary_union(ps) if ps else Polygon()
+    def op(f, x, y):
+        try: return clean(f(x, y))
+        except Exception: return clean(f(clean(x), clean(y)))
+    def partition(Pg, U, h, steps):
+        """Pg split among the units U: each keeps its own polygon (a small one is never eaten), then they grow into the free space by steps of h at the same pace,
+        so a gap is shared half and half; whatever is still free after the steps goes to the neighbour it touches most."""
+        out = [None] * len(U); taken = None
+        for e in sorted(range(len(U)), key=lambda i: U[i].area):   # own polygons: where two overlap, the smaller keeps it (a city inside a district)
+            c = op(lambda p, q: p.intersection(q), U[e], Pg); out[e] = c if taken is None else op(lambda p, q: p.difference(q), c, taken); taken = c if taken is None else op(lambda p, q: p.union(q), taken, c)
+        free = op(lambda p, q: p.difference(q), Pg, taken)
+        for _ in range(steps):
+            if free.is_empty or free.area < 1e-9: break
+            grown = []
+            for i, o in enumerate(out):
+                if o is None or o.is_empty: grown.append(None); continue
+                grown.append(op(lambda p, q: p.buffer(h).intersection(q), o, free))
+            claimed = None
+            for e in sorted(range(len(out)), key=lambda i: -(out[i].area if out[i] is not None else 0)):
+                gr = grown[e]
+                if gr is None or gr.is_empty: continue
+                gr = gr if claimed is None else op(lambda p, q: p.difference(q), gr, claimed); claimed = gr if claimed is None else op(lambda p, q: p.union(q), claimed, gr)
+                out[e] = op(lambda p, q: p.union(q), out[e], gr)
+            free = op(lambda p, q: p.difference(q), free, claimed) if claimed is not None else free
+        for q in parts(free):                                    # a leftover the steps did not reach goes to the neighbour it touches most
+            if q.area < 1e-10: continue
+            best, bl = None, -1.0
+            for i, o in enumerate(out):
+                if o is None or o.is_empty: continue
+                L_ = q.buffer(1e-6).intersection(o.boundary).length
+                if L_ > bl: best, bl = i, L_
+            if best is not None: out[best] = op(lambda p, q_: p.union(q_), out[best], q)
+        return out
+    U1 = units(G['adm1'])
+    C = fill_holes(unary_union([u.buffer(g1) for u in U1]).buffer(-g1))      # the country: the regions joined, gaps closed, no holes
+    F1 = partition(C, U1, 0.02, 14)
+    id1 = {a['id']: i for i, a in enumerate(G['adm1'])}
+    U2 = units(G['adm2']); F2 = [None] * len(U2)
+    for r in range(len(U1)):
+        idx = [i for i, a in enumerate(G['adm2']) if id1.get(a['p']) == r]
+        if not idx or F1[r] is None or F1[r].is_empty: continue
+        for i, f in zip(idx, partition(F1[r], [U2[i] for i in idx], 0.005, 12)): F2[i] = f
+    for i in range(len(F2)):
+        if F2[i] is None: F2[i] = U2[i]
+    outline_geom = C.boundary
+    def lines_of(F): return unary_union([f.boundary for f in F if f is not None and not f.is_empty])
+    tol = 1e-4
+    r_in = lines_of(F1).difference(outline_geom.buffer(tol))                 # the regions' inner borders, once
+    d_in = lines_of(F2).difference(outline_geom.buffer(tol)).difference(lines_of(F1).buffer(tol))   # the districts' inner borders, not where they run along a region's border
     def arrs(g):
+        from shapely.ops import linemerge
+        try: g = linemerge(g) if hasattr(g, 'geoms') else g
+        except Exception: pass
         out = []
-        for x in ([] if g.is_empty else (list(g.geoms) if hasattr(g, 'geoms') else [g])):
-            if isinstance(x, (LineString,)) and len(x.coords) > 1: out.append(np.asarray(x.coords))
+        for x in parts(g):
+            if isinstance(x, LineString) and len(x.coords) > 1: out.append(np.asarray(x.coords))
             elif hasattr(x, 'geoms'): out += arrs(x)
         return out
     def rings_of(f):
-        if f is None or f.is_empty: return []
-        gs = list(f.geoms) if hasattr(f, 'geoms') else [f]
-        return [np.asarray(q.exterior.coords) for q in gs if hasattr(q, 'exterior') and q.area > 0]
-    o = outline_geom; og = list(o.geoms) if hasattr(o, 'geoms') else [o]
-    R = dict(fill2=[rings_of(f) for f in F2], r_lines=arrs(r_in), d_lines=arrs(d_all), outline=[np.asarray(x.coords) for x in og if len(x.coords) > 2])
+        return [np.asarray(q.exterior.coords) for q in parts(f) if hasattr(q, 'exterior') and q.area > 0]
+    R = dict(fill2=[rings_of(f) for f in F2], r_lines=arrs(r_in), d_lines=arrs(d_in), outline=[np.asarray(x.coords) for x in parts(outline_geom) if len(x.coords) > 2])
     _BORDERS[key] = R; return R
 
 
@@ -190,16 +230,16 @@ def picture(R, G, res, region, lang, k, loc, path):
     except Exception as e: print('tiling failed:', e, flush=True); TF = [[P_(r) for r in a['r']] for a in G['adm2']]
     for a, ra, fr in zip(G['adm2'], res['adm2'], TF):
         v = ra['v'][k] if ra.get('v') and ra['v'][k] else None
-        ax.add_collection(PC(fr, facecolor=col(v), edgecolor='none', zorder=2))
+        ax.add_collection(PC(fr, facecolor=col(v), edgecolor=col(v), linewidths=0.3, zorder=2))   # the fill has no borders of its own (its edge has its own colour: no seams between neighbours)
     # ONE layer of borders: the regions and the districts are first tiled (no gaps and no overlaps between neighbours), then every border is drawn once:
     # the country's outline (the thickest), the regions' borders (thinner, lighter), the districts' (the finest); no line is drawn twice
     outline = rings
     try:
         T = borders(P_, G, region)
         outline = T['outline']
-        ax.add_collection(LC(T['d_lines'], colors='#b4c1cf', linewidths=0.35, alpha=0.6, zorder=3, capstyle='round'))   # districts: the finest, the lightest
-        ax.add_collection(LC(T['r_lines'], colors='#8fa1b6', linewidths=0.8, zorder=3.5, capstyle='round'))  # regions: thinner and lighter than the country's
-        ax.add_collection(LC(outline, colors=NAVY, linewidths=1.6, zorder=4, capstyle='round', joinstyle='round'))  # the country's outline: a little thicker
+        ax.add_collection(LC(T['d_lines'], colors='#c4ccd6', linewidths=0.35, zorder=3, capstyle='round'))   # districts: thin, light grey
+        ax.add_collection(LC(T['r_lines'], colors='#3b4a63', linewidths=0.9, zorder=3.5, capstyle='round'))  # regions: dark, thinner than the country's
+        ax.add_collection(LC(outline, colors=NAVY, linewidths=2.0, zorder=4, capstyle='round', joinstyle='round'))  # the country's outline: dark and the thickest
     except Exception as e:
         print('borders failed, the plain layers are used:', e, flush=True)
         ax.add_collection(LC([P_(r) for a in G['adm2'] for r in a['r']], colors='#a3b3c4', linewidths=0.4, alpha=0.5, zorder=3))
