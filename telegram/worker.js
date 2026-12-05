@@ -343,6 +343,9 @@ async function secret(env) {
 // the channel's mark: the sun and three open rings of the sky (the logo of @osmon_obhavo), drawn into the SVG cards
 const osmonMark = (x, y, size, ink = '#ffffff', op = 1) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size / 100).toFixed(3)})" opacity="${op}"><g fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round" transform="rotate(-15 50 50)"><circle cx="50" cy="50" r="22" stroke-dasharray="115.19 23.04"/><circle cx="50" cy="50" r="40" stroke-dasharray="209.44 41.89"/></g><circle cx="50" cy="50" r="10" fill="#FFB020"/></g>`;
 // under every forecast the bot sends: the bot and the channel (media captions, albums, long texts)
+// the two links: ALWAYS the last two paragraphs of a post (one blank line before and between), after the forecast, the notes and the warning; nothing after them
+const LINKS = L => { const T = { uz: ['OSMON OB-HAVO kanali', 'Ob-havo prognozi boti'], ru: ['Канал OSMON OB-HAVO', 'Бот с прогнозом погоды'], en: ['OSMON OB-HAVO channel', 'Weather forecast bot'] }[L] || ['OSMON OB-HAVO kanali', 'Ob-havo prognozi boti']; return `📣 ${T[0]}: @osmon_obhavo\n\n🛰️ ${T[1]}: @ObHavo_ECMWF_bot`; };
+const stripLinks = t => { let x = String(t || ''); for (let n = 0; n < 6; n++) { const y = x.replace(/\s*\n[^\n]{0,120}@(osmon_obhavo|ObHavo_ECMWF_bot)[^\n]{0,60}\s*$/, ''); if (y === x) break; x = y; } return x.replace(/\s+$/, ''); };
 const SIGN = '📣 @osmon_obhavo  ·  🤖 @ObHavo_ECMWF_bot', SIGN1 = '@osmon_obhavo  ·  @ObHavo_ECMWF_bot';  // the signature under every post (one tidy line; the old one was two plain lines)
 // every video, picture and forecast text says that this is an unofficial weather service
 const DISC = { ru: 'ℹ️ Неофициальный прогноз: это не Узгидромет и не государственный канал. Официальную погоду смотрите в Узгидромете.', uz: 'ℹ️ Norasmiy prognoz: bu O‘zgidromet ham, davlat kanali ham emas. Rasmiy ob-havo uchun O‘zgidrometga murojaat qiling.', en: 'ℹ️ Unofficial forecast: not Uzhydromet and not a state channel. For the official weather, see Uzhydromet.' };
@@ -354,12 +357,13 @@ const DISC_FULL = {
   en: 'ℹ️ This forecast is not an official meteorological forecast. It is generated automatically from the data of leading international weather models (primarily ECMWF) and is provided for informational purposes only. For official meteorological information, please refer to the official resources of Uzhydromet.' };
 const quote = (t, html) => html ? `<blockquote${t.length > 330 ? ' expandable' : ''}>${t}</blockquote>` : t;
 const sig = (t, max = 1024, lang, html = false) => {
-  if (t && t.includes('@osmon_obhavo') && t.includes('ℹ️')) return t;
-  const b = (t || '').replace(/\n\nBot - @ObHavo_ECMWF_bot\nKanal - @osmon_obhavo$/, '').replace(/\n\n📣 @osmon_obhavo  ·  🤖 @ObHavo_ECMWF_bot$/, '');
-  const tri = !b || b.includes('🇬🇧'), L = lang || discLang(b);
+  const own = lang || (t && /🇬🇧|🇷🇺/.test(t) && /🇺🇿/.test(t) ? 'uz' : null);  // a post in three languages gets the links in the first of them
+  if (t && t.includes('ℹ️')) { const b0 = stripLinks(t), L0 = own || discLang(b0); return `${b0}\n\n${LINKS(L0)}`; }  // the notice is already there: only the links are put in order, at the very end
+  const b = stripLinks(t || '');
+  const tri = !b || b.includes('🇬🇧'), L = own || discLang(b), LK = LINKS(L);
   const full = tri ? (b ? [DISC_FULL.uz, DISC_FULL.ru, DISC_FULL.en] : [DISC_FULL.uz, DISC_FULL.ru]).join('\n\n') : DISC_FULL[L];
   const short = tri ? (b ? [DISC.uz, DISC.ru, DISC.en] : [DISC.uz, DISC.ru]).join('\n') : DISC[L];
-  for (const d of [full, short]) for (const tail of [`\n\n${quote(d, html)}\n\n${SIGN}`, `\n\n${quote(d, html)}`]) if (b.length + tail.length <= max) return b ? `${b}${tail}` : tail.trim();
+  for (const d of [full, short]) for (const tail of [`\n\n${quote(d, html)}\n\n${LK}`, `\n\n${LK}`]) if (b.length + tail.length <= max) return b ? `${b}${tail}` : tail.trim();
   return t;  // too long for the caption: left whole (never cut inside HTML)
 };
 const qTbl = lines => `<blockquote>${lines.map(l => `<code>${esc(l)}</code>`).join('\n')}</blockquote>`;  // a table as a quote (monospace lines kept, so the columns still line up)
@@ -1132,7 +1136,7 @@ const AQX = {
     src: 'CAMS forecast (ECMWF Copernicus) · Open-Meteo', none: 'Could not get the air data, try again later.', map: 'Dust map of Uzbekistan' } };
 const aqBand = v => v == null ? 0 : v <= 50 ? 0 : v <= 100 ? 1 : v <= 150 ? 2 : v <= 200 ? 3 : v <= 300 ? 4 : 5;
 const AQ_DOT = ['🟢', '🟡', '🟠', '🔴', '🟣', '🟤'];
-async function airTri(env, lat, lon, name, limit = 1000) {  // the air of a place as ONE text in uz / ru / en: AQI and level, PM2.5, PM10, the advice, the time of the data
+async function airTri(env, lat, lon, name, limit = 820) {  // the air of a place as ONE text in uz / ru / en: AQI and level, PM2.5, PM10, the advice, the time of the data
   const j = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=us_aqi,pm10,pm2_5,dust&current=us_aqi,pm10,pm2_5,dust&timezone=auto&forecast_days=1`).then(r => r.ok ? r.json() : null).catch(() => null);
   if (!j || !j.hourly) return null;
   const Hh = j.hourly, c = j.current || {}, r0 = v => v == null ? '—' : Math.round(v), b = aqBand(c.us_aqi);
@@ -2778,8 +2782,8 @@ async function chanAir(env, now, day) {
   const b = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
   if (!sha || !made || made < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + 10 * 3600e3) return;  // a build of this morning (after 10:00) is not there yet
   await setKv(env, key, '1');
-  const cap = (await airTri(env, 41.311, 69.279, 'Toshkent · Ташкент · Tashkent', 940).catch(() => null)) || '🌫 <b>Havo sifati · Качество воздуха · Air quality</b>';  // one post: the card (14 cities, 72 hours) and under it the data of Tashkent in the three languages
-  const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `https://raw.githubusercontent.com/${REPO}/${sha}/air_card_tri.png?v=${made}`, parse_mode: 'HTML', caption: cap + '\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot' });
+  const cap = (await airTri(env, 41.311, 69.279, 'Toshkent · Ташкент · Tashkent', 820).catch(() => null)) || '🌫 <b>Havo sifati · Качество воздуха · Air quality</b>';  // one post: the card (14 cities, 72 hours) and under it the data of Tashkent in the three languages
+  const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `https://raw.githubusercontent.com/${REPO}/${sha}/air_card_tri.png?v=${made}`, parse_mode: 'HTML', caption: cap });
   if (!r.ok) { console.log('chan air', r.description); await setKv(env, key, ''); }
 }
 function repCaption3(A, short, kind = '72') {
@@ -2797,7 +2801,7 @@ function repCaption3(A, short, kind = '72') {
     }).filter(Boolean);
     return `${X.h}\n${X.t}\n<blockquote>${rows.join('\n')}</blockquote>`;
   };
-  return `${blk('uz')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('ru')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('en')}\n\nℹ️ ECMWF · rasmiy emas / не официальные данные / not official\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot`;
+  return `${blk('uz')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('ru')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('en')}\n\nℹ️ ECMWF · rasmiy emas / не официальные данные / not official`;
 }
 async function chanPost72(env, day, kind = '72') {
   const key = `chan_${kind}t_${day}`; if (await kv(env, key)) return;
@@ -2806,7 +2810,7 @@ async function chanPost72(env, day, kind = '72') {
   if (!sha || !made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;
   const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); if (!A || !A.adm1) return;
   await setKv(env, key, '1');
-  let cap = repCaption3(A, false, kind); if (cap.replace(/<[^>]+>/g, '').length > 1000) cap = repCaption3(A, true, kind);
+  let cap = repCaption3(A, false, kind); if (cap.replace(/<[^>]+>/g, '').length > 880) cap = repCaption3(A, true, kind);
   const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `https://raw.githubusercontent.com/${REPO}/${sha}/${BR[1]}`, supports_streaming: true, ...BR[2], caption: cap, parse_mode: 'HTML' });
   if (!r.ok) { console.log('chan tri', kind, r.description); await setKv(env, key, ''); return; }
   const part = L => `${{ uz: '🇺🇿', ru: '🇷🇺', en: '🇬🇧' }[L]}\n${repRegions(A, L)}`, SEP = '\n\n▬▬▬▬▬▬▬▬▬▬\n\n';
