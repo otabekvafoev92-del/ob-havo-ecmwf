@@ -1367,23 +1367,28 @@ async function sendBrief(env, chat, lang, rid) {
   if (!f || !f.daily) return tg(env, 'sendMessage', { chat_id: chat, text: (T[lang] || T.ru).none });
   const D = f.daily, d0 = new Date(D.time[0] + 'T00:00:00Z'), ly = i => new Date(d0.getTime() + (i - 364) * 864e5).toISOString().slice(0, 10);
   const a = await fetch(`https://archive-api.open-meteo.com/v1/archive?${q}&daily=temperature_2m_mean,temperature_2m_max&start_date=${ly(0)}&end_date=${ly(1)}`).then(r => r.ok ? r.json() : null).catch(() => null);
-  const dl = dt => `${X.wd[dt.getUTCDay()]}, ${dt.getUTCDate()} ${X.mon[dt.getUTCMonth()]}`, sg = x => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(1).replace('.', lang === 'ru' ? ',' : '.');
+  const BM = { ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] }[lang] || [];
+  const dl = dt => `${(WDF[lang] || WDF.ru)[dt.getUTCDay()]}, ${dt.getUTCDate()} ${BM[dt.getUTCMonth()]}`, sg = x => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(1).replace('.', lang === 'ru' ? ',' : '.');
   const t = x => `${x > 0 ? '+' : ''}${Math.round(x)}`;
-  const out = [X.hi.replace('{d}', dl(d0)), `📍 ${np ? esc(pname(np, lang)) : `${lat.toFixed(2)}, ${lon.toFixed(2)}`}`, ''];
-  out.push(`${wmoIcon(D.weather_code[0], true)} ${X.day} <b>${t(D.temperature_2m_max[0])}°</b>, ${X.night} ${t(D.temperature_2m_min[0])}° · ${((WMO[lang] || WMO.ru)[D.weather_code[0]] || '')}`);
+  const TT = { ru: { today: 'Сегодня', tom: 'Завтра', al: 'Предупреждения', feel: 'Погода' }, uz: { today: 'Bugun', tom: 'Ertaga', al: 'Ogohlantirishlar', feel: 'Ob-havo' }, en: { today: 'Today', tom: 'Tomorrow', al: 'Warnings', feel: 'Weather' } }[lang] || {};
+  const out = [X.hi.replace('{d}', dl(d0)), `📍 <b>${np ? esc(pname(np, lang)) : `${lat.toFixed(2)}, ${lon.toFixed(2)}`}</b>`, '', `━━━━━━━━━━━━━━━`, `📅 <b>${TT.today}</b>`], tb = [];
+  tb.push(`${wmoIcon(D.weather_code[0], true)} <b>${((WMO[lang] || WMO.ru)[D.weather_code[0]] || '')}</b>`, `🌡 ${X.day} <b>${t(D.temperature_2m_max[0])}°</b> · ${X.night} <b>${t(D.temperature_2m_min[0])}°</b>`);
   const dm = i => a && a.daily && a.daily.temperature_2m_mean[i] != null && D.temperature_2m_mean[i] != null ? D.temperature_2m_mean[i] - a.daily.temperature_2m_mean[i] : null;
   const w = x => x > 0.5 ? X.warmer : x < -0.5 ? X.colder : X.same;
-  if (dm(0) != null) out.push(X.ly.replace('{d}', dl(new Date(d0.getTime() - 364 * 864e5)) + ' ' + (d0.getUTCFullYear() - 1)).replace('{x}', sg(dm(0))).replace('{w}', w(dm(0))));
+  if (dm(0) != null) tb.push(X.ly.replace('{d}', dl(new Date(d0.getTime() - 364 * 864e5)) + ' ' + (d0.getUTCFullYear() - 1)).replace('{x}', sg(dm(0))).replace('{w}', w(dm(0))));
   const H = f.hourly ? f.hourly.precipitation.slice(0, 24) : [], wet = H.map((x, i) => x >= 0.1 ? i : -1).filter(i => i >= 0);
   const mm = D.precipitation_sum[0] || 0, pp = D.precipitation_probability_max[0] ?? 0;
-  out.push(mm >= 0.3 || pp >= 50 ? X.rain.replace('{p}', pp).replace('{mm}', mm < 1 ? mm.toFixed(1) : Math.round(mm)).replace('{h}', wet.length ? X.hrs.replace('{a}', String(wet[0]).padStart(2, '0')).replace('{b}', String(wet[wet.length - 1] + 1).padStart(2, '0')) : '') : X.dry);
-  if ((D.wind_gusts_10m_max[0] || 0) >= 10) out.push(X.gust.replace('{g}', Math.round(D.wind_gusts_10m_max[0])));
+  tb.push(mm >= 0.3 || pp >= 50 ? X.rain.replace('{p}', pp).replace('{mm}', mm < 1 ? mm.toFixed(1) : Math.round(mm)).replace('{h}', wet.length ? X.hrs.replace('{a}', String(wet[0]).padStart(2, '0')).replace('{b}', String(wet[wet.length - 1] + 1).padStart(2, '0')) : '') : X.dry);
+  if ((D.wind_gusts_10m_max[0] || 0) >= 10) tb.push(X.gust.replace('{g}', Math.round(D.wind_gusts_10m_max[0])));
+  out.push(`<blockquote>${tb.join('\n')}</blockquote>`);
   const A = await alertsData(env).catch(() => null), today = D.time[0], tom = D.time[1];
   const al = A ? A.items.filter(i => i.region === rid && (i.date === today || i.date === tom)).slice(0, 3) : [];
-  if (al.length) { const txt = alertText(al, lang).split('\n').filter(l => /^[^\s<]/.test(l) && !/<b>[^<]*<\/b>$/.test(l)).slice(-3); out.push(...txt.map(l => '⚠️ ' + l.replace(/^\S+\s/, ''))); }
+  if (al.length) { const txt = alertText(al, lang).split('\n').filter(l => /^[^\s<]/.test(l) && !/<b>[^<]*<\/b>$/.test(l)).slice(-3); out.push('', `⚠️ <b>${TT.al}</b>`, `<blockquote>${txt.map(l => l.replace(/^\S+\s/, '')).join('\n')}</blockquote>`); }
   if (D.time.length > 1) {
-    out.push('', X.tom.replace('{i}', wmoIcon(D.weather_code[1], true)).replace('{a}', t(D.temperature_2m_min[1])).replace('{b}', t(D.temperature_2m_max[1])).replace('{p}', D.precipitation_probability_max[1] ?? 0).replace('{x}', dm(1) != null ? sg(dm(1)) : '—'));
-    if (dm(1) != null && Math.abs(dm(1)) >= 5) out.push(X.big.replace('{w}', w(dm(1))));
+    const tl = [`${wmoIcon(D.weather_code[1], true)} <b>${((WMO[lang] || WMO.ru)[D.weather_code[1]] || '')}</b>`, `🌡 ${X.day} <b>${t(D.temperature_2m_max[1])}°</b> · ${X.night} <b>${t(D.temperature_2m_min[1])}°</b>`, `💧 ${D.precipitation_probability_max[1] ?? 0}%`];
+    if (dm(1) != null) tl.push(X.ly.replace('{d}', dl(new Date(d0.getTime() + 864e5 - 364 * 864e5)) + ' ' + (d0.getUTCFullYear() - 1)).replace('{x}', sg(dm(1))).replace('{w}', w(dm(1))));
+    if (dm(1) != null && Math.abs(dm(1)) >= 5) tl.push(X.big.replace('{w}', w(dm(1))));
+    out.push('', `━━━━━━━━━━━━━━━`, `➡️ <b>${TT.tom}</b> · ${dl(new Date(d0.getTime() + 864e5))}`, `<blockquote>${tl.join('\n')}</blockquote>`);
   }
   out.push('', `<i>${X.src}</i>`);
   const kb = [[{ text: X.hourly, callback_data: `MA:${lang}:hourly` }, ...(TRJ.has(rid) ? [{ text: X.sat, callback_data: `SV:${lang}:${rid}:clouds` }] : [])], ...(rid === 'UZ' ? [[{ text: X.dyn, callback_data: `MA:${lang}:dyn` }]] : [])];
