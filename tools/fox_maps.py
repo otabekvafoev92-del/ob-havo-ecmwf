@@ -33,9 +33,9 @@ SCALES = {
     't': dict(edges=[-20, -10, -5, 0, 5, 10, 15, 20, 25, 30, 35, 40], unit='°',
               cols=['#5b3fd0', '#3b6cf0', '#2f9bf5', '#35c3f0', '#43d6b4', '#7fdc5a', '#d6e84a', '#fbc531', '#f7931e', '#ef5a28', '#d3262f', '#a2124f', '#6b0b3d']),
     'p': dict(edges=[0.5, 1, 3, 5, 10, 20, 40, 80], unit='',
-              cols=['#6c7f9c', '#7ec8f2', '#38a0f0', '#2f6fe0', '#7a46d8', '#b13fd0', '#e0449c', '#ff6b6b', '#ffd166']),
+              cols=['#8fa3c0', '#7ec8f2', '#38a0f0', '#2f6fe0', '#7a46d8', '#b13fd0', '#e0449c', '#ff6b6b', '#ffd166']),
     'w': dict(edges=[3, 6, 9, 12, 15, 20, 25], unit='',
-              cols=['#6c7f9c', '#43c6c0', '#7fdc5a', '#e5e04a', '#fbae2f', '#ef6a28', '#d3262f', '#8f1a6b']),
+              cols=['#8fa3c0', '#43c6c0', '#7fdc5a', '#e5e04a', '#fbae2f', '#ef6a28', '#d3262f', '#8f1a6b']),
 }
 
 
@@ -116,13 +116,13 @@ def hexc(h): h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2,
 
 def base_layer():
     """Dark map: the neighbours, the 14 regions' outlines (filled later), a vignette."""
-    im = Image.new('RGB', (W, H), (34, 62, 104)); d = ImageDraw.Draw(im, 'RGBA')
+    im = Image.new('RGB', (W, H), (104, 144, 196)); d = ImageDraw.Draw(im, 'RGBA')
     for k in range(0, H, 6): d.line((0, k, W, k), fill=(255, 255, 255, 3))
     for iso, c in GP['countries'].items():
         for ring in c['rings']:
             if any(LON0 - 3 < p[0] < LON1 + 3 and LAT0 - 3 < p[1] < LAT1 + 3 for p in ring):
                 pts = [px(*p) for p in ring]
-                if len(pts) > 2: d.polygon(pts, fill=(58, 88, 134, 255)); d.line(pts + [pts[0]], fill=(120, 152, 202, 255), width=2)
+                if len(pts) > 2: d.polygon(pts, fill=(146, 178, 220, 255)); d.line(pts + [pts[0]], fill=(214, 228, 248, 255), width=2)
     return im
 
 
@@ -196,7 +196,7 @@ def draw(L, var, vals, title2, foot=None, snow_mode=None, part='full'):
     fn = F('SemiBold', 26)
     for iso, (lo, la) in {'KZ': (62.0, 45.6), 'KG': (75.5, 42.3), 'TJ': (71.8, 37.2), 'TM': (58.5, 37.5), 'AF': (66.5, 36.95)}.items():
         x, y = px(lo, la); wn = d.textlength(X['neigh'][iso], font=fn); b = (x - wn / 2 - 6, y - 18, x + wn / 2 + 6, y + 18)
-        if 0 < b[0] and b[2] < W - 20 and TOP < b[1] and b[3] < H - 70 and not any(hit(b, o) for o in boxes): d.text((x, y), X['neigh'][iso], font=fn, fill=(205, 220, 245, 255), anchor='mm')
+        if 0 < b[0] and b[2] < W - 20 and TOP < b[1] and b[3] < H - 70 and not any(hit(b, o) for o in boxes): d.text((x, y), X['neigh'][iso], font=fn, fill=(246, 250, 255, 255), anchor='mm')
     for a, v in zip(G, vals):
         x, y, cx, cy = place[a['id']]; dx, dy = x - cx, y - cy
         if (dx, dy) != (0, 0): d.line((cx, cy, x, y), fill=(255, 255, 255, 230), width=3); d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), fill=(255, 255, 255, 255), outline=(8, 16, 34), width=2)
@@ -233,7 +233,7 @@ def draw(L, var, vals, title2, foot=None, snow_mode=None, part='full'):
     # footer: logo + source
     d.rounded_rectangle((W - 360, H - 62, W - 28, H - 18), 12, fill=(8, 18, 40, 235))
     d.text((W - 194, H - 40), 'OSMON', font=F('ExtraBold', 26), fill=(255, 255, 255, 255), anchor='rm'); d.text((W - 188, H - 40), 'OB-HAVO', font=F('ExtraBold', 26), fill=(255, 196, 61, 255), anchor='lm')
-    d.text((34, H - 38), foot or X['src'], font=F('SemiBold', 22), fill=(190, 205, 230, 255), anchor='lm')
+    d.text((34, H - 38), foot or X['src'], font=F('Bold', 22), fill=(16, 32, 62, 255), anchor='lm')
     if part == 'base': return base_im
     if part == 'over': return lay
     return Image.alpha_composite(base_im.convert('RGBA'), lay).convert('RGB')
