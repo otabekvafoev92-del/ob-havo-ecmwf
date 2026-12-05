@@ -1192,7 +1192,7 @@ async function sendCam(env, chat, lang) {  // the last 30 seconds of the Amirsoy
   return tg(env, 'sendVideo', { chat_id: chat, video: sha ? `${base}/amirsoy.mp4` : `${base}/amirsoy.mp4?v=${M.made}`, caption: cap, parse_mode: 'HTML', supports_streaming: true, width: 1280, height: 720 });
 }
 // 04.12.2026: the new 15-day videos go to the owner only (not to the channel): each once, when its build (started after PREV_AFTER) is on its branch
-const PREV_AFTER = '2026-12-05T11:40:00Z', PREV = [['p72', 'p72_uz.mp4', '⏱ 72 часа по часам · новое видео для канала (проверка)']];
+const PREV_AFTER = '2026-12-05T11:40:00Z', PREV = [['chan72', 'chan72.mp4', '⏱ Новое видео для канала: 72 часа, один пост, три языка (uz · ru · en), 1080×1920, с 00:00 до 00:00 (проверка)']];
 async function adminPreview(env) {
   const admin = await kv(env, 'admin'); if (!admin) return;
   if (!(await kv(env, 'admin_brief_20261205'))) { await setKv(env, 'admin_brief_20261205', '1'); for (const L of ['uz', 'ru']) await sendBrief(env, admin, L, 'UZ').catch(e => console.log('brief prev', e && e.message)); }  // the new look of the morning briefing
@@ -1204,14 +1204,14 @@ async function adminPreview(env) {
       if (!r.ok) await setKv(env, 'admin_aircard_20261205', '');
     }
   }
-  const done = JSON.parse((await kv(env, 'admin_prev_20261205')) || '[]'); if (done.length >= PREV.length) return;
+  const done = JSON.parse((await kv(env, 'admin_prev_20261205b')) || '[]'); if (done.length >= PREV.length) return;
   for (const [br, f, cap] of PREV) {
     if (done.includes(br)) continue;
     const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
     if (!sha || Date.parse(b.commit.commit.committer.date) < Date.parse(PREV_AFTER)) continue;
-    done.push(br); await setKv(env, 'admin_prev_20261205', JSON.stringify(done));
-    const r = await tg(env, 'sendVideo', { chat_id: admin, video: `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, supports_streaming: true, width: 1920, height: 1080, caption: cap });
-    if (!r.ok) { console.log('admin prev', br, r.description); done.pop(); await setKv(env, 'admin_prev_20261205', JSON.stringify(done)); }
+    done.push(br); await setKv(env, 'admin_prev_20261205b', JSON.stringify(done));
+    const r = await tg(env, 'sendVideo', { chat_id: admin, video: `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, supports_streaming: true, width: 1080, height: 1920, caption: cap });
+    if (!r.ok) { console.log('admin prev', br, r.description); done.pop(); await setKv(env, 'admin_prev_20261205b', JSON.stringify(done)); }
   }
 }
 // 04.12.2026 once: delete the republic posts sent at 11:30 (wrong counts in the text); the next chanTick sends the rebuilt video with the new caption
