@@ -199,7 +199,7 @@ def card(nm, dv, nv, kd, X, cw, ch):
     c = Image.new('RGBA', (int(cw), int(ch)), (0, 0, 0, 0)); d = ImageDraw.Draw(c)
     d.rounded_rectangle((0, 0, cw - 1, ch - 1), 34, fill=(10, 16, 38, 140), outline=(255, 255, 255, 80), width=2)
     d.rounded_rectangle((0, 0, cw - 1, 84), 34, fill=(255, 255, 255, 18)); d.rectangle((0, 50, cw - 1, 84), fill=(255, 255, 255, 18))
-    d.text((cw / 2, 44), nm.upper(), font=F('Bold', 40 if len(nm) < 13 else 31), fill=(255, 255, 255, 255), anchor='mm')
+    d.text((cw / 2, 44), nm.upper(), font=F('Bold', 40 if len(nm) < 13 else 31 if len(nm) < 17 else 26), fill=(255, 255, 255, 255), anchor='mm')
     ics = int(ch * .34); c.alpha_composite(ic(kd, ics), (int((cw - ics) / 2), 100))
     y = 100 + ics + 22; d.text((cw * .27, y + 6), X['day'], font=F('Bold', 21), fill=(255, 214, 150, 255), anchor='mm'); d.text((cw * .73, y + 6), X['night'], font=F('Bold', 21), fill=(150, 190, 255, 255), anchor='mm')
     d.text((cw * .27, y + 62), temp(dv), font=F('Bold', 68), fill=tcol(dv) + (255,), anchor='mm'); d.text((cw * .73, y + 62), temp(nv), font=F('SemiBold', 56), fill=tcol(nv) + (235,), anchor='mm')
@@ -211,7 +211,7 @@ def static(bgb, lang, gk, rows, pi, pn, date_line):
     X = T[lang]; im = bgb.copy(); ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
     mark(d, 92, 124, 32); d.text((144, 124), 'osmon ob-havo', font=F('Bold', 36), fill=(255, 255, 255, 255), anchor='lm'); d.text((W - 48, 124), '@osmon_obhavo', font=F('Medium', 28), fill=(200, 215, 235, 255), anchor='rm')
     d.text((W / 2, 262), X['head'], font=F('Bold', 104), fill=(255, 255, 255, 255), anchor='mm'); d.text((W / 2, 350), date_line, font=F('SemiBold', 44), fill=(255, 214, 150, 255), anchor='mm')
-    d.rounded_rectangle((W / 2 - 70, 396, W / 2 + 70, 404), 4, fill=(240, 138, 36, 255)); d.text((W / 2, 452), X[gk] + (f'  ·  {pi}/{pn}' if pn > 1 else ''), font=F('SemiBold', 38), fill=(255, 255, 255, 235), anchor='mm')
+    d.rounded_rectangle((W / 2 - 70, 396, W / 2 + 70, 404), 4, fill=(240, 138, 36, 255)); d.text((W / 2, 452), X.get(gk, gk) + (f'  ·  {pi}/{pn}' if pn > 1 else ''), font=F('SemiBold', 38), fill=(255, 255, 255, 235), anchor='mm')
     pill(d, 60, H - 250, 440, 92, X['ch'], '@osmon_obhavo', (255, 179, 71)); pill(d, 520, H - 250, 500, 92, X['bt'], '@ObHavo_ECMWF_bot', (127, 184, 255))
     d.text((W / 2, H - 120), X['src'], font=F('Medium', 26), fill=(150, 170, 195, 255), anchor='mm')
     return Image.alpha_composite(im, ov)
@@ -267,4 +267,59 @@ def main():
     json.dump(dict(day=day, duration=len(data) * SEC, made=dt.datetime.now(dt.timezone.utc).isoformat()), open(OUT / 'us.json', 'w')); print('done', flush=True)
 
 
-main()
+# ---- every region by its districts and towns: one video per region (tools/uz_story.py --regions), the real administrative units from prob/geo_admin.json ----
+TCITYD = {'Бектемир', 'Сергели', 'Чиланзар', 'Учтепа', 'Яшнобод', 'Мирабад'}  # the source lists these six under the Tashkent region; they belong to the city
+G_STATE = {}
+
+
+def region_units():
+    """{region id: (names {ru,uz,en}, [(ru, uz, en, lon, lat)])}: all districts and towns of the region as the file has them."""
+    out = {}
+    for a in A1:
+        if a['id'] == 13: L = list(TCITY)  # Tashkent city: its 12 districts (the file has five of them with borders)
+        else:
+            L = []
+            for d in A2:
+                if d['p'] != a['id']: continue
+                ru0 = d['name']['ru']; ru = clean(ru0, 'ru') + (' (г.)' if ru0.startswith('г.') else ''); uz = clean(d['name']['uz'], 'uz') + (' (sh.)' if 'shahri' in d['name']['uz'] else ''); en = d['name']['en'] + (' (city)' if ru0.startswith('г.') else '')
+                if a['id'] == 8 and clean(ru0, 'ru') in TCITYD: continue
+                L.append((ru, uz, en, d['c'][0], d['c'][1]))
+            L.sort(key=lambda x: x[0])
+        out[a['id']] = ({k: a['name'].get(k) or a['name']['ru'] for k in ('ru', 'uz', 'en')}, L)
+    return out
+
+
+def render_region(job):
+    rid, lang = job; X = T[lang]; names, units, vals, dl, bgb, tmpdir = G_STATE['jobs'][rid]
+    tmp = pathlib.Path(tmpdir) / f'{rid}_{lang}'; shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)
+    pages = [(units[i:i + 6], vals[i:i + 6]) for i in range(0, len(units), 6)]; title = names[lang].replace(' viloyati', '').replace(' обл.', '').replace(' Region', '')
+    sub = {'ru': f'{title} · по районам', 'uz': f'{title} · tumanlar bo‘yicha', 'en': f'{title} · by district'}[lang]; n = 0
+    for i, (g, v) in enumerate(pages):
+        rows = [(p[{'ru': 0, 'uz': 1, 'en': 2}[lang]], x[0], x[1], x[2]) for p, x in zip(g, v)]
+        for im in frames(bgb, lang, sub, rows, i + 1, len(pages), dl[lang], i, len(pages), i == 0):
+            im.save(tmp / f'f{n:05d}.jpg', quality=88); n += 1
+    out = OUT / f'ur_{rid}_{lang}.mp4'
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-i', str(tmp / 'f%05d.jpg'), '-i', str(MUSIC), '-af', f'afade=t=in:d=1,afade=t=out:st={max(0, n / FPS - 1.5):.2f}:d=1.5', '-t', f'{n / FPS:.2f}',
+                    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '96k', '-shortest', '-movflags', '+faststart', str(out)], check=True)
+    shutil.rmtree(tmp, ignore_errors=True)
+    return rid, lang, len(pages)
+
+
+def main_regions():
+    import concurrent.futures as cf
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) + dt.timedelta(hours=5)
+    tom = (now + dt.timedelta(days=1)).date(); day = tom.isoformat(); U = region_units(); pts = [p for rid in U for p in U[rid][1]]
+    vals = fixture(pts) if FIX else fetch(day, pts); k = 0; jobs = {}
+    bgb = backdrop(grade(photo(day))); dl = {}
+    for lang in ('uz', 'ru', 'en'):
+        X = T[lang]; d_ = f"{tom.day} {X['mo'][tom.month - 1]}" if lang != 'en' else f"{X['mo'][tom.month - 1]} {tom.day}"; dl[lang] = f"{d_}, {X['wd'][tom.weekday()]}" if lang != 'en' else f"{X['wd'][tom.weekday()]}, {d_}"
+    for rid, (nm, L) in U.items(): jobs[rid] = (nm, L, vals[k:k + len(L)], dl, bgb, str(OUT / 'tmp')); k += len(L)
+    G_STATE['jobs'] = jobs; tasks = [(rid, lang) for rid in U for lang in ('uz', 'ru', 'en')]
+    with cf.ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 2)) as ex: res = list(ex.map(render_region, tasks))
+    pg = {}
+    for rid, lang, n in res: pg[rid] = n
+    shutil.rmtree(OUT / 'tmp', ignore_errors=True)
+    json.dump(dict(day=day, regions={str(r): dict(pages=n, duration=n * SEC) for r, n in pg.items()}, made=dt.datetime.now(dt.timezone.utc).isoformat()), open(OUT / 'ur.json', 'w')); print('done regions', len(tasks), flush=True)
+
+
+main_regions() if '--regions' in sys.argv else main()

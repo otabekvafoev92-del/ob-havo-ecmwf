@@ -381,6 +381,7 @@ async function tg(env, method, body) {
   }
   if (body && body.reply_markup && (body.reply_markup.inline_keyboard || body.reply_markup.keyboard)) body = { ...body, reply_markup: dedupeKb(body.reply_markup) };
   if (body && body.reply_markup && body.reply_markup.inline_keyboard && body.chat_id !== CHAN) body = { ...body, reply_markup: vertKb(body.reply_markup) };  // the bot's one look: one wide button per row
+  if (body && body.reply_markup && body.reply_markup.keyboard) body = { ...body, reply_markup: { ...body.reply_markup, keyboard: body.reply_markup.keyboard.flatMap(row => row.map(b => [b])) } };  // the keyboard under the input field too: one button per row, the order kept
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return r.json();
 }
@@ -822,6 +823,7 @@ async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one me
   const HZ = { ru: ['⏱ 48 часов · шаг 3 ч', '📅 7 дней · метеограмма', '— 15 дней —'], uz: ['⏱ 48 soat · 3 soatlik', '📅 7 kun · meteogramma', '— 15 kun —'], en: ['⏱ 48 hours · 3-hour steps', '📅 7 days · meteogram', '— 15 days —'] }[lang] || [];
   const rows = rid === 'UZ' ? [[{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [{ text: FXT[lang].mg, callback_data: `MG:${lang}:list` }], [{ text: USB[lang] || USB.ru, callback_data: `US:${lang}:go` }]] : [[{ text: HZ[0], callback_data: `T:${lang}:${rid}` }, ...(rid === 'UZ' ? [{ text: HZ[1], callback_data: `MG:${lang}:list` }] : [])], [{ text: HZ[2], callback_data: `NOOP:${lang}:${rid}` }], [b('prob', 'VP'), b('temp', 'TV')], [b('cloud', 'CV'), ...(rid === 'UZ' ? [b('moist', 'MV')] : [])]];
   if (false) rows.unshift([{ text: { uz: '📈 Meteogramma · 7 kun · shahringiz', ru: '📈 Метеограмма · 7 дней · ваш город', en: '📈 Meteogram · 7 days · your city' }[lang] || '📈', callback_data: `MG:${lang}:list` }]);
+  rows.push([{ text: ({ ru: '🌫 Туман в ближайшие сутки', uz: '🌫 Keyingi sutkada tuman', en: '🌫 Fog in the next 24 hours' })[lang] || '🌫 Fog', callback_data: `FG:${lang}:${rid}` }]);
   if (rid === 'UZ') rows.push([b('weeks', 'WV'), b('sat', 'ST')], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
   if (pl) rows[rows.length - 1].push({ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place });
   rows.push([{ text: { ru: '📢 Все видео канала @osmon_obhavo', uz: '📢 Kanaldagi barcha videolar · @osmon_obhavo', en: '📢 All the channel’s videos · @osmon_obhavo' }[lang] || '📢 @osmon_obhavo', url: 'https://t.me/osmon_obhavo' }]);
@@ -1637,9 +1639,9 @@ async function subMenu(env, chat, lang, rid, which, u) {
   let rows;
   const tr = `${base(env)}/live.html?r=UZ&l=${lang}&lat=41.311&lon=69.279&traffic=1`, trB = { text: { ru: '🚗 Пробки на карте (Яндекс)', uz: '🚗 Tirbandliklar xaritada (Yandex)', en: '🚗 Traffic on the map (Yandex)' }[lang] || '🚗 Пробки', ...(chat > 0 ? { web_app: { url: tr } } : { url: tr }) };
   if (which === 'uzb') rows = [[a('now')], [{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [a('regions'), a('alerts')],
-    [{ text: WQB[lang] || WQB.ru, callback_data: `WQ:${lang}` }], [{ text: R.fog, callback_data: `FG:${lang}:UZ` }, { text: M.remind, callback_data: `NS:${lang}:days` }], [trB]];
+    [{ text: WQB[lang] || WQB.ru, callback_data: `WQ:${lang}` }], [{ text: R.fog, callback_data: `FG:${lang}:UZ` }], [trB]];
   else if (which === 'fc') rows = [[a('now')], [{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [a('alerts'), { text: WQB[lang] || WQB.ru, callback_data: `WQ:${lang}` }],
-    [{ text: M.remind, callback_data: `NS:${lang}:days` }], [{ text: R.fog, callback_data: `FG:${lang}:${rid}` }, { text: '⏰ ' + R.fog.replace(/^\S+\s/, ''), callback_data: `NS:${lang}:fog` }]];
+    [{ text: R.fog, callback_data: `FG:${lang}:${rid}` }, { text: '⏰ ' + R.fog.replace(/^\S+\s/, ''), callback_data: `NS:${lang}:fog` }]];
   else if (which === 'mtnair') rows = [[a('mtn'), a('air')], [a('alerts')]];
   else rows = [[{ text: { ru: '🌐 Язык · Til · Language', uz: '🌐 Til · Язык · Language', en: '🌐 Language · Til · Язык' }[lang] || '🌐 Язык', callback_data: `MA:${lang}:langpick` }],
     [{ text: M.country, callback_data: `MA:${lang}:countries` }, a('cities')], [a('daily'), a('notif')], [{ text: WQB[lang] || WQB.ru, callback_data: `WQ:${lang}` }], ...(rid === 'UZ' ? [[a('dyn'), a('accuracy')]] : [[a('accuracy')]]), [a('help'), a('reset')]];
@@ -2175,15 +2177,16 @@ async function pointForecast(env, chat, lang, lat, lon, place, kbOver, range) {
   const ncT = nowcast(NW, lang), nmC = exact && wi && wi.short ? `${place ? FLAG[place[4]] || '📍' : '📍'} <b>${esc(wi.short)}</b>` : nm, capC = `${nmC} · ${L.head}${nowT ? `\n${nowT.split('\n')[0]}` : ''}${ncT ? `\n🕒 ${ncT}` : ''}\n📍 ${esc(geoT)}`;
   if (!kb) { const uu = await getUser(env, chat); kb = replyKb(env, lang, place && NAMES[place[4]] ? place[4] : (uu && NAMES[uu.region] ? uu.region : 'UZ')); }
   // the place on the interactive map: its district and region outlined (Uzbekistan, Kazakhstan, Kyrgyzstan)
+  const NR = chat > 0 ? await notifRowFor(env, chat).catch(() => null) : null;  // under the forecast card: «Notify me» (until they are on), instead of the old «send the 15 days every day»
   const rid_ = ['UZ', 'KZ', 'KG'].find(c => { const A = { UZ: [55.9, 73.2, 37.1, 45.6], KZ: [46.4, 87.4, 40.5, 55.5], KG: [69.2, 80.3, 39.1, 43.3] }[c]; return lon >= A[0] && lon <= A[1] && lat >= A[2] && lat <= A[3]; });
   if (rid_ && chat > 0 && !(kbOver && kbOver.keyboard)) {
     const u = `${base(env)}/live.html?r=${rid_}&l=${lang}&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&n=${encodeURIComponent(String(nm).replace(/<[^>]+>/g, '').slice(0, 40))}`;
     // (the menu keyboard under the input field is persistent: it stays while this message carries the map button)
-    const mk = { inline_keyboard: [[{ text: (MAPB[lang] || MAPB.ru), web_app: { url: u } }], [{ text: (SUBM[lang] || SUBM.ru).remind, callback_data: `NS:${lang}:days` }]] };
+    const mk = { inline_keyboard: [[{ text: (MAPB[lang] || MAPB.ru), web_app: { url: u } }], ...(NR ? [NR] : [])] };
     if (await sendCard(env, chat, cardD, cardQ, capC, mk)) return true;
     return tg(env, 'sendMessage', { chat_id: chat, text: text.slice(0, 4000), parse_mode: 'HTML', reply_markup: mk });
   }
-  const mk2 = chat > 0 ? { inline_keyboard: [[{ text: (SUBM[lang] || SUBM.ru).remind, callback_data: `NS:${lang}:days` }]] } : kb;
+  const mk2 = chat > 0 ? (NR ? { inline_keyboard: [NR] } : undefined) : kb;
   if (await sendCard(env, chat, cardD, cardQ, capC, mk2)) return true;
   if (chat > 0) return tg(env, 'sendMessage', { chat_id: chat, text: text.slice(0, 4000), parse_mode: 'HTML', reply_markup: mk2 });
   return tg(env, 'sendMessage', { chat_id: chat, text: text.slice(0, 4000), parse_mode: 'HTML', ...(kb ? { reply_markup: kb } : {}) });
