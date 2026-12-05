@@ -3,3 +3,7 @@ site/data/
 site/prob/
 *.npz
 __pycache__/
+__pycache__/
+*.pyc
+reanalysis/cache/data/
+reanalysis_cache/

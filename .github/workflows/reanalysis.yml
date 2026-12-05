@@ -1,0 +1,47 @@
+name: Reanalysis
+# 📊 ERA5-Land (official Copernicus CDS), last completed month → branch "reanalysis". Needs the secret CDSAPI_KEY; without it the job stops with a clear message and publishes nothing.
+# The 7th of each month: ERA5-Land is ~5 days behind, so by then the whole previous month (with the day after it) is available.
+on:
+  schedule:
+    - cron: '17 3 7 * *'
+  workflow_dispatch:
+    inputs:
+      month: {description: 'YYYY-MM (empty: the last completed month)', required: false, default: ''}
+      fixture: {description: 'synthetic test data → only an artifact, never the branch', type: boolean, default: false}
+permissions: {contents: write}
+concurrency: {group: reanalysis, cancel-in-progress: false}
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null 2>&1 || true
+          pip install -q numpy matplotlib pillow shapely xarray netCDF4 cdsapi pytest
+          python -m pytest reanalysis/tests -q
+      - uses: actions/cache@v4
+        with: {path: reanalysis_cache, key: reanalysis-normals-v1}
+      - name: Fixture run (artifact only)
+        if: ${{ inputs.fixture }}
+        run: python -m reanalysis.jobs.run_month ra_demo --fixture ${{ inputs.month && format('--month {0}', inputs.month) || '--month 2026-11' }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.fixture }}
+        with: {name: reanalysis-demo, path: ra_demo}
+      - name: Real run
+        if: ${{ !inputs.fixture }}
+        run: |
+          [ -n "$CDSAPI_KEY" ] || { echo "::error::secret CDSAPI_KEY is not set — see reanalysis/README.md"; exit 1; }
+          mkdir -p publish_tmp
+          M="${{ inputs.month }}"; python -u -m reanalysis.jobs.run_month publish_tmp ${M:+--month $M} --cache reanalysis_cache | tee run.json
+          grep -q '"status": "ok"\|"status": "cached"' run.json || { echo "::warning::not published: $(cat run.json)"; exit 0; }
+          python - <<'PY'
+          import json; ix=json.load(open('publish_tmp/index.json')); assert ix['complete'] and not ix['synthetic']
+          PY
+          cd publish_tmp && git init -q && git checkout -q -b reanalysis && git add -A \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "reanalysis $(date -u +%F)" \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" reanalysis
