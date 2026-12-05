@@ -348,7 +348,7 @@ const DISC = { ru: 'ℹ️ Неофициальный прогноз: это н�
 const discLang = t => /[а-яё]/i.test(t) ? 'ru' : /\b(the|and|days?|weather|rain|snow|forecast|clouds?|wind)\b/i.test(t) ? 'en' : 'uz';
 // the full note (in a quote, collapsed in Telegram when long), in the language of the post; a post with 🇬🇧 (the channel) gets all three
 const DISC_FULL = {
-  uz: 'ℹ️ Ushbu prognoz rasmiy meteorologik ma’lumot hisoblanmaydi. Ma’lumotlar yetakchi xalqaro meteorologik modellar (birinchi navbatda ECMWF) asosida avtomatik ravishda shakllantiriladi va axborot maqsadida taqdim etiladi. Rasmiy ob-havo ma’lumotlari uchun O‘zgidrometning rasmiy resurslariga murojaat qilishingizni tavsiya etamiz.',
+  uz: 'ℹ️ Ushbu prognoz rasmiy meteorologik ma’lumot hisoblanmaydi. Ma’lumotlar yetakchi xalqaro meteorologik modellar, birinchi navbatda ECMWF, asosida avtomatik ravishda shakllantiriladi va axborot maqsadida taqdim etiladi. Rasmiy ob-havo ma’lumotlari uchun O‘zgidrometning rasmiy resurslariga murojaat qilishingizni tavsiya etamiz.',
   ru: 'ℹ️ Данный прогноз не является официальным метеорологическим прогнозом. Информация автоматически формируется на основе данных ведущих международных погодных моделей (в первую очередь ECMWF) и предоставляется исключительно в информационных целях. Для получения официальной метеорологической информации рекомендуем обращаться к официальным ресурсам Узгидромета.',
   en: 'ℹ️ This forecast is not an official meteorological forecast. It is generated automatically from the data of leading international weather models (primarily ECMWF) and is provided for informational purposes only. For official meteorological information, please refer to the official resources of Uzhydromet.' };
 const quote = (t, html) => html ? `<blockquote${t.length > 330 ? ' expandable' : ''}>${t}</blockquote>` : t;
@@ -359,7 +359,8 @@ const sig = (t, max = 1024, lang, html = false) => {
   const tri = !b || b.includes('🇬🇧'), L = own || discLang(b), LK = LINKS(L);
   const full = tri ? (b ? [DISC_FULL.uz, DISC_FULL.ru, DISC_FULL.en] : [DISC_FULL.uz, DISC_FULL.ru]).join('\n\n') : DISC_FULL[L];
   const short = tri ? (b ? [DISC.uz, DISC.ru, DISC.en] : [DISC.uz, DISC.ru]).join('\n') : DISC[L];
-  for (const d of [full, short]) for (const tail of [`\n\n${quote(d, html)}\n\n${LK}`, `\n\n${LK}`]) if (b.length + tail.length <= max) return b ? `${b}${tail}` : tail.trim();
+  const vis = x => html ? x.replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot);/g, '.').length : x.length;  // Telegram counts the visible text, not the tags
+  for (const tail of [`\n\n${quote(full, html)}\n\n${LK}`, `\n\n${quote(short, html)}\n\n${LK}`, `\n\n${LK}`]) if (vis(b) + vis(tail) <= max) return b ? `${b}${tail}` : tail.trim();  // the full notice, else the short one, else only the links
   return t;  // too long for the caption: left whole (never cut inside HTML)
 };
 const qTbl = lines => `<blockquote>${lines.map(l => `<code>${esc(l)}</code>`).join('\n')}</blockquote>`;  // a table as a quote (monospace lines kept, so the columns still line up)
@@ -379,8 +380,16 @@ async function tg(env, method, body) {
     if (nr) { const rm = body.reply_markup && body.reply_markup.inline_keyboard ? body.reply_markup : { inline_keyboard: [] }; body = { ...body, reply_markup: { ...rm, inline_keyboard: [...rm.inline_keyboard, nr] } }; }
   }
   if (body && body.reply_markup && (body.reply_markup.inline_keyboard || body.reply_markup.keyboard)) body = { ...body, reply_markup: dedupeKb(body.reply_markup) };
+  if (body && body.reply_markup && body.reply_markup.inline_keyboard && body.chat_id !== CHAN) body = { ...body, reply_markup: vertKb(body.reply_markup) };  // the bot's one look: one wide button per row
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return r.json();
+}
+// the bot's menus in one look: ONE wide button per row (never two or three side by side), the main actions first, then «Back», «Home» the very last; a long title is shortened to fit one line on a narrow phone; the callbacks are not touched
+const isHome = b => /^HM:/.test(b.callback_data || '') || /^🏠/.test(b.text || ''), isBack = b => /^⬅️/.test(b.text || '');
+function vertKb(rm) {
+  const flat = []; for (const row of rm.inline_keyboard) for (const b of row) flat.push(b.text && b.text.length > 40 ? { ...b, text: b.text.slice(0, 39).replace(/[\s,·:–—-]+$/, '') + '…' } : b);
+  const main = flat.filter(b => !isHome(b) && !isBack(b)), back = flat.filter(b => isBack(b) && !isHome(b)), home = flat.filter(isHome);
+  return { ...rm, inline_keyboard: [...main, ...back, ...home].map(b => [b]) };
 }
 // no duplicated buttons in one keyboard: the same action twice (the same callback / link / web page) or the same text twice (the first stays); empty rows go
 function dedupeKb(rm) {
@@ -517,12 +526,12 @@ const RGX = {
   ru: { btn: '🗺 Погода по регионам и районам', detail: 'Нажмите район — пришлю подробный прогноз: по часам и на 15 дней.', title: 'Погода по регионам', pick: 'Нажмите регион — покажу погоду по его районам:', today: 'сегодня', tomorrow: 'завтра', none: 'Погода по регионам ещё готовится, попробуйте чуть позже.', back: '⬅️ Все регионы', dists: 'по районам', foot: 'Температура: ночь…день. ☂ — вероятность дождя, ❄ — снега, ☀ — без осадков.' },
   uz: { btn: '🗺 Viloyat va tumanlar bo‘yicha', detail: 'Tumanni bosing — batafsil prognoz yuboraman: soatma-soat va 15 kunga.', title: 'Viloyatlar bo‘yicha ob-havo', pick: 'Viloyatni bosing — tumanlari bo‘yicha ob-havoni ko‘rsataman:', today: 'bugun', tomorrow: 'ertaga', none: 'Viloyatlar bo‘yicha ma’lumot tayyorlanmoqda, birozdan keyin urinib ko‘ring.', back: '⬅️ Barcha viloyatlar', dists: 'tumanlar bo‘yicha', foot: 'Harorat: tun…kun. ☂ — yomg‘ir ehtimoli, ❄ — qor, ☀ — yog‘insiz.' },
   en: { btn: '🗺 By regions and districts', detail: 'Tap a district — I will send the detailed forecast: by the hour and for 15 days.', title: 'Weather by regions', pick: 'Tap a region — I will show the weather in its districts:', today: 'today', tomorrow: 'tomorrow', none: 'The regions’ data is being prepared, try again a little later.', back: '⬅️ All regions', dists: 'by districts', foot: 'Temperature: night…day. ☂ — chance of rain, ❄ — snow, ☀ — dry.' } };
-const t0 = v => v == null ? '—' : `${v > 0.5 ? '+' : ''}${Math.round(v)}°`.replace('+0°', '0°').replace('-0°', '0°');
+const t0 = v => v == null ? '—' : `${v > 0.5 ? '+' : ''}${Math.round(v)}°`.replace('+0°', '0°').replace('-0°', '0°').replace('-', '−');
 const admLine = v => !v ? '—' : `${t0(v[0])}…${t0(v[1])} ${v[2] >= 20 ? `${v[3] ? '❄' : '☂'}${v[2]}%` : '☀'}`;
 const admName = (a, lang) => (a.name[lang] || a.name.ru);
 // a neat table in a fixed-width font: the name, today's night…day °C and precipitation, tomorrow's
 const TBH = { ru: ['Регион', 'Сегодня', 'Завтра', 'Район'], uz: ['Hudud', 'Bugun', 'Ertaga', 'Tuman'], en: ['Region', 'Today', 'Tomorrow', 'District'] };
-const TBF = { ru: 'Температура: ночь…день, °C · ☂ — вероятность дождя, ❄ — снега, — без осадков', uz: 'Harorat: tun…kun, °C · ☂ — yomg‘ir ehtimoli, ❄ — qor, — yog‘insiz', en: 'Temperature: night…day, °C · ☂ — chance of rain, ❄ — snow, — dry' };
+const TBF = { ru: 'Температура: ночь…день, °C · ☂️ вероятность дождя · ❄️ снег · — без осадков', uz: 'Harorat: tun…kun, °C · ☂️ yomg‘ir ehtimoli · ❄️ qor · — yog‘insiz', en: 'Temperature: night…day, °C · ☂️ chance of rain · ❄️ snow · — dry' };
 const admCell = v => { if (!v) return ['—', '']; const t = `${t0(v[0])}…${t0(v[1])}`.replace(/°/g, ''); return [t, v[2] >= 20 ? `${v[3] ? '❄' : '☂'}${v[2]}%` : '—']; };
 function admTable(rows, lang, first) {
   const H = TBH[lang] || TBH.ru, short = n => n.replace(/ viloyati$| обл\.$| области$| tumani$| р-н$| region$| district$/, '');
@@ -575,24 +584,35 @@ async function sendRoad(env, chat, lang) {
   return tg(env, 'sendMessage', { chat_id: chat, text: out.join('\n').slice(0, 4000), parse_mode: 'HTML' });
 }
 // the two maps (today, tomorrow), then every region in a line with buttons that open its districts
+// the regions' weather: ONE publication = one picture + one caption under it (the title, the table as a quote, the legend, the hint, the notice as a quote, the two links at the very end; sig() puts the notice and the links in order)
+// the caption is cut down step by step to fit Telegram's 1024: first the title and the ruled line go, then the short notice is used
+function regionsCaption(A, lang, rid) {
+  const X = RGX[lang] || RGX.ru, rows = [...A.adm1].sort((x, y) => admName(x, lang).localeCompare(admName(y, lang))).map(a => ({ name: admName(a, lang), v: a.v }));
+  const L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', hint = `📍 ${X.pick.replace(/:\s*$/, '.')}`;
+  for (const [title, rule] of [[1, 1], [0, 1], [0, 0]]) {
+    let tb = admTable(rows, lang); if (!rule) tb = tb.replace(/<code>─+<\/code>\n/, '');
+    const body = [title ? `${FLAG[rid]} <b>${NAMES[rid][lang]} · ${X.title}</b>\n` : '', tb, '', TBF[L], '', hint].join('\n').replace(/^\n/, '').replace(/\n{3,}/g, '\n\n');
+    const out = sig(body, 1024, L, true); if ((out.replace(/<[^>]+>/g, '').length <= 1024 && out.includes('ℹ️')) || (!title && !rule)) return out;
+  }
+}
+const regPhoto = (env, A, lang, rid, k = 0) => `${base(env)}/prob/hr/${rid}_adm_${lang === 'en' ? 'ru' : lang}_${k}.png?v=${encodeURIComponent(A.run) + '-r4'}`;  // r4 (fill by district): the picture's own version (a new design is a new address, or Telegram shows the old one from its cache)
 async function sendRegions(env, chat, lang, rid) {
   const X = RGX[lang] || RGX.ru, A = await adminData(env, rid);
   if (!A) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
-  const L = lang === 'en' ? 'ru' : lang, v = encodeURIComponent(A.run) + '-r4';  // r4 (fill by district): the picture's own version (a new design is a new address, or Telegram shows the old one from its cache)
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
-  await tg(env, 'sendMediaGroup', { chat_id: chat, media: [0, 1].map(k => ({ type: 'photo', media: `${base(env)}/prob/hr/${rid}_adm_${L}_${k}.png?v=${v}`, ...(k ? {} : { caption: `${FLAG[rid]} ${NAMES[rid][lang]} · ${X.title}` }) })) });
-  return tg(env, 'sendMessage', regionsList(A, lang, rid, chat));
+  const kb = regionsKb(A, lang, rid); kb.inline_keyboard.push([{ text: ({ ru: '🗺 Карта на завтра', uz: '🗺 Ertangi xarita', en: '🗺 Tomorrow’s map' })[lang] || '🗺 Карта на завтра', callback_data: `AX:${lang}:${rid}` }]);
+  return tg(env, 'sendPhoto', { chat_id: chat, photo: regPhoto(env, A, lang, rid), caption: regionsCaption(A, lang, rid), parse_mode: 'HTML', reply_markup: kb });
 }
 function regionsList(A, lang, rid, chat) {
   const X = RGX[lang] || RGX.ru, rows = [...A.adm1].sort((x, y) => admName(x, lang).localeCompare(admName(y, lang))).map(a => ({ name: admName(a, lang), v: a.v }));
   return { chat_id: chat, text: [`${FLAG[rid]} <b>${NAMES[rid][lang]} · ${X.title}</b>`, admTable(rows, lang), `<i>${TBF[lang] || TBF.ru}</i>`, '', X.pick].join('\n').slice(0, 4000), parse_mode: 'HTML', reply_markup: regionsKb(A, lang, rid) };
 }
 // one region: its districts, today and tomorrow (the message changes in place when another region is pressed)
-async function sendDistricts(env, chat, lang, rid, id, msgId) {
+async function sendDistricts(env, chat, lang, rid, id, msgId, photo) {  // photo: the pressed message is the regions' picture (its caption is too short for the districts): a new message, no video
   const X = RGX[lang] || RGX.ru, A = await adminData(env, rid);
   if (!A) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   const r = A.adm1.find(a => a.id === id); if (!r) return sendRegions(env, chat, lang, rid);
-  if (!msgId) { const mv = await moist2Url(env, lang, rid, 0, id); if (mv) await tg(env, 'sendVideo', { chat_id: chat, video: mv, caption: `💧 ${esc(admName(r, lang))} · ${(TJX[lang] || TJX.ru).moist2}`, parse_mode: 'HTML', supports_streaming: true }); }
+  if (!msgId && !photo) { const mv = await moist2Url(env, lang, rid, 0, id); if (mv) await tg(env, 'sendVideo', { chat_id: chat, video: mv, caption: `💧 ${esc(admName(r, lang))} · ${(TJX[lang] || TJX.ru).moist2}`, parse_mode: 'HTML', supports_streaming: true }); }
   const ds = A.adm2.map((d, i) => ({ ...d, i })).filter(d => d.p === id).sort((x, y) => admName(x, lang).localeCompare(admName(y, lang)));
   const text = [`🗺 <b>${esc(admName(r, lang))}</b> · ${X.dists}`, `${X.today}: ${admLine(r.v[0])} · ${X.tomorrow}: ${admLine(r.v[1])}`,
     admTable(ds.map(d => ({ name: admName(d, lang), v: d.v })), lang, (TBH[lang] || TBH.ru)[3]), `<i>${TBF[lang] || TBF.ru}</i>`, '', `<i>${X.detail}</i>`].join('\n').slice(0, 4000);
@@ -602,7 +622,7 @@ async function sendDistricts(env, chat, lang, rid, id, msgId) {
   const cc = r.c || (ds[0] && ds[0].c);  // the region's 15 days as a chart, at its centre
   const kb = { inline_keyboard: [...(cc ? [[{ ...phBtn(lang, +cc[1], +cc[0]), text: `${(PHX[lang] || PHX.ru).btn}: ${admName(r, lang)}` }]] : []), ...rows, [{ text: X.back, callback_data: `RB:${lang}:${rid}` }]] };
   const body = { chat_id: chat, text, parse_mode: 'HTML', reply_markup: kb };
-  if (msgId) { const e = await tg(env, 'editMessageText', { ...body, message_id: msgId }); if (e.ok || /not modified/.test(e.description || '')) return e; }
+  if (msgId && !photo) { const e = await tg(env, 'editMessageText', { ...body, message_id: msgId }); if (e.ok || /not modified/.test(e.description || '')) return e; }
   return tg(env, 'sendMessage', body);
 }
 
@@ -1886,7 +1906,7 @@ async function sendHourly(env, chat, lang, id) {
   // three buttons: the map, where the rain comes from, the notification
   const kb = chat > 0 ? { inline_keyboard: [[liveBtn(env, lang, id, chat)], [notifBtn(lang, 'hourly')]] } : { inline_keyboard: [[liveBtn(env, lang, id, chat)]] };
   let r = await tg(env, 'sendVideo', { chat_id: chat, video: url, caption: cap, parse_mode: 'HTML', supports_streaming: true, reply_markup: kb });
-  if (!r.ok) { const f = await fetch(url); if (f.ok) { const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', sig(cap)); fd.append('parse_mode', 'HTML'); fd.append('supports_streaming', 'true'); fd.append('reply_markup', JSON.stringify(kb)); fd.append('video', new Blob([await f.arrayBuffer()], { type: 'video/mp4' }), `${id}_${lang}.mp4`); r = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd })).json(); } }
+  if (!r.ok) { const f = await fetch(url); if (f.ok) { const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', sig(cap)); fd.append('parse_mode', 'HTML'); fd.append('supports_streaming', 'true'); fd.append('reply_markup', JSON.stringify(vertKb(kb))); fd.append('video', new Blob([await f.arrayBuffer()], { type: 'video/mp4' }), `${id}_${lang}.mp4`); r = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd })).json(); } }
   if (!r.ok) return tg(env, 'sendMessage', { chat_id: chat, text: cap, parse_mode: 'HTML', reply_markup: kb });
   return r;
 }
@@ -2794,7 +2814,7 @@ async function startTick(env) {
 }
 // the channel: ONE video for the republic every morning (no more video per province), uz then ru; under it, in a quote, today's and tomorrow's weather
 // and the average day / night temperature over the 14 regions (prob/hr/UZ_admin.json); sent once the day's build of the "p15" branch is there
-const CHDISC = { uz: 'ℹ️ Ushbu prognoz rasmiy meteorologik ma’lumot hisoblanmaydi. Ma’lumotlar yetakchi xalqaro meteorologik modellar (birinchi navbatda ECMWF) asosida avtomatik ravishda shakllantiriladi va axborot maqsadida taqdim etiladi. Rasmiy ob-havo ma’lumotlari uchun O‘zgidrometning rasmiy resurslariga murojaat qilishingizni tavsiya etamiz.',
+const CHDISC = { uz: 'ℹ️ Ushbu prognoz rasmiy meteorologik ma’lumot hisoblanmaydi. Ma’lumotlar yetakchi xalqaro meteorologik modellar, birinchi navbatda ECMWF, asosida avtomatik ravishda shakllantiriladi va axborot maqsadida taqdim etiladi. Rasmiy ob-havo ma’lumotlari uchun O‘zgidrometning rasmiy resurslariga murojaat qilishingizni tavsiya etamiz.',
   ru: 'ℹ️ Этот прогноз не является официальной метеорологической информацией. Данные формируются автоматически на основе ведущих международных моделей (прежде всего ECMWF) и предоставляются в информационных целях. Официальные данные — на ресурсах Узгидромета.' };
 function repCaption(A, lang, kind = '72') {
   const L = lang === 'uz' ? 'uz' : 'ru', sg = v => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
@@ -3510,7 +3530,7 @@ async function handle(up, env) {
         if (f.ok) {
           const fd = new FormData();
           fd.append('chat_id', String(chat.id)); fd.append('caption', sig(text)); fd.append('parse_mode', 'HTML'); fd.append('supports_streaming', 'true');
-          fd.append('reply_markup', JSON.stringify(kb)); fd.append('video', new Blob([await f.arrayBuffer()], { type: 'video/mp4' }), c.video);
+          fd.append('reply_markup', JSON.stringify(vertKb(kb))); fd.append('video', new Blob([await f.arrayBuffer()], { type: 'video/mp4' }), c.video);
           r = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd })).json();
         }
       }
@@ -3623,6 +3643,7 @@ async function handle(up, env) {
   if (kind === 'MP') return sendMountainText(env, chat.id, lang, id);
   if (kind === 'RG' && ADM.has(id)) return sendRegions(env, chat.id, lang, id);
   if (kind === 'RR') return sendRoad(env, chat.id, lang);
+  if (kind === 'AX' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'sendPhoto', { chat_id: chat.id, photo: regPhoto(env, A, lang, id, 1), caption: `${FLAG[id]} ${NAMES[id][lang]} · ${(RGX[lang] || RGX.ru).title} · ${(RGX[lang] || RGX.ru).tomorrow}` }); }
   if (kind === 'WQ') return watchAsk(env, chat.id, lang, true);
   if (kind === 'TJ' && TRJ.has(id)) return sendMoist15(env, chat.id, lang, id);  // 🧭 was replaced by «where the moisture comes from»
   if (kind === 'MV' && TRJ.has(id)) return sendMoist15(env, chat.id, lang, id);
@@ -3638,9 +3659,9 @@ async function handle(up, env) {
     const A = await adminData(env, id), d = A && A.adm2[+cb.data.split(':')[3]];
     if (d) { const r = A.adm1.find(a => a.id === d.p), nm = l => `${d.name[l] || d.name.ru}${r ? ', ' + (r.name[l] || r.name.ru) : ''}`;
       return pointForecast(env, chat.id, lang, d.c[1], d.c[0], [nm('ru'), nm('uz'), d.name.en || nm('ru'), nm('ru'), id, d.c[1], d.c[0], 0, 0]); } }
-  if (kind === 'RB' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'editMessageText', { ...regionsList(A, lang, id, chat.id), message_id: cb.message.message_id }); }
+  if (kind === 'RB' && ADM.has(id)) { const A = await adminData(env, id); if (A) { if (cb.message.photo) { const k = regionsKb(A, lang, id); k.inline_keyboard.push([{ text: ({ ru: '🗺 Карта на завтра', uz: '🗺 Ertangi xarita', en: '🗺 Tomorrow’s map' })[lang] || '🗺 Карта на завтра', callback_data: `AX:${lang}:${id}` }]); return tg(env, 'editMessageCaption', { chat_id: chat.id, message_id: cb.message.message_id, caption: regionsCaption(A, lang, id), parse_mode: 'HTML', reply_markup: k }); } return tg(env, 'editMessageText', { ...regionsList(A, lang, id, chat.id), message_id: cb.message.message_id }); } }
   if (kind === 'RZ' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'editMessageReplyMarkup', { chat_id: chat.id, message_id: cb.message.message_id, reply_markup: regionsKb(A, lang, id, undefined, cb.data.split(':')[3]) }); }
-  if (kind === 'RD' && ADM.has(id)) return sendDistricts(env, chat.id, lang, id, +cb.data.split(':')[3], cb.message.message_id);
+  if (kind === 'RD' && ADM.has(id)) return sendDistricts(env, chat.id, lang, id, +cb.data.split(':')[3], cb.message.message_id, !!cb.message.photo);
   if (chat.type !== 'private' && ['NS', 'NT', 'NO', 'MS', 'WS', 'WA', 'WX'].includes(kind) && !(await isAdmin(env, chat, cb.from)))
     return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].gAdm });
   if (kind === 'WS') { if (await mtnSub(env, chat.id)) await env.DB.prepare('DELETE FROM mtn WHERE chat_id = ?1').bind(chat.id).run(); else await env.DB.prepare('INSERT OR REPLACE INTO mtn (chat_id, lang, ver, added) VALUES (?1, ?2, ?3, ?4)').bind(chat.id, lang, (await kv(env, 'mtn_ver')) || '', new Date().toISOString()).run(); return groupNotif(env, chat.id, lang, cb.message.message_id); }

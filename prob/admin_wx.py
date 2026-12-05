@@ -112,6 +112,49 @@ def build(R, region, loc, win_day, Pw, out, langs, run):
     return res
 
 
+_BORDERS = {}
+
+
+def borders(P_, G, region, g1=0.06, g2=0.02):
+    """The tiling of the regions and of the districts (shapely): each unit grown by g, overlaps given to the unit that comes first, the outer edge pulled back to the country's outline; so neighbours share
+    exactly one border. Returns the fills of the districts, the lines (country outline, regions' borders, districts' borders) with no line twice, in map coordinates."""
+    key = region
+    if key in _BORDERS: return _BORDERS[key]
+    from shapely.geometry import Polygon, MultiPolygon, LineString, MultiLineString
+    from shapely.ops import unary_union
+    def units(L): return [unary_union([Polygon(P_(r)).buffer(0) for r in a['r']]) for a in L]
+    def tile(U, g, clip_to=None):
+        closed = unary_union([u.buffer(g) for u in U]).buffer(-g)
+        if clip_to is not None: closed = closed.intersection(clip_to)
+        E = [u.buffer(g) for u in U]; out, taken = [], None
+        for e in sorted(range(len(E)), key=lambda i: -U[i].area):  # the larger first: a narrow gap goes to the large neighbour
+            piece = E[e] if taken is None else E[e].difference(taken)
+            taken = E[e] if taken is None else taken.union(E[e]); out.append((e, piece.intersection(closed)))
+        fin = [None] * len(U)
+        for e, pc in out: fin[e] = pc
+        return fin, closed
+    def lines_of(F):
+        return unary_union([f.boundary for f in F if f is not None and not f.is_empty])
+    U1 = units(G['adm1']); F1, C1 = tile(U1, g1)
+    outline_geom = C1.boundary
+    U2 = units(G['adm2']); F2, _ = tile(U2, g2, clip_to=C1)
+    r_all = lines_of(F1); r_in = r_all.difference(outline_geom.buffer(1e-4))   # the regions' inner borders, once
+    d_all = lines_of(F2).difference(outline_geom.buffer(1e-4)).difference(r_all.buffer(0.03))  # the districts' borders, not where they run along a region's border
+    def arrs(g):
+        out = []
+        for x in ([] if g.is_empty else (list(g.geoms) if hasattr(g, 'geoms') else [g])):
+            if isinstance(x, (LineString,)) and len(x.coords) > 1: out.append(np.asarray(x.coords))
+            elif hasattr(x, 'geoms'): out += arrs(x)
+        return out
+    def rings_of(f):
+        if f is None or f.is_empty: return []
+        gs = list(f.geoms) if hasattr(f, 'geoms') else [f]
+        return [np.asarray(q.exterior.coords) for q in gs if hasattr(q, 'exterior') and q.area > 0]
+    o = outline_geom; og = list(o.geoms) if hasattr(o, 'geoms') else [o]
+    R = dict(fill2=[rings_of(f) for f in F2], r_lines=arrs(r_in), d_lines=arrs(d_all), outline=[np.asarray(x.coords) for x in og if len(x.coords) > 2])
+    _BORDERS[key] = R; return R
+
+
 def picture(R, G, res, region, lang, k, loc, path):
     import render as Rn
     from render import plt, matplotlib
@@ -143,20 +186,25 @@ def picture(R, G, res, region, lang, k, loc, path):
         cs = SNOW_C if v[3] else RAIN_C; return cs[min(3, (v[2] - 30) // 20)]
     by1 = {a['id']: a for a in res['adm1']}
     # the fill goes by DISTRICT (its own grid points): snow in the mountains of a region does not paint the whole region, the plain stays rain or dry
-    for a, ra in zip(G['adm2'], res['adm2']):
+    try: TF = borders(P_, G, region)['fill2']
+    except Exception as e: print('tiling failed:', e, flush=True); TF = [[P_(r) for r in a['r']] for a in G['adm2']]
+    for a, ra, fr in zip(G['adm2'], res['adm2'], TF):
         v = ra['v'][k] if ra.get('v') and ra['v'][k] else None
-        ax.add_collection(PC([P_(r) for r in a['r']], facecolor=col(v), edgecolor='none', zorder=2))
-    ax.add_collection(LC([P_(r) for a in G['adm2'] for r in a['r']], colors='#a3b3c4', linewidths=0.4, alpha=0.5, zorder=3))  # districts: fine, light
-    ax.add_collection(LC([P_(r) for a in G['adm1'] for r in a['r']], colors='#8a9bb0', linewidths=1.0, zorder=3.5))  # regions
-    # ONE outline of the country: the outer edge of the regions themselves (the same source as the fills and the inner borders), so no second, shifted line shows
+        ax.add_collection(PC(fr, facecolor=col(v), edgecolor='none', zorder=2))
+    # ONE layer of borders: the regions and the districts are first tiled (no gaps and no overlaps between neighbours), then every border is drawn once:
+    # the country's outline (the thickest), the regions' borders (thinner, lighter), the districts' (the finest); no line is drawn twice
     outline = rings
     try:
-        from shapely.geometry import Polygon
-        from shapely.ops import unary_union
-        U = unary_union([Polygon(P_(r)).buffer(0) for a_ in G['adm1'] for r in a_['r']]); gs = list(U.geoms) if hasattr(U, 'geoms') else [U]
-        outline = [np.asarray(g_.exterior.coords) for g_ in gs if g_.area > 0]
-    except Exception as e: print('outline from regions failed:', e, flush=True)
-    ax.add_collection(LC(outline, colors=NAVY, linewidths=1.8, zorder=4))
+        T = borders(P_, G, region)
+        outline = T['outline']
+        ax.add_collection(LC(T['d_lines'], colors='#b4c1cf', linewidths=0.35, alpha=0.6, zorder=3, capstyle='round'))   # districts: the finest, the lightest
+        ax.add_collection(LC(T['r_lines'], colors='#8fa1b6', linewidths=0.8, zorder=3.5, capstyle='round'))  # regions: thinner and lighter than the country's
+        ax.add_collection(LC(outline, colors=NAVY, linewidths=1.6, zorder=4, capstyle='round', joinstyle='round'))  # the country's outline: a little thicker
+    except Exception as e:
+        print('borders failed, the plain layers are used:', e, flush=True)
+        ax.add_collection(LC([P_(r) for a in G['adm2'] for r in a['r']], colors='#a3b3c4', linewidths=0.4, alpha=0.5, zorder=3))
+        ax.add_collection(LC([P_(r) for a in G['adm1'] for r in a['r']], colors='#8a9bb0', linewidths=1.0, zorder=3.5))
+        ax.add_collection(LC(outline, colors=NAVY, linewidths=1.8, zorder=4))
     try:  # the inner lines (districts, regions) never stick out past the outline
         from matplotlib.patches import PathPatch
         from matplotlib.path import Path as _P2
