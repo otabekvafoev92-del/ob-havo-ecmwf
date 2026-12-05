@@ -242,10 +242,6 @@ export default {
       await run('subsweep', () => subSweepTick(env));
       await run('cpurge', () => cityPurgeTick(env));
       await run('changes', () => changesTick(env));
-      await run('tk48', () => tk48Tick(env));
-      await run('ann', () => annTick(env));
-      await run('fixsnow', () => fixSnowTick(env));
-      await run('fixmg', () => fixMgTick(env));
       await run('sdesc', () => subsDesc(env));
       const r = await broadcast(env).catch(e => { console.log('broadcast', e && e.stack); return null; });
       if (!r || !r.due) for (const [n, f] of [['alert', alertTick], ['mtn', mtnTick], ['notif', notifTick], ['stats', statsTick], ['backup', backupTick]]) await run(n, () => f(env));
