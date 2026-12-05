@@ -693,7 +693,6 @@ async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one me
   if (false) rows.unshift([{ text: { uz: '📈 Meteogramma · 7 kun · shahringiz', ru: '📈 Метеограмма · 7 дней · ваш город', en: '📈 Meteogram · 7 days · your city' }[lang] || '📈', callback_data: `MG:${lang}:list` }]);
   if (rid === 'UZ') rows.push([b('weeks', 'WV'), b('sat', 'ST')], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
   if (pl) rows[rows.length - 1].push({ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place });
-  rows.push([{ text: { uz: '🏔 Dunyo tog‘lari · 7 kun', ru: '🏔 Горы мира · 7 дней', en: '🏔 Mountains of the world · 7 days' }[lang] || '🏔', callback_data: `WM:${lang}` }]);
   rows.push([{ text: { ru: '📢 Все видео канала @osmon_obhavo', uz: '📢 Kanaldagi barcha videolar · @osmon_obhavo', en: '📢 All the channel’s videos · @osmon_obhavo' }[lang] || '📢 @osmon_obhavo', url: 'https://t.me/osmon_obhavo' }]);
   return tg(env, 'sendMessage', { chat_id: chat, text: X.h.replace('{n}', `${FLAG[rid] || ''} ${NAMES[rid][lang]}`), parse_mode: 'HTML', reply_markup: { inline_keyboard: rows.filter(r => r.length) } });
 }
@@ -1499,7 +1498,7 @@ const wname = (r, lang) => lang === 'ru' ? r[1] : r[2];
 const contOf = (text, lang) => { const t = text.trim(); for (const l of [lang, 'ru', 'uz', 'en']) for (const [k, v] of Object.entries(CONT[l])) if (['AF', 'AS', 'EU', 'NA', 'SA'].includes(k) && v === t) return k; return null; };
 async function sendCountries(env, chat, lang, code, page = 0, edit) {
   const C = CONT[lang] || CONT.ru, PER = 30;
-  const CISTURK = new Set(['UZ', 'KZ', 'KG', 'TJ', 'TM', 'AZ', 'AM', 'BY', 'MD', 'RU', 'TR', 'GE', 'UA', 'LT', 'LV', 'EE']);  // inside Asia and Europe: the former USSR and the Turkic world only
+  const CISTURK = new Set(['KZ', 'KG', 'TJ', 'TM', 'AZ', 'AM', 'BY', 'MD', 'RU', 'TR', 'GE', 'UA', 'LT', 'LV', 'EE']);  // inside Asia and Europe: the former USSR and the Turkic world only
   const list = WORLD.filter(r => r[4] === code && ((code !== 'AS' && code !== 'EU') || CISTURK.has(r[0]))).sort((a, b) => wname(a, lang).localeCompare(wname(b, lang), lang));
   const pages = Math.max(1, Math.ceil(list.length / PER)), part = list.slice(page * PER, page * PER + PER), rows = [];
   for (const id of CONT_REG[code] || []) if (NAMES[id]) rows.push([{ text: C.whole.replace('{n}', NAMES[id][lang]), callback_data: `CR:${lang}:${id}`, style: 'primary' }]);
@@ -3153,14 +3152,14 @@ async function handle(up, env) {
     await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' });
     return tg(env, 'sendVideo', { chat_id: chat.id, video: `${url}?v=${Math.floor(Date.now() / 1800e3)}`, caption: `☁️ ${FLAG[id] || ''} <b>${NAMES[id][lang]}</b> · ${X.ccap}`, parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080 });
   }
-  if (kind === 'WM' || kind === 'UM') {  // the world's mountains (WM) or the mountains of Uzbekistan (UM), 7 days (branch wmtn)
-    const pf = kind === 'UM' ? 'um' : 'wm';  // the world's mountains, 7 days (branch wmtn, made by the "World mountains" workflow)
+  if (kind === 'WM' || kind === 'UM') {  // the mountains of Uzbekistan only (an old «WM» button of the world's mountains opens the same video), 7 days
+    const pf = 'um';  // 7 days (branch wmtn)
     await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
     const b = await ghApi(env, 'branches/wmtn').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
     const url = sha && `https://raw.githubusercontent.com/${REPO}/${sha}/${pf}_${lang}.mp4`;
     if (!url || !(await fetch(url, { method: 'HEAD' }).then(r => r.ok).catch(() => false))) return tg(env, 'sendMessage', { chat_id: chat.id, text: { uz: 'Video tayyorlanmoqda, birozdan keyin qayta urinib ko‘ring.', ru: 'Видео готовится, попробуйте чуть позже.', en: 'The video is being made, try again a little later.' }[lang] || 'The video is being made, try again a little later.' });
     await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' });
-    return tg(env, 'sendVideo', { chat_id: chat.id, video: url, supports_streaming: true, width: 1920, height: 1080, caption: kind === 'UM' ? { uz: '🏔 <b>O‘zbekiston tog‘lari</b> · 7 kun\nCho‘qqidagi harorat va yangi qor: Chimyon, Amirsoy, Beldersoy, Qamchiq, Zomin, Hazrati Sulton, Boysun va boshqalar.', ru: '🏔 <b>Горы Узбекистана</b> · 7 дней\nТемпература и свежий снег: Чимган, Амирсой, Бельдерсай, Камчик, Зомин, Хазрет-Султан, Байсун и другие.', en: '🏔 <b>Mountains of Uzbekistan</b> · 7 days\nTemperature and fresh snow: Chimgan, Amirsoy, Beldersay, Kamchik, Zomin, Khazret Sultan, Boysun and more.' }[lang] : { uz: '🏔 <b>Dunyo tog‘lari</b> · 7 kun\nCho‘qqidagi harorat va yangi qor: Alp, Kavkaz, Tyan-Shan, Himolay, Andlar, Qoyali tog‘lar va boshqalar.', ru: '🏔 <b>Горы мира</b> · 7 дней\nТемпература на вершине и свежий снег: Альпы, Кавказ, Тянь-Шань, Гималаи, Анды, Скалистые горы и другие.', en: '🏔 <b>Mountains of the world</b> · 7 days\nSummit temperature and fresh snow: the Alps, the Caucasus, the Tian Shan, the Himalaya, the Andes, the Rockies and more.' }[lang], parse_mode: 'HTML' });
+    return tg(env, 'sendVideo', { chat_id: chat.id, video: url, supports_streaming: true, width: 1920, height: 1080, caption: true ? { uz: '🏔 <b>O‘zbekiston tog‘lari</b> · 7 kun\nCho‘qqidagi harorat va yangi qor: Chimyon, Amirsoy, Beldersoy, Qamchiq, Zomin, Hazrati Sulton, Boysun va boshqalar.', ru: '🏔 <b>Горы Узбекистана</b> · 7 дней\nТемпература и свежий снег: Чимган, Амирсой, Бельдерсай, Камчик, Зомин, Хазрет-Султан, Байсун и другие.', en: '🏔 <b>Mountains of Uzbekistan</b> · 7 days\nTemperature and fresh snow: Chimgan, Amirsoy, Beldersay, Kamchik, Zomin, Khazret Sultan, Boysun and more.' }[lang] : { uz: '🏔 <b>Dunyo tog‘lari</b> · 7 kun\nCho‘qqidagi harorat va yangi qor: Alp, Kavkaz, Tyan-Shan, Himolay, Andlar, Qoyali tog‘lar va boshqalar.', ru: '🏔 <b>Горы мира</b> · 7 дней\nТемпература на вершине и свежий снег: Альпы, Кавказ, Тянь-Шань, Гималаи, Анды, Скалистые горы и другие.', en: '🏔 <b>Mountains of the world</b> · 7 days\nSummit temperature and fresh snow: the Alps, the Caucasus, the Tian Shan, the Himalaya, the Andes, the Rockies and more.' }[lang], parse_mode: 'HTML' });
   }
   if (kind === 'GM') {  // the mountains video again, as a GIF (the same mp4 as an animation: plays by itself, muted)
     await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
