@@ -2763,6 +2763,39 @@ async function chanAir(env, now, day) {
   const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `https://raw.githubusercontent.com/${REPO}/${sha}/air_card_tri.png?v=${made}`, parse_mode: 'HTML', caption: cap });
   if (!r.ok) { console.log('chan air', r.description); await setKv(env, key, ''); }
 }
+function repCaption3(A, short, kind = '72') {
+  const sg = v => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const MN = { uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };
+  const T3 = { uz: { h: '🇺🇿 <b>O‘zbekcha</b>', d: ['Bugun', 'Ertaga'], dn: '☀️ Kunduz / 🌙 Tun', rain: n => `🌧 yomg‘ir: ${n} ta viloyat`, snow: n => `❄️ qor: ${n} ta viloyat`, dry: '☀️ asosan yog‘insiz', t: kind === '15' ? '🎬 <b>O‘zbekiston · 15 kun · 3 soatlik qadam</b>' : '🎬 <b>Toshkent · 72 soat soatma-soat</b> (00:00 dan 00:00 gacha)', avg: 'O‘rtacha — 14 viloyat bo‘yicha' },
+    ru: { h: '🇷🇺 <b>Русский</b>', d: ['Сегодня', 'Завтра'], dn: '☀️ День / 🌙 Ночь', rain: n => `🌧 дождь: ${n} обл.`, snow: n => `❄️ снег: ${n} обл.`, dry: '☀️ в основном без осадков', t: kind === '15' ? '🎬 <b>Узбекистан · 15 дней · шаг 3 часа</b>' : '🎬 <b>Ташкент · 72 часа по часам</b> (с 00:00 до 00:00)', avg: 'Среднее — по 14 областям' },
+    en: { h: '🇬🇧 <b>English</b>', d: ['Today', 'Tomorrow'], dn: '☀️ Day / 🌙 Night', rain: n => `🌧 rain: ${n} regions`, snow: n => `❄️ snow: ${n} regions`, dry: '☀️ mostly dry', t: kind === '15' ? '🎬 <b>Uzbekistan · 15 days · 3-hour steps</b>' : '🎬 <b>Tashkent · 72 hours, hour by hour</b> (00:00 to 00:00)', avg: 'Average over the 14 regions' } };
+  const blk = L => {
+    const X = T3[L], rows = [0, 1].map(k => {
+      const v = (A.adm1 || []).map(a => a.v && a.v[k]).filter(Boolean); if (!v.length || !A.days || !A.days[k]) return null;
+      const night = mean(v.filter(x => x[0] != null).map(x => x[0])), day = mean(v.filter(x => x[1] != null).map(x => x[1])), wet = v.filter(x => x[2] >= 60), sn = wet.filter(x => x[3]).length, rn = wet.length - sn;
+      const dt = new Date(A.days[k] + 'T12:00:00Z'), wx = !wet.length ? X.dry : [rn ? X.rain(rn) : '', sn ? X.snow(sn) : ''].filter(Boolean).join(' · ');
+      return `<b>${X.d[k]}, ${WDF[L][dt.getUTCDay()].toLowerCase()}, ${dt.getUTCDate()} ${MN[L][dt.getUTCMonth()].toLowerCase()}</b>\n${X.dn}: ${sg(day)} / ${sg(night)}${short ? '' : `\n${wx}`}`;
+    }).filter(Boolean);
+    return `${X.h}\n${X.t}\n<blockquote>${rows.join('\n')}</blockquote>`;
+  };
+  return `${blk('uz')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('ru')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('en')}\n\nℹ️ ECMWF · rasmiy emas / не официальные данные / not official\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot`;
+}
+async function chanPost72(env, day, kind = '72') {
+  const key = `chan_${kind}t_${day}`; if (await kv(env, key)) return;
+  const BR = kind === '15' ? ['p15', 'p15_uz.mp4', { width: 1920, height: 1080 }] : ['chan72', 'chan72.mp4', { width: 1080, height: 1920, duration: 51 }];  // 72 h: one video with the three languages inside; 15 days: one video (uz), the post's text in three languages
+  const b = await ghApi(env, `branches/${BR[0]}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
+  if (!sha || !made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;
+  const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); if (!A || !A.adm1) return;
+  await setKv(env, key, '1');
+  let cap = repCaption3(A, false, kind); if (cap.replace(/<[^>]+>/g, '').length > 1000) cap = repCaption3(A, true, kind);
+  const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `https://raw.githubusercontent.com/${REPO}/${sha}/${BR[1]}`, supports_streaming: true, ...BR[2], caption: cap, parse_mode: 'HTML' });
+  if (!r.ok) { console.log('chan tri', kind, r.description); await setKv(env, key, ''); return; }
+  const part = L => `${{ uz: '🇺🇿', ru: '🇷🇺', en: '🇬🇧' }[L]}\n${repRegions(A, L)}`, SEP = '\n\n▬▬▬▬▬▬▬▬▬▬\n\n';
+  let msgs = [['uz', 'ru', 'en'].map(part).join(SEP)];
+  if (msgs[0].length > 4000) msgs = [['uz', 'ru', 'en'].map(L => part(L).replace(/ · 💧\d+%/g, '')).join(SEP)];
+  if (msgs[0].length > 4000) msgs = [['uz', 'ru'].map(L => part(L).replace(/ · 💧\d+%/g, '')).join(SEP), part('en').replace(/ · 💧\d+%/g, '')];  // still too long: the third language in a second reply (never cut in the middle of a tag)
+  for (const m of msgs) await tg(env, 'sendMessage', { chat_id: CHAN, text: m, parse_mode: 'HTML', reply_parameters: { message_id: r.result.message_id }, disable_notification: true });
+}
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); await chanAir(env, now, day); if (now.getUTCHours() < 7) return;
   await chanPost72(env, day);
