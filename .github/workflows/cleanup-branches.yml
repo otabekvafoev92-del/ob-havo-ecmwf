@@ -19,6 +19,6 @@ jobs:
           LIST: ${{ inputs.branches }}
         run: |
           for b in $LIST; do
-            case "$b" in main|osmon-site|ondemand|hazard|ustory) echo "skip protected $b"; continue;; esac
+            case "$b" in main|hazard|ustory) echo "skip protected $b"; continue;; esac
             git push origin --delete "$b" && echo "deleted $b" || echo "FAIL $b"
           done
