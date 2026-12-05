@@ -47,8 +47,6 @@
 | 07:30 | Короткое видео «сегодня днём», почасовая полоса | `extra` / extra.yml |
 | 10:00 | «Bu kun tarixda» — **НА ПАУЗЕ** с 30.11 (`HIST_ON = false` в worker.js), см. «Открытые вопросы» | `climate` / climate.yml |
 | 12:00 | Метеограммы 14 городов (7 дней): альбомы uz и ru в канал, подписчикам ближайший город | `mgram` / meteogram.yml |
-| 13:00 | «Qor qachon yog‘adi?»: снег, ECMWF + MET Norway, озвучено | `snow` / snow.yml |
-| 15:00 | «Sibir sovug‘i keladimi?»: сибирские морозы, ECMWF на 15 дней, озвучено | `frost` / frost.yml |
 | 16:00 | Вероятность осадков и температура · 7 дней: дождь зелёный, карта крупнее | `uz7` / uz7.yml |
 | 17:30 | «Dunyoda ob-havo» | `world` / world-day.yml |
 | 18:30 | Короткое видео «вечер/ночь» | `extra` (pm) |

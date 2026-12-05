@@ -2557,14 +2557,6 @@ async function specTick(env) {
     if (mi >= 450 && mi < 720) daily.push({ id: 'short_m_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00).toISOString(), cap: sc('Bugun kunduzi 14 viloyatda', 'Сегодня днём в 14 областях', 'Today by day in 14 regions') });
     if (mi >= 1110) daily.push({ id: 'short_e_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00 + 12 * 3600e3).toISOString(), cap: sc('Bugun kechasi 14 viloyatda', 'Сегодня ночью в 14 областях', 'Tonight in 14 regions') });
   }
-  // «Qor qachon yog‘adi?» (snow_{L}.mp4) is switched off 02.12.2026: no longer sent to the channel
-  // «Sibir sovug‘i keladimi?» was a one-off (switched off 03.12.2026): it is no longer sent every day
-  if (false && (hr >= 15 || day === '2026-11-29')) daily.push({ id: 'frost_' + day, branch: 'frost', file: 'frost_{L}.mp4', vert: true, both: true, audience: 'notif', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
-    capJson: 'frostmeta.json', cap: J => { const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-      const sg = v => (v >= 0.5 ? '+' : '') + String(Math.round(v)).replace('-', '−'), dn = (n, M) => { const d = new Date(J.days[n] + 'T00:00:00Z'); return `${d.getUTCDate()} ${M[d.getUTCMonth()]}`; }, a = J.arrive, tk = J.tk || [], c = J.coldest || {};
-      return a != null && tk[a] != null
-        ? { uz: `🥶 <b>Sibir sovug‘i keladimi?</b>\nECMWF: sovuq ${dn(a, MU)} atrofida yetib kelishi mumkin — Toshkentda tunda ${sg(tk[a])}° gacha. Sibir antisikloni: ${J.hpa} gPa.`, ru: `🥶 <b>Придут ли сибирские морозы?</b>\nECMWF: холод может дойти около ${dn(a, MR)} — в Ташкенте ночью до ${sg(tk[a])}°. Сибирский антициклон: ${J.hpa} гПа.` }
-        : { uz: `🥶 <b>Sibir sovug‘i keladimi?</b>\nYaqin 15 kunda kuchli Sibir sovug‘i kutilmaydi: Toshkentda eng sovuq tun — ${c.t != null ? sg(c.t) + '°' : '—'}. Sibir antisikloni: ${J.hpa} gPa.`, ru: `🥶 <b>Придут ли сибирские морозы?</b>\nВ ближайшие 15 дней сильного сибирского холода не ожидается: самая холодная ночь в Ташкенте — ${c.t != null ? sg(c.t) + '°' : '—'}. Сибирский антициклон: ${J.hpa} гПа.` }; } });
   if (hr >= 16) daily.push({ id: 'uz7_' + day, branch: 'uz7', file: 'uz7_{L}.mp4', vert: false, both: true, audience: 'notif', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
     cap: { uz: '🟢 <b>Yog‘ingarchilik ehtimoli va harorat · 7 kun</b>\nButun O‘zbekiston bo‘yicha: yomg‘ir, qor, harorat va shamol — 5 ta model, 198 ta prognoz varianti.', ru: '🟢 <b>Вероятность осадков и температура · 7 дней</b>\nПо всему Узбекистану: дождь, снег, температура и ветер — 5 моделей, 198 вариантов прогноза.' } });
   for (const S of [...SPECIALS, ...daily]) { const st0 = JSON.parse((await kv(env, 'spec_' + S.id)) || '{}'); if (!st0.done) all.push([S, st0]); }
@@ -2719,7 +2711,7 @@ async function startTick(env) {
     if (st === '2') continue;
     if (st === '1') {  // started: an hour later, no fresh build on its branch → start once more (a failed run)
       if (mi < at + 60) continue;
-      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'snow.yml': 'snow', 'frost.yml': 'frost', 'meteogram.yml': 'mgram', 'explain.yml': 'explain', 'world-day.yml': 'world', 'chan72.yml': 'chan72' }[wf];
+      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'meteogram.yml': 'mgram', 'explain.yml': 'explain', 'world-day.yml': 'world', 'chan72.yml': 'chan72' }[wf];
       const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null);
       const t0 = Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + at * 60e3;
       if (b && b.commit && Date.parse(b.commit.commit.committer.date) >= t0) { await setKv(env, key, '2'); continue; }
