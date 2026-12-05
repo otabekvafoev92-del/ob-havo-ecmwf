@@ -725,10 +725,39 @@ async function extraMenu(env, chat, lang) {
   for (let i = 0; i < XVN.length; i += 2) rows.push(XVN.slice(i, i + 2).map(n => ({ text: X[n][0], callback_data: `XV:${lang}:${n}` })));
   return tg(env, 'sendMessage', { chat_id: chat, text: `${X.menu} · ${FLAG.UZ} ${NAMES.UZ[lang]}`, reply_markup: { inline_keyboard: rows } });
 }
+// ---- the forecast maps in the broadcast look (tools/fox_maps.py, branch foxmaps): 🎬 videos and 🖼 photos for 15 days, 7 days, 72 and 48 hours; 48 hours is photos only
+const FXT = {
+  ru: { v: '🎬 Видео', p: '🖼 Фото', mg: '📈 Метеограмма · 7 дней', d: { 15: '15 дней', 7: '7 дней', 72: '72 часа', 48: '48 часов' }, back: '◀ Назад', old: { prob: '🌧 Осадки', temp: '🌡 Температура', cloud: '☁️ Тучи и грозы', moist: '🧭 Откуда идёт влага' }, wait: 'Прогноз готовится — загляните через несколько минут.', capv: 'Узбекистан по областям: температура → осадки → порывы ветра', capp: 'Температура · осадки · порывы ветра по областям', h: '{i} <b>{k}</b> — выберите срок' },
+  uz: { v: '🎬 Video', p: '🖼 Foto', mg: '📈 Meteogramma · 7 kun', d: { 15: '15 kun', 7: '7 kun', 72: '72 soat', 48: '48 soat' }, back: '◀ Orqaga', old: { prob: '🌧 Yog‘in', temp: '🌡 Harorat', cloud: '☁️ Bulut va momaqaldiroq', moist: '🧭 Namlik qayerdan' }, wait: 'Prognoz tayyorlanmoqda — bir necha daqiqadan keyin qarang.', capv: 'O‘zbekiston viloyatlar bo‘yicha: harorat → yog‘in → shamol shiddati', capp: 'Harorat · yog‘in · shamol shiddati — viloyatlar bo‘yicha', h: '{i} <b>{k}</b> — muddatni tanlang' },
+  en: { v: '🎬 Video', p: '🖼 Photo', mg: '📈 Meteogram · 7 days', d: { 15: '15 days', 7: '7 days', 72: '72 hours', 48: '48 hours' }, back: '◀ Back', old: { prob: '🌧 Precipitation', temp: '🌡 Temperature', cloud: '☁️ Clouds and storms', moist: '🧭 Where moisture comes from' }, wait: 'The forecast is being made — look again in a few minutes.', capv: 'Uzbekistan by regions: temperature → precipitation → wind gusts', capp: 'Temperature · precipitation · wind gusts by regions', h: '{i} <b>{k}</b> — choose the period' } };
+async function fxMenu(env, chat, lang, mode) {  // the second level: the periods
+  const X = FXT[lang] || FXT.ru, vid = mode === 'v', hs = vid ? [15, 7, 72] : [15, 7, 72, 48];
+  const rows = [hs.slice(0, 2).map(h => ({ text: X.d[h], callback_data: `FH:${lang}:${mode}:${h}` })), hs.slice(2).map(h => ({ text: X.d[h], callback_data: `FH:${lang}:${mode}:${h}` }))];
+  if (vid) rows.push([{ text: X.old.prob, callback_data: `VP:${lang}:UZ` }, { text: X.old.temp, callback_data: `TV:${lang}:UZ` }], [{ text: X.old.cloud, callback_data: `CV:${lang}:UZ` }, { text: X.old.moist, callback_data: `MV:${lang}:UZ` }]);
+  rows.push([{ text: X.back, callback_data: `VM:${lang}:UZ` }]);
+  return tg(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', text: X.h.replace('{i}', vid ? '🎬' : '🖼').replace('{k}', vid ? X.v.replace('🎬 ', '') : X.p.replace('🖼 ', '')), reply_markup: { inline_keyboard: rows.filter(r => r.length) } });
+}
+async function fxSend(env, chat, lang, mode, h) {
+  const X = FXT[lang] || FXT.ru, L = FXT[lang] ? lang : 'ru', b = await ghApi(env, 'branches/foxmaps').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+  if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: X.wait });
+  const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, nav = [[{ text: X.back, callback_data: `FX:${lang}:${mode}` }]];
+  if (mode === 'v') {
+    await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+    const kb = h === 7 ? [[{ text: X.mg, callback_data: `MG:${lang}:list` }], ...nav] : nav;
+    const r = await tg(env, 'sendVideo', { chat_id: chat, video: raw(`${h}_${L}.mp4`), supports_streaming: true, width: 1920, height: 1080, caption: `🎬 <b>${X.d[h]}</b> · ${X.capv}`, parse_mode: 'HTML', reply_markup: { inline_keyboard: kb } });
+    if (!r.ok) { console.log('fx video', r.description); return tg(env, 'sendMessage', { chat_id: chat, text: X.wait }); }
+    return r;
+  }
+  await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
+  const media = ['t', 'p', 'w'].map((v, i) => ({ type: 'photo', media: raw(`${h}_${v}_${L}.jpg`), ...(i === 0 ? { caption: `🖼 <b>${X.d[h]}</b> · ${X.capp}`, parse_mode: 'HTML' } : {}) }));
+  const r = await tg(env, 'sendMediaGroup', { chat_id: chat, media });
+  if (!r.ok) { console.log('fx photo', r.description); return tg(env, 'sendMessage', { chat_id: chat, text: X.wait }); }
+  return tg(env, 'sendMessage', { chat_id: chat, text: `${X.d[h]} ✅`, reply_markup: { inline_keyboard: nav } });
+}
 async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one menu: two big buttons a row
   const X = VMX[lang] || VMX.ru, b = (t, k) => ({ text: X[t], callback_data: `${k}:${lang}:${rid}` }), pl = u && u.place ? JSON.parse(u.place) : null;
   const HZ = { ru: ['⏱ 48 часов · шаг 3 ч', '📅 7 дней · метеограмма', '— 15 дней —'], uz: ['⏱ 48 soat · 3 soatlik', '📅 7 kun · meteogramma', '— 15 kun —'], en: ['⏱ 48 hours · 3-hour steps', '📅 7 days · meteogram', '— 15 days —'] }[lang] || [];
-  const rows = [[{ text: HZ[0], callback_data: `T:${lang}:${rid}` }, ...(rid === 'UZ' ? [{ text: HZ[1], callback_data: `MG:${lang}:list` }] : [])], [{ text: HZ[2], callback_data: `NOOP:${lang}:${rid}` }], [b('prob', 'VP'), b('temp', 'TV')], [b('cloud', 'CV'), ...(rid === 'UZ' ? [b('moist', 'MV')] : [])]];
+  const rows = rid === 'UZ' ? [[{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [{ text: FXT[lang].mg, callback_data: `MG:${lang}:list` }]] : [[{ text: HZ[0], callback_data: `T:${lang}:${rid}` }, ...(rid === 'UZ' ? [{ text: HZ[1], callback_data: `MG:${lang}:list` }] : [])], [{ text: HZ[2], callback_data: `NOOP:${lang}:${rid}` }], [b('prob', 'VP'), b('temp', 'TV')], [b('cloud', 'CV'), ...(rid === 'UZ' ? [b('moist', 'MV')] : [])]];
   if (false) rows.unshift([{ text: { uz: '📈 Meteogramma · 7 kun · shahringiz', ru: '📈 Метеограмма · 7 дней · ваш город', en: '📈 Meteogram · 7 days · your city' }[lang] || '📈', callback_data: `MG:${lang}:list` }]);
   if (rid === 'UZ') rows.push([b('weeks', 'WV'), b('sat', 'ST')], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
   if (pl) rows[rows.length - 1].push({ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place });
@@ -3469,6 +3498,8 @@ async function handle(up, env) {
   if (kind === 'RF') return sendInvite(env, chat.id, lang);
   if (kind === 'RT') return tg(env, 'sendMessage', { chat_id: chat.id, parse_mode: 'HTML', text: (RTX[lang] || RTX.ru).ask });
   if (kind === 'NOOP') return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
+  if (kind === 'FX' && (id === 'v' || id === 'p')) return fxMenu(env, chat.id, lang, id);
+  if (kind === 'FH') { const [, , md, hh] = cb.data.split(':'); if ((md === 'v' || md === 'p') && FXT[lang] && [15, 7, 72, 48].includes(+hh) && !(md === 'v' && +hh === 48)) return fxSend(env, chat.id, lang, md, +hh); return; }
   if (kind === 'VM' && NAMES[id]) return videoMenu(env, chat.id, lang, id, await getUser(env, chat.id));
   if (kind === 'VP' && NAMES[id]) return videoHub(env, chat.id, lang, id, null);
   if (kind === 'AQV') return sendAir(env, chat.id, lang, 'UZ');
