@@ -1119,34 +1119,37 @@ const AQX = {
     src: 'CAMS forecast (ECMWF Copernicus) · Open-Meteo', none: 'Could not get the air data, try again later.', map: 'Dust map of Uzbekistan' } };
 const aqBand = v => v == null ? 0 : v <= 50 ? 0 : v <= 100 ? 1 : v <= 150 ? 2 : v <= 200 ? 3 : v <= 300 ? 4 : 5;
 const AQ_DOT = ['🟢', '🟡', '🟠', '🔴', '🟣', '🟤'];
+async function airTri(env, lat, lon, name, limit = 1000) {  // the air of a place as ONE text in uz / ru / en: AQI and level, PM2.5, PM10, the advice, the time of the data
+  const j = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=us_aqi,pm10,pm2_5,dust&current=us_aqi,pm10,pm2_5,dust&timezone=auto&forecast_days=1`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!j || !j.hourly) return null;
+  const Hh = j.hourly, c = j.current || {}, r0 = v => v == null ? '—' : Math.round(v), b = aqBand(c.us_aqi);
+  let mi = 0; Hh.us_aqi.forEach((v, i) => { if (v != null && v > (Hh.us_aqi[mi] ?? -1)) mi = i; });
+  const bm = aqBand(Hh.us_aqi[mi]), worst = Math.max(b, bm), mx = `↑ ${r0(Hh.us_aqi[mi])} · ${Hh.time[mi].slice(11, 16)}`;
+  // ONE message, the three languages one after another: the place, AQI and the level, PM2.5 and PM10, the advice, the time of the data
+  const blk = (L, flag, long) => { const Y = AQX[L] || AQX.ru, tip = (Y.tips[worst] || '').trim();
+    return `${flag} ${AQ_DOT[b]} AQI <b>${r0(c.us_aqi)}</b> — ${Y.bands[b]}\n   PM2.5 <b>${r0(c.pm2_5)}</b> · PM10 <b>${r0(c.pm10)}</b> ${L === 'ru' ? 'мкг/м³' : L === 'uz' ? 'mkg/m³' : 'µg/m³'} · ${mx}${tip ? `\n   ${long ? tip : [...tip].slice(0, 60).join('')}` : ''}`; };
+  const mk = long => `🌫 <b>Havo sifati · Качество воздуха · Air quality</b>\n📍 <b>${esc(name)}</b>\n\n${blk('uz', '🇺🇿', long)}\n${blk('ru', '🇷🇺', long)}\n${blk('en', '🇬🇧', long)}\n\n🟢 ≤50 · 🟡 ≤100 · 🟠 ≤150 · 🔴 ≤200 · 🟣 ≤300 · 🟤 >300\n🕒 ${esc((c.time || '').replace('T', ' '))} · CAMS (Copernicus, ECMWF)`;
+  let text = mk(true); if (text.replace(/<[^>]+>/g, '').length > limit) text = mk(false);
+  return text;
+}
 async function sendAir(env, chat, lang, rid) {
   const X = AQX[lang] || AQX.ru, u = chat > 0 ? await getUser(env, chat) : null, pl = u && u.place ? JSON.parse(u.place) : null;
   let lat, lon, name;
   if (pl) { lat = +pl[0]; lon = +pl[1]; const np = await nearestPlace(env, lat, lon); name = np ? `${FLAG[np[4]] || '📍'} ${pname(np, lang)}` : `📍 ${lat.toFixed(2)}, ${lon.toFixed(2)}`; }
   else { const C = (await cities(env, rid, lang)) || (await cities(env, rid, 'ru')), c = C && C.cities.find(c => c.lat != null);
     if (c) { lat = c.lat; lon = c.lon; name = `${FLAG[rid] || ''} ${c.name}`; } else { lat = 41.31; lon = 69.28; name = '🇺🇿 Toshkent'; } }
-  const j = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=us_aqi,pm10,pm2_5,dust&current=us_aqi,pm10,pm2_5,dust&timezone=auto&forecast_days=1`).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!j || !j.hourly) return tg(env, 'sendMessage', { chat_id: chat, text: X.none, ...(chat > 0 ? { reply_markup: { inline_keyboard: [[notifBtn(lang, 'air')]] } } : {}) });
-  const Hh = j.hourly, c = j.current || {}, b = aqBand(c.us_aqi), r0 = v => v == null ? '—' : Math.round(v);
-  let mi = 0; Hh.us_aqi.forEach((v, i) => { if (v != null && v > (Hh.us_aqi[mi] ?? -1)) mi = i; });
-  const hrs = []; for (let i = 0; i < Hh.time.length; i += 3) { const v = Hh.us_aqi[i]; hrs.push(`${Hh.time[i].slice(11, 13)}:00 ${AQ_DOT[aqBand(v)]} ${r0(v)}`); }
-  const out = [`${X.title} · <b>${esc(name)}</b>`, '',
-    `${X.now}: ${AQ_DOT[b]} <b>${r0(c.us_aqi)}</b> — ${X.bands[b]}`, `   ${X.pm.replace('{a}', r0(c.pm10)).replace('{b}', r0(c.pm2_5))}${c.dust >= 20 ? ` · ${X.dust.replace('{d}', r0(c.dust))}` : ''}`,
-    `${X.max}: ${AQ_DOT[aqBand(Hh.us_aqi[mi])]} <b>${r0(Hh.us_aqi[mi])}</b> ${X.bands[aqBand(Hh.us_aqi[mi])]} · ${Hh.time[mi].slice(11, 16)}`,
-    ...(X.tips[Math.max(b, aqBand(Hh.us_aqi[mi]))] ? ['', X.tips[Math.max(b, aqBand(Hh.us_aqi[mi]))]] : []),
-    '', `<b>${X.hours}</b>`, qTbl(hrs.reduce((a, x, i) => a + x.padEnd(14) + (i % 2 ? '\n' : ''), '').split('\n').filter(Boolean)),
-    `🟢 ≤50 · 🟡 ≤100 · 🟠 ≤150 · 🔴 ≤200 · 🟣 ≤300 · 🟤 >300`, `<i>${X.src}</i>`];
+  const text = await airTri(env, lat, lon, name);
+  if (!text) return tg(env, 'sendMessage', { chat_id: chat, text: X.none, ...(chat > 0 ? { reply_markup: { inline_keyboard: [[notifBtn(lang, 'air')]] } } : {}) });
   const kb = chat > 0 ? { inline_keyboard: [[notifBtn(lang, 'air')]] } : undefined;
-  // in Uzbekistan the dust map of today goes first (prob/outlook.py, dust0)
-  const av = `${EVRAW}/air/air24_${lang === 'uz' ? 'uz' : 'ru'}.mp4`;
-  if (rid === 'UZ' && await fetch(av, { method: 'HEAD' }).then(r => r.ok).catch(() => false)) {  // the 24-hour air video (CAMS, made every hour) instead of the picture
-    await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
-    await tg(env, 'sendVideo', { chat_id: chat, video: `${av}?v=${Math.floor(Date.now() / 1800e3)}`, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML', caption: `🌫 <b>${{ ru: 'Качество воздуха · 24 часа', uz: 'Havo sifati · 24 soat', en: 'Air quality · 24 hours' }[lang] || 'Качество воздуха · 24 часа'}</b>\n${{ ru: 'Индекс AQI и PM2.5 по часам · CAMS (Copernicus) · обновляется каждый час', uz: 'Soatma-soat AQI indeksi va PM2.5 · CAMS (Copernicus) · har soat yangilanadi', en: 'AQI and PM2.5 by the hour · CAMS (Copernicus) · updated hourly' }[lang] || ''}` });
-  } else if (rid === 'UZ') {
-    const I = await (await fetch(`${base(env)}/prob/outlook/index.json?t=${fresh()}`)).json().catch(() => null), it = I && (I.items.find(i => i.key === 'dust' && i.lang === lang) || I.items.find(i => i.key === 'dust'));
-    if (it) await tg(env, 'sendPhoto', { chat_id: chat, photo: `${base(env)}/prob/${(it.imgs || [it.img])[0]}?v=${encodeURIComponent(I.made || '')}`, caption: `🌫 ${X.map}` });
+  if (rid === 'UZ') {  // in Uzbekistan the same message carries the card of the day (branch air): one post, never a second message
+    const ab = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null);
+    if (ab && ab.commit) {
+      await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
+      const r = await tg(env, 'sendPhoto', { chat_id: chat, photo: `https://raw.githubusercontent.com/${REPO}/${ab.commit.sha}/air_card_tri.png?v=${Date.parse(ab.commit.commit.committer.date)}`, caption: text, parse_mode: 'HTML', ...(kb ? { reply_markup: kb } : {}) });
+      if (r.ok) return r;
+    }
   }
-  return tg(env, 'sendMessage', { chat_id: chat, text: out.join('\n'), parse_mode: 'HTML', ...(kb ? { reply_markup: kb } : {}) });
+  return tg(env, 'sendMessage', { chat_id: chat, text, parse_mode: 'HTML', ...(kb ? { reply_markup: kb } : {}) });
 }
 
 /* ---------- mountains of Uzbekistan: fresh snow and good days for a trip (site/prob/mountains.json, prob/mountains.py) ---------- */
@@ -1211,7 +1214,7 @@ async function sendCam(env, chat, lang) {  // the last 30 seconds of the Amirsoy
   return tg(env, 'sendVideo', { chat_id: chat, video: sha ? `${base}/amirsoy.mp4` : `${base}/amirsoy.mp4?v=${M.made}`, caption: cap, parse_mode: 'HTML', supports_streaming: true, width: 1280, height: 720 });
 }
 // 04.12.2026: the new 15-day videos go to the owner only (not to the channel): each once, when its build (started after PREV_AFTER) is on its branch
-const PREV_AFTER = '2026-12-05T11:40:00Z', PREV = [['chan72', 'chan72.mp4', '⏱ Новое видео для канала: 72 часа, один пост, три языка (uz · ru · en), 1080×1920, с 00:00 до 00:00 (проверка)']];
+const PREV_AFTER = '2026-12-05T11:40:00Z', PREV = [['chan72', 'chan72.mp4', '⏱ Новое видео для канала (улучшенное): 72 часа, три языка, 1080×1920, с 00:00 до 00:00, фон по погоде, День/Ночь (проверка)']];
 async function adminPreview(env) {
   const admin = await kv(env, 'admin'); if (!admin) return;
   if (!(await kv(env, 'admin_brief_20261205'))) { await setKv(env, 'admin_brief_20261205', '1'); for (const L of ['uz', 'ru']) await sendBrief(env, admin, L, 'UZ').catch(e => console.log('brief prev', e && e.message)); }  // the new look of the morning briefing
@@ -1235,22 +1238,23 @@ async function adminPreview(env) {
       await tg(env, 'sendMessage', { chat_id: admin, text: repCaption3(A, false), parse_mode: 'HTML' });  // and the caption of the post itself
     }
   }
-  if (!(await kv(env, 'admin_airtri_20261205'))) {
+  if (!(await kv(env, 'admin_airtri_20261205b'))) {
     const b = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null);
-    if (b && b.commit && Date.parse(b.commit.commit.committer.date) > Date.parse('2026-12-05T12:12:00Z')) {
-      await setKv(env, 'admin_airtri_20261205', '1');
+    if (b && b.commit && Date.parse(b.commit.commit.committer.date) > Date.parse('2026-12-05T13:26:00Z')) {
+      await setKv(env, 'admin_airtri_20261205b', '1');
       const r = await tg(env, 'sendPhoto', { chat_id: admin, photo: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/air_card_tri.png`, caption: '🌫 Карточка воздуха: один пост, три языка (проверка) · в канал — ежедневно в 11:00' });
-      if (!r.ok) await setKv(env, 'admin_airtri_20261205', '');
+      if (!r.ok) await setKv(env, 'admin_airtri_20261205b', '');
+      await sendAir(env, admin, 'ru', 'UZ').catch(e => console.log('air prev', e && e.message));  // and the message of the bot's air button, as it is now
     }
   }
-  const done = JSON.parse((await kv(env, 'admin_prev_20261205b')) || '[]'); if (done.length >= PREV.length) return;
+  const done = JSON.parse((await kv(env, 'admin_prev_20261205c')) || '[]'); if (done.length >= PREV.length) return;
   for (const [br, f, cap] of PREV) {
     if (done.includes(br)) continue;
     const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
     if (!sha || Date.parse(b.commit.commit.committer.date) < Date.parse(PREV_AFTER)) continue;
-    done.push(br); await setKv(env, 'admin_prev_20261205b', JSON.stringify(done));
+    done.push(br); await setKv(env, 'admin_prev_20261205c', JSON.stringify(done));
     const r = await tg(env, 'sendVideo', { chat_id: admin, video: `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, supports_streaming: true, width: 1080, height: 1920, caption: cap });
-    if (!r.ok) { console.log('admin prev', br, r.description); done.pop(); await setKv(env, 'admin_prev_20261205b', JSON.stringify(done)); }
+    if (!r.ok) { console.log('admin prev', br, r.description); done.pop(); await setKv(env, 'admin_prev_20261205c', JSON.stringify(done)); }
   }
 }
 // 04.12.2026 once: delete the republic posts sent at 11:30 (wrong counts in the text); the next chanTick sends the rebuilt video with the new caption
@@ -2759,8 +2763,8 @@ async function chanAir(env, now, day) {
   const b = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
   if (!sha || !made || made < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + 10 * 3600e3) return;  // a build of this morning (after 10:00) is not there yet
   await setKv(env, key, '1');
-  const cap = '🌫 <b>Havo sifati · Качество воздуха · Air quality — O‘zbekiston</b>\n\n🇺🇿 Bugun, 14 shahar va keyingi 72 soat. Ma’lumot: CAMS (Copernicus, ECMWF).\n🇷🇺 Сегодня, 14 городов и ближайшие 72 часа. Данные: CAMS (Copernicus, ECMWF).\n🇬🇧 Today, 14 cities and the next 72 hours. Data: CAMS (Copernicus, ECMWF).\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot';
-  const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `https://raw.githubusercontent.com/${REPO}/${sha}/air_card_tri.png?v=${made}`, parse_mode: 'HTML', caption: cap });
+  const cap = (await airTri(env, 41.311, 69.279, 'Toshkent · Ташкент · Tashkent', 940).catch(() => null)) || '🌫 <b>Havo sifati · Качество воздуха · Air quality</b>';  // one post: the card (14 cities, 72 hours) and under it the data of Tashkent in the three languages
+  const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `https://raw.githubusercontent.com/${REPO}/${sha}/air_card_tri.png?v=${made}`, parse_mode: 'HTML', caption: cap + '\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot' });
   if (!r.ok) { console.log('chan air', r.description); await setKv(env, key, ''); }
 }
 function repCaption3(A, short, kind = '72') {
@@ -2782,7 +2786,7 @@ function repCaption3(A, short, kind = '72') {
 }
 async function chanPost72(env, day, kind = '72') {
   const key = `chan_${kind}t_${day}`; if (await kv(env, key)) return;
-  const BR = kind === '15' ? ['p15', 'p15_uz.mp4', { width: 1920, height: 1080 }] : ['chan72', 'chan72.mp4', { width: 1080, height: 1920, duration: 51 }];  // 72 h: one video with the three languages inside; 15 days: one video (uz), the post's text in three languages
+  const BR = kind === '15' ? ['p15', 'p15_uz.mp4', { width: 1920, height: 1080 }] : ['chan72', 'chan72.mp4', { width: 1080, height: 1920, duration: 52 }];  // 72 h: one video with the three languages inside; 15 days: one video (uz), the post's text in three languages
   const b = await ghApi(env, `branches/${BR[0]}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
   if (!sha || !made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;
   const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); if (!A || !A.adm1) return;

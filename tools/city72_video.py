@@ -41,6 +41,9 @@ WMO = {  # code → (kind, ru, uz, en)
     80: ('rain', 'Ливень', 'Jala', 'Rain showers'), 81: ('rain', 'Ливень', 'Jala', 'Rain showers'), 82: ('rain', 'Сильный ливень', 'Kuchli jala', 'Violent showers'),
     85: ('snow', 'Снегопад', 'Qor yog‘ishi', 'Snow showers'), 86: ('snow', 'Сильный снегопад', 'Kuchli qor yog‘ishi', 'Heavy snow showers'),
     95: ('storm', 'Гроза', 'Momaqaldiroq', 'Thunderstorm'), 96: ('storm', 'Гроза с градом', 'Do‘l bilan momaqaldiroq', 'Thunderstorm, hail'), 99: ('storm', 'Гроза с градом', 'Do‘l bilan momaqaldiroq', 'Thunderstorm, hail')}
+for _l, _d, _n in (('uz', 'Kunduz', 'Tun'), ('ru', 'День', 'Ночь'), ('en', 'Day', 'Night')): TX[_l]['dw'] = _d; TX[_l]['nw'] = _n
+PAL = {'clear': ((46, 112, 196), (128, 182, 232)), 'part': ((62, 108, 168), (136, 174, 212)), 'cloud': ((78, 94, 120), (140, 154, 172)), 'fog': ((108, 120, 132), (164, 174, 182)),
+       'rain': ((44, 62, 90), (94, 114, 138)), 'snow': ((92, 114, 144), (180, 196, 212)), 'storm': ((34, 40, 64), (84, 86, 112))}
 TRI = lambda k: ' · '.join(TX[l][k] for l in ('uz', 'ru', 'en'))
 NAVY, INK, ORANGE = (42, 58, 82), (27, 42, 65), (233, 167, 121)
 
@@ -128,11 +131,52 @@ def at(h):  # a smooth value of the hour h (float): stays on the hour for the fi
     i = min(71, int(h)); a = h - i; s = smooth(min(1.0, max(0.0, (a - 0.35) / 0.65))); j = min(71, i + 1); return i, j, s
 
 
+RS = np.random.RandomState(7)
+RAIN = RS.rand(160, 4); SNOW = RS.rand(110, 5); STAR = RS.rand(70, 3); CLD = RS.rand(7, 4)
+
+
+def weather_layer(f, k0, k1, s, dayf):  # rain, snow, clouds, fog, stars and the sun's glow, soft and slow: behind everything
+    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); t = f / FPS; wts = {}
+    for kk, w in ((k0, 1 - s), (k1, s)): wts[kk] = wts.get(kk, 0) + w
+    cl = (255, 255, 255) if dayf > 0.5 else (150, 165, 190)
+    for kk, w in wts.items():
+        if w < 0.03: continue
+        if kk in ('cloud', 'part', 'rain', 'snow', 'storm', 'fog'):
+            dens = {'part': 0.5, 'cloud': 1.0, 'rain': 1.0, 'snow': 0.9, 'storm': 1.1, 'fog': 0.6}[kk]
+            for q in range(7):
+                x = (CLD[q, 0] * (W + 900) + t * (14 + 22 * CLD[q, 3])) % (W + 900) - 450; y = 170 + CLD[q, 1] * 420; wd = 380 + CLD[q, 2] * 420
+                d.ellipse((x - wd / 2, y - wd * 0.14, x + wd / 2, y + wd * 0.14), fill=cl + (int(46 * w * dens),)); d.ellipse((x - wd * 0.28, y - wd * 0.22, x + wd * 0.2, y + wd * 0.06), fill=cl + (int(40 * w * dens),))
+        if kk == 'fog':
+            for q in range(5):
+                x = (q * 330 + t * 18) % (W + 700) - 350; y = 560 + q * 230; d.ellipse((x - 480, y - 70, x + 480, y + 70), fill=(235, 240, 245, int(38 * w)))
+        if kk in ('rain', 'storm'):
+            n = 160 if kk == 'storm' else 110
+            for q in range(n):
+                sp = 1500 + 900 * RAIN[q, 2]; y = (RAIN[q, 1] * (H + 300) + t * sp) % (H + 300) - 150; x = RAIN[q, 0] * (W + 300) - 150 + y * 0.2; ln = 38 + 40 * RAIN[q, 3]
+                d.line((x, y, x - ln * 0.2, y - ln), fill=(205, 225, 255, int(120 * w)), width=3)
+        if kk == 'snow':
+            for q in range(110):
+                sp = 90 + 110 * SNOW[q, 2]; y = (SNOW[q, 1] * (H + 100) + t * sp) % (H + 100) - 50; x = SNOW[q, 0] * W + 36 * math.sin(t * (0.6 + SNOW[q, 3]) + SNOW[q, 4] * 6); r = 3 + 6 * SNOW[q, 3]
+                d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, int(170 * w)))
+        if kk in ('clear', 'part'):
+            if dayf > 0.5:
+                for q in range(9): r = 70 + q * 46; d.ellipse((880 - r, 330 - r, 880 + r, 330 + r), fill=(255, 236, 170, int(11 * w * dayf)))
+            else:
+                for q in range(70):
+                    tw = 0.5 + 0.5 * math.sin(t * (1 + 2 * STAR[q, 2]) + q); r = 1.5 + 2.2 * STAR[q, 2]; x = STAR[q, 0] * W; y = 160 + STAR[q, 1] * 380
+                    d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 240, int(200 * w * tw * (1 - dayf))))
+        if kk == 'storm' and (int(t * 3.3) % 11 == 0): d.rectangle((0, 0, W, H), fill=(255, 255, 255, int(40 * w)))
+    return lay
+
+
 def frame(f):
     X, D, L = C.X, C.D, C.lang; h = max(0.0, (f - C.intro) / HOLD); h = min(h, 71.999); i, j, s = at(h)
     v = lambda arr: lerp(arr[i], arr[j], s)
-    dayf = v(D['day']); sky = mix((22, 33, 58), (44, 92, 156), dayf); sky2 = mix((12, 18, 38), (96, 146, 206), dayf)
-    im = Image.new('RGB', (W, H)); g = np.linspace(0, 1, H)[:, None, None]; arr = (np.array(sky2) * (1 - g) + np.array(sky) * g * 1.0).astype(np.uint8); im = Image.fromarray(np.repeat(arr, W, axis=1))
+    dayf = v(D['day']); K0 = WMO.get(D['code'][i], WMO[3])[0]; K1 = WMO.get(D['code'][j], WMO[3])[0]
+    top = mix(PAL[K0][0], PAL[K1][0], s); bot = mix(PAL[K0][1], PAL[K1][1], s); nt = (8, 14, 32)
+    top = mix(mix(top, nt, 0.78), top, dayf); bot = mix(mix(bot, (22, 34, 62), 0.74), bot, dayf)
+    g = np.linspace(0, 1, H)[:, None, None]; arr = (np.array(top) * (1 - g) + np.array(bot) * g).astype(np.uint8); im = Image.fromarray(np.repeat(arr, W, axis=1))
+    im = im.convert('RGBA'); im.alpha_composite(weather_layer(f, K0, K1, s, dayf))
     im = im.convert('RGBA'); d = ImageDraw.Draw(im)
     # header: the place
     d.rectangle((0, 0, W, 150), fill=NAVY + (255,)); d.ellipse((34, 50, 82, 98), outline=(255, 255, 255), width=5); d.ellipse((50, 66, 66, 82), fill=ORANGE)
@@ -158,6 +202,11 @@ def frame(f):
     else:
         im.alpha_composite(timeblock(t0, max(0.0, 1 - 2 * s), int(-20 * s)), (0, 165)); im.alpha_composite(timeblock(t1, max(0.0, 2 * s - 1), int(20 * (1 - s))), (0, 165))
     # the hero: the icon, the temperature, the weather
+    dkey = [t0.date(), t1.date()]; dm = lambda dd: (max(D['T'][k] for k in range(72) if D['t'][k].date() == dd), min(D['T'][k] for k in range(72) if D['t'][k].date() == dd))
+    dmx = lerp(dm(dkey[0])[0], dm(dkey[1])[0], s); dmn = lerp(dm(dkey[0])[1], dm(dkey[1])[1], s); sg0 = lambda x: f'{"+" if round(x) > 0 else "−" if round(x) < 0 else ""}{abs(round(x))}°'
+    for q, (icn, lab, val) in enumerate(((icon('clear', False, 76), TRI('dw') if False else ' · '.join(TX[l_]['dw'] for l_ in (('uz', 'ru', 'en') if TRI_ else (L,))), dmx), (icon('clear', True, 76), ' · '.join(TX[l_]['nw'] for l_ in (('uz', 'ru', 'en') if TRI_ else (L,))), dmn))):
+        px0 = 40 + q * 516; d.rounded_rectangle((px0, 392, px0 + 484, 500), radius=36, fill=(16, 30, 58, 130)); im.alpha_composite(icn, (px0 + 16, 408)); d = ImageDraw.Draw(im)
+        txt(d, (px0 + 108, 430), lab, fit(lab, 360, 30, 'SemiBold', 18), (226, 236, 250), 'lm'); txt(d, (px0 + 108, 472), sg0(val), F('ExtraBold', 52), (255, 255, 255), 'lm')
     code0, code1 = D['code'][i], D['code'][j]; k0 = WMO.get(code0, WMO[3])[0]; k1 = WMO.get(code1, WMO[3])[0]
     n0 = D['day'][i] < 0.5; n1 = D['day'][j] < 0.5; sz = 330
     d.rounded_rectangle((40, 520, W - 40, 1040 if TRI_ else 1010), radius=48, fill=(16, 30, 58, 120))
@@ -217,7 +266,7 @@ def frame(f):
             if -0.1 <= e < 1.3:
                 al = smooth(min(1, (e + 0.1) / 0.3)) * (1 - smooth(min(1, max(0, (e - 0.9) / 0.4)))); tk = D['t'][k]
                 bn = Image.new('RGBA', (W, 120), (0, 0, 0, 0)); bd = ImageDraw.Draw(bn); bd.rounded_rectangle((60, 10, W - 60, 110), radius=50, fill=(233, 100, 60, int(240 * al)))
-                txt(bd, (W // 2, 60), (f"{TRI('day')}: {tk.day} {TX['en']['mon'][tk.month - 1]}" if TRI_ else f"{X['day']} · {X['wd'][tk.weekday()].capitalize()}, {tk.day} {X['mon'][tk.month - 1]}"), fit(TRI('day') if TRI_ else 'x' * 40, 900, 44), (255, 255, 255, int(255 * al)), 'mm'); im.alpha_composite(bn, (0, 420)); break
+                bs = (f"{TRI('day')}: {tk.day} {TX['en']['mon'][tk.month - 1]}" if TRI_ else f"{X['day']} · {X['wd'][tk.weekday()].capitalize()}, {tk.day} {X['mon'][tk.month - 1]}"); txt(bd, (W // 2, 60), bs, fit(bs, 900, 44, 'Bold', 22), (255, 255, 255, int(255 * al)), 'mm'); im.alpha_composite(bn, (0, 420)); break
     return im.convert('RGB')
 
 
@@ -231,7 +280,7 @@ def intro_frame(f, n):  # the first second: the title
 def end_frame(f, n):
     im = Image.new('RGB', (W, H), NAVY); d = ImageDraw.Draw(im); c = (255, 255, 255)
     d.ellipse((W // 2 - 70, 560, W // 2 + 70, 700), outline=c, width=14); d.ellipse((W // 2 - 24, 606, W // 2 + 24, 654), fill=ORANGE)
-    [txt(d, (W // 2, 820 + q * 90, ), TX[l]['end1'], fit(TX[l]['end1'], 960, 62, 'ExtraBold', 30), c, 'mm') for q, l in enumerate(('uz', 'ru', 'en') if C.lang == 'tri' else (C.lang,))]; txt(d, (W // 2, 1130), C.X['end2'], F('SemiBold', 52), ORANGE, 'mm'); txt(d, (W // 2, 1230), '@osmon_obhavo', F('SemiBold', 52), (169, 189, 214), 'mm'); return im
+    [txt(d, (W // 2, 820 + q * 90, ), TX[l]['end1'], fit(TX[l]['end1'], 960, 62, 'ExtraBold', 30), c, 'mm') for q, l in enumerate(('uz', 'ru', 'en') if C.lang == 'tri' else (C.lang,))]; txt(d, (W // 2, 1110), '@osmon_obhavo', F('ExtraBold', 64), ORANGE, 'mm'); txt(d, (W // 2, 1210), '@ObHavo_ECMWF_bot', F('ExtraBold', 64), (169, 205, 255), 'mm'); return im
 
 
 def render(k):
@@ -246,12 +295,12 @@ def main():
     J = json.load(open(a.fixture)) if a.fixture else fetch(a.lat, a.lon)
     C.D = prepare(J, a.midnight); C.X = TX['uz' if lang == 'tri' else lang]; C.lang = lang; C.li = {'ru': 0, 'uz': 1, 'en': 2, 'tri': 1}[lang]; C.title = TX['en']['title'] if lang == 'tri' else C.X['title']; C.name = a.name or f'{a.lat:.2f}, {a.lon:.2f}'
     C.coord = f"{abs(a.lat):.2f}°{'N' if a.lat >= 0 else 'S'} {abs(a.lon):.2f}°{'E' if a.lon >= 0 else 'W'}"
-    C.intro, C.hours, C.end = 36, 72 * HOLD, 60; total = C.intro + C.hours + C.end
+    C.intro, C.hours, C.end = 36, 72 * HOLD, 90; total = C.intro + C.hours + C.end
     if a.frames:  # a test: some frames as pictures
         for k in [int(x) for x in a.frames.split(',')]: Image.frombytes('RGB', (W, H), render(k)).save(f'{a.out}_{k}.png')
         return
     cmd = ['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo',
-           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '32k', '-shortest', '-movflags', '+faststart', a.out]
+           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '32k', '-shortest', '-movflags', '+faststart', a.out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     with mp.get_context('fork').Pool(max(1, os.cpu_count() or 1)) as pool:
         for n_, b in enumerate(pool.imap(render, range(total), chunksize=6)):
