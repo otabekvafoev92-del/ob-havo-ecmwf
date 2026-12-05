@@ -3909,6 +3909,8 @@ async function privateMsg(msg, env) {
 }
 async function langPrompt(env, chatId) {
   const kb = langKb('S'), chat = { id: chatId };
+  // until a language is chosen there is no bottom panel: a keyboard left from an earlier visit is taken away (a keyboard can only be removed by a message of its own: sent and deleted at once)
+  if (chatId > 0) { const rm = await tg(env, 'sendMessage', { chat_id: chatId, text: '🌐', reply_markup: { remove_keyboard: true } }).catch(() => null); if (rm && rm.result) await tg(env, 'deleteMessage', { chat_id: chatId, message_id: rm.result.message_id }).catch(() => {}); }
   return tg(env, 'sendMessage', { chat_id: chat.id, parse_mode: 'HTML', reply_markup: kb, text: [
     '🇺🇿 ☀️ <b>Osmon</b> — ob-havo prognozi (ECMWF: IFS va AIFS)\n15 kunlik prognoz — uzoq muddatli, umumiy tendensiya. Aniq prognoz: 48 soatga (3 soatlik qadam) va 7 kunga — aynan sizning joyingiz uchun.\nTilni tanlang 👇',
     '🇷🇺 ☀️ <b>Osmon</b> — прогноз погоды (ECMWF: IFS и AIFS)\nПрогноз на 15 дней — долгосрочный, показывает общую тенденцию. Точечный прогноз: на 48 часов (шаг 3 часа) и на 7 дней — для вашего места.\nВыберите язык 👇',
