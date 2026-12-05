@@ -1042,6 +1042,7 @@ async function notifTick(env, small = false, chanOnly = false) {  // chanOnly: o
   }
   if (!(await kv(env, 'chan_short730'))) { await env.DB.prepare("DELETE FROM notif WHERE chat_id = ?1 AND sec = 'x_short'").bind(CHAN).run(); await setKv(env, 'chan_short730', day); }  // the short now goes at 07:30 (chanShortTick)
   if (!(await kv(env, 'chan_brief7'))) { await env.DB.prepare("UPDATE notif SET hour = 7 WHERE chat_id = ?1 AND sec = 'brief'").bind(CHAN).run(); await setKv(env, 'chan_brief7', day); }  // the channel's morning briefing was set to 20:00 by mistake
+  if (!(await kv(env, 'chan_air_old'))) { await env.DB.prepare("DELETE FROM notif WHERE chat_id = ?1 AND sec = 'air'").bind(CHAN).run(); await setKv(env, 'chan_air_old', day); }  // the channel's air post is now the card at 11:00 (chanAir)
   if (!(await kv(env, 'drop_old_secs'))) { await env.DB.prepare("DELETE FROM notif WHERE sec IN ('traj', 'outlook')").run(); await setKv(env, 'drop_old_secs', day); }  // 🧭 and 📅 maps were removed
   let due = (await env.DB.prepare(chanOnly ? "SELECT * FROM notif WHERE chat_id = ?3 AND hour <= ?1 AND COALESCE(last_day, '') <> ?2 ORDER BY hour LIMIT 4"
     : "SELECT * FROM notif WHERE hour <= ?1 AND COALESCE(last_day, '') <> ?2 ORDER BY CASE WHEN chat_id = ?3 THEN 0 ELSE 1 END, hour LIMIT 30").bind(hour, day, CHAN).all()).results;  // the channel first
@@ -2680,8 +2681,20 @@ async function chanPost(env, branch, stem, kind, day) {
     if (kind === '72') await tg(env, 'sendMessage', { chat_id: CHAN, text: repRegions(A, L), parse_mode: 'HTML', reply_parameters: { message_id: r.result.message_id }, disable_notification: true });
   }
 }
+// 11:00 every day: the air-quality card of Uzbekistan (tools/air_card.py, branch "air"), uz then ru
+async function chanAir(env, now, day) {
+  const key = `chan_air_${day}`; if (now.getUTCHours() < 11 || (await kv(env, key))) return;
+  const b = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
+  if (!sha || !made || made < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + 10 * 3600e3) return;  // a build of this morning (after 10:00) is not there yet
+  await setKv(env, key, '1');
+  for (const L of ['uz', 'ru']) {
+    const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `https://raw.githubusercontent.com/${REPO}/${sha}/air_card_${L}.png?v=${made}`, parse_mode: 'HTML', disable_notification: L === 'ru',
+      caption: L === 'uz' ? '🌫 <b>Havo sifati · O‘zbekiston</b>\nBugun, 14 shahar va keyingi 72 soat. Ma’lumot: CAMS (Copernicus, ECMWF).\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot' : '🌫 <b>Качество воздуха · Узбекистан</b>\nСегодня, 14 городов и ближайшие 72 часа. Данные: CAMS (Copernicus, ECMWF).\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot' });
+    if (!r.ok) { console.log('chan air', L, r.description); if (L === 'uz') { await setKv(env, key, ''); return; } }
+  }
+}
 async function chanTick(env) {
-  const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7) return;
+  const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); await chanAir(env, now, day); if (now.getUTCHours() < 7) return;
   await chanPost(env, 'p72', 'p72', '72', day);
   if (now.getUTCDay() === 0) await chanPost(env, 'p15', 'p15', '15', day);  // Sunday
 }

@@ -19,6 +19,7 @@ jobs:
           pip install -q numpy scipy matplotlib pyproj requests qrcode pillow
           curl -sfL -o prev.npz "https://raw.githubusercontent.com/${{ github.repository }}/air/air.npz" || rm -f prev.npz
           python -u -W ignore tools/air_video.py air ru,uz prev.npz || echo 'air video failed'
+          python -u -W ignore tools/air_card.py air/air.npz air ru,uz || echo 'air card failed'   # the channel's picture of the day (11:00)
           cd air && git init -q && git checkout -q -b air && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "air $(date -u +%F' '%H:%M)"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" air
