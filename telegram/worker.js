@@ -385,7 +385,7 @@ async function tg(env, method, body) {
   }
   if (body && body.reply_markup && (body.reply_markup.inline_keyboard || body.reply_markup.keyboard)) body = { ...body, reply_markup: dedupeKb(body.reply_markup) };
   if (body && body.reply_markup && body.reply_markup.inline_keyboard && body.chat_id !== CHAN) body = { ...body, reply_markup: vertKb(body.reply_markup) };  // the bot's one look: one wide button per row
-  if (body && body.reply_markup && body.reply_markup.keyboard) body = { ...body, reply_markup: { ...body.reply_markup, keyboard: body.reply_markup.keyboard.flatMap(row => row.map(b => [b])) } };  // the keyboard under the input field too: one button per row, the order kept
+  if (body && body.reply_markup && body.reply_markup.keyboard) { const { pairs: kp, ...rmk } = body.reply_markup; body = { ...body, reply_markup: { ...rmk, keyboard: kp ? rmk.keyboard : rmk.keyboard.flatMap(row => row.map(b => [b])) } }; }  // the keyboard under the input field too: one button per row, the order kept
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return r.json();
 }
@@ -1641,8 +1641,12 @@ function moreMenu(env, chat, lang, rid) {
     [a('air'), a('alerts')], ...(rid === 'UZ' ? [[a('mtn'), a('dyn')]] : []), [a('notif'), a('daily')], [a('brief'), a('cities')], [a('accuracy')], [{ text: lang === 'uz' ? '📊 Ob-havo o‘tgan yilga nisbatan' : '📊 Погода против прошлого года', web_app: { url: site(env, `lfl.html?lang=${lang}`) } }], [{ text: R.site, web_app: { url: site(env, `prob/${rid}/${lang}/prob`) } }],
     ...(TRJ.has(rid) ? [] : []), [a('help'), a('reset')]] } });
 }
-const rkAct = text => { if (['🌡 Погода сейчас', '🌡 Hozirgi ob-havo', '🌡 Weather now'].includes(text)) return 'now'; for (const L of [...Object.values(RKS), ...Object.values(RKS_OLD), ...Object.values(RKS_PREV), ...Object.values(RKL), ...Object.values(RKL_OLD)]) for (const [k, v] of Object.entries(L)) if (v === text) return k; return null; };
+const rkAct = text => { if (['🌡 Погода сейчас', '🌡 Hozirgi ob-havo', '🌡 Weather now'].includes(text)) return 'now'; for (const L of [...Object.values(RKM), ...Object.values(RKS), ...Object.values(RKS_OLD), ...Object.values(RKS_PREV), ...Object.values(RKL), ...Object.values(RKL_OLD)]) for (const [k, v] of Object.entries(L)) if (v === text) return k; return null; };
 // the main keyboard: 2 × 3 by geography — Uzbekistan and the world first, then my place and the mountains, then the videos and the settings
+const RKM = {  // the main menu (06.12.2026): «Now» alone, then pairs. The keys are the actions that already exist (now, hourly, days, alerts, settings, loc) + today, tomorrow, maps
+  ru: { now: '🌤 Сейчас', today: '📅 Сегодня', tomorrow: '🌙 Завтра', hourly: '🕐 По часам', days: '📆 15 дней', maps: '🗺 Карты', alerts: '⚠️ Опасности', loc: '📍 Мой город', settings: '⚙️ Настройки' },
+  uz: { now: '🌤 Hozir', today: '📅 Bugun', tomorrow: '🌙 Ertaga', hourly: '🕐 Soatma-soat', days: '📆 15 kun', maps: '🗺 Xaritalar', alerts: '⚠️ Xavflar', loc: '📍 Mening shahrim', settings: '⚙️ Sozlamalar' },
+  en: { now: '🌤 Now', today: '📅 Today', tomorrow: '🌙 Tomorrow', hourly: '🕐 Hourly', days: '📆 15 days', maps: '🗺 Maps', alerts: '⚠️ Hazards', loc: '📍 My city', settings: '⚙️ Settings' } };
 const RKS = {
   ru: { uzb: '🇺🇿 Узбекистан', world: '🌍 Мир', loc: '📍 Моё место', mtnair: '⛰️ Погода в горах', video: '▶️ Прогноз', settings: '⚙️ Настройки' },
   uz: { uzb: '🇺🇿 O‘zbekiston', world: '🌍 Dunyo', loc: '📍 Mening joyim', mtnair: '⛰️ Tog‘larda ob-havo', video: '▶️ Prognoz', settings: '⚙️ Sozlamalar' },
@@ -1656,15 +1660,20 @@ function replyKb(env, lang, id) {
   const X = RKS[lang] || RKS.ru, b = t => ({ text: t }), ph = { uz: 'Shahar nomi…', ru: 'Название города…', en: 'City name…' }[lang];
   // inside a continent (Africa, Europe, the Americas) and in the world view: no «Uzbekistan», no «World», no mountains — those are for Uzbekistan's own menu
   if (['AF', 'EU', 'NA', 'SA', 'OC', 'world'].includes(id)) return { keyboard: [[{ text: X.loc, request_location: true }, b(X.video)], [b(X.settings)]], resize_keyboard: true, is_persistent: true, input_field_placeholder: ph };
-  return { keyboard: [
-    [b(X.uzb), b(X.world)],
-    [{ text: X.loc, request_location: true }, b(X.mtnair)],
-    [b(X.video), b(X.settings)]], resize_keyboard: true, is_persistent: true, input_field_placeholder: { uz: 'Shahar nomi…', ru: 'Название города…', en: 'City name…' }[lang] };
+  const M = RKM[lang] || RKM.ru;
+  return { keyboard: [[b(M.now)], [b(M.today), b(M.tomorrow)], [b(M.hourly), b(M.days)], [b(M.maps), b(M.alerts)], [{ text: M.loc, request_location: true }, b(M.settings)]], pairs: true, resize_keyboard: true, is_persistent: true, input_field_placeholder: { uz: 'Shahar nomi…', ru: 'Название города…', en: 'City name…' }[lang] };
 }
 const SUBM = {  // the small menus behind the big buttons
   ru: { fc: '🌤 <b>Прогноз</b> — что показать?', mtnair: '🏔 <b>Горы и воздух</b>', settings: '⚙️ <b>Настройки</b>', week: '📆 Неделя по дням', photo: '🖼 График на 15 дней (фото)', country: '🌍 Страна и континент', remind: '⏰ Присылать прогноз на 15 дней каждый день' },
   uz: { fc: '🌤 <b>Prognoz</b> — nimani ko‘rsatay?', mtnair: '🏔 <b>Tog‘lar va havo</b>', settings: '⚙️ <b>Sozlamalar</b>', week: '📆 Hafta kunma-kun', photo: '🖼 15 kunlik grafik (rasm)', country: '🌍 Davlat va qit’a', remind: '⏰ 15 kunlik prognozni har kuni yuborish' },
   en: { fc: '🌤 <b>Forecast</b> — what shall I show?', mtnair: '🏔 <b>Mountains and air</b>', settings: '⚙️ <b>Settings</b>', week: '📆 A week day by day', photo: '🖼 15-day chart (picture)', country: '🌍 Country and continent', remind: '⏰ Send the 15-day forecast every day' } };
+// 🗺 Maps: the screens that were in the old main menu, behind one button (every button is an action that already exists)
+const MAPSX = { ru: { t: '🗺 <b>Карты</b> — что открыть?', tmr: '🗺 Карта на завтра', tmp: '🌡 Карта температуры' }, uz: { t: '🗺 <b>Xaritalar</b> — nimani ochay?', tmr: '🗺 Ertangi xarita', tmp: '🌡 Harorat xaritasi' }, en: { t: '🗺 <b>Maps</b> — what to open?', tmr: '🗺 Tomorrow’s map', tmp: '🌡 Temperature map' } };
+async function mapsMenu(env, chat, lang, rid) {
+  const M = MAPSX[lang] || MAPSX.ru, K = RKS[lang] || RKS.ru, R = RKL[lang] || RKL.ru, uz = ADM.has(rid) ? rid : 'UZ';
+  const rows = [[{ text: K.uzb, callback_data: `MA:${lang}:uzb` }], [{ text: K.world, callback_data: `MA:${lang}:world` }], [{ text: R.regions, callback_data: `MA:${lang}:regions` }], [{ text: M.tmr, callback_data: `AX:${lang}:${uz}` }], [{ text: M.tmp, callback_data: `AT:${lang}:${uz}` }], [{ text: K.mtnair, callback_data: `MA:${lang}:mtnair` }], [{ text: (NAVX[lang] || NAVX.ru).home, callback_data: `HM:${lang}` }]];
+  return tg(env, 'sendMessage', { chat_id: chat, text: M.t, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } });
+}
 async function subMenu(env, chat, lang, rid, which, u) {
   const R = RKL[lang] || RKL.ru, M = SUBM[lang] || SUBM.ru, a = k => ({ text: R[k], callback_data: `MA:${lang}:${k}` });
   const CAP = { UZ: [41.311, 69.279], KZ: [51.169, 71.449], KG: [42.875, 74.612], TJ: [38.56, 68.774], TM: [37.96, 58.326], AZ: [40.41, 49.867], AM: [40.177, 44.513], BY: [53.9, 27.567], MD: [47.011, 28.863], RU: [55.756, 37.617], TR: [39.92, 32.854] };
@@ -2019,11 +2028,11 @@ const TQ = {
 const WXI = { clear: '☀️', part: '🌤', cloud: '☁️', rain: '🌧', snow: '❄️', storm: '⛈', fog: '🌫' };
 const wxKind = c => c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? 'rain' : c === 45 || c === 48 ? 'fog' : c === 3 ? 'cloud' : c === 1 || c === 2 ? 'part' : 'clear';
 const TQL = l => (l === 'uz' ? 'uz' : 'ru');   // the texts module speaks Russian and Uzbek; English falls back to Russian here (the English texts come with the next stage)
-async function todayQuote(env, chat, lang, lat, lon, place) {
-  const X = TQ[lang] || TQ.ru;
-  const J = await memo(`tq:${lat.toFixed(2)},${lon.toFixed(2)}`, 15 * 60e3, async () => { try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m&wind_speed_unit=ms&timezone=auto&forecast_days=2`); return r.ok ? await r.json() : null; } catch (e) { return null; } });
+async function todayQuote(env, chat, lang, lat, lon, place, shift = 0) {  // shift 1 = tomorrow
+  const X = shift ? { ...(TQ[lang] || TQ.ru), today: { ru: 'Завтра', uz: 'Ertaga', en: 'Tomorrow' }[lang] || 'Завтра' } : (TQ[lang] || TQ.ru);
+  const J = await memo(`tq3:${lat.toFixed(2)},${lon.toFixed(2)}`, 15 * 60e3, async () => { try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m&wind_speed_unit=ms&timezone=auto&forecast_days=3`); return r.ok ? await r.json() : null; } catch (e) { return null; } });
   if (!J || !J.hourly) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
-  const h = J.hourly, off = J.utc_offset_seconds || 0, today = new Date(Date.now() + off * 1000).toISOString().slice(0, 10), nextD = new Date(Date.parse(today + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+  const h = J.hourly, off = J.utc_offset_seconds || 0, today = new Date(Date.now() + off * 1000 + shift * 864e5).toISOString().slice(0, 10), nextD = new Date(Date.parse(today + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
   const hr = t => +t.slice(11, 13), idx = (f) => h.time.map((t, i) => f(t, hr(t)) ? i : -1).filter(i => i >= 0);
   const dayI = idx((t, H) => t.startsWith(today) && H >= 7 && H <= 20), nightI = idx((t, H) => (t.startsWith(today) && H >= 21) || (t.startsWith(nextD) && H <= 6)), allI = idx(t => t.startsWith(today));
   const dom = I => { const ks = I.map(i => wxKind(h.weather_code[i] || 0)), pr = ['storm', 'snow', 'rain'].filter(k => ks.filter(x => x === k).length >= 2); if (pr.length) return pr[0]; if (ks.filter(x => x === 'fog').length >= 3) return 'fog'; const c = ks.filter(x => x === 'cloud').length / (ks.length || 1), p = ks.filter(x => x === 'part').length / (ks.length || 1); return c > .5 ? 'cloud' : c + p > .5 ? 'part' : 'clear'; };
@@ -2033,7 +2042,7 @@ async function todayQuote(env, chat, lang, lat, lon, place) {
   const wh = place ? null : await whereIs(env, lat, lon, lang).catch(() => null), nmP = place ? pname(place, lang) : (wh && wh.short) || `${lat.toFixed(2)}, ${lon.toFixed(2)}`, cn = place && place[4] ? (NAMES[place[4]] ? NAMES[place[4]][lang] : (() => { const w = WORLD.find(x => x[0] === place[4]); return w ? wname(w, lang) : ''; })()) : '';
   const where = cn && !nmP.includes(cn) ? `${nmP}, ${cn}` : nmP;
   // the text: telegram/texts.js (the template, the conclusion, the checks); the numbers are the same as before
-  const post = TXT.todayPost({ name: nmP, country: cn && !nmP.includes(cn) ? cn : '', tz: J.timezone }, { date: today, tmax: dT, tmin: nT, kind: dk, nightKind: nk === dk ? undefined : nk, pop: pp, wind: ww },
+  const post = (shift ? TXT.tomorrowPost : TXT.todayPost)({ name: nmP, country: cn && !nmP.includes(cn) ? cn : '', tz: J.timezone }, { date: today, tmax: dT, tmin: nT, kind: dk, nightKind: nk === dk ? undefined : nk, pop: pp, wind: ww },
     { updated: new Date(), models: ['Open-Meteo'] }, TQL(lang), { nowIso: new Date().toISOString() });
   const out = TXT.safeText(post, TQL(lang)); if (out.errors.length) console.log('today post checks:', JSON.stringify(out.errors));
   if (lang === 'en') out.text = `<blockquote>${(() => { const lines = [`📍 ${esc(where)}`, `📅 ${X.today}, ${d.getUTCDate()} ${X.mo[d.getUTCMonth()]}`, `${WXI[dk]} ${X.day}: ${sg(dT)} °C, ${X.w[dk]}`, `${nk === 'clear' ? '🌙' : WXI[nk]} ${X.night}: ${sg(nT)} °C, ${X.w[nk]}`, `🌧️ ${X.pr}: ${pp == null ? '—' : Math.round(pp)}%`, `💨 ${X.wind}: ${ww == null ? '—' : Math.round(ww)} ${X.ms}`]; return lines.join('\n'); })()}</blockquote>`;   // English: the earlier plain quote until the English texts are added
@@ -2591,6 +2600,17 @@ async function regionsOutlook(env, head) {  // every province's 15 days from ECM
   return (head ? head[0] + '\n\n' : '') + U.join('\n') + '\nMa’lumot: ECMWF IFS.\n\n' + (head ? head[1] + '\n\n' : '') + R.join('\n') + '\nДанные: ECMWF IFS.';
 }
 // one-off (2026-12-03): the weather video as a GIF to the owner only (a try of the new 🎞 button)
+// 06.12.2026: the new main menu goes to EVERYONE (the bottom keyboard stays on a phone until it is replaced): 45 people per tick, silent, only the keyboard is replaced — settings, places and subscriptions are not touched
+const KBR = { ru: '🔄 Меню обновлено: теперь кнопки удобнее.', uz: '🔄 Menyu yangilandi: tugmalar qulayroq.', en: '🔄 The menu is updated: the buttons are easier to use.' };
+async function kbResetAll(env) {
+  const D_ = 'kb_pairs_20261206_done', C_ = 'kb_pairs_20261206_cur'; if (await kv(env, D_)) return;
+  const cur = +(await kv(env, C_) || 0);
+  const rows = (await env.DB.prepare("SELECT chat_id, lang, region FROM users WHERE chat_id > ?1 AND chat_id > 0 AND lang IS NOT NULL AND lang <> '' ORDER BY chat_id LIMIT 45").bind(cur).all()).results || [];
+  if (!rows.length) { await setKv(env, D_, String(Date.now())); return; }
+  let last = cur;
+  for (const u of rows) { last = u.chat_id; try { await kbSend(env, u.chat_id, u.lang, u.region); } catch (e) { console.log('kbReset', u.chat_id, e && e.message); } }
+  await setKv(env, C_, String(last));
+}
 async function cmdsOnce(env) {  // 06.12.2026: /start goes to the top of the ☰ menus (the same call as /setup makes, without opening it)
   const k = 'cmds_once_20261206'; if (await kv(env, k)) return; await setKv(env, k, '1');
   try { await setCommands(env); const a = await kv(env, 'admin'); if (a) await adminMenu(env, a); } catch (e) { console.log('cmdsOnce', e && e.message); }
@@ -2647,7 +2667,7 @@ const SPECIALS = [
 ];
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
-  await cmdsOnce(env); await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env); await chanFix(env); await adminMapOnce(env);
+  await cmdsOnce(env); await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env); await chanFix(env); await adminMapOnce(env); await kbResetAll(env).catch(e => console.log('kbResetAll', e && e.message));
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
@@ -3415,7 +3435,22 @@ async function subSweepTick(env) {
     if (!ok && u.sub_ok === 1) await subPrompt(env, u.chat_id, T[u.lang] ? u.lang : 'ru', true).catch(() => {});
   }
 }
+// a person who writes to the bot gets the new menu at once (after the answer to what they wrote), once; the rest get it from the minute tick
+async function kbSend(env, chat, lang, region) {
+  const ins = await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(`kb3_${chat}`, String(Date.now())).run();
+  if (!ins.meta || !ins.meta.changes) return false;
+  const L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru';
+  const r = await tg(env, 'sendMessage', { chat_id: chat, text: KBR[L], disable_notification: true, reply_markup: replyKb(env, L, NAMES[region] ? region : 'UZ') });
+  return !!(r && r.ok);
+}
 async function handle(up, env) {
+  const m_ = up.message || (up.callback_query && up.callback_query.message), cid = m_ && m_.chat && m_.chat.type === 'private' ? m_.chat.id : 0;
+  let pre = null; if (cid && env.DB) { await db(env); pre = await env.DB.prepare('SELECT lang, region FROM users WHERE chat_id = ?1').bind(cid).first().catch(() => null); }
+  const r = await handle0(up, env);
+  if (cid && env.DB) { try { if (pre && pre.lang) await kbSend(env, cid, pre.lang, pre.region); else await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(`kb3_${cid}`, 'new').run(); } catch (e) { console.log('kbSend', e && e.message); } }
+  return r;
+}
+async function handle0(up, env) {
   if (up.my_chat_member) return memberChange(up.my_chat_member, env);
   if (up.pre_checkout_query) return tg(env, 'answerPreCheckoutQuery', { pre_checkout_query_id: up.pre_checkout_query.id, ok: true });
   if (up.message && up.message.successful_payment) return routePayment(env, up.message);
@@ -3450,7 +3485,7 @@ async function handle(up, env) {
   if (chat.type === 'private') { if (['SC', 'LC', 'LP', 'NY'].includes(kind)) return regCb(cb, env); if (!(await gateCb(cb, env))) return; }
   if (kind === 'MA' && id === 'langpick') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return tg(env, 'sendMessage', { chat_id: chat.id, text: '🌐 Tilni tanlang · Выберите язык · Choose the language', reply_markup: langKb('LS') }); }  // settings → language (it used to fall into the mountains' handler)
   if (kind === 'MA' && id === 'wkpick') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return tg(env, 'sendMessage', { chat_id: chat.id, text: (WKX[lang] || WKX.ru).pick, reply_markup: weeksKb(lang) }); }
-  if (kind === 'MA' && RKL[lang] && RKL[lang][id]) { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return handle({ message: { chat, from: cb.from, text: RKL[lang][id], message_id: cb.message.message_id } }, env); }  // a menu button = its keyboard button
+  if (kind === 'MA' && ((RKL[lang] && RKL[lang][id]) || (RKS[lang] && RKS[lang][id]))) { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return handle({ message: { chat, from: cb.from, text: (RKL[lang] && RKL[lang][id]) || RKS[lang][id], message_id: cb.message.message_id } }, env); }  // a menu button = its keyboard button
   if (['GL', 'GT', 'GD', 'GH'].includes(kind)) {  // group settings (GF, the GIF button, is not one of them: everyone may press it): GL language → GT toggle countries → GD done → GH hour
     if (!(await isAdmin(env, chat, cb.from))) return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: T[lang].gAdm, show_alert: true });
     const cur = await sub(env, chat.id);
@@ -3905,14 +3940,15 @@ async function privateMsg(msg, env) {
     if (act === 'air') { await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'typing' }); return sendAir(env, chat.id, lang, rid); }
     if (act === 'notif') return notifList(env, chat.id, lang);
     if (act === 'accuracy') return sendAccuracy(env, chat.id, lang);
-    if (act === 'now') {  // today's weather as one quote: the person's place when it is inside the chosen country, else that country's capital — never a place from another country
+    if (act === 'now' || act === 'today' || act === 'tomorrow') {  // today's weather as one quote: the person's place when it is inside the chosen country, else that country's capital — never a place from another country
       let pl = u && u.place ? JSON.parse(u.place) : null;
       if (pl && !(await inCountry(env, rid, +pl[0], +pl[1]))) pl = null;
       if (!pl && rid === 'UZ') pl = [41.311, 69.279];  // Uzbekistan: Tashkent
       if (!pl) { const C = (await cities(env, rid, lang).catch(() => null)) || (await cities(env, rid, 'ru').catch(() => null)), c0 = C && C.cities && C.cities.find(c => c.lat != null); pl = c0 ? [c0.lat, c0.lon] : null; }
-      if (pl) return todayQuote(env, chat.id, lang, +pl[0], +pl[1], (await nearestPlace(env, +pl[0], +pl[1], 25)) || (rid === 'UZ' && Math.abs(pl[0] - 41.311) < 0.01 ? ['Ташкент', 'Toshkent', 'Tashkent', '', 'UZ', 41.311, 69.279] : null));
+      if (pl) return todayQuote(env, chat.id, lang, +pl[0], +pl[1], (await nearestPlace(env, +pl[0], +pl[1], 25)) || (rid === 'UZ' && Math.abs(pl[0] - 41.311) < 0.01 ? ['Ташкент', 'Toshkent', 'Tashkent', '', 'UZ', 41.311, 69.279] : null), act === 'tomorrow' ? 1 : 0);
       return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].locAsk, reply_markup: locOnce(lang) });
     }
+    if (act === 'maps') return mapsMenu(env, chat.id, lang, rid);
     if (act === 'days') return cbk(`D:${lang}:${rid}`);
     if (act === 'video') return cbk(`V:${lang}:${rid}`);
     if (act === 'cities') return cbk(`Y:${lang}:${rid}`);
