@@ -1,0 +1,31 @@
+name: Weather for 72 hours, by the hour (video)
+# the channel's daily video: the next 72 hours, a frame every hour (tools/prob15_video.py, P15_PRESET=72h); kept on the "p72" branch
+on:
+  workflow_run: {workflows: ['Update ECMWF forecast'], types: [completed]}
+  workflow_dispatch: {}
+permissions: {contents: write, actions: read}
+concurrency: {group: p72, cancel-in-progress: true}
+jobs:
+  v:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: {mode: [prob]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter >/dev/null; rm -rf ~/.cache/matplotlib
+          pip install -q numpy scipy matplotlib pyproj qrcode requests eccodes metpy pillow
+          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=npz&per_page=1" --jq '.artifacts[0].workflow_run.id')
+          timeout 600 gh run download $id -n npz -D npz && ls -la npz && date
+          if [ "${{ matrix.mode }}" != temp ]; then timeout 900 python -u -W ignore tools/fog_fetch.py npz/prob.npz fog.npz || echo 'no fog'; fi
+          P15_PRESET=72h P15_MODE=${{ matrix.mode }} timeout 2400 python -u -W ignore tools/prob15_video.py npz/prob.npz npz/wx.npz p72 ru,uz fog.npz
+          B=p72
+          cd p72 && git init -q && git checkout -q -b $B && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "72 hours $(date -u +%F' '%H:%M)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B
+        env: {GH_TOKEN: '${{ github.token }}'}

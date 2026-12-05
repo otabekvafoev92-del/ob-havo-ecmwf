@@ -1190,18 +1190,17 @@ async function sendCam(env, chat, lang) {  // the last 30 seconds of the Amirsoy
   return tg(env, 'sendVideo', { chat_id: chat, video: sha ? `${base}/amirsoy.mp4` : `${base}/amirsoy.mp4?v=${M.made}`, caption: cap, parse_mode: 'HTML', supports_streaming: true, width: 1280, height: 720 });
 }
 // 04.12.2026: the new 15-day videos go to the owner only (not to the channel): each once, when its build (started after PREV_AFTER) is on its branch
-const PREV_AFTER = '2026-12-04T06:31:00Z', PREV = [['p15', 'p15_uz.mp4', '🌧 Осадки и температура · 15 дней (проверка)'], ['p15-t', 'p15_t_uz.mp4', '🌡 Температура · 15 дней (проверка)'],
-  ['p15-cl', 'p15_c_uz.mp4', '☁️ Облака и грозы · 15 дней (проверка)'], ['m15', 'moist15_uz.mp4', '🧭 Откуда идёт влага · 7 дней (проверка)']];
+const PREV_AFTER = '2026-12-05T11:40:00Z', PREV = [['p72', 'p72_uz.mp4', '⏱ 72 часа по часам · новое видео для канала (проверка)']];
 async function adminPreview(env) {
   const admin = await kv(env, 'admin'); if (!admin) return;
-  const done = JSON.parse((await kv(env, 'admin_prev_20261204')) || '[]'); if (done.length >= PREV.length) return;
+  const done = JSON.parse((await kv(env, 'admin_prev_20261205')) || '[]'); if (done.length >= PREV.length) return;
   for (const [br, f, cap] of PREV) {
     if (done.includes(br)) continue;
     const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
     if (!sha || Date.parse(b.commit.commit.committer.date) < Date.parse(PREV_AFTER)) continue;
-    done.push(br); await setKv(env, 'admin_prev_20261204', JSON.stringify(done));
+    done.push(br); await setKv(env, 'admin_prev_20261205', JSON.stringify(done));
     const r = await tg(env, 'sendVideo', { chat_id: admin, video: `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, supports_streaming: true, width: 1920, height: 1080, caption: cap });
-    if (!r.ok) { console.log('admin prev', br, r.description); done.pop(); await setKv(env, 'admin_prev_20261204', JSON.stringify(done)); }
+    if (!r.ok) { console.log('admin prev', br, r.description); done.pop(); await setKv(env, 'admin_prev_20261205', JSON.stringify(done)); }
   }
 }
 // 04.12.2026 once: delete the republic posts sent at 11:30 (wrong counts in the text); the next chanTick sends the rebuilt video with the new caption
@@ -2638,7 +2637,7 @@ async function startTick(env) {
 // and the average day / night temperature over the 14 regions (prob/hr/UZ_admin.json); sent once the day's build of the "p15" branch is there
 const CHDISC = { uz: 'ℹ️ Ushbu prognoz rasmiy meteorologik ma’lumot hisoblanmaydi. Ma’lumotlar yetakchi xalqaro meteorologik modellar (birinchi navbatda ECMWF) asosida avtomatik ravishda shakllantiriladi va axborot maqsadida taqdim etiladi. Rasmiy ob-havo ma’lumotlari uchun O‘zgidrometning rasmiy resurslariga murojaat qilishingizni tavsiya etamiz.',
   ru: 'ℹ️ Этот прогноз не является официальной метеорологической информацией. Данные формируются автоматически на основе ведущих международных моделей (прежде всего ECMWF) и предоставляются в информационных целях. Официальные данные — на ресурсах Узгидромета.' };
-function repCaption(A, lang) {
+function repCaption(A, lang, kind = '72') {
   const L = lang === 'uz' ? 'uz' : 'ru', sg = v => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   const rows = [0, 1].map(k => {
@@ -2650,7 +2649,7 @@ function repCaption(A, lang) {
     const wx = !wet.length ? (L === 'uz' ? '☀️ asosan yog‘insiz (ehtimol 60% dan kam)' : '☀️ в основном без осадков (вероятность ниже 60%)') : parts.join(' · ') + (L === 'uz' ? ' (ehtimol ≥60%)' : ' (вероятность ≥60%)');
     return `<b>${k ? (L === 'uz' ? 'Ertaga' : 'Завтра') : (L === 'uz' ? 'Bugun' : 'Сегодня')}, ${wd}, ${dd}</b>\n${wx}\n☀️ ${L === 'uz' ? 'kunduzi' : 'днём'} ${sg(day)} · 🌙 ${L === 'uz' ? 'kechasi' : 'ночью'} ${sg(night)}`;
   }).filter(Boolean);
-  const head = L === 'uz' ? '🎬 🇺🇿 <b>O‘zbekiston · yog‘ingarchilik ehtimoli va harorat · 15 kun soatma-soat</b>' : '🎬 🇺🇿 <b>Узбекистан · вероятность осадков и температура · 15 дней по часам</b>';
+  const head = kind === '15' ? (L === 'uz' ? '🎬 🇺🇿 <b>O‘zbekiston · yog‘ingarchilik ehtimoli va harorat · 15 kun · 3 soatlik qadam</b>' : '🎬 🇺🇿 <b>Узбекистан · вероятность осадков и температура · 15 дней · шаг 3 часа</b>') : (L === 'uz' ? '🎬 🇺🇿 <b>O‘zbekiston · yog‘ingarchilik ehtimoli va harorat · 72 soat soatma-soat</b>' : '🎬 🇺🇿 <b>Узбекистан · вероятность осадков и температура · 72 часа по часам</b>');
   const note = L === 'uz' ? '<i>O‘rtacha harorat — 14 viloyat bo‘yicha</i>' : '<i>Средняя температура — по 14 областям</i>';
   return `${head}\n<blockquote>${rows.join('\n\n')}</blockquote>\n${note}\n\n${CHDISC[L]}\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot`;
 }
@@ -2668,17 +2667,23 @@ function repRegions(A, lang) {
   };
   return `${blk(0)}\n\n${blk(1)}`;
 }
-async function chanTick(env) {
-  const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7 || (await kv(env, `chan_rep_${day}`))) return;
-  const b = await ghApi(env, 'branches/p15').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
+// the channel's videos: every day the NEXT 72 HOURS by the hour (branch p72), and on Sundays the 15 days in 3-hour steps (branch p15); each goes once its build of the day is there
+async function chanPost(env, branch, stem, kind, day) {
+  const key = `chan_${kind}_${day}`; if (await kv(env, key)) return;
+  const b = await ghApi(env, `branches/${branch}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
   if (!sha || !made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;  // today's build is not there yet: the next run looks again
   const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); if (!A || !A.adm1) return;
-  await setKv(env, `chan_rep_${day}`, '1');
+  await setKv(env, key, '1');
   for (const L of ['uz', 'ru']) {
-    const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `https://raw.githubusercontent.com/${REPO}/${sha}/p15_${L}.mp4`, supports_streaming: true, width: 1920, height: 1080, caption: repCaption(A, L), parse_mode: 'HTML', disable_notification: L === 'ru' });
-    if (!r.ok) { console.log('chan rep', L, r.description); if (L === 'uz') { await setKv(env, `chan_rep_${day}`, ''); return; } continue; }
-    await tg(env, 'sendMessage', { chat_id: CHAN, text: repRegions(A, L), parse_mode: 'HTML', reply_parameters: { message_id: r.result.message_id }, disable_notification: true });
+    const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `https://raw.githubusercontent.com/${REPO}/${sha}/${stem}_${L}.mp4`, supports_streaming: true, width: 1920, height: 1080, caption: repCaption(A, L, kind), parse_mode: 'HTML', disable_notification: L === 'ru' });
+    if (!r.ok) { console.log('chan', kind, L, r.description); if (L === 'uz') { await setKv(env, key, ''); return; } continue; }
+    if (kind === '72') await tg(env, 'sendMessage', { chat_id: CHAN, text: repRegions(A, L), parse_mode: 'HTML', reply_parameters: { message_id: r.result.message_id }, disable_notification: true });
   }
+}
+async function chanTick(env) {
+  const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7) return;
+  await chanPost(env, 'p72', 'p72', '72', day);
+  if (now.getUTCDay() === 0) await chanPost(env, 'p15', 'p15', '15', day);  // Sunday
 }
 // every night from 03:00: the places asked for at least twice in the last 7 days are built ahead, so in the morning they go out at once;
 // the video is sent silently to the admin to get Telegram's file id, then that message is deleted

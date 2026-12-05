@@ -736,7 +736,12 @@ if __name__ == '__main__':
     npz, wxp, outd = sys.argv[1:4]; langs = (sys.argv[4] if len(sys.argv) > 4 else 'ru,uz').split(',')
     FOG = sys.argv[5] if len(sys.argv) > 5 else None
     pathlib.Path(outd).mkdir(parents=True, exist_ok=True)
-    main(npz, wxp, outd, langs)
+    if os.environ.get('P15_PRESET') == '72h':  # the channel's daily video: the next 72 hours, a frame every hour
+        TX['ru'].update(title='Вероятность осадков и температура · 72 часа', intro2='на 72 часа по часам, по всему Узбекистану')
+        TX['uz'].update(title='Yog‘ingarchilik ehtimoli va harorat · 72 soat', intro2='butun O‘zbekiston bo‘yicha 72 soatga, soatma-soat')
+        VW = {'hours': 72, 'tstep': 1, 'days': 3, 'stem': 'p72'}
+    else: VW = {'tstep': 3}  # the 15 days: a frame every 3 hours
+    main(npz, wxp, outd, langs, only=int(os.environ.get('P15_ONLY', 0)) or None, view=VW)
     jobs = [(l, i) for l in langs for i in range(len(CTX['videos'][l]['frames']))]; print(len(jobs), 'frames', flush=True)
     with mp.get_context('fork').Pool(max(1, os.cpu_count() or 1)) as pool:
         for n_, _ in enumerate(pool.imap_unordered(draw, jobs, chunksize=4)):
