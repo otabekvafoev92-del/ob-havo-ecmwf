@@ -1508,7 +1508,9 @@ const RKS_OLD = {  // the earlier keyboard (people still have it until it is rep
   uz: { fc: '🌤 Prognoz', video: '🎬 Video', regions: '🗺 Viloyatlar', countries: '🌍 Davlatlar', mtnair: '🏔 Tog‘lar · havo', air: '🌫 Havo sifati', loc: '📍 Mening joyim', settings: '⚙️ Sozlamalar' },
   en: { fc: '🌤 Forecast', video: '🎬 Video', regions: '🗺 Regions', countries: '🌍 Countries', mtnair: '🏔 Mountains · air', air: '🌫 Air quality', loc: '📍 My place', settings: '⚙️ Settings' } };
 function replyKb(env, lang, id) {
-  const X = RKS[lang] || RKS.ru, b = t => ({ text: t });
+  const X = RKS[lang] || RKS.ru, b = t => ({ text: t }), ph = { uz: 'Shahar nomi…', ru: 'Название города…', en: 'City name…' }[lang];
+  // inside a continent (Africa, Europe, the Americas) and in the world view: no «Uzbekistan», no «World», no mountains — those are for Uzbekistan's own menu
+  if (['AF', 'EU', 'NA', 'SA', 'OC', 'world'].includes(id)) return { keyboard: [[{ text: X.loc, request_location: true }, b(X.video)], [b(X.settings)]], resize_keyboard: true, is_persistent: true, input_field_placeholder: ph };
   return { keyboard: [
     [b(X.uzb), b(X.world)],
     [{ text: X.loc, request_location: true }, b(X.mtnair)],
