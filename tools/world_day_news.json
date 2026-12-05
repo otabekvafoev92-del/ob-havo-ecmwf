@@ -128,5 +128,35 @@
   "uz": "Kuchli yomg‘ir 20 mingdan ortiq chodirni suv bosdi yoki buzdi, 4902 oila zarar ko‘rdi. Xon Yunis yaqinida 5 yoshli bola suvga cho‘kib halok bo‘ldi.",
   "ru_t": "Газа: потоп в палаточных лагерях",
   "ru": "Ливни затопили или повредили более 20 тыс. палаток, пострадали 4902 семьи. Под Хан-Юнисом утонул пятилетний мальчик."
+ },
+ {
+  "day": "2026-12-05",
+  "lat": 32.3,
+  "lon": -90.2,
+  "src": "The Weather Channel",
+  "uz_t": "AQSh: janubda tornado xavfi",
+  "uz": "Juma kuni Missisipi va Alabamada kamida 2 tornado. Dam olish kunlari Texasdan Jorjiyagacha kuchli tornado va do‘l xavfi; Missisipida 150–250 mm yomg‘ir.",
+  "ru_t": "США: торнадо на юге",
+  "ru": "В пятницу минимум 2 торнадо в Миссисипи и Алабаме. В выходные от Техаса до Джорджии угроза сильных торнадо и града; в Миссисипи до 150–250 мм дождя."
+ },
+ {
+  "day": "2026-12-05",
+  "lat": 31.4,
+  "lon": 34.35,
+  "src": "Al Jazeera",
+  "uz_t": "G‘azo: lagerlarni yana suv bosdi",
+  "uz": "Tunda 12 ta lagerni suv bosdi, 4 mingdan ortiq kishi zarar ko‘rdi. 1,4 mln kishi chodirlarda yashaydi, tunda harorat +13°C gacha tushdi.",
+  "ru_t": "Газа: лагеря снова затоплены",
+  "ru": "За ночь затоплены 12 лагерей, пострадали более 4 тысяч человек. В палатках живут 1,4 млн человек, ночью температура опускается до +13°C."
+ },
+ {
+  "day": "2026-12-05",
+  "lat": -33.87,
+  "lon": 151.2,
+  "src": "Reuters",
+  "uz_t": "Avstraliya: issiqlik va yong‘in xavfi",
+  "uz": "Janubi-sharqda issiqlik to‘lqini davom etmoqda: juma kuni Sidneyda +40°C. Yangi Janubiy Uelsda yong‘in xavfi «yuqori», g‘arbda +38°C gacha.",
+  "ru_t": "Австралия: жара и пожары",
+  "ru": "Жара на юго-востоке продолжается: в пятницу в Сиднее +40°C. В Новом Южном Уэльсе «высокая» пожароопасность, на западе штата до +38°C."
  }
 ]
