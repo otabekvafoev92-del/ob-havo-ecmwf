@@ -1,6 +1,7 @@
 """One vertical video (1080x1920) for the whole republic and one day, made for a channel story: Tashkent by districts, Tashkent region by districts, all regions.
 Every place: the day's weather picture, the daytime and the night temperature. A new Uzbek landscape behind it every day (Wikimedia Commons, darkened).
 Usage: python tools/uz_story.py out [--fixture] [--day YYYY-MM-DD]  ->  out/us_uz.mp4, us_ru.mp4, us_en.mp4 (+ .jpg of a middle frame) and out/us.json"""
+import time
 import sys, os, io, json, math, pathlib, subprocess, shutil, hashlib, datetime as dt
 import numpy as np, requests
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -74,8 +75,10 @@ def fetch(day, pts):
     """Daytime (08-20) max + dominant kind, night (00-07 and 21-23) min for each point, from ECMWF IFS hourly (local time)."""
     res = []
     for i in range(0, len(pts), 50):
-        ch = pts[i:i + 50]
-        for model in ('ecmwf_ifs', 'ecmwf_ifs025'):
+        ch = pts[i:i + 50]; J = None
+        for model, wait in (('ecmwf_ifs', 0), ('ecmwf_ifs025', 0), ('ecmwf_ifs', 25), ('ecmwf_ifs025', 60)):  # the free API sometimes answers 429 (too many requests): the same two models again after a pause
+            if wait and J is not None: break
+            if wait: time.sleep(wait)
             try:
                 r = requests.get('https://api.open-meteo.com/v1/forecast', params=dict(latitude=','.join(f'{p[4]:.3f}' for p in ch), longitude=','.join(f'{p[3]:.3f}' for p in ch),
                                                                                      hourly='temperature_2m,weather_code,precipitation', models=model, timezone='Asia/Tashkent', forecast_days=3), timeout=90)

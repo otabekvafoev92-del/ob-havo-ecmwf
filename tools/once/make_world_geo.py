@@ -1,9 +1,9 @@
 """World boundary pack for the continent maps of the probability report.
 Natural Earth (public domain): countries 10m and populated places 10m.
-Usage: python3 tools/make_world_geo.py <natural-earth-geojson-dir> prob/geo_world.json"""
+Usage: python3 tools/once/make_world_geo.py <natural-earth-geojson-dir> prob/geo_world.json"""
 import json, sys, pathlib
 from shapely.geometry import shape
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))  # tools/ (names_current)
 from names_current import fix_dict_place
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 TOL, MINA = 0.012, 0.0008  # ~1 km: coasts, islands and borders sharp in a close-up too

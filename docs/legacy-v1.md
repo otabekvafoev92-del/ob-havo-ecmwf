@@ -1,3 +1,5 @@
+> Исторический документ (пауза v1 с 2026-11-14). Сейчас работают новый бот и сайт; актуальная структура: `docs/STRUCTURE.md`.
+
 # Osmon v1 (paused 2026-11-14)
 
 The first version of the bot and the site was taken down on 2026-11-14 to be rebuilt from scratch.

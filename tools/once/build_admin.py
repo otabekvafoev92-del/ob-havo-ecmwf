@@ -1,7 +1,7 @@
 """Regions (oblasts) and districts of Uzbekistan, Kazakhstan and Kyrgyzstan for the maps → prob/geo_admin.json.
 
 Run once by hand (needs shapely), the result is kept in the repository:
-    python prob/build_admin.py <folder with geoBoundaries-*-ADM1/ADM2_simplified.geojson> prob/geo_admin.json
+    python tools/once/build_admin.py <folder with geoBoundaries-*-ADM1/ADM2_simplified.geojson> prob/geo_admin.json
 Borders: geoBoundaries (gbOpen, CC BY 4.0), https://www.geoboundaries.org
 """
 import json, re, sys
