@@ -646,8 +646,11 @@ def main(npz, wxp, outd, langs, only=None, view=None):
     run = dt.datetime.fromisoformat(D['run'].replace('Z', '')[:19]); steps = [int(x) for x in D['steps']]; win = [int(x) for x in D['win']]
     now = dt.datetime.utcnow()
     keep = [i for i, s in enumerate(steps) if run + dt.timedelta(hours=s) > now + dt.timedelta(hours=1)]
+    if view.get('midnight'):  # the channel's 72 hours: whole calendar days, from 00:00 local time to 00:00 three days later
+        offm = view.get('off', 5); ln = now + dt.timedelta(hours=offm); m0 = ln.replace(hour=0, minute=0, second=0, microsecond=0) + dt.timedelta(days=1); m0u = m0 - dt.timedelta(hours=offm)
+        keep = [i for i, s_ in enumerate(steps) if run + dt.timedelta(hours=s_ - win[i]) >= m0u - dt.timedelta(minutes=1) and run + dt.timedelta(hours=s_) <= m0u + dt.timedelta(hours=72, minutes=1)]
     if only: keep = keep[:only]
-    if view.get('hours'): keep = [i for i in keep if steps[i] - (steps[keep[0]] - win[keep[0]]) <= view['hours']]  # a shorter video: the first N hours
+    if view.get('hours') and not view.get('midnight'): keep = [i for i in keep if steps[i] - (steps[keep[0]] - win[keep[0]]) <= view['hours']]  # a shorter video: the first N hours
     Pk = {i: np.clip(up(P[i]), 0, 100) for i in keep}; Tk = {i: up(Tm[i]) for i in keep}
     if proj and not inside.all():
         for i in keep: Tk[i][~inside] = np.nan
@@ -739,7 +742,7 @@ if __name__ == '__main__':
     if os.environ.get('P15_PRESET') == '72h':  # the channel's daily video: the next 72 hours, a frame every hour
         TX['ru'].update(title='Вероятность осадков и температура · 72 часа', intro2='на 72 часа по часам, по всему Узбекистану')
         TX['uz'].update(title='Yog‘ingarchilik ehtimoli va harorat · 72 soat', intro2='butun O‘zbekiston bo‘yicha 72 soatga, soatma-soat')
-        VW = {'hours': 72, 'tstep': 1, 'days': 3, 'stem': 'p72'}
+        VW = {'hours': 72, 'tstep': 1, 'days': 3, 'stem': 'p72', 'midnight': True}
     else: VW = {'tstep': 3}  # the 15 days: a frame every 3 hours
     main(npz, wxp, outd, langs, only=int(os.environ.get('P15_ONLY', 0)) or None, view=VW)
     jobs = [(l, i) for l in langs for i in range(len(CTX['videos'][l]['frames']))]; print(len(jobs), 'frames', flush=True)

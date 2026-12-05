@@ -1975,7 +1975,7 @@ async function pointForecast(env, chat, lang, lat, lon, place, kbOver, range) {
       const ic = p >= 60 ? (snow ? '❄️' : '🌧') : p >= 35 ? (snow ? '🌨' : '🌦') : w.c > 0.7 ? '☁️' : w.c > 0.35 ? '⛅' : night ? '🌙' : '☀️';
       return `${hh(w.h1)}–${hh(w.h2)}  ${ic}  <b>${deg(w.t)}</b>${p >= 20 ? ` · ${p}%` : ''}${isFinite(w.w) && w.w >= 1 ? ` · 💨 ${Math.round(w.w)} ${X.ms}` : ''}`; });
     const out = [`📍 <b>${esc(nm)}</b>`, `<i>${cl}</i>`, '', nl, '', `<b>${X.h}, ${dayLabel(today, lang)}</b> · ${X.hh}`, rows.length ? `<blockquote>${rows.join('\n')}</blockquote>` : X.none, '', `<i>${X.src}</i>`].filter(v => v != null);
-    return tg(env, 'sendMessage', { chat_id: chat, text: out.join('\n').slice(0, 4000), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[pvBtn(lang, lat, lon)]] } });
+    return tg(env, 'sendMessage', { chat_id: chat, text: out.join('\n').slice(0, 4000), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[pvBtn(lang, lat, lon)], [h7Btn(lang, lat, lon)]] } });
   }
   if (range === 'photo') return photo15(env, chat, lang, lat, lon, place, D);  // the 15 days as one picture
   if (range) {  // one week (or any days asked for), day by day
@@ -2023,11 +2023,11 @@ async function pointForecast(env, chat, lang, lat, lon, place, kbOver, range) {
   if (rid_ && chat > 0 && !(kbOver && kbOver.keyboard)) {
     const u = `${base(env)}/live.html?r=${rid_}&l=${lang}&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&n=${encodeURIComponent(String(nm).replace(/<[^>]+>/g, '').slice(0, 40))}`;
     // (the menu keyboard under the input field is persistent: it stays while this message carries the map button)
-    const mk = { inline_keyboard: [[{ text: (MAPB[lang] || MAPB.ru), web_app: { url: u } }], [phBtn(lang, lat, lon)], [pvBtn(lang, lat, lon)], [{ text: (SUBM[lang] || SUBM.ru).remind, callback_data: `NS:${lang}:days` }]] };
+    const mk = { inline_keyboard: [[{ text: (MAPB[lang] || MAPB.ru), web_app: { url: u } }], [phBtn(lang, lat, lon)], [pvBtn(lang, lat, lon)], [h7Btn(lang, lat, lon)], [{ text: (SUBM[lang] || SUBM.ru).remind, callback_data: `NS:${lang}:days` }]] };
     if (await sendCard(env, chat, cardD, cardQ, capC, mk)) return true;
     return tg(env, 'sendMessage', { chat_id: chat, text: text.slice(0, 4000), parse_mode: 'HTML', reply_markup: mk });
   }
-  const mk2 = chat > 0 ? { inline_keyboard: [[phBtn(lang, lat, lon)], [pvBtn(lang, lat, lon)], [{ text: (SUBM[lang] || SUBM.ru).remind, callback_data: `NS:${lang}:days` }]] } : kb;
+  const mk2 = chat > 0 ? { inline_keyboard: [[phBtn(lang, lat, lon)], [pvBtn(lang, lat, lon)], [h7Btn(lang, lat, lon)], [{ text: (SUBM[lang] || SUBM.ru).remind, callback_data: `NS:${lang}:days` }]] } : kb;
   if (await sendCard(env, chat, cardD, cardQ, capC, mk2)) return true;
   if (chat > 0) return tg(env, 'sendMessage', { chat_id: chat, text: text.slice(0, 4000), parse_mode: 'HTML', reply_markup: mk2 });
   return tg(env, 'sendMessage', { chat_id: chat, text: text.slice(0, 4000), parse_mode: 'HTML', ...(kb ? { reply_markup: kb } : {}) });
@@ -2284,7 +2284,7 @@ async function photo15(env, chat, lang, lat, lon, place, D) {
     const id = [...crypto.getRandomValues(new Uint8Array(9))].map(v => v.toString(16).padStart(2, '0')).join('');
     await env.DB.prepare('INSERT INTO cards (id, s, t) VALUES (?1, ?2, ?3)').bind(id, chart15Svg(X, nm, sub, D, lang, cl), Date.now()).run();
     const url = `https://wsrv.nl/?url=${encodeURIComponent(`${BOT_ORIGIN}/card/${id}.svg`)}&output=jpg&q=90`;
-    const cap = `🖼 <b>${esc(X.t.replace('{n}', nm))}</b>\n<i>${esc(X.src)}</i>`, mk = chat > 0 ? { reply_markup: { inline_keyboard: [[pvBtn(lang, lat, lon)]] } } : {};
+    const cap = `🖼 <b>${esc(X.t.replace('{n}', nm))}</b>\n<i>${esc(X.src)}</i>`, mk = chat > 0 ? { reply_markup: { inline_keyboard: [[pvBtn(lang, lat, lon)], [h7Btn(lang, lat, lon)]] } } : {};
     const o = await tg(env, 'sendPhoto', { chat_id: chat, photo: url, caption: cap, parse_mode: 'HTML', ...mk });
     if (o.ok) return o;
     console.log('photo15', o.description);
@@ -2296,6 +2296,24 @@ const PVX = { ru: { btn: '🎬 Видео 15 дней по часам: стра�
   uz: { btn: '🎬 15 kunlik soatma-soat video: davlat + shu joy', wait: '⏳ 2 ta video tayyorlayapman: butun davlat va {n} yaqindan — 15 kunga soatma-soat yog‘in va harorat. 5–7 daqiqada shu yerga yuboraman.', waitP: '⏳ Davlat videosi — yuqorida. «{n}» yaqindan videosini tayyorlayapman, taxminan 5 daqiqada yuboraman.', late: '😔 Video tayyor bo‘lmadi, birozdan keyin qayta urinib ko‘ring.', capC: '🎬 {n}: 15 kunga soatma-soat yog‘in ehtimoli va harorat', capP: '📍 {n}: 15 kunga soatma-soat yog‘in ehtimoli va harorat', busy: '⏳ Video tayyorlanmoqda, tayyor bo‘lishi bilan yuboraman.', fail: '😔 Videoni tayyorlashni boshlab bo‘lmadi, keyinroq urinib ko‘ring.' },
   en: { btn: '🎬 15-day hourly video: country + this place', wait: '⏳ Preparing 2 videos: the whole country and {n} close up — precipitation and temperature for 15 days by the hour. I will send them here in 5–7 minutes.', waitP: '⏳ The country video is above. The close-up of «{n}» is on its way, in about 5 minutes.', late: '😔 The video was not ready in time, please try again a little later.', capC: '🎬 {n}: chance of precipitation and temperature for 15 days by the hour', capP: '📍 {n}: chance of precipitation and temperature for 15 days by the hour', busy: '⏳ The video is being prepared, I will send it when it is ready.', fail: '😔 Could not start the video, try again later.' } };
 const pvBtn = (lang, lat, lon) => ({ text: (PVX[lang] || PVX.ru).btn, callback_data: `PV:${lang}:${(+lat).toFixed(3)}:${(+lon).toFixed(3)}`, style: 'primary' });
+/* ---------- 🕒 the 72-hour vertical video of a place on demand (.github/workflows/city72.yml → od-<chat>-h72, sent by pvTick) ---------- */
+const H7X = { ru: { btn: '🕒 Видео на 72 часа по часам', dl: '⬇️ Скачать видео', retry: '🔄 Повторить', cap: '🕒 {n}: прогноз на 72 часа по часам · местное время', prog: '⏳ Готовлю видео на 72 часа: {n}', busy: '⏳ Видео уже готовится, дождитесь его — повторный запуск пока недоступен.', fail: '😔 Не удалось подготовить видео. Нажмите «Повторить».' },
+  uz: { btn: '🕒 72 soatlik soatma-soat video', dl: '⬇️ Videoni yuklab olish', retry: '🔄 Qayta urinish', cap: '🕒 {n}: 72 soatlik soatma-soat prognoz · mahalliy vaqt', prog: '⏳ 72 soatlik video tayyorlanmoqda: {n}', busy: '⏳ Video tayyorlanmoqda, kuting — qayta ishga tushirish hozircha mumkin emas.', fail: '😔 Videoni tayyorlab bo‘lmadi. «Qayta urinish» tugmasini bosing.' },
+  en: { btn: '🕒 72-hour hourly video', dl: '⬇️ Download video', retry: '🔄 Retry', cap: '🕒 {n}: 72-hour forecast, hour by hour · local time', prog: '⏳ Preparing the 72-hour video: {n}', busy: '⏳ The video is already being prepared, please wait — a new run is not available yet.', fail: '😔 Could not prepare the video. Press «Retry».' } };
+const h7Cb = (lang, lat, lon) => `H7:${lang}:${(+lat).toFixed(3)}:${(+lon).toFixed(3)}`;
+const h7Btn = (lang, lat, lon) => ({ text: (H7X[lang] || H7X.ru).btn, callback_data: h7Cb(lang, lat, lon) });
+const h7Bar = pc => { const n = Math.max(0, Math.min(10, Math.round(pc / 10))); return '▰'.repeat(n) + '▱'.repeat(10 - n) + ` ${Math.round(pc)}%`; };
+async function cityVideo72(env, chat, lang, lat, lon) {
+  const X = H7X[lang] || H7X.ru, L2 = ['uz', 'en'].includes(lang) ? lang : 'ru';
+  const pend = JSON.parse((await kv(env, 'pv_pend')) || '[]');
+  if (pend.some(x => x.h7 && x.c === String(chat) && Date.now() - x.t < 12 * 60e3)) return tg(env, 'sendMessage', { chat_id: chat, text: X.busy });  // one at a time per person
+  const p = await nearestPlace(env, lat, lon, 25), coord = `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+  const wi = await whereIs(env, lat, lon, L2).catch(() => null), name = wi ? wi.short : p ? pname(p, L2) : coord;
+  const m = await tg(env, 'sendMessage', { chat_id: chat, text: `${X.prog.replace('{n}', name)}\n${h7Bar(3)}` });
+  const r = await ghApi(env, 'actions/workflows/city72.yml/dispatches', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: { lat: String(lat), lon: String(lon), name, lang: L2, chat: String(chat) } }) });
+  if (!r.ok) { console.log('city72', r.status, await r.text()); return tg(env, 'editMessageText', { chat_id: chat, message_id: m.result && m.result.message_id, text: X.fail, reply_markup: { inline_keyboard: [[{ text: X.retry, callback_data: h7Cb(lang, lat, lon) }]] } }); }
+  pend.push({ c: String(chat), l: L2, n: name, t: Date.now(), k: ['h72'], h7: 1, lat, lon, mid: m.result && m.result.message_id, pt: 0 }); await setKv(env, 'pv_pend', JSON.stringify(pend));
+}
 // a place's video already made in the last 12 hours within 10 km (same language) goes out again at once: Telegram keeps the file, nothing is built
 async function pvCached(env, lat, lon, L2) {
   await env.DB.exec('CREATE TABLE IF NOT EXISTS pvc (id INTEGER PRIMARY KEY AUTOINCREMENT, lat REAL, lon REAL, lang TEXT, fid TEXT, n TEXT, f TEXT, t INTEGER)');
@@ -2327,7 +2345,7 @@ async function placeVideo(env, chat, lang, lat, lon) {
     body: JSON.stringify({ ref: 'main', inputs: { lat: String(lat), lon: String(lon), name, iso, lang: L2, chat: String(chat), only: cv ? 'place' : '' } }) });
   if (!r.ok) { console.log('place15', r.status, await r.text()); return tg(env, 'sendMessage', { chat_id: chat, text: X.fail }); }
   await setKv(env, key, String(Date.now()));
-  const pend = JSON.parse((await kv(env, 'pv_pend')) || '[]').filter(x => x.c !== String(chat) && Date.now() - x.t < 90 * 60e3);
+  const pend = JSON.parse((await kv(env, 'pv_pend')) || '[]').filter(x => (x.h7 || x.c !== String(chat)) && Date.now() - x.t < 90 * 60e3);
   pend.push({ c: String(chat), l: lang, n: name, f: full, cn, t: Date.now(), k: cv ? ['place'] : ['country', 'place'], lat, lon, L2 }); await setKv(env, 'pv_pend', JSON.stringify(pend));
   return tg(env, 'sendMessage', { chat_id: chat, text: (cv ? X.waitP : X.wait).replace('{n}', name) });
 }
@@ -2740,6 +2758,29 @@ async function pvTick(env) {  // each video is pushed by its own job to od-<chat
   const keep = [];
   for (const x of pend) {
     const X = PVX[x.l] || PVX.ru, left = [];
+    if (x.h7) {  // the 72-hour video of a place: its own progress, sending and failure
+      const H = H7X[x.l] || H7X.ru, b = await ghApi(env, `branches/od-${x.c}-h72`).then(r => r.ok ? r.json() : null).catch(() => null);
+      const sha = b && b.commit && b.commit.sha, when = b && Date.parse(b.commit.commit.committer.date), age = Date.now() - x.t;
+      if (sha && when >= x.t) {
+        const ins = await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(`pvs_${x.c}_${sha}`, String(Date.now())).run();
+        if (!ins.meta || !ins.meta.changes) continue;
+        const u = `https://raw.githubusercontent.com/${REPO}/${sha}/h72.mp4`;
+        await tg(env, 'sendChatAction', { chat_id: x.c, action: 'upload_video' });
+        const r = await tg(env, 'sendVideo', { chat_id: x.c, video: u, supports_streaming: true, width: 1080, height: 1920, duration: 39, caption: H.cap.replace('{n}', x.n), reply_markup: { inline_keyboard: [[{ text: H.dl, url: u }]] } });
+        if (x.mid) await tg(env, 'deleteMessage', { chat_id: x.c, message_id: x.mid });
+        if (!r.ok) { console.log('h72 send', r.description); await tg(env, 'sendMessage', { chat_id: x.c, text: H.fail, reply_markup: { inline_keyboard: [[{ text: H.retry, callback_data: h7Cb(x.l, x.lat, x.lon) }]] } }); }
+        continue;
+      }
+      if (age > 12 * 60e3) {  // it did not come: say so, with a retry button
+        const body = { chat_id: x.c, text: H.fail, reply_markup: { inline_keyboard: [[{ text: H.retry, callback_data: h7Cb(x.l, x.lat, x.lon) }]] } };
+        if (x.mid) { const e = await tg(env, 'editMessageText', { ...body, message_id: x.mid }); if (!e.ok) await tg(env, 'sendMessage', body); } else await tg(env, 'sendMessage', body);
+        continue;
+      }
+      if (x.mid && Date.now() - (x.pt || 0) > 20e3) {  // the progress bar: by time, it takes about 4 minutes
+        x.pt = Date.now(); await tg(env, 'editMessageText', { chat_id: x.c, message_id: x.mid, text: `${H.prog.replace('{n}', x.n)}\n${h7Bar(Math.min(95, 3 + age / 2400))}` }).catch(() => {});
+      }
+      keep.push(x); continue;
+    }
     for (const k of (x.k || ['country', 'place'])) {
       const b = await ghApi(env, `branches/od-${x.c}-${k}`).then(r => r.ok ? r.json() : null).catch(() => null);
       const sha = b && b.commit && b.commit.sha, when = b && Date.parse(b.commit.commit.committer.date);
@@ -3220,6 +3261,7 @@ async function handle(up, env) {
   }
   if (kind === 'WV') { await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' }); return tg(env, 'sendVideo', { chat_id: chat.id, video: `${EVRAW}/weeks/weeks_${lang === 'uz' ? 'uz' : 'ru'}.mp4?v=${Math.floor(Date.now() / 3600e3)}`, caption: `📅 ${FLAG.UZ} <b>${NAMES.UZ[lang]}</b> · ${(VHX[lang] || VHX.ru).weeks}`, parse_mode: 'HTML', supports_streaming: true }); }
   if (kind === 'PH') { const [, , la, lo] = cb.data.split(':'); await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_photo' }); return pointForecast(env, chat.id, lang, +la, +lo, await nearestPlace(env, +la, +lo, 25), null, 'photo'); }
+  if (kind === 'H7') { const [, , la, lo] = cb.data.split(':'); return cityVideo72(env, chat.id, lang, +la, +lo); }
   if (kind === 'PV') { const [, , la, lo] = cb.data.split(':'); return placeVideo(env, chat.id, lang, +la, +lo); }
   if (kind === 'OA') return tg(env, 'sendMessage', { chat_id: chat.id, text: (WKX[lang] || WKX.ru).pick, reply_markup: weeksKb(lang) });  // the old 📅 maps: now the weeks videos
   if (kind === 'MP') return sendMountainText(env, chat.id, lang, id);

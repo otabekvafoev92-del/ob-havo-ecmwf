@@ -1,0 +1,30 @@
+name: 72-hour vertical video for a place (on demand)
+# the bot's «72 hours» button: 1080×1920, hour by hour, in the place's own time zone (tools/city72_video.py).
+# One machine; pushes the video to the branch od-<chat>-h72 and pokes the bot, which sends it at once.
+on:
+  workflow_dispatch:
+    inputs:
+      lat: {required: true}
+      lon: {required: true}
+      name: {required: false, default: ''}
+      lang: {required: false, default: 'ru'}
+      chat: {required: true}
+permissions: {contents: write}
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter >/dev/null; }
+          pip install -q numpy pillow requests
+          mkdir -p out; python -u tools/city72_video.py out/h72.mp4 --lat "${{ inputs.lat }}" --lon "${{ inputs.lon }}" --name "${{ inputs.name }}" --lang "${{ inputs.lang }}"
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          cd out && git init -q && git checkout -q -b od-${{ inputs.chat }}-h72 && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -q -m "h72 ${{ inputs.name }} for ${{ inputs.chat }}"
+          git push -fq "$R" od-${{ inputs.chat }}-h72
+          curl -fsS -m 20 https://osmon-bot.vafoev-otabek97.workers.dev/pv || true
