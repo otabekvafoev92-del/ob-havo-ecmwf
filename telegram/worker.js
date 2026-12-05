@@ -1512,7 +1512,7 @@ const wname = (r, lang) => lang === 'ru' ? r[1] : r[2];
 const contOf = (text, lang) => { const t = text.trim(); for (const l of [lang, 'ru', 'uz', 'en']) for (const [k, v] of Object.entries(CONT[l])) if (['AF', 'AS', 'EU', 'NA', 'SA'].includes(k) && v === t) return k; return null; };
 async function sendCountries(env, chat, lang, code, page = 0, edit) {
   const C = CONT[lang] || CONT.ru, PER = 30;
-  const CISTURK = new Set(['KZ', 'KG', 'TJ', 'TM', 'AZ', 'AM', 'BY', 'MD', 'RU', 'TR', 'GE', 'UA', 'LT', 'LV', 'EE']);  // inside Asia and Europe: the former USSR and the Turkic world only
+  const CISTURK = new Set(['UZ', 'KZ', 'KG', 'TJ', 'TM', 'AZ', 'AM', 'BY', 'MD', 'RU', 'TR', 'GE', 'UA', 'LT', 'LV', 'EE']);  // inside Asia and Europe: the former USSR and the Turkic world only
   const list = WORLD.filter(r => r[4] === code && ((code !== 'AS' && code !== 'EU') || CISTURK.has(r[0]))).sort((a, b) => wname(a, lang).localeCompare(wname(b, lang), lang));
   const pages = Math.max(1, Math.ceil(list.length / PER)), part = list.slice(page * PER, page * PER + PER), rows = [];
   for (const id of CONT_REG[code] || []) if (NAMES[id]) rows.push([{ text: C.whole.replace('{n}', NAMES[id][lang]), callback_data: `CR:${lang}:${id}`, style: 'primary' }]);
