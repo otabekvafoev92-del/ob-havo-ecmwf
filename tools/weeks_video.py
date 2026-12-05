@@ -253,6 +253,28 @@ MM_LV = [0.5, 1, 3, 5, 10, 20, 500]
 MM_COL = ['#d4e9f9', '#93c6ee', '#4a98e0', '#1c63c0', '#173f97', '#5b2fa8']
 
 
+def footer(fig, X, lang):
+    """The bottom band of the week-by-day video: the channel's mark, the source, two handles as pills, the bot's QR code."""
+    from matplotlib.patches import FancyBboxPatch as FB
+    fig.patches.append(Rectangle((0, 0), 1, 0.158, transform=fig.transFigure, fc=PV.NAVY, ec='none', zorder=-1))
+    fig.patches.append(Rectangle((0, 0.158), 1, 0.003, transform=fig.transFigure, fc=PV.ORANGE, ec='none', zorder=0))
+    PV.mark(fig, 0.016 + 26 / 1920, 0.098, 52, ink='#ffffff', rings=(24, 38, 52))
+    fig.text(0.016 + 62 / 1920, 0.098, 'osmon', fontsize=26, fontweight='bold', color='#ffffff', va='center')
+    fig.text(0.016, 0.040, X['src'], fontsize=11.5, color='#8da3c1', va='center')
+    ch = {'ru': 'Канал', 'uz': 'Kanal', 'en': 'Channel'}.get(lang, 'Kanal'); bt = {'ru': 'Бот', 'uz': 'Bot', 'en': 'Bot'}.get(lang, 'Bot')
+    for k, (lab, handle, x, w) in enumerate([(ch, '@osmon_obhavo', 0.30, 0.205), (bt, '@ObHavo_ECMWF_bot', 0.52, 0.245)]):
+        fig.patches.append(FB((x, 0.045), w, 0.095, boxstyle='round,pad=0,rounding_size=0.012', transform=fig.transFigure, fc='#1f3556', ec='#3b5a85', lw=1.6))
+        fig.patches.append(FB((x + 0.008, 0.062), 0.012, 0.061, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc=PV.ORANGE if k == 0 else '#4fa3ff', ec='none'))
+        fig.text(x + 0.03, 0.108, lab.upper(), fontsize=11.5, fontweight='bold', color='#8da3c1', va='center')
+        fig.text(x + 0.03, 0.073, handle, fontsize=22, fontweight='bold', color='#ffffff', va='center')
+    Q = CTX.get('qr')
+    if Q is None: Q = CTX['qr'] = PV.qr('https://t.me/ObHavo_ECMWF_bot')
+    if Q is not None:
+        wi, hi = fig.get_size_inches(); h = 0.135; w = h * hi / wi; x0 = 0.984 - w; y0 = 0.012
+        qa = fig.add_axes([x0, y0, w, h]); qa.imshow(~Q, cmap='gray', interpolation='nearest', aspect='auto'); qa.axis('off')
+        fig.text(x0 - 0.012, 0.075, {'ru': 'Откройте бота', 'uz': 'Botni oching', 'en': 'Open the bot'}.get(lang, ''), fontsize=13, fontweight='bold', color='#c9d6e8', ha='right', va='center')
+
+
 def draw_day(job):
     """One frame of a week-by-day video: the day's precipitation (mm) on the map, the day's mean temperature at the towns."""
     lang, i = job; C = CTX; V = C['dvideos'][lang]; fr = V['frames'][i]; X = TX[lang]
@@ -274,8 +296,7 @@ def draw_day(job):
                     bbox=dict(boxstyle='circle,pad=0.38' if main else 'circle,pad=0.32', fc=PV.tcol(t_), ec=PV.ORANGE if main else 'white', lw=3 if main else 2))
         ax.annotate(lb, (tw[3], tw[2]), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=17 if main else 13.5, fontweight='bold' if main else 'semibold', color='#1f2933', zorder=9,
                     bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc='#eef1f4', ec=PV.ORANGE if main else 'none', lw=2.0 if main else 0, alpha=0.7))
-    PV.brand(ax, 0.995, 0.01, 'Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color=PV.FAINT, zorder=9)
-    ax.text(0.005, 0.01, X['src'], transform=ax.transAxes, ha='left', va='bottom', fontsize=10, color=PV.FAINT, zorder=9)
+    footer(fig, X, lang)
     fig.patches.append(Rectangle((0, 0.906), 1, 0.094, transform=fig.transFigure, fc=PV.NAVY, ec='none', zorder=-1))
     PV.mark(fig, 0.016 + 22 / 1920, 0.953, 44, ink='#ffffff', rings=(20, 32, 44))  # the channel's logo
     fig.text(0.016 + 50 / 1920, 0.953, 'osmon', fontsize=22, fontweight='bold', color='#ffffff', va='center')
@@ -296,30 +317,6 @@ def draw_day(job):
         xx = 0.14 + k * 0.05
         fig.patches.append(FancyBboxPatch((xx, 0.171), 0.047, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc=c, ec='none'))
         fig.text(xx + 0.0235, 0.183, lab, fontsize=10.5, fontweight='bold', color='white' if k >= 2 else PV.INK, ha='center', va='center')
-    fig.text(0.016, 0.152, X['dchart'], fontsize=12, fontweight='bold', color=PV.INK, va='center')
-    bx = fig.add_axes([0.035, 0.035, 0.93, 0.1]); bx.set_facecolor('none')
-    tp, tt, ts = np.array(V['tp']), np.array(V['tt']), np.array(V['ts']); xs = np.arange(len(tp)); top = max((tp + ts).max(), 2)
-    bx.bar(xs, np.maximum(tp, 0.15), width=0.62, color='#4a98e0', zorder=2)
-    bx.bar(xs, ts, bottom=tp, width=0.62, color='#a055c2', zorder=2)
-    for x_, v, sv, cv in zip(xs, tp, ts, V['tc']):
-        t_ = ' · '.join([x for x in [f"{v:.0f} {'мм' if lang == 'ru' else 'mm'}" if v >= 0.5 else '', f"{'снег' if lang == 'ru' else 'qor'} {sv:.0f} {'см' if lang == 'ru' else 'sm'}" if sv >= 0.5 else ''] if x]) or '—'
-        bx.text(x_, v + sv + top * 0.04, t_ + (f"\n☁ {cv:.0f}%" if cv is not None and False else ''), ha='center', va='bottom', fontsize=10.5, fontweight='bold', color=PV.INK, zorder=4)
-    s = fr['s']; bx.add_patch(Rectangle((s - 0.45, 0), 0.9, top * 1.5, fill=False, ec=PV.ORANGE, lw=2, zorder=5))
-    bx.set_ylim(0, top * 2.4); bx.set_xlim(-0.6, len(tp) - 0.4); bx.set_yticks([]); bx.tick_params(length=0)
-    bx.set_xticks(xs); bx.set_xticklabels(V['dlab'], fontsize=11, color=PV.MUTED)
-    for sp in bx.spines.values(): sp.set_visible(False)
-    tx = bx.twinx(); lo, hi = np.nanmin(tt), np.nanmax(tt); pad = max(2, (hi - lo) * 0.3)
-    TX_ = np.array([v if v is not None else np.nan for v in V['tx']]); TN_ = np.array([v if v is not None else np.nan for v in V['tn']])
-    if np.isfinite(TX_).any(): lo, hi = np.nanmin(TN_), np.nanmax(TX_); pad = max(2, (hi - lo) * 0.3)
-    tx.set_ylim(lo - pad - 1.3 * (hi - lo + 2 * pad), hi + pad)
-    if np.isfinite(TX_).any():  # by day (orange) and at night (blue)
-        tx.plot(xs, TX_, color=PV.TEMP, lw=2.4, marker='o', ms=7, mfc='white', mew=2, zorder=6); tx.plot(xs, TN_, color='#3f7fd6', lw=2.0, marker='o', ms=6, mfc='white', mew=2, zorder=6)
-        for x_, a_, b_ in zip(xs, TX_, TN_):
-            tx.annotate(deg(a_), (x_, a_), xytext=(14, 2), textcoords='offset points', fontsize=11.5, fontweight='bold', color=PV.TEMP, va='center', path_effects=[pe.withStroke(linewidth=3, foreground='white')], zorder=7)
-            tx.annotate(deg(b_), (x_, b_), xytext=(14, -2), textcoords='offset points', fontsize=11, fontweight='bold', color='#3f7fd6', va='center', path_effects=[pe.withStroke(linewidth=3, foreground='white')], zorder=7)
-    else:
-        tx.plot(xs, tt, color=PV.TEMP, lw=2.4, marker='o', ms=7, mfc='white', mew=2, zorder=6)
-    tx.set_yticks([]); [sp.set_visible(False) for sp in tx.spines.values()]
     fig.savefig(pathlib.Path(V['dir']) / f'{i:04d}.png', dpi=PV.DPI, facecolor='white'); plt.close(fig)
 
 

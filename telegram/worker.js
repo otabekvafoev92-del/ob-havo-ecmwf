@@ -2173,11 +2173,12 @@ function fxSvg(fx, W) {  // the season and the weather on the real photo: a colo
 function cardSvg(d, bg) {
   const W = 1080, F = 'font-family="DejaVu Sans, Verdana, sans-serif"', T = (s, x, y, sz, col, o = {}) => `<text x="${x}" y="${y}" ${F} font-size="${sz}" font-weight="${o.b ? 700 : 400}" fill="${col}"${o.a ? ` text-anchor="${o.a}"` : ''}${o.op ? ` fill-opacity="${o.op}"` : ''}${o.sh ? ' filter="url(#sh)"' : ''}>${xe(s)}</text>`;
   const br = d.brief.map(b => wrapT(b, W - 160, 31, false, 2)), nb = br.reduce((s, l) => s + l.length, 0);
-  let y = 560, body = '';
+  let y = 560, body = '', pbot = 0;
   body += T(d.bh, 56, y, 34, '#ffd29c', { b: 1 }); y += 18;
   {  // a glass panel; every line has a coloured chip by its subject (rain, snow, frost, temperature, wind); lines a little closer than before, the blocks below stay where they were
     const y0 = y, endOld = y + br.reduce((a, L) => a + 46 * L.length, 0), kind = t => /qor|снег|snow/i.test(t) ? '#c9b8ff' : /sovuq|заморозк|мороз|frost|cold/i.test(t) ? '#7fe0ff' : /yog|дожд|осад|rain|zont|umbrella|зонт/i.test(t) ? '#5fb0ff' : /shamol|ветер|wind/i.test(t) ? '#7ee0a8' : '#ffb347';
     const nl = br.reduce((a, L) => a + L.length, 0), hh = 18 + br.length * 14 + nl * 36 + 10;
+    pbot = y0 - 6 + hh;
     body += `<rect x="40" y="${y0 - 6}" width="${W - 80}" height="${hh}" rx="26" fill="#06142e" fill-opacity="0.55" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"/>`;
     let yy = y0 + 14;
     for (const L of br) { const col = kind(L.join(' ')); body += `<rect x="62" y="${yy + 8}" width="16" height="16" rx="5" fill="${col}"/>`; L.forEach((l, i) => { body += T(l, 96, yy + 31 + i * 36, 30, '#ffffff'); }); yy += 36 * L.length + 14; }
@@ -2185,7 +2186,7 @@ function cardSvg(d, bg) {
   }
   y += 26;
   const cw = (W - 112 - 24) / 2;
-  if (!d.two.length) y -= 282;  // no today/tomorrow block (a week): the days come right after the brief
+  if (!d.two.length) y = pbot + 62 - 282;  // (the 282 comes back below) no today/tomorrow block (a week): the days follow the brief panel, below it
   d.two.forEach((o, k) => { const x = 56 + k * (cw + 24);
     body += `<rect x="${x}" y="${y}" width="${cw}" height="236" rx="22" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2"/>`;
     body += T(o.w, x + 26, y + 50, 29, '#ffd29c', { b: 1 }) + svgIcon(o.ic, x + cw - 56, y + 46, 40) + T(o.t, x + 26, y + 104, 44, '#ffffff', { b: 1 }) + T(wrapT(o.pr, cw - 52, 26, false, 1)[0], x + 26, y + 144, 26, '#ffffff', { op: 0.85 });
@@ -2205,7 +2206,13 @@ function cardSvg(d, bg) {
     } else body += T('—', W - 230, yy + 38, 27, '#ffffff', { op: 0.35 }); });
   y += 16 + d.list.length * 58 + 50;
   body += wrapT(d.note, W - 112, 22, false, 2).map((l, i) => T(l, W / 2, y + i * 30, 22, '#ffffff', { a: 'middle', op: 0.5 })).join(''); y += 64;
-  body += T(d.foot, W / 2 + 20, y, 24, '#ffd29c', { a: 'middle', b: 1, op: 0.8 }) + osmonMark(W / 2 + 20 - d.foot.length * 6.6 - 40, y - 23, 30, '#ffffff', 0.85); const H = y + 40;
+  {  // the channel and the bot as two pills, each with its own mark (a ring logo / a paper plane)
+    const pill = (x, w, col, handle, icon) => `<rect x="${x}" y="${y - 34}" width="${w}" height="54" rx="27" fill="#ffffff" fill-opacity="0.09" stroke="${col}" stroke-opacity="0.75" stroke-width="2"/>${icon}${T(handle, x + 66, y + 3, 25, '#ffffff', { b: 1 })}`;
+    const plane = (cx, cy) => `<path d="M${cx - 13} ${cy} L${cx + 13} ${cy - 11} L${cx + 6} ${cy + 12} L${cx + 1} ${cy + 3} Z" fill="#8fc7ff"/><path d="M${cx - 13} ${cy} L${cx + 1} ${cy + 3} L${cx + 13} ${cy - 11}" fill="none" stroke="#0c1626" stroke-width="1.6"/>`;
+    body += pill(86, 400, '#ffb347', '@osmon_obhavo', osmonMark(104, y - 24, 34, '#ffffff', 0.95)) + pill(506, 488, '#7fb8ff', '@ObHavo_ECMWF_bot', plane(124 + 420, y - 7));
+    y += 20;
+  }
+  const H = y + 40;
   const head = T(d.name, 56, 112, d.name.length > 16 ? 52 : 66, '#ffffff', { b: 1, sh: 1 }) + T(d.sub, 58, 162, 30, '#ffffff', { op: 0.9, sh: 1 }) +
     (d.now ? T(d.now.t, W - 56, 140, 120, '#ffffff', { b: 1, a: 'end', sh: 1 }) + svgIcon(d.now.ic, W - 56 - [...d.now.t].length * 72 - 60, 98, 52) + T(d.now.txt, W - 56, 196, 30, '#ffffff', { b: 1, a: 'end', sh: 1 }) + T(d.now.more, W - 56, 238, 24, '#ffffff', { a: 'end', op: 0.9, sh: 1 }) + (d.now.nc ? T(d.now.nc, W - 56, 280, 25, '#ffd29c', { a: 'end', b: 1, sh: 1 }) : '') + (d.now.geo ? T(d.now.geo, W - 56, 318, 20, '#ffffff', { a: 'end', op: 0.85, sh: 1 }) : '') : '');
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
