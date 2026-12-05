@@ -393,7 +393,9 @@ const isHome = b => /^HM:/.test(b.callback_data || '') || /^🏠/.test(b.text ||
 function vertKb(rm) {
   const flat = []; for (const row of rm.inline_keyboard) for (const b of row) flat.push(b.text && b.text.length > 40 ? { ...b, text: b.text.slice(0, 39).replace(/[\s,·:–—-]+$/, '') + '…' } : b);
   const main = flat.filter(b => !isHome(b) && !isBack(b)), back = flat.filter(b => isBack(b) && !isHome(b)), home = flat.filter(isHome);
-  return { ...rm, inline_keyboard: [...main, ...back, ...home].map(b => [b]) };
+  const { pairs, ...rest } = rm;  // pairs: true — the list of cities is in two columns (the rest of the bot: one wide button a row); back and home stay wide
+  const mainRows = []; for (let i = 0; i < main.length; i += pairs ? 2 : 1) mainRows.push(main.slice(i, i + (pairs ? 2 : 1)));
+  return { ...rest, inline_keyboard: [...mainRows, ...[...back, ...home].map(b => [b])] };
 }
 // no duplicated buttons in one keyboard: the same action twice (the same callback / link / web page) or the same text twice (the first stays); empty rows go
 function dedupeKb(rm) {
@@ -3483,7 +3485,7 @@ async function handle(up, env) {
   if (kind === 'MG') {  // the city meteograms (branch mgram): a city picker, then the city's 7-day video
     const L = lang === 'uz' ? 'uz' : 'ru';
     if (!id || id === 'list') { const rows = []; for (let i = 0; i < MGC.length; i += 2) rows.push(MGC.slice(i, i + 2).map(c => ({ text: `🏙 ${c[L === 'uz' ? 1 : 2]}`, callback_data: `MG:${L}:${c[0]}` })));
-      return tg(env, 'sendMessage', { chat_id: chat.id, text: L === 'uz' ? '📈 <b>Meteogramma · 7 kun</b>\nShaharni tanlang:' : '📈 <b>Метеограмма · 7 дней</b>\nВыберите город:', parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } }); }
+      return tg(env, 'sendMessage', { chat_id: chat.id, text: L === 'uz' ? '📈 <b>Meteogramma · 7 kun</b>\nShaharni tanlang:' : '📈 <b>Метеограмма · 7 дней</b>\nВыберите город:', parse_mode: 'HTML', reply_markup: { inline_keyboard: rows, pairs: true } }); }
     const c = MGC.find(x => x[0] === id); if (!c) return;
     await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' });
     const F = JSON.parse((await kv(env, 'mgfid')) || '{}'), fid = F.fid && F.fid[L] && F.fid[L][id];
