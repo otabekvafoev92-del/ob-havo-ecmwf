@@ -1194,6 +1194,15 @@ async function sendCam(env, chat, lang) {  // the last 30 seconds of the Amirsoy
 const PREV_AFTER = '2026-12-05T11:40:00Z', PREV = [['p72', 'p72_uz.mp4', '⏱ 72 часа по часам · новое видео для канала (проверка)']];
 async function adminPreview(env) {
   const admin = await kv(env, 'admin'); if (!admin) return;
+  if (!(await kv(env, 'admin_brief_20261205'))) { await setKv(env, 'admin_brief_20261205', '1'); for (const L of ['uz', 'ru']) await sendBrief(env, admin, L, 'UZ').catch(e => console.log('brief prev', e && e.message)); }  // the new look of the morning briefing
+  if (!(await kv(env, 'admin_aircard_20261205'))) {  // the air card, once the build with it is on the branch
+    const b = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null);
+    if (b && b.commit && Date.parse(b.commit.commit.committer.date) > Date.parse('2026-12-05T11:42:00Z')) {
+      await setKv(env, 'admin_aircard_20261205', '1');
+      const r = await tg(env, 'sendPhoto', { chat_id: admin, photo: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/air_card_uz.png`, caption: '🌫 Новая карточка качества воздуха (проверка) · в канал пойдёт ежедневно в 11:00' });
+      if (!r.ok) await setKv(env, 'admin_aircard_20261205', '');
+    }
+  }
   const done = JSON.parse((await kv(env, 'admin_prev_20261205')) || '[]'); if (done.length >= PREV.length) return;
   for (const [br, f, cap] of PREV) {
     if (done.includes(br)) continue;
