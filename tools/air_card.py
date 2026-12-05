@@ -34,6 +34,15 @@ TX = {'ru': dict(title='Качество воздуха', sub='Узбекист�
                  tips=['Havo toza — sayr qiling, uyni shamollating.', 'Havo qoniqarli. Juda sezgir odamlar ko‘chada kamroq zo‘riqsin.', 'Bolalar, keksalar va astmatiklar ko‘chada kamroq bo‘lgani ma’qul.',
                        'Ko‘chada sayr va sportni kamaytiring, derazalarni yoping.', 'Uyda qoling, havo tozalagichdan foydalaning.', 'Xavfli: zarurat bo‘lmasa chiqmang.'],
                  src='CAMS (Copernicus, ECMWF) · US AQI indeksi · PM2.5, mkg/m³', foot='@osmon_obhavo · @ObHavo_ECMWF_bot', now='hozir')}
+EN = dict(title='Air quality', sub='Uzbekistan · Tashkent time', avg='Republic average', clean='Cleanest', dirty='Most polluted', tip='Tip', out='Next 72 hours · average of 14 cities', towns='Cities · most polluted first', peak='peak', now='now',
+          cats=['good', 'moderate', 'sensitive groups', 'unhealthy', 'very unhealthy', 'hazardous'], src='CAMS (Copernicus, ECMWF) · US AQI · PM2.5, µg/m³')
+WD['en'] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']; MON['en'] = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+J3 = lambda k, sep=' · ': sep.join([TX['uz'][k], TX['ru'][k], EN[k]])
+TX['tri'] = dict(title=J3('title'), sub=TX['uz']['sub'], avg=J3('avg'), clean=J3('clean', ' / '), dirty=J3('dirty', ' / '), tip=J3('tip', ' / '), out=J3('out', ' · ').replace(' · 14', ' · 14'), towns='Shaharlar · Города · Cities', peak='peak',
+                 cats=['yaxshi · хорошо · good', 'o‘rtacha · умеренно · moderate', 'sezgir · чувств. · sensitive', 'zararli · вредно · unhealthy', 'juda zararli · очень вредно · very bad', 'xavfli · опасно · hazardous'],
+                 tips=[['Havo toza — sayr qiling.', 'Воздух чистый — гуляйте.', 'Clean air — enjoy outdoors.'], ['Havo qoniqarli.', 'Воздух приемлемый.', 'Air is acceptable.'], ['Sezgirlar ko‘chada kamroq bo‘lsin.', 'Чувствительным — меньше на улице.', 'Sensitive groups: limit time outside.'],
+                       ['Sport va sayrni kamaytiring.', 'Сократите прогулки и спорт.', 'Cut outdoor exercise.'], ['Uyda qoling, derazalarni yoping.', 'Оставайтесь дома, закройте окна.', 'Stay in, close the windows.'], ['Xavfli: chiqmang.', 'Опасно: не выходите.', 'Hazardous: stay inside.']],
+                 src=EN['src'], foot='@osmon_obhavo · @ObHavo_ECMWF_bot', now='now')
 W, H = 1080, 1350
 
 
@@ -55,15 +64,15 @@ def draw(D, lang, out, now=None):
     k0 = next((k for k, t in enumerate(times) if t >= now), 0); loc = lambda t: t + dt.timedelta(hours=5)
     A, P = D['t_us_aqi'], D['t_pm2_5']; n = len(times)
     cur = A[:, k0]; avg = float(np.nanmean(cur)); order = np.argsort(-cur)
-    ci = int(np.nanargmin(cur)); di = int(np.nanargmax(cur)); L = 0 if lang == 'ru' else 1
+    ci = int(np.nanargmin(cur)); di = int(np.nanargmax(cur)); L = 0 if lang == 'ru' else 1; T3_ = lang == 'tri'; tn = lambda i: (TOWNS[i][1] if T3_ else TOWNS[i][L])
     fig = plt.figure(figsize=(W / 100, H / 100), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(H, 0); ax.axis('off'); fig.patch.set_facecolor(BG)
     # header
     ax.add_patch(Rectangle((0, 0), W, 120, fc=NAVY, ec='none'))
     ax.add_patch(Circle((62, 60), 24, fc='none', ec='white', lw=4)); ax.add_patch(Circle((62, 60), 8, fc=ORANGE, ec='none'))
     txt(ax, 104, 60, 'osmon', 25, 'white', 'bold')
-    lt = loc(times[k0]); txt(ax, W - 40, 44, f"{WD[lang][lt.weekday()].capitalize()} · {lt.day} {MON[lang][lt.month - 1]}", 21, ORANGE, 'bold', ha='right')
+    lt = loc(times[k0]); txt(ax, W - 40, 44, f"{WD['en' if T3_ else lang][lt.weekday()].capitalize()} · {lt.day} {MON['en' if T3_ else lang][lt.month - 1]}", 21, ORANGE, 'bold', ha='right')
     txt(ax, W - 40, 82, f"{lt:%H}:00 · {X['sub'].split(' · ')[1]}", 15, '#a9bdd6', ha='right')
-    txt(ax, 250, 60, X['title'], 31, 'white', 'bold')
+    txt(ax, 250, 60, X['title'], 20 if T3_ else 31, 'white', 'bold')
     # hero: the gauge
     card(ax, 30, 145, 1020, 300)
     cx, cy, R = 300, 380, 190
@@ -72,21 +81,21 @@ def draw(D, lang, out, now=None):
         ax.add_patch(Wedge((cx, cy), R, -a0, -a1, width=44, fc=COL[i], ec='white', lw=3))  # y axis is inverted: angles go the other way
     ang = np.radians(180 - 180 * min(avg, 300) / 300); px, py = cx + (R - 22) * np.cos(ang), cy - (R - 22) * np.sin(ang)
     ax.add_patch(Circle((px, py), 17, fc='white', ec=INK, lw=4, zorder=5)); ax.add_patch(Circle((px, py), 6, fc=COL[band(avg)], ec='none', zorder=6))
-    txt(ax, cx, cy - 62, f'{avg:.0f}', 64, INK, 'bold', ha='center'); txt(ax, cx, cy - 6, X['cats'][band(avg)], 19, TXC[band(avg)], 'bold', ha='center')
-    txt(ax, cx, cy + 40, X['avg'], 15, MUTED, ha='center')
+    txt(ax, cx, cy - 62, f'{avg:.0f}', 64, INK, 'bold', ha='center'); txt(ax, cx, cy - 6, X['cats'][band(avg)], 12.5 if T3_ else 19, TXC[band(avg)], 'bold', ha='center')
+    txt(ax, cx, cy + 40, X['avg'], 11 if T3_ else 15, MUTED, ha='center')
     for v in (0, 50, 100, 150, 200, 300):
         a = np.radians(180 - 180 * v / 300); txt(ax, cx + (R + 24) * np.cos(a), cy - (R + 24) * np.sin(a), str(v), 11, MUTED, ha='center')
     # the cleanest / the most polluted / the advice
     for j, (lab, i) in enumerate(((X['clean'], ci), (X['dirty'], di))):
         y = 190 + j * 82; ax.add_patch(Rectangle((560, y - 28), 6, 56, fc=COL[band(cur[i])], ec='none'))
-        txt(ax, 584, y - 14, lab, 13.5, MUTED); txt(ax, 584, y + 14, f"{TOWNS[i][L]}", 22, INK, 'bold'); txt(ax, 1030, y + 6, f'{cur[i]:.0f}', 34, TXC[band(cur[i])], 'bold', ha='right')
+        txt(ax, 584, y - 14, lab, 11 if T3_ else 13.5, MUTED); txt(ax, 584, y + 14, f"{tn(i)}", 22, INK, 'bold'); txt(ax, 1030, y + 6, f'{cur[i]:.0f}', 34, TXC[band(cur[i])], 'bold', ha='right')
     b = band(float(np.nanmax(cur))); tip = X['tips'][max(band(avg), min(b, 3))]
-    txt(ax, 560, 365, X['tip'], 13.5, MUTED)
+    txt(ax, 560, 365, X['tip'], 12 if T3_ else 13.5, MUTED)
     import textwrap
-    for q, line in enumerate(textwrap.wrap(tip, 38)[:3]): txt(ax, 560, 392 + q * 22, line, 15.5, INK)
+    for q, line in enumerate(tip if T3_ else textwrap.wrap(tip, 38)[:3]): txt(ax, 560, 392 + q * 22, line, 13.5 if T3_ else 15.5, INK)
     # the next 72 hours
     card(ax, 30, 465, 1020, 262)
-    txt(ax, 56, 492, X['out'], 15, INK, 'bold')
+    txt(ax, 56, 492, X['out'], 13 if T3_ else 15, INK, 'bold')
     m = min(n, k0 + 73); xs = np.arange(k0, m); ys = np.nanmean(A[:, k0:m], axis=0)
     x0, x1, y0, y1 = 96, 1022, 700, 520; top = max(80.0, float(np.nanmax(ys)) * 1.5)
     X_ = lambda k: x0 + (k - k0) / max(1, (m - 1 - k0)) * (x1 - x0); Y_ = lambda v: y0 - (y0 - y1) * min(v, top) / top
@@ -102,17 +111,18 @@ def draw(D, lang, out, now=None):
     for k in xs:
         t = loc(times[k])
         if t.hour == 0 or k == k0:
-            ax.plot([X_(k)] * 2, [y0, y0 + 8], color=MUTED, lw=1.2); txt(ax, X_(k) + 4, y0 + 20, f"{WD[lang][t.weekday()][:3].capitalize()} {t:%d.%m}" if t.hour == 0 else X['now'], 11.5, MUTED)
+            ax.plot([X_(k)] * 2, [y0, y0 + 8], color=MUTED, lw=1.2); txt(ax, X_(k) + 4, y0 + 20, f"{WD['en' if T3_ else lang][t.weekday()][:3].capitalize()} {t:%d.%m}" if t.hour == 0 else X['now'], 11.5, MUTED)
     # the towns
     txt(ax, 56, 756, X['towns'], 15, INK, 'bold')
     y = 782; rh = 36.5
     for r, i in enumerate(order):
         yy = y + r * rh; v = cur[i]; c = COL[band(v)]
         if r % 2 == 0: ax.add_patch(FancyBboxPatch((30, yy - rh / 2 + 3), 1020, rh - 3, boxstyle='round,pad=0,rounding_size=10', fc='#e9edf4', ec='none', alpha=0.55))
-        ax.add_patch(Circle((58, yy + 2), 8, fc=c, ec='none')); txt(ax, 80, yy + 2, TOWNS[i][L], 17, INK, 'bold')
+        ax.add_patch(Circle((58, yy + 2), 8, fc=c, ec='none')); txt(ax, 80, yy + 2, tn(i), 17, INK, 'bold')
+        if T3_: txt(ax, 80 + 12.4 * len(TOWNS[i][1]) + 8, yy + 3, TOWNS[i][0], 11, MUTED)
         ax.add_patch(FancyBboxPatch((252, yy - 5), 230, 14, boxstyle='round,pad=0,rounding_size=7', fc='#d7deea', ec='none'))
         ax.add_patch(FancyBboxPatch((252, yy - 5), max(14, 230 * min(v, 200) / 200), 14, boxstyle='round,pad=0,rounding_size=7', fc=c, ec='none'))
-        txt(ax, 530, yy + 2, f'{v:.0f}', 20, INK, 'bold', ha='right'); txt(ax, 546, yy + 2, X['cats'][band(v)], 12.5, TXC[band(v)], 'bold')
+        txt(ax, 530, yy + 2, f'{v:.0f}', 20, INK, 'bold', ha='right'); txt(ax, 546, yy + 2, X['cats'][band(v)], 9.5 if T3_ else 12.5, TXC[band(v)], 'bold')
         txt(ax, 828, yy + 2, f'PM2.5 {P[i, k0]:.0f}', 12.5, MUTED, ha='right')
         s = A[i, k0:min(n, k0 + 25)]; sx = np.linspace(850, 1030, len(s)); lo_, hi_ = 0, max(60.0, float(np.nanmax(s)) * 1.1)
         sy = yy + 12 - 22 * np.clip(s, 0, hi_) / hi_

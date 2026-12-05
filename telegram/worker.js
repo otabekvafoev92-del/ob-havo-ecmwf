@@ -1204,6 +1204,26 @@ async function adminPreview(env) {
       if (!r.ok) await setKv(env, 'admin_aircard_20261205', '');
     }
   }
+  if (!(await kv(env, 'admin_reg3_20261205'))) {  // the follow-up message under the channel's 72-hour post (three languages), as it goes out
+    const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (A && A.adm1) {
+      await setKv(env, 'admin_reg3_20261205', '1');
+      const part = L => `${{ uz: '🇺🇿', ru: '🇷🇺', en: '🇬🇧' }[L]}\n${repRegions(A, L)}`; let m = ['uz', 'ru', 'en'].map(part).join('\n\n▬▬▬▬▬▬▬▬▬▬\n\n');
+      await tg(env, 'sendMessage', { chat_id: admin, text: '👇 <b>Так выглядит ответ под постом на 72 часа (по областям, 3 языка)</b>', parse_mode: 'HTML' });
+      if (m.length > 4000) m = m.replace(/ · \d+%/g, '');
+      if (m.length > 4000) { for (const L of ['uz', 'ru', 'en']) await tg(env, 'sendMessage', { chat_id: admin, text: part(L).replace(/ · \d+%/g, ''), parse_mode: 'HTML' }); }
+      else await tg(env, 'sendMessage', { chat_id: admin, text: m, parse_mode: 'HTML' });
+      await tg(env, 'sendMessage', { chat_id: admin, text: repCaption3(A, false), parse_mode: 'HTML' });  // and the caption of the post itself
+    }
+  }
+  if (!(await kv(env, 'admin_airtri_20261205'))) {
+    const b = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null);
+    if (b && b.commit && Date.parse(b.commit.commit.committer.date) > Date.parse('2026-12-05T12:12:00Z')) {
+      await setKv(env, 'admin_airtri_20261205', '1');
+      const r = await tg(env, 'sendPhoto', { chat_id: admin, photo: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/air_card_tri.png`, caption: '🌫 Карточка воздуха: один пост, три языка (проверка) · в канал — ежедневно в 11:00' });
+      if (!r.ok) await setKv(env, 'admin_airtri_20261205', '');
+    }
+  }
   const done = JSON.parse((await kv(env, 'admin_prev_20261205b')) || '[]'); if (done.length >= PREV.length) return;
   for (const [br, f, cap] of PREV) {
     if (done.includes(br)) continue;
@@ -2720,49 +2740,14 @@ async function chanAir(env, now, day) {
   const b = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
   if (!sha || !made || made < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + 10 * 3600e3) return;  // a build of this morning (after 10:00) is not there yet
   await setKv(env, key, '1');
-  for (const L of ['uz', 'ru']) {
-    const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `https://raw.githubusercontent.com/${REPO}/${sha}/air_card_${L}.png?v=${made}`, parse_mode: 'HTML', disable_notification: L === 'ru',
-      caption: L === 'uz' ? '🌫 <b>Havo sifati · O‘zbekiston</b>\nBugun, 14 shahar va keyingi 72 soat. Ma’lumot: CAMS (Copernicus, ECMWF).\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot' : '🌫 <b>Качество воздуха · Узбекистан</b>\nСегодня, 14 городов и ближайшие 72 часа. Данные: CAMS (Copernicus, ECMWF).\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot' });
-    if (!r.ok) { console.log('chan air', L, r.description); if (L === 'uz') { await setKv(env, key, ''); return; } }
-  }
-}
-// the channel's 72-hour post: ONE post, ONE video (uz / ru / en inside, 1080x1920), ONE caption with the three languages one after another
-function repCaption3(A, short) {
-  const sg = v => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-  const MN = { uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };
-  const T3 = { uz: { h: '🇺🇿 <b>O‘zbekcha</b>', d: ['Bugun', 'Ertaga'], day: 'kunduzi', night: 'kechasi', rain: n => `🌧 yomg‘ir: ${n} ta viloyat`, snow: n => `❄️ qor: ${n} ta viloyat`, dry: '☀️ asosan yog‘insiz', t: '🎬 <b>Toshkent · 72 soat soatma-soat</b> (00:00 dan 00:00 gacha)', avg: 'O‘rtacha — 14 viloyat bo‘yicha' },
-    ru: { h: '🇷🇺 <b>Русский</b>', d: ['Сегодня', 'Завтра'], day: 'днём', night: 'ночью', rain: n => `🌧 дождь: ${n} обл.`, snow: n => `❄️ снег: ${n} обл.`, dry: '☀️ в основном без осадков', t: '🎬 <b>Ташкент · 72 часа по часам</b> (с 00:00 до 00:00)', avg: 'Среднее — по 14 областям' },
-    en: { h: '🇬🇧 <b>English</b>', d: ['Today', 'Tomorrow'], day: 'day', night: 'night', rain: n => `🌧 rain: ${n} regions`, snow: n => `❄️ snow: ${n} regions`, dry: '☀️ mostly dry', t: '🎬 <b>Tashkent · 72 hours, hour by hour</b> (00:00 to 00:00)', avg: 'Average over the 14 regions' } };
-  const blk = L => {
-    const X = T3[L], rows = [0, 1].map(k => {
-      const v = (A.adm1 || []).map(a => a.v && a.v[k]).filter(Boolean); if (!v.length || !A.days || !A.days[k]) return null;
-      const night = mean(v.filter(x => x[0] != null).map(x => x[0])), day = mean(v.filter(x => x[1] != null).map(x => x[1])), wet = v.filter(x => x[2] >= 60), sn = wet.filter(x => x[3]).length, rn = wet.length - sn;
-      const dt = new Date(A.days[k] + 'T12:00:00Z'), wx = !wet.length ? X.dry : [rn ? X.rain(rn) : '', sn ? X.snow(sn) : ''].filter(Boolean).join(' · ');
-      return `<b>${X.d[k]}, ${L === 'en' ? WDF[L][dt.getUTCDay()] : WDF[L][dt.getUTCDay()].toLowerCase()}, ${dt.getUTCDate()} ${MN[L][dt.getUTCMonth()]}</b>: ☀️ ${X.day} ${sg(day)} · 🌙 ${X.night} ${sg(night)}${short ? '' : `\n${wx}`}`;
-    }).filter(Boolean);
-    return `${X.h}\n${X.t}\n<blockquote>${rows.join('\n')}</blockquote>`;
-  };
-  return `${blk('uz')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('ru')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('en')}\n\nℹ️ ECMWF · rasmiy emas / не официальные данные / not official\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot`;
-}
-async function chanPost72(env, day) {
-  const key = `chan_72t_${day}`; if (await kv(env, key)) return;
-  const b = await ghApi(env, 'branches/chan72').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
-  if (!sha || !made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;
-  const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); if (!A || !A.adm1) return;
-  await setKv(env, key, '1');
-  let cap = repCaption3(A, false); if (cap.replace(/<[^>]+>/g, '').length > 1000) cap = repCaption3(A, true);
-  const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `https://raw.githubusercontent.com/${REPO}/${sha}/chan72.mp4`, supports_streaming: true, width: 1080, height: 1920, duration: 51, caption: cap, parse_mode: 'HTML' });
-  if (!r.ok) { console.log('chan72', r.description); await setKv(env, key, ''); return; }
-  const part = L => `${{ uz: '🇺🇿', ru: '🇷🇺', en: '🇬🇧' }[L]}\n${repRegions(A, L)}`, SEP = '\n\n▬▬▬▬▬▬▬▬▬▬\n\n';
-  let msgs = [['uz', 'ru', 'en'].map(part).join(SEP)];
-  if (msgs[0].length > 4000) msgs = [['uz', 'ru', 'en'].map(L => part(L).replace(/ · \d+%/g, '')).join(SEP)];
-  if (msgs[0].length > 4000) msgs = [['uz', 'ru'].map(L => part(L).replace(/ · \d+%/g, '')).join(SEP), part('en').replace(/ · \d+%/g, '')];  // still too long: the third language in a second reply (never cut in the middle of a tag)
-  for (const m of msgs) await tg(env, 'sendMessage', { chat_id: CHAN, text: m, parse_mode: 'HTML', reply_parameters: { message_id: r.result.message_id }, disable_notification: true });
+  const cap = '🌫 <b>Havo sifati · Качество воздуха · Air quality — O‘zbekiston</b>\n\n🇺🇿 Bugun, 14 shahar va keyingi 72 soat. Ma’lumot: CAMS (Copernicus, ECMWF).\n🇷🇺 Сегодня, 14 городов и ближайшие 72 часа. Данные: CAMS (Copernicus, ECMWF).\n🇬🇧 Today, 14 cities and the next 72 hours. Data: CAMS (Copernicus, ECMWF).\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot';
+  const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `https://raw.githubusercontent.com/${REPO}/${sha}/air_card_tri.png?v=${made}`, parse_mode: 'HTML', caption: cap });
+  if (!r.ok) { console.log('chan air', r.description); await setKv(env, key, ''); }
 }
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); await chanAir(env, now, day); if (now.getUTCHours() < 7) return;
   await chanPost72(env, day);
-  if (now.getUTCDay() === 0) await chanPost(env, 'p15', 'p15', '15', day);  // Sunday
+  if (now.getUTCDay() === 0) await chanPost72(env, day, '15');  // Sunday: one post
 }
 // every night from 03:00: the places asked for at least twice in the last 7 days are built ahead, so in the morning they go out at once;
 // the video is sent silently to the admin to get Telegram's file id, then that message is deleted
@@ -3608,6 +3593,11 @@ async function privateMsg(msg, env) {
     await tg(env, 'sendPhoto', { chat_id: chat.id, photo: `${base(env)}/prob/${b.thumb}?v=${fresh()}`, caption: 'YouTube thumbnail' });
     const t = await (await fetch(`${base(env)}/prob/${b.text}`)).text().catch(() => '');
     return tg(env, 'sendMessage', { chat_id: chat.id, text: (r.ok ? '' : `⚠️ ${r.description || ''}\n${url}\n\n`) + t.slice(0, 4000), disable_web_page_preview: true });
+  }
+  if (cmd === 'schedule' && admin === String(chat.id)) {  // everything the channel gets: fixed posts and the sections saved in the database
+    const rows = (await env.DB.prepare('SELECT sec, hour FROM notif WHERE chat_id = ?1 ORDER BY hour, sec').bind(CHAN).all()).results || [];
+    const fixed = ['≈07:00 — видео 72 часа (1 пост, uz·ru·en) + ответ по областям', '11:00 — карточка качества воздуха (1 пост, uz·ru·en)', 'вс — 15 дней (1 пост: видео + текст uz·ru·en + ответ по областям)', 'после 12:00 — метеограмма (если сборка дня готова)', 'с 10:00 — рубрики «история/климат» (1-го числа — итог месяца)'];
+    return tg(env, 'sendMessage', { chat_id: chat.id, text: `📣 <b>Расписание канала</b> (время Ташкента)\n\n${fixed.map(x => '• ' + esc(x)).join('\n')}\n\n<b>Разделы из базы (час — раздел):</b>\n${rows.map(r => `${String(r.hour).padStart(2, '0')}:00 — ${esc(r.sec)}`).join('\n') || '—'}`, parse_mode: 'HTML' });
   }
   if (cmd === 'changes' && admin === String(chat.id)) return sendChanges(env, chat.id);
   if (cmd === 'dyn' && admin === String(chat.id)) return sendDynamics(env, chat.id);
