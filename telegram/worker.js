@@ -240,6 +240,7 @@ export default {
       await run('pt', () => ptTick(env));
       await run('pv', () => pvTick(env));
       await run('subsweep', () => subSweepTick(env));
+      await run('cpurge', () => cityPurgeTick(env));
       await run('changes', () => changesTick(env));
       await run('tk48', () => tk48Tick(env));
       await run('ann', () => annTick(env));
@@ -672,16 +673,34 @@ async function sendExtra(env, chat, lang, name, sched = false) {
   const vert = name === 'short';
   return tg(env, 'sendVideo', { chat_id: chat, video: url, supports_streaming: true, width: vert ? 1080 : 1920, height: vert ? 1920 : 1080, caption: `🎬 ${FLAG.UZ} <b>${vert && new Date(Date.now() + TZ * 3600e3).getUTCHours() < 12 ? { uz: 'Bugun 14 viloyatda', ru: 'Сегодня в 14 областях' }[L] : X[name][1]}</b>`, parse_mode: 'HTML' });
 }
-// the channel's own: a live animation of a province capital (tools/city_live.py → branch city-<k>); Tashkent every morning, two more cities a day in turn
-const CITYN = [['Toshkent', 'Ташкент'], ['Nurafshon', 'Нурафшан'], ['Andijon', 'Андижан'], ['Farg‘ona', 'Фергана'], ['Qo‘qon', 'Коканд'], ['Namangan', 'Наманган'], ['Guliston', 'Гулистан'],
-  ['Jizzax', 'Джизак'], ['Samarqand', 'Самарканд'], ['Qarshi', 'Карши'], ['Termiz', 'Термез'], ['Buxoro', 'Бухара'], ['Navoiy', 'Навои'], ['Urganch', 'Ургенч'], ['Nukus', 'Нукус']];
-async function sendCity(env, chat, lang, k) {
-  const L = lang === 'uz' ? 'uz' : 'ru', b = await ghApi(env, `branches/city-${k}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
-  if (!sha) return { ok: false };
-  const nm = CITYN[k][L === 'uz' ? 0 : 1], cap = L === 'uz' ? `🏙 <b>${nm}</b> · shahar ob-havosi jonli · 48 soat\nQuyosh, bulutlar, yomg‘ir va qor — soatma-soat` : `🏙 <b>${nm}</b> · погода в городе вживую · 48 часов\nСолнце, облака, дождь и снег — по часам`;
-  return tg(env, 'sendVideo', { chat_id: chat, video: `https://raw.githubusercontent.com/${REPO}/${sha}/city${k}_${L}.mp4`, supports_streaming: true, width: 1920, height: 1080, caption: cap, parse_mode: 'HTML' });
+// the live city animations are gone (the load): the sections are deleted and the old posts are removed from the channel — the bot looks at the channel's posts
+// backwards (10 per run, a copy of each goes to the admin and is deleted at once) and deletes the ones with the animation's caption
+const CITY_CAP = /shahar ob-havosi jonli|погода в городе вживую/i;
+async function cityPurgeTick(env) {
+  const admin = await kv(env, 'admin'); if (!admin) return;
+  await db(env);
+  await env.DB.prepare("DELETE FROM notif WHERE sec IN ('c_tash', 'c_r1', 'c_r2')").run().catch(() => {});
+  let st = JSON.parse((await kv(env, 'cpurge') || 'null')); if (st && st.done) return;
+  const look = async id => {  // the caption of a channel post, or null when there is no such post
+    const r = await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: id, disable_notification: true });
+    if (!r.ok) return null;
+    await tg(env, 'deleteMessage', { chat_id: admin, message_id: r.result.message_id }).catch(() => {});
+    return (r.result.caption || r.result.text || '') + (r.result.video ? ' ' : '');
+  };
+  if (!st) st = { probe: 40, hi: 0, miss: 0 };
+  if (st.probe) {  // finding the newest post: upwards in steps of 40, 6 steps a run, until nothing exists for 3 steps in a row
+    for (let n = 0; n < 6 && st.miss < 3; n++, st.probe += 40) { if ((await look(st.probe)) !== null) { st.hi = st.probe; st.miss = 0; } else st.miss++; if (st.probe > 2000 && !st.hi) st.miss = 3; }
+    if (st.miss >= 3) st = { next: st.hi + 39, found: 0, del: 0, fail: 0 };
+    await setKv(env, 'cpurge', JSON.stringify(st)); return;
+  }
+  for (let n = 0; n < 8 && st.next > 0; n++, st.next--) {
+    const c = await look(st.next); if (c === null || !CITY_CAP.test(c)) continue;
+    st.found++; const d = await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: st.next });
+    if (d.ok) st.del++; else { st.fail++; console.log('cpurge', st.next, d.description); }
+  }
+  if (st.next <= 0) { st.done = true; await tg(env, 'sendMessage', { chat_id: admin, text: `🧹 Видео «город вживую» в канале: найдено ${st.found}, удалено ${st.del}${st.fail ? `, не удалось ${st.fail} (проверьте право бота «удалять сообщения»)` : ''}.` }); }
+  await setKv(env, 'cpurge', JSON.stringify(st));
 }
-function cityOfDay(n) { const d = Math.floor((Date.now() + TZ * 3600e3) / 864e5); return 1 + ((d * 2 + n) % 14); }
 async function extraMenu(env, chat, lang) {
   const X = XVX[lang] || XVX.ru, rows = [];
   for (let i = 0; i < XVN.length; i += 2) rows.push(XVN.slice(i, i + 2).map(n => ({ text: X[n][0], callback_data: `XV:${lang}:${n}` })));
@@ -1069,8 +1088,6 @@ async function notifTick(env, small = false, chanOnly = false) {  // chanOnly: o
       else if (n.sec === 'mtn') r = await sendMountains(env, n.chat_id, lang);
       else if (n.sec === 'cam' || n.sec === 'cam2') r = await sendCam(env, n.chat_id, lang);
       else if (n.sec.startsWith('x_')) r = await sendExtra(env, n.chat_id, lang, n.sec.slice(2), true);
-      else if (n.sec === 'c_tash') r = await sendCity(env, n.chat_id, lang, 0);  // the channel's own city animations
-      else if (n.sec === 'c_r1' || n.sec === 'c_r2') r = await sendCity(env, n.chat_id, lang, cityOfDay(n.sec === 'c_r1' ? 0 : 1));  // the newer videos (the channel's schedule)  // the Amirsoy cameras (the channel: 09:00 and 12:00)
       else if (n.sec === 'air') r = await sendAir(env, n.chat_id, lang, rid);
       else if (n.sec === 'traj') r = await sendTrajLite(env, n.chat_id, lang, TRJ.has(rid) ? rid : 'UZ');
     } catch (e) {
