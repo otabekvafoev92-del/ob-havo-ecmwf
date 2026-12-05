@@ -2088,7 +2088,8 @@ async function pointForecast(env, chat, lang, lat, lon, place, kbOver, range) {
     // the week as a picture too: the place's photo, the week's brief, its days
     const cw_ = { name: place ? noEmo(pname(place, lang)) : `${lat.toFixed(2)}, ${lon.toFixed(2)}`, sub: noEmo(head.replace(/<[^>]+>/g, '').replace(nm0.replace(/<[^>]+>/g, ''), '').replace(/^\s*·\s*/, '')), bh: K.brief, nh: K.next.replace(/.*/, { ru: 'По дням', uz: 'Kunma-kun', en: 'Day by day' }[lang]),
       brief: brief.map(noEmo), note: noEmo(K.note), foot: SIGN1, now: null, two: [],
-      list: Dw.map(x => ({ wd: wd(x.d), ic: icKey(x.ic), lo: x.lo, hi: x.hi, lot: deg(x.lo), hit: deg(x.hi), p: x.p, mm: x.mm >= 0.5 ? `${x.mm < 9.5 ? x.mm.toFixed(0) : Math.round(x.mm)} ${L.mm}` : '', snow: !!x.snow })) };
+      cols: { ru: ['Ночь', 'День'], uz: ['Tun', 'Kunduz'], en: ['Night', 'Day'] }[lang] || ['Night', 'Day'],
+      list: Dw.map(x => ({ wd: WDL[lang][new Date(x.d + 'T12:00:00Z').getUTCDay()], ic: icKey(x.ic), lo: x.lo, hi: x.hi, lot: deg(x.lo), hit: deg(x.hi), p: x.p, mm: x.mm >= 0.5 ? `${x.mm < 9.5 ? x.mm.toFixed(0) : Math.round(x.mm)} ${L.mm}` : '', snow: !!x.snow })) };
     const cq_ = { city: place ? pname(place, 'en') : `${lat.toFixed(1)}, ${lon.toFixed(1)}`, country: place && NAMES[place[4]] ? NAMES[place[4]].en : '', lat, lon, month: +new Date(Date.now() + off * 3600e3).toISOString().slice(5, 7), code: NW ? NW.weather_code : 2, day: true, t: NW && NW.temperature_2m != null ? NW.temperature_2m : Dw[0].hi };
     if (await sendCard(env, chat, cw_, cq_, `${head}`, weeksKb(lang, a))) return true;
     return tg(env, 'sendMessage', { chat_id: chat, text: txt.slice(0, 4000), parse_mode: 'HTML', reply_markup: weeksKb(lang, a) });
@@ -2194,6 +2195,7 @@ function cardSvg(d, bg) {
   y += 236 + 46;
   body += T(d.nh, 56, y, 34, '#ffd29c', { b: 1 }); y += 22;
   const lo = Math.min(...d.list.map(r => r.lo)), hi = Math.max(...d.list.map(r => r.hi)), sp = Math.max(1, hi - lo), bx0 = 470, bw = 250;
+  if (d.cols) { body += T(d.cols[0], bx0 - 16, y + 14, 22, '#ffd29c', { a: 'end', b: 1 }) + T(d.cols[1], bx0 + bw + 16, y + 14, 22, '#ffd29c', { b: 1 }); y += 30; }
   d.list.forEach((r, j) => { const yy = y + 16 + j * 58;
     if (j % 2 === 0) body += `<rect x="40" y="${yy}" width="${W - 80}" height="56" rx="14" fill="#ffffff" fill-opacity="0.05"/>`;
     body += T(r.wd, 64, yy + 38, 28, '#ffffff', { b: 1 }) + svgIcon(r.ic, 300, yy + 28, 23) + T(r.lot, bx0 - 16, yy + 38, 27, '#ffffff', { a: 'end', op: 0.75 });
