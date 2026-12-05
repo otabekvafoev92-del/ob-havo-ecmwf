@@ -1,0 +1,22 @@
+name: Republic weather story of the day (1080x1920)
+# the channel's evening story: Tashkent, its districts, Tashkent region, all regions: tomorrow day and night (tools/uz_story.py) → branch ustory (us_uz/ru/en.mp4, us.json); started by the bot at 17:35 Tashkent (startTick)
+on:
+  workflow_dispatch: {}
+permissions: {contents: write}
+concurrency: {group: ustory, cancel-in-progress: true}
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter >/dev/null; }
+          pip install -q numpy pillow requests
+          mkdir -p out; python -u tools/uz_story.py out
+          cd out && git init -q && git checkout -q -b ustory && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -q -m "ustory $(date -u +%F' '%H:%M)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ustory

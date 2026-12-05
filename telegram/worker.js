@@ -760,10 +760,30 @@ async function fxSend(env, chat, lang, mode, h) {
   const nr = await notifRowFor(env, chat).catch(() => null);
   return tg(env, 'sendMessage', { chat_id: chat, text: `${X.d[h]} ✅`, reply_markup: { inline_keyboard: nr ? [nr, ...nav] : nav } });
 }
+const USB = { ru: '🎞 Погода на завтра · вся республика', uz: '🎞 Ertangi ob-havo · butun respublika', en: '🎞 Tomorrow · the whole republic' };
+// the vertical story video of the day (tools/uz_story.py, branch ustory): Tashkent by districts, its region, all regions; day and night
+async function ustoryInfo(env) {
+  const b = await ghApi(env, 'branches/ustory').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; if (!sha) return null;
+  const meta = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/us.json`).then(r => r.ok ? r.json() : null).catch(() => null); return meta ? { sha, meta } : null;
+}
+async function sendUstory(env, chat, lang) {
+  const L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', info = await ustoryInfo(env), today = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10);
+  if (!info || info.meta.day < today) return tg(env, 'sendMessage', { chat_id: chat, text: { ru: 'Видео на завтра выходит каждый вечер, чуть позже будет готово.', uz: 'Ertangi video har kuni kechqurun chiqadi, birozdan keyin tayyor bo‘ladi.', en: 'The video for tomorrow comes out every evening, it will be ready a little later.' }[L] });
+  await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+  return tg(env, 'sendVideo', { chat_id: chat, video: `https://raw.githubusercontent.com/${REPO}/${info.sha}/us_${L}.mp4`, supports_streaming: true, width: 1080, height: 1920, duration: info.meta.duration || 30, caption: `🎞 <b>${{ ru: 'Погода на завтра · вся республика', uz: 'Ertangi ob-havo · butun respublika', en: 'Tomorrow’s weather · the whole republic' }[L]}</b>\n${{ ru: 'Ташкент, область и все регионы: день и ночь', uz: 'Toshkent, viloyat va barcha hududlar: kun va tun', en: 'Tashkent, its region and all regions: day and night' }[L]}`, parse_mode: 'HTML' });
+}
+// every evening from 18:00 the owner gets the three videos in the bot, ready to put into the channel's story
+async function ustoryOwner(env, now, day) {
+  const key = `us_own_${day}`; if (now.getUTCHours() < 18 || (await kv(env, key))) return;
+  const admin = await kv(env, 'admin'); if (!admin) return; const info = await ustoryInfo(env); if (!info || info.meta.day <= day) return;
+  await setKv(env, key, '1');
+  const media = ['uz', 'ru', 'en'].map((L, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/us_${L}.mp4`, width: 1080, height: 1920, duration: info.meta.duration || 30, supports_streaming: true, ...(i ? {} : { caption: `🎞 Видео для истории канала · ${info.meta.day} (uz · ru · en)` }) }));
+  const r = await tg(env, 'sendMediaGroup', { chat_id: +admin, media }); if (!r.ok) { console.log('us owner', r.description); await setKv(env, key, ''); }
+}
 async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one menu: two big buttons a row
   const X = VMX[lang] || VMX.ru, b = (t, k) => ({ text: X[t], callback_data: `${k}:${lang}:${rid}` }), pl = u && u.place ? JSON.parse(u.place) : null;
   const HZ = { ru: ['⏱ 48 часов · шаг 3 ч', '📅 7 дней · метеограмма', '— 15 дней —'], uz: ['⏱ 48 soat · 3 soatlik', '📅 7 kun · meteogramma', '— 15 kun —'], en: ['⏱ 48 hours · 3-hour steps', '📅 7 days · meteogram', '— 15 days —'] }[lang] || [];
-  const rows = rid === 'UZ' ? [[{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [{ text: FXT[lang].mg, callback_data: `MG:${lang}:list` }]] : [[{ text: HZ[0], callback_data: `T:${lang}:${rid}` }, ...(rid === 'UZ' ? [{ text: HZ[1], callback_data: `MG:${lang}:list` }] : [])], [{ text: HZ[2], callback_data: `NOOP:${lang}:${rid}` }], [b('prob', 'VP'), b('temp', 'TV')], [b('cloud', 'CV'), ...(rid === 'UZ' ? [b('moist', 'MV')] : [])]];
+  const rows = rid === 'UZ' ? [[{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [{ text: FXT[lang].mg, callback_data: `MG:${lang}:list` }], [{ text: USB[lang] || USB.ru, callback_data: `US:${lang}:go` }]] : [[{ text: HZ[0], callback_data: `T:${lang}:${rid}` }, ...(rid === 'UZ' ? [{ text: HZ[1], callback_data: `MG:${lang}:list` }] : [])], [{ text: HZ[2], callback_data: `NOOP:${lang}:${rid}` }], [b('prob', 'VP'), b('temp', 'TV')], [b('cloud', 'CV'), ...(rid === 'UZ' ? [b('moist', 'MV')] : [])]];
   if (false) rows.unshift([{ text: { uz: '📈 Meteogramma · 7 kun · shahringiz', ru: '📈 Метеограмма · 7 дней · ваш город', en: '📈 Meteogram · 7 days · your city' }[lang] || '📈', callback_data: `MG:${lang}:list` }]);
   if (rid === 'UZ') rows.push([b('weeks', 'WV'), b('sat', 'ST')], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
   if (pl) rows[rows.length - 1].push({ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place });
@@ -2742,7 +2762,7 @@ async function blastTick(env) {
 }
 // GitHub's own schedules start late (often by hours) or not at all: the bot (Cloudflare's cron is on time) starts the daily builds itself,
 // each once a day at its time, so the videos are ready before they are due
-const STARTS = [['chan72.yml', 6 * 60 + 2], ['satfox.yml', 16 * 60 + 50], ['hazard.yml', 17 * 60 + 20], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
+const STARTS = [['chan72.yml', 6 * 60 + 2], ['satfox.yml', 16 * 60 + 50], ['hazard.yml', 17 * 60 + 20], ['ustory.yml', 17 * 60 + 35], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
 async function startTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), mi = now.getUTCHours() * 60 + now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
   for (const [wf, at, tag] of STARTS) {
@@ -2751,7 +2771,7 @@ async function startTick(env) {
     if (st === '2') continue;
     if (st === '1') {  // started: an hour later, no fresh build on its branch → start once more (a failed run)
       if (mi < at + 60) continue;
-      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'meteogram.yml': 'mgram', 'explain.yml': 'explain', 'world-day.yml': 'world', 'chan72.yml': 'chan72', 'satfox.yml': 'satfox', 'hazard.yml': 'hazard' }[wf];
+      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'meteogram.yml': 'mgram', 'explain.yml': 'explain', 'world-day.yml': 'world', 'chan72.yml': 'chan72', 'satfox.yml': 'satfox', 'hazard.yml': 'hazard', 'ustory.yml': 'ustory' }[wf];
       const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null);
       const t0 = Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + at * 60e3;
       if (b && b.commit && Date.parse(b.commit.commit.committer.date) >= t0) { await setKv(env, key, '2'); continue; }
@@ -2856,6 +2876,7 @@ async function chanTick(env) {
   await chanPost72(env, day);
   await chanSat(env, now, day);
   await chanHazard(env, now, day);
+  await ustoryOwner(env, now, day);
   if (now.getUTCDay() === 0) await chanPost72(env, day, '15');  // Sunday: one post
 }
 // every evening: the day's satellite film (Meteosat IODC, visible light over the daylight hours) — one post, one video, three languages (tools/sat_fox.py, branch satfox)
@@ -3532,6 +3553,7 @@ async function handle(up, env) {
     return tg(env, 'sendVideo', { chat_id: chat.id, video: `${sbase}/sattrue_${L}.mp4${sq}`, supports_streaming: true, width: 1920, height: 1080 }); }
   if (kind === 'RF') return sendInvite(env, chat.id, lang);
   if (kind === 'RT') return tg(env, 'sendMessage', { chat_id: chat.id, parse_mode: 'HTML', text: (RTX[lang] || RTX.ru).ask });
+  if (kind === 'US') return sendUstory(env, chat.id, lang);
   if (kind === 'NOOP') return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
   if (kind === 'FX' && (id === 'v' || id === 'p')) return fxMenu(env, chat.id, lang, id);
   if (kind === 'FH') { const [, , md, hh] = cb.data.split(':'); if ((md === 'v' || md === 'p') && FXT[lang] && [15, 7, 72, 48].includes(+hh) && !(md === 'v' && +hh === 48)) return fxSend(env, chat.id, lang, md, +hh); return; }
