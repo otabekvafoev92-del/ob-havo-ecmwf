@@ -24,9 +24,8 @@ CONT = {
     'AF': (-20, 55, -36, 38, 18, 2, 2, {'uz': 'Cairo', 'ru': 'Cairo', 'tr': 'Cairo'}),
     'NA': (-170, -50, 7, 75, -100, 45, -5, {'uz': 'New York City', 'ru': 'New York City', 'tr': 'New York City'}),
     'SA': (-85, -33, -56, 13, -60, -20, -3, {'uz': 'São Paulo', 'ru': 'São Paulo', 'tr': 'São Paulo'}),
-    'OC': (110, 180, -48, 0, 145, -25, 10, {'uz': 'Sydney', 'ru': 'Sydney', 'tr': 'Sydney'}),
 }
-CONT_ORDER = ['world', 'EU', 'AS', 'AF', 'NA', 'SA', 'OC']
+CONT_ORDER = ['world', 'EU', 'AS', 'AF', 'NA', 'SA']
 ORDER = ['cis', 'UZ', 'KZ', 'KG', 'TJ', 'TM', 'AZ', 'AM', 'BY', 'MD', 'RU', 'TR']
 CIS = ['UZ', 'KZ', 'KG', 'TJ', 'TM', 'AZ', 'AM', 'BY', 'MD', 'RU', 'TR']
 
@@ -34,7 +33,7 @@ NAMES = {
     'world': {'uz': 'Butun dunyo', 'ru': 'Весь мир', 'tr': 'Tüm dünya'},
     'EU': {'uz': 'Yevropa', 'ru': 'Европа', 'tr': 'Avrupa'}, 'AS': {'uz': 'Osiyo', 'ru': 'Азия', 'tr': 'Asya'},
     'AF': {'uz': 'Afrika', 'ru': 'Африка', 'tr': 'Afrika'}, 'NA': {'uz': 'Shimoliy Amerika', 'ru': 'Северная Америка', 'tr': 'Kuzey Amerika'},
-    'SA': {'uz': 'Janubiy Amerika', 'ru': 'Южная Америка', 'tr': 'Güney Amerika'}, 'OC': {'uz': 'Avstraliya va Okeaniya', 'ru': 'Австралия и Океания', 'tr': 'Avustralya ve Okyanusya'},
+    'SA': {'uz': 'Janubiy Amerika', 'ru': 'Южная Америка', 'tr': 'Güney Amerika'},
     'cis': {'uz': 'MDH va Turkiya', 'ru': 'СНГ и Турция', 'tr': 'BDT ve Türkiye'},
     'UZ': {'uz': 'O‘zbekiston', 'ru': 'Узбекистан', 'tr': 'Özbekistan'},
     'KZ': {'uz': 'Qozog‘iston', 'ru': 'Казахстан', 'tr': 'Kazakistan'},
