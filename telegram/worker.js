@@ -394,6 +394,15 @@ const isHome = b => /^HM:/.test(b.callback_data || '') || /^🏠/.test(b.text ||
 function vertKb(rm) {
   const flat = []; for (const row of rm.inline_keyboard) for (const b of row) flat.push(b.text && b.text.length > 40 ? { ...b, text: b.text.slice(0, 39).replace(/[\s,·:–—-]+$/, '') + '…' } : b);
   const main = flat.filter(b => !isHome(b) && !isBack(b)), back = flat.filter(b => isBack(b) && !isHome(b)), home = flat.filter(isHome);
+  if (rm.pairs === 'rd') {  // the regions' list: the regions two in a row (a long name alone), the other buttons wide, the last row «Back · Main menu» together
+    const { pairs: _p, ...rest2 } = rm, rows = []; let pend = null;
+    const flush = () => { if (pend) { rows.push([pend]); pend = null; } };
+    for (const b of main) {
+      if (!/^RD:/.test(b.callback_data || '')) { flush(); rows.push([b]); continue; }
+      if ([...b.text].length > 15) { flush(); rows.push([b]); } else if (pend) { rows.push([pend, b]); pend = null; } else pend = b;
+    }
+    flush(); const nav = [...back, ...home]; if (nav.length) rows.push(nav.slice(0, 2)); return { ...rest2, inline_keyboard: rows };
+  }
   const { pairs, ...rest } = rm;  // pairs: true — the list of cities is in two columns (the rest of the bot: one wide button a row); back and home stay wide
   const mainRows = []; for (let i = 0; i < main.length; i += pairs ? 2 : 1) mainRows.push(main.slice(i, i + (pairs ? 2 : 1)));
   return { ...rest, inline_keyboard: [...mainRows, ...[...back, ...home].map(b => [b])] };
@@ -566,17 +575,22 @@ async function adminData(env, rid) {
 // Uzbekistan's regions by zones (Valley / Tashkent and the north / Centre / South / West): one button per zone, the regions of a zone open under it
 const ZONES = [['c', '🏙', { uz: 'Markaz (Toshkent)', ru: 'Центр (Ташкент)', en: 'Centre (Tashkent)' }], ['v', '🌄', { uz: 'Vodiy', ru: 'Долина', en: 'Valley' }], ['z', '🏛', { uz: 'Zarafshon', ru: 'Самарканд · Бухара · Навои', en: 'Samarkand · Bukhara · Navoi' }], ['s', '☀️', { uz: 'Janub', ru: 'Юг', en: 'South' }], ['w', '🌊', { uz: 'Shimoli-g‘arb', ru: 'Северо-запад', en: 'North-west' }]];
 const zoneOf = a => { const e = String((a.name && a.name.en) || '').toLowerCase(); return /tashkent|syrdarya|sirdary|jizzakh|jizzax/.test(e) ? 'c' : /andijan|namangan|fergana/.test(e) ? 'v' : /samarkand|bukhara|navoi|navoiy/.test(e) ? 'z' : /kashkadarya|qashqadaryo|surkhandarya|surxondaryo/.test(e) ? 's' : 'w'; };
-function regionsKb(A, lang, rid, cur, zone) {
-  const sorted = [...A.adm1].sort((x, y) => admName(x, lang).localeCompare(admName(y, lang)));
-  const btn = a => ({ text: `${cur === a.id ? '✅ ' : ''}${admName(a, lang).replace(/ обл\.$| viloyati$/, '')}`, callback_data: `RD:${lang}:${rid}:${a.id}` });
+const NAVX = { uz: { back: '⬅️ Orqaga', home: '🏠 Bosh menyu' }, ru: { back: '⬅️ Назад', home: '🏠 Главное меню' }, en: { back: '⬅️ Back', home: '🏠 Main menu' } };
+const regShort = (a, lang) => admName(a, lang).replace(/ обл\.$| области$| viloyati$| region$| Region$/, '');
+// the regions' keyboard: the road button (Uzbekistan), the regions two in a row (a long name alone), `extra` rows, and the last row «Back · Main menu». ✅ marks the region `cur`. It only opens the list of districts: it never touches the saved/confirmed place.
+function regionsKb(A, lang, rid, cur, zone, extra = []) {
+  const N = NAVX[lang] || NAVX.ru, sorted = [...A.adm1].sort((x, y) => regShort(x, lang).localeCompare(regShort(y, lang)));
+  const btn = a => ({ text: `${String(cur) === String(a.id) ? '✅ ' : ''}${regShort(a, lang)}`, callback_data: `RD:${lang}:${rid}:${a.id}` });
   const rows = []; if (rid === 'UZ') rows.push([{ text: (ROADX[lang] || ROADX.ru).btn, callback_data: `RR:${lang}:UZ`, style: 'success' }]);
-  if (rid === 'UZ') {
-    if (zone) { const z = ZONES.find(q => q[0] === zone), b = sorted.filter(a => zoneOf(a) === zone).map(btn); for (let i = 0; i < b.length; i += 2) rows.push(b.slice(i, i + 2)); rows.push([{ text: '⬅️ ' + (z ? z[1] + ' ' + z[2][lang] : ''), callback_data: `RB:${lang}:UZ` }]); return { inline_keyboard: rows }; }
-    const zb = ZONES.map(([k, e, n]) => ({ text: `${e} ${n[lang] || n.ru}`, callback_data: `RZ:${lang}:UZ:${k}` }));
-    for (let i = 0; i < zb.length; i += 2) rows.push(zb.slice(i, i + 2)); return { inline_keyboard: rows };
+  const LONG = 15; let pend = null;
+  for (const a of sorted) {
+    const b = btn(a);
+    if ([...b.text].length > LONG) { if (pend) { rows.push([pend]); pend = null; } rows.push([b]); }
+    else if (pend) { rows.push([pend, b]); pend = null; } else pend = b;
   }
-  const b = sorted.map(btn); for (let i = 0; i < b.length; i += 2) rows.push(b.slice(i, i + 2));
-  return { inline_keyboard: rows };
+  if (pend) rows.push([pend]);
+  rows.push(...extra, [{ text: N.back, callback_data: `RK:${lang}:${rid}` }, { text: N.home, callback_data: `HM:${lang}` }]);
+  return { inline_keyboard: rows, pairs: 'rd' };
 }
 // 🚗 the weather on the roads of Tashkent in the rush hours (07–10 and 16–21), 1–10, by district (prob/admin_wx.py road_index; ECMWF); not the traffic itself
 const ROADX = {
@@ -628,12 +642,12 @@ async function sendRegions(env, chat, lang, rid) {
   const X = RGX[lang] || RGX.ru, A = await adminData(env, rid);
   if (!A) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
-  const kb = regionsKb(A, lang, rid); kb.inline_keyboard.push([{ text: ({ ru: '🗺 Карта на завтра', uz: '🗺 Ertangi xarita', en: '🗺 Tomorrow’s map' })[lang] || '🗺 Карта на завтра', callback_data: `AX:${lang}:${rid}` }], [{ text: TBTN[lang] || TBTN.ru, callback_data: `AT:${lang}:${rid}` }]);
+  const kb = regionsKb(A, lang, rid, undefined, undefined, [[{ text: ({ ru: '🗺 Карта на завтра', uz: '🗺 Ertangi xarita', en: '🗺 Tomorrow’s map' })[lang] || '🗺 Карта на завтра', callback_data: `AX:${lang}:${rid}` }], [{ text: TBTN[lang] || TBTN.ru, callback_data: `AT:${lang}:${rid}` }]]);
   return tg(env, 'sendPhoto', { chat_id: chat, photo: regPhoto(env, A, lang, rid), caption: regionsCaption(A, lang, rid), parse_mode: 'HTML', reply_markup: kb });
 }
-function regionsList(A, lang, rid, chat) {
+function regionsList(A, lang, rid, chat, cur) {
   const X = RGX[lang] || RGX.ru, rows = [...A.adm1].sort((x, y) => admName(x, lang).localeCompare(admName(y, lang))).map(a => ({ name: admName(a, lang), v: a.v }));
-  return { chat_id: chat, text: [`${FLAG[rid]} <b>${NAMES[rid][lang]} · ${X.title}</b>`, admTable(rows, lang), `<i>${TBF[lang] || TBF.ru}</i>`, '', X.pick].join('\n').slice(0, 4000), parse_mode: 'HTML', reply_markup: regionsKb(A, lang, rid) };
+  return { chat_id: chat, text: [`${FLAG[rid]} <b>${NAMES[rid][lang]} · ${X.title}</b>`, admTable(rows, lang), `<i>${TBF[lang] || TBF.ru}</i>`, '', X.pick].join('\n').slice(0, 4000), parse_mode: 'HTML', reply_markup: regionsKb(A, lang, rid, cur) };
 }
 // one region: its districts, today and tomorrow (the message changes in place when another region is pressed)
 async function sendDistricts(env, chat, lang, rid, id, msgId, photo) {  // photo: the pressed message is the regions' picture (its caption is too short for the districts): a new message, no video
@@ -648,7 +662,7 @@ async function sendDistricts(env, chat, lang, rid, id, msgId, photo) {  // photo
   const btn = ds.map(d => ({ text: admName(d, lang).replace(/ р-н$| tumani$/, ''), callback_data: `RX:${lang}:${rid}:${d.i}` })), rows = [];
   for (let i = 0; i < btn.length; i += 3) rows.push(btn.slice(i, i + 3));
   const cc = r.c || (ds[0] && ds[0].c);  // the region's 15 days as a chart, at its centre
-  const kb = { inline_keyboard: [...(rid === 'UZ' ? [[{ text: ({ ru: '🎞 Видео по районам', uz: '🎞 Tumanlar bo‘yicha video', en: '🎞 Video by district' })[lang] || '🎞', callback_data: `UR:${lang}:UZ:${id}` }]] : []), ...(cc ? [[{ ...phBtn(lang, +cc[1], +cc[0]), text: `${(PHX[lang] || PHX.ru).btn}: ${admName(r, lang)}` }]] : []), ...rows, [{ text: X.back, callback_data: `RB:${lang}:${rid}` }]] };
+  const kb = { inline_keyboard: [...(rid === 'UZ' ? [[{ text: ({ ru: '🎞 Видео по районам', uz: '🎞 Tumanlar bo‘yicha video', en: '🎞 Video by district' })[lang] || '🎞', callback_data: `UR:${lang}:UZ:${id}` }]] : []), ...(cc ? [[{ ...phBtn(lang, +cc[1], +cc[0]), text: `${(PHX[lang] || PHX.ru).btn}: ${admName(r, lang)}` }]] : []), ...rows, [{ text: X.back, callback_data: `RB:${lang}:${rid}:${id}` }, { text: (NAVX[lang] || NAVX.ru).home, callback_data: `HM:${lang}` }]] };
   const body = { chat_id: chat, text, parse_mode: 'HTML', reply_markup: kb };
   if (msgId && !photo) { const e = await tg(env, 'editMessageText', { ...body, message_id: msgId }); if (e.ok || /not modified/.test(e.description || '')) return e; }
   return tg(env, 'sendMessage', body);
@@ -1487,14 +1501,14 @@ async function mtnTick(env) {
 }
 // the menu is a keyboard under the input field (white buttons, as in the screenshot): one place for everything, no buttons under messages
 const RKL = {
-  ru: { fog: '🌫 Туман: где и когда', csearch: '🔎 Поиск страны или города', evv: '🎬 Видео: тучи 12 ч и 3 дня', brief: '☀️ Утренний брифинг', dyn: '📊 Динамика к прошлому году', rain: '🌧 Осадки и тучи', more: '⚙️ Ещё', traj: '🧭 Откуда придут осадки', hourly: '⏱ Сегодня и завтра по часам', regions: '🗺 Погода по регионам', days: '🗓 Прогноз на 15 дней', video: '🎬 Видео-прогноз 15 дней', outlook: '📅 Недели и месяцы (карты)', mtn: '🏔 Горы: снег и поездки', now: '🌡 Погода на сегодня', air: '🌫 Воздух сегодня', cities: '🏙 Выбрать город', loc: '📍 Отправить моё место', countries: '🌍 Сменить страну', daily: '🔔 Прогноз каждое утро', notif: '⏰ Мои уведомления', accuracy: '🎯 Точность прогноза', alerts: '⚠️ Опасная погода', site: '🗺 Карта-сайт и глобус', home: '🏠 Главное меню', reset: '🔄 Начать заново', back: '⬅️ Назад', help: 'ℹ️ Инструкция' },
-  uz: { fog: '🌫 Tuman: qayerda va qachon', csearch: '🔎 Davlat yoki shahar qidirish', evv: '🎬 Video: bulutlar 12 soat va 3 kun', brief: '☀️ Ertalabki brifing', dyn: '📊 O‘tgan yilga nisbatan dinamika', rain: '🌧 Yog‘in va bulutlar', more: '⚙️ Yana', traj: '🧭 Yog‘in qayerdan keladi', hourly: '⏱ Bugun va ertaga soatma-soat', regions: '🗺 Viloyatlar bo‘yicha', days: '🗓 15 kunlik prognoz', video: '🎬 15 kunlik video-prognoz', outlook: '📅 Haftalar va oylar (xaritalar)', mtn: '🏔 Tog‘lar: qor va sayohat', now: '🌡 Bugungi ob-havo', air: '🌫 Bugungi havo sifati', cities: '🏙 Shaharni tanlash', loc: '📍 Joyimni yuborish', countries: '🌍 Davlatni almashtirish', daily: '🔔 Har tongi prognoz', notif: '⏰ Bildirishnomalarim', accuracy: '🎯 Prognoz aniqligi', alerts: '⚠️ Xavfli ob-havo', site: '🗺 Xarita-sayt va globus', home: '🏠 Bosh menyu', reset: '🔄 Qaytadan boshlash', back: '⬅️ Orqaga', help: 'ℹ️ Yo‘riqnoma' },
-  en: { fog: '🌫 Fog: where and when', csearch: '🔎 Find a country or city', evv: '🎬 Video: clouds 12 hours and 3 days', brief: '☀️ Morning summary', dyn: '📊 Compared with last year', rain: '🌧 Precipitation and clouds', more: '⚙️ More', traj: '🧭 Where the rain comes from', hourly: '⏱ Today and tomorrow by the hour', regions: '🗺 By regions', days: '🗓 15-day forecast', video: '🎬 15-day video forecast', outlook: '📅 Weeks and months (maps)', mtn: '🏔 Mountains: snow and trips', now: '🌡 Today’s weather', air: '🌫 Air quality today', cities: '🏙 Choose a city', loc: '📍 Send my location', countries: '🌍 Change country', daily: '🔔 Forecast every morning', notif: '⏰ My notifications', accuracy: '🎯 Forecast accuracy', alerts: '⚠️ Dangerous weather', site: '🗺 Map website and globe', home: '🏠 Main menu', reset: '🔄 Start over', back: '⬅️ Back', help: 'ℹ️ Guide' } };
+  ru: { fog: '🌫 Туман: где и когда', csearch: '🔎 Поиск страны или города', evv: '🎬 Видео: тучи 12 ч и 3 дня', brief: '☀️ Утренний брифинг', dyn: '📊 Динамика к прошлому году', rain: '🌧 Осадки и тучи', more: '⚙️ Ещё', traj: '🧭 Откуда придут осадки', hourly: '⏱ Сегодня и завтра по часам', regions: '🗺 Области', days: '🗓 Прогноз на 15 дней', video: '🎬 Видео-прогноз 15 дней', outlook: '📅 Недели и месяцы (карты)', mtn: '🏔 Горы: снег и поездки', now: '🌡 Погода на сегодня', air: '🌫 Воздух сегодня', cities: '🏙 Выбрать город', loc: '📍 Отправить моё место', countries: '🌍 Сменить страну', daily: '🔔 Прогноз каждое утро', notif: '⏰ Мои уведомления', accuracy: '🎯 Точность прогноза', alerts: '⚠️ Опасная погода', site: '🗺 Карта-сайт и глобус', home: '🏠 Главное меню', reset: '🔄 Начать заново', back: '⬅️ Назад', help: 'ℹ️ Инструкция' },
+  uz: { fog: '🌫 Tuman: qayerda va qachon', csearch: '🔎 Davlat yoki shahar qidirish', evv: '🎬 Video: bulutlar 12 soat va 3 kun', brief: '☀️ Ertalabki brifing', dyn: '📊 O‘tgan yilga nisbatan dinamika', rain: '🌧 Yog‘in va bulutlar', more: '⚙️ Yana', traj: '🧭 Yog‘in qayerdan keladi', hourly: '⏱ Bugun va ertaga soatma-soat', regions: '🗺 Viloyatlar', days: '🗓 15 kunlik prognoz', video: '🎬 15 kunlik video-prognoz', outlook: '📅 Haftalar va oylar (xaritalar)', mtn: '🏔 Tog‘lar: qor va sayohat', now: '🌡 Bugungi ob-havo', air: '🌫 Bugungi havo sifati', cities: '🏙 Shaharni tanlash', loc: '📍 Joyimni yuborish', countries: '🌍 Davlatni almashtirish', daily: '🔔 Har tongi prognoz', notif: '⏰ Bildirishnomalarim', accuracy: '🎯 Prognoz aniqligi', alerts: '⚠️ Xavfli ob-havo', site: '🗺 Xarita-sayt va globus', home: '🏠 Bosh menyu', reset: '🔄 Qaytadan boshlash', back: '⬅️ Orqaga', help: 'ℹ️ Yo‘riqnoma' },
+  en: { fog: '🌫 Fog: where and when', csearch: '🔎 Find a country or city', evv: '🎬 Video: clouds 12 hours and 3 days', brief: '☀️ Morning summary', dyn: '📊 Compared with last year', rain: '🌧 Precipitation and clouds', more: '⚙️ More', traj: '🧭 Where the rain comes from', hourly: '⏱ Today and tomorrow by the hour', regions: '🗺 Regions', days: '🗓 15-day forecast', video: '🎬 15-day video forecast', outlook: '📅 Weeks and months (maps)', mtn: '🏔 Mountains: snow and trips', now: '🌡 Today’s weather', air: '🌫 Air quality today', cities: '🏙 Choose a city', loc: '📍 Send my location', countries: '🌍 Change country', daily: '🔔 Forecast every morning', notif: '⏰ My notifications', accuracy: '🎯 Forecast accuracy', alerts: '⚠️ Dangerous weather', site: '🗺 Map website and globe', home: '🏠 Main menu', reset: '🔄 Start over', back: '⬅️ Back', help: 'ℹ️ Guide' } };
 // the labels the keyboard had before (people may still have the old keyboard on their phone): they keep working
 const RKL_OLD = {
-  ru: { days: '🗓 15 дней', video: '🎬 Видео на 15 дней', outlook: '📅 Недели и месяцы', mtn: '🏔 Горы и снег', now: '🌡 Сейчас', cities: '🏙 Города', loc: '📍 Моё место', countries: '🌍 Страны', daily: '🔔 Каждый день', accuracy: '🎯 Точность', alerts: '⚠️ Предупреждения', site: '🗺 Сайт и глобус', home: '🏠 Главная', reset: '🔄 Сбросить', help: 'ℹ️ Помощь' },
-  uz: { days: '🗓 15 kun', video: '🎬 15 kunlik video', outlook: '📅 Haftalar va oylar', mtn: '🏔 Tog‘lar va qor', now: '🌡 Hozir', cities: '🏙 Shaharlar', loc: '📍 Mening joyim', countries: '🌍 Davlatlar', daily: '🔔 Har kuni', accuracy: '🎯 Aniqlik', alerts: '⚠️ Ogohlantirishlar', site: '🗺 Sayt va globus', reset: '🔄 Qayta boshlash', help: 'ℹ️ Yordam' },
-  en: { days: '🗓 15 days', video: '🎬 15-day video', outlook: '📅 Weeks and months', mtn: '🏔 Mountains and snow', now: '🌡 Now', cities: '🏙 Cities', loc: '📍 My location', countries: '🌍 Countries', daily: '🔔 Every day', accuracy: '🎯 Accuracy', alerts: '⚠️ Alerts', site: '🗺 Website and globe', reset: '🔄 Reset', help: 'ℹ️ Help' } };
+  ru: { regions: '🗺 Погода по регионам', days: '🗓 15 дней', video: '🎬 Видео на 15 дней', outlook: '📅 Недели и месяцы', mtn: '🏔 Горы и снег', now: '🌡 Сейчас', cities: '🏙 Города', loc: '📍 Моё место', countries: '🌍 Страны', daily: '🔔 Каждый день', accuracy: '🎯 Точность', alerts: '⚠️ Предупреждения', site: '🗺 Сайт и глобус', home: '🏠 Главная', reset: '🔄 Сбросить', help: 'ℹ️ Помощь' },
+  uz: { regions: '🗺 Viloyatlar bo‘yicha', days: '🗓 15 kun', video: '🎬 15 kunlik video', outlook: '📅 Haftalar va oylar', mtn: '🏔 Tog‘lar va qor', now: '🌡 Hozir', cities: '🏙 Shaharlar', loc: '📍 Mening joyim', countries: '🌍 Davlatlar', daily: '🔔 Har kuni', accuracy: '🎯 Aniqlik', alerts: '⚠️ Ogohlantirishlar', site: '🗺 Sayt va globus', reset: '🔄 Qayta boshlash', help: 'ℹ️ Yordam' },
+  en: { regions: '🗺 By regions', days: '🗓 15 days', video: '🎬 15-day video', outlook: '📅 Weeks and months', mtn: '🏔 Mountains and snow', now: '🌡 Now', cities: '🏙 Cities', loc: '📍 My location', countries: '🌍 Countries', daily: '🔔 Every day', accuracy: '🎯 Accuracy', alerts: '⚠️ Alerts', site: '🗺 Website and globe', reset: '🔄 Reset', help: 'ℹ️ Help' } };
 // the satellite videos (tools/sat_videos.py, the workflow sat.yml every ~30 min, kept on the repository's "sat" branch)
 const SATX = { ru: { cl: '🛰 Спутник онлайн: тучи и осадки', rn: '🌧 Видео со спутника: где идут осадки', capc: 'Спутник Meteosat (EUMETSAT) за 6 часов: белое — ясно, серое — тучи, синее — осадки', capr: 'Где идут осадки: оценка со спутника (H SAF) за 6 часов',
     last: 'последний снимок', none: 'Видео со спутника готовится — загляните через несколько минут.' },
@@ -3610,7 +3624,8 @@ async function handle(up, env) {
     if (d) { const r = A.adm1.find(a => a.id === d.p), nm = l => `${d.name[l] || d.name.ru}${r ? ', ' + (r.name[l] || r.name.ru) : ''}`;
       return pointForecast(env, chat.id, lang, d.c[1], d.c[0], [nm('ru'), nm('uz'), d.name.en || nm('ru'), nm('ru'), id, d.c[1], d.c[0], 0, 0]); } }
   if (kind === 'AT' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'sendPhoto', { chat_id: chat.id, photo: regPhotoT(env, A, lang, id, 0), caption: regionsCaptionT(A, lang, id), parse_mode: 'HTML' }); }
-  if (kind === 'RB' && ADM.has(id)) { const A = await adminData(env, id); if (A) { if (cb.message.photo) { const k = regionsKb(A, lang, id); k.inline_keyboard.push([{ text: ({ ru: '🗺 Карта на завтра', uz: '🗺 Ertangi xarita', en: '🗺 Tomorrow’s map' })[lang] || '🗺 Карта на завтра', callback_data: `AX:${lang}:${id}` }], [{ text: TBTN[lang] || TBTN.ru, callback_data: `AT:${lang}:${id}` }]); return tg(env, 'editMessageCaption', { chat_id: chat.id, message_id: cb.message.message_id, caption: regionsCaption(A, lang, id), parse_mode: 'HTML', reply_markup: k }); } return tg(env, 'editMessageText', { ...regionsList(A, lang, id, chat.id), message_id: cb.message.message_id }); } }
+  if (kind === 'RB' && ADM.has(id)) { const A = await adminData(env, id); if (A) { if (cb.message.photo) { const k = regionsKb(A, lang, id, cb.data.split(':')[3], undefined, [[{ text: ({ ru: '🗺 Карта на завтра', uz: '🗺 Ertangi xarita', en: '🗺 Tomorrow’s map' })[lang] || '🗺 Карта на завтра', callback_data: `AX:${lang}:${id}` }], [{ text: TBTN[lang] || TBTN.ru, callback_data: `AT:${lang}:${id}` }]]); return tg(env, 'editMessageCaption', { chat_id: chat.id, message_id: cb.message.message_id, caption: regionsCaption(A, lang, id), parse_mode: 'HTML', reply_markup: k }); } return tg(env, 'editMessageText', { ...regionsList(A, lang, id, chat.id, cb.data.split(':')[3]), message_id: cb.message.message_id }); } }
+  if (kind === 'RK') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const u = chat.id > 0 ? await getUser(env, chat.id) : null; return subMenu(env, chat.id, lang, id, id === 'UZ' ? 'uzb' : 'fc', u); }
   if (kind === 'RZ' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'editMessageReplyMarkup', { chat_id: chat.id, message_id: cb.message.message_id, reply_markup: regionsKb(A, lang, id, undefined, cb.data.split(':')[3]) }); }
   if (kind === 'RD' && ADM.has(id)) return sendDistricts(env, chat.id, lang, id, +cb.data.split(':')[3], cb.message.message_id, !!cb.message.photo);
   if (chat.type !== 'private' && ['NS', 'NT', 'NO', 'MS', 'WS', 'WA', 'WX'].includes(kind) && !(await isAdmin(env, chat, cb.from)))
