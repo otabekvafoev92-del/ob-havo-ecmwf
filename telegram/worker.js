@@ -780,6 +780,17 @@ async function ustoryOwner(env, now, day) {
   const media = ['uz', 'ru', 'en'].map((L, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/us_${L}.mp4`, width: 1080, height: 1920, duration: info.meta.duration || 30, supports_streaming: true, ...(i ? {} : { caption: `🎞 Видео для истории канала · ${info.meta.day} (uz · ru · en)` }) }));
   const r = await tg(env, 'sendMediaGroup', { chat_id: +admin, media }); if (!r.ok) { console.log('us owner', r.description); await setKv(env, key, ''); }
 }
+// the channel post (one post, three languages: three vertical videos in one album, the captions in the channel's three blocks); from 19:00, once a day
+async function chanUstory(env, now, day) {
+  const key = `chan_us_${day}`; if (now.getUTCHours() < 19 || (await kv(env, key))) return;
+  const info = await ustoryInfo(env); if (!info || info.meta.day <= day) return;
+  await setKv(env, key, '1');
+  const d = new Date(info.meta.day + 'T12:00:00Z'), wd = d.getUTCDay(), dm = `${d.getUTCDate()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  const T = { uz: ['🇺🇿 <b>O‘zbekcha</b>', `🎞 <b>Ertangi ob-havo · ${dm} (${WDL.uz[wd].toLowerCase()})</b>`, 'Toshkent tumanlari, viloyat va butun respublika: kun va tun harorati.'], ru: ['🇷🇺 <b>Русский</b>', `🎞 <b>Погода на завтра · ${dm} (${WDL.ru[wd].toLowerCase()})</b>`, 'Ташкент по районам, область и вся республика: температура днём и ночью.'], en: ['🇬🇧 <b>English</b>', `🎞 <b>Tomorrow’s weather · ${dm} (${WDL.en[wd]})</b>`, 'Tashkent by district, its region and the whole republic: day and night temperatures.'] };
+  const blk = L => `${T[L][0]}\n${T[L][1]}\n${T[L][2]}`, SEP = '\n\n▬▬▬▬▬▬▬▬▬▬\n\n';
+  const media = ['uz', 'ru', 'en'].map((L, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/us_${L}.mp4`, width: 1080, height: 1920, duration: info.meta.duration || 30, supports_streaming: true, ...(i ? {} : { caption: `${blk('uz')}${SEP}${blk('ru')}${SEP}${blk('en')}\n\nℹ️ ECMWF · Open-Meteo`, parse_mode: 'HTML' }) }));
+  const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media }); if (!r.ok) { console.log('chan ustory', r.description); await setKv(env, key, ''); }
+}
 async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one menu: two big buttons a row
   const X = VMX[lang] || VMX.ru, b = (t, k) => ({ text: X[t], callback_data: `${k}:${lang}:${rid}` }), pl = u && u.place ? JSON.parse(u.place) : null;
   const HZ = { ru: ['⏱ 48 часов · шаг 3 ч', '📅 7 дней · метеограмма', '— 15 дней —'], uz: ['⏱ 48 soat · 3 soatlik', '📅 7 kun · meteogramma', '— 15 kun —'], en: ['⏱ 48 hours · 3-hour steps', '📅 7 days · meteogram', '— 15 days —'] }[lang] || [];
@@ -2877,6 +2888,7 @@ async function chanTick(env) {
   await chanSat(env, now, day);
   await chanHazard(env, now, day);
   await ustoryOwner(env, now, day);
+  await chanUstory(env, now, day);
   if (now.getUTCDay() === 0) await chanPost72(env, day, '15');  // Sunday: one post
 }
 // every evening: the day's satellite film (Meteosat IODC, visible light over the daylight hours) — one post, one video, three languages (tools/sat_fox.py, branch satfox)
@@ -2904,7 +2916,7 @@ async function chanHazard(env, now, day) {
   await setKv(env, key, '1'); if (meta.none) return;
   const T = { uz: ['🇺🇿', '⚠️ <b>Ertaga xavfli hodisalar</b>', 'Yaxmalak', 'Tuman'], ru: ['🇷🇺', '⚠️ <b>Завтра: опасные явления</b>', 'Гололедица', 'Туман'], en: ['🇬🇧', '⚠️ <b>Tomorrow: hazards</b>', 'Black ice', 'Fog'] };
   const blk = L => [`${T[L][0]} ${T[L][1]}`, meta.ice && meta.ice[L] && meta.ice[L].length ? `🧊 <b>${T[L][2]}:</b> ${esc(meta.ice[L].join(', '))}` : '', meta.fog && meta.fog[L] && meta.fog[L].length ? `🌫 <b>${T[L][3]}:</b> ${esc(meta.fog[L].join(', '))}` : ''].filter(Boolean).join('\n');
-  const media = ['uz', 'ru', 'en'].map((L, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${sha}/hz_${L}.mp4`, width: 1080, height: 1920, duration: meta.duration || 5, supports_streaming: true, ...(i ? {} : { caption: `${blk('uz')}\n\n${blk('ru')}\n\n${blk('en')}`.slice(0, 1000), parse_mode: 'HTML' }) }));
+  const media = ['uz', 'ru', 'en'].map((L, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${sha}/hz_${L}.mp4`, width: 1080, height: 1920, duration: meta.duration || 5, supports_streaming: true, ...(i ? {} : { caption: `${blk('uz')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('ru')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('en')}\n\nℹ️ ECMWF · Open-Meteo`.slice(0, 1000), parse_mode: 'HTML' }) }));
   const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media });
   if (!r.ok) { console.log('chan hazard', r.description); await setKv(env, key, ''); }
 }
