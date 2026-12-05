@@ -1229,8 +1229,8 @@ async function adminPreview(env) {
       await setKv(env, 'admin_reg3_20261205', '1');
       const part = L => `${{ uz: '🇺🇿', ru: '🇷🇺', en: '🇬🇧' }[L]}\n${repRegions(A, L)}`; let m = ['uz', 'ru', 'en'].map(part).join('\n\n▬▬▬▬▬▬▬▬▬▬\n\n');
       await tg(env, 'sendMessage', { chat_id: admin, text: '👇 <b>Так выглядит ответ под постом на 72 часа (по областям, 3 языка)</b>', parse_mode: 'HTML' });
-      if (m.length > 4000) m = m.replace(/ · \d+%/g, '');
-      if (m.length > 4000) { for (const L of ['uz', 'ru', 'en']) await tg(env, 'sendMessage', { chat_id: admin, text: part(L).replace(/ · \d+%/g, ''), parse_mode: 'HTML' }); }
+      if (m.length > 4000) m = m.replace(/ · 💧\d+%/g, '');
+      if (m.length > 4000) { for (const L of ['uz', 'ru', 'en']) await tg(env, 'sendMessage', { chat_id: admin, text: part(L).replace(/ · 💧\d+%/g, ''), parse_mode: 'HTML' }); }
       else await tg(env, 'sendMessage', { chat_id: admin, text: m, parse_mode: 'HTML' });
       await tg(env, 'sendMessage', { chat_id: admin, text: repCaption3(A, false), parse_mode: 'HTML' });  // and the caption of the post itself
     }
@@ -2728,17 +2728,17 @@ function repCaption(A, lang, kind = '72') {
 }
 // a second message under the video (a caption is limited to 1024 characters): every region, today and tomorrow, as quotes
 function repRegions(A, lang) {
-  const L = lang === 'uz' || lang === 'en' ? lang : 'ru', ME = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], TR = { uz: ['Bugun', 'Ertaga', 'kunduzi / kechasi'], ru: ['Сегодня', 'Завтра', 'днём / ночью'], en: ['Today', 'Tomorrow', 'day / night'] }[L], sg = v => v == null ? '–' : `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`;
+  const L = lang === 'uz' || lang === 'en' ? lang : 'ru', ME = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], TR = { uz: ['Bugun', 'Ertaga', '☀️ Kunduz / 🌙 Tun', 'Belgilar: ☀️ kunduz / 🌙 tun · 💧 yog‘in ehtimoli'], ru: ['Сегодня', 'Завтра', '☀️ День / 🌙 Ночь', 'Обозначения: ☀️ день / 🌙 ночь · 💧 вероятность осадков'], en: ['Today', 'Tomorrow', '☀️ Day / 🌙 Night', 'Legend: ☀️ day / 🌙 night · 💧 chance of precipitation'] }[L], sg = v => v == null ? '–' : `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`;
   const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   const nm = a => { let n = a.name[L] || (L === 'en' ? a.name.uz : null) || a.name.ru; if (a.name.ru === 'Ташкент') n = L === 'ru' ? 'г. Ташкент' : 'Toshkent sh.'; else if (a.name.ru === 'Ташкентская обл.') n = L === 'ru' ? 'Ташкентская обл.' : 'Toshkent vil.'; return n.replace(' viloyati', ' vil.').replace(' shahri', ' sh.').replace(' обл.', ' обл.'); };
   const ic = v => v[2] >= 60 ? (v[3] ? '❄️' : '🌧') : v[2] >= 30 ? '☁️' : '☀️';
   const blk = k => {
     if (!A.days || !A.days[k]) return '';
-    const dt = new Date(A.days[k] + 'T12:00:00Z'), head = `${TR[k]}, ${WDF[L][dt.getUTCDay()]}, ${dt.getUTCDate()} ${(L === 'uz' ? MU : L === 'en' ? ME : MR)[dt.getUTCMonth()]}`;
-    const rows = A.adm1.filter(a => a.v && a.v[k]).map(a => { const v = a.v[k]; return `${ic(v)} <b>${nm(a)}</b> · ${sg(v[1])} / ${sg(v[0])}${v[2] >= 30 ? ` · ${v[2]}%` : ''}`; });
-    return `<b>${head}</b> <i>(${TR[2]})</i>\n<blockquote expandable>${rows.join('\n')}</blockquote>`;
+    const dt = new Date(A.days[k] + 'T12:00:00Z'), head = `${TR[k]}, ${WDF[L][dt.getUTCDay()].toLowerCase()}, ${dt.getUTCDate()} ${(L === 'uz' ? MU : L === 'en' ? ME : MR)[dt.getUTCMonth()].toLowerCase()}`;
+    const rows = A.adm1.filter(a => a.v && a.v[k]).map(a => { const v = a.v[k]; return `${ic(v)} <b>${nm(a)}</b> · ${sg(v[1])} / ${sg(v[0])}${v[2] >= 30 ? ` · 💧${v[2]}%` : ''}`; });
+    return `<b>${head}</b>\n${TR[2]}\n<blockquote expandable>${rows.join('\n')}</blockquote>`;
   };
-  return `${blk(0)}\n\n${blk(1)}`;
+  return `${blk(0)}\n\n${blk(1)}\n\n<i>${TR[3]}</i>`;
 }
 // the channel's videos: every day the NEXT 72 HOURS by the hour (branch p72), and on Sundays the 15 days in 3-hour steps (branch p15); each goes once its build of the day is there
 async function chanPost(env, branch, stem, kind, day) {
