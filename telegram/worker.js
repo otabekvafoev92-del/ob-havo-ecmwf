@@ -3766,6 +3766,13 @@ async function privateMsg(msg, env) {
       return tg(env, 'sendMessage', { chat_id: chat.id, text: W.onOk.replace('{p}', (w && w.name) || '📍'), parse_mode: 'HTML', reply_markup: replyKb(env, lang, (u && NAMES[u.region] && u.region) || 'UZ') }); }
     if (u && u.lang && !msg.location && !['now', 'loc'].includes(rkAct(wt)) && (cmd === 'start' || (u.seen && new Date(Date.parse(u.seen) + TZ * 3600e3).toISOString().slice(0, 10) < todayTZ()))) await watchAsk(env, chat.id, lang);
   }
+  if (cmd === 'chan' && admin === String(chat.id)) {  // today's channel posts: which went out; "/chan resend sat" lets the next tick (every 20 min) send that one again
+    const day = todayTZ(), K = { air: `chan_air_${day}`, p72: `chan_72t_${day}`, sat: `chan_sat_${day}`, hz: `chan_hz_${day}`, us: `chan_us_${day}`, p15: `chan_15t_${day}` };
+    const nm = { air: '🌫 Качество воздуха', p72: '🎬 72 часа', sat: '🛰 Спутник', hz: '🧊 Гололёд / туман', us: '🎞 Республика на завтра', p15: '📅 15 дней (вс)' };
+    const arg = text.trim().split(/\s+/).slice(1); if (arg[0] === 'resend' && K[arg[1]]) { await setKv(env, K[arg[1]], ''); return tg(env, 'sendMessage', { chat_id: chat.id, text: `🔁 ${nm[arg[1]]}: сниму отметку, следующий запуск (в :00, :20, :40) отправит пост, если сборка готова.` }); }
+    const rows = []; for (const k of Object.keys(K)) rows.push(`${(await kv(env, K[k])) ? '✅' : '⬜️'} ${nm[k]}`);
+    return tg(env, 'sendMessage', { chat_id: chat.id, text: `📣 <b>Посты канала за ${day}</b>\n${rows.join('\n')}\n\n✅ — отправлен, ⬜️ — не отправлен (ждёт сборки или времени)\n<code>/chan resend sat</code> — отправить ещё раз (air · p72 · sat · hz · us · p15)`, parse_mode: 'HTML' });
+  }
   if (cmd === 'yt' && admin === String(chat.id)) {  // the YouTube / channel briefing, ready to publish
     const I = await (await fetch(`${base(env)}/prob/yt/index.json?t=${Date.now()}`)).json().catch(() => null);
     const want = (text.split(/\s+/)[1] || lang).toLowerCase(), b = I && (I.items.find(i => i.lang === want) || I.items[0]);
