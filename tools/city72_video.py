@@ -41,6 +41,7 @@ WMO = {  # code → (kind, ru, uz, en)
     80: ('rain', 'Ливень', 'Jala', 'Rain showers'), 81: ('rain', 'Ливень', 'Jala', 'Rain showers'), 82: ('rain', 'Сильный ливень', 'Kuchli jala', 'Violent showers'),
     85: ('snow', 'Снегопад', 'Qor yog‘ishi', 'Snow showers'), 86: ('snow', 'Сильный снегопад', 'Kuchli qor yog‘ishi', 'Heavy snow showers'),
     95: ('storm', 'Гроза', 'Momaqaldiroq', 'Thunderstorm'), 96: ('storm', 'Гроза с градом', 'Do‘l bilan momaqaldiroq', 'Thunderstorm, hail'), 99: ('storm', 'Гроза с градом', 'Do‘l bilan momaqaldiroq', 'Thunderstorm, hail')}
+TRI = lambda k: ' · '.join(TX[l][k] for l in ('uz', 'ru', 'en'))
 NAVY, INK, ORANGE = (42, 58, 82), (27, 42, 65), (233, 167, 121)
 
 
@@ -61,9 +62,9 @@ def fetch(lat, lon):
     return A
 
 
-def prepare(J):
+def prepare(J, midnight=False):
     h = J['hourly']; T = h['time']; n = len(T); loc_now = dt.datetime.utcnow() + dt.timedelta(seconds=J.get('utc_offset_seconds', 0))
-    k0 = next((k for k, t in enumerate(T) if dt.datetime.fromisoformat(t) >= loc_now.replace(minute=0, second=0, microsecond=0)), 0); k0 = min(k0, n - 72)
+    k0 = next((k for k, t in enumerate(T) if dt.datetime.fromisoformat(t) >= loc_now.replace(minute=0, second=0, microsecond=0)), 0); k0 = next((k for k, t in enumerate(T) if t.endswith('T00:00')), 0) if midnight else k0; k0 = min(k0, n - 72)
     sl = lambda key, d=0.0: np.array([d if x is None else x for x in (h.get(key) or [None] * n)[k0:k0 + 72]], float)
     prob = h.get('precipitation_probability'); pr = None if not prob else sl('precipitation_probability', -1.0)
     return dict(t=[dt.datetime.fromisoformat(x) for x in T[k0:k0 + 72]], T=sl('temperature_2m'), A=sl('apparent_temperature'), RH=sl('relative_humidity_2m'), P=sl('pressure_msl', 1013.0),
@@ -136,47 +137,61 @@ def frame(f):
     # header: the place
     d.rectangle((0, 0, W, 150), fill=NAVY + (255,)); d.ellipse((34, 50, 82, 98), outline=(255, 255, 255), width=5); d.ellipse((50, 66, 66, 82), fill=ORANGE)
     txt(d, (100, 74), 'osmon', F('Bold', 40), (255, 255, 255), 'lm')
-    nm = C.name; txt(d, (W - 40, 56), nm, fit(nm, 640, 60), (255, 255, 255), 'rm'); txt(d, (W - 40, 112), f"{X['title']} · {C.coord}", F('Medium', 30), (169, 189, 214), 'rm')
+    nm = C.name; txt(d, (W - 40, 56), nm, fit(nm, 640, 60), (255, 255, 255), 'rm'); txt(d, (W - 40, 112), f"{C.title} · {C.coord}", fit(f"{C.title} · {C.coord}", 760, 30, 'Medium', 20), (169, 189, 214), 'rm')
     # the date, the weekday and the local time
     t0 = D['t'][i]; t1 = D['t'][j]; ts = [t0, t1]
+    TRI_ = C.lang == 'tri'
+    def datelines(t):  # one line per language: weekday · date
+        if not TRI_: return [(X['wd'][t.weekday()].capitalize(), f"{t.day} {X['mon'][t.month - 1]}")]
+        return [(TX[l]['wd'][t.weekday()].capitalize(), f"{t.day} {TX[l]['mon'][t.month - 1]}") for l in ('uz', 'ru', 'en')]
     def timeblock(t, alpha, dy):
         layer = Image.new('RGBA', (W, 330), (0, 0, 0, 0)); ld = ImageDraw.Draw(layer)
-        txt(ld, (56, 50 + dy), X['wd'][t.weekday()].capitalize(), fit(X['wd'][t.weekday()], 440, 76, 'ExtraBold', 40), (255, 255, 255, 255), 'lm', True)
-        txt(ld, (56, 140 + dy), f"{t.day} {X['mon'][t.month - 1]}", F('SemiBold', 52), (255, 226, 190, 255), 'lm', True)
+        if not TRI_:
+            wdn, dts = datelines(t)[0]; txt(ld, (56, 50 + dy), wdn, fit(wdn, 440, 76, 'ExtraBold', 40), (255, 255, 255, 255), 'lm', True); txt(ld, (56, 140 + dy), dts, F('SemiBold', 52), (255, 226, 190, 255), 'lm', True)
+        else:
+            for q, (wdn, dts) in enumerate(datelines(t)):
+                ln = f'{wdn}, {dts}'; txt(ld, (56, 52 + q * 56 + dy), ln, fit(ln, 415, 42 if q else 46, 'ExtraBold' if q == 0 else 'SemiBold', 22), (255, 255, 255, 255) if q == 0 else (255, 226, 190, 255), 'lm', True)
         txt(ld, (W - 56, 80 + dy), f'{t:%H}:00', F('Black', 170), (255, 255, 255, 255), 'rm', True)
-        txt(ld, (W - 56, 188 + dy), X['tz'], F('Medium', 30), (225, 235, 248, 255), 'rm')
+        txt(ld, (W - 56, 188 + dy), TRI('tz') if TRI_ else X['tz'], fit(TRI('tz') if TRI_ else X['tz'], 520, 30, 'Medium', 18), (225, 235, 248, 255), 'rm')
         layer.putalpha(layer.getchannel('A').point(lambda p: int(p * alpha))); return layer
     if t0.date() == t1.date() and t0.hour == t1.hour: im.alpha_composite(timeblock(t0, 1.0, 0), (0, 165))
     else:
-        im.alpha_composite(timeblock(t0, 1 - s, int(-26 * s)), (0, 165)); im.alpha_composite(timeblock(t1, s, int(26 * (1 - s))), (0, 165))
+        im.alpha_composite(timeblock(t0, max(0.0, 1 - 2 * s), int(-20 * s)), (0, 165)); im.alpha_composite(timeblock(t1, max(0.0, 2 * s - 1), int(20 * (1 - s))), (0, 165))
     # the hero: the icon, the temperature, the weather
     code0, code1 = D['code'][i], D['code'][j]; k0 = WMO.get(code0, WMO[3])[0]; k1 = WMO.get(code1, WMO[3])[0]
     n0 = D['day'][i] < 0.5; n1 = D['day'][j] < 0.5; sz = 330
-    d.rounded_rectangle((40, 520, W - 40, 1010), radius=48, fill=(16, 30, 58, 120))
+    d.rounded_rectangle((40, 520, W - 40, 1040 if TRI_ else 1010), radius=48, fill=(16, 30, 58, 120))
     a0 = icon(k0, n0, sz); im.alpha_composite(Image.blend(Image.new('RGBA', a0.size, (0, 0, 0, 0)), a0, 1.0 if (k0, n0) == (k1, n1) else 1 - s), (70, 560))
     if (k0, n0) != (k1, n1): a1 = icon(k1, n1, sz); a1.putalpha(a1.getchannel('A').point(lambda p: int(p * s))); a0b = a0.copy(); a0b.putalpha(a0.getchannel('A').point(lambda p: int(p * (1 - s)))); im.alpha_composite(a1, (70, 560))
     d = ImageDraw.Draw(im); T = v(D['T']); Ap = v(D['A']); sg = lambda x: f'{"+" if round(x) > 0 else "−" if round(x) < 0 else ""}{abs(round(x))}°'
     txt(d, (W - 70, 720), sg(T), F('Black', 260), (255, 255, 255), 'rm', True)
-    txt(d, (W - 70, 880), f"{X['feels']} {sg(Ap)}", F('SemiBold', 54), (255, 236, 210), 'rm', True)
+    fl = f"{TRI('feels') if TRI_ else X['feels']} {sg(Ap)}"; txt(d, (W - 70, 860 if TRI_ else 880), fl, fit(fl, 620, 54 if not TRI_ else 40, 'SemiBold', 26), (255, 236, 210), 'rm', True)
     def cond(code, alpha):
-        layer = Image.new('RGBA', (W, 110), (0, 0, 0, 0)); ld = ImageDraw.Draw(layer); s_ = WMO.get(code, WMO[3])[1 + C.li]
-        txt(ld, (W // 2, 55), s_, fit(s_, W - 140, 70, 'Bold', 40), (255, 255, 255, int(255 * alpha)), 'mm', True); return layer
-    if code0 == code1: im.alpha_composite(cond(code0, 1.0), (0, 900))
-    else: im.alpha_composite(cond(code0, 1 - s), (0, 900)); im.alpha_composite(cond(code1, s), (0, 900))
+        layer = Image.new('RGBA', (W, 140), (0, 0, 0, 0)); ld = ImageDraw.Draw(layer)
+        if not TRI_: s_ = WMO.get(code, WMO[3])[1 + C.li]; txt(ld, (W // 2, 55), s_, fit(s_, W - 140, 70, 'Bold', 40), (255, 255, 255, int(255 * alpha)), 'mm', True)
+        else:
+            w_ = WMO.get(code, WMO[3])
+            for q, (ix, sz_) in enumerate(((2, 50), (1, 44), (3, 44))):  # uz, ru, en: the order in WMO is ru, uz, en
+                s_ = w_[ix]; txt(ld, (W // 2, 24 + q * 46), s_, fit(s_, W - 140, sz_, 'ExtraBold' if q == 0 else 'SemiBold', 28), (255, 255, 255, int(255 * alpha)) if q == 0 else (226, 236, 250, int(255 * alpha)), 'mm', True)
+        return layer
+    cy_ = 890 if TRI_ else 900
+    if code0 == code1: im.alpha_composite(cond(code0, 1.0), (0, cy_))
+    else: im.alpha_composite(cond(code0, max(0.0, 1 - 2 * s)), (0, cy_)); im.alpha_composite(cond(code1, max(0.0, 2 * s - 1)), (0, cy_))
     d = ImageDraw.Draw(im)
     # the cards: precipitation, wind, humidity, pressure
     prob = D['prob']; pp = None if prob is None else v(prob); mmv = v(D['R']); ws = v(D['WS']); wdeg = math.degrees(math.atan2(lerp(math.sin(math.radians(D['WD'][i])), math.sin(math.radians(D['WD'][j])), s), lerp(math.cos(math.radians(D['WD'][i])), math.cos(math.radians(D['WD'][j])), s))) % 360
     rh = v(D['RH']); pres = v(D['P'])
     def card(x, y, w, h, label, big, small, col=(255, 255, 255, 235)):
         d.rounded_rectangle((x, y, x + w, y + h), radius=40, fill=col)
-        txt(d, (x + 36, y + 44), label, F('SemiBold', 34), (96, 114, 140), 'lm'); txt(d, (x + 36, y + 128), big, F('ExtraBold', 82), INK, 'lm'); txt(d, (x + 36, y + h - 40), small, F('Medium', 34), (96, 114, 140), 'lm')
-    cw, ch, gx = 484, 238, 32; x0, y0 = 40, 1040
+        txt(d, (x + 36, y + 40), label, fit(label, w - 72, 34, 'SemiBold', 18), (96, 114, 140), 'lm'); txt(d, (x + 36, y + 118), big, F('ExtraBold', 82), INK, 'lm'); txt(d, (x + 36, y + h - 36), small, fit(small, w - 72, 34, 'Medium', 22), (96, 114, 140), 'lm')
+    cw, ch, gx = 484, 220 if TRI_ else 238, 28 if TRI_ else 32; x0, y0 = 40, 1060 if TRI_ else 1040
+    LB = (lambda k: TRI(k).replace('Precipitation', 'Precip.')) if TRI_ else (lambda k: X[k])
     pct = '—' if pp is None or pp < 0 else f'{round(pp)}%'
-    card(x0, y0, cw, ch, X['rain'], pct, f"{mmv:.1f} {X['mm']}" if mmv >= 0.05 else f"0 {X['mm']}")
-    card(x0 + cw + gx, y0, cw, ch, X['wind'], f"{ws:.0f} {X['ms']}", f"{X['dirs'][int(((wdeg % 360) + 22.5) // 45) % 8]} · {round(wdeg)}°")
-    ar = arrow(wdeg, 96, INK + (255,)); im.alpha_composite(ar, (x0 + cw + gx + cw - 36 - 96, y0 + 30)); d = ImageDraw.Draw(im)
-    card(x0, y0 + ch + gx, cw, ch, X['hum'], f'{round(rh)}%', '')
-    card(x0 + cw + gx, y0 + ch + gx, cw, ch, X['pres'], f"{round(pres)}", f"{X['hpa']} · {round(pres * 0.75006)} {'мм рт. ст.' if L == 'ru' else 'mm Hg' if L == 'en' else 'mm sim. ust.'}")
+    card(x0, y0, cw, ch, LB('rain'), pct, f"{mmv:.1f} {X['mm']}" if mmv >= 0.05 else f"0 {X['mm']}")
+    card(x0 + cw + gx, y0, cw, ch, LB('wind'), f"{ws:.0f} {X['ms']}", ' / '.join(TX[l_]['dirs'][int(((wdeg % 360) + 22.5) // 45) % 8] for l_ in (('uz', 'ru', 'en') if TRI_ else (L,))) + f' · {round(wdeg)}°')
+    ar = arrow(wdeg, 96, INK + (255,)); im.alpha_composite(ar, (x0 + cw + gx + cw - 36 - 96, y0 + 66)); d = ImageDraw.Draw(im)
+    card(x0, y0 + ch + gx, cw, ch, LB('hum'), f'{round(rh)}%', '')
+    card(x0 + cw + gx, y0 + ch + gx, cw, ch, LB('pres'), f"{round(pres)}", f"{X['hpa']} · {round(pres * 0.75006)} {'mm Hg' if TRI_ or L == 'en' else 'мм рт. ст.' if L == 'ru' else 'mm sim. ust.'}")
     # the 72-hour timeline: temperature curve, rain bars, the days, the cursor
     ty0, ty1 = 1600, 1790; d.rounded_rectangle((40, 1560, W - 40, 1880), radius=40, fill=(255, 255, 255, 235))
     Tm, Tx = float(D['T'].min()) - 1, float(D['T'].max()) + 1; px = lambda k: 70 + (W - 140) * k / 71; py = lambda t: ty1 - (ty1 - ty0 - 30) * (t - Tm) / max(1.0, Tx - Tm)
@@ -185,8 +200,8 @@ def frame(f):
         tk = D['t'][k]
         if tk.hour == 0 and k > 0:
             d.line((px(k), 1572, px(k), ty1 + 6), fill=(255, 140, 66, 255), width=5)
-            txt(d, (px(k) + 8, 1586), f"{X['wds'][tk.weekday()]} {tk.day}", F('Bold', 28), (232, 112, 40), 'lm')
-    txt(d, (74, 1586), f"{X['wds'][D['t'][0].weekday()]} {D['t'][0].day}", F('Bold', 28), (96, 114, 140), 'lm')
+            txt(d, (px(k) + 8, 1586), f"{TX['en']['wds'][tk.weekday()] if TRI_ else X['wds'][tk.weekday()]} {tk.day}", F('Bold', 28), (232, 112, 40), 'lm')
+    txt(d, (74, 1586), f"{TX['en']['wds'][D['t'][0].weekday()] if TRI_ else X['wds'][D['t'][0].weekday()]} {D['t'][0].day}", F('Bold', 28), (96, 114, 140), 'lm')
     for k in range(72):
         if D['R'][k] >= 0.05: hh = min(60, 8 + D['R'][k] * 14); d.rectangle((px(k) - 4, ty1 - hh + 4, px(k) + 4, ty1 + 4), fill=(88, 170, 255, 170))
     pts = [(px(k), py(D['T'][k])) for k in range(72)]; d.line(pts, fill=NAVY + (255,), width=6, joint='curve')
@@ -194,7 +209,7 @@ def frame(f):
     d.line((cx, 1572, cx, ty1 + 6), fill=(233, 100, 60, 255), width=4); d.ellipse((cx - 15, cy - 15, cx + 15, cy + 15), fill=(255, 255, 255, 255), outline=(233, 100, 60, 255), width=7)
     # the progress: the hours passed of 72
     d.rounded_rectangle((70, 1824, W - 70, 1840), radius=8, fill=(214, 222, 234, 255)); d.rounded_rectangle((70, 1824, 70 + max(16, (W - 140) * (cur + 1) / 72), 1840), radius=8, fill=ORANGE + (255,))
-    txt(d, (70, 1862), f"{X['hour']} {int(cur) + 1} {X['of']} 72", F('SemiBold', 30), (96, 114, 140), 'lm'); txt(d, (W - 70, 1862), X['src'], F('Medium', 26), (130, 146, 168), 'rm')
+    txt(d, (70, 1862), f"{int(cur) + 1} / 72 h", F('SemiBold', 30), (96, 114, 140), 'lm'); txt(d, (W - 70, 1862), X['src'], F('Medium', 26), (130, 146, 168), 'rm')
     # the start of a new day: a banner for the first second
     for k in range(1, 72):
         if D['t'][k].hour == 0:
@@ -202,21 +217,21 @@ def frame(f):
             if -0.1 <= e < 1.3:
                 al = smooth(min(1, (e + 0.1) / 0.3)) * (1 - smooth(min(1, max(0, (e - 0.9) / 0.4)))); tk = D['t'][k]
                 bn = Image.new('RGBA', (W, 120), (0, 0, 0, 0)); bd = ImageDraw.Draw(bn); bd.rounded_rectangle((60, 10, W - 60, 110), radius=50, fill=(233, 100, 60, int(240 * al)))
-                txt(bd, (W // 2, 60), f"{X['day']} · {X['wd'][tk.weekday()].capitalize()}, {tk.day} {X['mon'][tk.month - 1]}", fit(X['day'], 900, 44), (255, 255, 255, int(255 * al)), 'mm'); im.alpha_composite(bn, (0, 420)); break
+                txt(bd, (W // 2, 60), (f"{TRI('day')}: {tk.day} {TX['en']['mon'][tk.month - 1]}" if TRI_ else f"{X['day']} · {X['wd'][tk.weekday()].capitalize()}, {tk.day} {X['mon'][tk.month - 1]}"), fit(TRI('day') if TRI_ else 'x' * 40, 900, 44), (255, 255, 255, int(255 * al)), 'mm'); im.alpha_composite(bn, (0, 420)); break
     return im.convert('RGB')
 
 
 def intro_frame(f, n):  # the first second: the title
     im = Image.new('RGB', (W, H), NAVY); d = ImageDraw.Draw(im); a = min(1, f / 12)
     c = mix(NAVY, (255, 255, 255), a); d.ellipse((W // 2 - 70, 520, W // 2 + 70, 660), outline=c, width=14); d.ellipse((W // 2 - 24, 566, W // 2 + 24, 614), fill=mix(NAVY, ORANGE, a))
-    txt(d, (W // 2, 780), 'osmon', F('Bold', 96), c, 'mm'); txt(d, (W // 2, 960), C.X['title'], fit(C.X['title'], 960, 84, 'ExtraBold'), c, 'mm')
-    txt(d, (W // 2, 1070), C.name, fit(C.name, 900, 64, 'SemiBold'), mix(NAVY, ORANGE, a), 'mm'); return im
+    txt(d, (W // 2, 780), 'osmon', F('Bold', 96), c, 'mm'); [txt(d, (W // 2, 940 + q * 100), t_, fit(t_, 960, 76 if q == 0 else 64, 'ExtraBold' if q == 0 else 'SemiBold', 30), c, 'mm') for q, t_ in enumerate([TX[l]['title'] for l in ('uz', 'ru', 'en')] if C.lang == 'tri' else [C.X['title']])]
+    txt(d, (W // 2, 1290 if C.lang == 'tri' else 1070), C.name, fit(C.name, 900, 64, 'SemiBold'), mix(NAVY, ORANGE, a), 'mm'); return im
 
 
 def end_frame(f, n):
     im = Image.new('RGB', (W, H), NAVY); d = ImageDraw.Draw(im); c = (255, 255, 255)
     d.ellipse((W // 2 - 70, 560, W // 2 + 70, 700), outline=c, width=14); d.ellipse((W // 2 - 24, 606, W // 2 + 24, 654), fill=ORANGE)
-    txt(d, (W // 2, 840), C.X['end1'], fit(C.X['end1'], 960, 70, 'ExtraBold'), c, 'mm'); txt(d, (W // 2, 960), C.X['end2'], F('SemiBold', 52), ORANGE, 'mm'); txt(d, (W // 2, 1060), '@osmon_obhavo', F('SemiBold', 52), (169, 189, 214), 'mm'); return im
+    [txt(d, (W // 2, 820 + q * 90, ), TX[l]['end1'], fit(TX[l]['end1'], 960, 62, 'ExtraBold', 30), c, 'mm') for q, l in enumerate(('uz', 'ru', 'en') if C.lang == 'tri' else (C.lang,))]; txt(d, (W // 2, 1130), C.X['end2'], F('SemiBold', 52), ORANGE, 'mm'); txt(d, (W // 2, 1230), '@osmon_obhavo', F('SemiBold', 52), (169, 189, 214), 'mm'); return im
 
 
 def render(k):
@@ -226,10 +241,10 @@ def render(k):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--lat', type=float, required=True); ap.add_argument('--lon', type=float, required=True)
-    ap.add_argument('--name', default=''); ap.add_argument('--lang', default='ru'); ap.add_argument('--fixture'); ap.add_argument('--frames', default='')
-    a = ap.parse_args(); lang = a.lang if a.lang in TX else 'en'
+    ap.add_argument('--name', default=''); ap.add_argument('--lang', default='ru'); ap.add_argument('--fixture'); ap.add_argument('--frames', default=''); ap.add_argument('--midnight', action='store_true'); ap.add_argument('--hold', type=int, default=15)
+    a = ap.parse_args(); lang = a.lang if a.lang in TX or a.lang == 'tri' else 'en'; globals()['HOLD'] = a.hold
     J = json.load(open(a.fixture)) if a.fixture else fetch(a.lat, a.lon)
-    C.D = prepare(J); C.X = TX[lang]; C.lang = lang; C.li = {'ru': 0, 'uz': 1, 'en': 2}[lang]; C.name = a.name or f'{a.lat:.2f}, {a.lon:.2f}'
+    C.D = prepare(J, a.midnight); C.X = TX['uz' if lang == 'tri' else lang]; C.lang = lang; C.li = {'ru': 0, 'uz': 1, 'en': 2, 'tri': 1}[lang]; C.title = TX['en']['title'] if lang == 'tri' else C.X['title']; C.name = a.name or f'{a.lat:.2f}, {a.lon:.2f}'
     C.coord = f"{abs(a.lat):.2f}°{'N' if a.lat >= 0 else 'S'} {abs(a.lon):.2f}°{'E' if a.lon >= 0 else 'W'}"
     C.intro, C.hours, C.end = 36, 72 * HOLD, 60; total = C.intro + C.hours + C.end
     if a.frames:  # a test: some frames as pictures

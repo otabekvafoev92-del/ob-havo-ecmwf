@@ -2647,7 +2647,7 @@ async function blastTick(env) {
 }
 // GitHub's own schedules start late (often by hours) or not at all: the bot (Cloudflare's cron is on time) starts the daily builds itself,
 // each once a day at its time, so the videos are ready before they are due
-const STARTS = [['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
+const STARTS = [['chan72.yml', 6 * 60 + 2], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
 async function startTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), mi = now.getUTCHours() * 60 + now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
   for (const [wf, at, tag] of STARTS) {
@@ -2656,7 +2656,7 @@ async function startTick(env) {
     if (st === '2') continue;
     if (st === '1') {  // started: an hour later, no fresh build on its branch → start once more (a failed run)
       if (mi < at + 60) continue;
-      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'snow.yml': 'snow', 'frost.yml': 'frost', 'meteogram.yml': 'mgram', 'explain.yml': 'explain', 'world-day.yml': 'world' }[wf];
+      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'snow.yml': 'snow', 'frost.yml': 'frost', 'meteogram.yml': 'mgram', 'explain.yml': 'explain', 'world-day.yml': 'world', 'chan72.yml': 'chan72' }[wf];
       const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null);
       const t0 = Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + at * 60e3;
       if (b && b.commit && Date.parse(b.commit.commit.committer.date) >= t0) { await setKv(env, key, '2'); continue; }
@@ -2688,15 +2688,15 @@ function repCaption(A, lang, kind = '72') {
 }
 // a second message under the video (a caption is limited to 1024 characters): every region, today and tomorrow, as quotes
 function repRegions(A, lang) {
-  const L = lang === 'uz' ? 'uz' : 'ru', sg = v => v == null ? '–' : `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`;
+  const L = lang === 'uz' || lang === 'en' ? lang : 'ru', ME = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], TR = { uz: ['Bugun', 'Ertaga', 'kunduzi / kechasi'], ru: ['Сегодня', 'Завтра', 'днём / ночью'], en: ['Today', 'Tomorrow', 'day / night'] }[L], sg = v => v == null ? '–' : `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`;
   const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-  const nm = a => { let n = a.name[L] || a.name.ru; if (a.name.ru === 'Ташкент') n = L === 'uz' ? 'Toshkent sh.' : 'г. Ташкент'; else if (a.name.ru === 'Ташкентская обл.') n = L === 'uz' ? 'Toshkent vil.' : 'Ташкентская обл.'; return n.replace(' viloyati', ' vil.').replace(' shahri', ' sh.').replace(' обл.', ' обл.'); };
+  const nm = a => { let n = a.name[L] || (L === 'en' ? a.name.uz : null) || a.name.ru; if (a.name.ru === 'Ташкент') n = L === 'ru' ? 'г. Ташкент' : 'Toshkent sh.'; else if (a.name.ru === 'Ташкентская обл.') n = L === 'ru' ? 'Ташкентская обл.' : 'Toshkent vil.'; return n.replace(' viloyati', ' vil.').replace(' shahri', ' sh.').replace(' обл.', ' обл.'); };
   const ic = v => v[2] >= 60 ? (v[3] ? '❄️' : '🌧') : v[2] >= 30 ? '☁️' : '☀️';
   const blk = k => {
     if (!A.days || !A.days[k]) return '';
-    const dt = new Date(A.days[k] + 'T12:00:00Z'), head = `${k ? (L === 'uz' ? 'Ertaga' : 'Завтра') : (L === 'uz' ? 'Bugun' : 'Сегодня')}, ${WDF[L][dt.getUTCDay()]}, ${dt.getUTCDate()} ${(L === 'uz' ? MU : MR)[dt.getUTCMonth()]}`;
+    const dt = new Date(A.days[k] + 'T12:00:00Z'), head = `${TR[k]}, ${WDF[L][dt.getUTCDay()]}, ${dt.getUTCDate()} ${(L === 'uz' ? MU : L === 'en' ? ME : MR)[dt.getUTCMonth()]}`;
     const rows = A.adm1.filter(a => a.v && a.v[k]).map(a => { const v = a.v[k]; return `${ic(v)} <b>${nm(a)}</b> · ${sg(v[1])} / ${sg(v[0])}${v[2] >= 30 ? ` · ${v[2]}%` : ''}`; });
-    return `<b>${head}</b> <i>(${L === 'uz' ? 'kunduzi / kechasi' : 'днём / ночью'})</i>\n<blockquote expandable>${rows.join('\n')}</blockquote>`;
+    return `<b>${head}</b> <i>(${TR[2]})</i>\n<blockquote expandable>${rows.join('\n')}</blockquote>`;
   };
   return `${blk(0)}\n\n${blk(1)}`;
 }
@@ -2725,9 +2725,42 @@ async function chanAir(env, now, day) {
     if (!r.ok) { console.log('chan air', L, r.description); if (L === 'uz') { await setKv(env, key, ''); return; } }
   }
 }
+// the channel's 72-hour post: ONE post, ONE video (uz / ru / en inside, 1080x1920), ONE caption with the three languages one after another
+function repCaption3(A, short) {
+  const sg = v => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const MN = { uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };
+  const T3 = { uz: { h: '🇺🇿 <b>O‘zbekcha</b>', d: ['Bugun', 'Ertaga'], day: 'kunduzi', night: 'kechasi', rain: n => `🌧 yomg‘ir: ${n} ta viloyat`, snow: n => `❄️ qor: ${n} ta viloyat`, dry: '☀️ asosan yog‘insiz', t: '🎬 <b>Toshkent · 72 soat soatma-soat</b> (00:00 dan 00:00 gacha)', avg: 'O‘rtacha — 14 viloyat bo‘yicha' },
+    ru: { h: '🇷🇺 <b>Русский</b>', d: ['Сегодня', 'Завтра'], day: 'днём', night: 'ночью', rain: n => `🌧 дождь: ${n} обл.`, snow: n => `❄️ снег: ${n} обл.`, dry: '☀️ в основном без осадков', t: '🎬 <b>Ташкент · 72 часа по часам</b> (с 00:00 до 00:00)', avg: 'Среднее — по 14 областям' },
+    en: { h: '🇬🇧 <b>English</b>', d: ['Today', 'Tomorrow'], day: 'day', night: 'night', rain: n => `🌧 rain: ${n} regions`, snow: n => `❄️ snow: ${n} regions`, dry: '☀️ mostly dry', t: '🎬 <b>Tashkent · 72 hours, hour by hour</b> (00:00 to 00:00)', avg: 'Average over the 14 regions' } };
+  const blk = L => {
+    const X = T3[L], rows = [0, 1].map(k => {
+      const v = (A.adm1 || []).map(a => a.v && a.v[k]).filter(Boolean); if (!v.length || !A.days || !A.days[k]) return null;
+      const night = mean(v.filter(x => x[0] != null).map(x => x[0])), day = mean(v.filter(x => x[1] != null).map(x => x[1])), wet = v.filter(x => x[2] >= 60), sn = wet.filter(x => x[3]).length, rn = wet.length - sn;
+      const dt = new Date(A.days[k] + 'T12:00:00Z'), wx = !wet.length ? X.dry : [rn ? X.rain(rn) : '', sn ? X.snow(sn) : ''].filter(Boolean).join(' · ');
+      return `<b>${X.d[k]}, ${L === 'en' ? WDF[L][dt.getUTCDay()] : WDF[L][dt.getUTCDay()].toLowerCase()}, ${dt.getUTCDate()} ${MN[L][dt.getUTCMonth()]}</b>: ☀️ ${X.day} ${sg(day)} · 🌙 ${X.night} ${sg(night)}${short ? '' : `\n${wx}`}`;
+    }).filter(Boolean);
+    return `${X.h}\n${X.t}\n<blockquote>${rows.join('\n')}</blockquote>`;
+  };
+  return `${blk('uz')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('ru')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('en')}\n\nℹ️ ECMWF · rasmiy emas / не официальные данные / not official\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot`;
+}
+async function chanPost72(env, day) {
+  const key = `chan_72t_${day}`; if (await kv(env, key)) return;
+  const b = await ghApi(env, 'branches/chan72').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
+  if (!sha || !made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;
+  const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); if (!A || !A.adm1) return;
+  await setKv(env, key, '1');
+  let cap = repCaption3(A, false); if (cap.replace(/<[^>]+>/g, '').length > 1000) cap = repCaption3(A, true);
+  const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `https://raw.githubusercontent.com/${REPO}/${sha}/chan72.mp4`, supports_streaming: true, width: 1080, height: 1920, duration: 51, caption: cap, parse_mode: 'HTML' });
+  if (!r.ok) { console.log('chan72', r.description); await setKv(env, key, ''); return; }
+  const part = L => `${{ uz: '🇺🇿', ru: '🇷🇺', en: '🇬🇧' }[L]}\n${repRegions(A, L)}`, SEP = '\n\n▬▬▬▬▬▬▬▬▬▬\n\n';
+  let msgs = [['uz', 'ru', 'en'].map(part).join(SEP)];
+  if (msgs[0].length > 4000) msgs = [['uz', 'ru', 'en'].map(L => part(L).replace(/ · \d+%/g, '')).join(SEP)];
+  if (msgs[0].length > 4000) msgs = [['uz', 'ru'].map(L => part(L).replace(/ · \d+%/g, '')).join(SEP), part('en').replace(/ · \d+%/g, '')];  // still too long: the third language in a second reply (never cut in the middle of a tag)
+  for (const m of msgs) await tg(env, 'sendMessage', { chat_id: CHAN, text: m, parse_mode: 'HTML', reply_parameters: { message_id: r.result.message_id }, disable_notification: true });
+}
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); await chanAir(env, now, day); if (now.getUTCHours() < 7) return;
-  await chanPost(env, 'p72', 'p72', '72', day);
+  await chanPost72(env, day);
   if (now.getUTCDay() === 0) await chanPost(env, 'p15', 'p15', '15', day);  // Sunday
 }
 // every night from 03:00: the places asked for at least twice in the last 7 days are built ahead, so in the morning they go out at once;

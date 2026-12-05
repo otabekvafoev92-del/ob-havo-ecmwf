@@ -1,0 +1,22 @@
+name: Channel video - 72 hours, three languages (1080x1920)
+# the channel's daily video: ONE video in uz / ru / en for Toshkent, 72 hours by the hour from 00:00 local time (tools/city72_video.py --lang tri --midnight); branch chan72
+on:
+  workflow_dispatch: {}
+permissions: {contents: write}
+concurrency: {group: chan72, cancel-in-progress: true}
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter >/dev/null; }
+          pip install -q numpy pillow requests
+          mkdir -p out; python -u tools/city72_video.py out/chan72.mp4 --lat 41.31 --lon 69.28 --name Toshkent --lang tri --midnight --hold 20
+          cd out && git init -q && git checkout -q -b chan72 && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -q -m "chan72 $(date -u +%F' '%H:%M)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" chan72
