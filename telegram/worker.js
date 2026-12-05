@@ -2702,7 +2702,7 @@ async function blastTick(env) {
 }
 // GitHub's own schedules start late (often by hours) or not at all: the bot (Cloudflare's cron is on time) starts the daily builds itself,
 // each once a day at its time, so the videos are ready before they are due
-const STARTS = [['chan72.yml', 6 * 60 + 2], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
+const STARTS = [['chan72.yml', 6 * 60 + 2], ['satfox.yml', 16 * 60 + 50], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
 async function startTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), mi = now.getUTCHours() * 60 + now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
   for (const [wf, at, tag] of STARTS) {
@@ -2711,7 +2711,7 @@ async function startTick(env) {
     if (st === '2') continue;
     if (st === '1') {  // started: an hour later, no fresh build on its branch → start once more (a failed run)
       if (mi < at + 60) continue;
-      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'meteogram.yml': 'mgram', 'explain.yml': 'explain', 'world-day.yml': 'world', 'chan72.yml': 'chan72' }[wf];
+      const br = { 'extra.yml': 'extra', 'climate.yml': 'climate', 'meteogram.yml': 'mgram', 'explain.yml': 'explain', 'world-day.yml': 'world', 'chan72.yml': 'chan72', 'satfox.yml': 'satfox' }[wf];
       const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null);
       const t0 = Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + at * 60e3;
       if (b && b.commit && Date.parse(b.commit.commit.committer.date) >= t0) { await setKv(env, key, '2'); continue; }
@@ -2814,7 +2814,24 @@ async function chanPost72(env, day, kind = '72') {
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); await chanAir(env, now, day); if (now.getUTCHours() < 7) return;
   await chanPost72(env, day);
+  await chanSat(env, now, day);
   if (now.getUTCDay() === 0) await chanPost72(env, day, '15');  // Sunday: one post
+}
+// every evening: the day's satellite film (Meteosat IODC, visible light over the daylight hours) — one post, one video, three languages (tools/sat_fox.py, branch satfox)
+async function chanSat(env, now, day) {
+  const key = `chan_sat_${day}`; if (now.getUTCHours() < 17 || (await kv(env, key))) return;
+  const b = await ghApi(env, 'branches/satfox').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
+  if (!sha || !made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day || new Date(made + TZ * 3600e3).getUTCHours() < 16) return;
+  const meta = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/sat.json`).then(r => r.ok ? r.json() : null).catch(() => null); if (!meta) return;
+  await setKv(env, key, '1');
+  const hm = iso => new Date(Date.parse(iso) + TZ * 3600e3).toISOString().slice(11, 16), a = hm(meta.first), z = hm(meta.last), v = meta.vis;
+  const T = { uz: ['🇺🇿 <b>O‘zbekcha</b>', `🛰 <b>Sun’iy yo‘ldoshdan bugun · ${a}–${z}</b>`, v ? 'Meteosat tasvirida kun bo‘yi bulutlar qanday harakatlandi — ko‘rinadigan yorug‘lik kanali.' : 'Meteosat tasvirida bulutlar harakati — infraqizil kanal (oq — sovuq, baland bulut).'],
+    ru: ['🇷🇺 <b>Русский</b>', `🛰 <b>Со спутника сегодня · ${a}–${z}</b>`, v ? 'Как за день двигались облака над регионом — снимки Meteosat в видимом свете.' : 'Как двигались облака — Meteosat, инфракрасный канал (белое — холодные высокие облака).'],
+    en: ['🇬🇧 <b>English</b>', `🛰 <b>From space today · ${a}–${z}</b>`, v ? 'How the clouds moved over the region through the day — Meteosat, visible light.' : 'How the clouds moved — Meteosat, infrared (white = cold, high cloud).'] };
+  const blk = L => `${T[L][0]}\n${T[L][1]}\n${T[L][2]}`, SEP = '\n\n▬▬▬▬▬▬▬▬▬▬\n\n';
+  const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `https://raw.githubusercontent.com/${REPO}/${sha}/sat.mp4`, supports_streaming: true, width: 1920, height: 1080, duration: meta.duration || 12,
+    caption: `${blk('uz')}${SEP}${blk('ru')}${SEP}${blk('en')}\n\nℹ️ EUMETSAT · Meteosat IODC`, parse_mode: 'HTML' });
+  if (!r.ok) { console.log('chan sat', r.description); await setKv(env, key, ''); }
 }
 // every night from 03:00: the places asked for at least twice in the last 7 days are built ahead, so in the morning they go out at once;
 // the video is sent silently to the admin to get Telegram's file id, then that message is deleted
