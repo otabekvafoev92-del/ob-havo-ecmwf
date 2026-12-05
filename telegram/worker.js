@@ -2423,11 +2423,7 @@ async function pvCached(env, lat, lon, L2) {
 }
 async function placeVideo(env, chat, lang, lat, lon) {
   const X = PVX[lang] || PVX.ru, key = `pv_${chat}`, last = +(await kv(env, key) || 0);
-  const L2 = lang === 'uz' ? 'uz' : 'ru', hit = await pvCached(env, lat, lon, L2).catch(() => null);
-  if (hit) {
-    const r = await tg(env, 'sendVideo', { chat_id: chat, video: hit.fid, supports_streaming: true, caption: X.capP.replace('{n}', hit.n) + (hit.f ? `\n🗺 ${hit.f}` : '') });
-    if (r.ok) return r;
-  }
+  const L2 = lang === 'uz' ? 'uz' : 'ru';  // since 05.12.2026 no old video is sent: the videos are made fresh, then a 3-2-1 and they go out
   await env.DB.exec('CREATE TABLE IF NOT EXISTS pvq (day TEXT, lat REAL, lon REAL, lang TEXT, n INTEGER, PRIMARY KEY (day, lat, lon, lang))');  // which places people ask for: built ahead every night
   await env.DB.prepare('INSERT INTO pvq (day, lat, lon, lang, n) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT (day, lat, lon, lang) DO UPDATE SET n = n + 1')
     .bind(todayTZ(), Math.round(lat * 20) / 20, Math.round(lon * 20) / 20, L2).run().catch(() => {});
@@ -2437,15 +2433,15 @@ async function placeVideo(env, chat, lang, lat, lon) {
   const full = `${wi ? wi.full : name} · ${coord}`, iso = p ? p[4] : (wi && wi.cc) || '';  // under the video: which place it is, with its district and region
   const cn = iso && NAMES[iso] ? NAMES[iso][lang] : '';
   // the country's video is built every run anyway: when it is there, it goes out now and only the close-up is made
-  const cv = iso ? await vidUrl(iso, L2) : null;
-  if (cv) await tg(env, 'sendVideo', { chat_id: chat, video: cv, supports_streaming: true, width: 1920, height: 1080, caption: X.capC.replace('{n}', cn || name) });
+  const cv = null;
   const r = await ghApi(env, 'actions/workflows/place15.yml/dispatches', { method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ ref: 'main', inputs: { lat: String(lat), lon: String(lon), name, iso, lang: L2, chat: String(chat), only: cv ? 'place' : '' } }) });
   if (!r.ok) { console.log('place15', r.status, await r.text()); return tg(env, 'sendMessage', { chat_id: chat, text: X.fail }); }
   await setKv(env, key, String(Date.now()));
   const pend = JSON.parse((await kv(env, 'pv_pend')) || '[]').filter(x => (x.h7 || x.c !== String(chat)) && Date.now() - x.t < 90 * 60e3);
-  pend.push({ c: String(chat), l: lang, n: name, f: full, cn, t: Date.now(), k: cv ? ['place'] : ['country', 'place'], lat, lon, L2 }); await setKv(env, 'pv_pend', JSON.stringify(pend));
-  return tg(env, 'sendMessage', { chat_id: chat, text: (cv ? X.waitP : X.wait).replace('{n}', name) });
+  const m = await tg(env, 'sendMessage', { chat_id: chat, text: `${X.wait.replace('{n}', name)}\n${h7Bar(3)}` });
+  pend.push({ c: String(chat), l: lang, n: name, f: full, cn, t: Date.now(), k: ['country', 'place'], lat, lon, L2, mid: m.ok ? m.result.message_id : undefined }); await setKv(env, 'pv_pend', JSON.stringify(pend));
+  return m;
 }
 // the on-demand videos are made by GitHub (place15.yml → branch od-<chat>); every cron run the bot looks for the finished ones and sends them
 // what is new in the bot: sent once to the bot's admin on the next cron run after a deploy
@@ -2903,6 +2899,7 @@ async function pvTick(env) {  // each video is pushed by its own job to od-<chat
         const ins = await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(`pvs_${x.c}_${sha}`, String(Date.now())).run();
         if (!ins.meta || !ins.meta.changes) continue;
         const u = `https://raw.githubusercontent.com/${REPO}/${sha}/h72.mp4`;
+        if (x.mid) for (const n of ['3', '2', '1']) { await tg(env, 'editMessageText', { chat_id: x.c, message_id: x.mid, text: `🎬 ${n}…` }).catch(() => {}); await new Promise(r => setTimeout(r, 900)); }
         await tg(env, 'sendChatAction', { chat_id: x.c, action: 'upload_video' });
         const r = await tg(env, 'sendVideo', { chat_id: x.c, video: u, supports_streaming: true, width: 1080, height: 1920, duration: 39, caption: H.cap.replace('{n}', x.n), reply_markup: { inline_keyboard: [[{ text: H.dl, url: u }]] } });
         if (x.mid) await tg(env, 'deleteMessage', { chat_id: x.c, message_id: x.mid });
@@ -2919,6 +2916,9 @@ async function pvTick(env) {  // each video is pushed by its own job to od-<chat
       }
       keep.push(x); continue;
     }
+    if (x.mid && Date.now() - (x.pt || 0) > 20e3 && !x.cd) {  // the progress bar: by time, it takes about 5 minutes
+      x.pt = Date.now(); await tg(env, 'editMessageText', { chat_id: x.c, message_id: x.mid, text: `${X.wait.replace('{n}', x.n)}\n${h7Bar(Math.min(95, 3 + (Date.now() - x.t) / 3300))}` }).catch(() => {});
+    }
     for (const k of (x.k || ['country', 'place'])) {
       const b = await ghApi(env, `branches/od-${x.c}-${k}`).then(r => r.ok ? r.json() : null).catch(() => null);
       const sha = b && b.commit && b.commit.sha, when = b && Date.parse(b.commit.commit.committer.date);
@@ -2926,6 +2926,11 @@ async function pvTick(env) {  // each video is pushed by its own job to od-<chat
       const lock = `pvs_${x.c}_${sha}`;  // two pokes at once must not send it twice
       const ins = await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(lock, String(Date.now())).run();
       if (!ins.meta || !ins.meta.changes) continue;
+      if (x.mid && !x.cd) {  // the first finished video: 3 … 2 … 1, then it goes out
+        x.cd = 1;
+        for (const n of ['3', '2', '1']) { await tg(env, 'editMessageText', { chat_id: x.c, message_id: x.mid, text: `🎬 ${n}…` }).catch(() => {}); await new Promise(r => setTimeout(r, 900)); }
+        await tg(env, 'deleteMessage', { chat_id: x.c, message_id: x.mid }).catch(() => {});
+      }
       const tree = await ghApi(env, `git/trees/${sha}`).then(r => r.ok ? r.json() : null).catch(() => null);
       for (const f of ((tree && tree.tree) || []).map(f => f.path).filter(f => f.endsWith('.mp4'))) {
         const r = await tg(env, 'sendVideo', { chat_id: x.to || x.c, disable_notification: !!x.store, video: `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, supports_streaming: true, width: 1920, height: 1080,
@@ -2940,6 +2945,7 @@ async function pvTick(env) {  // each video is pushed by its own job to od-<chat
       }
     }
     if (left.length && Date.now() - x.t < 45 * 60e3) { keep.push({ ...x, k: left }); continue; }
+    if (left.length && x.mid && !x.cd) await tg(env, 'deleteMessage', { chat_id: x.c, message_id: x.mid }).catch(() => {});
     if (left.length && !x.to) await tg(env, 'sendMessage', { chat_id: x.c, text: X.late });
     await setKv(env, `pv_${x.c}`, '0');
   }
