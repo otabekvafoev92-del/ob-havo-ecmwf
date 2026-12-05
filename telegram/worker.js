@@ -310,17 +310,20 @@ async function sendChanges(env, chat) {
   return tg(env, 'sendMessage', { chat_id: chat, text: out.join('\n').slice(0, 4000), parse_mode: 'HTML', disable_web_page_preview: true });
 }
 async function adminMenu(env, chat) {
-  await tg(env, 'setMyCommands', { scope: { type: 'chat', chat_id: Number(chat) }, commands: [{ command: 'users', description: '👤 Пользователи бота' }, { command: 'searches', description: '🔎 Что ищут (7 дней)' }, { command: 'accuracy', description: '🎯 Точность прогноза' }, { command: 'admin', description: '👑 Статистика' }, { command: 'yt', description: '📺 Видеообзор для YouTube' }, { command: 'changes', description: '🆕 Последние изменения' }, { command: 'dyn', description: '📈 Динамика по дням' }, { command: 'start', description: 'Меню' }] });
+  await tg(env, 'setMyCommands', { scope: { type: 'chat', chat_id: Number(chat) }, commands: [{ command: 'start', description: 'Меню' }, { command: 'users', description: '👤 Пользователи бота' }, { command: 'searches', description: '🔎 Что ищут (7 дней)' }, { command: 'accuracy', description: '🎯 Точность прогноза' }, { command: 'admin', description: '👑 Статистика' }, { command: 'yt', description: '📺 Видеообзор для YouTube' }, { command: 'changes', description: '🆕 Последние изменения' }, { command: 'dyn', description: '📈 Динамика по дням' }] });
+}
+async function setCommands(env) {  // the ☰ command menus (the public one and the groups'); the admin's own is adminMenu
+  await tg(env, 'setMyCommands', { commands: [  // ☰ only the basics: everything else is on the keyboard under the input field
+    { command: 'start', description: '🔤 Til / Язык / Dil' },
+    { command: 'home', description: '🏠 Menyu / Меню (klaviatura / клавиатура)' },
+    { command: 'help', description: 'ℹ️ Yordam, PDF / Помощь, PDF' },
+    { command: 'admin', description: '✉️ Adminga yozish / Написать админу' }] });
+  await tg(env, 'setMyCommands', { scope: { type: 'all_group_chats' }, commands: [{ command: 'sozla', description: 'Davlat va til (adminlar uchun)' }, { command: 'settings', description: 'Страна и язык (для админов)' }, { command: 'bugun', description: 'Bugun va ertaga / Сегодня и завтра' }, { command: 'notify', description: '⏰ Nima yuborilsin / Что присылать (adminlar)' }, { command: 'help', description: 'Yordam / Помощь' }] });
 }
 async function setup(env, url) {
   { const a = await kv(env, 'admin'); if (a) await adminMenu(env, a); }
   const hook = await tg(env, 'setWebhook', { url: `${url.origin}/`, secret_token: await secret(env), allowed_updates: ['message', 'callback_query', 'my_chat_member', 'channel_post'] });
-  await tg(env, 'setMyCommands', { commands: [  // ☰ only the basics: everything else is on the keyboard under the input field
-    { command: 'home', description: '🏠 Menyu / Меню (klaviatura / клавиатура)' },
-    { command: 'help', description: 'ℹ️ Yordam, PDF / Помощь, PDF' },
-    { command: 'admin', description: '✉️ Adminga yozish / Написать админу' },
-    { command: 'start', description: '🔤 Til / Язык / Dil' }] });
-  await tg(env, 'setMyCommands', { scope: { type: 'all_group_chats' }, commands: [{ command: 'sozla', description: 'Davlat va til (adminlar uchun)' }, { command: 'settings', description: 'Страна и язык (для админов)' }, { command: 'bugun', description: 'Bugun va ertaga / Сегодня и завтра' }, { command: 'notify', description: '⏰ Nima yuborilsin / Что присылать (adminlar)' }, { command: 'help', description: 'Yordam / Помощь' }] });
+  await setCommands(env);
   await tg(env, 'setChatMenuButton', { menu_button: { type: 'commands' } });  // ☰ opens the command menu
   await subsDesc(env, true);
   await tg(env, 'setMyDescription', { description: '☀️ Osmon — ob-havo prognozi 15 kunga\n🌧 Yog‘in ehtimoli, 🌡 harorat, ☁️ bulutlar — 10 ta model asosida (ECMWF IFS/AIFS, NOAA GFS/GEFS, DWD ICON/ICON-EPS, UK Met Office, Canada GEPS).\n🌍 Butun dunyo, qit’alar, MDH va Turkiya.\n👥 Guruh yoki kanalga qo‘shing — prognozni o‘zi yuboradi.\n\nПогода на 15 дней по 10 моделям. Добавьте в группу — бот сам будет присылать прогноз.\n\n📢 Kanal / Канал: @osmon_obhavo' });
@@ -2549,6 +2552,10 @@ async function regionsOutlook(env, head) {  // every province's 15 days from ECM
   return (head ? head[0] + '\n\n' : '') + U.join('\n') + '\nMa’lumot: ECMWF IFS.\n\n' + (head ? head[1] + '\n\n' : '') + R.join('\n') + '\nДанные: ECMWF IFS.';
 }
 // one-off (2026-12-03): the weather video as a GIF to the owner only (a try of the new 🎞 button)
+async function cmdsOnce(env) {  // 06.12.2026: /start goes to the top of the ☰ menus (the same call as /setup makes, without opening it)
+  const k = 'cmds_once_20261206'; if (await kv(env, k)) return; await setKv(env, k, '1');
+  try { await setCommands(env); const a = await kv(env, 'admin'); if (a) await adminMenu(env, a); } catch (e) { console.log('cmdsOnce', e && e.message); }
+}
 async function gifOnce(env) {
   const k = 'gif_once_20261203'; if (await kv(env, k)) return; await setKv(env, k, '1');
   const admin = +(await kv(env, 'admin') || 0); if (!admin) return;
@@ -2601,7 +2608,7 @@ const SPECIALS = [
 ];
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
-  await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env); await chanFix(env); await adminMapOnce(env);
+  await cmdsOnce(env); await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env); await chanFix(env); await adminMapOnce(env);
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
