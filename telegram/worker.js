@@ -542,7 +542,13 @@ function admTable(rows, lang, first) {
   const head = `${(first || H[0]).padEnd(w)} ${H[1].padStart(7)}       ${H[2].padStart(7)}`;
   return qTbl([head, '─'.repeat(w + 30), ...rows.map((r, i) => line(nm[i], admCell(r.v[0]), admCell(r.v[1])))]);
 }
-async function adminData(env, rid) { return fetch(`${base(env)}/prob/hr/${rid}_admin.json?v=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); }
+// the source file puts six districts of Tashkent city under the Tashkent region: they go back to the city (by their names; the indexes stay, so every district keeps its forecast)
+const TCITYD = new Set(['Бектемир р-н', 'Сергели р-н', 'Чиланзар р-н', 'Учтепа р-н', 'Яшнобод р-н', 'Мирабад р-н']);
+async function adminData(env, rid) {
+  const A = await fetch(`${base(env)}/prob/hr/${rid}_admin.json?v=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (A && rid === 'UZ' && Array.isArray(A.adm1) && Array.isArray(A.adm2)) { const c = A.adm1.find(a => a.name && a.name.ru === 'Ташкент'); if (c) A.adm2 = A.adm2.map(d => d.name && TCITYD.has(d.name.ru) ? { ...d, p: c.id } : d); }
+  return A;
+}
 // Uzbekistan's regions by zones (Valley / Tashkent and the north / Centre / South / West): one button per zone, the regions of a zone open under it
 const ZONES = [['c', '🏙', { uz: 'Markaz (Toshkent)', ru: 'Центр (Ташкент)', en: 'Centre (Tashkent)' }], ['v', '🌄', { uz: 'Vodiy', ru: 'Долина', en: 'Valley' }], ['z', '🏛', { uz: 'Zarafshon', ru: 'Самарканд · Бухара · Навои', en: 'Samarkand · Bukhara · Navoi' }], ['s', '☀️', { uz: 'Janub', ru: 'Юг', en: 'South' }], ['w', '🌊', { uz: 'Shimoli-g‘arb', ru: 'Северо-запад', en: 'North-west' }]];
 const zoneOf = a => { const e = String((a.name && a.name.en) || '').toLowerCase(); return /tashkent|syrdarya|sirdary|jizzakh|jizzax/.test(e) ? 'c' : /andijan|namangan|fergana/.test(e) ? 'v' : /samarkand|bukhara|navoi|navoiy/.test(e) ? 'z' : /kashkadarya|qashqadaryo|surkhandarya|surxondaryo/.test(e) ? 's' : 'w'; };
