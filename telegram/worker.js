@@ -1996,6 +1996,42 @@ const WMO = {
   en: { 0: 'clear', 1: 'mostly clear', 2: 'partly cloudy', 3: 'overcast', 45: 'fog', 48: 'rime fog', 51: 'drizzle', 53: 'drizzle', 55: 'heavy drizzle', 56: 'freezing drizzle', 57: 'freezing drizzle', 61: 'light rain', 63: 'rain', 65: 'heavy rain', 66: 'freezing rain', 67: 'freezing rain', 71: 'light snow', 73: 'snow', 75: 'heavy snow', 77: 'snow grains', 80: 'showers', 81: 'showers', 82: 'heavy showers', 85: 'snow showers', 86: 'heavy snow showers', 95: 'thunderstorm', 96: 'thunderstorm with hail', 99: 'thunderstorm with hail' } };
 const NOWX = { uz: { now: 'Hozir', feels: 'his qilinadi', hum: 'namlik', wind: 'shamol', gust: 'shiddat', ms: 'm/s' }, ru: { now: 'Сейчас', feels: 'ощущается', hum: 'влажность', wind: 'ветер', gust: 'порывы', ms: 'м/с' }, en: { now: 'Now', feels: 'feels like', hum: 'humidity', wind: 'wind', gust: 'gusts', ms: 'm/s' } };
 const wmoIcon = (c, day) => c >= 95 ? '⛈' : c >= 85 || (c >= 71 && c <= 77) ? '🌨' : c >= 80 ? '🌦' : c >= 51 ? '🌧' : c >= 45 ? '🌫' : c === 3 ? '☁️' : c === 2 ? '⛅' : day ? '☀️' : '🌙';
+// is the point inside the country (UZ, KZ, KG by their boxes, others by the nearest known place of the list)?
+const CBOX = { UZ: [55.9, 73.2, 37.1, 45.6], KZ: [46.4, 87.4, 40.5, 55.5], KG: [69.2, 80.3, 39.1, 43.3] };
+async function inCountry(env, rid, lat, lon, place) {
+  if (!rid || !NAMES[rid] || rid === 'world') return true;
+  if (CBOX[rid]) { const b = CBOX[rid]; return lon >= b[0] && lon <= b[1] && lat >= b[2] && lat <= b[3]; }
+  const np = place || await nearestPlace(env, lat, lon, 300).catch(() => null); return !!np && np[4] === rid;
+}
+// the saved place is replaced by a viewed point only when there is none yet, or the point is in the country the person has chosen
+async function keepPlace(env, chat, lat, lon, place) {
+  const u = await getUser(env, chat).catch(() => null); if (!u || !u.region || !u.place) return true;
+  return inCountry(env, u.region, lat, lon, place);
+}
+// 🌡 «Weather today»: ONE text message, a quote — the place, the date, day and night temperature with the weather, the chance of precipitation, the wind; real data (Open-Meteo), the city's own time zone
+const TQ = {
+  ru: { today: 'Сегодня', day: 'Днём', night: 'Ночью', pr: 'Вероятность осадков', wind: 'Ветер', ms: 'м/с', mo: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], w: { clear: 'ясно', part: 'переменная облачность', cloud: 'облачно', rain: 'дождь', snow: 'снег', storm: 'гроза', fog: 'туман' }, none: 'Не удалось получить прогноз, попробуйте позже.' },
+  uz: { today: 'Bugun', day: 'Kunduzi', night: 'Kechasi', pr: 'Yog‘in ehtimoli', wind: 'Shamol', ms: 'm/s', mo: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], w: { clear: 'ochiq', part: 'o‘zgaruvchan bulutli', cloud: 'bulutli', rain: 'yomg‘ir', snow: 'qor', storm: 'momaqaldiroq', fog: 'tuman' }, none: 'Prognozni olib bo‘lmadi, keyinroq urinib ko‘ring.' },
+  en: { today: 'Today', day: 'Daytime', night: 'Night', pr: 'Chance of precipitation', wind: 'Wind', ms: 'm/s', mo: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], w: { clear: 'clear', part: 'partly cloudy', cloud: 'cloudy', rain: 'rain', snow: 'snow', storm: 'thunderstorm', fog: 'fog' }, none: 'The forecast could not be loaded, try again later.' } };
+const WXI = { clear: '☀️', part: '🌤', cloud: '☁️', rain: '🌧', snow: '❄️', storm: '⛈', fog: '🌫' };
+const wxKind = c => c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? 'rain' : c === 45 || c === 48 ? 'fog' : c === 3 ? 'cloud' : c === 1 || c === 2 ? 'part' : 'clear';
+async function todayQuote(env, chat, lang, lat, lon, place) {
+  const X = TQ[lang] || TQ.ru;
+  const J = await memo(`tq:${lat.toFixed(2)},${lon.toFixed(2)}`, 15 * 60e3, async () => { try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m&wind_speed_unit=ms&timezone=auto&forecast_days=2`); return r.ok ? await r.json() : null; } catch (e) { return null; } });
+  if (!J || !J.hourly) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
+  const h = J.hourly, off = J.utc_offset_seconds || 0, today = new Date(Date.now() + off * 1000).toISOString().slice(0, 10), nextD = new Date(Date.parse(today + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+  const hr = t => +t.slice(11, 13), idx = (f) => h.time.map((t, i) => f(t, hr(t)) ? i : -1).filter(i => i >= 0);
+  const dayI = idx((t, H) => t.startsWith(today) && H >= 7 && H <= 20), nightI = idx((t, H) => (t.startsWith(today) && H >= 21) || (t.startsWith(nextD) && H <= 6)), allI = idx(t => t.startsWith(today));
+  const dom = I => { const ks = I.map(i => wxKind(h.weather_code[i] || 0)), pr = ['storm', 'snow', 'rain'].filter(k => ks.filter(x => x === k).length >= 2); if (pr.length) return pr[0]; if (ks.filter(x => x === 'fog').length >= 3) return 'fog'; const c = ks.filter(x => x === 'cloud').length / (ks.length || 1), p = ks.filter(x => x === 'part').length / (ks.length || 1); return c > .5 ? 'cloud' : c + p > .5 ? 'part' : 'clear'; };
+  const num = (I, key, f) => { const v = I.map(i => h[key][i]).filter(x => x != null); return v.length ? f(...v) : null; }, sg = v => v == null ? '—' : `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}`;
+  const dT = num(dayI, 'temperature_2m', Math.max), nT = num(nightI, 'temperature_2m', Math.min), pp = num(allI, 'precipitation_probability', Math.max), ww = num(dayI.length ? dayI : allI, 'wind_speed_10m', Math.max);
+  const dk = dom(dayI), nk = dom(nightI.length ? nightI : dayI), d = new Date(today + 'T12:00:00Z');
+  const wh = place ? null : await whereIs(env, lat, lon, lang).catch(() => null), nmP = place ? pname(place, lang) : (wh && wh.short) || `${lat.toFixed(2)}, ${lon.toFixed(2)}`, cn = place && place[4] && NAMES[place[4]] ? NAMES[place[4]][lang] : '';
+  const where = cn && !nmP.includes(cn) ? `${nmP}, ${cn}` : nmP;
+  const lines = [`📍 ${esc(where)}`, `📅 ${X.today}, ${d.getUTCDate()} ${X.mo[d.getUTCMonth()]}`, `${WXI[dk]} ${X.day}: ${sg(dT)} °C, ${X.w[dk]}`, `${nk === 'clear' ? '🌙' : WXI[nk]} ${X.night}: ${sg(nT)} °C, ${X.w[nk]}`, `🌧️ ${X.pr}: ${pp == null ? '—' : Math.round(pp)}%`, `💨 ${X.wind}: ${ww == null ? '—' : Math.round(ww)} ${X.ms}`];
+  const nr = chat > 0 ? await notifRowFor(env, chat).catch(() => null) : null;
+  return tg(env, 'sendMessage', { chat_id: chat, text: `<blockquote>${lines.join('\n')}</blockquote>`, parse_mode: 'HTML', ...(nr ? { reply_markup: { inline_keyboard: [nr] } } : {}) });
+}
 async function nowWeather(lat, lon) {
   const k = `now:${lat.toFixed(2)},${lon.toFixed(2)}`;
   return memo(k, 10 * 60e3, async () => {
@@ -2046,7 +2082,7 @@ async function modelVote(lat, lon, lang) {
 }
 async function pointForecast(env, chat, lang, lat, lon, place, kbOver, range) {
   const L = PT[lang];
-  await saveUser(env, chat, { place: JSON.stringify([lat, lon]) });
+  if (!(chat > 0) || (await keepPlace(env, chat, lat, lon, place))) await saveUser(env, chat, { place: JSON.stringify([lat, lon]) });  // a forecast looked at in another country (Dubai in the world menu) does not become «my place»
   // the 0.25° tiles of the region first (the same numbers as the videos, city texts and hourly forecast), the 0.5° world tiles elsewhere
   const idx = dir => memo(dir, 600e3, async () => (await fetch(`${base(env)}/prob/${dir}/index.json`, { cf: { cacheTtl: 600 } })).json().catch(() => null));
   let I = null, r = null;
@@ -3959,12 +3995,12 @@ async function privateMsg(msg, env) {
     if (act === 'air') { await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'typing' }); return sendAir(env, chat.id, lang, rid); }
     if (act === 'notif') return notifList(env, chat.id, lang);
     if (act === 'accuracy') return sendAccuracy(env, chat.id, lang);
-    if (act === 'now') {  // right now at the user's place (or the country's capital), with the forecast below
-      const pl = u && u.place ? JSON.parse(u.place) : null;
-      if (pl) {  // just the weather right now, short; the 15 days are one button away
-        const np = await nearestPlace(env, pl[0], pl[1]), c = await nowWeather(+pl[0], +pl[1]), line = nowLine(c, lang);
-        return pointForecast(env, chat.id, lang, pl[0], pl[1], np, undefined, 'todaytxt');  // the text: the weather now and today by the hour
-      }
+    if (act === 'now') {  // today's weather as one quote: the person's place when it is inside the chosen country, else that country's capital — never a place from another country
+      let pl = u && u.place ? JSON.parse(u.place) : null;
+      if (pl && !(await inCountry(env, rid, +pl[0], +pl[1]))) pl = null;
+      if (!pl && rid === 'UZ') pl = [41.311, 69.279];  // Uzbekistan: Tashkent
+      if (!pl) { const C = (await cities(env, rid, lang).catch(() => null)) || (await cities(env, rid, 'ru').catch(() => null)), c0 = C && C.cities && C.cities.find(c => c.lat != null); pl = c0 ? [c0.lat, c0.lon] : null; }
+      if (pl) return todayQuote(env, chat.id, lang, +pl[0], +pl[1], await nearestPlace(env, +pl[0], +pl[1], 25));
       return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].locAsk, reply_markup: locOnce(lang) });
     }
     if (act === 'days') return cbk(`D:${lang}:${rid}`);
