@@ -4,7 +4,7 @@ name: Deploy bot
 on:
   push:
     branches: [main]
-    paths: ['telegram/worker.js']
+    paths: ['telegram/worker.js', 'telegram/texts.js', 'telegram/tests/**']
   workflow_dispatch:
 permissions: {contents: read}
 concurrency: {group: bot, cancel-in-progress: false}
@@ -15,7 +15,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: check
-        run: node --check telegram/worker.js
+        run: |
+          node --check telegram/worker.js
+          node --check telegram/texts.js
+          node --test telegram/tests/*.test.mjs
       - name: deploy
         env:
           CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -29,6 +32,6 @@ jobs:
                        {"type":"ai","name":"AI"}]}
           EOF
           r=$(curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts/osmon-bot" -H "Authorization: Bearer $CF" \
-                -F "metadata=@meta.json;type=application/json" -F "worker.js=@telegram/worker.js;type=application/javascript+module")
+                -F "metadata=@meta.json;type=application/json" -F "worker.js=@telegram/worker.js;type=application/javascript+module" -F "texts.js=@telegram/texts.js;type=application/javascript+module")
           echo "$r" | head -c 400; echo
           echo "$r" | grep -q '"success": *true' || exit 1

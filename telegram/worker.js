@@ -10,6 +10,7 @@
 // cron trigger (e.g. every 20 minutes) for the automatic group posts.
 // Connect once: open <worker URL>/setup in a browser (webhook, command menus, bot description).
 
+import * as TXT from './texts.js';  // the texts of the posts (templates, checks): telegram/texts.js
 const NAMES = {
   world: { uz: 'Butun dunyo', ru: 'Весь мир', en: 'Whole world' }, EU: { uz: 'Yevropa', ru: 'Европа', en: 'Europe' }, AS: { uz: 'Osiyo', ru: 'Азия', en: 'Asia' },
   AF: { uz: 'Afrika', ru: 'Африка', en: 'Africa' }, NA: { uz: 'Shimoliy Amerika', ru: 'Северная Америка', en: 'North America' },
@@ -2003,6 +2004,7 @@ const TQ = {
   en: { today: 'Today', day: 'Daytime', night: 'Night', pr: 'Chance of precipitation', wind: 'Wind', ms: 'm/s', mo: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], w: { clear: 'clear', part: 'partly cloudy', cloud: 'cloudy', rain: 'rain', snow: 'snow', storm: 'thunderstorm', fog: 'fog' }, none: 'The forecast could not be loaded, try again later.' } };
 const WXI = { clear: '☀️', part: '🌤', cloud: '☁️', rain: '🌧', snow: '❄️', storm: '⛈', fog: '🌫' };
 const wxKind = c => c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? 'rain' : c === 45 || c === 48 ? 'fog' : c === 3 ? 'cloud' : c === 1 || c === 2 ? 'part' : 'clear';
+const TQL = l => (l === 'uz' ? 'uz' : 'ru');   // the texts module speaks Russian and Uzbek; English falls back to Russian here (the English texts come with the next stage)
 async function todayQuote(env, chat, lang, lat, lon, place) {
   const X = TQ[lang] || TQ.ru;
   const J = await memo(`tq:${lat.toFixed(2)},${lon.toFixed(2)}`, 15 * 60e3, async () => { try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m&wind_speed_unit=ms&timezone=auto&forecast_days=2`); return r.ok ? await r.json() : null; } catch (e) { return null; } });
@@ -2016,9 +2018,14 @@ async function todayQuote(env, chat, lang, lat, lon, place) {
   const dk = dom(dayI), nk = dom(nightI.length ? nightI : dayI), d = new Date(today + 'T12:00:00Z');
   const wh = place ? null : await whereIs(env, lat, lon, lang).catch(() => null), nmP = place ? pname(place, lang) : (wh && wh.short) || `${lat.toFixed(2)}, ${lon.toFixed(2)}`, cn = place && place[4] ? (NAMES[place[4]] ? NAMES[place[4]][lang] : (() => { const w = WORLD.find(x => x[0] === place[4]); return w ? wname(w, lang) : ''; })()) : '';
   const where = cn && !nmP.includes(cn) ? `${nmP}, ${cn}` : nmP;
-  const lines = [`📍 ${esc(where)}`, `📅 ${X.today}, ${d.getUTCDate()} ${X.mo[d.getUTCMonth()]}`, `${WXI[dk]} ${X.day}: ${sg(dT)} °C, ${X.w[dk]}`, `${nk === 'clear' ? '🌙' : WXI[nk]} ${X.night}: ${sg(nT)} °C, ${X.w[nk]}`, `🌧️ ${X.pr}: ${pp == null ? '—' : Math.round(pp)}%`, `💨 ${X.wind}: ${ww == null ? '—' : Math.round(ww)} ${X.ms}`];
+  // the text: telegram/texts.js (the template, the conclusion, the checks); the numbers are the same as before
+  const post = TXT.todayPost({ name: nmP, country: cn && !nmP.includes(cn) ? cn : '', tz: J.timezone }, { date: today, tmax: dT, tmin: nT, kind: dk, nightKind: nk === dk ? undefined : nk, pop: pp, wind: ww },
+    { updated: new Date(), models: ['Open-Meteo'] }, TQL(lang), { nowIso: new Date().toISOString() });
+  const out = TXT.safeText(post, TQL(lang)); if (out.errors.length) console.log('today post checks:', JSON.stringify(out.errors));
+  if (lang === 'en') out.text = `<blockquote>${(() => { const lines = [`📍 ${esc(where)}`, `📅 ${X.today}, ${d.getUTCDate()} ${X.mo[d.getUTCMonth()]}`, `${WXI[dk]} ${X.day}: ${sg(dT)} °C, ${X.w[dk]}`, `${nk === 'clear' ? '🌙' : WXI[nk]} ${X.night}: ${sg(nT)} °C, ${X.w[nk]}`, `🌧️ ${X.pr}: ${pp == null ? '—' : Math.round(pp)}%`, `💨 ${X.wind}: ${ww == null ? '—' : Math.round(ww)} ${X.ms}`]; return lines.join('\n'); })()}</blockquote>`;   // English: the earlier plain quote until the English texts are added
+  if (!out.text) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   const nr = chat > 0 ? await notifRowFor(env, chat).catch(() => null) : null;
-  return tg(env, 'sendMessage', { chat_id: chat, text: `<blockquote>${lines.join('\n')}</blockquote>`, parse_mode: 'HTML', ...(nr ? { reply_markup: { inline_keyboard: [nr] } } : {}) });
+  return tg(env, 'sendMessage', { chat_id: chat, text: out.text, parse_mode: 'HTML', ...(nr ? { reply_markup: { inline_keyboard: [nr] } } : {}) });
 }
 async function nowWeather(lat, lon) {
   const k = `now:${lat.toFixed(2)},${lon.toFixed(2)}`;
