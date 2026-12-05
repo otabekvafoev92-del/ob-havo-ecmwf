@@ -363,12 +363,21 @@ const sig = (t, max = 1024, lang, html = false) => {
   return t;  // too long for the caption: left whole (never cut inside HTML)
 };
 const qTbl = lines => `<blockquote>${lines.map(l => `<code>${esc(l)}</code>`).join('\n')}</blockquote>`;  // a table as a quote (monospace lines kept, so the columns still line up)
+async function notifRowFor(env, chat) {  // the "Notify me about forecasts" row, or null when the person already has them on
+  if (!env.DB) return null; const u = await getUser(env, chat); if (!u || u.notif_on === 1 || !u.lang) return null;
+  const X = gx(u.lang); return [{ text: X.nbtn, callback_data: `NY:${u.lang}:on` }];
+}
 async function tg(env, method, body) {
   if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && (typeof body.caption === 'string' || /^send(Video|Animation)$/.test(method))) body = { ...body, caption: sig(body.caption || '', 1024, undefined, body.parse_mode === 'HTML') };
   else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0]) body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption || '', 1024, undefined, body.media[0].parse_mode === 'HTML') }, ...body.media.slice(1)] };
   else if (body && method === 'sendMessage' && typeof body.text === 'string' && (body.text.length >= 250 || body.chat_id === CHAN) && !(body.reply_markup && body.reply_markup.force_reply)) body = { ...body, text: sig(body.text, 4096, undefined, body.parse_mode === 'HTML') };
   // under every video / picture of the channel: buttons that open the bot and send the regions' weather map at once (/start map_<lang>)
   if (body && body.chat_id === CHAN && /^send(Video|Photo|Animation)$/.test(method) && !body.reply_markup) body = { ...body, reply_markup: { inline_keyboard: [[['uz', '🗺 Viloyatlar'], ['ru', '🗺 Области'], ['en', '🗺 Regions']].map(([l, t]) => ({ text: t, url: `https://t.me/ObHavo_ECMWF_bot?start=map_${l}` }))] } };
+  // the bot only (not the channel): under every video and picture sent to a person — "Notify me about forecasts", until they are on
+  if (body && typeof body.chat_id === 'number' && body.chat_id > 0 && /^send(Video|Photo)$/.test(method) && !(body.reply_markup && body.reply_markup.keyboard)) {
+    const nr = await notifRowFor(env, body.chat_id).catch(() => null);
+    if (nr) { const rm = body.reply_markup && body.reply_markup.inline_keyboard ? body.reply_markup : { inline_keyboard: [] }; body = { ...body, reply_markup: { ...rm, inline_keyboard: [...rm.inline_keyboard, nr] } }; }
+  }
   if (body && body.reply_markup && (body.reply_markup.inline_keyboard || body.reply_markup.keyboard)) body = { ...body, reply_markup: dedupeKb(body.reply_markup) };
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return r.json();
@@ -729,6 +738,7 @@ const FXT = {
 async function fxMenu(env, chat, lang, mode) {  // the second level: the periods
   const X = FXT[lang] || FXT.ru, vid = mode === 'v', hs = vid ? [15, 7, 72] : [15, 7, 72, 48];
   const rows = [[{ text: X.back, callback_data: `VM:${lang}:UZ` }, { text: (HK[lang] || HK.ru).home, callback_data: `HM:${lang}` }], hs.slice(0, 2).map(h => ({ text: X.d[h], callback_data: `FH:${lang}:${mode}:${h}` })), hs.slice(2).map(h => ({ text: X.d[h], callback_data: `FH:${lang}:${mode}:${h}` }))];
+  if (!vid) { const M = SUBM[lang] || SUBM.ru, u = await getUser(env, chat).catch(() => null), pl = u && u.place ? JSON.parse(u.place) : [41.311, 69.279]; rows.push([{ text: M.week, callback_data: `MA:${lang}:wkpick` }], [{ ...phBtn(lang, +pl[0], +pl[1]), text: M.photo }]); }
   if (vid) rows.push([{ text: X.old.prob, callback_data: `VP:${lang}:UZ` }, { text: X.old.temp, callback_data: `TV:${lang}:UZ` }], [{ text: X.old.cloud, callback_data: `CV:${lang}:UZ` }, { text: X.old.moist, callback_data: `MV:${lang}:UZ` }]);
   return tg(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', text: X.h.replace('{k}', vid ? X.v : X.p), reply_markup: { inline_keyboard: rows.filter(r => r.length) } });
 }
@@ -747,7 +757,8 @@ async function fxSend(env, chat, lang, mode, h) {
   const media = ['t', 'p', 'w'].map((v, i) => ({ type: 'photo', media: raw(`${h}_${v}_${L}.jpg`), ...(i === 0 ? { caption: `🖼 <b>${X.d[h]}</b> · ${X.capp}`, parse_mode: 'HTML' } : {}) }));
   const r = await tg(env, 'sendMediaGroup', { chat_id: chat, media });
   if (!r.ok) { console.log('fx photo', r.description); return tg(env, 'sendMessage', { chat_id: chat, text: X.wait }); }
-  return tg(env, 'sendMessage', { chat_id: chat, text: `${X.d[h]} ✅`, reply_markup: { inline_keyboard: nav } });
+  const nr = await notifRowFor(env, chat).catch(() => null);
+  return tg(env, 'sendMessage', { chat_id: chat, text: `${X.d[h]} ✅`, reply_markup: { inline_keyboard: nr ? [nr, ...nav] : nav } });
 }
 async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one menu: two big buttons a row
   const X = VMX[lang] || VMX.ru, b = (t, k) => ({ text: X[t], callback_data: `${k}:${lang}:${rid}` }), pl = u && u.place ? JSON.parse(u.place) : null;
@@ -1568,14 +1579,13 @@ async function subMenu(env, chat, lang, rid, which, u) {
   const pl = u && u.place ? JSON.parse(u.place) : CAP[rid] || CAP.UZ;
   let rows;
   const tr = `${base(env)}/live.html?r=UZ&l=${lang}&lat=41.311&lon=69.279&traffic=1`, trB = { text: { ru: '🚗 Пробки на карте (Яндекс)', uz: '🚗 Tirbandliklar xaritada (Yandex)', en: '🚗 Traffic on the map (Yandex)' }[lang] || '🚗 Пробки', ...(chat > 0 ? { web_app: { url: tr } } : { url: tr }) };
-  if (which === 'uzb') rows = [[a('now'), a('days')], [{ text: M.week, callback_data: `MA:${lang}:wkpick` }, { ...phBtn(lang, +pl[0], +pl[1]), text: M.photo }], [a('regions'), a('alerts')],
+  if (which === 'uzb') rows = [[a('now'), a('days')], [{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [a('regions'), a('alerts')],
     [{ text: WQB[lang] || WQB.ru, callback_data: `WQ:${lang}` }], [{ text: R.fog, callback_data: `FG:${lang}:UZ` }, { text: M.remind, callback_data: `NS:${lang}:days` }], [trB]];
-  else if (which === 'fc') rows = [[a('now'), a('days')], [{ text: M.week, callback_data: `MA:${lang}:wkpick` }, phBtn(lang, +pl[0], +pl[1])], [a('alerts'), { text: WQB[lang] || WQB.ru, callback_data: `WQ:${lang}` }],
+  else if (which === 'fc') rows = [[a('now'), a('days')], [{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [a('alerts'), { text: WQB[lang] || WQB.ru, callback_data: `WQ:${lang}` }],
     [{ text: M.remind, callback_data: `NS:${lang}:days` }], [{ text: R.fog, callback_data: `FG:${lang}:${rid}` }, { text: '⏰ ' + R.fog.replace(/^\S+\s/, ''), callback_data: `NS:${lang}:fog` }]];
   else if (which === 'mtnair') rows = [[a('mtn'), a('air')], [a('alerts')]];
   else rows = [[{ text: { ru: '🌐 Язык · Til · Language', uz: '🌐 Til · Язык · Language', en: '🌐 Language · Til · Язык' }[lang] || '🌐 Язык', callback_data: `MA:${lang}:langpick` }],
     [{ text: M.country, callback_data: `MA:${lang}:countries` }, a('cities')], [a('daily'), a('notif')], [{ text: WQB[lang] || WQB.ru, callback_data: `WQ:${lang}` }], ...(rid === 'UZ' ? [[a('dyn'), a('accuracy')]] : [[a('accuracy')]]), [a('help'), a('reset')]];
-  rows[1] && which === 'fc' && (rows[1][1] = { ...rows[1][1], text: M.photo });
   if (which === 'uzb') return tg(env, 'sendMessage', { chat_id: chat, text: { ru: '🇺🇿 <b>Узбекистан</b> — прогноз, области, предупреждения', uz: '🇺🇿 <b>O‘zbekiston</b> — prognoz, viloyatlar, ogohlantirishlar', en: '🇺🇿 <b>Uzbekistan</b> — forecast, provinces, warnings' }[lang], parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } });
   return tg(env, 'sendMessage', { chat_id: chat, text: M[which], parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } });
 }
