@@ -2195,14 +2195,14 @@ function cardSvg(d, bg) {
   y += 236 + 46;
   body += T(d.nh, 56, y, 34, '#ffd29c', { b: 1 }); y += 22;
   const lo = Math.min(...d.list.map(r => r.lo)), hi = Math.max(...d.list.map(r => r.hi)), sp = Math.max(1, hi - lo), bx0 = 470, bw = 250;
-  if (d.cols) { body += T(d.cols[0], bx0 - 16, y + 14, 22, '#ffd29c', { a: 'end', b: 1 }) + T(d.cols[1], bx0 + bw + 16, y + 14, 22, '#ffd29c', { b: 1 }); y += 30; }
+  if (d.cols) { body += T(d.cols[1], bx0 - 16, y + 14, 22, '#ffd29c', { a: 'end', b: 1 }) + T(d.cols[0], bx0 + bw + 16, y + 14, 22, '#ffd29c', { b: 1 }); y += 30; }
   d.list.forEach((r, j) => { const yy = y + 16 + j * 58;
     if (j % 2 === 0) body += `<rect x="40" y="${yy}" width="${W - 80}" height="56" rx="14" fill="#ffffff" fill-opacity="0.05"/>`;
-    body += T(r.wd, 64, yy + 38, 28, '#ffffff', { b: 1 }) + svgIcon(r.ic, 300, yy + 28, 23) + T(r.lot, bx0 - 16, yy + 38, 27, '#ffffff', { a: 'end', op: 0.75 });
-    let a0 = bx0 + bw * (r.lo - lo) / sp, a1 = bx0 + bw * (r.hi - lo) / sp; if (a1 - a0 < 12) a1 = a0 + 12;
-    body += `<defs><linearGradient id="t${j}" x1="0" x2="1"><stop offset="0" stop-color="${tColor(r.lo)}"/><stop offset="1" stop-color="${tColor(r.hi)}"/></linearGradient></defs>`;
+    body += T(r.wd, 64, yy + 38, 28, '#ffffff', { b: 1 }) + svgIcon(r.ic, 300, yy + 28, 23) + T(r.hit, bx0 - 16, yy + 38, 27, '#ffffff', { a: 'end', b: 1 });
+    let a0 = bx0 + bw * (hi - r.hi) / sp, a1 = bx0 + bw * (hi - r.lo) / sp; if (a1 - a0 < 12) a1 = a0 + 12;
+    body += `<defs><linearGradient id="t${j}" x1="0" x2="1"><stop offset="0" stop-color="${tColor(r.hi)}"/><stop offset="1" stop-color="${tColor(r.lo)}"/></linearGradient></defs>`;
     body += `<rect x="${bx0}" y="${yy + 23}" width="${bw}" height="10" rx="5" fill="#ffffff" fill-opacity="0.12"/><rect x="${a0.toFixed(1)}" y="${yy + 23}" width="${(a1 - a0).toFixed(1)}" height="10" rx="5" fill="url(#t${j})"/>`;
-    body += T(r.hit, bx0 + bw + 16, yy + 38, 27, '#ffffff', { b: 1 });
+    body += T(r.lot, bx0 + bw + 16, yy + 38, 27, '#ffffff', { op: 0.75 });
     if (r.p >= 20) { const col = r.snow ? '#c9a7ff' : '#5fb0ff';
       body += `<path d="M${W - 258} ${yy + 30} L${W - 250} ${yy + 14} L${W - 242} ${yy + 30} A8 8 0 1 1 ${W - 258} ${yy + 30} Z" fill="${col}"/>` + T(`${r.p}%`, W - 230, yy + 38, 27, col, { b: 1 }) + (r.mm ? T(r.mm, W - 60, yy + 38, 25, '#ffffff', { a: 'end', op: 0.7 }) : '');
     } else body += T('—', W - 230, yy + 38, 27, '#ffffff', { op: 0.35 }); });
