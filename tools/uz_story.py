@@ -25,7 +25,7 @@ def clean(n, lang):
     return n.strip()
 
 
-MAINOBL = ['Чирчик', 'Ангрен', 'Алмалык', 'Нурафшон', 'Янгийул', 'Бекабад', 'Ахангаран', 'Паркент', 'Пскент', 'Чиназ', 'Зангиата', 'Бука']
+MAINOBL = ['Чирчик', 'Ангрен', 'Алмалык', 'Нурафшон', 'Янгийул', 'Бекабад', 'Ахангаран', 'Паркент', 'Пскент', 'Чиназ', 'Зангиата', 'Бука', 'Кибрай', 'Бостанлик']
 
 
 def groups():
@@ -37,7 +37,7 @@ def groups():
         c = [d for d in A2 if d['p'] == 8 and d['name']['ru'] in (f'г. {nm}', f'{nm} р-н')]
         c.sort(key=lambda d: not d['name']['ru'].startswith('г.'))
         if c: d = c[0]; obl.append((nm, clean(d['name']['uz'], 'uz'), d['name']['en'].replace(' (city)', ''), d['c'][0], d['c'][1]))
-    out = []
+    obl = obl[:12]; out = []
     for kind, L in (('city', TCITY), ('obl', obl), ('rep', reg)):
         pg = math.ceil(len(L) / 6)
         for i in range(pg): out.append((kind, i + 1, pg, L[i * 6:(i + 1) * 6]))
@@ -196,7 +196,7 @@ def backdrop(bg):
 
 def card(nm, dv, nv, kd, X, cw, ch):
     c = Image.new('RGBA', (int(cw), int(ch)), (0, 0, 0, 0)); d = ImageDraw.Draw(c)
-    d.rounded_rectangle((0, 0, cw - 1, ch - 1), 34, fill=(255, 255, 255, 26), outline=(255, 255, 255, 70), width=2)
+    d.rounded_rectangle((0, 0, cw - 1, ch - 1), 34, fill=(10, 16, 38, 140), outline=(255, 255, 255, 80), width=2)
     d.rounded_rectangle((0, 0, cw - 1, 84), 34, fill=(255, 255, 255, 18)); d.rectangle((0, 50, cw - 1, 84), fill=(255, 255, 255, 18))
     d.text((cw / 2, 44), nm.upper(), font=F('Bold', 40 if len(nm) < 13 else 31), fill=(255, 255, 255, 255), anchor='mm')
     ics = int(ch * .34); c.alpha_composite(ic(kd, ics), (int((cw - ics) / 2), 100))
