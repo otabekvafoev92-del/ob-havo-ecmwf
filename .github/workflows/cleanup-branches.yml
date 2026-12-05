@@ -1,0 +1,24 @@
+name: Delete branches (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      branches:
+        description: 'space-separated branch names to delete (never main)'
+        required: true
+permissions:
+  contents: write
+jobs:
+  del:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - name: Delete
+        env:
+          LIST: ${{ inputs.branches }}
+        run: |
+          for b in $LIST; do
+            case "$b" in main|osmon-site|ondemand|hazard|ustory) echo "skip protected $b"; continue;; esac
+            git push origin --delete "$b" && echo "deleted $b" || echo "FAIL $b"
+          done
