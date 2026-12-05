@@ -6,6 +6,7 @@ concurrency: {group: pages, cancel-in-progress: false}
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
@@ -14,6 +15,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     environment: {name: github-pages, url: '${{ steps.d.outputs.page_url }}'}
     steps:
       - id: d

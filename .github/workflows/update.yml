@@ -26,6 +26,7 @@ concurrency:
 jobs:
   gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     outputs:
       go: ${{ steps.g.outputs.go }}
     steps:
@@ -309,6 +310,7 @@ jobs:
   deploy:
     needs: assemble
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

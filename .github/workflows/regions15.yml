@@ -11,6 +11,7 @@ permissions: {contents: write, actions: read}
 jobs:
   m:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     outputs: {idx: '${{ steps.s.outputs.idx }}'}
     steps:
       - id: s
@@ -69,6 +70,7 @@ jobs:
     needs: v
     if: always() && inputs.only == ''
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 1}

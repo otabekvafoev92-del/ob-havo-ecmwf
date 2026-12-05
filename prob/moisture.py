@@ -311,6 +311,7 @@ def video_tv(F, region, lang, mp4, run, off=5, paths=()):
         cap.set_text(msg)
         t = run + dt.timedelta(hours=float(h) + off); clock.set_text(f"{X['wd'][t.weekday()]} {t:%d.%m} · {t:%H}:{t:%M} {X['tz']}")
         fig.savefig(fdir / f'{f:03d}.png', dpi=150)
+        SN = T2 <= 0.5  # snow where it is freezing (was undefined here)
         wet = float(np.mean(P[land] >= 1)) if land.any() else 0.0
         levels.append({'rain': min(1.0, wet * 2.5), 'snow': bool(land.any() and (P[land & SN] >= 1).sum() > (P[land & ~SN] >= 1).sum()), 'wind': float(np.clip(np.nanmean(np.hypot(U, V)) / 22, 0.15, 0.7)), 'storm': 0.0})
     plt.close(fig)

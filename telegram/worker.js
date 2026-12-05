@@ -342,7 +342,7 @@ const osmonMark = (x, y, size, ink = '#ffffff', op = 1) => `<g transform="transl
 // the two links: ALWAYS the last two paragraphs of a post (one blank line before and between), after the forecast, the notes and the warning; nothing after them
 const LINKS = L => { const T = { uz: ['OSMON OB-HAVO kanali', 'Ob-havo prognozi boti'], ru: ['Канал OSMON OB-HAVO', 'Бот с прогнозом погоды'], en: ['OSMON OB-HAVO channel', 'Weather forecast bot'] }[L] || ['OSMON OB-HAVO kanali', 'Ob-havo prognozi boti']; return `📣 ${T[0]}: @osmon_obhavo\n\n🛰️ ${T[1]}: @ObHavo_ECMWF_bot`; };
 const stripLinks = t => { let x = String(t || ''); for (let n = 0; n < 6; n++) { const y = x.replace(/\s*\n[^\n]{0,120}@(osmon_obhavo|ObHavo_ECMWF_bot)[^\n]{0,60}\s*$/, ''); if (y === x) break; x = y; } return x.replace(/\s+$/, ''); };
-const SIGN = '📣 @osmon_obhavo  ·  🤖 @ObHavo_ECMWF_bot', SIGN1 = '@osmon_obhavo  ·  @ObHavo_ECMWF_bot';  // the signature under every post (one tidy line; the old one was two plain lines)
+const SIGN1 = '@osmon_obhavo  ·  @ObHavo_ECMWF_bot';  // the signature under every post (one tidy line; the old one was two plain lines)
 // every video, picture and forecast text says that this is an unofficial weather service
 const DISC = { ru: 'ℹ️ Неофициальный прогноз: это не Узгидромет и не государственный канал. Официальную погоду смотрите в Узгидромете.', uz: 'ℹ️ Norasmiy prognoz: bu O‘zgidromet ham, davlat kanali ham emas. Rasmiy ob-havo uchun O‘zgidrometga murojaat qiling.', en: 'ℹ️ Unofficial forecast: not Uzhydromet and not a state channel. For the official weather, see Uzhydromet.' };
 const discLang = t => /[а-яё]/i.test(t) ? 'ru' : /\b(the|and|days?|weather|rain|snow|forecast|clouds?|wind)\b/i.test(t) ? 'en' : 'uz';
@@ -427,7 +427,6 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 
 /* ---------- keyboards ---------- */
 const langKb = (p = 'L') => ({ inline_keyboard: [[{ text: '🇺🇿 O‘zbekcha', callback_data: `${p}:uz` }, { text: '🇷🇺 Русский', callback_data: `${p}:ru` }, { text: '🇬🇧 English', callback_data: `${p}:en` }]] });
-const countryKb = (lang, p = 'C') => ({ inline_keyboard: GROUPS.map(row => row.map(id => ({ text: `${FLAG[id]} ${NAMES[id][lang]}`, callback_data: `${p}:${lang}:${id}` }))) });
 const OLK = { uz: '📅 Haftalar va oylar', ru: '📅 Недели и месяцы', en: '📅 Weeks and months' };
 // Uzbekistan: the past week, the next two weeks, this and next month and the dust (prob/outlook.py), in segments:
 // first a menu of periods, then each period's maps on their own with the same buttons under the last one
@@ -1475,16 +1474,6 @@ const RKL_OLD = {
   ru: { days: '🗓 15 дней', video: '🎬 Видео на 15 дней', outlook: '📅 Недели и месяцы', mtn: '🏔 Горы и снег', now: '🌡 Сейчас', cities: '🏙 Города', loc: '📍 Моё место', countries: '🌍 Страны', daily: '🔔 Каждый день', accuracy: '🎯 Точность', alerts: '⚠️ Предупреждения', site: '🗺 Сайт и глобус', home: '🏠 Главная', reset: '🔄 Сбросить', help: 'ℹ️ Помощь' },
   uz: { days: '🗓 15 kun', video: '🎬 15 kunlik video', outlook: '📅 Haftalar va oylar', mtn: '🏔 Tog‘lar va qor', now: '🌡 Hozir', cities: '🏙 Shaharlar', loc: '📍 Mening joyim', countries: '🌍 Davlatlar', daily: '🔔 Har kuni', accuracy: '🎯 Aniqlik', alerts: '⚠️ Ogohlantirishlar', site: '🗺 Sayt va globus', reset: '🔄 Qayta boshlash', help: 'ℹ️ Yordam' },
   en: { days: '🗓 15 days', video: '🎬 15-day video', outlook: '📅 Weeks and months', mtn: '🏔 Mountains and snow', now: '🌡 Now', cities: '🏙 Cities', loc: '📍 My location', countries: '🌍 Countries', daily: '🔔 Every day', accuracy: '🎯 Accuracy', alerts: '⚠️ Alerts', site: '🗺 Website and globe', reset: '🔄 Reset', help: 'ℹ️ Help' } };
-// «🌧 Rain and clouds»: everything about rain and snow in one place; «⚙️ More»: the rare things
-const RAINM = { ru: { t: '🌧 <b>Осадки и тучи</b> — выберите:', now: '⏱ Сегодня и завтра (видео)', pr: '🎬 Вероятность осадков, 15 дней' }, uz: { t: '🌧 <b>Yog‘in va bulutlar</b> — tanlang:', now: '⏱ Bugun va ertaga (video)', pr: '🎬 Yog‘in ehtimoli, 15 kun' },
-  en: { t: '🌧 <b>Precipitation and clouds</b> — choose:', now: '⏱ Today and tomorrow (video)', pr: '🎬 Chance of precipitation, 15 days' } };
-function rainMenu(env, chat, lang, rid) {
-  const X = TJX[lang] || TJX.ru, M = RAINM[lang] || RAINM.ru, R = RKL[lang] || RKL.ru;
-  const rows = [[{ text: M.now, callback_data: `MA:${lang}:hourly` }],
-    [{ text: X.m15, callback_data: `MV:${lang}:${rid}` }], [{ text: X.acc, callback_data: `AV:${lang}:${rid}` }], [{ text: M.pr, callback_data: `V:${lang}:${rid}` }],
-    [{ text: (SATX[lang] || SATX.ru).cl, callback_data: `SV:${lang}:${rid}:clouds` }], ...moistBtns(env, lang, rid, chat)];
-  return tg(env, 'sendMessage', { chat_id: chat, text: M.t, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } });
-}
 // the satellite videos (tools/sat_videos.py, the workflow sat.yml every ~30 min, kept on the repository's "sat" branch)
 const SATX = { ru: { cl: '🛰 Спутник онлайн: тучи и осадки', rn: '🌧 Видео со спутника: где идут осадки', capc: 'Спутник Meteosat (EUMETSAT) за 6 часов: белое — ясно, серое — тучи, синее — осадки', capr: 'Где идут осадки: оценка со спутника (H SAF) за 6 часов',
     last: 'последний снимок', none: 'Видео со спутника готовится — загляните через несколько минут.' },
@@ -1729,34 +1718,14 @@ async function cityPicker(env, chat, lang, id, u) {
   return tg(env, 'sendMessage', { chat_id: chat, text: `${FLAG[id]} <b>${NAMES[id][lang]}</b> · ${DK[lang].ask}`, parse_mode: 'HTML', reply_markup: { keyboard: rows, resize_keyboard: true, input_field_placeholder: { uz: 'Shahar nomi…', ru: 'Название города…', en: 'City name…' }[lang] } });
 }
 function menuKb(env, lang, id) { return replyKb(env, lang, id); }
-const VALL = { ru: '🎬 Видео · 48 ч · 7 дн · 15 дн', uz: '🎬 Video · 48 soat · 7 kun · 15 kun', en: '🎬 Video · 48 h · 7 d · 15 d' };
-function menuKbInline(env, lang, id) {
-  return { inline_keyboard: [
-    // coloured buttons (Telegram 2026+): blue = main actions, green = forecast texts, the rest plain
-    [{ text: T[lang].today, callback_data: `T:${lang}:${id}`, style: 'primary' }],
-    [{ text: (VALL[lang] || VALL.ru), callback_data: `VM:${lang}:${id}`, style: 'primary' }],
-    [{ text: T[lang].cities, callback_data: `Y:${lang}:${id}` }, { text: T[lang].sub, callback_data: `B:${lang}:${id}` }],
-    [{ text: T[lang].site, web_app: { url: site(env, `prob/${id}/${lang}/prob`) } }, { text: T[lang].back, callback_data: `L:${lang}` }],
-    [{ text: (RTX[lang] || RTX.ru).btn, callback_data: `RT:${lang}:${id}`, style: 'success' }],
-    [{ text: (HK[lang] || HK.ru).reset, callback_data: `RS:${lang}` }],
-  ] };
-}
 const HK = {
   uz: { home: '🏠 Bosh menyu', reset: '🔄 Qayta boshlash', ask: 'Sozlamalarni o‘chirib, boshidan boshlaymizmi?\nDavlat, saqlangan joy va kunlik prognoz obunasi o‘chiriladi.', yes: '✅ Ha, qayta boshlash', no: '❌ Yo‘q', done: '🔄 Sozlamalar tozalandi. Tilni tanlang:' },
   ru: { home: '🏠 Главная', reset: '🔄 Сбросить', ask: 'Сбросить настройки и начать заново?\nБудут удалены: выбранная страна, сохранённое место и подписка на ежедневный прогноз.', yes: '✅ Да, сбросить', no: '❌ Нет', done: '🔄 Настройки сброшены. Выберите язык:' },
   en: { home: '🏠 Main menu', reset: '🔄 Reset', ask: 'Reset the settings and start over?\nThe chosen country, the saved location and the daily forecast subscription will be deleted.', yes: '✅ Yes, reset', no: '❌ No', done: '🔄 The settings are reset. Choose a language:' } };
-const homeRow = lang => [{ text: (HK[lang] || HK.ru).home, callback_data: `HM:${lang}` }, { text: (HK[lang] || HK.ru).reset, callback_data: `RS:${lang}` }];
 const DK = {
   uz: { ask: '15 kunlik prognoz: shaharni tanlang yoki dunyodagi istalgan shahar nomini yozing (masalan: Parij, Dubay)', mine: 'Mening joyim', loc: '📍 Joylashuvni yuborish', other: '🌍 Boshqa davlat', vid: '🎬 Shu shahar videosi', vidC: '🎬 Video 15 kun', more: '🏙 Boshqa shahar', globe: '🌍 Globusda ochish' },
   ru: { ask: 'Прогноз на 15 дней: выберите город или напишите название любого города мира (например: Париж, Дубай)', mine: 'Моё место', loc: '📍 Отправить геолокацию', other: '🌍 Другая страна', vid: '🎬 Видео этого города', vidC: '🎬 Видео на 15 дней', more: '🏙 Другой город', globe: '🌍 Открыть на глобусе' },
   en: { ask: '15-day forecast: choose a city or type the name of any city in the world (e.g. Paris, Dubai)', mine: 'My location', loc: '📍 Send location', other: '🌍 Another country', vid: '🎬 This city’s video', vidC: '🎬 15-day video', more: '🏙 Another city', globe: '🌍 Open on the globe' } };
-// under a 15-day text: the matching video (this city's own, or the country's), another city, the countries
-function dayKb(lang, rid, cityVideo) {
-  const X = DK[lang] || DK.ru;
-  return { inline_keyboard: [
-    [cityVideo ? { text: X.vid, callback_data: cityVideo, style: 'primary' } : { text: X.vidC, callback_data: `V:${lang}:${rid}`, style: 'primary' }],
-    [{ text: X.more, callback_data: `D:${lang}:${rid}` }, { text: X.other, callback_data: `L:${lang}` }], homeRow(lang)] };
-}
 const helpKb = lang => ({ inline_keyboard: [[{ text: T[lang].pdf, callback_data: `P:${lang}` }, { text: T[lang].adm, callback_data: `M:${lang}` }]] });
 // groups and channels cannot open Mini Apps from buttons: plain links
 const LIVE = { ru: '🗺 Новая карта: погода на Яндекс Карте · 7 дней', uz: '🗺 Yangi xarita: ob-havo Yandex xaritada · 7 kun', en: '🗺 New map: the weather on Yandex Maps · 7 days' };
@@ -1878,7 +1847,6 @@ const MK = {  // the main keyboard under the chat: four buttons for everything
   uz: { today: '📅 Bugun va ertaga', d15: '🗓 15 kun', video: '🎬 Video', more: '⚙️ Menyu' },
   en: { today: '📅 Today and tomorrow', d15: '🗓 15 days', video: '🎬 Video', more: '⚙️ Menu' },
 };
-const mainKb = () => ({ remove_keyboard: true });  // (kept for old callers)
 const locOnce = lang => ({ keyboard: [[{ text: PT[lang].locBtn, request_location: true }]], resize_keyboard: true, one_time_keyboard: true });
 const FILLER = new Set('погода погоду погоды прогноз в во на для город городе сегодня завтра какая какой ob-havo obhavo havo bugun ertaga shahar shahrida hava durumu bugün yarın için weather in today tomorrow'.split(' '));
 // today and tomorrow hour by hour: the country's video with the main city's timing and clothing advice (prob/hourly.py)
@@ -1929,7 +1897,6 @@ async function sendHourly(env, chat, lang, id) {
   if (!r.ok) return tg(env, 'sendMessage', { chat_id: chat, text: cap, parse_mode: 'HTML', reply_markup: kb });
   return r;
 }
-const locKb = lang => ({ keyboard: [[{ text: PT[lang].locBtn, request_location: true }]], resize_keyboard: true, is_persistent: true });
 const MEMO = new Map();  // per-isolate cache: answers stay fast between messages
 async function memo(key, ttl, fn) { const m = MEMO.get(key); if (m && Date.now() - m.t < ttl) return m.v; const v = await fn(); if (v) MEMO.set(key, { t: Date.now(), v }); return v; }
 const NOPL = new Set(["AQ", "AS", "AU", "CK", "FJ", "FM", "GU", "KI", "MH", "MP", "NC", "NF", "NR", "NU", "NZ", "PF", "PG", "PN", "PW", "SB", "TO", "TV", "VU", "WF", "WS"]);  // Australia, Oceania and Antarctica were taken off the bot (04.12.2026): their towns are not offered
@@ -2067,20 +2034,6 @@ function nowLine(c, lang) {
   return `${wmoIcon(c.weather_code, c.is_day)} <b>${X.now}: ${f(c.temperature_2m)}</b>${w ? `, ${w}` : ''}\n      ${X.feels} ${f(c.apparent_temperature)} · ${X.hum} ${Math.round(c.relative_humidity_2m)}% · ${X.wind} ${Math.round(c.wind_speed_10m)} ${X.ms}${c.wind_gusts_10m >= 10 ? ` (${X.gust} ${Math.round(c.wind_gusts_10m)})` : ''}${c.uv_index != null && c.is_day ? ` · ${uvText(c.uv_index, lang)}` : ''}${nowcast(c, lang) ? `\n      🕒 ${nowcast(c, lang)}` : ''}`;
 }
 const MAPB = { ru: '🗺 Показать на карте (район выделен)', uz: '🗺 Xaritada ko‘rsatish (tuman ajratilgan)', en: '🗺 Show on the map (district marked)' };
-// a second opinion for the brief: 10 of the world's models (Open-Meteo) — how many expect ≥1 mm tomorrow at this place
-const OM_MODELS = 'ecmwf_ifs025,ecmwf_aifs025_single,gfs_global,ncep_aigfs025,icon_global,ukmo_global_deterministic_10km,gem_global,cma_grapes_global,jma_gsm,meteofrance_arpege_world';
-const MVX = { ru: { some: 'Завтра осадки ждут {k} из {n} моделей мира', none: 'Завтра все {n} моделей мира — без осадков' },
-  uz: { some: 'Ertaga {n} ta jahon modelidan {k} tasi yog‘in kutmoqda', none: 'Ertaga {n} ta jahon modelining barchasi — yog‘insiz' },
-  en: { some: '{k} of {n} world models expect precipitation tomorrow', none: 'All {n} world models: no precipitation tomorrow' } };
-async function modelVote(lat, lon, lang) {
-  const k = `${lat.toFixed(1)},${lon.toFixed(1)}`;
-  const j = await memo(`mv:${k}`, 1800e3, async () => (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&daily=precipitation_sum&forecast_days=3&timezone=auto&models=${OM_MODELS}`)).json()).catch(() => null);
-  if (!j || !j.daily) return '';
-  const v = Object.entries(j.daily).filter(([key]) => key.startsWith('precipitation_sum')).map(([, a]) => a && a[1]).filter(x => x != null);
-  if (v.length < 5) return '';
-  const X = MVX[lang] || MVX.ru, wet = v.filter(x => x >= 1).length;
-  return (wet ? X.some : X.none).replace('{k}', wet).replace('{n}', v.length);
-}
 async function pointForecast(env, chat, lang, lat, lon, place, kbOver, range) {
   const L = PT[lang];
   if (!(chat > 0) || (await keepPlace(env, chat, lat, lon, place))) await saveUser(env, chat, { place: JSON.stringify([lat, lon]) });  // a forecast looked at in another country (Dubai in the world menu) does not become «my place»
@@ -2421,21 +2374,6 @@ const PHX = { ru: { btn: '🖼 Фото прогноза на 15 дней', t: '
   uz: { btn: '🖼 15 kunlik prognoz rasmi', t: '{n} · 15 kunlik prognoz', p: 'Yog‘in ehtimoli, %', hi: 'Kunduzi, °C', lo: 'Kechasi, °C', src: 'Osmon · ECMWF (IFS, AIFS) modellari · Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', fail: '😔 Rasmni chizib bo‘lmadi, keyinroq urinib ko‘ring.' },
   en: { btn: '🖼 15-day forecast picture', t: '{n} · 15-day forecast', p: 'Chance of precipitation, %', hi: 'By day, °C', lo: 'At night, °C', src: 'Osmon · ECMWF (IFS, AIFS) models · Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', fail: '😔 Could not draw the picture, try again later.' } };
 const phBtn = (lang, lat, lon) => ({ text: (PHX[lang] || PHX.ru).btn, callback_data: `PH:${lang}:${(+lat).toFixed(3)}:${(+lon).toFixed(3)}` });
-function chart15(X, nm, lab, D, rc, r1) {  // Chart.js 2 config as code (the label formatters are functions)
-  const F = { hi: 'function(v){return (v>0?"+":"")+v+"°"}', pc: 'function(v){return v>=10?v+"%":""}', tk: 'function(v){return v+"°"}' };
-  const cfg = { type: 'bar', data: { labels: lab, datasets: [
-      { type: 'line', label: X.hi, data: D.map(x => r1(x.hi)), yAxisID: 't', borderColor: '#e0601b', backgroundColor: '#e0601b', borderWidth: 4, pointRadius: 6, fill: false, lineTension: 0.35, datalabels: { align: 'top', color: '#c2410c', font: { size: 22, weight: 'bold' }, formatter: '@hi' } },
-      { type: 'line', label: X.lo, data: D.map(x => r1(x.lo)), yAxisID: 't', borderColor: '#3f7fd6', backgroundColor: '#3f7fd6', borderWidth: 3, pointRadius: 5, fill: false, lineTension: 0.35, datalabels: { align: 'bottom', color: '#1d4ed8', font: { size: 19, weight: 'bold' }, formatter: '@hi' } },
-      { label: X.p, data: D.map(x => x.p), yAxisID: 'p', backgroundColor: D.map(rc), barPercentage: 0.75, datalabels: { anchor: 'end', align: 'start', color: '#15202b', font: { size: 18, weight: 'bold' }, formatter: '@pc' } }] },
-    options: { layout: { padding: { left: 20, right: 30, top: 10, bottom: 10 } },
-      title: { display: true, text: [X.t.replace('{n}', nm)], fontSize: 40, fontColor: '#14233a', fontStyle: 'bold', padding: 24 },
-      legend: { position: 'bottom', labels: { fontSize: 22, fontColor: '#5b6876', padding: 26 } },
-      scales: { xAxes: [{ gridLines: { display: false }, ticks: { fontSize: 20, fontColor: '#15202b' } }],
-        yAxes: [{ id: 'p', position: 'right', ticks: { min: 0, max: 300, display: false }, gridLines: { display: false } },
-                { id: 't', position: 'left', ticks: { fontSize: 18, fontColor: '#98a3ae', callback: '@tk', min: Math.floor(Math.min(...D.map(x => x.lo)) - 8), max: Math.ceil(Math.max(...D.map(x => x.hi)) + 4) }, gridLines: { color: '#eef1f4' } }] },
-      plugins: { datalabels: { display: true } } } };
-  return JSON.stringify(cfg).replace(/"@(hi|pc|tk)"/g, (m, k) => F[k]);
-}
 function chart15Svg(X, nm, sub, D, lang, cl) {  // the 15 days as a dark Full HD chart: the day/night temperature band, the chance of rain or snow, the day's icon
   const W = 1920, H = 1080, F = 'font-family="DejaVu Sans, Verdana, sans-serif"', n = D.length;
   const T = (t, x, y, sz, col, o = {}) => `<text x="${x}" y="${y}" ${F} font-size="${sz}" font-weight="${o.b ? 700 : 400}" fill="${col}"${o.a ? ` text-anchor="${o.a}"` : ''}${o.op ? ` fill-opacity="${o.op}"` : ''}>${esc(String(t))}</text>`;
@@ -2587,26 +2525,6 @@ async function changesTick(env) {
 // the channel @osmon_obhavo: every morning a 15-day video of each of Uzbekistan's 14 provinces (place15.yml, the same close-up as "my place");
 // each is tagged <channel>x<k> so the 14 runs do not share one branch, and pvTick sends it to the channel as soon as it is ready
 const CHAN = -1005868797289;
-const PROV = [['Toshkent shahri', 41.311, 69.279], ['Toshkent viloyati', 41.0, 69.36], ['Andijon viloyati', 40.783, 72.344], ['Farg‘ona viloyati', 40.384, 71.784],
-  ['Namangan viloyati', 40.998, 71.673], ['Sirdaryo viloyati', 40.49, 68.785], ['Jizzax viloyati', 40.116, 67.842], ['Samarqand viloyati', 39.655, 66.976],
-  ['Qashqadaryo viloyati', 38.861, 65.79], ['Surxondaryo viloyati', 37.224, 67.278], ['Buxoro viloyati', 39.768, 64.421], ['Navoiy viloyati', 40.103, 65.374],
-  ['Xorazm viloyati', 41.55, 60.631], ['Qoraqalpog‘iston Respublikasi', 42.461, 59.611]];
-// the channel: the vertical forecast short every morning at 07:30 (the WATCH cron runs at :30), once the morning build of the "extra" branch is there
-const CSHORT_ONCE = '2026-11-28T17:15:00Z';
-async function chanShortTick(env) {
-  if ((await kv(env, 'cshort_once')) !== CSHORT_ONCE) {  // one extra send, once the build started at CSHORT_ONCE is on the branch
-    const b0 = await ghApi(env, 'branches/extra').then(r => r.ok ? r.json() : null).catch(() => null), m0 = b0 && b0.commit && b0.commit.commit && Date.parse(b0.commit.commit.committer.date);
-    if (m0 && m0 > Date.parse(CSHORT_ONCE)) { await setKv(env, 'cshort_once', CSHORT_ONCE); const r0 = await sendExtra(env, CHAN, 'uz', 'short', true); console.log('chan short once', r0 && r0.ok, r0 && r0.description); }
-  }
-  const now = new Date(Date.now() + TZ * 3600e3), h = now.getUTCHours(), mi = now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
-  if (h * 60 + mi < 7 * 60 + 28 || h >= 11 || (await kv(env, 'cshort_' + day))) return;
-  const b = await ghApi(env, 'branches/extra').then(r => r.ok ? r.json() : null).catch(() => null);
-  const made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
-  if (!made || made < Date.parse(PREV_AFTER) || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;  // not today's yet: the next run looks again
-  await setKv(env, 'cshort_' + day, '1');
-  const r = await sendExtra(env, CHAN, 'uz', 'short', true); console.log('chan short', r && r.ok, r && r.description);
-  if (!(r && r.ok)) await setKv(env, 'cshort_' + day, '');
-}
 // special videos (El Niño, the world's day…): when a build has put the file on its branch, the channel gets it once, then every
 // person who uses the bot, a few per run (Workers: 50 requests a run), by Telegram's file id; quietly at night
 // one-off (2026-12-03): the three province videos (15 days ×2, 48 hours) → the channel, ONE post each in Uzbek AND Russian, then every province's outlook in both languages
@@ -2674,7 +2592,6 @@ async function regionsOnce(env) {
 // a channel video's caption in one structure: the bold title, the details as a quote, the links of the bot and the channel at the end
 const prettyCap = c => { const f = (t, L) => { if (!t || /<blockquote>/.test(t)) return t; const m = t.match(/^([^\n]*<\/b>[^\n]*)\n([\s\S]+)$/); if (!m) return t;
   return `${m[1]}\n<blockquote>${m[2].trim()}</blockquote>\n🤖 @ObHavo_ECMWF_bot · 📢 @osmon_obhavo`; }; return Object.fromEntries(Object.entries(c || {}).map(([L, t]) => [L, f(t, L)])); };
-const triCap = c => c.en ? `🇺🇿 ${c.uz}\n\n🇷🇺 ${c.ru}\n\n🇬🇧 ${c.en}` : `🇺🇿 ${c.uz}\n\n🇷🇺 ${c.ru}`;
 const SPECIALS_ON = true;  // each video below goes once its build (after its `after`) is checked
 const SPECIALS = [
   { id: 'smog_voiced', branch: 'explain', after: '2026-11-28T22:05:00Z', file: 'explain_{L}.mp4', vert: true, both: true, capJson: 'explain.json',
@@ -2868,26 +2785,6 @@ async function startTick(env) {
     console.log('start', wf, r.status);
   }
 }
-// the channel: ONE video for the republic every morning (no more video per province), uz then ru; under it, in a quote, today's and tomorrow's weather
-// and the average day / night temperature over the 14 regions (prob/hr/UZ_admin.json); sent once the day's build of the "p15" branch is there
-const CHDISC = { uz: 'ℹ️ Ushbu prognoz rasmiy meteorologik ma’lumot hisoblanmaydi. Ma’lumotlar yetakchi xalqaro meteorologik modellar, birinchi navbatda ECMWF, asosida avtomatik ravishda shakllantiriladi va axborot maqsadida taqdim etiladi. Rasmiy ob-havo ma’lumotlari uchun O‘zgidrometning rasmiy resurslariga murojaat qilishingizni tavsiya etamiz.',
-  ru: 'ℹ️ Этот прогноз не является официальной метеорологической информацией. Данные формируются автоматически на основе ведущих международных моделей (прежде всего ECMWF) и предоставляются в информационных целях. Официальные данные — на ресурсах Узгидромета.' };
-function repCaption(A, lang, kind = '72') {
-  const L = lang === 'uz' ? 'uz' : 'ru', sg = v => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-  const MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-  const rows = [0, 1].map(k => {
-    const v = (A.adm1 || []).map(a => a.v && a.v[k]).filter(Boolean); if (!v.length || !A.days || !A.days[k]) return null;
-    const night = mean(v.filter(x => x[0] != null).map(x => x[0])), day = mean(v.filter(x => x[1] != null).map(x => x[1])), wet = v.filter(x => x[2] >= 60), n = v.length;
-    const dt = new Date(A.days[k] + 'T12:00:00Z'), wd = (WDF[L])[dt.getUTCDay()], dd = `${dt.getUTCDate()} ${(L === 'uz' ? MU : MR)[dt.getUTCMonth()]}`;
-    const sn = wet.filter(x => x[3]).length, rn = wet.length - sn;  // wet = regions with a chance of 60% and more (the map's darker colours); rain and snow counted apart
-    const parts = [rn ? (L === 'uz' ? `🌧 yomg‘ir: ${rn} ta viloyatda` : `🌧 дождь: ${rn} из ${n} областей`) : '', sn ? (L === 'uz' ? `❄️ qor: ${sn} ta viloyatda` : `❄️ снег: ${sn} из ${n} областей`) : ''].filter(Boolean);
-    const wx = !wet.length ? (L === 'uz' ? '☀️ asosan yog‘insiz (ehtimol 60% dan kam)' : '☀️ в основном без осадков (вероятность ниже 60%)') : parts.join(' · ') + (L === 'uz' ? ' (ehtimol ≥60%)' : ' (вероятность ≥60%)');
-    return `<b>${k ? (L === 'uz' ? 'Ertaga' : 'Завтра') : (L === 'uz' ? 'Bugun' : 'Сегодня')}, ${wd}, ${dd}</b>\n${wx}\n☀️ ${L === 'uz' ? 'kunduzi' : 'днём'} ${sg(day)} · 🌙 ${L === 'uz' ? 'kechasi' : 'ночью'} ${sg(night)}`;
-  }).filter(Boolean);
-  const head = kind === '15' ? (L === 'uz' ? '🎬 🇺🇿 <b>O‘zbekiston · yog‘ingarchilik ehtimoli va harorat · 15 kun · 3 soatlik qadam</b>' : '🎬 🇺🇿 <b>Узбекистан · вероятность осадков и температура · 15 дней · шаг 3 часа</b>') : (L === 'uz' ? '🎬 🇺🇿 <b>O‘zbekiston · yog‘ingarchilik ehtimoli va harorat · 72 soat soatma-soat</b>' : '🎬 🇺🇿 <b>Узбекистан · вероятность осадков и температура · 72 часа по часам</b>');
-  const note = L === 'uz' ? '<i>O‘rtacha harorat — 14 viloyat bo‘yicha</i>' : '<i>Средняя температура — по 14 областям</i>';
-  return `${head}\n<blockquote>${rows.join('\n\n')}</blockquote>\n${note}\n\n${CHDISC[L]}\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot`;
-}
 // a second message under the video (a caption is limited to 1024 characters): every region, today and tomorrow, as quotes
 function repRegions(A, lang) {
   const L = lang === 'uz' || lang === 'en' ? lang : 'ru', ME = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], TR = { uz: ['Bugun', 'Ertaga', '☀️ Kunduz / 🌙 Tun', 'Belgilar: ☀️ kunduz / 🌙 tun · 💧 yog‘in ehtimoli'], ru: ['Сегодня', 'Завтра', '☀️ День / 🌙 Ночь', 'Обозначения: ☀️ день / 🌙 ночь · 💧 вероятность осадков'], en: ['Today', 'Tomorrow', '☀️ Day / 🌙 Night', 'Legend: ☀️ day / 🌙 night · 💧 chance of precipitation'] }[L], sg = v => v == null ? '–' : `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`;
@@ -2901,19 +2798,6 @@ function repRegions(A, lang) {
     return `<b>${head}</b>\n${TR[2]}\n<blockquote expandable>${rows.join('\n')}</blockquote>`;
   };
   return `${blk(0)}\n\n${blk(1)}\n\n<i>${TR[3]}</i>`;
-}
-// the channel's videos: every day the NEXT 72 HOURS by the hour (branch p72), and on Sundays the 15 days in 3-hour steps (branch p15); each goes once its build of the day is there
-async function chanPost(env, branch, stem, kind, day) {
-  const key = `chan_${kind}_${day}`; if (await kv(env, key)) return;
-  const b = await ghApi(env, `branches/${branch}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
-  if (!sha || !made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;  // today's build is not there yet: the next run looks again
-  const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); if (!A || !A.adm1) return;
-  await setKv(env, key, '1');
-  for (const L of ['uz', 'ru']) {
-    const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `https://raw.githubusercontent.com/${REPO}/${sha}/${stem}_${L}.mp4`, supports_streaming: true, width: 1920, height: 1080, caption: repCaption(A, L, kind), parse_mode: 'HTML', disable_notification: L === 'ru' });
-    if (!r.ok) { console.log('chan', kind, L, r.description); if (L === 'uz') { await setKv(env, key, ''); return; } continue; }
-    if (kind === '72') await tg(env, 'sendMessage', { chat_id: CHAN, text: repRegions(A, L), parse_mode: 'HTML', reply_parameters: { message_id: r.result.message_id }, disable_notification: true });
-  }
 }
 // 11:00 every day: the air-quality card of Uzbekistan (tools/air_card.py, branch "air"), uz then ru
 async function chanAir(env, now, day) {
@@ -3292,34 +3176,12 @@ function evCaption(L, P, name, s, dname) {  // a point's next 12 hours in a few 
   if (fg.length) out.push(X.ffog.replace('{a}', hrs[fg[0]]).replace('{b}', hrs[Math.min(n - 1, fg[fg.length - 1] + 1)]));
   return out.join('\n');
 }
-function evNearest(P, lon, lat) {  // the district nearest to a point (its centre)
-  let best = null;
-  for (const [rid, ds] of Object.entries(P.districts || {})) for (let j = 0; j < ds.length; j++) { const d = ds[j], q = (d.c[0] - lon) ** 2 * 0.57 + (d.c[1] - lat) ** 2; if (!best || q < best.q) best = { rid, j, q }; }
-  return best;
-}
 async function evPlaceVideo(env, chat, L, rid, caption) {  // the region's video with the place's forecast under it
   const X = EVT[L]; let meta = {}; try { meta = await (await fetch(`${EVRAW}/ev/meta.json?t=${Math.floor(Date.now() / 300e3)}`)).json(); } catch (e) {}
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
   const r = await tg(env, 'sendVideo', { chat_id: chat, video: `${EVRAW}/ev/reg/${rid}_${L}.mp4?v=${encodeURIComponent(meta.made || Math.floor(Date.now() / 1800e3))}`, caption: caption.slice(0, 1000), parse_mode: 'HTML', supports_streaming: true, width: 1080, height: 1920, reply_markup: evKb(L) });
   if (!r || !r.ok) return tg(env, 'sendMessage', { chat_id: chat, text: caption + '\n\n' + X.err, parse_mode: 'HTML', reply_markup: evKb(L) });
   return r;
-}
-async function evVillage(env, chat, lang, q, lon, lat) {  // a village by name (the places of the site) or a location
-  const L = lang === 'uz' ? 'uz' : 'ru', X = EVT[L], P = await evPoints(env); if (!P) return tg(env, 'sendMessage', { chat_id: chat, text: X.err });
-  let name = q;
-  if (lon == null) {
-    const n = norm(q), ps = (await places(env)).filter(p => p[4] === 'UZ');
-    const p = ps.find(p => [p[0], p[1], p[2], p[3]].some(x => norm(x) === n)) || ps.find(p => [p[0], p[1], p[2], p[3]].some(x => norm(x).startsWith(n)));
-    if (!p) return tg(env, 'sendMessage', { chat_id: chat, text: X.nf.replace('{q}', q) });
-    name = pname(p, L); lat = p[5]; lon = p[6];
-  }
-  const b = evNearest(P, lon, lat); if (!b) return tg(env, 'sendMessage', { chat_id: chat, text: X.err });
-  const d = P.districts[b.rid][b.j];
-  return evPlaceVideo(env, chat, L, b.rid, evCaption(L, P, name || d[L], d, d[L]));
-}
-async function evMenu(env, chat, lang) {
-  const L = lang === 'uz' ? 'uz' : 'ru';
-  return tg(env, 'sendMessage', { chat_id: chat, text: EVT[L].t, parse_mode: 'HTML', reply_markup: evKb(L) });
 }
 async function sendEv(env, chat, lang, which) {
   const L = lang === 'uz' ? 'uz' : 'ru', X = EVT[L], fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
@@ -4001,7 +3863,7 @@ async function privateMsg(msg, env) {
       if (pl && !(await inCountry(env, rid, +pl[0], +pl[1]))) pl = null;
       if (!pl && rid === 'UZ') pl = [41.311, 69.279];  // Uzbekistan: Tashkent
       if (!pl) { const C = (await cities(env, rid, lang).catch(() => null)) || (await cities(env, rid, 'ru').catch(() => null)), c0 = C && C.cities && C.cities.find(c => c.lat != null); pl = c0 ? [c0.lat, c0.lon] : null; }
-      if (pl) return todayQuote(env, chat.id, lang, +pl[0], +pl[1], await nearestPlace(env, +pl[0], +pl[1], 25));
+      if (pl) return todayQuote(env, chat.id, lang, +pl[0], +pl[1], (await nearestPlace(env, +pl[0], +pl[1], 25)) || (rid === 'UZ' && Math.abs(pl[0] - 41.311) < 0.01 ? ['Ташкент', 'Toshkent', 'Tashkent', '', 'UZ', 41.311, 69.279] : null));
       return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].locAsk, reply_markup: locOnce(lang) });
     }
     if (act === 'days') return cbk(`D:${lang}:${rid}`);
