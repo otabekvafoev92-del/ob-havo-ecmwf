@@ -239,6 +239,7 @@ export default {
       await run('stale', () => staleTick(env));
       await run('pt', () => ptTick(env));
       await run('pv', () => pvTick(env));
+      await run('subsweep', () => subSweepTick(env));
       await run('changes', () => changesTick(env));
       await run('tk48', () => tk48Tick(env));
       await run('ann', () => annTick(env));
@@ -911,14 +912,14 @@ async function watchAsk(env, chat, lang, force) {
   const W = WX[lang] || WX.ru, w = await watchGet(env, chat);
   if (!force && w && (w.asked === todayTZ() || (w.on_ === 0 && w.asked))) return;
   await watchSet(env, chat, { asked: todayTZ(), lang });
-  const kb = [[{ text: W.send, request_location: true }], ...(w && w.lat != null ? [[{ text: W.sameP + (w.name || '📍') }]] : []), [{ text: W.off }]];
+  const kb = [[{ text: W.send, request_location: true }], ...(w && w.lat != null ? [[{ text: W.sameP + (w.name || '📍') }]] : []), [{ text: ((await getUser(env, chat).catch(() => null)) || {}).notif_on === 1 ? gx(lang).non : gx(lang).nbtn }]];
   return tg(env, 'sendMessage', { chat_id: chat, text: W.ask, parse_mode: 'HTML', reply_markup: { keyboard: kb, resize_keyboard: true, one_time_keyboard: true } });
 }
 async function watchTick(env) {
   if (!env.DB) return; await db(env);
   const rows = (await env.DB.prepare("SELECT * FROM watch WHERE on_ = 1 AND lat IS NOT NULL ORDER BY COALESCE(checked, '') LIMIT 22").all()).results;
   for (const w of rows) {
-    const now = Date.now(); await env.DB.prepare('UPDATE watch SET checked = ?2 WHERE chat_id = ?1').bind(w.chat_id, new Date(now).toISOString()).run();
+    const now = Date.now(); await env.DB.prepare('UPDATE watch SET checked = ?2 WHERE chat_id = ?1').bind(w.chat_id, new Date(now).toISOString()).run(); if (!(await canNotify(env, w.chat_id))) continue;
     // the place and four points 20 km around it (a storm nearby), with today's and tomorrow's day temperature and rain
     const la0 = +w.lat, lo0 = +w.lon, dl = 0.18, dk = 0.18 / Math.cos(la0 * Math.PI / 180), pts = [[la0, lo0], [la0 + dl, lo0], [la0, lo0 + dk], [la0 - dl, lo0], [la0, lo0 - dk]];
     const J = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pts.map(q => q[0].toFixed(3)).join(',')}&longitude=${pts.map(q => q[1].toFixed(3)).join(',')}&current=temperature_2m,apparent_temperature,precipitation,rain,snowfall,weather_code,wind_gusts_10m&minutely_15=precipitation,snowfall,weather_code&forecast_minutely_15=6&daily=temperature_2m_max,precipitation_sum&forecast_days=3&wind_speed_unit=ms&timezone=auto`).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -1051,7 +1052,7 @@ async function notifTick(env, small = false, chanOnly = false) {  // chanOnly: o
   let heavy = 0, done = 0, br = 0;
   due = due.filter(n => n.chat_id === CHAN || (n.sec === 'traj' ? done++ < (small ? 5 : 12) : n.sec === 'brief' ? br++ < (small ? 3 : 7) : heavy++ < (small ? 2 : 6)));  // the channel is never held back by the caps  // each send costs 2–3 of the 50 requests a run may make
   for (const n of due) {
-    await env.DB.prepare('UPDATE notif SET last_day = ?3 WHERE chat_id = ?1 AND sec = ?2').bind(n.chat_id, n.sec, day).run();
+    await env.DB.prepare('UPDATE notif SET last_day = ?3 WHERE chat_id = ?1 AND sec = ?2').bind(n.chat_id, n.sec, day).run(); if (!(await canNotify(env, n.chat_id))) continue;
     if (NWEEKLY[n.sec] && !monday) continue;
     const lang = RKL[n.lang] ? n.lang : 'ru', rid = NAMES[n.region] ? n.region : 'UZ';  // (groups: saved from their settings)
     let r = null;
@@ -1290,7 +1291,7 @@ async function mtnTick(env) {
   const ev = JSON.parse((await kv(env, 'mtn_new')) || '[]'); if (!ev.length) return;
   const due = (await env.DB.prepare("SELECT * FROM mtn WHERE COALESCE(ver, '') <> ?1 LIMIT 10").bind(ver).all()).results;
   for (const s of due) {
-    const lang = MTX[s.lang] ? s.lang : 'ru', X = MTX[lang], out = [X.alert];
+    const lang = MTX[s.lang] ? s.lang : 'ru', X = MTX[lang], out = [X.alert]; if (!(await canNotify(env, s.chat_id))) { await env.DB.prepare('UPDATE mtn SET ver = ?2 WHERE chat_id = ?1').bind(s.chat_id, ver).run(); continue; }
     for (const e of ev) {
       const sp = M.spots.find(x => x.id === e.id), d = sp && sp.days.find(x => x.d === e.d); if (!d) continue;
       out.push('', `<b>${esc(sp.name[lang] || sp.name.ru)}</b> — ${dayLabel(d.d, lang)}: ${X.fresh(Math.round(d.sn), X.cm)} ${wIcon(d.code)}`);
@@ -1665,7 +1666,7 @@ async function alertTick(env) {
   const due = (await env.DB.prepare("SELECT * FROM subs WHERE COALESCE(alert_run, '') <> ?1 LIMIT 8").bind(A.run).all()).results;
   const me = due.length && fresh.length ? await tg(env, 'getMe', {}) : null, bot = me && me.ok ? me.result.username : '';
   for (const s of due) {
-    const regs = regionsOf(s), items = fresh.filter(i => regs.includes(i.region));
+    const regs = regionsOf(s), items = fresh.filter(i => regs.includes(i.region)); if (!(await canNotify(env, s.chat_id))) { await env.DB.prepare('UPDATE subs SET alert_run = ?2 WHERE chat_id = ?1').bind(s.chat_id, A.run).run(); continue; }
     if (items.length) {
       const r = await tg(env, 'sendMessage', { chat_id: s.chat_id, text: alertText(items, T[s.lang] ? s.lang : 'ru'), parse_mode: 'HTML', reply_markup: postKb(env, T[s.lang] ? s.lang : 'ru', items[0].region, s.type === 'private' ? '' : bot), disable_web_page_preview: true });
       if (!r.ok && /kicked|blocked|deactivated|not a member|chat not found|was deleted/i.test(r.description || '')) { await env.DB.prepare('DELETE FROM subs WHERE chat_id = ?1').bind(s.chat_id).run(); continue; }
@@ -2527,7 +2528,7 @@ async function specTick(env) {
       : 'SELECT chat_id, lang FROM users WHERE chat_id > ?1 ORDER BY chat_id LIMIT ?2';
     const want = Math.max(0, budget - 1), rows = want ? ((await env.DB.prepare(q).bind(st.after || 0, want).all()).results || []) : [];
     for (const u of rows) {
-      st.after = u.chat_id; if (u.chat_id === admin || u.chat_id <= 0) continue;
+      st.after = u.chat_id; if (u.chat_id === admin || u.chat_id <= 0) continue; if (!(await canNotify(env, u.chat_id))) continue;
       const L = u.lang === 'uz' ? 'uz' : 'ru', fid = st.fid[L] || st.fid.uz;
       await tg(env, 'sendVideo', { chat_id: u.chat_id, video: fid, supports_streaming: true, caption: (st.cap || S.cap)[L], parse_mode: 'HTML', disable_notification: quiet }).catch(() => null);
       budget--;
@@ -2636,7 +2637,7 @@ async function blastTick(env) {
   if (!rows.length) { st.done = true; await setKv(env, BLAST.id, JSON.stringify(st)); return; }
   const mon = (() => { const t = now.toISOString().slice(0, 10), dow = new Date(t + 'T12:00:00Z').getUTCDay() || 7; return dAdd(t, 1 - dow); })();
   for (const u of rows) {
-    st.after = u.chat_id; await setKv(env, BLAST.id, JSON.stringify(st));  // each person once, even if a send fails
+    st.after = u.chat_id; await setKv(env, BLAST.id, JSON.stringify(st));  // each person once, even if a send fails if (!(await canNotify(env, u.chat_id))) continue;
     const L = u.lang === 'uz' ? 'uz' : 'ru';
     try {
       await weekDays(env, u.chat_id, L, mon);
@@ -3113,6 +3114,158 @@ async function sendEv(env, chat, lang, which) {
   if (!r || !r.ok) return tg(env, 'sendMessage', { chat_id: chat, text: X.err, reply_markup: evKb(L) });
   return r;
 }
+
+/* ---------- the gate: the channel's subscription (getChatMember), the place, the notifications ----------
+   Nobody uses the bot (forecast, maps, videos, settings, menu, buttons) without a real membership of the channel and a confirmed place;
+   scheduled messages (notifTick, watchTick) go only to subscribed people with a saved place whose notifications are not turned off. */
+const REQ_CH = CHAN, REQ_URL = 'https://t.me/osmon_obhavo';
+const GX = {
+  uz: { sub: '📢 Kanalga obuna bo‘lish', chk: '✅ Obunani tekshirish', need: '🔒 <b>Osmon</b> — ob-havo prognozi.\nBotdan foydalanish uchun @osmon_obhavo kanaliga obuna bo‘ling, so‘ng «Obunani tekshirish» tugmasini bosing.', again: '🔒 Siz @osmon_obhavo kanalidan chiqib ketgansiz — bot sizga prognoz va xabarlar yubormaydi. Qayta obuna bo‘ling va «Obunani tekshirish» tugmasini bosing.', no: 'Obuna topilmadi. Avval kanalga obuna bo‘ling.', ok: '✅ Obuna tasdiqlandi!',
+    askLoc: '📍 Endi joylashuvingizni yuboring — prognoz aynan sizning joyingiz uchun bo‘ladi.\nYoki shahar yoki qishloq nomini yozing.', btnLoc: '📍 Mening joylashuvimni yuborish', found: '📍 Topildi: <b>{c}</b>\n🌍 {n}\n🕒 Vaqt mintaqasi: {z}\n\nBu to‘g‘rimi?', yes: '✅ Ha, to‘g‘ri', chg: '✏️ Joylashuvni o‘zgartirish', saved: '✅ Joylashuv saqlandi: <b>{c}</b>', pick: '📍 Joyni tanlang:', nf: 'Bunday joy topilmadi. Boshqa nom yozing yoki 📍 joylashuvingizni yuboring.', gpsErr: 'Joylashuvni aniqlab bo‘lmadi. Shahar nomini yozing.',
+    nbtn: '🔔 Ob-havo prognozi haqida xabar berish', non: 'Prognoz xabarlari yoqilgan ✅', noff: '🔕 Xabarlarni o‘chirish', nask: '🔔 Har kuni ob-havo prognozini yuboraymi — tasdiqlangan joyingiz uchun?', nOn: '✅ Prognoz xabarlari yoqildi: <b>{c}</b>.', nOff: '🔕 Prognoz xabarlari o‘chirildi. Qayta yoqish — «🔔 Ob-havo prognozi haqida xabar berish».', later: 'Keyinroq', menu: 'Asosiy menyu 👇' },
+  ru: { sub: '📢 Подписаться на канал', chk: '✅ Проверить подписку', need: '🔒 <b>Osmon</b> — прогноз погоды.\nЧтобы пользоваться ботом, подпишитесь на канал @osmon_obhavo и нажмите «Проверить подписку».', again: '🔒 Вы отписались от канала @osmon_obhavo — бот не показывает вам прогноз и не отправляет уведомления. Подпишитесь снова и нажмите «Проверить подписку».', no: 'Подписка не найдена. Сначала подпишитесь на канал.', ok: '✅ Подписка подтверждена!',
+    askLoc: '📍 Теперь отправьте своё местоположение — прогноз будет для вашего места.\nИли напишите название города или села.', btnLoc: '📍 Отправить моё местоположение', found: '📍 Найдено: <b>{c}</b>\n🌍 {n}\n🕒 Часовой пояс: {z}\n\nВсё верно?', yes: '✅ Да, верно', chg: '✏️ Изменить местоположение', saved: '✅ Местоположение сохранено: <b>{c}</b>', pick: '📍 Выберите место:', nf: 'Такое место не найдено. Напишите другое название или отправьте 📍 местоположение.', gpsErr: 'Не удалось определить место. Напишите название города.',
+    nbtn: '🔔 Уведомлять о прогнозе', non: 'Уведомления о прогнозе включены ✅', noff: '🔕 Отключить уведомления', nask: '🔔 Присылать прогноз погоды для вашего подтверждённого места?', nOn: '✅ Уведомления о прогнозе включены: <b>{c}</b>.', nOff: '🔕 Уведомления о прогнозе отключены. Включить снова — «🔔 Уведомлять о прогнозе».', later: 'Позже', menu: 'Главное меню 👇' },
+  en: { sub: '📢 Subscribe to the channel', chk: '✅ Check subscription', need: '🔒 <b>Osmon</b> — weather forecast.\nTo use the bot, subscribe to the channel @osmon_obhavo and press “Check subscription”.', again: '🔒 You have left the channel @osmon_obhavo — the bot no longer shows you forecasts or sends notifications. Subscribe again and press “Check subscription”.', no: 'Subscription not found. Subscribe to the channel first.', ok: '✅ Subscription confirmed!',
+    askLoc: '📍 Now send your location — the forecast will be for your place.\nOr type the name of a city or village.', btnLoc: '📍 Send my location', found: '📍 Found: <b>{c}</b>\n🌍 {n}\n🕒 Time zone: {z}\n\nIs this correct?', yes: '✅ Yes, correct', chg: '✏️ Change location', saved: '✅ Location saved: <b>{c}</b>', pick: '📍 Choose the place:', nf: 'No such place found. Type another name or send your 📍 location.', gpsErr: 'Could not determine the place. Type a city name.',
+    nbtn: '🔔 Notify me about forecasts', non: 'Forecast notifications enabled ✅', noff: '🔕 Turn off notifications', nask: '🔔 Send you the weather forecast for your confirmed place?', nOn: '✅ Forecast notifications enabled: <b>{c}</b>.', nOff: '🔕 Forecast notifications turned off. To turn them on again — “🔔 Notify me about forecasts”.', later: 'Later', menu: 'Main menu 👇' } };
+const gx = l => GX[l] || GX.ru;
+const SUBKB = l => ({ inline_keyboard: [[{ text: gx(l).sub, url: REQ_URL }], [{ text: gx(l).chk, callback_data: `SC:${l}`, style: 'primary' }]] });
+const GOOD = new Set(['member', 'administrator', 'creator']);
+async function uset(env, id, f) {  // a few columns of a user
+  await db(env); const ks = Object.keys(f); if (!ks.length) return;
+  await env.DB.prepare(`UPDATE users SET ${ks.map((k, i) => `${k} = ?${i + 2}`).join(', ')} WHERE chat_id = ?1`).bind(id, ...ks.map(k => f[k] ?? null)).run();
+}
+// the real check: getChatMember on the required channel; a result is kept 60 s (several buttons in a row), "fresh" always asks Telegram
+async function isMember(env, uid, fresh = false, keepMin = 1) {
+  const ck = `sm_${uid}`, c = (await kv(env, ck).catch(() => null)) || '';
+  if (!fresh && c) { const [t, v] = c.split(':'); if (Date.now() - +t < keepMin * 60e3) return v === '1'; }
+  const r = await tg(env, 'getChatMember', { chat_id: REQ_CH, user_id: uid });
+  let ok;
+  if (r.ok) ok = GOOD.has(r.result.status) || (r.result.status === 'restricted' && r.result.is_member === true);
+  else if (/user not found|participant_id_invalid/i.test(r.description || '')) ok = false;
+  else { console.log('getChatMember', uid, r.description); const u = await getUser(env, uid).catch(() => null); return !!(u && u.sub_ok === 1); }  // Telegram itself failed (not a "left" answer): keep what was known, never invent access
+  await setKv(env, ck, `${Date.now()}:${ok ? 1 : 0}`);
+  const nowI = new Date().toISOString(); await uset(env, uid, ok ? { sub_ok: 1, sub_at: nowI, sub_chk: nowI } : { sub_ok: 0, sub_chk: nowI }).catch(() => {});
+  if (!ok) await env.DB.prepare("UPDATE watch SET on_ = 0 WHERE chat_id = ?1 AND on_ = 1").bind(uid).run().catch(() => {});  // no warnings to someone who left (they come back when he subscribes again)
+  return ok;
+}
+async function subPrompt(env, chat, lang, left) {
+  return tg(env, 'sendMessage', { chat_id: chat, text: left ? gx(lang).again : gx(lang).need, parse_mode: 'HTML', reply_markup: SUBKB(lang) });
+}
+// people who were in the bot before this: the saved place counts as confirmed
+async function migrateUser(env, u) {
+  if (!u || u.reg) return u;
+  const pl = u.place ? (() => { try { return JSON.parse(u.place); } catch (e) { return null; } })() : null, f = { reg: pl ? 'done' : 'sub' };
+  if (pl && pl.length === 2) { f.lat = +pl[0]; f.lon = +pl[1]; f.loc_ok = 1; const np = await nearestPlace(env, +pl[0], +pl[1], 60).catch(() => null); if (np) { f.city = pname(np, u.lang || 'ru'); f.country = np[4]; } }
+  await uset(env, u.chat_id, f); return { ...u, ...f };
+}
+const tzOf = async (env, lat, lon) => { try { const j = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m&timezone=auto&forecast_days=1`, { signal: AbortSignal.timeout(4000) }).then(r => r.json()); const o = j.utc_offset_seconds / 3600; return `${j.timezone} (UTC${o >= 0 ? '+' : '−'}${Math.abs(o)})`; } catch (e) { return ''; } };
+async function setPending(env, chat, lang, lat, lon, place) {  // a found place: waits for "yes, correct"
+  let city, cc;
+  if (place) { city = pname(place, lang); cc = place[4]; } else { const wi = await whereIs(env, lat, lon, lang).catch(() => null), np = wi ? null : await nearestPlace(env, lat, lon, 60); city = wi ? wi.short : np ? pname(np, lang) : `${lat.toFixed(2)}, ${lon.toFixed(2)}`; cc = (wi && wi.cc) || (np && np[4]) || ''; }
+  const z = await tzOf(env, lat, lon), nm = (NAMES[cc] && NAMES[cc][lang]) || cc || '—';
+  await uset(env, chat, { p_lat: lat, p_lon: lon, p_city: city, p_country: cc, p_tz: z });
+  return tg(env, 'sendMessage', { chat_id: chat, text: gx(lang).found.replace('{c}', esc(city)).replace('{n}', esc(nm)).replace('{z}', esc(z || '—')), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: gx(lang).yes, callback_data: `LC:${lang}:y`, style: 'success' }], [{ text: gx(lang).chg, callback_data: `LC:${lang}:n` }]] } });
+}
+const locAsk = (env, chat, lang) => tg(env, 'sendMessage', { chat_id: chat, text: gx(lang).askLoc, parse_mode: 'HTML', reply_markup: { keyboard: [[{ text: gx(lang).btnLoc, request_location: true }]], resize_keyboard: true, one_time_keyboard: true } });
+async function locStage(env, msg, u, lang) {  // a subscribed person without a confirmed place: the GPS point or a typed name, nothing else
+  const chat = msg.chat.id, text = (msg.text || '').trim();
+  if (msg.location) return setPending(env, chat, lang, msg.location.latitude, msg.location.longitude, null);
+  if (text && !text.startsWith('/') && text !== gx(lang).btnLoc) {
+    const found = await searchPlaces(env, text);
+    if (!found.length) return tg(env, 'sendMessage', { chat_id: chat, text: gx(lang).nf });
+    if (found.length === 1) return setPending(env, chat, lang, found[0][5], found[0][6], found[0]);
+    return tg(env, 'sendMessage', { chat_id: chat, text: gx(lang).pick, reply_markup: { inline_keyboard: found.map(p => [{ text: `${FLAG[p[4]] || '📍'} ${pname(p, lang)}${NAMES[p[4]] ? ', ' + NAMES[p[4]][lang] : ''}`, callback_data: `LP:${lang}:${(+p[5]).toFixed(3)}:${(+p[6]).toFixed(3)}` }]) } });
+  }
+  return locAsk(env, chat, lang);
+}
+// the next step of the registration for this person: channel → place → (offer notifications) → the main menu
+async function proceed(env, chat, from, lang) {
+  let u = await migrateUser(env, await getUser(env, chat));
+  if (!(await isMember(env, chat, true))) return subPrompt(env, chat, lang, !!(u && u.sub_at));
+  if (!u || u.loc_ok !== 1) return locAsk(env, chat, lang);
+  return mainMenu(env, chat, lang, u);
+}
+async function mainMenu(env, chat, lang, u) {
+  await tg(env, 'sendMessage', { chat_id: chat, text: HELP[lang], parse_mode: 'HTML', reply_markup: helpKb(lang) });
+  return tg(env, 'sendMessage', { chat_id: chat, text: T[lang].pick, reply_markup: countryRk(lang) });
+}
+async function gateMsg(msg, env) {  // true = the message may go on to the bot
+  const chat = msg.chat, admin = await kv(env, 'admin'); if (String(chat.id) === admin) return true;
+  let u = await getUser(env, chat.id);
+  if (!u || !u.lang) { await saveUser(env, chat.id, who(msg.from)); await langPrompt(env, chat.id); return false; }
+  const lang = T[u.lang] ? u.lang : 'ru'; u = await migrateUser(env, u);
+  if (!(await isMember(env, chat.id))) { await subPrompt(env, chat.id, lang, !!u.sub_at); return false; }
+  if (u.loc_ok !== 1) { await locStage(env, msg, u, lang); return false; }
+  return true;
+}
+const GATE_FREE = new Set(['S', 'LS', 'SC', 'LC', 'LP', 'NY']);  // the language buttons and the registration's own buttons
+async function gateCb(cb, env) {
+  const chat = cb.message.chat, kind = cb.data.split(':')[0], admin = await kv(env, 'admin'); if (String(chat.id) === admin || GATE_FREE.has(kind)) return true;
+  let u = await getUser(env, chat.id);
+  if (!u || !u.lang) { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); await langPrompt(env, chat.id); return false; }
+  const lang = T[u.lang] ? u.lang : 'ru'; u = await migrateUser(env, u);
+  if (!(await isMember(env, chat.id))) { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: gx(lang).no, show_alert: true }); await subPrompt(env, chat.id, lang, !!u.sub_at); return false; }
+  if (u.loc_ok !== 1) { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); await locAsk(env, chat.id, lang); return false; }
+  return true;
+}
+async function regCb(cb, env) {  // SC check the subscription · LP a place from the list · LC y/n confirm the place · NY notifications on/off/later
+  const chat = cb.message.chat, [kind, l0, id] = cb.data.split(':'), lang = ['uz', 'ru', 'en'].includes(l0) ? l0 : 'ru', X = gx(lang);
+  if (kind === 'SC') {
+    if (!(await isMember(env, chat.id, true))) return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: X.no, show_alert: true });
+    await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: X.ok });
+    await tg(env, 'editMessageText', { chat_id: chat.id, message_id: cb.message.message_id, text: X.ok }).catch(() => {});
+    await uset(env, chat.id, { sub_ok: 1 }).catch(() => {});
+    return proceed(env, chat.id, cb.from, lang);
+  }
+  await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
+  if (!(await isMember(env, chat.id))) return subPrompt(env, chat.id, lang, true);
+  if (kind === 'LP') { const [, , la, lo] = cb.data.split(':'); const np = await nearestPlace(env, +la, +lo, 3); return setPending(env, chat.id, lang, +la, +lo, np); }
+  const u = await getUser(env, chat.id);
+  if (kind === 'LC') {
+    if (id === 'n') { await uset(env, chat.id, { p_lat: null, p_lon: null, loc_ok: 0 }); return locAsk(env, chat.id, lang); }
+    if (!u || u.p_lat == null) return locAsk(env, chat.id, lang);
+    await uset(env, chat.id, { lat: u.p_lat, lon: u.p_lon, city: u.p_city, country: u.p_country, tz: u.p_tz, loc_ok: 1, reg: 'done', place: JSON.stringify([u.p_lat, u.p_lon]) });
+    await tg(env, 'editMessageText', { chat_id: chat.id, message_id: cb.message.message_id, text: X.saved.replace('{c}', esc(u.p_city || '')), parse_mode: 'HTML' }).catch(() => {});
+    if (u.notif_on === 1) return mainMenu(env, chat.id, lang, u);
+    return tg(env, 'sendMessage', { chat_id: chat.id, text: X.nask, reply_markup: { inline_keyboard: [[{ text: X.nbtn, callback_data: `NY:${lang}:on`, style: 'primary' }], [{ text: X.later, callback_data: `NY:${lang}:later` }]] } });
+  }
+  if (kind === 'NY') {
+    if (id === 'on') await notifFc(env, chat.id, lang, true); else if (id === 'off') await notifFc(env, chat.id, lang, false);
+    if (id !== 'off') return mainMenu(env, chat.id, lang, u);
+  }
+}
+async function notifFc(env, chat, lang, on) {  // "Notify me about forecasts": the morning forecast and the weather warnings of the confirmed place; off: all of it
+  const u = await getUser(env, chat); if (!u || u.loc_ok !== 1) return;
+  if (on) {
+    await uset(env, chat, { notif_on: 1 });
+    await env.DB.prepare("INSERT OR IGNORE INTO notif (chat_id, sec, hour, lang, region, last_day, added) VALUES (?1, 'brief', 7, ?2, ?3, ?4, ?5)").bind(chat, lang, (NAMES[u.country] && u.country) || (NAMES[u.region] && u.region) || 'UZ', todayTZ(), new Date().toISOString()).run();
+    await watchSet(env, chat, { lat: u.lat, lon: u.lon, name: u.city || '', lang, on_: 1, asked: todayTZ() });
+    return tg(env, 'sendMessage', { chat_id: chat, text: gx(lang).nOn.replace('{c}', esc(u.city || '')), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: gx(lang).noff, callback_data: `NY:${lang}:off` }]] } });
+  }
+  await uset(env, chat, { notif_on: 0 });
+  await env.DB.prepare('DELETE FROM notif WHERE chat_id = ?1').bind(chat).run(); await watchSet(env, chat, { on_: 0, asked: todayTZ() });
+  return tg(env, 'sendMessage', { chat_id: chat, text: gx(lang).nOff });
+}
+// before every scheduled message to a person: still in the channel, a saved place, notifications not turned off (the channel itself and groups are not people)
+async function canNotify(env, chat) {
+  if (!(chat > 0) || chat === CHAN) return true;
+  const u = await migrateUser(env, await getUser(env, chat).catch(() => null)); if (!u || !u.lang) return false;
+  if (u.loc_ok !== 1 || u.notif_on === 0) return false;
+  const was = u.sub_ok, ok = await isMember(env, chat, false, 30);
+  if (!ok && was === 1) await subPrompt(env, chat, u.lang, true).catch(() => {});  // he has just left: once, the message with the two buttons
+  return ok;
+}
+// every cron run: 15 people (the longest unchecked first) are asked from Telegram — the ones who left stop getting anything at once
+async function subSweepTick(env) {
+  await db(env);
+  const rows = (await env.DB.prepare("SELECT chat_id, lang, sub_ok FROM users WHERE chat_id > 0 AND lang IS NOT NULL AND seen > ?1 ORDER BY COALESCE(sub_chk, '') LIMIT 8").bind(new Date(Date.now() - 183 * 864e5).toISOString()).all()).results || [];
+  for (const u of rows) {
+    const ok = await isMember(env, u.chat_id, true);
+    if (!ok && u.sub_ok === 1) await subPrompt(env, u.chat_id, T[u.lang] ? u.lang : 'ru', true).catch(() => {});
+  }
+}
 async function handle(up, env) {
   if (up.my_chat_member) return memberChange(up.my_chat_member, env);
   if (up.pre_checkout_query) return tg(env, 'answerPreCheckoutQuery', { pre_checkout_query_id: up.pre_checkout_query.id, ok: true });
@@ -3124,7 +3277,7 @@ async function handle(up, env) {
     if (Date.now() - t0 < 15e3) return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
     await setKv(env, lk, String(Date.now()));
   }
-  if (msg && msg.chat.type === 'private') return privateMsg(msg, env);
+  if (msg && msg.chat.type === 'private') { if (!(await gateMsg(msg, env))) return; return privateMsg(msg, env); }
   if (msg && msg.text) {
     const chat = msg.chat, group = chat.type !== 'private';
     const cmd = (msg.text.trim().match(/^\/(\w+)(@\w+)?/) || [])[1];
@@ -3145,6 +3298,7 @@ async function handle(up, env) {
   }
   if (!cb) return;
   const chat = cb.message.chat, [kind, lang0, id] = cb.data.split(':'), lang = lang0 === 'tr' ? 'en' : lang0;
+  if (chat.type === 'private') { if (['SC', 'LC', 'LP', 'NY'].includes(kind)) return regCb(cb, env); if (!(await gateCb(cb, env))) return; }
   if (kind === 'MA' && id === 'langpick') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return tg(env, 'sendMessage', { chat_id: chat.id, text: '🌐 Tilni tanlang · Выберите язык · Choose the language', reply_markup: langKb('LS') }); }  // settings → language (it used to fall into the mountains' handler)
   if (kind === 'MA' && id === 'wkpick') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return tg(env, 'sendMessage', { chat_id: chat.id, text: (WKX[lang] || WKX.ru).pick, reply_markup: weeksKb(lang) }); }
   if (kind === 'MA' && RKL[lang] && RKL[lang][id]) { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return handle({ message: { chat, from: cb.from, text: RKL[lang][id], message_id: cb.message.message_id } }, env); }  // a menu button = its keyboard button
@@ -3202,8 +3356,8 @@ async function handle(up, env) {
   if (chat.type === 'private') await saveUser(env, chat.id, who(cb.from));
   if (kind === 'S') {  // first language choice after /start: the guide, then the countries
     await saveUser(env, chat.id, { lang });
-    await tg(env, 'sendMessage', { chat_id: chat.id, text: HELP[lang], parse_mode: 'HTML', reply_markup: helpKb(lang) });
-    return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].pick, reply_markup: countryRk(lang) });
+    if (String(chat.id) === (await kv(env, 'admin'))) { await tg(env, 'sendMessage', { chat_id: chat.id, text: HELP[lang], parse_mode: 'HTML', reply_markup: helpKb(lang) }); return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].pick, reply_markup: countryRk(lang) }); }
+    return proceed(env, chat.id, cb.from, lang);
   }
   if (kind === 'AC' && chat.type === 'private' && String(chat.id) === (await kv(env, 'admin'))) return sendChanges(env, chat.id);
   if (kind === 'AD' && chat.type === 'private' && String(chat.id) === (await kv(env, 'admin'))) return sendDynamics(env, chat.id, +(id || 14));
@@ -3436,6 +3590,8 @@ async function privateMsg(msg, env) {
   if (cmd === 'cancel') { await saveUser(env, chat.id, { mode: '' }); return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].cancel }); }
   // the weather watch at the person's place: the answers to "where are you now?", then the question itself at each entry
   { const W = WX[lang] || WX.ru, wt = text.trim();
+    if (wt === gx(lang).nbtn) return notifFc(env, chat.id, lang, true);  // "Notify me about forecasts"
+    if (wt === gx(lang).non) return tg(env, 'sendMessage', { chat_id: chat.id, text: gx(lang).non, reply_markup: { inline_keyboard: [[{ text: gx(lang).noff, callback_data: `NY:${lang}:off` }]] } });
     if (wt === W.off) { await watchSet(env, chat.id, { on_: 0, asked: todayTZ() }); return tg(env, 'sendMessage', { chat_id: chat.id, text: W.offOk, reply_markup: replyKb(env, lang, (u && NAMES[u.region] && u.region) || 'UZ') }); }
     if (wt.startsWith(W.sameP)) { const w = await watchGet(env, chat.id); await watchSet(env, chat.id, { on_: 1, asked: todayTZ() });
       return tg(env, 'sendMessage', { chat_id: chat.id, text: W.onOk.replace('{p}', (w && w.name) || '📍'), parse_mode: 'HTML', reply_markup: replyKb(env, lang, (u && NAMES[u.region] && u.region) || 'UZ') }); }
@@ -3629,11 +3785,15 @@ async function privateMsg(msg, env) {
     if (found.length) return tg(env, 'sendMessage', { chat_id: chat.id, text: PT[lang].pick, reply_markup: { inline_keyboard: found.map(p => [{ text: `${FLAG[p[4]] || '📍'} ${pname(p, lang)}${NAMES[p[4]] ? ', ' + NAMES[p[4]][lang] : ' (' + p[4] + ')'}`, callback_data: `Q:${lang}:${p[5]}:${p[6]}` }]) } });
     return tg(env, 'sendMessage', { chat_id: chat.id, text: PT[lang].nf + '\n\n' + T[lang].menuHint });
   }
-  const kb = langKb('S');  // a new start: no "previous country" button, the person begins from the language
+  return langPrompt(env, chat.id);
+}
+async function langPrompt(env, chatId) {
+  const kb = langKb('S'), chat = { id: chatId };
   return tg(env, 'sendMessage', { chat_id: chat.id, parse_mode: 'HTML', reply_markup: kb, text: [
     '🇺🇿 ☀️ <b>Osmon</b> — ob-havo prognozi (ECMWF: IFS va AIFS)\n15 kunlik prognoz — uzoq muddatli, umumiy tendensiya. Aniq prognoz: 48 soatga (3 soatlik qadam) va 7 kunga — aynan sizning joyingiz uchun.\nTilni tanlang 👇',
     '🇷🇺 ☀️ <b>Osmon</b> — прогноз погоды (ECMWF: IFS и AIFS)\nПрогноз на 15 дней — долгосрочный, показывает общую тенденцию. Точечный прогноз: на 48 часов (шаг 3 часа) и на 7 дней — для вашего места.\nВыберите язык 👇',
     '🇬🇧 ☀️ <b>Osmon</b> — weather forecast (ECMWF: IFS and AIFS)\nThe 15-day forecast is long-range: it shows the general trend. The precise forecast is for 48 hours (3-hour steps) and 7 days, for your exact place.\nChoose your language 👇'].join('\n\n') });
+
 }
 // ---- 🤖 the assistant: a question in words → what, where and when (Workers AI) → the numbers (Open-Meteo: forecast, ERA5 history, last year) → a short answer
 // the model only reads the question and writes the answer from the numbers given to it; the numbers come from the data, never from the model
@@ -3779,7 +3939,7 @@ async function db(env) {
   await env.DB.exec('CREATE TABLE IF NOT EXISTS users (chat_id INTEGER PRIMARY KEY, lang TEXT, mode TEXT, name TEXT, seen TEXT)');
   try { await env.DB.exec('ALTER TABLE users ADD COLUMN region TEXT'); } catch (e) { /* already there */ }
   try { await env.DB.exec('ALTER TABLE users ADD COLUMN username TEXT'); } catch (e) { /* already there */ }
-  for (const c of ['place TEXT', 'first TEXT']) { try { await env.DB.exec(`ALTER TABLE users ADD COLUMN ${c}`); } catch (e) { /* already there */ } }
+  for (const c of ['place TEXT', 'first TEXT', 'sub_ok INTEGER', 'sub_at TEXT', 'sub_chk TEXT', 'reg TEXT', 'lat REAL', 'lon REAL', 'city TEXT', 'country TEXT', 'tz TEXT', 'loc_ok INTEGER', 'notif_on INTEGER', 'p_lat REAL', 'p_lon REAL', 'p_city TEXT', 'p_country TEXT', 'p_tz TEXT']) { try { await env.DB.exec(`ALTER TABLE users ADD COLUMN ${c}`); } catch (e) { /* already there */ } }
   await env.DB.exec('CREATE TABLE IF NOT EXISTS msgmap (mid INTEGER PRIMARY KEY, chat INTEGER, lang TEXT)');
   await env.DB.exec('CREATE TABLE IF NOT EXISTS searches (day TEXT, q TEXT, found INTEGER, n INTEGER, PRIMARY KEY (day, q))');
   try { await env.DB.exec('ALTER TABLE subs ADD COLUMN post_hour INTEGER'); } catch (e) { /* already there */ }
@@ -3866,6 +4026,7 @@ async function invite(env, n) {
   const M = await manifest(env, true); if (!M) return { ok: false, error: 'no manifest' };
   let sent = 0, failed = 0;
   for (const u of rows) {
+    if (!(await canNotify(env, u.chat_id))) continue;
     const lang = INV[u.lang] ? u.lang : 'uz', id = NAMES[u.region] ? u.region : 'UZ', X = INV[lang];
     await env.DB.prepare('INSERT OR REPLACE INTO invited (chat_id, at, ok) VALUES (?1, ?2, 0)').bind(u.chat_id, new Date().toISOString()).run();  // first: never twice
     const days = M.items.find(i => i.region === id && i.lang === lang && i.product === 'days') || M.items.find(i => i.region === id && i.lang === 'ru' && i.product === 'days');
@@ -3902,6 +4063,7 @@ async function broadcast(env) {
   const me = await tg(env, 'getMe', {}), bot = me.ok ? me.result.username : '';
   let sent = 0;
   for (const s of due) {
+    if (!(await canNotify(env, s.chat_id))) { await env.DB.prepare('UPDATE subs SET last_run = ?2 WHERE chat_id = ?1').bind(s.chat_id, day).run(); continue; }
     let gone = false;
     for (const r of (regionsOf(s).length ? regionsOf(s) : ['UZ'])) {
       const res = await post(env, M, s.chat_id, s.lang, r, s.type === 'private' ? '' : bot).catch(e => { console.log('post', s.chat_id, r, e && e.stack); return { ok: false, description: String(e) }; });  // one bad chat never stops the rest
