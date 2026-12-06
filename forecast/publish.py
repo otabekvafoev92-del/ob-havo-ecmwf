@@ -12,6 +12,6 @@ for f in sorted(glob.glob(str(d / '*.json'))):
     M = fc['meta']; src = 'seas5' if 'SEAS5' in M.get('model', '') else 'ec46'; key = f"{src}_{M['year']}-{M['month']:02d}"
     for l in ('ru', 'uz', 'en'): render(fc, l, d / f'{key}_{l}.png', d / f'{key}_{l}.svg')
     uz = next(t for t in fc['territories'] if t['id'] == 'UZ')
-    items.append(dict(key=key, json=pathlib.Path(f).name, source=src, model=M.get('model'), init=M.get('init') or M.get('first_day'), members=M.get('members'), year=M['year'], month=M['month'],
+    items.append(dict(key=key, json=pathlib.Path(f).name, source=src, model=M.get('model'), init=M.get('init') or M.get('run') or (M.get('updated') or '')[:10], members=M.get('members'), year=M['year'], month=M['month'],
                       decades=[dict(start=D['start'], end=D['end'], ok=bool(x)) for D, x in zip(fc['decades'], uz['decades'])], updated=M.get('updated'), synthetic=bool(M.get('synthetic'))))
 (d / 'index.json').write_text(json.dumps(dict(items=items), ensure_ascii=False, indent=1), encoding='utf-8'); print(json.dumps(items, ensure_ascii=False)[:2000])

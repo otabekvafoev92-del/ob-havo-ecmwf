@@ -57,7 +57,7 @@ def conclusion(fc, X, l):
 
 
 def render(fc, l, png, svg=None):
-    X = TX[l]; M = dict(fc['meta']); M.setdefault('init', M.get('first_day', '')); M.setdefault('hindcast_years', M.get('reforecast_years', '')); m = M['month'] - 1; fig = VT.new_fig(); fig.patch.set_facecolor('#f7f8fa')
+    X = TX[l]; M = dict(fc['meta']); M['init'] = M.get('init') or M.get('run') or (M.get('updated') or '')[:10]; M.setdefault('hindcast_years', M.get('reforecast_years', '')); m = M['month'] - 1; fig = VT.new_fig(); fig.patch.set_facecolor('#f7f8fa')
     VT.header(fig, X['h'].format(m=MNOM[l][m], y=M['year']), X['sub'], f"{M['model']} · {'прогон' if l == 'ru' else 'run' if l == 'en' else 'ishga tushirilgan'} {M['init']} · {M['members']} {'участн.' if l == 'ru' else 'members' if l == 'en' else 'a’zo'}")
     if M.get('synthetic'): fig.text(0.47, 0.952, X['test'], fontsize=12, fontweight='bold', color='white', va='center', zorder=20, bbox=dict(boxstyle='round,pad=0.35', fc=BC['danger'], ec='none'))
     uz = next(t for t in fc['territories'] if t['id'] == 'UZ')
@@ -71,11 +71,16 @@ def render(fc, l, png, svg=None):
         fig.text(x0 + W_ - 0.016, y0 + h - 0.028, f"{D['days']} {'дн.' if l == 'ru' else 'kun' if l == 'uz' else 'days'}", fontsize=11.5, color=MUT, ha='right', va='center')
         if not d:
             past = _dt.date.fromisoformat(D['start']) <= _dt.date.today()
-            st = {'ru': ('Декада уже идёт или прошла', 'прогноз считается только на будущие дни') if past else ('Нет данных этого прогона', 'декаду покроет следующий выпуск'),
-                  'uz': ('O‘n kunlik boshlangan yoki o‘tgan', 'prognoz faqat kelgusi kunlarga') if past else ('Bu prognozda ma’lumot yo‘q', 'keyingi chiqarilishda'),
-                  'en': ('This decade has started or is over', 'forecasts cover future days only') if past else ('Not covered by this run', 'the next release will cover it')}[l]
+            st = {'ru': ('Декада уже идёт или прошла', 'прогноз считается только на будущие дни') if past else ('Ожидается SEAS5', 'этот прогон декаду целиком не покрывает'),
+                  'uz': ('O‘n kunlik boshlangan yoki o‘tgan', 'prognoz faqat kelgusi kunlarga') if past else ('SEAS5 kutilmoqda', 'bu prognoz o‘n kunlikni to‘liq qamramaydi'),
+                  'en': ('This decade has started or is over', 'forecasts cover future days only') if past else ('SEAS5 expected', 'this run does not cover the decade in full')}[l]
             fig.text(x0 + W_ / 2, y0 + h / 2 + 0.01, st[0], fontsize=15, fontweight='bold', color=MUT, ha='center', va='center'); fig.text(x0 + W_ / 2, y0 + h / 2 - 0.03, st[1], fontsize=11.5, color=MUT, ha='center', va='center')
             continue
+        r_ = d.get('skill_t_r')
+        if r_ is not None:
+            lvl = 0 if r_ < 0.3 else 1 if r_ < 0.5 else 2; col = ('#b5762c', '#5b6675', '#1f8a70')[lvl]
+            tag = {'ru': ('надёжность низкая', 'надёжность средняя', 'надёжность хорошая'), 'uz': ('ishonchlilik past', 'ishonchlilik o‘rtacha', 'ishonchlilik yaxshi'), 'en': ('low reliability', 'moderate reliability', 'good reliability')}[l][lvl]
+            fig.text(x0 + W_ - 0.016, y0 + h - 0.062, f"{tag} · r={num(r_, l, 2)}", fontsize=10.5, color='white', ha='right', va='center', bbox=dict(boxstyle='round,pad=0.25', fc=col, ec='none'))
         # temperature
         tc = WARM if d['t_anom'] >= 0 else COLD
         fig.text(x0 + 0.016, y0 + 0.215, X['t'], fontsize=11.5, color=MUT, va='center')

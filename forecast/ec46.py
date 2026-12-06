@@ -104,7 +104,7 @@ def run(a):
     WE = {t['id']: weights(t['geom'], el, eo) for t in terr}; pm, nx = (a.month - 2) % 12 + 1, a.month % 12 + 1; work = tempfile.mkdtemp()
     NM = {m: load_normals(m, WE, a.ncache, False, work) for m in (pm, a.month, nx)}
     dp = calendar.monthrange(a.year - (1 if a.month == 1 else 0), pm)[1]; dn = calendar.monthrange(a.year + (1 if a.month == 12 else 0), nx)[1]
-    res = dict(meta=dict(model='ECMWF EC46 (extended range)', source_realtime='Open-Meteo seasonal API · ecmwf_ec46', source_reforecast=f'ECDS s2s-reforecasts · ECMWF model version {a.mv}',
+    res = dict(meta=dict(model='ECMWF EC46 (extended range)', run=dt.date.today().isoformat(), source_realtime='Open-Meteo seasonal API · ecmwf_ec46', source_reforecast=f'ECDS s2s-reforecasts · ECMWF model version {a.mv}',
                          members=members, reforecast_years=f"{RF['hyears'][0]}–{RF['hyears'][-1]}", reforecast_members=RF['members'], first_day=rdays[0], last_day=rdays[-1], covered=[k + 1 for k in covered],
                          normal='ERA5-Land 1991–2020', year=a.year, month=a.month, updated=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')), decades=[], territories=[], log=log)
     for x, y in D: res['decades'].append(dict(start=f'{a.year}-{a.month:02d}-{x:02d}', end=f'{a.year}-{a.month:02d}-{y:02d}', days=y - x + 1, covered=(D.index((x, y)) in covered)))
