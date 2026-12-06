@@ -46,7 +46,7 @@ def signal_text(d, X):
 
 def conclusion(fc, X, l):
     """One short line for the country, only from what the ensemble supports."""
-    uz = next(t for t in fc['territories'] if t['id'] == 'UZ'); sig = [(k, d) for k, d in enumerate(uz['decades']) if d.get('sig_t') in ('above', 'below')]
+    uz = next(t for t in fc['territories'] if t['id'] == 'UZ'); sig = [(k, d) for k, d in enumerate(uz['decades']) if d and d.get('sig_t') in ('above', 'below')]
     if not sig: return X['nosig'] + ' ' + {'ru': 'по температуре в целом по стране.', 'uz': '— mamlakat bo‘yicha harorat.', 'en': 'for the country’s temperature.'}[l]
     k, d = max(sig, key=lambda x: max(x[1]['prob_t'])); i = 2 if d['sig_t'] == 'above' else 0; m = fc['meta']['month'] - 1; D = fc['decades'][k]
     dec = X['dec'].format(a=int(D['start'][-2:]), b=int(D['end'][-2:]), m=MON[l][m])
@@ -57,17 +57,25 @@ def conclusion(fc, X, l):
 
 
 def render(fc, l, png, svg=None):
-    X = TX[l]; M = fc['meta']; m = M['month'] - 1; fig = VT.new_fig(); fig.patch.set_facecolor('#f7f8fa')
+    X = TX[l]; M = dict(fc['meta']); M.setdefault('init', M.get('first_day', '')); M.setdefault('hindcast_years', M.get('reforecast_years', '')); m = M['month'] - 1; fig = VT.new_fig(); fig.patch.set_facecolor('#f7f8fa')
     VT.header(fig, X['h'].format(m=MNOM[l][m], y=M['year']), X['sub'], f"{M['model']} · {'прогон' if l == 'ru' else 'run' if l == 'en' else 'ishga tushirilgan'} {M['init']} · {M['members']} {'участн.' if l == 'ru' else 'members' if l == 'en' else 'a’zo'}")
     if M.get('synthetic'): fig.text(0.47, 0.952, X['test'], fontsize=12, fontweight='bold', color='white', va='center', zorder=20, bbox=dict(boxstyle='round,pad=0.35', fc=BC['danger'], ec='none'))
     uz = next(t for t in fc['territories'] if t['id'] == 'UZ')
     # the three decade cards
     W_, G = 0.296, 0.0145
+    import datetime as _dt
     for k, (D, d) in enumerate(zip(fc['decades'], uz['decades'])):
         x0 = 0.035 + k * (W_ + G); y0, h = 0.60, 0.29
-        fig.patches.append(FancyBboxPatch((x0, y0), W_, h, boxstyle='round,pad=0,rounding_size=0.008', transform=fig.transFigure, fc='white', ec='#e1e5ea', lw=1, zorder=1))
-        fig.text(x0 + 0.016, y0 + h - 0.028, X['dec'].format(a=int(D['start'][-2:]), b=int(D['end'][-2:]), m=MON[l][m]), fontsize=15, fontweight='bold', color=INK, va='center')
+        fig.patches.append(FancyBboxPatch((x0, y0), W_, h, boxstyle='round,pad=0,rounding_size=0.008', transform=fig.transFigure, fc='white' if d else '#f1f3f6', ec='#e1e5ea', lw=1, zorder=1))
+        fig.text(x0 + 0.016, y0 + h - 0.028, X['dec'].format(a=int(D['start'][-2:]), b=int(D['end'][-2:]), m=MON[l][m]), fontsize=15, fontweight='bold', color=INK if d else MUT, va='center')
         fig.text(x0 + W_ - 0.016, y0 + h - 0.028, f"{D['days']} {'дн.' if l == 'ru' else 'kun' if l == 'uz' else 'days'}", fontsize=11.5, color=MUT, ha='right', va='center')
+        if not d:
+            past = _dt.date.fromisoformat(D['start']) <= _dt.date.today()
+            st = {'ru': ('Декада уже идёт или прошла', 'прогноз считается только на будущие дни') if past else ('Нет данных этого прогона', 'декаду покроет следующий выпуск'),
+                  'uz': ('O‘n kunlik boshlangan yoki o‘tgan', 'prognoz faqat kelgusi kunlarga') if past else ('Bu prognozda ma’lumot yo‘q', 'keyingi chiqarilishda'),
+                  'en': ('This decade has started or is over', 'forecasts cover future days only') if past else ('Not covered by this run', 'the next release will cover it')}[l]
+            fig.text(x0 + W_ / 2, y0 + h / 2 + 0.01, st[0], fontsize=15, fontweight='bold', color=MUT, ha='center', va='center'); fig.text(x0 + W_ / 2, y0 + h / 2 - 0.03, st[1], fontsize=11.5, color=MUT, ha='center', va='center')
+            continue
         # temperature
         tc = WARM if d['t_anom'] >= 0 else COLD
         fig.text(x0 + 0.016, y0 + 0.215, X['t'], fontsize=11.5, color=MUT, va='center')
@@ -97,7 +105,9 @@ def render(fc, l, png, svg=None):
         nm = t['name'][l]; nm = {'Ташкент': 'г. Ташкент', 'Toshkent': 'Toshkent sh.', 'Tashkent': 'Tashkent city'}.get(nm, nm).replace(' viloyati', '').replace(' обл.', '').replace(' Region', '').replace('Republic of ', '').replace(' Respublikasi', '')
         fig.text(x0 + 0.006, yf, nm, fontsize=11.5, color=INK, va='center')
         for kk, d in enumerate(t['decades']):
-            cx = x0 + 0.155 + kk * 0.1; ta = d['t_anom']; pv = d.get('p_pct')
+            cx = x0 + 0.155 + kk * 0.1
+            if not d: fig.text(cx + 0.045, yf, '—', fontsize=11.5, color=MUT, ha='center', va='center'); continue
+            ta = d['t_anom']; pv = d.get('p_pct')
             fig.text(cx + 0.022, yf, num(ta, l, 1, True), fontsize=11.5, fontweight='bold', color=INK if abs(ta) < 1.8 else 'white', ha='center', va='center', bbox=dict(boxstyle='round,pad=0.28', fc=tcol(ta), ec='none') if d.get('sig_t') in ('above', 'below') else dict(boxstyle='round,pad=0.28', fc='white', ec=NONE, lw=0.8, ls=(0, (2, 2))))
             fig.text(cx + 0.068, yf, (num(pv, l, 0) + '%') if pv is not None else '—', fontsize=11.5, fontweight='bold', color=INK, ha='center', va='center', bbox=dict(boxstyle='round,pad=0.28', fc=pcol(pv), ec='none', alpha=0.85) if (pv is not None and d.get('sig_p') in ('above', 'below')) else dict(boxstyle='round,pad=0.28', fc='white', ec=NONE, lw=0.8, ls=(0, (2, 2))))
     # the legend of the table and the footer
