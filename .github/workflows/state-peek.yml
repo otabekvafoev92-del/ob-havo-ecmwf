@@ -8,6 +8,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          mkdir out; for p in jobs chan; do curl -sS -m 60 -w '\nHTTP %{http_code}\n' https://osmon-bot.vafoev-otabek97.workers.dev/$p > out/$p.json 2> out/$p.err || echo "curl failed $p" >> out/$p.err; done; date -u +%FT%TZ > out/at.txt
+          mkdir out; for p in flags chan jobs; do curl -sS -m 25 -w '\nHTTP %{http_code}\n' https://osmon-bot.vafoev-otabek97.workers.dev/$p > out/$p.json 2> out/$p.err || echo "curl failed $p" >> out/$p.err; done; date -u +%FT%TZ > out/at.txt
           cd out && git init -q && git checkout -q -b peek && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm peek \
             && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" peek
