@@ -2,7 +2,7 @@ name: Satellite videos
 # the bot's satellite videos (tools/sat_videos.py), remade about every 30 minutes; kept on the "sat" branch (one commit)
 on:
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '7 * * * *'        # hourly (was every 30 min)
   workflow_dispatch:
     inputs:
       test: {description: 'only UZ ru, to the sattest branch', type: boolean, default: false}

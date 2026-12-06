@@ -241,7 +241,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = async (name, f) => { let res = 'ok'; try { await f(); } catch (e) { console.log(name, e && e.stack); res = 'ERR ' + String((e && e.message) || e).slice(0, 140); } if (ev && ev.cron === WATCH_CRON) { try { await setKv(env, 'run_last_' + name, new Date().toISOString().slice(11, 19) + ' ' + res); } catch (e) { /* the limit of queries per run: the log is not worth more */ } } };   // the last result of each posting job (read by /flags)
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); await run('watch', () => watchTick(env)); await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pt', () => ptTick(env));
@@ -1133,7 +1133,7 @@ async function watchAsk(env, chat, lang, force) {
 }
 async function watchTick(env) {
   if (!env.DB) return; await db(env);
-  const rows = (await env.DB.prepare("SELECT * FROM watch WHERE on_ = 1 AND lat IS NOT NULL ORDER BY COALESCE(checked, '') LIMIT 6").all()).results;  // the posts of the channel and the groups come first; the weather watch takes what is left of the run's limit
+  const rows = (await env.DB.prepare("SELECT * FROM watch WHERE on_ = 1 AND lat IS NOT NULL ORDER BY COALESCE(checked, '') LIMIT 10").all()).results;  // the posts of the channel and the groups come first; the weather watch takes what is left of the run's limit
   for (const w of rows) {
     const now = Date.now(); await env.DB.prepare('UPDATE watch SET checked = ?2 WHERE chat_id = ?1').bind(w.chat_id, new Date(now).toISOString()).run(); if (!(await canNotify(env, w.chat_id))) continue;
     // the place and four points 20 km around it (a storm nearby), with today's and tomorrow's day temperature and rain
@@ -1408,43 +1408,6 @@ async function sendCam(env, chat, lang) {  // the last 30 seconds of the Amirsoy
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
   return tg(env, 'sendVideo', { chat_id: chat, video: sha ? `${base}/amirsoy.mp4` : `${base}/amirsoy.mp4?v=${M.made}`, caption: cap, parse_mode: 'HTML', supports_streaming: true, width: 1280, height: 720 });
 }
-// 04.12.2026: the new 15-day videos go to the owner only (not to the channel): each once, when its build (started after PREV_AFTER) is on its branch
-const PREV_AFTER = '2026-12-05T11:40:00Z', PREV = [['chan72', 'chan72.mp4', '⏱ Новое видео для канала (улучшенное): 72 часа, три языка, 1080×1920, с 00:00 до 00:00, фон по погоде, День/Ночь (проверка)']];
-async function adminPreview(env) {
-  const admin = await kv(env, 'admin'); if (!admin) return;
-  if (!(await kv(env, 'admin_brief_20261205'))) { await setKv(env, 'admin_brief_20261205', '1'); for (const L of ['uz', 'ru']) await sendBrief(env, admin, L, 'UZ').catch(e => console.log('brief prev', e && e.message)); }  // the new look of the morning briefing
-  if (!(await kv(env, 'admin_aircard_20261205'))) {  // the air card, once the build with it is on the branch
-    const b = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null);
-    if (b && b.commit && Date.parse(b.commit.commit.committer.date) > Date.parse('2026-12-05T11:42:00Z')) {
-      await setKv(env, 'admin_aircard_20261205', '1');
-      const r = await tg(env, 'sendPhoto', { chat_id: admin, photo: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/air_card_uz.png`, caption: '🌫 Новая карточка качества воздуха (проверка) · в канал пойдёт ежедневно в 11:00' });
-      if (!r.ok) await setKv(env, 'admin_aircard_20261205', '');
-    }
-  }
-  if (!(await kv(env, 'admin_reg3_20261205'))) {  // the follow-up message under the channel's 72-hour post (three languages), as it goes out
-    const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null);
-    if (A && A.adm1) {
-      await setKv(env, 'admin_reg3_20261205', '1');
-      const part = L => `${{ uz: '🇺🇿', ru: '🇷🇺', en: '🇬🇧' }[L]}\n${repRegions(A, L)}`; let m = ['uz', 'ru', 'en'].map(part).join('\n\n▬▬▬▬▬▬▬▬▬▬\n\n');
-      await tg(env, 'sendMessage', { chat_id: admin, text: '👇 <b>Так выглядит ответ под постом на 72 часа (по областям, 3 языка)</b>', parse_mode: 'HTML' });
-      if (m.length > 4000) m = m.replace(/ · 💧\d+%/g, '');
-      if (m.length > 4000) { for (const L of ['uz', 'ru', 'en']) await tg(env, 'sendMessage', { chat_id: admin, text: part(L).replace(/ · 💧\d+%/g, ''), parse_mode: 'HTML' }); }
-      else await tg(env, 'sendMessage', { chat_id: admin, text: m, parse_mode: 'HTML' });
-      await tg(env, 'sendMessage', { chat_id: admin, text: repCaption3(A, false), parse_mode: 'HTML' });  // and the caption of the post itself
-    }
-  }
-  // (the one-time air card check for the owner is over: it repeated itself every run when the picture failed)
-  const done = JSON.parse((await kv(env, 'admin_prev_20261205c')) || '[]'); if (done.length >= PREV.length) return;
-  for (const [br, f, cap] of PREV) {
-    if (done.includes(br)) continue;
-    const b = await ghApi(env, `branches/${br}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
-    if (!sha || Date.parse(b.commit.commit.committer.date) < Date.parse(PREV_AFTER)) continue;
-    done.push(br); await setKv(env, 'admin_prev_20261205c', JSON.stringify(done));
-    const r = await tg(env, 'sendVideo', { chat_id: admin, video: `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, supports_streaming: true, width: 1080, height: 1920, caption: cap });
-    if (!r.ok) { console.log('admin prev', br, r.description); done.pop(); await setKv(env, 'admin_prev_20261205c', JSON.stringify(done)); }
-  }
-}
-// 04.12.2026 once: delete the republic posts sent at 11:30 (wrong counts in the text); the next chanTick sends the rebuilt video with the new caption
 async function chanFix(env) {
   const admin = await kv(env, 'admin'); if (!admin || (await kv(env, 'chan_fix_20261204'))) return;
   await setKv(env, 'chan_fix_20261204', '1');
@@ -2806,7 +2769,6 @@ async function specNote(env, key, text) {  // the owner learns WHY a channel pos
 }
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
-  await cmdsOnce(env); await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env); await chanFix(env); await adminMapOnce(env);
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
@@ -3055,7 +3017,6 @@ async function chanTick(env) {
   await chanHazard(env, now, day);
   await ustoryOwner(env, now, day);
   await chanUstory(env, now, day);
-  await restoreNotif(env).catch(e => console.log('restoreNotif', e && e.message));
   await chanRadar(env, now, day).catch(e => console.log('chanRadar', e && e.message));
   if (now.getUTCDay() === 0) await chanPost72(env, day, '15');  // Sunday: one post
 }
@@ -4424,11 +4385,6 @@ async function broadcast(env) {
   if (!env.DB) return { ok: false, error: 'no DB' };
   await db(env);
   const hour = new Date(Date.now() + TZ * 3600e3).getUTCHours(), day = todayTZ();
-  if (!(await kv(env, 'subs_restore_20261206'))) {  // once: the subscribers who were skipped today (the old checks marked them as «done» without a post) get today's post now
-    await setKv(env, 'subs_restore_20261206', 'run'); const rr = await env.DB.prepare("UPDATE subs SET last_run = '' WHERE last_run = ?1").bind(day).run();
-    await setKv(env, 'subs_restore_20261206', `${new Date().toISOString()} reset ${(rr.meta && rr.meta.changes) || 0}`);
-    const adm = await kv(env, 'admin'); if (adm) await tg(env, 'sendMessage', { chat_id: adm, text: `📬 Подписчикам рассылки (бот и группы) возвращена отправка: сегодняшний пост уходит всем из списка (${(rr.meta && rr.meta.changes) || 0}).` }).catch(() => {});
-  }
   let due = (await env.DB.prepare("SELECT * FROM subs WHERE COALESCE(last_run, '') <> ?1 AND COALESCE(post_hour, ?3) <= ?2 ORDER BY COALESCE(post_hour, ?3) LIMIT ?4").bind(day, hour, POST_HOUR, PER_TICK * 3).all()).results;
   if (!due.length) return { ok: true, day, hour, due: 0 };
   // late data: the daily posts wait (not marked as sent) and go out at the first run after the fresh data arrives —

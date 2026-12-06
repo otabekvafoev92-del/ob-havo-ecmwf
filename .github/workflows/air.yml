@@ -2,7 +2,7 @@ name: Air quality, 24 hours (video)
 # CAMS (Copernicus) air quality over Uzbekistan for the next 24 hours, hour by hour (tools/air_video.py); every hour; kept on the "air" branch
 on:
   schedule:
-    - cron: '23 * * * *'
+    - cron: '23 */3 * * *'     # every 3 h: CAMS does not update more often (was hourly)
   workflow_dispatch: {}
 permissions: {contents: write}
 concurrency: {group: air, cancel-in-progress: true}
