@@ -14,6 +14,7 @@ from matplotlib.path import Path as MPath
 from reanalysis.boundaries import uz
 from reanalysis.maps.choropleth import LABEL_AT
 from reanalysis.texts.build import num
+from forecast.comment import comment
 
 ORDER = ['R13', 'R8', 'R9', 'R10', 'R7', 'R2', 'R1', 'R0', 'R12', 'R6', 'R11', 'R5', 'R4', 'R3']
 MON = {'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
@@ -22,15 +23,15 @@ MON = {'ru': ['января', 'февраля', 'марта', 'апреля', '�
 TX = {
     'ru': dict(t='Прогноз: отклонение температуры', p='Прогноз: осадки, % нормы', warm='теплее нормы', cold='холоднее нормы', near='около нормы', wet='больше нормы', dry='меньше нормы',
                nosig='нет явного сигнала', prob='вероятность', uz='Узбекистан', hatch='штриховка — нет явного сигнала', rel=('надёжность низкая', 'надёжность средняя', 'надёжность хорошая'),
-               norm='норма', anom='отклонение от нормы 1991–2020', pct='% = прогноз ÷ норма × 100', mm='мм', ofn='нормы', intro='Прогноз по декадам', end='Ансамблевый прогноз: вероятности, а не гарантия',
+               norm='норма', anom='отклонение от нормы 1991–2020', pct='% = прогноз ÷ норма × 100', snow='вероятность снега', days='дн.', mm='мм', ofn='нормы', intro='Прогноз по декадам', end='Ансамблевый прогноз: вероятности, а не гарантия',
                cat=('ниже нормы', 'около нормы', 'выше нормы')),
     'uz': dict(t='Prognoz: harorat og‘ishi', p='Prognoz: yog‘in, me’yorga nisbatan %', warm='me’yordan iliq', cold='me’yordan sovuq', near='me’yor atrofida', wet='me’yordan ko‘p', dry='me’yordan kam',
                nosig='aniq signal yo‘q', prob='ehtimol', uz='O‘zbekiston', hatch='shtrix — aniq signal yo‘q', rel=('ishonchlilik past', 'ishonchlilik o‘rtacha', 'ishonchlilik yaxshi'),
-               norm='me’yor', anom='1991–2020 me’yoridan og‘ish', pct='% = prognoz ÷ me’yor × 100', mm='mm', ofn='me’yordan', intro='O‘n kunlik prognoz', end='Ansambl prognozi: ehtimollar, kafolat emas',
+               norm='me’yor', anom='1991–2020 me’yoridan og‘ish', pct='% = prognoz ÷ me’yor × 100', snow='qor ehtimoli', days='kun', mm='mm', ofn='me’yordan', intro='O‘n kunlik prognoz', end='Ansambl prognozi: ehtimollar, kafolat emas',
                cat=('me’yordan past', 'me’yor atrofida', 'me’yordan yuqori')),
     'en': dict(t='Forecast: temperature anomaly', p='Forecast: precipitation, % of normal', warm='warmer than normal', cold='colder than normal', near='near normal', wet='wetter than normal', dry='drier than normal',
                nosig='no clear signal', prob='probability', uz='Uzbekistan', hatch='hatching — no clear signal', rel=('low reliability', 'moderate reliability', 'good reliability'),
-               norm='normal', anom='anomaly vs 1991–2020 normal', pct='% = forecast ÷ normal × 100', mm='mm', ofn='of normal', intro='Forecast by decades', end='Ensemble forecast: probabilities, not a guarantee',
+               norm='normal', anom='anomaly vs 1991–2020 normal', pct='% = forecast ÷ normal × 100', snow='chance of snow', days='days', mm='mm', ofn='of normal', intro='Forecast by decades', end='Ensemble forecast: probabilities, not a guarantee',
                cat=('below normal', 'near normal', 'above normal')),
 }
 
@@ -96,9 +97,11 @@ class Scene:
         r_ = self.U.get('skill_t_r')
         if r_ is not None:
             lvl = 0 if r_ < 0.3 else 1 if r_ < 0.5 else 2
-            fig.text(X, 0.605, f" {T['rel'][lvl]} · r={num(r_, l, 2)} ", fontsize=13, color='white', va='center', bbox=dict(boxstyle='round,pad=0.3', fc=('#b5762c', '#5b6675', '#1f8a70')[lvl], ec='none'))
-        self.cax = fig.add_axes([X, 0.44, 0.26, 0.035]); self.unit = fig.text(X, 0.525, '', fontsize=14, fontweight='bold', color=BC['ink'], va='center')
-        self.note = fig.text(X, 0.385, '', fontsize=12, color=BC['muted'], va='top')
+            fig.text(X, 0.555, f" {T['rel'][lvl]} · r={num(r_, l, 2)} ", fontsize=13, color='white', va='center', bbox=dict(boxstyle='round,pad=0.3', fc=('#b5762c', '#5b6675', '#1f8a70')[lvl], ec='none'))
+        sp = self.U.get('snow_prob')
+        if sp is not None: fig.text(X, 0.61, f"{T['snow'].capitalize()}: {round(sp * 100)}%" + (f" · ~{max(1, round(self.U.get('snow_days') or 0))} {T['days']}" if sp >= 0.4 else ''), fontsize=15, fontweight='bold', color='#2f74c0', va='center')
+        self.cax = fig.add_axes([X, 0.42, 0.26, 0.035]); self.unit = fig.text(X, 0.495, '', fontsize=14, fontweight='bold', color=BC['ink'], va='center')
+        self.note = fig.text(X, 0.37, '', fontsize=12, color=BC['muted'], va='top')
         fig.text(X, 0.30, T['hatch'], fontsize=12, color=BC['muted'], va='center')
         fig.patches.append(Rectangle((X, 0.285), 0.02, 0.03, transform=fig.transFigure, fc='#9aa5b1', ec='white', hatch='///', zorder=1))
         fig.texts[-1].set_x(X + 0.027)
@@ -169,7 +172,7 @@ def build(fc, out, k, langs, prefix, video):
         for f in range(1, 21): shot(dt_ * 1.5, mode='t', mix=f / 20)
         shot(4.5, mode='p')
         U = S.U; tl = ({'above': T['warm'], 'below': T['cold']}.get(U['sig_t']) or T['nosig'])
-        c1 = fr / 'end.png'; card(c1, l, f"{num(U['t_anom'], l, 1, True)} °C · {tl}  |  {num(U['p_pct'], l, 0)} % {T['ofn']}", f"{T['end']} · @ObHavo_ECMWF_bot", k_end=True); frames.append((c1, 3.0))
+        c1 = fr / 'end.png'; card(c1, l, f"{num(U['t_anom'], l, 1, True)} °C · {tl}  |  {num(U['p_pct'], l, 0)} % {T['ofn']}", comment(U, l, True) if U.get('snow_prob') is not None else f"{T['end']} · @ObHavo_ECMWF_bot", k_end=True); frames.append((c1, 3.0))
         v = out / f"{prefix}_d{k + 1}_{l}.mp4"; VT.export(frames, v); res.append(v); VT.plt.close(S.fig)
         for p in fr.iterdir(): p.unlink()
         fr.rmdir()

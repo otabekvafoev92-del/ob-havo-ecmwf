@@ -17,17 +17,17 @@ TX = {
     'ru': dict(h='{m} {y} · Прогноз по декадам', sub='Узбекистан', dec='{a}–{b} {m}', t='Температура', p='Осадки', norm='норма', range='диапазон P10–P90', nosig='Нет явного сигнала',
                warm='вероятнее теплее нормы', cold='вероятнее холоднее нормы', nearT='вероятнее около нормы', wet='вероятнее влажнее нормы', dry='вероятнее суше нормы', nearP='осадки около нормы',
                reg='По регионам: отклонение температуры, °C · осадки, % нормы', test='ТЕСТОВЫЕ ДАННЫЕ', ens='Ансамблевый прогноз. Диапазон показывает разброс сценариев.',
-               foot='{model}, прогон {init}, {mem} участников; ретропрогнозы {hc} для учёта смещения и терцилей. Норма: ERA5-Land 1991–2020. Средние по площади ячеек внутри границ. Обновлено {upd} UTC.',
+               foot='{model}, прогон {init}, {mem} участников; ретропрогнозы {hc} для учёта смещения и терцилей. Норма: ERA5-Land 1991–2020. Средние по площади ячеек внутри границ.',
                prob='вероятность', sig='Сигнал'),
     'uz': dict(h='{m} {y} · O‘n kunliklar prognozi', sub='O‘zbekiston', dec='{a}–{b} {m}', t='Harorat', p='Yog‘in', norm='me’yor', range='oraliq P10–P90', nosig='Aniq signal yo‘q',
                warm='me’yordan iliqroq bo‘lishi ehtimoli yuqori', cold='me’yordan sovuqroq bo‘lishi ehtimoli yuqori', nearT='me’yor atrofida', wet='me’yordan ko‘p yog‘in ehtimoli', dry='me’yordan kam yog‘in ehtimoli', nearP='yog‘in me’yor atrofida',
                reg='Hududlar bo‘yicha: harorat farqi, °C · yog‘in, me’yorga %', test='SINOV MA’LUMOTLARI', ens='Ansambl prognozi. Oraliq ssenariylar tarqoqligini ko‘rsatadi.',
-               foot='{model}, ishga tushirilgan {init}, {mem} a’zo; siljish va tertillar uchun retroprognozlar {hc}. Me’yor: ERA5-Land 1991–2020. Chegaralar ichida katak maydoni bo‘yicha o‘rtacha. Yangilandi {upd} UTC.',
+               foot='{model}, ishga tushirilgan {init}, {mem} a’zo; siljish va tertillar uchun retroprognozlar {hc}. Me’yor: ERA5-Land 1991–2020. Chegaralar ichida katak maydoni bo‘yicha o‘rtacha.',
                prob='ehtimol', sig='Signal'),
     'en': dict(h='{m} {y} · Forecast by decades', sub='Uzbekistan', dec='{m} {a}–{b}', t='Temperature', p='Precipitation', norm='normal', range='P10–P90 range', nosig='No clear signal',
                warm='likely warmer than normal', cold='likely colder than normal', nearT='likely near normal', wet='likely wetter than normal', dry='likely drier than normal', nearP='near-normal precipitation',
                reg='By region: temperature anomaly, °C · precipitation, % of normal', test='TEST DATA', ens='Ensemble forecast. The range shows the spread of scenarios.',
-               foot='{model}, run {init}, {mem} members; hindcasts {hc} for the bias and the terciles. Normal: ERA5-Land 1991–2020. Area-weighted means within the borders. Updated {upd} UTC.',
+               foot='{model}, run {init}, {mem} members; hindcasts {hc} for the bias and the terciles. Normal: ERA5-Land 1991–2020. Area-weighted means within the borders.',
                prob='probability', sig='Signal')}
 WARM, COLD, INK, MUT, GRID, WET, DRY, NONE = '#d6452b', '#2f74c0', '#15202b', '#5b6675', '#e3e7ec', '#1f8a70', '#b5762c', '#9aa3ad'
 
@@ -71,9 +71,9 @@ def render(fc, l, png, svg=None):
         fig.text(x0 + W_ - 0.016, y0 + h - 0.028, f"{D['days']} {'дн.' if l == 'ru' else 'kun' if l == 'uz' else 'days'}", fontsize=11.5, color=MUT, ha='right', va='center')
         if not d:
             past = _dt.date.fromisoformat(D['start']) <= _dt.date.today()
-            st = {'ru': ('Декада уже идёт или прошла', 'прогноз считается только на будущие дни') if past else ('Ожидается SEAS5', 'этот прогон декаду целиком не покрывает'),
-                  'uz': ('O‘n kunlik boshlangan yoki o‘tgan', 'prognoz faqat kelgusi kunlarga') if past else ('SEAS5 kutilmoqda', 'bu prognoz o‘n kunlikni to‘liq qamramaydi'),
-                  'en': ('This decade has started or is over', 'forecasts cover future days only') if past else ('SEAS5 expected', 'this run does not cover the decade in full')}[l]
+            st = {'ru': ('Декада уже идёт или прошла', 'прогноз считается только на будущие дни') if past else ('Прогноз появится позже', ''),
+                  'uz': ('O‘n kunlik boshlangan yoki o‘tgan', 'prognoz faqat kelgusi kunlarga') if past else ('Prognoz keyinroq chiqadi', ''),
+                  'en': ('This decade has started or is over', 'forecasts cover future days only') if past else ('Forecast coming later', '')}[l]
             fig.text(x0 + W_ / 2, y0 + h / 2 + 0.01, st[0], fontsize=15, fontweight='bold', color=MUT, ha='center', va='center'); fig.text(x0 + W_ / 2, y0 + h / 2 - 0.03, st[1], fontsize=11.5, color=MUT, ha='center', va='center')
             continue
         r_ = d.get('skill_t_r')
@@ -94,7 +94,14 @@ def render(fc, l, png, svg=None):
         fig.text(x0 + W_ - 0.016, y0 + 0.065, (num(pv, l, 0) + ' %') if pv is not None else '—', fontsize=15, fontweight='bold', color='white', ha='right', va='center', bbox=dict(boxstyle='round,pad=0.35', fc=pc if pv is not None else NONE, ec='none'))
         fig.text(x0 + 0.016, y0 + 0.027, f"{X['norm']} {num(d['p_norm'], l, 0)} {'мм' if l == 'ru' else 'mm'} · P10–P90 {num(d['p_p10'], l, 0)}…{num(d['p_p90'], l, 0)}", fontsize=10.5, color=MUT, va='center')
     # the conclusion
-    fig.text(0.035, 0.565, '• ' + conclusion(fc, X, l), fontsize=13.5, fontweight='bold', color=INK, va='center')
+    uz_ = next(t for t in fc['territories'] if t['id'] == 'UZ'); cm_ = [(k, x) for k, x in enumerate(uz_['decades']) if x and x.get('comment')]
+    if cm_:
+        import textwrap; y_ = 0.585
+        for k, x in cm_[:2]:
+            D = fc['decades'][k]; lab = X['dec'].format(a=int(D['start'][-2:]), b=int(D['end'][-2:]), m=MON[l][m])
+            for j, line in enumerate(textwrap.wrap(f"{lab}: {x['comment'][l]}", 165)[:2]):
+                fig.text(0.035, y_, ('💬 ' if False else ('• ' if j == 0 else '  ')) + line, fontsize=12.5, fontweight='bold' if j == 0 else 'normal', color=INK, va='center'); y_ -= 0.026
+    else: fig.text(0.035, 0.565, '• ' + conclusion(fc, X, l), fontsize=13.5, fontweight='bold', color=INK, va='center')
     # the regions × decades table
     reg = sorted([t for t in fc['territories'] if t['id'] != 'UZ'], key=_rank); k_ = len(reg)
     fig.text(0.035, 0.52, X['reg'], fontsize=13, fontweight='bold', color=INK, va='center')
