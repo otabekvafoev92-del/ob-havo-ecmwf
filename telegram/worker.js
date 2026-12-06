@@ -349,7 +349,7 @@ const stripLinks = t => { let x = String(t || ''); for (let n = 0; n < 6; n++) {
 const SIGN1 = '@osmon_obhavo  ·  @ObHavo_ECMWF_bot';  // the signature under every post (one tidy line; the old one was two plain lines)
 // every video, picture and forecast text says that this is an unofficial weather service
 const DISC = { ru: 'ℹ️ Неофициальный прогноз: это не Узгидромет и не государственный канал. Официальную погоду смотрите в Узгидромете.', uz: 'ℹ️ Norasmiy prognoz: bu O‘zgidromet ham, davlat kanali ham emas. Rasmiy ob-havo uchun O‘zgidrometga murojaat qiling.', en: 'ℹ️ Unofficial forecast: not Uzhydromet and not a state channel. For the official weather, see Uzhydromet.' };
-const discLang = t => /[а-яё]/i.test(t) ? 'ru' : /\b(the|and|days?|weather|rain|snow|forecast|clouds?|wind)\b/i.test(t) ? 'en' : 'uz';
+const discLang = t => /[а-яё]/i.test(t) ? 'ru' : /\b(the|and|days?|weather|rain|snow|forecast|clouds?|wind|precipitation|temperature|updated|period|hours?|model)\b/i.test(t) ? 'en' : 'uz';
 // the full note (in a quote, collapsed in Telegram when long), in the language of the post; a post with 🇬🇧 (the channel) gets all three
 const DISC_FULL = {
   uz: 'ℹ️ Ushbu prognoz rasmiy meteorologik ma’lumot hisoblanmaydi. Ma’lumotlar yetakchi xalqaro meteorologik modellar, birinchi navbatda ECMWF, asosida avtomatik ravishda shakllantiriladi va axborot maqsadida taqdim etiladi. Rasmiy ob-havo ma’lumotlari uchun O‘zgidrometning rasmiy resurslariga murojaat qilishingizni tavsiya etamiz.',
@@ -1692,9 +1692,52 @@ async function raSend(env, chat, lang, id) {
   const N = NAVX[lang] || NAVX.ru;
   return tg(env, 'sendMessage', { chat_id: chat, text: res.texts[lang].full, parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: N.back, callback_data: `RA:${lang}` }, { text: N.home, callback_data: `HM:${lang}` }]] } });
 }
+// 📡 Radar: two animated 72-hour videos of Central Asia (tools/radar_video.py → branch `radar`: radar_precip_<lang>.mp4, radar_temp_<lang>.mp4, radar.json). The button is shown only when the branch has a build.
+const RADAR_CHAN_HOUR = 8;  // the channel post: every day from 08:00 Tashkent (once the day's build is on the branch)
+const RDX = { ru: { btn: '📡 Радар', t: '📡 <b>Радар</b> — анимированные карты на 72 часа\n<i>Центральная Азия · прогноз ECMWF</i>', p: '🌧 Осадки · 72 часа', tt: '🌡 Температура · 72 часа', none: 'Радар пока не готов — он обновляется после каждого прогноза.', pt: 'Осадки', tm: 'Температура', area: 'Центральная Азия', h: '72 часа', unit: { p: 'сумма за 3 часа, мм', t: 'воздух на 2 м, °C' }, per: 'Период', model: 'Модель', run: 'Запуск', upd: 'Обновлено', tz: 'Asia/Tashkent' },
+  uz: { btn: '📡 Radar', t: '📡 <b>Radar</b> — 72 soatlik jonli xaritalar\n<i>Markaziy Osiyo · ECMWF prognozi</i>', p: '🌧 Yog‘in · 72 soat', tt: '🌡 Harorat · 72 soat', none: 'Radar hali tayyor emas — har prognozdan keyin yangilanadi.', pt: 'Yog‘in', tm: 'Harorat', area: 'Markaziy Osiyo', h: '72 soat', unit: { p: '3 soatlik miqdor, mm', t: '2 m balandlikdagi havo, °C' }, per: 'Davr', model: 'Model', run: 'Ishga tushirilgan', upd: 'Yangilandi', tz: 'Asia/Tashkent' },
+  en: { btn: '📡 Radar', t: '📡 <b>Radar</b> — animated maps for 72 hours\n<i>Central Asia · ECMWF forecast</i>', p: '🌧 Precipitation · 72 hours', tt: '🌡 Temperature · 72 hours', none: 'The radar is not ready yet — it updates after every forecast.', pt: 'Precipitation', tm: 'Temperature', area: 'Central Asia', h: '72 hours', unit: { p: '3-hour total, mm', t: 'air at 2 m, °C' }, per: 'Period', model: 'Model', run: 'Run', upd: 'Updated', tz: 'Asia/Tashkent' } };
+let RADAR_MEMO = { t: 0, v: null };
+async function radarInfo(env, fresh = false) {
+  if (!fresh && Date.now() - RADAR_MEMO.t < 300e3) return RADAR_MEMO.v;
+  const b = await ghApi(env, 'branches/radar').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+  const meta = sha ? await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/radar.json`, { signal: AbortSignal.timeout(2500) }).then(r => r.ok ? r.json() : null).catch(() => null) : null;
+  RADAR_MEMO = { t: Date.now(), v: meta && !meta.synthetic ? { sha, meta, at: b.commit.commit.committer.date } : null }; return RADAR_MEMO.v;
+}
+const fmtTk = (iso, withDay = true) => { const d = new Date(Date.parse(iso) + TZ * 3600e3), p = n => String(n).padStart(2, '0'); return `${withDay ? p(d.getUTCDate()) + '.' + p(d.getUTCMonth() + 1) + ' ' : ''}${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
+function radarCap(meta, which, L, builtIso) {
+  const X = RDX[L] || RDX.ru, end = new Date(Date.parse(meta.start) + meta.hours * 3600e3).toISOString();
+  return `📡 <b>${which === 'p' ? X.pt : X.tm} · ${X.h} · ${X.area}</b>\n${X.unit[which]}\n📅 ${X.per}: ${fmtTk(meta.start)} — ${fmtTk(end)} (${X.tz})\n🛰 ${X.model}: ${meta.model} · ${X.run}: ${fmtTk(meta.run)}\n🕒 ${X.upd}: ${fmtTk(builtIso || meta.built)} (${X.tz})`;
+}
+async function radarMenu(env, chat, lang) {
+  const X = RDX[lang] || RDX.ru, N = NAVX[lang] || NAVX.ru, info = await radarInfo(env);
+  if (!info) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
+  return tg(env, 'sendMessage', { chat_id: chat, text: X.t, parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: X.p, callback_data: `RX:${lang}:p` }], [{ text: X.tt, callback_data: `RX:${lang}:t` }], [{ text: N.back, callback_data: `MA:${lang}:maps` }, { text: N.home, callback_data: `HM:${lang}` }]], pairs: 'rd' } });
+}
+async function radarSend(env, chat, lang, which) {
+  const X = RDX[lang] || RDX.ru, N = NAVX[lang] || NAVX.ru, L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', info = await radarInfo(env, true); which = which === 't' ? 't' : 'p';
+  if (!info) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
+  const name = `radar_${which === 'p' ? 'precip' : 'temp'}_${L}.mp4`, key = `rxfid_${which}_${L}_${info.meta.built}`, fid = await kv(env, key);   // the file_id of the finished video is kept: the next tap is instant
+  await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+  const r = await tg(env, 'sendVideo', { chat_id: chat, video: fid || `https://raw.githubusercontent.com/${REPO}/${info.sha}/${name}`, supports_streaming: true, width: 1080, height: 1920, duration: Math.round(info.meta.duration || 15), caption: radarCap(info.meta, which, L, info.meta.built), parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: [[{ text: which === 'p' ? X.tt : X.p, callback_data: `RX:${lang}:${which === 'p' ? 't' : 'p'}` }], [{ text: N.back, callback_data: `RX:${lang}` }, { text: N.home, callback_data: `HM:${lang}` }]], pairs: 'rd' } });
+  if (r.ok && r.result && r.result.video && !fid) await setKv(env, key, r.result.video.file_id);
+  if (!r.ok && fid) await setKv(env, key, '');   // a stale file_id: the next tap sends the file again
+  return r;
+}
+// the channel: one album per language (precipitation + temperature), uz first, then ru; once a day from RADAR_CHAN_HOUR, when the day's build is there
+async function chanRadar(env, now, day) {
+  const key = `chan_radar_${day}`; if (now.getUTCHours() < RADAR_CHAN_HOUR || (await kv(env, key))) return;
+  const info = await radarInfo(env, true); if (!info || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return;
+  await setKv(env, key, '1');
+  for (const L of ['uz', 'ru']) {
+    const media = ['precip', 'temp'].map((w, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`, width: 1080, height: 1920, duration: Math.round(info.meta.duration || 15), supports_streaming: true, ...(i ? {} : { caption: `📡 <b>${RDX[L].btn.replace('📡 ', '')} · ${RDX[L].h} · ${RDX[L].area}</b>\n📅 ${RDX[L].per}: ${fmtTk(info.meta.start)} — ${fmtTk(new Date(Date.parse(info.meta.start) + info.meta.hours * 3600e3).toISOString())} (${RDX[L].tz})\n🌧 ${RDX[L].pt} · 🌡 ${RDX[L].tm}\n🛰 ${info.meta.model} · ${RDX[L].upd}: ${fmtTk(info.meta.built)} (${RDX[L].tz})`, parse_mode: 'HTML' }) }));
+    const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, disable_notification: L === 'ru' }); if (!r.ok) { console.log('chan radar', L, r.description); if (L === 'uz') { await setKv(env, key, ''); return; } }
+  }
+}
 async function mapsMenu(env, chat, lang, rid) {
   const M = MAPSX[lang] || MAPSX.ru, K = RKS[lang] || RKS.ru, R = RKL[lang] || RKL.ru, uz = ADM.has(rid) ? rid : 'UZ';
-  const rows = [[{ text: K.uzb, callback_data: `MA:${lang}:uzb` }], [{ text: K.world, callback_data: `MA:${lang}:world` }], [{ text: R.regions, callback_data: `MA:${lang}:regions` }], [{ text: M.tmr, callback_data: `AX:${lang}:${uz}` }], [{ text: M.tmp, callback_data: `AT:${lang}:${uz}` }], [{ text: K.mtnair, callback_data: `MA:${lang}:mtnair` }], ...((await raIndex(env, chat).catch(() => null)) ? [[{ text: RAX[lang].btn, callback_data: `RA:${lang}` }]] : []), [{ text: (NAVX[lang] || NAVX.ru).home, callback_data: `HM:${lang}` }]];
+  const rows = [[{ text: K.uzb, callback_data: `MA:${lang}:uzb` }], [{ text: K.world, callback_data: `MA:${lang}:world` }], [{ text: R.regions, callback_data: `MA:${lang}:regions` }], [{ text: M.tmr, callback_data: `AX:${lang}:${uz}` }], [{ text: M.tmp, callback_data: `AT:${lang}:${uz}` }], [{ text: K.mtnair, callback_data: `MA:${lang}:mtnair` }], ...((await radarInfo(env).catch(() => null)) ? [[{ text: RDX[lang].btn, callback_data: `RX:${lang}` }]] : []), ...((await raIndex(env, chat).catch(() => null)) ? [[{ text: RAX[lang].btn, callback_data: `RA:${lang}` }]] : []), [{ text: (NAVX[lang] || NAVX.ru).home, callback_data: `HM:${lang}` }]];
   return tg(env, 'sendMessage', { chat_id: chat, text: M.t, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } });
 }
 async function subMenu(env, chat, lang, rid, which, u) {
@@ -2940,6 +2983,7 @@ async function chanTick(env) {
   await chanHazard(env, now, day);
   await ustoryOwner(env, now, day);
   await chanUstory(env, now, day);
+  await chanRadar(env, now, day).catch(e => console.log('chanRadar', e && e.message));
   if (now.getUTCDay() === 0) await chanPost72(env, day, '15');  // Sunday: one post
 }
 // every evening: the day's satellite film (Meteosat IODC, visible light over the daylight hours) — one post, one video, three languages (tools/sat_fox.py, branch satfox)
@@ -3673,6 +3717,7 @@ async function handle0(up, env) {
   if (kind === 'RG' && ADM.has(id)) return sendRegions(env, chat.id, lang, id);
   if (kind === 'RR') return sendRoad(env, chat.id, lang);
   if (kind === 'AX' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'sendPhoto', { chat_id: chat.id, photo: regPhoto(env, A, lang, id, 1), caption: `${FLAG[id]} ${NAMES[id][lang]} · ${(RGX[lang] || RGX.ru).title} · ${(RGX[lang] || RGX.ru).tomorrow}` }); }
+  if (kind === 'RX') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id === 'p' || id === 't' ? radarSend(env, chat.id, lang, id) : radarMenu(env, chat.id, lang); }
   if (kind === 'RA') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id && id !== lang ? raSend(env, chat.id, lang, id) : raMenu(env, chat.id, lang); }
   if (kind === 'WQ') return watchAsk(env, chat.id, lang, true);
   if (kind === 'TJ' && TRJ.has(id)) return sendMoist15(env, chat.id, lang, id);  // 🧭 was replaced by «where the moisture comes from»
