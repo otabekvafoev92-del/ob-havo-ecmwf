@@ -2736,6 +2736,9 @@ const SPECIALS = [
     uz: '🌊 <b>El Niño 2026: Tinch okeani qizimoqda</b>\nOkean suvi odatdagidan +4°C gacha issiq. Kuchli El Niño bahorgacha davom etishi kutilmoqda (NOAA). Bu O‘zbekiston uchun nimani anglatadi — videoda.',
     ru: '🌊 <b>Эль-Ниньо 2026: Тихий океан нагревается</b>\nВода теплее нормы до +4°C. Сильный Эль-Ниньо продержится до весны (NOAA). Что это значит для Узбекистана — в видео.' } },
 ];
+async function specNote(env, key, text) {  // the owner learns WHY a channel post did not go out (once per reason and day)
+  try { const admin = await kv(env, 'admin'), k = `specnote_${new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10)}_${key}`; if (!admin || (await kv(env, k))) return; await setKv(env, k, '1'); await tg(env, 'sendMessage', { chat_id: +admin, text, disable_notification: true }); } catch (e) { console.log('specNote', e && e.message); }
+}
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
   await cmdsOnce(env); await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env); await chanFix(env); await adminMapOnce(env);
@@ -2764,7 +2767,7 @@ async function specTick(env) {
   for (const [S, st] of all) {
     if (!st.fid) {  // the channel first (uz); its file id serves everyone after
       const b = await ghApi(env, `branches/${S.branch}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; budget--;
-      if (!sha || (S.after && Date.parse(b.commit.commit.committer.date) < Date.parse(S.after))) continue;  // only a build made after S.after
+      if (!sha || (S.after && Date.parse(b.commit.commit.committer.date) < Date.parse(S.after))) { if (/^(short_|uz7_|world_|expl_)/.test(S.id)) await specNote(env, S.id + '_wait', `⏳ Пост «${S.id}» ждёт сборку: ветка ${S.branch} ${sha ? 'от ' + b.commit.commit.committer.date.slice(0, 16) + 'Z, нужна после ' + S.after.slice(0, 16) + 'Z' : 'не найдена'}.`); continue; }  // only a build made after S.after
       if (typeof S.cap === 'function') { const J = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/${S.capJson}`).then(r => r.ok ? r.json() : null).catch(() => null); budget--; if (!J) continue; st.cap = S.cap(J); }
       st.fid = {};
       for (const L of ['uz', 'ru']) {
@@ -2772,7 +2775,7 @@ async function specTick(env) {
         const cp = prettyCap(st.cap || S.cap), wh = S.vert ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
         const r = await tg(env, 'sendVideo', L === 'uz' ? { chat_id: CHAN, video: url, supports_streaming: true, ...wh, caption: cp.uz, parse_mode: 'HTML' }
           : { chat_id: S.both ? CHAN : await kv(env, 'admin'), video: url, supports_streaming: true, ...wh, caption: cp.ru, parse_mode: 'HTML', disable_notification: !S.both }); budget--;  // both: the channel gets the Russian one too
-        const v = r.ok && r.result.video; if (v) { st.fid[L] = v.file_id; if (L === 'uz' || S.both) (st.mid = st.mid || {})[L] = r.result.message_id; } else { console.log('spec', S.id, L, r.description); await setKv(env, 'spec_err_' + S.id, `${L}: ${r.description || 'no answer'} @${new Date().toISOString().slice(11, 16)}Z`); }
+        const v = r.ok && r.result.video; if (v) { st.fid[L] = v.file_id; if (L === 'uz' || S.both) (st.mid = st.mid || {})[L] = r.result.message_id; } else { console.log('spec', S.id, L, r.description); await specNote(env, S.id + '_' + L + '_err', `⚠️ Пост «${S.id}» (${L}) не отправлен в канал: ${r.description || 'нет ответа Telegram'}.`); await setKv(env, 'spec_err_' + S.id, `${L}: ${r.description || 'no answer'} @${new Date().toISOString().slice(11, 16)}Z`); }
       }
       if (!st.fid.uz) { delete st.fid; continue; }
       st.after = 0; await setKv(env, 'spec_' + S.id, JSON.stringify(st));
