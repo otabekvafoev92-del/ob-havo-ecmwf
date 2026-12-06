@@ -1701,6 +1701,8 @@ async function fdSend(env, chat, lang, key, rid) {
   const regs = fc.territories.filter(t => t.id !== 'UZ').sort((a, b) => regRank(a.name.en, a.name.ru, a.name.uz) - regRank(b.name.en, b.name.ru, b.name.uz));
   const sh = t => regShort({ name: t.name }, L);
   const kb = [[{ text: X.all, callback_data: `FD:${lang}:${key}:UZ` }]]; for (let i = 0; i < regs.length; i += 2) kb.push(regs.slice(i, i + 2).map(t => ({ text: sh(t), callback_data: `FD:${lang}:${key}:${t.id}` })));
+  const dn = k => L === 'en' ? `${FD_GEN.en[it.month - 1].slice(0, 3)} ${+fc.decades[k - 1].start.slice(8)}–${+fc.decades[k - 1].end.slice(8)}` : `${+fc.decades[k - 1].start.slice(8)}–${+fc.decades[k - 1].end.slice(8)} ${FD_GEN[L][it.month - 1].slice(0, 3)}.`;
+  for (const k of (it.media || [])) kb.splice(1, 0, [{ text: `🗺 ${{ ru: 'Карта', uz: 'Xarita', en: 'Map' }[L]} · ${dn(k)}`, callback_data: `FV:${lang}:${key}:${k}:m` }, { text: `🎬 ${{ ru: 'Видео', uz: 'Video', en: 'Video' }[L]} · ${dn(k)}`, callback_data: `FV:${lang}:${key}:${k}:v` }]);
   kb.push([{ text: N.back, callback_data: `FD:${lang}` }, { text: N.home, callback_data: `HM:${lang}` }]);
   const t = fc.territories.find(x => x.id === (rid || 'UZ')) || fc.territories[0], M = fc.meta, mm = { ru: 'мм', uz: 'mm', en: 'mm' }[L], f1 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', L === 'en' ? '.' : ','), f0 = v => Math.round(v);
   const sig = (d, c) => { const s_ = d[`sig_${c}`], P = d[`prob_${c}`]; if (!s_) return { ru: 'нет явного сигнала', uz: 'aniq signal yo‘q', en: 'no clear signal' }[L];
@@ -1713,6 +1715,15 @@ async function fdSend(env, chat, lang, key, rid) {
   const cap = `📅 <b>${FD_MON[L][it.month - 1]} ${it.year} · ${esc(nm)}</b>\n\n${lines.join('\n\n')}\n\n🛰 ${esc(M.model)} · ${{ ru: 'прогон', uz: 'ishga tushirilgan', en: 'run' }[L]} ${M.init || M.run || String(M.updated || '').slice(0, 10)} · ${M.members}`;
   if (!rid || rid === 'UZ') return tg(env, 'sendPhoto', { chat_id: chat, photo: base + `${key}_${L}.png`, caption: cap.slice(0, 1020), parse_mode: 'HTML', reply_markup: { inline_keyboard: kb, pairs: 'rd' } });
   return tg(env, 'sendMessage', { chat_id: chat, text: cap, parse_mode: 'HTML', reply_markup: { inline_keyboard: kb, pairs: 'rd' } });
+}
+async function fdMedia(env, chat, lang, key, k, m) {  // the decade as a map of the regions (album: temperature + precipitation) or as a short video
+  const X = FDX[lang] || FDX.ru, N = NAVX[lang] || NAVX.ru, L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', ix = await fdIndex(env, chat), it = ix && ix.items.find(i => i.key === key);
+  if (!it || !(it.media || []).includes(+k)) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
+  const base = `https://raw.githubusercontent.com/${REPO}/${ix.sha}/${key}_d${k}_`, cap = `📅 ${FD_MON[L][it.month - 1]} ${it.year} · ${esc(it.model || '')}`;
+  const kb = { inline_keyboard: [[{ text: N.back, callback_data: `FD:${lang}:${key}` }, { text: N.home, callback_data: `HM:${lang}` }]] };
+  if (m === 'v') return tg(env, 'sendVideo', { chat_id: chat, video: `${base}${L}.mp4`, caption: cap, parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080, reply_markup: kb });
+  await tg(env, 'sendMediaGroup', { chat_id: chat, media: ['t', 'p'].map((x, i) => ({ type: 'photo', media: `${base}map_${x}_${L}.png`, ...(i ? {} : { caption: cap, parse_mode: 'HTML' }) })) });
+  return tg(env, 'sendMessage', { chat_id: chat, text: '⬆️', reply_markup: kb });
 }
 let RA_MEMO = { t: 0, v: null };
 async function raIndex(env, chat) {
@@ -3813,6 +3824,7 @@ async function handle0(up, env) {
   if (kind === 'RR') return sendRoad(env, chat.id, lang);
   if (kind === 'AX' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'sendPhoto', { chat_id: chat.id, photo: regPhoto(env, A, lang, id, 1), caption: `${FLAG[id]} ${NAMES[id][lang]} · ${(RGX[lang] || RGX.ru).title} · ${(RGX[lang] || RGX.ru).tomorrow}` }); }
   if (kind === 'RX') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id === 'p' || id === 't' ? radarSend(env, chat.id, lang, id) : radarMenu(env, chat.id, lang); }
+  if (kind === 'FV') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, k, m] = cb.data.split(':'); return fdMedia(env, chat.id, lang, key, k, m); }
   if (kind === 'FD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, rid] = cb.data.split(':'); return key ? fdSend(env, chat.id, lang, key, rid) : fdMenu(env, chat.id, lang); }
   if (kind === 'RA') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id && id !== lang ? raSend(env, chat.id, lang, id) : raMenu(env, chat.id, lang); }
   if (kind === 'WQ') return watchAsk(env, chat.id, lang, true);

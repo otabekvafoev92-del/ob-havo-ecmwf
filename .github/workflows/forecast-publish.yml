@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: |
-          (sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null 2>&1 || true); pip install -q numpy matplotlib shapely
+          (sudo apt-get install -y -qq --no-install-recommends fonts-inter ffmpeg >/dev/null 2>&1 || true); pip install -q numpy matplotlib shapely
           git fetch -q origin forecast:fc || { echo "no forecast branch yet"; exit 0; }
           mkdir pub && git --work-tree=pub checkout fc -- .
           python -u -W ignore -m forecast.publish pub

@@ -2,6 +2,7 @@
   python -m forecast.publish branch_dir"""
 import sys, json, pathlib, glob
 from forecast.render import render
+from forecast import fmap
 
 d = pathlib.Path(sys.argv[1]); items = []
 for f in sorted(glob.glob(str(d / '*.json'))):
@@ -11,7 +12,11 @@ for f in sorted(glob.glob(str(d / '*.json'))):
     if 'territories' not in fc or not fc.get('meta'): continue
     M = fc['meta']; src = 'seas5' if 'SEAS5' in M.get('model', '') else 'ec46'; key = f"{src}_{M['year']}-{M['month']:02d}"
     for l in ('ru', 'uz', 'en'): render(fc, l, d / f'{key}_{l}.png', d / f'{key}_{l}.svg')
-    uz = next(t for t in fc['territories'] if t['id'] == 'UZ')
+    uz = next(t for t in fc['territories'] if t['id'] == 'UZ'); media = []
+    for k, x in enumerate(uz['decades']):
+        if not x: continue
+        try: fmap.build(fc, d, k, ['ru', 'uz', 'en'], key, True); media.append(k + 1)
+        except Exception as e: print('map/video failed', key, k + 1, repr(e))
     items.append(dict(key=key, json=pathlib.Path(f).name, source=src, model=M.get('model'), init=M.get('init') or M.get('run') or (M.get('updated') or '')[:10], members=M.get('members'), year=M['year'], month=M['month'],
-                      decades=[dict(start=D['start'], end=D['end'], ok=bool(x)) for D, x in zip(fc['decades'], uz['decades'])], updated=M.get('updated'), synthetic=bool(M.get('synthetic'))))
+                      decades=[dict(start=D['start'], end=D['end'], ok=bool(x)) for D, x in zip(fc['decades'], uz['decades'])], updated=M.get('updated'), synthetic=bool(M.get('synthetic')), media=media))
 (d / 'index.json').write_text(json.dumps(dict(items=items), ensure_ascii=False, indent=1), encoding='utf-8'); print(json.dumps(items, ensure_ascii=False)[:2000])
