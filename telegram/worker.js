@@ -1722,10 +1722,11 @@ async function raSend(env, chat, lang, id) {
   if (!res || !res.texts || !res.texts[lang]) return tg(env, 'sendMessage', { chat_id: chat, text: RAX[lang].none });
   const imgs = [res.images[`chart_${lang}`], ...(id === 'UZ' ? [res.images[`map_t_${lang}`], res.images[`map_p_${lang}`]] : [])].filter(Boolean);
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
-  if (imgs.length > 1) await tg(env, 'sendMediaGroup', { chat_id: chat, media: imgs.map(f => ({ type: 'photo', media: base + f + `?v=${(res.updated || '').replace(/\D/g, '')}` })) });
-  else await tg(env, 'sendPhoto', { chat_id: chat, photo: base + imgs[0] + `?v=${(res.updated || '').replace(/\D/g, '')}` });
+  const T_ = res.texts[lang], cap = (T_.short || '').length <= 1000 ? T_.short : '', rest = cap && T_.full.startsWith(T_.short) ? T_.full.slice(T_.short.length).trim() : T_.full;   // the short analysis under the pictures, the rest (period, source, notice) below with the buttons
+  if (imgs.length > 1) await tg(env, 'sendMediaGroup', { chat_id: chat, media: imgs.map((f, i) => ({ type: 'photo', media: base + f + `?v=${(res.updated || '').replace(/\D/g, '')}`, ...(i || !cap ? {} : { caption: cap, parse_mode: 'HTML' }) })) });
+  else await tg(env, 'sendPhoto', { chat_id: chat, photo: base + imgs[0] + `?v=${(res.updated || '').replace(/\D/g, '')}`, ...(cap ? { caption: cap, parse_mode: 'HTML' } : {}) });
   const N = NAVX[lang] || NAVX.ru;
-  return tg(env, 'sendMessage', { chat_id: chat, text: res.texts[lang].full, parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: N.back, callback_data: `RA:${lang}` }, { text: N.home, callback_data: `HM:${lang}` }]] } });
+  return tg(env, 'sendMessage', { chat_id: chat, text: rest, parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: N.back, callback_data: `RA:${lang}` }, { text: N.home, callback_data: `HM:${lang}` }]] } });
 }
 // 📡 Radar: two animated 72-hour videos of Central Asia (tools/radar_video.py → branch `radar`: radar_precip_<lang>.mp4, radar_temp_<lang>.mp4, radar.json). The button is shown only when the branch has a build.
 const RADAR_CHAN_HOUR = 8;  // the channel post: every day from 08:00 Tashkent (once the day's build is on the branch)

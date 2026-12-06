@@ -75,9 +75,25 @@ def caption(res, l, updated_txt=''):
     if st.get('warmest'): lines += [f"🔥 {g('warmest', l)}: {fdate(st['warmest']['date'], l)}", f"❄️ {g('coldest', l)}: {fdate(st['coldest']['date'], l)}"]
     lines.append(f"🌧 {g('precip_acc', l)}: {num(st.get('p_total'), l, 0)} {mm}{pct}{dev}")
     if top and len(reg) > 1: lines.append(f"📍 {g('maxdev', l)}: {esc(top['name'][l])} ({num(top['t_anom'], l, 1, True)} °C)")
+    # by region: where it was warmest / least warm against the normal, the wettest and the driest, how many regions were above the normal
+    rb = []
+    rt = [r for r in reg if r.get('t_anom') is not None]; rp = [r for r in reg if r.get('p_pct') is not None]
+    if len(reg) > 1 and rt:
+        W = {'ru': ('По областям', 'теплее нормы', 'из', 'сильнее всего', 'слабее всего', 'больше всего осадков', 'меньше всего', 'выше нормы по осадкам'),
+             'uz': ('Viloyatlar bo‘yicha', 'me’yordan iliq', 'tadan', 'eng ko‘p', 'eng kam', 'eng ko‘p yog‘in', 'eng kam', 'yog‘in me’yordan ko‘p'),
+             'en': ('By region', 'warmer than normal', 'of', 'most', 'least', 'wettest', 'driest', 'above the precipitation normal')}[l]
+        nm = lambda r: esc(r['name'][l].replace(' viloyati', '').replace(' обл.', '').replace(' Region', ''))
+        hi = max(rt, key=lambda r: r['t_anom']); lo = min(rt, key=lambda r: r['t_anom']); nw = sum(r['t_anom'] > 0 for r in rt)
+        cnt = (f"{len(rt)} {W[2]} {nw}" if l == 'uz' else f"{nw} {W[2]} {len(rt)}")
+        rb.append(f"🌡 {W[1]}: {cnt} · {W[3]} {nm(hi)} ({num(hi['t_anom'], l, 1, True)} °C), {W[4]} {nm(lo)} ({num(lo['t_anom'], l, 1, True)} °C)")
+        if rp:
+            we = max(rp, key=lambda r: r['p_pct']); dr = min(rp, key=lambda r: r['p_pct']); nwet = sum(r['p_pct'] > 100 for r in rp)
+            cp = (f"{len(rp)} {W[2]} {nwet}" if l == 'uz' else f"{nwet} {W[2]} {len(rp)}")
+            rb.append(f"🌧 {W[7]}: {cp} · {W[5]}: {nm(we)} ({num(we['p_pct'], l, 0)}%), {W[6]}: {nm(dr)} ({num(dr['p_pct'], l, 0)}%)")
+        rb.insert(0, f"🗺 <b>{W[0]}</b>")
     meta = [f"{g('period', l)}: {fdate(P['start'], l)} — {fdate(P['end'], l)}", f"{g('normal', l)}: {S.NORMAL_PERIOD[0]}–{S.NORMAL_PERIOD[1]}", f"{g('source', l)}: {S.SOURCE_LABEL} (C3S/ECMWF)"]
     if updated_txt: meta.append(f"{g('updated', l)}: {updated_txt}")
     syn = f"⚠️ <b>{SYNTH[l]}</b>\n" if res.get('synthetic') else ''
-    short = '\n\n'.join([syn + head, quote(esc(c)), '\n'.join(lines)])
-    full = '\n\n'.join(x for x in [syn + head, quote(esc(c)), '\n'.join(lines), '\n'.join(esc(x) for x in meta), f"<i>{esc(DISCLAIMER[l])}</i>"] if x)
+    short = '\n\n'.join(x for x in [syn + head, quote(esc(c)), '\n'.join(lines), '\n'.join(rb)] if x)
+    full = '\n\n'.join(x for x in [syn + head, quote(esc(c)), '\n'.join(lines), '\n'.join(rb), '\n'.join(esc(x) for x in meta), f"<i>{esc(DISCLAIMER[l])}</i>"] if x)
     return short, full
