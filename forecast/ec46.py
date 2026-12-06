@@ -111,6 +111,12 @@ def run(a):
     RT = realtime(points, start, end); any_ = next(iter(RT.values())); rdays = any_['days']; members = any_['t'].shape[0]
     rdom = [int(d[-2:]) for d in rdays if d[:7] == f'{a.year}-{a.month:02d}']; ri = {dd: i for i, dd in enumerate(rdom)}
     covered = [k for k, (x, y) in enumerate(D) if all(dd in ri and np.isfinite(any_['t'][:, ri[dd]]).all() for dd in range(x, y + 1))]
+    # the daily fields for the «movement» video: ensemble mean rain/snow and the chance of snow, at every grid point
+    r2 = lambda v: [round(float(x), 2) for x in v]
+    daily = dict(days=rdays, lats=[float(x) for x in gl], lons=[float(x) for x in go], points=[[a_, b_] for a_, b_ in points], w_uz=[float(WG['UZ'][list(gl).index(a_), list(go).index(b_)]) for a_, b_ in points],
+                 p=[r2(np.nanmean(RT[pt]['p'], axis=0)) for pt in points], s=[r2(np.nanmean(RT[pt]['s'], axis=0)) for pt in points], ps=[r2((RT[pt]['s'] >= 0.5).mean(axis=0)) for pt in points],
+                 pr=[r2((RT[pt]['p'] >= 1.0).mean(axis=0)) for pt in points], t=[r2(np.nanmedian(RT[pt]['t'], axis=0)) for pt in points], members=int(any_['t'].shape[0]))
+    (out / f'ec46daily_{a.year}-{a.month:02d}.json').write_text(json.dumps(daily, separators=(',', ':')), encoding='utf-8')
     log = [f'EC46 real time: {members} members, days {rdays[0]}..{rdays[-1]}, decades covered in full: {[k + 1 for k in covered]}']
     # reforecasts
     RF = reforecast(a.mv, a.year, a.month, n, cache); log.append(f"S2S reforecasts {a.mv}: years {RF['hyears'][0]}–{RF['hyears'][-1]}, {RF['members']} members, days of month {RF['day_of_month'][0]}..{RF['day_of_month'][-1]}")

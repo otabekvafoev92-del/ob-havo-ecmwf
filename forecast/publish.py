@@ -17,13 +17,20 @@ for f in sorted(glob.glob(str(d / '*.json'))):
     pathlib.Path(f).write_text(json.dumps(fc, ensure_ascii=False, indent=1), encoding='utf-8')
     M = fc['meta']; src = 'seas5' if 'SEAS5' in M.get('model', '') else 'ec46'; key = f"{src}_{M['year']}-{M['month']:02d}"
     for l in ('ru', 'uz', 'en'): render(fc, l, d / f'{key}_{l}.png', d / f'{key}_{l}.svg')
-    uz = next(t for t in fc['territories'] if t['id'] == 'UZ'); media = []
+    uz = next(t for t in fc['territories'] if t['id'] == 'UZ'); media = []; motion = False
+    dly = d / f"ec46daily_{M['year']}-{M['month']:02d}.json"
+    if src == 'ec46' and dly.exists():
+        from forecast.motion import build as mbuild
+        try:
+            for l in ('ru', 'uz', 'en'): mbuild(json.loads(dly.read_text()), d / f'{key}_motion_{l}.mp4', l)
+            motion = True
+        except Exception as e: print('motion failed', key, repr(e))
     for k, x in enumerate(uz['decades']):
         if not x: continue
         try: fmap.build(fc, d, k, ['ru', 'uz', 'en'], key, True); media.append(k + 1)
         except Exception as e: print('map/video failed', key, k + 1, repr(e))
     items.append(dict(key=key, json=pathlib.Path(f).name, source=src, model=M.get('model'), init=M.get('init') or M.get('run') or (M.get('updated') or '')[:10], members=M.get('members'), year=M['year'], month=M['month'],
-                      decades=[dict(start=D['start'], end=D['end'], ok=bool(x)) for D, x in zip(fc['decades'], uz['decades'])], updated=M.get('updated'), synthetic=bool(M.get('synthetic')), media=media))
+                      decades=[dict(start=D['start'], end=D['end'], ok=bool(x)) for D, x in zip(fc['decades'], uz['decades'])], updated=M.get('updated'), synthetic=bool(M.get('synthetic')), media=media, snow=uz['decades'][media[0] - 1].get('snow_prob') is not None if media else False, motion=motion))
 best = {}
 for it in items:
     if it['key'] not in best or (it['updated'] or '') > (best[it['key']]['updated'] or ''): best[it['key']] = it

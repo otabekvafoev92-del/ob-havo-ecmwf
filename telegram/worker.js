@@ -1702,6 +1702,7 @@ async function fdSend(env, chat, lang, key, rid) {
   const sh = t => regShort({ name: t.name }, L);
   const kb = [[{ text: X.all, callback_data: `FD:${lang}:${key}:UZ` }]]; for (let i = 0; i < regs.length; i += 2) kb.push(regs.slice(i, i + 2).map(t => ({ text: sh(t), callback_data: `FD:${lang}:${key}:${t.id}` })));
   const dn = k => L === 'en' ? `${FD_GEN.en[it.month - 1].slice(0, 3)} ${+fc.decades[k - 1].start.slice(8)}–${+fc.decades[k - 1].end.slice(8)}` : `${+fc.decades[k - 1].start.slice(8)}–${+fc.decades[k - 1].end.slice(8)} ${FD_GEN[L][it.month - 1].slice(0, 3)}.`;
+  if (it.motion) kb.splice(1, 0, [{ text: { ru: '🌨 Дождь и снег по дням · видео', uz: '🌨 Kunlar bo‘yicha yomg‘ir va qor · video', en: '🌨 Rain and snow day by day · video' }[L], callback_data: `FV:${lang}:${key}:0:d` }]);
   for (const k of (it.media || [])) kb.splice(1, 0, [{ text: `🗺 ${{ ru: 'Карта', uz: 'Xarita', en: 'Map' }[L]} · ${dn(k)}`, callback_data: `FV:${lang}:${key}:${k}:m` }, { text: `🎬 ${{ ru: 'Видео', uz: 'Video', en: 'Video' }[L]} · ${dn(k)}`, callback_data: `FV:${lang}:${key}:${k}:v` }]);
   kb.push([{ text: N.back, callback_data: `FD:${lang}` }, { text: N.home, callback_data: `HM:${lang}` }]);
   const t = fc.territories.find(x => x.id === (rid || 'UZ')) || fc.territories[0], M = fc.meta, mm = { ru: 'мм', uz: 'mm', en: 'mm' }[L], f1 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', L === 'en' ? '.' : ','), f0 = v => Math.round(v);
@@ -1722,11 +1723,12 @@ async function fdSend(env, chat, lang, key, rid) {
 }
 async function fdMedia(env, chat, lang, key, k, m) {  // the decade as a map of the regions (album: temperature + precipitation) or as a short video
   const X = FDX[lang] || FDX.ru, N = NAVX[lang] || NAVX.ru, L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', ix = await fdIndex(env, chat), it = ix && ix.items.find(i => i.key === key);
+  if (m === 'd' && it && it.motion) return tg(env, 'sendVideo', { chat_id: chat, video: `https://raw.githubusercontent.com/${REPO}/${ix.sha}/${key}_motion_${L}.mp4`, caption: `🌨 ${FD_MON[L][it.month - 1]} ${it.year}`, supports_streaming: true, width: 1920, height: 1080, reply_markup: { inline_keyboard: [[{ text: N.back, callback_data: `FD:${lang}:${key}` }, { text: N.home, callback_data: `HM:${lang}` }]] } });
   if (!it || !(it.media || []).includes(+k)) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   const base = `https://raw.githubusercontent.com/${REPO}/${ix.sha}/${key}_d${k}_`, cap = `📅 ${FD_MON[L][it.month - 1]} ${it.year} · ${esc(it.model || '')}`;
   const kb = { inline_keyboard: [[{ text: N.back, callback_data: `FD:${lang}:${key}` }, { text: N.home, callback_data: `HM:${lang}` }]] };
   if (m === 'v') return tg(env, 'sendVideo', { chat_id: chat, video: `${base}${L}.mp4`, caption: cap, parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080, reply_markup: kb });
-  await tg(env, 'sendMediaGroup', { chat_id: chat, media: ['t', 'p'].map((x, i) => ({ type: 'photo', media: `${base}map_${x}_${L}.png`, ...(i ? {} : { caption: cap, parse_mode: 'HTML' }) })) });
+  await tg(env, 'sendMediaGroup', { chat_id: chat, media: (it.snow ? ['t', 'p', 's'] : ['t', 'p']).map((x, i) => ({ type: 'photo', media: `${base}map_${x}_${L}.png`, ...(i ? {} : { caption: cap, parse_mode: 'HTML' }) })) });
   return tg(env, 'sendMessage', { chat_id: chat, text: '⬆️', reply_markup: kb });
 }
 let RA_MEMO = { t: 0, v: null };
