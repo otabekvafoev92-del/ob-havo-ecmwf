@@ -314,11 +314,12 @@ async function sendChanges(env, chat) {
   return tg(env, 'sendMessage', { chat_id: chat, text: out.join('\n').slice(0, 4000), parse_mode: 'HTML', disable_web_page_preview: true });
 }
 async function adminMenu(env, chat) {
-  await tg(env, 'setMyCommands', { scope: { type: 'chat', chat_id: Number(chat) }, commands: [{ command: 'start', description: 'Меню' }, { command: 'users', description: '👤 Пользователи бота' }, { command: 'searches', description: '🔎 Что ищут (7 дней)' }, { command: 'accuracy', description: '🎯 Точность прогноза' }, { command: 'admin', description: '👑 Статистика' }, { command: 'yt', description: '📺 Видеообзор для YouTube' }, { command: 'changes', description: '🆕 Последние изменения' }, { command: 'dyn', description: '📈 Динамика по дням' }] });
+  await tg(env, 'setMyCommands', { scope: { type: 'chat', chat_id: Number(chat) }, commands: [{ command: 'start', description: 'Меню' }, { command: 'region', description: '📍 Выбрать регион' }, { command: 'users', description: '👤 Пользователи бота' }, { command: 'searches', description: '🔎 Что ищут (7 дней)' }, { command: 'accuracy', description: '🎯 Точность прогноза' }, { command: 'admin', description: '👑 Статистика' }, { command: 'yt', description: '📺 Видеообзор для YouTube' }, { command: 'changes', description: '🆕 Последние изменения' }, { command: 'dyn', description: '📈 Динамика по дням' }] });
 }
 async function setCommands(env) {  // the ☰ command menus (the public one and the groups'); the admin's own is adminMenu
   await tg(env, 'setMyCommands', { commands: [  // ☰ only the basics: everything else is on the keyboard under the input field
     { command: 'start', description: '🔤 Til / Язык / Dil' },
+    { command: 'region', description: '📍 Hududni tanlash / Выбрать регион' },
     { command: 'home', description: '🏠 Menyu / Меню (klaviatura / клавиатура)' },
     { command: 'help', description: 'ℹ️ Yordam, PDF / Помощь, PDF' },
     { command: 'admin', description: '✉️ Adminga yozish / Написать админу' }] });
@@ -2682,7 +2683,7 @@ async function kbResetAll(env, n = 10) {
   await setKv(env, C_, String(last));
 }
 async function cmdsOnce(env) {  // 06.12.2026: /start goes to the top of the ☰ menus (the same call as /setup makes, without opening it)
-  const k = 'cmds_once_20261206'; if (await kv(env, k)) return; await setKv(env, k, '1');
+  const k = 'cmds_once_20261206b'; if (await kv(env, k)) return; await setKv(env, k, '1');
   try { await setCommands(env); const a = await kv(env, 'admin'); if (a) await adminMenu(env, a); } catch (e) { console.log('cmdsOnce', e && e.message); }
 }
 async function gifOnce(env) {
@@ -3945,6 +3946,7 @@ async function privateMsg(msg, env) {
     for (const id of ids) await env.DB.prepare('INSERT OR REPLACE INTO msgmap (mid, chat, lang) VALUES (?1, ?2, ?3)').bind(id, chat.id, lang).run();
     return tg(env, 'sendMessage', { chat_id: chat.id, text: ids.length ? T[lang].admSent : T[lang].admOff, reply_markup: replyKb(env, lang, (u && NAMES[u.region] && u.region) || 'UZ') });
   }
+  if (cmd === 'region' || cmd === 'hudud') return cityPicker(env, chat.id, lang, (u && NAMES[u.region] && u.region) || 'UZ', u);  // the ☰ «choose the region»: the same picker as «📍 My city» (the confirmed place changes only after the choice is confirmed)
   if (cmd === 'guide') return sendGuide(env, chat.id, lang);
   if (cmd === 'alerts') { const A = await alertsData(env), rid = (u && NAMES[u.region] && u.region) || null; const it = A ? A.items.filter(i => !rid || i.region === rid) : []; return tg(env, 'sendMessage', { chat_id: chat.id, text: it.length ? alertText(it, lang) : AL[lang].none, parse_mode: 'HTML', ...(chat.id > 0 ? { reply_markup: { inline_keyboard: [[{ text: WQB[lang] || WQB.ru, callback_data: `WQ:${lang}` }]] } } : {}) }); }
   if (cmd === 'help') return tg(env, 'sendMessage', { chat_id: chat.id, text: HELP[lang], parse_mode: 'HTML', reply_markup: helpKb(lang) });
