@@ -1419,15 +1419,7 @@ async function adminPreview(env) {
       await tg(env, 'sendMessage', { chat_id: admin, text: repCaption3(A, false), parse_mode: 'HTML' });  // and the caption of the post itself
     }
   }
-  if (!(await kv(env, 'admin_airtri_20261205b'))) {
-    const b = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null);
-    if (b && b.commit && Date.parse(b.commit.commit.committer.date) > Date.parse('2026-12-05T13:26:00Z')) {
-      await setKv(env, 'admin_airtri_20261205b', '1');
-      const r = await tg(env, 'sendPhoto', { chat_id: admin, photo: `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/air_card_tri.png`, caption: '🌫 Карточка воздуха: один пост, три языка (проверка) · в канал — ежедневно в 11:00' });
-      if (!r.ok) await setKv(env, 'admin_airtri_20261205b', '');
-      await sendAir(env, admin, 'ru', 'UZ').catch(e => console.log('air prev', e && e.message));  // and the message of the bot's air button, as it is now
-    }
-  }
+  // (the one-time air card check for the owner is over: it repeated itself every run when the picture failed)
   const done = JSON.parse((await kv(env, 'admin_prev_20261205c')) || '[]'); if (done.length >= PREV.length) return;
   for (const [br, f, cap] of PREV) {
     if (done.includes(br)) continue;
