@@ -9,7 +9,7 @@
   Bias and probabilities as in forecast/seas5.py: anomaly against the reforecast mean of the same decade, put on the ERA5-Land 1991–2020 normal;
   terciles of the reforecast distribution. Skill: correlation of the reforecast ensemble mean with ERA5 (Open-Meteo archive) for the same decades.
 Writes ec46.json; a decade the run does not cover in full is «not covered»."""
-import os, json, argparse, pathlib, datetime as dt, calendar, urllib.request, urllib.parse, time
+import os, json, argparse, pathlib, datetime as dt, calendar, urllib.request, urllib.parse, urllib.error, time
 import numpy as np
 from reanalysis.config import settings as S
 from reanalysis.boundaries import uz
@@ -19,25 +19,35 @@ from forecast.seas5 import decades
 AREA = [46.5, 55.0, 36.5, 74.0]
 
 
-def get(url, tries=4):
+def get(url, tries=9):
+    """Open-Meteo with patience: 429 (the shared runner IPs hit the per-minute limit) waits a full minute and more; 400 is not retried."""
     for i in range(tries):
         try: return json.load(urllib.request.urlopen(url, timeout=120))
-        except Exception as e:
+        except urllib.error.HTTPError as e:
+            if e.code == 400 or i == tries - 1: raise
+            time.sleep(65 * (i + 1) if e.code == 429 else 8 * (i + 1))
+        except Exception:
             if i == tries - 1: raise
-            time.sleep(5 * (i + 1))
+            time.sleep(8 * (i + 1))
 
 
 def realtime(points, start, end):
     """{(lat, lon): {'days': [...], 't': (members, days), 'p': (members, days)}} from Open-Meteo (ecmwf_ec46)."""
-    out = {}
+    out = {}; var = 'temperature_2m_mean,precipitation_sum,snowfall_sum'
     for i in range(0, len(points), 25):
         ch = points[i:i + 25]
-        q = dict(latitude=','.join(f'{a:.2f}' for a, _ in ch), longitude=','.join(f'{b:.2f}' for _, b in ch), models='ecmwf_ec46', daily='temperature_2m_mean,precipitation_sum',
-                 start_date=start, end_date=end, timezone='Asia/Tashkent')
-        J = get('https://seasonal-api.open-meteo.com/v1/seasonal?' + urllib.parse.urlencode(q)); J = J if isinstance(J, list) else [J]
+        q = dict(latitude=','.join(f'{a:.2f}' for a, _ in ch), longitude=','.join(f'{b:.2f}' for _, b in ch), models='ecmwf_ec46', daily=var, start_date=start, end_date=end, timezone='Asia/Tashkent')
+        try: J = get('https://seasonal-api.open-meteo.com/v1/seasonal?' + urllib.parse.urlencode(q))
+        except urllib.error.HTTPError as e:
+            if e.code != 400 or 'snowfall' not in var: raise
+            var = 'temperature_2m_mean,precipitation_sum'; print('snowfall_sum not offered: snow from temperature + precipitation', flush=True); q['daily'] = var
+            J = get('https://seasonal-api.open-meteo.com/v1/seasonal?' + urllib.parse.urlencode(q))
+        J = J if isinstance(J, list) else [J]; time.sleep(3)
         for (a, b), j in zip(ch, J):
-            d = j['daily']; keys_t = sorted(k for k in d if k.startswith('temperature_2m_mean')); keys_p = sorted(k for k in d if k.startswith('precipitation_sum'))
-            out[(a, b)] = dict(days=d['time'], t=np.array([[np.nan if v is None else v for v in d[k]] for k in keys_t], float), p=np.array([[np.nan if v is None else v for v in d[k]] for k in keys_p], float))
+            d = j['daily']; arr = lambda pre: np.array([[np.nan if v is None else v for v in d[k]] for k in sorted(k for k in d if k.startswith(pre))], float)
+            t, p = arr('temperature_2m_mean'), arr('precipitation_sum'); sn = arr('snowfall_sum') if any(k.startswith('snowfall_sum') for k in d) else None
+            if sn is None or sn.shape != t.shape: sn = np.where((p >= 1.0) & (t <= 1.0), p * 0.7, 0.0)   # cm of snow ≈ 0.7 × mm when it is cold enough (no model snowfall)
+            out[(a, b)] = dict(days=d['time'], t=t, p=p, s=sn)
     return out
 
 
@@ -50,7 +60,8 @@ def reforecast(mv, year, month, n, cache):
     files = {}
     for var, lt in (('2_m_temperature', [f'{d * 24}_{d * 24 + 24}' for d in days]), ('total_precipitation', [str(h) for h in range(days[0] * 24, (days[-1] + 1) * 24 + 1, 24)])):
         for ft in ('control_forecast', 'perturbed_forecast'):
-            f = pathlib.Path(cache) / f's2s_{mv}_{var}_{ft}.grib'
+            f = pathlib.Path(cache) / f's2s_{mv}_{year}-{month:02d}_{var}_{ft}.grib'; old = pathlib.Path(cache) / f's2s_{mv}_{var}_{ft}.grib'
+            if month == 1 and not f.exists() and old.exists(): old.rename(f)
             if not (f.exists() and f.stat().st_size > 1000):
                 req = dict(origin=['ecmwf'], year=[str(mvd.year)], month=[f'{mvd.month:02d}'], day=[f'{mvd.day:02d}'], time=['00:00'], hyear=[str(y) for y in hyears], hmonth=[f'{mvd.month:02d}'],
                            hday=[f'{mvd.day:02d}'], level_type='single_level', variable=[var], forecast_type=[ft], leadtime_hour=lt, area=AREA, data_format='grib')
@@ -70,14 +81,21 @@ def reforecast(mv, year, month, n, cache):
     return dict(t=t, p=p, lats=T['latitude'].values, lons=to_pm180(T['longitude'].values), hyears=hyears, members=int(T.sizes['number']), day_of_month=[d - lead0 + 1 for d in days])
 
 
+_OBS = {}
+
+
 def era5_obs(points_w, hyears, month, D):
     """ERA5 (Open-Meteo archive) decade means/totals for each hindcast year at the territory's weighted points (for the skill)."""
     pts = list(points_w); out = {}
     for y in hyears:
-        n = calendar.monthrange(y, month)[1]; q = dict(latitude=','.join(f'{a:.2f}' for (a, _), _w in pts), longitude=','.join(f'{b:.2f}' for (_, b), _w in pts),
-                                                         start_date=f'{y}-{month:02d}-01', end_date=f'{y}-{month:02d}-{n:02d}', daily='temperature_2m_mean,precipitation_sum', timezone='Asia/Tashkent')
-        J = get('https://archive-api.open-meteo.com/v1/archive?' + urllib.parse.urlencode(q)); J = J if isinstance(J, list) else [J]; w = np.array([w_ for _, w_ in pts]); w = w / w.sum()
-        tt = np.array([j['daily']['temperature_2m_mean'] for j in J], float); pp = np.array([j['daily']['precipitation_sum'] for j in J], float)
+        n = calendar.monthrange(y, month)[1]; need = [pt for pt, _w in pts if (y, pt) not in _OBS]
+        for i in range(0, len(need), 50):
+            ch = need[i:i + 50]
+            q = dict(latitude=','.join(f'{a:.2f}' for a, _ in ch), longitude=','.join(f'{b:.2f}' for _, b in ch), start_date=f'{y}-{month:02d}-01', end_date=f'{y}-{month:02d}-{n:02d}', daily='temperature_2m_mean,precipitation_sum', timezone='Asia/Tashkent')
+            J = get('https://archive-api.open-meteo.com/v1/archive?' + urllib.parse.urlencode(q)); J = J if isinstance(J, list) else [J]; time.sleep(3)
+            for pt, j in zip(ch, J): _OBS[(y, pt)] = (j['daily']['temperature_2m_mean'], j['daily']['precipitation_sum'])
+        w = np.array([w_ for _, w_ in pts]); w = w / w.sum()
+        tt = np.array([_OBS[(y, pt)][0] for pt, _w in pts], float); pp = np.array([_OBS[(y, pt)][1] for pt, _w in pts], float)
         out[y] = [(float(np.nansum(w * np.nanmean(tt[:, a - 1:b], axis=1))), float(np.nansum(w * np.nansum(pp[:, a - 1:b], axis=1)))) for a, b in D]
     return out
 
@@ -115,7 +133,7 @@ def run(a):
         ht = wmean(RF['t'], WR[t['id']]); hp = wmean(RF['p'], WR[t['id']])                                       # (hyear, member, day)
         aa, bb, cc = NM[a.month][t['id']]['t'], NM[pm][t['id']]['t'], NM[nx][t['id']]['t']; xs = np.arange(n) + 0.5
         tn = np.interp(xs, [-dp / 2, n / 2, n + dn / 2], [bb, aa, cc]); tn = tn + (aa - tn.mean()); pnd = NM[a.month][t['id']]['p'] / n
-        obs = era5_obs([((float(gl[i]), float(go[j])), w[i, j]) for i, j in idx][:60], RF['hyears'], a.month, D) if t['id'] in ('UZ',) or a.skill_all else None
+        obs = era5_obs([((float(gl[i]), float(go[j])), w[i, j]) for i, j in idx], RF['hyears'], a.month, D) if t['id'] in ('UZ',) or a.skill_all else None
         rows = []
         for k, (x, y) in enumerate(D):
             if k not in covered or not all(dd in dom for dd in range(x, y + 1)): rows.append(None); continue
@@ -131,6 +149,10 @@ def run(a):
                       p_pct=(q(pa, 50) / pnorm * 100) if pnorm > 0.05 else None, prob_t=pt, prob_p=pp)
             for cat, pr in (('t', pt), ('p', pp)):
                 i = int(np.argmax(pr)); dd[f'sig_{cat}'] = ('below', 'near', 'above')[i] if (pr[i] >= 0.5 and pr[i] - pr[2 - i if i != 1 else 0] >= 0.15) else None
+            sd = np.stack([(RT[(float(gl[i]), float(go[j]))]['s'][:, fi] >= 0.5).sum(axis=1) for i, j in idx])         # (point, member) snow days ≥ 0.5 cm
+            sc = np.stack([np.nansum(RT[(float(gl[i]), float(go[j]))]['s'][:, fi], axis=1) for i, j in idx])
+            dd['snow_prob'] = float(np.sum(wv * (sd >= 1).mean(axis=1))); dd['snow_days'] = float(np.sum(wv * np.median(sd, axis=1))); dd['snow_cm'] = float(np.sum(wv * np.median(sc, axis=1)))
+            dd['snow_p90_days'] = float(np.sum(wv * np.percentile(sd, 90, axis=1)))
             if obs:
                 hm_t = np.nanmean(h_dec, axis=1); hm_p = np.nanmean(hpd, axis=1); ot = np.array([obs[yy][k][0] for yy in RF['hyears']]); op = np.array([obs[yy][k][1] for yy in RF['hyears']])
                 dd['skill_t_r'] = float(np.corrcoef(hm_t, ot)[0, 1]); dd['skill_p_r'] = float(np.corrcoef(hm_p, op)[0, 1])
