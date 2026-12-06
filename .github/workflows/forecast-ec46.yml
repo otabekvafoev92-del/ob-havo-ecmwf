@@ -1,0 +1,32 @@
+name: Forecast by decades (ECMWF EC46 + S2S reforecasts)
+# the decades that the latest EC46 run covers in full, calibrated with the S2S reforecasts of model version «mv» (ECDS); publishes ec46.json on branch "forecast"
+on:
+  workflow_dispatch:
+    inputs:
+      mv: {description: 'S2S model version (a Monday or Thursday)', required: false, default: '2026-12-07'}
+      year: {description: 'target year', required: false, default: '2027'}
+      month: {description: 'target month', required: false, default: '1'}
+permissions: {contents: write}
+concurrency: {group: forecast-ec46, cancel-in-progress: false}
+jobs:
+  e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env: {CDSAPI_KEY: '${{ secrets.CDSAPI_KEY }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy shapely xarray netCDF4 cfgrib eccodes cdsapi matplotlib
+      - uses: actions/cache@v4
+        with: {path: reanalysis_cache, key: reanalysis-normals-v1}
+      - uses: actions/cache@v4
+        with: {path: forecast_cache, key: 's2s-${{ inputs.mv }}-${{ github.run_id }}', restore-keys: 's2s-${{ inputs.mv }}-'}
+      - run: python -u -W ignore -m forecast.ec46 out --mv "${{ inputs.mv }}" --year "${{ inputs.year }}" --month "${{ inputs.month }}" --cache forecast_cache --ncache reanalysis_cache --skill-all
+      - run: |
+          git fetch -q origin forecast:prev 2>/dev/null || true
+          mkdir pub && (git --work-tree=pub checkout prev -- . 2>/dev/null || true)
+          tag=$(python -c "import json;m=json.load(open('out/ec46.json'))['meta'];print(f\"{m['year']}-{m['month']:02d}_ec46_{m['first_day']}_{m['updated'][:10]}\")")
+          mkdir -p pub/releases/$tag && cp out/* pub/releases/$tag/ && cp out/* pub/
+          cd pub && git init -q && git checkout -q -b forecast && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "ec46 $tag" \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" forecast
