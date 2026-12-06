@@ -103,7 +103,7 @@ def chart(res, series, l, path, svg=None):
     D = fig.add_axes([L0, 0.085, W0, 0.11]); frame(D, True); cum = np.cumsum(p); cn = np.nancumsum(pnd) if np.isfinite(pnd).any() else None
     if cn is not None: D.plot(x, cn, color=NORM, lw=1.4, ls=(0, (5, 3)), zorder=4)
     D.plot(x, cum, color=CUM, lw=2.6, zorder=5); D.scatter([n - 1], [cum[-1]], s=34, color=CUM, edgecolors='white', linewidths=1.3, zorder=6)
-    D.annotate(f"{num(cum[-1], l, 0)} {g('mm', l)}", (n - 1, cum[-1]), xytext=(-6, 9), textcoords='offset points', ha='right', fontsize=12, fontweight='bold', color=CUM)
+    D.annotate(f"{num(cum[-1], l, 0)} {g('mm', l)}", (n - 1, cum[-1]), xytext=(-8, -14), textcoords='offset points', ha='right', fontsize=12, fontweight='bold', color=CUM, bbox=dict(boxstyle='round,pad=0.15', fc='white', ec='none'))
     D.set_ylim(0, max(float(cum.max()) if n else 1, float(cn[-1]) if cn is not None else 0, 1) * 1.25); ttl(0.202, X['pc'])
     leg(0.202, [Line2D([], [], color=CUM, lw=2.6, label={'ru': 'факт', 'uz': 'fakt', 'en': 'actual'}[l])] + ([Line2D([], [], color=NORM, lw=1.4, ls=(0, (5, 3)), label=f"{X['pcn']} ({num(pnorm, l, 0)} {g('mm', l)})")] if cn is not None else []))
     # the regions: a diverging bar around 0 °C and the precipitation in % of the normal against 100 %
