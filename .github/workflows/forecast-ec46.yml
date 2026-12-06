@@ -22,7 +22,13 @@ jobs:
         with: {path: reanalysis_cache, key: reanalysis-normals-v1}
       - uses: actions/cache@v4
         with: {path: forecast_cache, key: 's2s-${{ inputs.mv }}-${{ github.run_id }}', restore-keys: 's2s-${{ inputs.mv }}-'}
-      - run: python -u -W ignore -m forecast.ec46 out --mv "${{ inputs.mv }}" --year "${{ inputs.year }}" --month "${{ inputs.month }}" --cache forecast_cache --ncache reanalysis_cache --skill-all
+      - run: |
+          set -o pipefail; mkdir -p out
+          python -u -W ignore -m forecast.ec46 out --mv "${{ inputs.mv }}" --year "${{ inputs.year }}" --month "${{ inputs.month }}" --cache forecast_cache --ncache reanalysis_cache --skill-all 2>&1 | tee log.txt
+      - if: failure()
+        run: |
+          mkdir lg && cp log.txt lg/ec46_${{ inputs.year }}-${{ inputs.month }}.txt && cd lg && git init -q && git checkout -q -b forecast-logs && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm log \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" forecast-logs
       - run: |
           git fetch -q origin forecast:prev 2>/dev/null || true
           mkdir pub && (git --work-tree=pub checkout prev -- . 2>/dev/null || true)
