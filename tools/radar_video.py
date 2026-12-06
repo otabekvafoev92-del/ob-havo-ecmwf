@@ -23,11 +23,10 @@ LAY = {
     'port': dict(size=(1080, 1920), head=0.0695, map=[0, 0.3355, 1, 0.5677], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
                  leg=[0.04, 0.2925, 0.92, 0.014], leg_lab=0.279, leg_cap=(0.04, 0.309), leg_right=(0.965, 0.309), chart=[0.075, 0.115, 0.89, 0.14], chart_cap=(0.075, 0.262), day_y=0.098,
                  key=(0.075, 0.0555, 0.0105), footer=(0.5, 0.0085, 'center', 10.5, False), wm=(0.5, 0.62)),
-    'land': dict(size=(1920, 1080), head=0.085, map=[0, 0, 0.5167, 0.915], logo=(0.026, 0.958, 54), osmon=(0.0525, 0.958), when=(0.985, 0.968, 0.934), title=(0.2583, 0.875, 17),
-                 leg=[0.555, 0.790, 0.41, 0.022], leg_lab=0.762, leg_cap=(0.555, 0.832), leg_right=(0.965, 0.832), chart=[0.585, 0.285, 0.38, 0.40], chart_cap=(0.555, 0.705), day_y=0.250,
-                 key=(0.555, 0.175, 0.0062), footer=(0.555, 0.105, 'left', 10.5, True), wm=(0.2583, 0.5)),
+    'land': dict(size=(1920, 1080), head=0.085, map=[0, 0, 1, 0.915], logo=(0.026, 0.958, 54), osmon=(0.0525, 0.958), when=(0.985, 0.968, 0.934), title=(0.5, 0.875, 17),
+                 leg=[0.03, 0.062, 0.24, 0.022], leg_lab=0.04, leg_cap=(0.03, 0.098), leg_right=(0.27, 0.098), chart=None, wm=(0.5, 0.46), legbox=(0.014, 0.018, 0.272, 0.118)),
 }
-EXT = (46.0, 80.0, 33.5, 57.5)                       # lon0, lon1, lat0, lat1 — Central Asia (Turkmenistan … Kyrgyzstan, Kazakhstan to Astana)
+EXT = (40.0, 90.0, 33.5, 52.0)                       # lon0, lon1, lat0, lat1 — Central Asia (Turkmenistan … Kyrgyzstan, Kazakhstan to Astana)
 TZ = 5                                               # Asia/Tashkent = UTC+5 (no daylight saving)
 SRC = 'ECMWF IFS'
 CITIES = [  # id, ru, uz, en, lon, lat, in the chart
@@ -161,7 +160,7 @@ class Radar:
         # legend
         self.legend()
         # chart
-        self.chart_setup(); self.footer()
+        if Y.get('chart'): self.chart_setup(); self.footer()
         if data.synthetic: F.text(Y['wm'][0], Y['wm'][1], self.X['test'], fontsize=54, fontweight='bold', color='#ff5a5f', alpha=0.28, ha='center', va='center', rotation=18, zorder=40)
 
     def hr_dt(self, h): return self.d.run + dt.timedelta(hours=float(h))
@@ -169,7 +168,9 @@ class Radar:
     def local(self, h): return self.hr_dt(h) + dt.timedelta(hours=TZ)
 
     def legend(self):
-        F, X = self.fig, self.X; Y = self.lay; ax = F.add_axes(Y['leg']); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
+        F, X = self.fig, self.X; Y = self.lay
+        if Y.get('legbox'): bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='#0e1620', ec='#ffffff22', alpha=0.80, zorder=2))
+        ax = F.add_axes(Y['leg']); ax.set_zorder(4); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
         if self.which == 'temp':
             ax.imshow(np.linspace(0, 1, 256)[None, :], cmap=T_CMAP, aspect='auto', extent=(T_MIN, T_MAX, 0, 1)); ax.set_xlim(T_MIN, T_MAX)
             for v in range(-30, 43, 10):
@@ -230,8 +231,8 @@ class Radar:
             v = self.sample_city(c, hh, 'temp' if self.which == 'temp' else 'precip')
             self.lab[k].set_text(f"{c[1 + ['ru', 'uz', 'en'].index(self.L)]} {v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°') if self.which == 'temp' else f"{c[1 + ['ru', 'uz', 'en'].index(self.L)]} {v:.1f}" if v >= 0.1 else f"{c[1 + ['ru', 'uz', 'en'].index(self.L)]} –")
         l = self.local(hh); self.when.set_text(f"{WD[self.L][l.weekday()]} {l.day:02d}.{l.month:02d} · {l.hour:02d}:{l.minute:02d}"); self.when2.set_text(f"{self.X['tz']} · +{h:.0f} h")
-        self.cur.set_xdata([h, h])
-        for k, c in enumerate([c for c in CITIES if c[6]]): self.dots[k].set_data([h], [self.sample_city(c, hh, 'precip' if self.which == 'precip' else 'temp')])
+        if self.lay.get('chart'): self.cur.set_xdata([h, h])
+        for k, c in enumerate([c for c in CITIES if c[6]] if self.lay.get('chart') else []): self.dots[k].set_data([h], [self.sample_city(c, hh, 'precip' if self.which == 'precip' else 'temp')])
         self.fig.canvas.draw(); return np.asarray(self.fig.canvas.buffer_rgba())[..., :3]
 
 
