@@ -1666,9 +1666,9 @@ function moreMenu(env, chat, lang, rid) {
 const rkAct = text => { if (['🌡 Погода сейчас', '🌡 Hozirgi ob-havo', '🌡 Weather now'].includes(text)) return 'now'; for (const L of [...Object.values(RKM), ...Object.values(RKS), ...Object.values(RKS_OLD), ...Object.values(RKS_PREV), ...Object.values(RKL), ...Object.values(RKL_OLD)]) for (const [k, v] of Object.entries(L)) if (v === text) return k; return null; };
 // the main keyboard: 2 × 3 by geography — Uzbekistan and the world first, then my place and the mountains, then the videos and the settings
 const RKM = {  // the main menu (06.12.2026): «Now» alone, then pairs. The keys are the actions that already exist (now, hourly, days, alerts, settings, loc) + today, tomorrow, maps
-  ru: { now: '🌤 Сейчас', today: '📅 Сегодня', tomorrow: '🌙 Завтра', hourly: '🕐 По часам', days: '📆 15 дней', maps: '🗺 Карты', alerts: '⚠️ Опасности', loc: '📍 Мой город', settings: '⚙️ Настройки' },
-  uz: { now: '🌤 Hozir', today: '📅 Bugun', tomorrow: '🌙 Ertaga', hourly: '🕐 Soatma-soat', days: '📆 15 kun', maps: '🗺 Xaritalar', alerts: '⚠️ Xavflar', loc: '📍 Mening shahrim', settings: '⚙️ Sozlamalar' },
-  en: { now: '🌤 Now', today: '📅 Today', tomorrow: '🌙 Tomorrow', hourly: '🕐 Hourly', days: '📆 15 days', maps: '🗺 Maps', alerts: '⚠️ Hazards', loc: '📍 My city', settings: '⚙️ Settings' } };
+  ru: { now: '🌤 Сейчас', today: '📅 Сегодня', tomorrow: '🌙 Завтра', hourly: '🕐 По часам', days: '📆 15 дней', maps: '🗺 Карты', radar: '📡 Радар', alerts: '⚠️ Опасности', loc: '📍 Мой город', settings: '⚙️ Настройки' },
+  uz: { now: '🌤 Hozir', today: '📅 Bugun', tomorrow: '🌙 Ertaga', hourly: '🕐 Soatma-soat', days: '📆 15 kun', maps: '🗺 Xaritalar', radar: '📡 Radar', alerts: '⚠️ Xavflar', loc: '📍 Mening shahrim', settings: '⚙️ Sozlamalar' },
+  en: { now: '🌤 Now', today: '📅 Today', tomorrow: '🌙 Tomorrow', hourly: '🕐 Hourly', days: '📆 15 days', maps: '🗺 Maps', radar: '📡 Radar', alerts: '⚠️ Hazards', loc: '📍 My city', settings: '⚙️ Settings' } };
 const RKS = {
   ru: { uzb: '🇺🇿 Узбекистан', world: '🌍 Мир', loc: '📍 Моё место', mtnair: '⛰️ Погода в горах', video: '▶️ Прогноз', settings: '⚙️ Настройки' },
   uz: { uzb: '🇺🇿 O‘zbekiston', world: '🌍 Dunyo', loc: '📍 Mening joyim', mtnair: '⛰️ Tog‘larda ob-havo', video: '▶️ Prognoz', settings: '⚙️ Sozlamalar' },
@@ -1682,7 +1682,7 @@ function replyKb(env, lang, id) {  // 06.12.2026: the main menu is no longer a k
   const M = RKM[lang] || RKM.ru, X = RKS[lang] || RKS.ru, k = (t, key) => [{ text: t, callback_data: `MM:${lang}:${key}` }];
   // inside a continent (Africa, Europe, the Americas) and in the world view: only the forecast videos, the place and the settings
   if (['AF', 'EU', 'NA', 'SA', 'OC', 'world'].includes(id)) return { inline_keyboard: [k(X.video, 'video'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
-  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), k(M.maps, 'maps'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
+  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), k(M.maps, 'maps'), k(M.radar, 'radar'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
 }
 const SUBM = {  // the small menus behind the big buttons
   ru: { fc: '🌤 <b>Прогноз</b> — что показать?', mtnair: '🏔 <b>Горы и воздух</b>', settings: '⚙️ <b>Настройки</b>', week: '📆 Неделя по дням', photo: '🖼 График на 15 дней (фото)', country: '🌍 Страна и континент', remind: '⏰ Присылать прогноз на 15 дней каждый день' },
@@ -4099,6 +4099,7 @@ async function privateMsg(msg, env) {
       return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].locAsk, reply_markup: locOnce(lang) });
     }
     if (act === 'maps') return mapsMenu(env, chat.id, lang, rid);
+    if (act === 'radar') return radarMenu(env, chat.id, lang);
     if (act === 'days') return cbk(`D:${lang}:${rid}`);
     if (act === 'video') return cbk(`V:${lang}:${rid}`);
     if (act === 'cities') return cbk(`Y:${lang}:${rid}`);
