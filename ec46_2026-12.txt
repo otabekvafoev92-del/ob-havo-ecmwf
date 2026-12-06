@@ -1,0 +1,37 @@
+reforecast 2_m_temperature control_forecast 20 years 24 leads
+bf5386f5e4e20c7954b114a60c8c0a48.grib:   0%|          | 0.00/185k [00:00<?, ?B/s]bf5386f5e4e20c7954b114a60c8c0a48.grib: 100%|██████████| 185k/185k [00:00<00:00, 227kB/s]                                                                                        reforecast 2_m_temperature perturbed_forecast 20 years 24 leads
+12ff9f197a4c3e5ec4ef5bebb87e5871.grib:   0%|          | 0.00/1.81M [00:00<?, ?B/s]12ff9f197a4c3e5ec4ef5bebb87e5871.grib:  55%|█████▌    | 1.00M/1.81M [00:01<00:00, 890kB/s]12ff9f197a4c3e5ec4ef5bebb87e5871.grib: 100%|██████████| 1.81M/1.81M [00:01<00:00, 1.60MB/s]                                                                                           reforecast total_precipitation control_forecast 20 years 25 leads
+dc8814c1f4b02ea2b5747928e885de2.grib:   0%|          | 0.00/193k [00:00<?, ?B/s]dc8814c1f4b02ea2b5747928e885de2.grib: 100%|██████████| 193k/193k [00:00<00:00, 230kB/s]                                                                                       reforecast total_precipitation perturbed_forecast 20 years 25 leads
+4daea13eeddc5e0ab5ae5cf7f87427f8.grib:   0%|          | 0.00/1.88M [00:00<?, ?B/s]4daea13eeddc5e0ab5ae5cf7f87427f8.grib:  53%|█████▎    | 1.00M/1.88M [00:01<00:01, 886kB/s]4daea13eeddc5e0ab5ae5cf7f87427f8.grib: 100%|██████████| 1.88M/1.88M [00:01<00:00, 1.67MB/s]                                                                                           d931d171b27704e57ede4b0e80f06144.nc:   0%|          | 0.00/1.73M [00:00<?, ?B/s]d931d171b27704e57ede4b0e80f06144.nc:  58%|█████▊    | 1.00M/1.73M [00:01<00:00, 884kB/s]d931d171b27704e57ede4b0e80f06144.nc: 100%|██████████| 1.73M/1.73M [00:01<00:00, 1.51MB/s]                                                                                         4215dd5f9bd13edf88aa9c57730585b0.nc:   0%|          | 0.00/1.72M [00:00<?, ?B/s]4215dd5f9bd13edf88aa9c57730585b0.nc:  58%|█████▊    | 1.00M/1.72M [00:01<00:00, 882kB/s]4215dd5f9bd13edf88aa9c57730585b0.nc: 100%|██████████| 1.72M/1.72M [00:01<00:00, 1.49MB/s]                                                                                         c0f3ae9174291c047d0c7fe6663c015a.nc:   0%|          | 0.00/1.71M [00:00<?, ?B/s]c0f3ae9174291c047d0c7fe6663c015a.nc:  58%|█████▊    | 1.00M/1.71M [00:01<00:00, 914kB/s]                                                                                        Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/ob-havo-ecmwf/ob-havo-ecmwf/forecast/ec46.py", line 144, in <module>
+    ap.add_argument('--cache', default='forecast_cache'); ap.add_argument('--ncache', default='reanalysis_cache'); ap.add_argument('--skill-all', dest='skill_all', action='store_true'); run(ap.parse_args())
+                                                                                                                                                                                          ^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/ob-havo-ecmwf/ob-havo-ecmwf/forecast/ec46.py", line 118, in run
+    obs = era5_obs([((float(gl[i]), float(go[j])), w[i, j]) for i, j in idx][:60], RF['hyears'], a.month, D) if t['id'] in ('UZ',) or a.skill_all else None
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/ob-havo-ecmwf/ob-havo-ecmwf/forecast/ec46.py", line 79, in era5_obs
+    J = get('https://archive-api.open-meteo.com/v1/archive?' + urllib.parse.urlencode(q)); J = J if isinstance(J, list) else [J]; w = np.array([w_ for _, w_ in pts]); w = w / w.sum()
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/ob-havo-ecmwf/ob-havo-ecmwf/forecast/ec46.py", line 24, in get
+    try: return json.load(urllib.request.urlopen(url, timeout=120))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py", line 215, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py", line 521, in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py", line 630, in http_response
+    response = self.parent.error(
+               ^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py", line 559, in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py", line 639, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 429: Too Many Requests
