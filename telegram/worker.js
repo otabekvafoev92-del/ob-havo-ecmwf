@@ -405,6 +405,16 @@ async function tg(env, method, body) {
       body = { ...body, reply_markup: { inline_keyboard: rows, ...(kbd.some(r => r.length > 1) || body.reply_markup.pairs ? { pairs: true } : {}) } };
     }
   }
+  // under a video in a private chat: «📡 Radar»; under a picture: «📊 Reanalysis» (when its data are there); not under the radar / reanalysis themselves
+  if (body && typeof body.chat_id === 'number' && body.chat_id > 0 && /^send(Video|Photo)$/.test(method) && !(body.reply_markup && (body.reply_markup.keyboard || body.reply_markup.remove_keyboard))) {
+    const ik = (body.reply_markup && body.reply_markup.inline_keyboard) || [], has = re => ik.some(r => r.some(b => re.test(b.callback_data || '')));
+    let L = null; for (const r of ik) for (const b of r) { const m = /^\w+:(ru|uz|en)(:|$)/.exec(b.callback_data || ''); if (m) { L = m[1]; break; } }
+    if (!L) { const uu = await getUser(env, body.chat_id).catch(() => null); L = uu && RDX[uu.lang] ? uu.lang : null; }
+    let row = null;
+    if (L && method === 'sendVideo' && !has(/^RX:/) && (await radarInfo(env).catch(() => null))) row = [{ text: RDX[L].btn, callback_data: `RX:${L}` }];
+    if (L && method === 'sendPhoto' && !has(/^RA:/) && (await raIndex(env, body.chat_id).catch(() => null))) row = [{ text: RAX[L].btn, callback_data: `RA:${L}` }];
+    if (row) body = { ...body, reply_markup: { ...(body.reply_markup || {}), inline_keyboard: [...ik, row] } };
+  }
   // every message the bot sends to a person has «⬅️ Back» (to the main menu) as its last button, unless it already has «Back» / «Main menu», is the main menu itself, the language choice, or a reply keyboard
   if (body && typeof body.chat_id === 'number' && body.chat_id > 0 && /^send(Message|Photo|Video|Animation|Document|Audio)$/.test(method)) {
     const rm = body.reply_markup, ik = rm && rm.inline_keyboard, other = rm && (rm.keyboard || rm.remove_keyboard || rm.force_reply);
