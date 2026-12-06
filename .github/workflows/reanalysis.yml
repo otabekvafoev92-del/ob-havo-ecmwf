@@ -37,7 +37,7 @@ jobs:
         run: |
           [ -n "$CDSAPI_KEY" ] || { echo "::error::secret CDSAPI_KEY is not set — see reanalysis/README.md"; exit 1; }
           mkdir -p publish_tmp
-          M="${{ inputs.month }}"; python -u -m reanalysis.jobs.run_month publish_tmp ${M:+--month $M} --cache reanalysis_cache | tee run.json
+          M="${{ inputs.month }}"; python -u -m reanalysis.jobs.run_month publish_tmp ${M:+--month $M --force} --cache reanalysis_cache | tee run.json
           grep -q '"status": "ok"\|"status": "cached"' run.json || { echo "::warning::not published: $(cat run.json)"; exit 0; }
           python - <<'PY'
           import json; ix=json.load(open('publish_tmp/index.json')); assert ix['complete'] and not ix['synthetic']

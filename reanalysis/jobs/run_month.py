@@ -51,14 +51,14 @@ def load_normals(month, W, cache_dir, use_fixture, workdir):
     nm = N.month_normal(ds, month, W); N.save(p, nm, 'fixture' if use_fixture else f'{S.SOURCE_LABEL} monthly means', month); return nm
 
 
-def run(out, year, month, use_fixture=False, today=None, cache_dir=None, workdir=None, langs=('ru', 'uz', 'en')):
+def run(out, year, month, use_fixture=False, today=None, cache_dir=None, workdir=None, langs=('ru', 'uz', 'en'), force=False):
     out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True); cache_dir = cache_dir or S.CACHE_DIR
     ok, la = available(year, month, today)
     if not ok and not use_fixture:
         return dict(status='not_available', last_available=str(la), month=f'{year}-{month:02d}')
     key = f'UZ_{year}-{month:02d}' + ('_fixture' if use_fixture else '')
     hit = store.get(cache_dir, key)
-    if hit and hit.get('complete') and not use_fixture: return dict(status='cached', key=key)
+    if hit and hit.get('complete') and not use_fixture and not force: return dict(status='cached', key=key)
     work = pathlib.Path(workdir or tempfile.mkdtemp(prefix='reanalysis_'))
     ds = load_hourly(year, month, work, use_fixture); lats, lons = ds['latitude'].values, to_pm180(ds['longitude'].values)
     regions = uz.load(); terr = [dict(id='UZ', name={l: {'ru': 'Узбекистан', 'uz': 'O‘zbekiston', 'en': 'Uzbekistan'}[l] for l in ('ru', 'uz', 'en')}, geom=uz.country(regions))] + [dict(id=f"R{r['id']}", name=r['name'], geom=r['geom']) for r in regions]
@@ -100,7 +100,7 @@ def _f(v): return None if v is None or not np.isfinite(v) else round(float(v), 2
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--month'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--cache')
+    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--month'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--cache'); ap.add_argument('--force', action='store_true')
     a = ap.parse_args(); y, m = (map(int, a.month.split('-')) if a.month else last_full_month())
     if a.fixture and pathlib.Path(a.out).name == 'publish': sys.exit('refusing: synthetic data never goes to «publish»')
-    print(json.dumps(run(a.out, y, m, use_fixture=a.fixture, cache_dir=a.cache), ensure_ascii=False))
+    print(json.dumps(run(a.out, y, m, use_fixture=a.fixture, cache_dir=a.cache, force=a.force), ensure_ascii=False))
