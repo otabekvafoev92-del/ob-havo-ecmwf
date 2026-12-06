@@ -3221,7 +3221,9 @@ async function staleTick(env) {
     if (admin && (await kv(env, 'kick_why')) === 'stale') await tg(env, 'sendMessage', { chat_id: admin, text: `✅ Данные обновлены после перезапуска: сайт собран ${tkt(B.built)} по Ташкенту.` });
     return;
   }
-  if (age < 3.5 && !(await newRunReady(env, B.model))) return;  // old site, or a newer forecast is out: build
+  // ECMWF runs twice a day (00 and 12 UTC, complete ~7.5 h later): the site is rebuilt when a NEW run is ready; between two runs the same data simply grow older (up to ~12 h), that is normal.
+  // A rebuild of the same run is only a safety net when no new build came for 13 h.
+  if (age < 13 && !(await newRunReady(env, B.model))) return;
   if (kicked && Date.now() - kicked < 100 * 60e3) return;  // a build we started is still on its way (they take 40–80 min)
   const runs = await ghApi(env, 'actions/workflows/update.yml/runs?per_page=5').then(r => r.ok ? r.json() : null).catch(() => null);
   const busy = runs && (runs.workflow_runs || []).find(r => r.status === 'in_progress' || r.status === 'queued' || r.status === 'pending' || r.status === 'waiting');
@@ -3236,8 +3238,8 @@ async function staleTick(env) {
   const last = runs && (runs.workflow_runs || [])[0], why = last && last.conclusion && last.conclusion !== 'success' ? ` Последняя сборка: ${last.conclusion}.` : '';
   if (env.GH_TOKEN) {
     const r = await ghApi(env, 'actions/workflows/update.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main' }), headers: { 'content-type': 'application/json' } });
-    await setKv(env, 'kick_at', String(Date.now())); await setKv(env, 'kick_why', age >= 3.5 ? 'stale' : 'run');
-    if (admin && (age >= 3.5 || r.status !== 204)) await tg(env, 'sendMessage', { chat_id: admin, text: r.status === 204  // a routine new-run build: no message
+    await setKv(env, 'kick_at', String(Date.now())); await setKv(env, 'kick_why', age >= 13 ? 'stale' : 'run');
+    if (admin && (age >= 13 || r.status !== 204)) await tg(env, 'sendMessage', { chat_id: admin, text: r.status === 204  // a routine new-run build: no message
       ? `🔄 Обновление было пропущено: данным на сайте ${Math.round(age)} ч.${why} Запустил новую сборку сам — данные будут примерно через 45 мин, я напишу.`
       : `⚠️ Данным ${Math.round(age)} ч, но запустить сборку не удалось (GitHub ответил ${r.status}). Проверьте токен GH_TOKEN в Cloudflare.` });
     return;
