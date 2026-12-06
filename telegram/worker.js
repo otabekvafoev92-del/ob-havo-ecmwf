@@ -4396,6 +4396,11 @@ async function broadcast(env) {
   if (!env.DB) return { ok: false, error: 'no DB' };
   await db(env);
   const hour = new Date(Date.now() + TZ * 3600e3).getUTCHours(), day = todayTZ();
+  if (!(await kv(env, 'subs_restore_20261206'))) {  // once: the subscribers who were skipped today (the old checks marked them as «done» without a post) get today's post now
+    await setKv(env, 'subs_restore_20261206', 'run'); const rr = await env.DB.prepare("UPDATE subs SET last_run = '' WHERE last_run = ?1").bind(day).run();
+    await setKv(env, 'subs_restore_20261206', `${new Date().toISOString()} reset ${(rr.meta && rr.meta.changes) || 0}`);
+    const adm = await kv(env, 'admin'); if (adm) await tg(env, 'sendMessage', { chat_id: adm, text: `📬 Подписчикам рассылки (бот и группы) возвращена отправка: сегодняшний пост уходит всем из списка (${(rr.meta && rr.meta.changes) || 0}).` }).catch(() => {});
+  }
   let due = (await env.DB.prepare("SELECT * FROM subs WHERE COALESCE(last_run, '') <> ?1 AND COALESCE(post_hour, ?3) <= ?2 ORDER BY COALESCE(post_hour, ?3) LIMIT ?4").bind(day, hour, POST_HOUR, PER_TICK * 3).all()).results;
   if (!due.length) return { ok: true, day, hour, due: 0 };
   // late data: the daily posts wait (not marked as sent) and go out at the first run after the fresh data arrives —
@@ -4416,7 +4421,7 @@ async function broadcast(env) {
   const me = await tg(env, 'getMe', {}), bot = me.ok ? me.result.username : '';
   let sent = 0;
   for (const s of due) {
-    if (!(await canNotify(env, s.chat_id))) { await env.DB.prepare('UPDATE subs SET last_run = ?2 WHERE chat_id = ?1').bind(s.chat_id, day).run(); continue; }
+    // the daily post goes to everyone who is in the list of subscriptions (they did not turn it off: «Turn off» deletes the row); the personal «notify me» switch and the place/channel checks belong to the other notifications
     let gone = false;
     for (const r of (regionsOf(s).length ? regionsOf(s) : ['UZ'])) {
       const res = await post(env, M, s.chat_id, s.lang, r, s.type === 'private' ? '' : bot).catch(e => { console.log('post', s.chat_id, r, e && e.stack); return { ok: false, description: String(e) }; });  // one bad chat never stops the rest
