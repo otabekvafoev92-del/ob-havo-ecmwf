@@ -96,11 +96,11 @@ def render(fc, l, png, svg=None):
     # the conclusion
     uz_ = next(t for t in fc['territories'] if t['id'] == 'UZ'); cm_ = [(k, x) for k, x in enumerate(uz_['decades']) if x and x.get('comment')]
     if cm_:
-        import textwrap; y_ = 0.585
+        y_ = 0.583 if len(cm_) > 1 else 0.565
         for k, x in cm_[:2]:
             D = fc['decades'][k]; lab = X['dec'].format(a=int(D['start'][-2:]), b=int(D['end'][-2:]), m=MON[l][m])
-            for j, line in enumerate(textwrap.wrap(f"{lab}: {x['comment'][l]}", 165)[:2]):
-                fig.text(0.035, y_, ('💬 ' if False else ('• ' if j == 0 else '  ')) + line, fontsize=12.5, fontweight='bold' if j == 0 else 'normal', color=INK, va='center'); y_ -= 0.026
+            from forecast.comment import comment as _cm
+            fig.text(0.035, y_, f"• {lab}: {_cm(x, l, brief=True)}", fontsize=13, fontweight='bold', color=INK, va='center'); y_ -= 0.03
     else: fig.text(0.035, 0.565, '• ' + conclusion(fc, X, l), fontsize=13.5, fontweight='bold', color=INK, va='center')
     # the regions × decades table
     reg = sorted([t for t in fc['territories'] if t['id'] != 'UZ'], key=_rank); k_ = len(reg)

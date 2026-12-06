@@ -8,7 +8,7 @@ on:
       year: {description: 'target year', required: false, default: '2027'}
       month: {description: 'target month', required: false, default: '1'}
   schedule: [{cron: '30 13 6 * *'}]     # SEAS5 is published on the 5th at 12 UTC; the 6th leaves a margin
-permissions: {contents: write}
+permissions: {contents: write, actions: write}
 concurrency: {group: forecast, cancel-in-progress: false}
 jobs:
   f:
@@ -35,3 +35,5 @@ jobs:
           mkdir -p pub/releases/$tag && cp out/* pub/releases/$tag/ && cp out/* pub/
           cd pub && git init -q && git checkout -q -b forecast && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "forecast $tag" \
             && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" forecast
+      - run: gh workflow run forecast-publish.yml --ref main -R ${{ github.repository }}
+        env: {GH_TOKEN: '${{ github.token }}'}
