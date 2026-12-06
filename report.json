@@ -1,0 +1,26 @@
+{
+ "checked_at": "2026-12-06T12:47Z",
+ "seas5_forecast": {
+  "error": "HTTPError('403 Client Error: Forbidden for url: https://cds.climate.copernicus.eu/api/retrieve/v1/processes/seasonal-original-single-levels/execution\\nrequired licences not accepted\\nNot all the required licences have been accepted; please visit https://cds.climate.copernicus.eu/datasets/seasonal-original-single-levels?tab=download#manage-licences to accept the required licence(s).')",
+  "trace": "     ^^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/ecmwf/datastores/processing.py\", line 177, in from_request\n    cads_raise_for_status(response)\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/ecmwf/datastores/processing.py\", line 100, in cads_raise_for_status\n    raise requests.HTTPError(message, response=response)\nrequests.exceptions.HTTPError: 403 Client Error: Forbidden for url: https://cds.climate.copernicus.eu/api/retrieve/v1/processes/seasonal-original-single-levels/execution\nrequired licences not accepted\nNot all the required licences have been accepted; please visit https://cds.climate.copernicus.eu/datasets/seasonal-original-single-levels?tab=download#manage-licences to accept the required licence(s).\n"
+ },
+ "seas5_hindcast": {
+  "error": "HTTPError('403 Client Error: Forbidden for url: https://cds.climate.copernicus.eu/api/retrieve/v1/processes/seasonal-original-single-levels/execution\\nrequired licences not accepted\\nNot all the required licences have been accepted; please visit https://cds.climate.copernicus.eu/datasets/seasonal-original-single-levels?tab=download#manage-licences to accept the required licence(s).')",
+  "trace": "     ^^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/ecmwf/datastores/processing.py\", line 177, in from_request\n    cads_raise_for_status(response)\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/ecmwf/datastores/processing.py\", line 100, in cads_raise_for_status\n    raise requests.HTTPError(message, response=response)\nrequests.exceptions.HTTPError: 403 Client Error: Forbidden for url: https://cds.climate.copernicus.eu/api/retrieve/v1/processes/seasonal-original-single-levels/execution\nrequired licences not accepted\nNot all the required licences have been accepted; please visit https://cds.climate.copernicus.eu/datasets/seasonal-original-single-levels?tab=download#manage-licences to accept the required licence(s).\n"
+ },
+ "ec46_openmeteo": {
+  "url": "https://seasonal-api.open-meteo.com/v1/seasonal?latitude=41.31&longitude=69.28&models=ecmwf_ec46&daily=temperature_2m_mean,precipitation_sum&forecast_days=46&timezone=Asia%2FTashkent",
+  "first": "2026-12-06",
+  "last": "2027-01-20",
+  "n_days": 46,
+  "members": 51,
+  "keys": [
+   "time",
+   "temperature_2m_mean",
+   "temperature_2m_mean_member01",
+   "temperature_2m_mean_member02",
+   "temperature_2m_mean_member03",
+   "temperature_2m_mean_member04"
+  ]
+ }
+}
