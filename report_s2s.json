@@ -1,0 +1,15 @@
+{
+ "checked_at": "2026-12-06T14:11Z",
+ "tries": [
+  {
+   "model_version": "2026-12-10",
+   "ok": false,
+   "error": "HTTPError(\"400 Client Error: Bad Request for url: https://ecds.ecmwf.int/api/retrieve/v1/jobs/03cab1b4-84f0-40d9-a38d-ecbcd65b9811/results\\nThe job has failed\\nThe job failed with: MarsNoDataError\\nMARS returned no data, please check your selection.Request submitted to the MARS server:\\n[{'area': ['"
+  },
+  {
+   "model_version": "2026-12-07",
+   "ok": true,
+   "bytes": 395
+  }
+ ]
+}
