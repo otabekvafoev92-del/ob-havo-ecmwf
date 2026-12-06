@@ -388,6 +388,18 @@ async function tg(env, method, body) {
     if (nr) { const rm = body.reply_markup && body.reply_markup.inline_keyboard ? body.reply_markup : { inline_keyboard: [] }; body = { ...body, reply_markup: { ...rm, inline_keyboard: [...rm.inline_keyboard, nr] } }; }
   }
   if (body && body.reply_markup && body.reply_markup.inline_keyboard && body.reply_markup.inline_keyboard.some(r => r.some(b => /^S:/.test(b.callback_data || '')))) env.__lp = true;  // the language choice is on the screen: no menu notice after it (see handle)
+  // no keyboard under the input field any more: the old text-button lists (countries, cities, «warn me») become wide buttons under the message (KT:lang:text → the same as typing that text);
+  // only a lone «send my location» button stays what Telegram requires it to be (a one-time keyboard): inside a list it becomes a button that opens that request
+  if (body && typeof body.chat_id === 'number' && body.chat_id > 0 && /^sendMessage$/.test(method) && body.reply_markup && Array.isArray(body.reply_markup.keyboard)) {
+    const kbd = body.reply_markup.keyboard, all = kbd.flat();
+    if (!(all.length === 1 && all[0].request_location)) {
+      let L = null; { const uu = await getUser(env, body.chat_id).catch(() => null); L = uu && NAVX[uu.lang] ? uu.lang : null; }
+      L = L || 'ru';
+      const cut = t => { let o = ''; for (const ch of t) { if (new TextEncoder().encode(`KT:${L}:${o}${ch}`).length > 62) break; o += ch; } return o; };
+      const rows = kbd.map(row => row.map(b => b.request_location ? { text: b.text, callback_data: `LQ:${L}` } : { text: b.text, callback_data: `KT:${L}:${cut(b.text)}` }));
+      body = { ...body, reply_markup: { inline_keyboard: rows, ...(kbd.some(r => r.length > 1) || body.reply_markup.pairs ? { pairs: true } : {}) } };
+    }
+  }
   // every message the bot sends to a person has «⬅️ Back» (to the main menu) as its last button, unless it already has «Back» / «Main menu», is the main menu itself, the language choice, or a reply keyboard
   if (body && typeof body.chat_id === 'number' && body.chat_id > 0 && /^send(Message|Photo|Video|Animation|Document|Audio)$/.test(method)) {
     const rm = body.reply_markup, ik = rm && rm.inline_keyboard, other = rm && (rm.keyboard || rm.remove_keyboard || rm.force_reply);
@@ -3783,6 +3795,10 @@ async function handle0(up, env) {
     return pointForecast(env, chat.id, lang, c.lat, c.lon, (await nearestPlace(env, c.lat, c.lon, 8)) || [c.name, c.name, c.en, c.name, rid, c.lat, c.lon, 0, 0], replyKb(env, lang, rid));
   }
   if (kind === 'H') return tg(env, 'sendMessage', { chat_id: chat.id, text: HELP[lang], parse_mode: 'HTML', reply_markup: helpKb(lang) });
+  if (kind === 'KT') {  // a button that used to be a text key of the keyboard: the same path as typing that text
+    const label = cb.data.split(':').slice(2).join(':');
+    return handle0({ message: { message_id: cb.message.message_id, from: cb.from, chat: cb.message.chat, date: Math.floor(Date.now() / 1000), text: label } }, env);
+  }
   if (kind === 'MM') {  // a button of the main menu: the same path as the old text button
     const M = RKM[lang] || RKM.ru, X = RKS[lang] || RKS.ru, label = M[id] || X[id];
     if (!label) return;
