@@ -18,6 +18,15 @@ BC = VC.BRAND_COLORS
 plt.rcParams['font.family'] = [VC.FONT_FAMILY, 'DejaVu Sans']
 
 W_, H_, DPI = 1080, 1920, 100
+
+LAY = {
+    'port': dict(size=(1080, 1920), head=0.0695, map=[0, 0.3355, 1, 0.5677], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
+                 leg=[0.04, 0.2925, 0.92, 0.014], leg_lab=0.279, leg_cap=(0.04, 0.309), leg_right=(0.965, 0.309), chart=[0.075, 0.115, 0.89, 0.14], chart_cap=(0.075, 0.262), day_y=0.098,
+                 key=(0.075, 0.0555, 0.0105), footer=(0.5, 0.0085, 'center', 10.5, False), wm=(0.5, 0.62)),
+    'land': dict(size=(1920, 1080), head=0.085, map=[0, 0, 0.5167, 0.915], logo=(0.026, 0.958, 54), osmon=(0.0525, 0.958), when=(0.985, 0.968, 0.934), title=(0.2583, 0.875, 17),
+                 leg=[0.555, 0.790, 0.41, 0.022], leg_lab=0.762, leg_cap=(0.555, 0.832), leg_right=(0.965, 0.832), chart=[0.585, 0.285, 0.38, 0.40], chart_cap=(0.555, 0.705), day_y=0.250,
+                 key=(0.555, 0.175, 0.0062), footer=(0.555, 0.105, 'left', 10.5, True), wm=(0.2583, 0.5)),
+}
 EXT = (46.0, 80.0, 33.5, 57.5)                       # lon0, lon1, lat0, lat1 — Central Asia (Turkmenistan … Kyrgyzstan, Kazakhstan to Astana)
 TZ = 5                                               # Asia/Tashkent = UTC+5 (no daylight saving)
 SRC = 'ECMWF IFS'
@@ -126,10 +135,10 @@ def patch(a, **kw):
 
 # ---- the figure ----
 class Radar:
-    def __init__(self, data, which, lang, start_h, hours=72, tstamp='', run_txt='', upd_txt=''):
-        self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
-        self.fig = plt.figure(figsize=(W_ / DPI, H_ / DPI), dpi=DPI, facecolor='#0e1620'); F = self.fig
-        self.mapax = F.add_axes([0, 0.3355, 1, 0.5677]); ax = self.mapax; ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3]); ax.set_aspect(1 / math.cos(math.radians(45.5)), adjustable='box'); ax.axis('off'); ax.set_facecolor('#0b1b2b')
+    def __init__(self, data, which, lang, start_h, hours=72, tstamp='', run_txt='', upd_txt='', layout='port'):
+        self.lay = Y = LAY[layout]; self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
+        self.fig = plt.figure(figsize=(self.W / DPI, self.H / DPI), dpi=DPI, facecolor='#0e1620'); F = self.fig
+        self.mapax = F.add_axes(Y['map']); ax = self.mapax; ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3]); ax.set_aspect(1 / math.cos(math.radians(45.5)), adjustable='box'); ax.axis('off'); ax.set_facecolor('#0b1b2b')
         land, UZ, sea = rings_in_ext()
         ax.add_patch(plt.Rectangle((EXT[0] - 5, EXT[2] - 5), EXT[1] - EXT[0] + 10, EXT[3] - EXT[2] + 10, fc='#13202f', ec='none', zorder=0))
         for a in land: ax.add_patch(patch(a, fc='#1f2c3b', ec='none', zorder=1))
@@ -143,36 +152,38 @@ class Radar:
             lo, la = c[4], c[5]; dot = ax.plot([lo], [la], 'o', ms=4, mfc='white', mec='#0e1620', mew=1, zorder=8)[0]
             t = ax.text(lo, la + 0.28, '', ha='center', va='bottom', fontsize=11.5, fontweight='bold', color='white', zorder=9, bbox=dict(boxstyle='round,pad=0.22', fc='#0e1620', ec='#ffffff55', lw=0.8, alpha=0.82)); self.lab.append(t)
         # header
-        F.add_artist(plt.Rectangle((0, 0.9305), 1, 0.0695, transform=F.transFigure, fc=BC['navy'], ec='none', zorder=1))
-        mark(F, 0.045, 0.965, 56, zorder=5); F.text(0.095, 0.965, 'osmon', fontsize=26, fontweight='bold', color='white', va='center')
-        self.when = F.text(0.968, 0.972, '', fontsize=21, fontweight='bold', color=BC['header_date'], ha='right', va='center'); self.when2 = F.text(0.968, 0.947, '', fontsize=13, color=BC['header_sub'], ha='right', va='center')
-        title = f"{self.X['p'] if which == 'precip' else self.X['t']} · {self.X['h72']}"; F.text(0.5, 0.9, f"{title} · {self.X['area']}", fontsize=18, fontweight='bold', color='white', ha='center', va='center', bbox=dict(boxstyle='round,pad=0.5', fc='#14233a', ec='none', alpha=0.85), zorder=20)
+        F.add_artist(plt.Rectangle((0, 1 - Y['head']), 1, Y['head'], transform=F.transFigure, fc=BC['navy'], ec='none', zorder=1))
+        mark(F, Y['logo'][0], Y['logo'][1], Y['logo'][2], zorder=5); F.text(Y['osmon'][0], Y['osmon'][1], 'osmon', fontsize=26, fontweight='bold', color='white', va='center')
+        self.when = F.text(Y['when'][0], Y['when'][1], '', fontsize=21, fontweight='bold', color=BC['header_date'], ha='right', va='center'); self.when2 = F.text(Y['when'][0], Y['when'][2], '', fontsize=13, color=BC['header_sub'], ha='right', va='center')
+        title = f"{self.X['p'] if which == 'precip' else self.X['t']} · {self.X['h72']}"
+        if layout == 'port': F.text(Y['title'][0], Y['title'][1], f"{title} · {self.X['area']}", fontsize=Y['title'][2], fontweight='bold', color='white', ha='center', va='center', bbox=dict(boxstyle='round,pad=0.5', fc='#14233a', ec='none', alpha=0.85), zorder=20)
+        else: F.text(0.115, 0.958, f"{title} · {self.X['area']}", fontsize=21, fontweight='bold', color='white', ha='left', va='center', zorder=20)
         # legend
         self.legend()
         # chart
         self.chart_setup(); self.footer()
-        if data.synthetic: F.text(0.5, 0.62, self.X['test'], fontsize=54, fontweight='bold', color='#ff5a5f', alpha=0.28, ha='center', va='center', rotation=18, zorder=40)
+        if data.synthetic: F.text(Y['wm'][0], Y['wm'][1], self.X['test'], fontsize=54, fontweight='bold', color='#ff5a5f', alpha=0.28, ha='center', va='center', rotation=18, zorder=40)
 
     def hr_dt(self, h): return self.d.run + dt.timedelta(hours=float(h))
 
     def local(self, h): return self.hr_dt(h) + dt.timedelta(hours=TZ)
 
     def legend(self):
-        F, X = self.fig, self.X; ax = F.add_axes([0.04, 0.2925, 0.92, 0.014]); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
+        F, X = self.fig, self.X; Y = self.lay; ax = F.add_axes(Y['leg']); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
         if self.which == 'temp':
             ax.imshow(np.linspace(0, 1, 256)[None, :], cmap=T_CMAP, aspect='auto', extent=(T_MIN, T_MAX, 0, 1)); ax.set_xlim(T_MIN, T_MAX)
             for v in range(-30, 43, 10):
-                F.text(0.04 + 0.92 * (v - T_MIN) / (T_MAX - T_MIN), 0.279, f'{v:+d}'.replace('+0', '0') if v else '0', fontsize=11.5, color='#c9d4e0', ha='center', va='center')
-            F.text(0.04, 0.309, X['tu'], fontsize=12.5, color='#c9d4e0', va='bottom')
+                F.text(Y['leg'][0] + Y['leg'][2] * (v - T_MIN) / (T_MAX - T_MIN), Y['leg_lab'], f'{v:+d}'.replace('+0', '0') if v else '0', fontsize=11.5, color='#c9d4e0', ha='center', va='center')
+            F.text(Y['leg_cap'][0], Y['leg_cap'][1], X['tu'], fontsize=12.5, color='#c9d4e0', va='bottom')
         else:
             n = len(P_LEV) - 1; ax.set_xlim(0, n); ax.set_ylim(0, 2)
             for i in range(n):
                 ax.add_patch(plt.Rectangle((i, 1.05), 1, 0.95, fc=RAIN_L[min(i, len(RAIN_L) - 1)][:3], ec='none', alpha=1)); ax.add_patch(plt.Rectangle((i, 0), 1, 0.95, fc=SNOW_L[min(i, len(SNOW_L) - 1)][:3], ec='none', alpha=1))
-            for i, v in enumerate(P_LEV): F.text(0.04 + 0.92 * i / n, 0.279, f'{v:g}', fontsize=11.5, color='#c9d4e0', ha='center', va='center')
-            F.text(0.04, 0.309, X['pu'], fontsize=12.5, color='#c9d4e0', va='bottom'); F.text(0.965, 0.309, f"{X['rain']} ▲  {X['snow']} ▼", fontsize=11.5, color='#9fb0c3', ha='right', va='bottom')
+            for i, v in enumerate(P_LEV): F.text(Y['leg'][0] + Y['leg'][2] * i / n, Y['leg_lab'], f'{v:g}', fontsize=11.5, color='#c9d4e0', ha='center', va='center')
+            F.text(Y['leg_cap'][0], Y['leg_cap'][1], X['pu'], fontsize=12.5, color='#c9d4e0', va='bottom'); F.text(Y['leg_right'][0], Y['leg_right'][1], f"{X['rain']} ▲  {X['snow']} ▼", fontsize=11.5, color='#9fb0c3', ha='right', va='bottom')
 
     def chart_setup(self):
-        F, X = self.fig, self.X; ax = self.cax = F.add_axes([0.075, 0.115, 0.89, 0.14]); ax.set_facecolor('#0e1620'); [s.set_visible(False) for s in ax.spines.values()]
+        F, X = self.fig, self.X; Y = self.lay; ax = self.cax = F.add_axes(Y['chart']); ax.set_facecolor('#0e1620'); [s.set_visible(False) for s in ax.spines.values()]
         hrs = np.arange(0, self.n + 1); self.hrs = hrs; self.series = {}
         sel = [c for c in CITIES if c[6]]
         for k, c in enumerate(sel):
@@ -186,18 +197,20 @@ class Radar:
             l = self.local(self.h0 + h)
             if l.hour == 0 and h > 0: ax.axvline(h, color='#ffffff30', lw=1, zorder=1); ticks.append(h)
         x_lab = [(0, self.local(self.h0))] + [(h, self.local(self.h0 + h)) for h in ticks]
-        for h, l in x_lab: F.text(0.075 + 0.89 * (h / self.n) + 0.006, 0.098, f"{WD[self.L][l.weekday()]} {l.day:02d}.{l.month:02d}", fontsize=11.5, color='#c9d4e0', ha='left', va='center')
+        for h, l in x_lab: F.text(Y['chart'][0] + Y['chart'][2] * (h / self.n) + 0.006 * 1080 / self.W, Y['day_y'], f"{WD[self.L][l.weekday()]} {l.day:02d}.{l.month:02d}", fontsize=11.5, color='#c9d4e0', ha='left', va='center')
         F.text(0.075, 0.152, X['chart_p'] if self.which == 'precip' else X['chart_t'], fontsize=11.5, color='#9fb0c3', va='bottom') if False else None
-        F.text(0.075, 0.262, X['chart_p'] if self.which == 'precip' else X['chart_t'], fontsize=12.5, color='#c9d4e0', va='bottom')
+        F.text(Y['chart_cap'][0], Y['chart_cap'][1], X['chart_p'] if self.which == 'precip' else X['chart_t'], fontsize=12.5, color='#c9d4e0', va='bottom')
         self.cur = ax.axvline(0, color='white', lw=2.2, zorder=5); self.dots = [ax.plot([0], [0], 'o', ms=6.5, color=CCOL[k], mec='white', mew=1.2, zorder=6)[0] for k in range(len(sel))]
         # the city key
-        x = 0.075
+        x = Y['key'][0]; kw = Y['key'][2]; sc = 1080 / self.W
         for k, c in enumerate(sel):
-            F.text(x, 0.0555, '●', fontsize=13, color=CCOL[k], va='center'); t = F.text(x + 0.02, 0.0555, c[1 + ['ru', 'uz', 'en'].index(self.L)], fontsize=12, color='#dfe7f0', va='center'); x += 0.02 + 0.0105 * (len(c[1 + ['ru', 'uz', 'en'].index(self.L)]) + 3)
+            nm = c[1 + ['ru', 'uz', 'en'].index(self.L)]
+            F.text(x, Y['key'][1], '●', fontsize=13, color=CCOL[k], va='center'); F.text(x + 0.02 * sc, Y['key'][1], nm, fontsize=12, color='#dfe7f0', va='center'); x += 0.02 * sc + kw * (len(nm) + 3)
 
     def footer(self):
-        F, X = self.fig, self.X
-        F.text(0.5, 0.0085, f"{X['model']}: {SRC} · {X['run']} {self.run_txt} · {X['upd']} {self.upd_txt} ({X['tz']})   @osmon_obhavo · @ObHavo_ECMWF_bot", fontsize=10.5, color='#8091a4', ha='center', va='center')
+        F, X, Y = self.fig, self.X, self.lay; fx, fy, ha, fs, ml = Y['footer']
+        a = f"{X['model']}: {SRC} · {X['run']} {self.run_txt}"; b = f"{X['upd']} {self.upd_txt} ({X['tz']})"; c = '@osmon_obhavo · @ObHavo_ECMWF_bot'
+        F.text(fx, fy, f"{a}\n{b}\n{c}" if ml else f"{a} · {b}   {c}", fontsize=fs + (1 if ml else 0), color='#8091a4', ha=ha, va='top' if ml else 'center', linespacing=1.5)
 
     def sample_city(self, c, h, which):
         d = self.d; x = (c[4] - d.lon[0]) / 0.1; y = (d.lat[0] - c[5]) / 0.1
@@ -222,9 +235,9 @@ class Radar:
         self.fig.canvas.draw(); return np.asarray(self.fig.canvas.buffer_rgba())[..., :3]
 
 
-def encode(frames_iter, out, fps_in):
+def encode(frames_iter, out, fps_in, size=(W_, H_)):
     out = pathlib.Path(out); tmp = out.with_name('.' + out.name + '.part.mp4'); T = VC.TELEGRAM_EXPORT_SETTINGS; Q = VC.VIDEO_BITRATE
-    cmd = ['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W_}x{H_}', '-framerate', str(fps_in), '-i', '-', '-f', 'lavfi', '-i', T['silent_audio'], '-map', '0:v', '-map', '1:a',
+    cmd = ['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{size[0]}x{size[1]}', '-framerate', str(fps_in), '-i', '-', '-f', 'lavfi', '-i', T['silent_audio'], '-map', '0:v', '-map', '1:a',
            '-vf', f"fps={T['fps']},format={T['pix_fmt']}", '-c:v', VC.VIDEO_CODEC, '-crf', str(Q['crf']), '-maxrate', '3500k', '-bufsize', '7000k', '-preset', os.environ.get('RADAR_PRESET', 'veryfast'), '-tune', T['tune'],
            '-c:a', T['audio'], '-b:a', T['audio_bitrate'], '-shortest', '-movflags', T['movflags'], str(tmp)]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -234,7 +247,7 @@ def encode(frames_iter, out, fps_in):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='ru,uz,en'); ap.add_argument('--which', default='precip,temp')
-    ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); a = ap.parse_args()
+    ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port']); a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     now = dt.datetime.fromisoformat(a.now).replace(tzinfo=dt.timezone.utc) if a.now else dt.datetime.now(dt.timezone.utc)
     if a.fixture: data = synth(now.replace(hour=0, minute=0, second=0, microsecond=0))
@@ -243,14 +256,14 @@ def main():
     start = max(0, math.ceil((now - data.run).total_seconds() / 3600)); start = min(start, max(0, maxh - a.hours))      # from the next full hour; never beyond what the model has
     n = min(a.hours, maxh - start)
     run_txt = (data.run + dt.timedelta(hours=TZ)).strftime('%d.%m %H:%M'); upd_txt = (now + dt.timedelta(hours=TZ)).strftime('%H:%M %d.%m')
-    meta = dict(run=data.run.strftime('%Y-%m-%dT%H:%M:%SZ'), built=now.strftime('%Y-%m-%dT%H:%M:%SZ'), start=(data.run + dt.timedelta(hours=start)).strftime('%Y-%m-%dT%H:%M:%SZ'), hours=n, tz='Asia/Tashkent', model=SRC, extent=EXT, synthetic=bool(a.fixture), files={})
+    meta = dict(layout=a.layout, width=LAY[a.layout]['size'][0], height=LAY[a.layout]['size'][1], run=data.run.strftime('%Y-%m-%dT%H:%M:%SZ'), built=now.strftime('%Y-%m-%dT%H:%M:%SZ'), start=(data.run + dt.timedelta(hours=start)).strftime('%Y-%m-%dT%H:%M:%SZ'), hours=n, tz='Asia/Tashkent', model=SRC, extent=EXT, synthetic=bool(a.fixture), files={})
     for L in a.langs.split(','):
         for which in a.which.split(','):
-            R = Radar(data, which, L, start, n, run_txt=run_txt, upd_txt=upd_txt)
+            R = Radar(data, which, L, start, n, run_txt=run_txt, upd_txt=upd_txt, layout=a.layout)
             def gen():
                 for i in range(n * a.sub + 1): yield R.frame(i / a.sub)
                 for _ in range(int(a.fps)): yield R.frame(n)          # a second on the last frame
-            f = out / f'radar_{which}_{L}.mp4'; encode(gen(), f, a.fps); plt.close(R.fig); meta['files'][f'{which}_{L}'] = f.name; print('done', f.name, f.stat().st_size, flush=True)
+            f = out / f'radar_{which}_{L}.mp4'; encode(gen(), f, a.fps, LAY[a.layout]['size']); plt.close(R.fig); meta['files'][f'{which}_{L}'] = f.name; print('done', f.name, f.stat().st_size, flush=True)
     meta['duration'] = round((n * a.sub + 1 + int(a.fps)) / a.fps, 1); json.dump(meta, open(out / 'radar.json', 'w'), indent=1)
 
 

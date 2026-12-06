@@ -221,6 +221,9 @@ export default {
       for (const k of ['fixmg', 'fixmg_k', 'fixmg_ids', 'fixmg_scan', 'fixsnow2']) o[k] = await kv(env, k);
       for (const k of ['uz7', 'world', 'frost']) { const q = JSON.parse((await kv(env, 'spec_' + k + '_2026-11-29')) || '{}'); o[k + '_mid'] = q.mid || null; }
       const d = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10), m = JSON.parse((await kv(env, 'mgv_' + d)) || '{}'); o['mgv_' + d] = { sha: (m.sha || '').slice(0, 7), step: m.step, done: m.done, last_user_batch: !!m.last };
+      { const day = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10), F = {};  // today's posting flags (no user data): which jobs have run, and the last error of a failed video
+        for (const k of ['spec_short_m_', 'spec_short_e_', 'spec_uz7_', 'spec_world_', 'spec_expl_', 'spec_err_short_m_', 'spec_err_short_e_', 'spec_err_uz7_', 'chan_72t_', 'chan_sat_', 'chan_hz_', 'chan_air_', 'chan_radar_', 'chan_us_', 'us_own_', 'mgv_']) { const v = await kv(env, k + day); if (v != null) { try { const j = JSON.parse(v); F[k + day] = typeof j === 'object' && j ? { done: j.done, fid: !!j.fid, mid: !!j.mid, after: j.after } : j; } catch { F[k + day] = String(v).slice(0, 160); } } else F[k + day] = null; }
+        F.kb_done = await kv(env, 'kb_pairs_20261206_done'); F.kb_cur = await kv(env, 'kb_pairs_20261206_cur'); o.today = F; o.now = new Date().toISOString(); }
       return new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } }); }
     if (req.method === 'GET' && url.pathname === '/chan') { await db(env); const r = (await env.DB.prepare('SELECT sec, hour, last_day FROM notif WHERE chat_id = ?1 ORDER BY hour').bind(CHAN).all()).results; return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } }); }  // the channel's schedule (sections and hours only)
     if (req.method === 'GET' && url.pathname === '/broadcast') { const r = await broadcast(env); return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } }); }
@@ -2768,7 +2771,7 @@ async function specTick(env) {
         const cp = prettyCap(st.cap || S.cap), wh = S.vert ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
         const r = await tg(env, 'sendVideo', L === 'uz' ? { chat_id: CHAN, video: url, supports_streaming: true, ...wh, caption: cp.uz, parse_mode: 'HTML' }
           : { chat_id: S.both ? CHAN : await kv(env, 'admin'), video: url, supports_streaming: true, ...wh, caption: cp.ru, parse_mode: 'HTML', disable_notification: !S.both }); budget--;  // both: the channel gets the Russian one too
-        const v = r.ok && r.result.video; if (v) { st.fid[L] = v.file_id; if (L === 'uz' || S.both) (st.mid = st.mid || {})[L] = r.result.message_id; } else console.log('spec', S.id, L, r.description);
+        const v = r.ok && r.result.video; if (v) { st.fid[L] = v.file_id; if (L === 'uz' || S.both) (st.mid = st.mid || {})[L] = r.result.message_id; } else { console.log('spec', S.id, L, r.description); await setKv(env, 'spec_err_' + S.id, `${L}: ${r.description || 'no answer'} @${new Date().toISOString().slice(11, 16)}Z`); }
       }
       if (!st.fid.uz) { delete st.fid; continue; }
       st.after = 0; await setKv(env, 'spec_' + S.id, JSON.stringify(st));
