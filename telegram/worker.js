@@ -1114,7 +1114,7 @@ async function watchAsk(env, chat, lang, force) {
 }
 async function watchTick(env) {
   if (!env.DB) return; await db(env);
-  const rows = (await env.DB.prepare("SELECT * FROM watch WHERE on_ = 1 AND lat IS NOT NULL ORDER BY COALESCE(checked, '') LIMIT 6")  // the posts of the channel and the groups come first; the weather watch takes what is left of the run's limit.all()).results;
+  const rows = (await env.DB.prepare("SELECT * FROM watch WHERE on_ = 1 AND lat IS NOT NULL ORDER BY COALESCE(checked, '') LIMIT 6").all()).results;  // the posts of the channel and the groups come first; the weather watch takes what is left of the run's limit
   for (const w of rows) {
     const now = Date.now(); await env.DB.prepare('UPDATE watch SET checked = ?2 WHERE chat_id = ?1').bind(w.chat_id, new Date(now).toISOString()).run(); if (!(await canNotify(env, w.chat_id))) continue;
     // the place and four points 20 km around it (a storm nearby), with today's and tomorrow's day temperature and rain
