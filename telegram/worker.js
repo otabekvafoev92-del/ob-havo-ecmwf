@@ -1723,7 +1723,7 @@ async function radarSend(env, chat, lang, which) {
   if (!info) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   const name = `radar_${which === 'p' ? 'precip' : 'temp'}_${L}.mp4`, key = `rxfid_${which}_${L}_${info.meta.built}`, fid = await kv(env, key);   // the file_id of the finished video is kept: the next tap is instant
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
-  const r = await tg(env, 'sendVideo', { chat_id: chat, video: fid || `https://raw.githubusercontent.com/${REPO}/${info.sha}/${name}`, supports_streaming: true, width: 1080, height: 1920, duration: Math.round(info.meta.duration || 15), caption: radarCap(info.meta, which, L, info.meta.built), parse_mode: 'HTML',
+  const r = await tg(env, 'sendVideo', { chat_id: chat, video: fid || `https://raw.githubusercontent.com/${REPO}/${info.sha}/${name}`, supports_streaming: true, width: info.meta.width || 1920, height: info.meta.height || 1080, duration: Math.round(info.meta.duration || 15), caption: radarCap(info.meta, which, L, info.meta.built), parse_mode: 'HTML',
     reply_markup: { inline_keyboard: [[{ text: which === 'p' ? X.tt : X.p, callback_data: `RX:${lang}:${which === 'p' ? 't' : 'p'}` }], [{ text: N.back, callback_data: `RX:${lang}` }, { text: N.home, callback_data: `HM:${lang}` }]], pairs: 'rd' } });
   if (r.ok && r.result && r.result.video && !fid) await setKv(env, key, r.result.video.file_id);
   if (!r.ok && fid) await setKv(env, key, '');   // a stale file_id: the next tap sends the file again
@@ -1735,7 +1735,7 @@ async function chanRadar(env, now, day) {
   const info = await radarInfo(env, true); if (!info || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return;
   await setKv(env, key, '1');
   for (const L of ['uz', 'ru']) {
-    const media = ['precip', 'temp'].map((w, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`, width: 1080, height: 1920, duration: Math.round(info.meta.duration || 15), supports_streaming: true, ...(i ? {} : { caption: `📡 <b>${RDX[L].btn.replace('📡 ', '')} · ${RDX[L].h} · ${RDX[L].area}</b>\n📅 ${RDX[L].per}: ${fmtTk(info.meta.start)} — ${fmtTk(new Date(Date.parse(info.meta.start) + info.meta.hours * 3600e3).toISOString())} (${RDX[L].tz})\n🌧 ${RDX[L].pt} · 🌡 ${RDX[L].tm}\n🛰 ${info.meta.model} · ${RDX[L].upd}: ${fmtTk(info.meta.built)} (${RDX[L].tz})`, parse_mode: 'HTML' }) }));
+    const media = ['precip', 'temp'].map((w, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`, width: info.meta.width || 1920, height: info.meta.height || 1080, duration: Math.round(info.meta.duration || 15), supports_streaming: true, ...(i ? {} : { caption: `📡 <b>${RDX[L].btn.replace('📡 ', '')} · ${RDX[L].h} · ${RDX[L].area}</b>\n📅 ${RDX[L].per}: ${fmtTk(info.meta.start)} — ${fmtTk(new Date(Date.parse(info.meta.start) + info.meta.hours * 3600e3).toISOString())} (${RDX[L].tz})\n🌧 ${RDX[L].pt} · 🌡 ${RDX[L].tm}\n🛰 ${info.meta.model} · ${RDX[L].upd}: ${fmtTk(info.meta.built)} (${RDX[L].tz})`, parse_mode: 'HTML' }) }));
     const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, disable_notification: L === 'ru' }); if (!r.ok) { console.log('chan radar', L, r.description); if (L === 'uz') { await setKv(env, key, ''); return; } }
   }
 }

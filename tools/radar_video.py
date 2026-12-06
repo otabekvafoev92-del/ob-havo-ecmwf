@@ -157,7 +157,7 @@ class Radar:
         self.when = F.text(Y['when'][0], Y['when'][1], '', fontsize=21, fontweight='bold', color=BC['header_date'], ha='right', va='center'); self.when2 = F.text(Y['when'][0], Y['when'][2], '', fontsize=13, color=BC['header_sub'], ha='right', va='center')
         title = f"{self.X['p'] if which == 'precip' else self.X['t']} · {self.X['h72']}"
         if layout == 'port': F.text(Y['title'][0], Y['title'][1], f"{title} · {self.X['area']}", fontsize=Y['title'][2], fontweight='bold', color='white', ha='center', va='center', bbox=dict(boxstyle='round,pad=0.5', fc='#14233a', ec='none', alpha=0.85), zorder=20)
-        else: F.text(0.115, 0.958, f"{title} · {self.X['area']}", fontsize=21, fontweight='bold', color='white', ha='left', va='center', zorder=20)
+        else: F.text(0.14, 0.958, f"{title} · {self.X['area']}", fontsize=21, fontweight='bold', color='white', ha='left', va='center', zorder=20)
         # legend
         self.legend()
         # chart
