@@ -1,25 +1,5 @@
 [
  {
-  "day": "2026-11-28",
-  "lat": 40.2,
-  "lon": -74.5,
-  "src": "AP / Taipei Times",
-  "uz_t": "AQSh: bayramdagi bo‘ron oqibatlari",
-  "uz": "Sharqiy sohilda toshqin va kuchli shamol: 900 mingdan ortiq uy elektrsiz qoldi, 400 dan ortiq reys bekor qilindi. Missurida 35 sm qor.",
-  "ru_t": "США: последствия праздничного шторма",
-  "ru": "Наводнения и ураганный ветер на Восточном побережье: более 900 тысяч домов без света, отменено свыше 400 рейсов. В Миссури до 35 см снега."
- },
- {
-  "day": "2026-11-28",
-  "lat": 40.47,
-  "lon": 19.49,
-  "src": "Albeu.com",
-  "uz_t": "Albaniya: toshqin xavfi",
-  "uz": "Vlora va Gjirokastrada kuchli yomg‘ir: daryolar toshmoqda, ko‘chki xavfi. Tog‘larda 500 m dan yuqorida qor.",
-  "ru_t": "Албания: угроза наводнений",
-  "ru": "Сильные ливни во Влёре и Гирокастре: реки выходят из берегов, риск оползней. В горах выше 500 м снег."
- },
- {
   "day": "2026-11-29",
   "lat": -5.2,
   "lon": -80.6,
@@ -158,5 +138,25 @@
   "uz": "Janubi-sharqda issiqlik to‘lqini davom etmoqda: juma kuni Sidneyda +40°C. Yangi Janubiy Uelsda yong‘in xavfi «yuqori», g‘arbda +38°C gacha.",
   "ru_t": "Австралия: жара и пожары",
   "ru": "Жара на юго-востоке продолжается: в пятницу в Сиднее +40°C. В Новом Южном Уэльсе «высокая» пожароопасность, на западе штата до +38°C."
+ },
+ {
+  "day": "2026-12-06",
+  "lat": 33.9,
+  "lon": -96.9,
+  "src": "ABC News",
+  "uz_t": "AQSh: Texas va Oklaxomada tornado",
+  "uz": "Shanba kuni Texas, Oklaxoma va Luizianada tornadolar: Uichita okrugida 10 ta uy jiddiy zarar ko‘rdi. Oklaxoma-Sitida sel ogohlantirishi.",
+  "ru_t": "США: торнадо в Техасе и Оклахоме",
+  "ru": "В субботу торнадо в Техасе, Оклахоме и Луизиане: в округе Уичито серьёзно повреждены 10 домов. В Оклахома-Сити предупреждение о паводке."
+ },
+ {
+  "day": "2026-12-06",
+  "lat": 37.75,
+  "lon": -25.55,
+  "src": "Le Figaro / TF1",
+  "uz_t": "Azor orollari: toshqin va sel",
+  "uz": "San-Migelda tungi jala toshqin va sel keltirdi, eng ko‘p Lagoa zarar ko‘rdi. 90 ga yaqin kishi uysiz qoldi, 100 dan ortiq chaqiruv, zarar 2 mln yevrodan ortiq.",
+  "ru_t": "Азорские острова: потоп",
+  "ru": "Ночные ливни вызвали наводнения и сели на Сан-Мигеле, сильнее всего пострадала Лагоа. Около 90 человек без жилья, более 100 вызовов, ущерб свыше 2 млн евро."
  }
 ]
