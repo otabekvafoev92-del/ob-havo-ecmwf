@@ -442,7 +442,7 @@ function vertKb(rm) {
     const { pairs: _p, ...rest2 } = rm, rows = []; let pend = null;
     const flush = () => { if (pend) { rows.push([pend]); pend = null; } };
     for (const b of main) {
-      if (!/^(RD:|RA:\w+:R)/.test(b.callback_data || '')) { flush(); rows.push([b]); continue; }
+      if (!/^(RD:|RA:\w+:R|FD:\w+:[\w-]+:R)/.test(b.callback_data || '')) { flush(); rows.push([b]); continue; }
       if (pend) { rows.push([pend, b]); pend = null; } else pend = b;
     }
     flush(); const nav = [...back, ...home]; if (nav.length) rows.push(nav.slice(0, 2)); return { ...rest2, inline_keyboard: rows };
@@ -850,7 +850,10 @@ const FXH = { ru: { v: '🎬 <b>Прогноз · видео</b> — что от
 async function fxMenu(env, chat, lang, mode) {
   const X = FXT[lang] || FXT.ru, H_ = FXH[lang] || FXH.ru, vid = mode === 'v';
   const rows = [[{ text: X.back, callback_data: `VM:${lang}:UZ` }, { text: (HK[lang] || HK.ru).home, callback_data: `HM:${lang}` }]];
-  if (!vid) { const M = SUBM[lang] || SUBM.ru, u = await getUser(env, chat).catch(() => null), pl = u && u.place ? JSON.parse(u.place) : [41.311, 69.279]; rows.push([{ text: M.week, callback_data: `MA:${lang}:wkpick` }], [{ ...phBtn(lang, +pl[0], +pl[1]), text: M.photo }]); }
+  if (!vid) { const M = SUBM[lang] || SUBM.ru, u = await getUser(env, chat).catch(() => null), pl = u && u.place ? JSON.parse(u.place) : [41.311, 69.279]; rows.push([{ text: M.week, callback_data: `MA:${lang}:wkpick` }], [{ ...phBtn(lang, +pl[0], +pl[1]), text: M.photo }]);
+    if (await radarInfo(env).catch(() => null)) rows.push([{ text: RDX[lang].btn, callback_data: `RX:${lang}` }]);
+    if (await fdIndex(env, chat).catch(() => null)) rows.push([{ text: FDX[lang].btn, callback_data: `FD:${lang}` }]);
+    if (await raIndex(env, chat).catch(() => null)) rows.push([{ text: RAX[lang].btn, callback_data: `RA:${lang}` }]); }
   if (vid) rows.push([{ text: X.old.prob, callback_data: `VP:${lang}:UZ` }, { text: X.old.temp, callback_data: `TV:${lang}:UZ` }], [{ text: X.old.cloud, callback_data: `CV:${lang}:UZ` }, { text: X.old.moist, callback_data: `MV:${lang}:UZ` }]);
   return tg(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', text: H_[vid ? 'v' : 'p'], reply_markup: { inline_keyboard: rows } });
 }
@@ -1656,7 +1659,7 @@ function replyKb(env, lang, id) {  // 06.12.2026: the main menu is no longer a k
   const M = RKM[lang] || RKM.ru, X = RKS[lang] || RKS.ru, k = (t, key) => [{ text: t, callback_data: `MM:${lang}:${key}` }];
   // inside a continent (Africa, Europe, the Americas) and in the world view: only the forecast videos, the place and the settings
   if (['AF', 'EU', 'NA', 'SA', 'OC', 'world'].includes(id)) return { inline_keyboard: [k(X.video, 'video'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
-  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), k(M.maps, 'maps'), k(M.radar, 'radar'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
+  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), k(M.maps, 'maps'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
 }
 const SUBM = {  // the small menus behind the big buttons
   ru: { fc: '🌤 <b>Прогноз</b> — что показать?', mtnair: '🏔 <b>Горы и воздух</b>', settings: '⚙️ <b>Настройки</b>', week: '📆 Неделя по дням', photo: '🖼 График на 15 дней (фото)', country: '🌍 Страна и континент', remind: '⏰ Присылать прогноз на 15 дней каждый день' },
@@ -1665,7 +1668,53 @@ const SUBM = {  // the small menus behind the big buttons
 // 🗺 Maps: the screens that were in the old main menu, behind one button (every button is an action that already exists)
 const MAPSX = { ru: { t: '🗺 <b>Карты</b> — что открыть?', tmr: '🗺 Карта на завтра', tmp: '🌡 Карта температуры' }, uz: { t: '🗺 <b>Xaritalar</b> — nimani ochay?', tmr: '🗺 Ertangi xarita', tmp: '🌡 Harorat xaritasi' }, en: { t: '🗺 <b>Maps</b> — what to open?', tmr: '🗺 Tomorrow’s map', tmp: '🌡 Temperature map' } };
 // 📊 Reanalysis (ERA5-Land, monthly): the files are made by reanalysis/jobs/run_month.py on GitHub Actions and live in the branch `reanalysis`; the worker only reads index.json, checks, and sends. Hidden until real (non-synthetic) results exist.
-const RAX = { ru: { btn: '📊 Реанализ', t: '📊 <b>Реанализ</b> — климатические итоги прошлого месяца\n<i>ERA5-Land · норма 1991–2020</i>\nВыберите территорию:', none: 'Данные реанализа пока не готовы.', uz: 'Узбекистан' }, uz: { btn: '📊 Reanaliz', t: '📊 <b>Reanaliz</b> — o‘tgan oyning iqlim yakunlari\n<i>ERA5-Land · me’yor 1991–2020</i>\nHududni tanlang:', none: 'Reanaliz ma’lumotlari hali tayyor emas.', uz: 'O‘zbekiston' }, en: { btn: '📊 Reanalysis', t: '📊 <b>Reanalysis</b> — climate summary of last month\n<i>ERA5-Land · normal 1991–2020</i>\nChoose a territory:', none: 'Reanalysis data are not ready yet.', uz: 'Uzbekistan' } };
+const RAX = { ru: { btn: '📊 Реанализ — переанализ прошлого месяца', t: '📊 <b>Реанализ</b> — климатические итоги прошлого месяца\n<i>ERA5-Land · норма 1991–2020</i>\nВыберите территорию:', none: 'Данные реанализа пока не готовы.', uz: 'Узбекистан' }, uz: { btn: '📊 Reanaliz — o‘tgan oyni qayta tahlil', t: '📊 <b>Reanaliz</b> — o‘tgan oyning iqlim yakunlari\n<i>ERA5-Land · me’yor 1991–2020</i>\nHududni tanlang:', none: 'Reanaliz ma’lumotlari hali tayyor emas.', uz: 'O‘zbekiston' }, en: { btn: '📊 Reanalysis — last month re-analysed', t: '📊 <b>Reanalysis</b> — climate summary of last month\n<i>ERA5-Land · normal 1991–2020</i>\nChoose a territory:', none: 'Reanalysis data are not ready yet.', uz: 'Uzbekistan' } };
+// 📅 the forecast by decades (forecast/*.py, branch «forecast»): SEAS5 for every decade, EC46 for those it covers in full
+const FDX = { ru: { btn: '📅 Прогноз по декадам', t: '📅 <b>Прогноз по декадам</b>\n<i>Ансамблевый прогноз ECMWF · норма ERA5-Land 1991–2020</i>\nВыберите выпуск:', none: 'Прогноз по декадам готовится — загляните чуть позже.', reg: 'Регионы:', all: '🇺🇿 Вся страна' },
+  uz: { btn: '📅 O‘n kunliklar prognozi', t: '📅 <b>O‘n kunliklar prognozi</b>\n<i>ECMWF ansambl prognozi · me’yor ERA5-Land 1991–2020</i>\nChiqarilishni tanlang:', none: 'O‘n kunliklar prognozi tayyorlanmoqda — birozdan keyin qarang.', reg: 'Hududlar:', all: '🇺🇿 Butun mamlakat' },
+  en: { btn: '📅 Forecast by decades', t: '📅 <b>Forecast by decades</b>\n<i>ECMWF ensemble forecast · normal ERA5-Land 1991–2020</i>\nChoose a release:', none: 'The forecast by decades is being prepared — please look again a bit later.', reg: 'Regions:', all: '🇺🇿 Whole country' } };
+const FD_GEN = { ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };
+const FD_MON = { ru: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'], uz: ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };
+let FD_MEMO = { t: 0, v: null, sha: null };
+async function fdIndex(env, chat) {
+  if (Date.now() - FD_MEMO.t > 600e3) {
+    const b = await ghApi(env, 'branches/forecast').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+    const v = sha ? await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/index.json`, { signal: AbortSignal.timeout(2500) }).then(r => r.ok ? r.json() : null).catch(() => null) : null;
+    FD_MEMO = { t: Date.now(), v, sha };
+  }
+  const ix = FD_MEMO.v; if (!ix || !Array.isArray(ix.items) || !ix.items.length) return null;
+  const items = ix.items.filter(i => !i.synthetic || String(chat) === String(await_admin_cache.v || '')); return items.length ? { items, sha: FD_MEMO.sha } : null;
+}
+const await_admin_cache = { v: null };
+const fdLabel = (i, L) => `${FD_MON[L][i.month - 1]} ${i.year} · ${i.source === 'seas5' ? 'SEAS5' : 'EC46'} (${i.init})`;
+async function fdMenu(env, chat, lang) {
+  await_admin_cache.v = await kv(env, 'admin'); const X = FDX[lang] || FDX.ru, N = NAVX[lang] || NAVX.ru, ix = await fdIndex(env, chat);
+  if (!ix) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
+  const rows = ix.items.sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month) || (a.source === 'ec46' ? -1 : 1)).map(i => [{ text: fdLabel(i, lang), callback_data: `FD:${lang}:${i.key}` }]);
+  rows.push([{ text: N.back, callback_data: `FX:${lang}:p` }, { text: N.home, callback_data: `HM:${lang}` }]);
+  return tg(env, 'sendMessage', { chat_id: chat, text: X.t, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows, pairs: 'rd' } });
+}
+async function fdSend(env, chat, lang, key, rid) {
+  await_admin_cache.v = await kv(env, 'admin'); const X = FDX[lang] || FDX.ru, N = NAVX[lang] || NAVX.ru, L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', ix = await fdIndex(env, chat), it = ix && ix.items.find(i => i.key === key);
+  if (!it) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
+  const base = `https://raw.githubusercontent.com/${REPO}/${ix.sha}/`, fc = await fetch(base + it.json, { signal: AbortSignal.timeout(4000) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!fc) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
+  const regs = fc.territories.filter(t => t.id !== 'UZ').sort((a, b) => regRank(a.name.en, a.name.ru, a.name.uz) - regRank(b.name.en, b.name.ru, b.name.uz));
+  const sh = t => regShort({ name: t.name }, L);
+  const kb = [[{ text: X.all, callback_data: `FD:${lang}:${key}:UZ` }]]; for (let i = 0; i < regs.length; i += 2) kb.push(regs.slice(i, i + 2).map(t => ({ text: sh(t), callback_data: `FD:${lang}:${key}:${t.id}` })));
+  kb.push([{ text: N.back, callback_data: `FD:${lang}` }, { text: N.home, callback_data: `HM:${lang}` }]);
+  const t = fc.territories.find(x => x.id === (rid || 'UZ')) || fc.territories[0], M = fc.meta, mm = { ru: 'мм', uz: 'mm', en: 'mm' }[L], f1 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', L === 'en' ? '.' : ','), f0 = v => Math.round(v);
+  const sig = (d, c) => { const s_ = d[`sig_${c}`], P = d[`prob_${c}`]; if (!s_) return { ru: 'нет явного сигнала', uz: 'aniq signal yo‘q', en: 'no clear signal' }[L];
+    const w = c === 't' ? { above: { ru: 'теплее нормы', uz: 'me’yordan iliq', en: 'warmer than normal' }, below: { ru: 'холоднее нормы', uz: 'me’yordan sovuq', en: 'colder than normal' }, near: { ru: 'около нормы', uz: 'me’yor atrofida', en: 'near normal' } }
+      : { above: { ru: 'влажнее нормы', uz: 'me’yordan nam', en: 'wetter than normal' }, below: { ru: 'суше нормы', uz: 'me’yordan quruq', en: 'drier than normal' }, near: { ru: 'около нормы', uz: 'me’yor atrofida', en: 'near normal' } };
+    return `${w[s_][L]} (${Math.round(P[{ below: 0, near: 1, above: 2 }[s_]] * 100)}%)`; };
+  const lines = fc.decades.map((D, k) => { const d = t.decades[k], h = L === 'en' ? `<b>${FD_GEN.en[it.month - 1]} ${+D.start.slice(8)}–${+D.end.slice(8)}</b>` : `<b>${+D.start.slice(8)}–${+D.end.slice(8)} ${FD_GEN[L][it.month - 1]}</b>`; if (!d) return `${h}\n—`;
+    return `${h}\n🌡 ${String(Math.round(d.t_med * 10) / 10).replace('.', L === 'en' ? '.' : ',')} °C (${f1(d.t_anom)} °C) · ${sig(d, 't')}\n🌧 ${f0(d.p_med)} ${mm} (${d.p_pct == null ? '—' : f0(d.p_pct) + '%'}) · ${sig(d, 'p')}\n<i>${{ ru: 'разброс P10–P90', uz: 'oraliq P10–P90', en: 'P10–P90 range' }[L]}: ${f1(d.t_p10 - d.t_norm)}…${f1(d.t_p90 - d.t_norm)} °C · ${f0(d.p_p10)}…${f0(d.p_p90)} ${mm}</i>`; });
+  const nm = (t.id === 'UZ' ? X.all.replace('🇺🇿 ', '') : sh(t));
+  const cap = `📅 <b>${FD_MON[L][it.month - 1]} ${it.year} · ${esc(nm)}</b>\n\n${lines.join('\n\n')}\n\n🛰 ${esc(M.model)} · ${{ ru: 'прогон', uz: 'ishga tushirilgan', en: 'run' }[L]} ${M.init || M.first_day} · ${M.members}`;
+  if (!rid || rid === 'UZ') return tg(env, 'sendPhoto', { chat_id: chat, photo: base + `${key}_${L}.png`, caption: cap.slice(0, 1020), parse_mode: 'HTML', reply_markup: { inline_keyboard: kb, pairs: 'rd' } });
+  return tg(env, 'sendMessage', { chat_id: chat, text: cap, parse_mode: 'HTML', reply_markup: { inline_keyboard: kb, pairs: 'rd' } });
+}
 let RA_MEMO = { t: 0, v: null };
 async function raIndex(env, chat) {
   if (Date.now() - RA_MEMO.t > 600e3) { const v = await fetch(`https://raw.githubusercontent.com/${REPO}/reanalysis/index.json`, { signal: AbortSignal.timeout(1500) }).then(r => r.ok ? r.json() : null).catch(() => null); RA_MEMO = { t: Date.now(), v }; }  // one cheap read per 10 min per isolate; a slow GitHub never holds the menu
@@ -1679,7 +1728,7 @@ function raKb(ix, lang) {  // the reanalysis' regions: two in a row, in the offi
   const rg = ix.territories.filter(t => t.id !== 'UZ').sort((x, y) => regRank(x.name.en, x.name.ru, x.name.uz) - regRank(y.name.en, y.name.ru, y.name.uz));
   const sh = t => { const n = (t.name[lang] || t.name.ru); return /^(Toshkent viloyati|Ташкентская обл\.|Tashkent Region)$/.test(n) ? { uz: 'Toshkent viloyati', ru: 'Ташкентская обл.', en: 'Tashkent Region' }[lang] || n : n.replace(/ обл\.$| viloyati$| Region$/, '').replace(/^Republic of /, ''); };
   for (let i = 0; i < rg.length; i += 2) rows.push(rg.slice(i, i + 2).map(t => ({ text: sh(t), callback_data: `RA:${lang}:${t.id}` })));
-  rows.push([{ text: N.back, callback_data: `MA:${lang}:maps` }, { text: N.home, callback_data: `HM:${lang}` }]); return { inline_keyboard: rows, pairs: 'rd' };
+  rows.push([{ text: N.back, callback_data: `FX:${lang}:p` }, { text: N.home, callback_data: `HM:${lang}` }]); return { inline_keyboard: rows, pairs: 'rd' };
 }
 async function raMenu(env, chat, lang) {
   const ix = await raIndex(env, chat); if (!ix) return tg(env, 'sendMessage', { chat_id: chat, text: RAX[lang].none });
@@ -1724,7 +1773,7 @@ function radarAlbum(info, L) {
 async function radarMenu(env, chat, lang) {
   const X = RDX[lang] || RDX.ru, N = NAVX[lang] || NAVX.ru, info = await radarInfo(env);
   if (!info) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
-  return tg(env, 'sendMessage', { chat_id: chat, text: X.t, parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: X.p, callback_data: `RX:${lang}:p` }], [{ text: X.tt, callback_data: `RX:${lang}:t` }], [{ text: N.back, callback_data: `MA:${lang}:maps` }, { text: N.home, callback_data: `HM:${lang}` }]], pairs: 'rd' } });
+  return tg(env, 'sendMessage', { chat_id: chat, text: X.t, parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: X.p, callback_data: `RX:${lang}:p` }], [{ text: X.tt, callback_data: `RX:${lang}:t` }], [{ text: N.back, callback_data: `FX:${lang}:p` }, { text: N.home, callback_data: `HM:${lang}` }]], pairs: 'rd' } });
 }
 async function radarSend(env, chat, lang, which) {
   const X = RDX[lang] || RDX.ru, N = NAVX[lang] || NAVX.ru, L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', info = await radarInfo(env, true); which = which === 't' ? 't' : 'p';
@@ -1768,7 +1817,7 @@ async function restoreNotif(env) {
 }
 async function mapsMenu(env, chat, lang, rid) {
   const M = MAPSX[lang] || MAPSX.ru, K = RKS[lang] || RKS.ru, R = RKL[lang] || RKL.ru, uz = ADM.has(rid) ? rid : 'UZ';
-  const rows = [[{ text: K.uzb, callback_data: `MA:${lang}:uzb` }], [{ text: K.world, callback_data: `MA:${lang}:world` }], [{ text: R.regions, callback_data: `MA:${lang}:regions` }], [{ text: M.tmr, callback_data: `AX:${lang}:${uz}` }], [{ text: M.tmp, callback_data: `AT:${lang}:${uz}` }], [{ text: K.mtnair, callback_data: `MA:${lang}:mtnair` }], ...((await radarInfo(env).catch(() => null)) ? [[{ text: RDX[lang].btn, callback_data: `RX:${lang}` }]] : []), ...((await raIndex(env, chat).catch(() => null)) ? [[{ text: RAX[lang].btn, callback_data: `RA:${lang}` }]] : []), [{ text: (NAVX[lang] || NAVX.ru).home, callback_data: `HM:${lang}` }]];
+  const rows = [[{ text: K.uzb, callback_data: `MA:${lang}:uzb` }], [{ text: K.world, callback_data: `MA:${lang}:world` }], [{ text: R.regions, callback_data: `MA:${lang}:regions` }], [{ text: M.tmr, callback_data: `AX:${lang}:${uz}` }], [{ text: M.tmp, callback_data: `AT:${lang}:${uz}` }], [{ text: K.mtnair, callback_data: `MA:${lang}:mtnair` }], [{ text: (NAVX[lang] || NAVX.ru).home, callback_data: `HM:${lang}` }]];
   return tg(env, 'sendMessage', { chat_id: chat, text: M.t, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } });
 }
 async function subMenu(env, chat, lang, rid, which, u) {
@@ -3765,6 +3814,7 @@ async function handle0(up, env) {
   if (kind === 'RR') return sendRoad(env, chat.id, lang);
   if (kind === 'AX' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'sendPhoto', { chat_id: chat.id, photo: regPhoto(env, A, lang, id, 1), caption: `${FLAG[id]} ${NAMES[id][lang]} · ${(RGX[lang] || RGX.ru).title} · ${(RGX[lang] || RGX.ru).tomorrow}` }); }
   if (kind === 'RX') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id === 'p' || id === 't' ? radarSend(env, chat.id, lang, id) : radarMenu(env, chat.id, lang); }
+  if (kind === 'FD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, rid] = cb.data.split(':'); return key ? fdSend(env, chat.id, lang, key, rid) : fdMenu(env, chat.id, lang); }
   if (kind === 'RA') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id && id !== lang ? raSend(env, chat.id, lang, id) : raMenu(env, chat.id, lang); }
   if (kind === 'WQ') return watchAsk(env, chat.id, lang, true);
   if (kind === 'TJ' && TRJ.has(id)) return sendMoist15(env, chat.id, lang, id);  // 🧭 was replaced by «where the moisture comes from»

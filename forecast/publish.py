@@ -1,0 +1,17 @@
+"""Renders every forecast JSON on the «forecast» branch (SEAS5 fc.json, EC46 ec46_YYYY-MM.json) into bulletins and writes index.json for the bot:
+  python -m forecast.publish branch_dir"""
+import sys, json, pathlib, glob
+from forecast.render import render
+
+d = pathlib.Path(sys.argv[1]); items = []
+for f in sorted(glob.glob(str(d / '*.json'))):
+    name = pathlib.Path(f).stem
+    if name in ('index',): continue
+    fc = json.loads(pathlib.Path(f).read_text(encoding='utf-8'))
+    if 'territories' not in fc or not fc.get('meta'): continue
+    M = fc['meta']; src = 'seas5' if 'SEAS5' in M.get('model', '') else 'ec46'; key = f"{src}_{M['year']}-{M['month']:02d}"
+    for l in ('ru', 'uz', 'en'): render(fc, l, d / f'{key}_{l}.png', d / f'{key}_{l}.svg')
+    uz = next(t for t in fc['territories'] if t['id'] == 'UZ')
+    items.append(dict(key=key, json=pathlib.Path(f).name, source=src, model=M.get('model'), init=M.get('init') or M.get('first_day'), members=M.get('members'), year=M['year'], month=M['month'],
+                      decades=[dict(start=D['start'], end=D['end'], ok=bool(x)) for D, x in zip(fc['decades'], uz['decades'])], updated=M.get('updated'), synthetic=bool(M.get('synthetic'))))
+(d / 'index.json').write_text(json.dumps(dict(items=items), ensure_ascii=False, indent=1), encoding='utf-8'); print(json.dumps(items, ensure_ascii=False)[:2000])

@@ -1,0 +1,21 @@
+name: Forecast · publish (bulletins + index for the bot)
+on:
+  workflow_run: {workflows: ['Forecast by decades (ECMWF SEAS5)', 'Forecast by decades (ECMWF EC46 + S2S reforecasts)'], types: [completed]}
+  workflow_dispatch: {}
+permissions: {contents: write}
+concurrency: {group: forecast-publish, cancel-in-progress: false}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          (sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null 2>&1 || true); pip install -q numpy matplotlib shapely
+          git fetch -q origin forecast:fc || { echo "no forecast branch yet"; exit 0; }
+          mkdir pub && git --work-tree=pub checkout fc -- .
+          python -u -W ignore -m forecast.publish pub
+          cd pub && git init -q && git checkout -q -b forecast && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "publish $(date -u +%F' '%H:%M)" \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" forecast

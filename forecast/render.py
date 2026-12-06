@@ -124,6 +124,6 @@ def render(fc, l, png, svg=None):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('fc'); ap.add_argument('out'); ap.add_argument('--langs', default='ru,uz,en'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('fc'); ap.add_argument('out'); ap.add_argument('--langs', default='ru,uz,en'); ap.add_argument('--prefix', default='bulletin'); a = ap.parse_args()
     fc = json.loads(pathlib.Path(a.fc).read_text(encoding='utf-8')); out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    for l in a.langs.split(','): render(fc, l, out / f'bulletin_{l}.png', out / f'bulletin_{l}.svg')
+    for l in a.langs.split(','): render(fc, l, out / f'{a.prefix}_{l}.png', out / f'{a.prefix}_{l}.svg')
