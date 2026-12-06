@@ -140,6 +140,60 @@ def patch(a, **kw):
     n = len(a); return PathPatch(MPath(a, [MPath.MOVETO] + [MPath.LINETO] * (n - 2) + [MPath.CLOSEPOLY]), **kw)
 
 
+# ---- the analysis (a short comment under the video): the 14 regions of Uzbekistan over the same 72 hours ----
+AN = {
+    'ru': dict(none='Существенных осадков в областях Узбекистана не ожидается.', most='Больше всего за 72 ч', wet='Осадки от 1 мм: {n} из 14 областей.', snow='Возможен снег: {l}.', wetday='Самый влажный день: {d}.', mm='мм',
+               night='ночью', day='днём', frost='Заморозки (ниже 0°): {n} из 14 областей, холоднее всего: {r} ({v}°).', nofrost='Заморозков по областям не ожидается.', warm='Теплее всего: {r} ({v}°).',
+               up='Потепление: к концу периода в среднем на {d}° теплее.', down='Похолодание: к концу периода в среднем на {d}° холоднее.', flat='Резких изменений температуры не ожидается.', rng='от {a} до {b}°'),
+    'uz': dict(none='Oʻzbekiston viloyatlarida sezilarli yogʻin kutilmayapti.', most='72 soatda eng koʻp', wet='1 mm dan ortiq yogʻin: 14 viloyatdan {n} tasida.', snow='Qor yogʻishi mumkin: {l}.', wetday='Eng nam kun: {d}.', mm='mm',
+               night='tunda', day='kunduzi', frost='Sovuq (0° dan past): 14 viloyatdan {n} tasida, eng sovuq: {r} ({v}°).', nofrost='Viloyatlarda sovuq kutilmayapti.', warm='Eng iliq: {r} ({v}°).',
+               up='Isish: davr oxiriga oʻrtacha {d}° iliqroq.', down='Sovish: davr oxiriga oʻrtacha {d}° sovuqroq.', flat='Haroratda keskin oʻzgarish kutilmayapti.', rng='{a}° dan {b}° gacha'),
+    'en': dict(none='No significant precipitation is expected in the regions of Uzbekistan.', most='Most over 72 h', wet='1 mm or more: {n} of 14 regions.', snow='Snow possible: {l}.', wetday='Wettest day: {d}.', mm='mm',
+               night='night', day='day', frost='Frost (below 0°): {n} of 14 regions, coldest: {r} ({v}°).', nofrost='No frost expected in the regions.', warm='Warmest: {r} ({v}°).',
+               up='Warming: on average {d}° warmer by the end of the period.', down='Cooling: on average {d}° colder by the end of the period.', flat='No sharp temperature changes expected.', rng='{a} to {b}°')}
+
+
+def analyse(data, start, n):
+    """{lang: {'p': text, 't': text}}: the regions' totals, snow, the wettest day; the daily ranges, frost, the trend."""
+    hs = np.arange(0, n + 1); P = np.zeros((len(hs), len(REGIONS))); T = np.zeros_like(P)
+    for i, h in enumerate(hs):
+        a, b = data.prate(start + h), data.temp(start + h)
+        for k, r in enumerate(REGIONS):
+            x = (r[3] - data.lon[0]) / 0.1; y = (data.lat[0] - r[4]) / 0.1
+            P[i, k] = float(map_coordinates(a, [[y], [x]], order=1, mode='nearest')[0]); T[i, k] = float(map_coordinates(b, [[y], [x]], order=1, mode='nearest')[0])
+    loc = [data.run + dt.timedelta(hours=float(start + h) + TZ) for h in hs]; days = []
+    for d in sorted({l.date() for l in loc}):
+        ix = [i for i, l in enumerate(loc) if l.date() == d]
+        if len(ix) >= 8: days.append((d, ix))
+    out = {}
+    for L in ('ru', 'uz', 'en'):
+        A, li = AN[L], ['ru', 'uz', 'en'].index(L); nm = [r[li] for r in REGIONS]; tot = P[:-1].sum(axis=0) if len(hs) > 1 else P.sum(axis=0)
+        # precipitation
+        if tot.max() < 0.5: tp = A['none']
+        else:
+            top = [k for k in np.argsort(-tot)[:3] if tot[k] >= 0.5]
+            lines = [f"{A['most']}: " + ', '.join(f"{nm[k]} {tot[k]:.0f} {A['mm']}" if tot[k] >= 1 else f"{nm[k]} {tot[k]:.1f} {A['mm']}" for k in top) + '.', A['wet'].format(n=int((tot >= 1).sum()))]
+            sn = [nm[k] for k in np.argsort(-tot) if tot[k] >= 0.5 and (T[:, k][P[:, k] > 0.1].mean() if (P[:, k] > 0.1).any() else 9) < 0.5][:3]
+            if sn: lines.append(A['snow'].format(l=', '.join(sn)))
+            if len(days) > 1:
+                dm = [(P[ix].sum(axis=0).mean(), d) for d, ix in days]; best = max(dm)
+                if best[0] >= 0.3: lines.append(A['wetday'].format(d=WD[L][best[1].weekday()]))
+            tp = '\n'.join(lines)
+        # temperature
+        lines = []
+        for d, ix in days[:3]:
+            mn = T[ix].min(axis=0); mx = T[ix].max(axis=0); f = lambda v: f'{v:+.0f}'.replace('+0', '0').replace('-0', '0') if abs(v) >= 0.5 else '0'
+            lines.append(f"{WD[L][d.weekday()]}: {A['night']} " + A['rng'].format(a=f(mn.min()), b=f(mn.max())) + f", {A['day']} " + A['rng'].format(a=f(mx.min()), b=f(mx.max())))
+        mn72 = T.min(axis=0); fr = int((mn72 < 0).sum())
+        if fr: k = int(np.argmin(mn72)); lines.append(A['frost'].format(n=fr, r=nm[k], v=f'{mn72[k]:+.0f}'.replace('+', '')))
+        else: lines.append(A['nofrost'])
+        if len(days) >= 2:
+            dlt = float(T[days[-1][1]].mean() - T[days[0][1]].mean())
+            lines.append(A['up'].format(d=f'{abs(dlt):.0f}') if dlt >= 2 else A['down'].format(d=f'{abs(dlt):.0f}') if dlt <= -2 else A['flat'])
+        out[L] = {'p': tp, 't': '\n'.join(lines)}
+    return out
+
+
 # ---- the figure ----
 class Radar:
     def __init__(self, data, which, lang, start_h, hours=72, tstamp='', run_txt='', upd_txt='', layout='port'):
@@ -275,6 +329,7 @@ def main():
     n = min(a.hours, maxh - start)
     run_txt = (data.run + dt.timedelta(hours=TZ)).strftime('%d.%m %H:%M'); upd_txt = (now + dt.timedelta(hours=TZ)).strftime('%H:%M %d.%m')
     meta = dict(layout=a.layout, width=LAY[a.layout]['size'][0], height=LAY[a.layout]['size'][1], run=data.run.strftime('%Y-%m-%dT%H:%M:%SZ'), built=now.strftime('%Y-%m-%dT%H:%M:%SZ'), start=(data.run + dt.timedelta(hours=start)).strftime('%Y-%m-%dT%H:%M:%SZ'), hours=n, tz='Asia/Tashkent', model=SRC, extent=EXT, synthetic=bool(a.fixture), files={})
+    meta['analysis'] = analyse(data, start, n)
     for L in a.langs.split(','):
         for which in a.which.split(','):
             R = Radar(data, which, L, start, n, run_txt=run_txt, upd_txt=upd_txt, layout=a.layout)

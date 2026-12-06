@@ -1730,9 +1730,16 @@ async function radarInfo(env, fresh = false) {
   RADAR_MEMO = { t: Date.now(), v: meta && !meta.synthetic ? { sha, meta, at: b.commit.commit.committer.date } : null }; return RADAR_MEMO.v;
 }
 const fmtTk = (iso, withDay = true) => { const d = new Date(Date.parse(iso) + TZ * 3600e3), p = n => String(n).padStart(2, '0'); return `${withDay ? p(d.getUTCDate()) + '.' + p(d.getUTCMonth() + 1) + ' ' : ''}${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
+const radarAn = (meta, L, w) => { const a = meta.analysis && meta.analysis[L]; return a && a[w] ? esc(a[w]) : ''; };  // the short analysis computed with the video (regions of Uzbekistan, 72 h)
 function radarCap(meta, which, L, builtIso) {
-  const X = RDX[L] || RDX.ru, end = new Date(Date.parse(meta.start) + meta.hours * 3600e3).toISOString();
-  return `📡 <b>${which === 'p' ? X.pt : X.tm} · ${X.h} · ${X.area}</b>\n${X.unit[which]}\n📅 ${X.per}: ${fmtTk(meta.start)} — ${fmtTk(end)} (${X.tz})\n🛰 ${X.model}: ${meta.model} · ${X.run}: ${fmtTk(meta.run)}\n🕒 ${X.upd}: ${fmtTk(builtIso || meta.built)} (${X.tz})`;
+  const X = RDX[L] || RDX.ru, end = new Date(Date.parse(meta.start) + meta.hours * 3600e3).toISOString(), an = radarAn(meta, L, which);
+  return `📡 <b>${which === 'p' ? X.pt : X.tm} · ${X.h} · ${X.area}</b>\n${X.unit[which]}\n📅 ${X.per}: ${fmtTk(meta.start)} — ${fmtTk(end)} (${X.tz})${an ? `\n\n💬 ${an}` : ''}\n\n🛰 ${X.model}: ${meta.model} · ${X.run}: ${fmtTk(meta.run)}\n🕒 ${X.upd}: ${fmtTk(builtIso || meta.built)} (${X.tz})`;
+}
+// the album for the channel and the groups: one caption (an album shows only the first one) with both analyses
+function radarAlbum(info, L) {
+  const X = RDX[L] || RDX.ru, m = info.meta, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString();
+  const caption = `📡 <b>${X.btn.replace('📡 ', '')} · ${X.h} · ${X.area}</b>\n📅 ${X.per}: ${fmtTk(m.start)} — ${fmtTk(end)} (${X.tz})\n\n🌧 <b>${X.pt}</b>\n${radarAn(m, L, 'p')}\n\n🌡 <b>${X.tm}</b>\n${radarAn(m, L, 't')}\n\n🛰 ${m.model} · ${X.upd}: ${fmtTk(m.built)} (${X.tz})`;
+  return ['precip', 'temp'].map((w, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`, width: m.width || 1920, height: m.height || 1080, duration: Math.round(m.duration || 15), supports_streaming: true, ...(i ? {} : { caption, parse_mode: 'HTML' }) }));
 }
 async function radarMenu(env, chat, lang) {
   const X = RDX[lang] || RDX.ru, N = NAVX[lang] || NAVX.ru, info = await radarInfo(env);
@@ -1752,13 +1759,32 @@ async function radarSend(env, chat, lang, which) {
 }
 // the channel: one album per language (precipitation + temperature), uz first, then ru; once a day from RADAR_CHAN_HOUR, when the day's build is there
 async function chanRadar(env, now, day) {
-  const key = `chan_radar_${day}`; if (now.getUTCHours() < RADAR_CHAN_HOUR || (await kv(env, key))) return;
-  const info = await radarInfo(env, true); if (!info || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return;
-  await setKv(env, key, '1');
-  for (const L of ['uz', 'ru']) {
-    const media = ['precip', 'temp'].map((w, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`, width: info.meta.width || 1920, height: info.meta.height || 1080, duration: Math.round(info.meta.duration || 15), supports_streaming: true, ...(i ? {} : { caption: `📡 <b>${RDX[L].btn.replace('📡 ', '')} · ${RDX[L].h} · ${RDX[L].area}</b>\n📅 ${RDX[L].per}: ${fmtTk(info.meta.start)} — ${fmtTk(new Date(Date.parse(info.meta.start) + info.meta.hours * 3600e3).toISOString())} (${RDX[L].tz})\n🌧 ${RDX[L].pt} · 🌡 ${RDX[L].tm}\n🛰 ${info.meta.model} · ${RDX[L].upd}: ${fmtTk(info.meta.built)} (${RDX[L].tz})`, parse_mode: 'HTML' }) }));
-    const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, disable_notification: L === 'ru' }); if (!r.ok) { console.log('chan radar', L, r.description); if (L === 'uz') { await setKv(env, key, ''); return; } }
+  const key = `chan_radar2_${day}`; if (now.getUTCHours() < RADAR_CHAN_HOUR) return;
+  const info = await radarInfo(env, true); if (!info || !info.meta.analysis || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return;   // only the video with its analysis, built today
+  if (!(await kv(env, key))) {
+    await setKv(env, key, '1');
+    for (const L of ['uz', 'ru']) {
+      const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media: radarAlbum(info, L), disable_notification: L === 'ru' }); if (!r.ok) { console.log('chan radar', L, r.description); await specNote(env, `radar_${day}`, `📡 Радар не ушёл в канал (${L}): ${r.description}`).catch(() => {}); if (L === 'uz') { await setKv(env, key, ''); return; } }
+    }
   }
+  // the groups of the bot: the same album in the group's language, a few groups per tick
+  const gk = `radar_g_${day}`, cur = +(await kv(env, gk) || -1e15); if (cur === 1e15) return;
+  const gs = (await env.DB.prepare('SELECT chat_id, lang FROM subs WHERE chat_id < 0 AND chat_id <> ?1 AND chat_id > ?2 ORDER BY chat_id LIMIT 6').bind(CHAN, cur).all()).results || [];
+  if (!gs.length) { await setKv(env, gk, String(1e15)); return; }
+  let last = cur;
+  for (const g of gs) { const L = ['ru', 'uz', 'en'].includes(g.lang) ? g.lang : 'uz'; try { await tg(env, 'sendMediaGroup', { chat_id: g.chat_id, media: radarAlbum(info, L), disable_notification: true }); } catch (e) { console.log('radar group', g.chat_id, e && e.message); if (/subrequests/i.test(String(e && e.message))) break; } last = g.chat_id; }
+  await setKv(env, gk, String(last));
+}
+// once: people whose notifications were switched off by the SYSTEM (not by their own «Turn off») get them back: the morning forecast (the section was lost in the clean-ups of old sections) and the weather warnings (switched off when the check «left the channel» failed)
+async function restoreNotif(env) {
+  const K = 'notif_restore_20261206'; if (await kv(env, K)) return;
+  await setKv(env, K, 'run');
+  const day = todayTZ(), at = new Date().toISOString();
+  const a = await env.DB.prepare("INSERT OR IGNORE INTO notif (chat_id, sec, hour, lang, region, last_day, added) SELECT chat_id, 'brief', 7, lang, COALESCE(NULLIF(country, ''), NULLIF(region, ''), 'UZ'), ?1, ?2 FROM users WHERE notif_on = 1 AND loc_ok = 1 AND lang IS NOT NULL AND lang <> '' AND chat_id > 0").bind(day, at).run();
+  const w = await env.DB.prepare('UPDATE watch SET on_ = 1 WHERE on_ = 0 AND lat IS NOT NULL AND chat_id IN (SELECT chat_id FROM users WHERE notif_on = 1 AND loc_ok = 1)').run();
+  const na = (a.meta && a.meta.changes) || 0, nw = (w.meta && w.meta.changes) || 0;
+  await setKv(env, K, `${at} brief+${na} watch+${nw}`);
+  const adm = await kv(env, 'admin'); if (adm) await tg(env, 'sendMessage', { chat_id: adm, text: `🔔 Уведомления возвращены тем, у кого их отключила система (не тем, кто нажал «Отключить» сам): утренний прогноз +${na}, предупреждения о погоде +${nw}.` }).catch(() => {});
 }
 async function mapsMenu(env, chat, lang, rid) {
   const M = MAPSX[lang] || MAPSX.ru, K = RKS[lang] || RKS.ru, R = RKL[lang] || RKL.ru, uz = ADM.has(rid) ? rid : 'UZ';
@@ -3011,6 +3037,7 @@ async function chanTick(env) {
   await chanHazard(env, now, day);
   await ustoryOwner(env, now, day);
   await chanUstory(env, now, day);
+  await restoreNotif(env).catch(e => console.log('restoreNotif', e && e.message));
   await chanRadar(env, now, day).catch(e => console.log('chanRadar', e && e.message));
   if (now.getUTCDay() === 0) await chanPost72(env, day, '15');  // Sunday: one post
 }
