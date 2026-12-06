@@ -44,7 +44,7 @@ REGIONS = [
     ('Наманган', 'Namangan', 'Namangan', 71.67, 41.0, 75.4, 41.7), ('Андижан', 'Andijon', 'Andijan', 72.34, 40.78, 76.0, 40.7), ('Фергана', 'Farg‘ona', 'Fergana', 71.78, 40.38, 75.2, 39.7),
     ('Кашкадарья', 'Qashqadaryo', 'Kashkadarya', 66.0, 38.9, 63.4, 36.4), ('Самарканд', 'Samarqand', 'Samarkand', 66.9, 39.7, 62.6, 37.5), ('Сурхандарья', 'Surxondaryo', 'Surkhandarya', 67.4, 37.9, 69.6, 36.0)]
 CCOL = ['#ffd166', '#06d6a0', '#ef476f', '#8ecae6', '#c77dff', '#f4a261']
-WD = {'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], 'uz': ['Du', 'Se', 'Chor', 'Pay', 'Ju', 'Sha', 'Yak'], 'en': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
+WD = {'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], 'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], 'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']}
 MON = {'ru': ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'], 'uz': ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'], 'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']}
 TX = {
     'ru': dict(p='Осадки', t='Температура', area='Центральная Азия', h72='72 часа', pu='Сумма за 3 часа, мм', tu='Температура воздуха на 2 м, °C', rain='дождь', snow='снег', model='Прогноз', run='запуск', upd='Обновлено', tz='Asia/Tashkent', now='сейчас', chart_p='Осадки за 3 часа, мм', chart_t='Температура, °C', test='ТЕСТОВЫЕ ДАННЫЕ'),
@@ -144,35 +144,35 @@ def patch(a, **kw):
 class Radar:
     def __init__(self, data, which, lang, start_h, hours=72, tstamp='', run_txt='', upd_txt='', layout='port'):
         self.lay = Y = LAY[layout]; self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
-        self.fig = plt.figure(figsize=(self.W / DPI, self.H / DPI), dpi=DPI, facecolor='#0e1620'); F = self.fig
-        self.mapax = F.add_axes(Y['map']); ax = self.mapax; ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3]); ax.set_aspect(1 / math.cos(math.radians(45.5)), adjustable='box'); ax.axis('off'); ax.set_facecolor('#0b1b2b')
+        self.fig = plt.figure(figsize=(self.W / DPI, self.H / DPI), dpi=DPI, facecolor='#eef2f6'); F = self.fig
+        self.mapax = F.add_axes(Y['map']); ax = self.mapax; ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3]); ax.set_aspect(1 / math.cos(math.radians(45.5)), adjustable='box'); ax.axis('off'); ax.set_facecolor('#cfe2ef')
         land, UZ, sea = rings_in_ext()
-        ax.add_patch(plt.Rectangle((EXT[0] - 5, EXT[2] - 5), EXT[1] - EXT[0] + 10, EXT[3] - EXT[2] + 10, fc='#13202f', ec='none', zorder=0))
-        for a in land: ax.add_patch(patch(a, fc='#1f2c3b', ec='none', zorder=1))
-        for a in sea: ax.add_patch(patch(a, fc='#0b1b2b', ec='none', zorder=2))
+        ax.add_patch(plt.Rectangle((EXT[0] - 5, EXT[2] - 5), EXT[1] - EXT[0] + 10, EXT[3] - EXT[2] + 10, fc='#cfe2ef', ec='none', zorder=0))
+        for a in land: ax.add_patch(patch(a, fc='#f6f3ec', ec='none', zorder=1))
+        for a in sea: ax.add_patch(patch(a, fc='#cfe2ef', ec='none', zorder=2))
         self.im = ax.imshow(np.zeros((2, 2, 4)), extent=(EXT[0], EXT[1], EXT[2], EXT[3]), origin='upper', zorder=3, interpolation='bilinear', aspect=ax.get_aspect())
-        for a in land: ax.plot(a[:, 0], a[:, 1], color='#8ea1b5', lw=0.9, alpha=0.75, zorder=5)
-        for a in UZ: ax.plot(a[:, 0], a[:, 1], color='#ffffff', lw=2.0, alpha=0.95, zorder=6)
+        for a in land: ax.plot(a[:, 0], a[:, 1], color='#7f8d9d', lw=0.9, alpha=0.85, zorder=5)
+        for a in UZ: ax.plot(a[:, 0], a[:, 1], color='#14233a', lw=2.2, alpha=0.95, zorder=6)
         ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3])
         self.lab = {}; self.rlab = []
         for k, c in enumerate(CITIES):
             if c[0] in UZ_IDS or c[0] in {'ast', 'krg', 'aqt'}: continue  # far northern cities: the top edge belongs to the regions' labels
-            lo, la = c[4], c[5]; dot = ax.plot([lo], [la], 'o', ms=4, mfc='white', mec='#0e1620', mew=1, zorder=8)[0]
-            t = ax.text(lo, la + 0.28, '', ha='center', va='bottom', fontsize=11.5, fontweight='bold', color='white', zorder=9, bbox=dict(boxstyle='round,pad=0.22', fc='#0e1620', ec='#ffffff55', lw=0.8, alpha=0.82)); self.lab[k] = t
+            lo, la = c[4], c[5]; dot = ax.plot([lo], [la], 'o', ms=4, mfc='#14233a', mec='white', mew=1.2, zorder=8)[0]
+            t = ax.text(lo, la + 0.28, '', ha='center', va='bottom', fontsize=11.5, fontweight='bold', color='#14233a', zorder=9, bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#14233a33', lw=0.8, alpha=0.93)); self.lab[k] = t
         # the regions of Uzbekistan: labels at the edges of the map, a thin line to the point inside the region
         li = ['ru', 'uz', 'en'].index(lang)
         for r in REGIONS:
-            ax.plot([r[3]], [r[4]], 'o', ms=4.5, mfc='white', mec='#0e1620', mew=1, zorder=8)
-            t = ax.annotate('', xy=(r[3], r[4]), xycoords='data', xytext=(r[5], r[6]), textcoords='data', ha='center', va='center', fontsize=12.5, fontweight='bold', color='white', zorder=9, annotation_clip=False,
-                            bbox=dict(boxstyle='round,pad=0.28', fc='#0e1620', ec='#ffffff66', lw=0.9, alpha=0.88), arrowprops=dict(arrowstyle='-', color='#ffffffaa', lw=1.0, shrinkA=0, shrinkB=3))
+            ax.plot([r[3]], [r[4]], 'o', ms=5, mfc='#d9531e', mec='white', mew=1.3, zorder=8)
+            t = ax.annotate('', xy=(r[3], r[4]), xycoords='data', xytext=(r[5], r[6]), textcoords='data', ha='center', va='center', fontsize=12.5, fontweight='bold', color='#14233a', zorder=9, annotation_clip=False,
+                            bbox=dict(boxstyle='round,pad=0.28', fc='white', ec='#d9531e', lw=1.1, alpha=0.95), arrowprops=dict(arrowstyle='-', color='#14233a99', lw=1.0, shrinkA=0, shrinkB=3))
             self.rlab.append((t, r[li], r))
         # header
-        F.add_artist(plt.Rectangle((0, 1 - Y['head']), 1, Y['head'], transform=F.transFigure, fc=BC['navy'], ec='none', zorder=1))
-        mark(F, Y['logo'][0], Y['logo'][1], Y['logo'][2], zorder=5); F.text(Y['osmon'][0], Y['osmon'][1], 'osmon', fontsize=26, fontweight='bold', color='white', va='center')
-        self.when = F.text(Y['when'][0], Y['when'][1], '', fontsize=21, fontweight='bold', color=BC['header_date'], ha='right', va='center'); self.when2 = F.text(Y['when'][0], Y['when'][2], '', fontsize=13, color=BC['header_sub'], ha='right', va='center')
+        F.add_artist(plt.Rectangle((0, 1 - Y['head']), 1, Y['head'], transform=F.transFigure, fc='white', ec='none', zorder=1)); F.add_artist(plt.Rectangle((0, 1 - Y['head'] - 0.002), 1, 0.002, transform=F.transFigure, fc='#d9531e', ec='none', zorder=2))
+        mark(F, Y['logo'][0], Y['logo'][1], Y['logo'][2], ink='#14233a', zorder=5); F.text(Y['osmon'][0], Y['osmon'][1], 'osmon', fontsize=26, fontweight='bold', color='#14233a', va='center')
+        self.when = F.text(Y['when'][0], Y['when'][1], '', fontsize=21, fontweight='bold', color='#d9531e', ha='right', va='center'); self.when2 = F.text(Y['when'][0], Y['when'][2], '', fontsize=13, color='#5b6b7e', ha='right', va='center')
         title = f"{self.X['p'] if which == 'precip' else self.X['t']} · {self.X['h72']}"
         if layout == 'port': F.text(Y['title'][0], Y['title'][1], f"{title} · {self.X['area']}", fontsize=Y['title'][2], fontweight='bold', color='white', ha='center', va='center', bbox=dict(boxstyle='round,pad=0.5', fc='#14233a', ec='none', alpha=0.85), zorder=20)
-        else: F.text(0.14, 0.958, f"{title} · {self.X['area']}", fontsize=21, fontweight='bold', color='white', ha='left', va='center', zorder=20)
+        else: F.text(0.14, 0.958, f"{title} · {self.X['area']}", fontsize=21, fontweight='bold', color='#14233a', ha='left', va='center', zorder=20)
         # legend
         self.legend()
         # chart
@@ -185,19 +185,19 @@ class Radar:
 
     def legend(self):
         F, X = self.fig, self.X; Y = self.lay
-        if Y.get('legbox'): bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='#0e1620', ec='#ffffff22', alpha=0.80, zorder=2))
+        if Y.get('legbox'): bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.93, zorder=2))
         ax = F.add_axes(Y['leg']); ax.set_zorder(4); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
         if self.which == 'temp':
             ax.imshow(np.linspace(0, 1, 256)[None, :], cmap=T_CMAP, aspect='auto', extent=(T_MIN, T_MAX, 0, 1)); ax.set_xlim(T_MIN, T_MAX)
             for v in range(-30, 43, 10):
-                F.text(Y['leg'][0] + Y['leg'][2] * (v - T_MIN) / (T_MAX - T_MIN), Y['leg_lab'], f'{v:+d}'.replace('+0', '0') if v else '0', fontsize=11.5, color='#c9d4e0', ha='center', va='center')
-            F.text(Y['leg_cap'][0], Y['leg_cap'][1], X['tu'], fontsize=12.5, color='#c9d4e0', va='bottom')
+                F.text(Y['leg'][0] + Y['leg'][2] * (v - T_MIN) / (T_MAX - T_MIN), Y['leg_lab'], f'{v:+d}'.replace('+0', '0') if v else '0', fontsize=11.5, color='#2b3a4d', ha='center', va='center')
+            F.text(Y['leg_cap'][0], Y['leg_cap'][1], X['tu'], fontsize=12.5, color='#2b3a4d', va='bottom')
         else:
             n = len(P_LEV) - 1; ax.set_xlim(0, n); ax.set_ylim(0, 2)
             for i in range(n):
                 ax.add_patch(plt.Rectangle((i, 1.05), 1, 0.95, fc=RAIN_L[min(i, len(RAIN_L) - 1)][:3], ec='none', alpha=1)); ax.add_patch(plt.Rectangle((i, 0), 1, 0.95, fc=SNOW_L[min(i, len(SNOW_L) - 1)][:3], ec='none', alpha=1))
-            for i, v in enumerate(P_LEV): F.text(Y['leg'][0] + Y['leg'][2] * i / n, Y['leg_lab'], f'{v:g}', fontsize=11.5, color='#c9d4e0', ha='center', va='center')
-            F.text(Y['leg_cap'][0], Y['leg_cap'][1], X['pu'], fontsize=12.5, color='#c9d4e0', va='bottom'); F.text(Y['leg_right'][0], Y['leg_right'][1], f"{X['rain']} ▲  {X['snow']} ▼", fontsize=11.5, color='#9fb0c3', ha='right', va='bottom')
+            for i, v in enumerate(P_LEV): F.text(Y['leg'][0] + Y['leg'][2] * i / n, Y['leg_lab'], f'{v:g}', fontsize=11.5, color='#2b3a4d', ha='center', va='center')
+            F.text(Y['leg_cap'][0], Y['leg_cap'][1], X['pu'], fontsize=12.5, color='#2b3a4d', va='bottom'); F.text(Y['leg_right'][0], Y['leg_right'][1], f"{X['rain']} ▲  {X['snow']} ▼", fontsize=11.5, color='#5b6b7e', ha='right', va='bottom')
 
     def chart_setup(self):
         F, X = self.fig, self.X; Y = self.lay; ax = self.cax = F.add_axes(Y['chart']); ax.set_facecolor('#0e1620'); [s.set_visible(False) for s in ax.spines.values()]
@@ -214,9 +214,9 @@ class Radar:
             l = self.local(self.h0 + h)
             if l.hour == 0 and h > 0: ax.axvline(h, color='#ffffff30', lw=1, zorder=1); ticks.append(h)
         x_lab = [(0, self.local(self.h0))] + [(h, self.local(self.h0 + h)) for h in ticks]
-        for h, l in x_lab: F.text(Y['chart'][0] + Y['chart'][2] * (h / self.n) + 0.006 * 1080 / self.W, Y['day_y'], f"{WD[self.L][l.weekday()]} {l.day:02d}.{l.month:02d}", fontsize=11.5, color='#c9d4e0', ha='left', va='center')
-        F.text(0.075, 0.152, X['chart_p'] if self.which == 'precip' else X['chart_t'], fontsize=11.5, color='#9fb0c3', va='bottom') if False else None
-        F.text(Y['chart_cap'][0], Y['chart_cap'][1], X['chart_p'] if self.which == 'precip' else X['chart_t'], fontsize=12.5, color='#c9d4e0', va='bottom')
+        for h, l in x_lab: F.text(Y['chart'][0] + Y['chart'][2] * (h / self.n) + 0.006 * 1080 / self.W, Y['day_y'], f"{WD[self.L][l.weekday()]} {l.day:02d}.{l.month:02d}", fontsize=11.5, color='#2b3a4d', ha='left', va='center')
+        F.text(0.075, 0.152, X['chart_p'] if self.which == 'precip' else X['chart_t'], fontsize=11.5, color='#5b6b7e', va='bottom') if False else None
+        F.text(Y['chart_cap'][0], Y['chart_cap'][1], X['chart_p'] if self.which == 'precip' else X['chart_t'], fontsize=12.5, color='#2b3a4d', va='bottom')
         self.cur = ax.axvline(0, color='white', lw=2.2, zorder=5); self.dots = [ax.plot([0], [0], 'o', ms=6.5, color=CCOL[k], mec='white', mew=1.2, zorder=6)[0] for k in range(len(sel))]
         # the city key
         x = Y['key'][0]; kw = Y['key'][2]; sc = 1080 / self.W
@@ -238,7 +238,7 @@ class Radar:
     def frame(self, h):  # h: hours after self.h0 (float)
         d = self.d; hh = self.h0 + h; ax = self.mapax; T = d.temp(hh)
         if self.which == 'temp':
-            img = T_CMAP(np.clip((T - T_MIN) / (T_MAX - T_MIN), 0, 1)); img[..., 3] = 0.93
+            img = T_CMAP(np.clip((T - T_MIN) / (T_MAX - T_MIN), 0, 1)); img[..., 3] = 0.90
         else:
             R = d.prate(hh) * 3.0; idx = np.digitize(R, P_LEV) - 1; snow = T < 0.5; img = np.zeros(R.shape + (4,), np.float32); ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
             img[ok] = np.where(snow[ok][:, None], SNOW_L[ii[ok]], RAIN_L[ii[ok]])
