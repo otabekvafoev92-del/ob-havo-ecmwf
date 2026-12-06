@@ -1303,17 +1303,17 @@ async function airTri(env, lat, lon, name, limit = 820) {  // the air of a place
   const bm = aqBand(Hh.us_aqi[mi]), worst = Math.max(b, bm), mx = `↑ ${r0(Hh.us_aqi[mi])} · ${Hh.time[mi].slice(11, 16)}`;
   // ONE message, the three languages one after another: the place, AQI and the level, PM2.5 and PM10, the advice, the time of the data
   const blk = (L, flag, long) => { const Y = AQX[L] || AQX.ru, tip = (Y.tips[worst] || '').trim();
-    return `${flag} ${AQ_DOT[b]} AQI <b>${r0(c.us_aqi)}</b> — ${Y.bands[b]}\n   PM2.5 <b>${r0(c.pm2_5)}</b> · PM10 <b>${r0(c.pm10)}</b> ${L === 'ru' ? 'мкг/м³' : L === 'uz' ? 'mkg/m³' : 'µg/m³'} · ${mx}${tip ? `\n   ${long ? tip : [...tip].slice(0, 60).join('')}` : ''}`; };
-  const mk = long => `🌫 <b>Havo sifati · Качество воздуха · Air quality</b>\n📍 <b>${esc(name)}</b>\n\n${blk('uz', '🇺🇿', long)}\n${blk('ru', '🇷🇺', long)}\n${blk('en', '🇬🇧', long)}\n\n🟢 ≤50 · 🟡 ≤100 · 🟠 ≤150 · 🔴 ≤200 · 🟣 ≤300 · 🟤 >300\n🕒 ${esc((c.time || '').replace('T', ' '))} · CAMS (Copernicus, ECMWF)`;
+    return `${AQ_DOT[b]} AQI <b>${r0(c.us_aqi)}</b> — ${Y.bands[b]}\n   PM2.5 <b>${r0(c.pm2_5)}</b> · PM10 <b>${r0(c.pm10)}</b> ${L === 'ru' ? 'мкг/м³' : L === 'uz' ? 'mkg/m³' : 'µg/m³'} · ${mx}${tip ? `\n   ${long ? tip : [...tip].slice(0, 60).join('')}` : ''}`; };
+  const mk = long => `🌫 <b>Havo sifati · Качество воздуха · Air quality</b>\n📍 <b>${esc(name)}</b>\n\n${blk('uz', '', long)}\n${blk('ru', '', long)}\n${blk('en', '', long)}\n\n🟢 ≤50 · 🟡 ≤100 · 🟠 ≤150 · 🔴 ≤200 · 🟣 ≤300 · 🟤 >300\n🕒 ${esc((c.time || '').replace('T', ' '))} · CAMS (Copernicus, ECMWF)`;
   let text = mk(true); if (text.replace(/<[^>]+>/g, '').length > limit) text = mk(false);
   return text;
 }
 async function sendAir(env, chat, lang, rid) {
   const X = AQX[lang] || AQX.ru, u = chat > 0 ? await getUser(env, chat) : null, pl = u && u.place ? JSON.parse(u.place) : null;
   let lat, lon, name;
-  if (pl) { lat = +pl[0]; lon = +pl[1]; const np = await nearestPlace(env, lat, lon); name = np ? `${FLAG[np[4]] || '📍'} ${pname(np, lang)}` : `📍 ${lat.toFixed(2)}, ${lon.toFixed(2)}`; }
+  if (pl) { lat = +pl[0]; lon = +pl[1]; const np = await nearestPlace(env, lat, lon); name = np ? pname(np, lang) : `${lat.toFixed(2)}, ${lon.toFixed(2)}`; }
   else { const C = (await cities(env, rid, lang)) || (await cities(env, rid, 'ru')), c = C && C.cities.find(c => c.lat != null);
-    if (c) { lat = c.lat; lon = c.lon; name = `${FLAG[rid] || ''} ${c.name}`; } else { lat = 41.31; lon = 69.28; name = '🇺🇿 Toshkent'; } }
+    if (c) { lat = c.lat; lon = c.lon; name = c.name; } else { lat = 41.31; lon = 69.28; name = 'Toshkent'; } }
   const text = await airTri(env, lat, lon, name);
   if (!text) return tg(env, 'sendMessage', { chat_id: chat, text: X.none, ...(chat > 0 ? { reply_markup: { inline_keyboard: [[notifBtn(lang, 'air')]] } } : {}) });
   const kb = chat > 0 ? { inline_keyboard: [[notifBtn(lang, 'air')]] } : undefined;
