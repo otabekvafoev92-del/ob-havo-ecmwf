@@ -241,7 +241,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = async (name, f) => { let res = 'ok'; try { await f(); } catch (e) { console.log(name, e && e.stack); res = 'ERR ' + String((e && e.message) || e).slice(0, 140); } if (ev && ev.cron === WATCH_CRON) { try { await setKv(env, 'run_last_' + name, new Date().toISOString().slice(11, 19) + ' ' + res); } catch (e) { /* the limit of queries per run: the log is not worth more */ } } };   // the last result of each posting job (read by /flags)
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); await run('watch', () => watchTick(env)); await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pt', () => ptTick(env));
@@ -1114,7 +1114,7 @@ async function watchAsk(env, chat, lang, force) {
 }
 async function watchTick(env) {
   if (!env.DB) return; await db(env);
-  const rows = (await env.DB.prepare("SELECT * FROM watch WHERE on_ = 1 AND lat IS NOT NULL ORDER BY COALESCE(checked, '') LIMIT 22").all()).results;
+  const rows = (await env.DB.prepare("SELECT * FROM watch WHERE on_ = 1 AND lat IS NOT NULL ORDER BY COALESCE(checked, '') LIMIT 6")  // the posts of the channel and the groups come first; the weather watch takes what is left of the run's limit.all()).results;
   for (const w of rows) {
     const now = Date.now(); await env.DB.prepare('UPDATE watch SET checked = ?2 WHERE chat_id = ?1').bind(w.chat_id, new Date(now).toISOString()).run(); if (!(await canNotify(env, w.chat_id))) continue;
     // the place and four points 20 km around it (a storm nearby), with today's and tomorrow's day temperature and rain
