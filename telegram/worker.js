@@ -511,11 +511,11 @@ function outlookKb(its, lang, cur) {
 /* ---------- a week day by day: the ISO weeks within the 15-day forecast, at the user's place (or Tashkent) ---------- */
 const WKX = {
   ru: { btn: '📆 Неделя {n} · {a}–{b} по дням', head: 'неделя {n} · {a}–{b}', temp: 'Температура за неделю: от {lo} ночью до {hi} днём', wet: 'Осадки вероятны {n} дн.: {d}', mm: ', всего ~{mm} мм', dry: 'Неделя без заметных осадков',
-        part: 'Прогноз по дням есть до {last}; дальше — видео «📅 По неделям».', far: 'Прогноз по дням пока есть только до {last}. Для этой недели смотрите «📅 Недели и месяцы».', pick: '📆 Выберите неделю — пришлю погоду по дням:' },
+        part: 'Прогноз по дням есть до {last}; дальше — «📅 Прогноз по декадам».', far: 'Прогноз по дням пока есть только до {last}. Для этой недели смотрите «📅 Недели и месяцы».', pick: '📆 Выберите неделю — пришлю погоду по дням:' },
   uz: { btn: '📆 Hafta {n} · {a}–{b} kunma-kun', head: 'hafta {n} · {a}–{b}', temp: 'Hafta harorati: kechasi {lo} dan kunduzi {hi} gacha', wet: 'Yog‘in ehtimoli {n} kun: {d}', mm: ', jami ~{mm} mm', dry: 'Hafta sezilarli yog‘insiz',
-        part: 'Kunma-kun prognoz {last} gacha bor; keyingisi — «📅 Haftalar bo‘yicha» videosida.', far: 'Kunma-kun prognoz hozircha {last} gacha. Bu hafta uchun «📅 Haftalar va oylar»ni ko‘ring.', pick: '📆 Haftani tanlang — kunma-kun ob-havoni yuboraman:' },
+        part: 'Kunma-kun prognoz {last} gacha bor; keyingisi — «📅 O‘n kunliklar prognozi».', far: 'Kunma-kun prognoz hozircha {last} gacha. Bu hafta uchun «📅 Haftalar va oylar»ni ko‘ring.', pick: '📆 Haftani tanlang — kunma-kun ob-havoni yuboraman:' },
   en: { btn: '📆 Week {n} · {a}–{b} day by day', head: 'week {n} · {a}–{b}', temp: 'Temperature this week: from {lo} at night to {hi} by day', wet: 'Precipitation likely on {n} days: {d}', mm: ', about {mm} mm in all', dry: 'A week without notable precipitation',
-        part: 'The day-by-day forecast goes up to {last}; after that — the «📅 By weeks» video.', far: 'The day-by-day forecast only goes up to {last} so far. For this week see «📅 Weeks and months».', pick: '📆 Choose a week — I will send the weather day by day:' } };
+        part: 'The day-by-day forecast goes up to {last}; after that — the «📅 Forecast by decades».', far: 'The day-by-day forecast only goes up to {last} so far. For this week see «📅 Weeks and months».', pick: '📆 Choose a week — I will send the weather day by day:' } };
 const WDL = { uz: ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'], ru: ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
 function isoWeek(d) { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); const y0 = Date.UTC(t.getUTCFullYear(), 0, 1); return Math.ceil(((t - y0) / 864e5 + 1) / 7); }
 const isoKey = d => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return `${isoWeek(d)}-${t.getUTCFullYear()}`; };  // «49-2026»: the week and its ISO year
@@ -850,9 +850,8 @@ const FXH = { ru: { v: '🎬 <b>Прогноз · видео</b> — что от
 async function fxMenu(env, chat, lang, mode) {
   const X = FXT[lang] || FXT.ru, H_ = FXH[lang] || FXH.ru, vid = mode === 'v';
   const rows = [[{ text: X.back, callback_data: `VM:${lang}:UZ` }, { text: (HK[lang] || HK.ru).home, callback_data: `HM:${lang}` }]];
-  if (!vid) { const M = SUBM[lang] || SUBM.ru, u = await getUser(env, chat).catch(() => null), pl = u && u.place ? JSON.parse(u.place) : [41.311, 69.279]; rows.push([{ text: M.week, callback_data: `MA:${lang}:wkpick` }], [{ ...phBtn(lang, +pl[0], +pl[1]), text: M.photo }]);
+  if (!vid) { const M = SUBM[lang] || SUBM.ru, u = await getUser(env, chat).catch(() => null), pl = u && u.place ? JSON.parse(u.place) : [41.311, 69.279]; rows.push([{ ...phBtn(lang, +pl[0], +pl[1]), text: M.photo }]);
     if (await radarInfo(env).catch(() => null)) rows.push([{ text: RDX[lang].btn, callback_data: `RX:${lang}` }]);
-    if (await fdIndex(env, chat).catch(() => null)) rows.push([{ text: FDX[lang].btn, callback_data: `FD:${lang}` }]);
     if (await raIndex(env, chat).catch(() => null)) rows.push([{ text: RAX[lang].btn, callback_data: `RA:${lang}` }]); }
   if (vid) rows.push([{ text: X.old.prob, callback_data: `VP:${lang}:UZ` }, { text: X.old.temp, callback_data: `TV:${lang}:UZ` }], [{ text: X.old.cloud, callback_data: `CV:${lang}:UZ` }, { text: X.old.moist, callback_data: `MV:${lang}:UZ` }]);
   return tg(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', text: H_[vid ? 'v' : 'p'], reply_markup: { inline_keyboard: rows } });
@@ -911,7 +910,7 @@ async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one me
   const HZ = { ru: ['⏱ 48 часов · шаг 3 ч', '📅 7 дней · метеограмма', '— 15 дней —'], uz: ['⏱ 48 soat · 3 soatlik', '📅 7 kun · meteogramma', '— 15 kun —'], en: ['⏱ 48 hours · 3-hour steps', '📅 7 days · meteogram', '— 15 days —'] }[lang] || [];
   const rows = rid === 'UZ' ? [[{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [{ text: FXT[lang].mg, callback_data: `MG:${lang}:list` }], [{ text: USB[lang] || USB.ru, callback_data: `US:${lang}:go` }]] : [[{ text: HZ[0], callback_data: `T:${lang}:${rid}` }, ...(rid === 'UZ' ? [{ text: HZ[1], callback_data: `MG:${lang}:list` }] : [])], [{ text: HZ[2], callback_data: `NOOP:${lang}:${rid}` }], [b('prob', 'VP'), b('temp', 'TV')], [b('cloud', 'CV'), ...(rid === 'UZ' ? [b('moist', 'MV')] : [])]];
   rows.push([{ text: ({ ru: '🌫 Туман в ближайшие сутки', uz: '🌫 Keyingi sutkada tuman', en: '🌫 Fog in the next 24 hours' })[lang] || '🌫 Fog', callback_data: `FG:${lang}:${rid}` }]);
-  if (rid === 'UZ') rows.push([b('weeks', 'WV'), b('sat', 'ST')], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
+  if (rid === 'UZ') rows.push([{ text: (FDX[lang] || FDX.ru).btn, callback_data: `FD:${lang}` }, b('sat', 'ST')], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
   if (pl) rows[rows.length - 1].push({ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place });
   rows.push([{ text: { ru: '📢 Все видео канала @osmon_obhavo', uz: '📢 Kanaldagi barcha videolar · @osmon_obhavo', en: '📢 All the channel’s videos · @osmon_obhavo' }[lang] || '📢 @osmon_obhavo', url: 'https://t.me/osmon_obhavo' }]);
   return tg(env, 'sendMessage', { chat_id: chat, text: X.h.replace('{n}', `${FLAG[rid] || ''} ${NAMES[rid][lang]}`), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: (FXT[lang] || FXT.ru).back, callback_data: `C:${lang}:${rid}` }, { text: (HK[lang] || HK.ru).home, callback_data: `HM:${lang}` }], ...rows.filter(r => r.length)] } });
@@ -1691,7 +1690,7 @@ async function fdMenu(env, chat, lang) {
   await_admin_cache.v = await kv(env, 'admin'); const X = FDX[lang] || FDX.ru, N = NAVX[lang] || NAVX.ru, ix = await fdIndex(env, chat);
   if (!ix) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   const rows = ix.items.sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month) || (a.source === 'ec46' ? -1 : 1)).map(i => [{ text: fdLabel(i, lang), callback_data: `FD:${lang}:${i.key}` }]);
-  rows.push([{ text: N.back, callback_data: `FX:${lang}:p` }, { text: N.home, callback_data: `HM:${lang}` }]);
+  rows.push([{ text: N.back, callback_data: `VM:${lang}:UZ` }, { text: N.home, callback_data: `HM:${lang}` }]);
   return tg(env, 'sendMessage', { chat_id: chat, text: X.t, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows, pairs: 'rd' } });
 }
 async function fdSend(env, chat, lang, key, rid) {
@@ -3654,7 +3653,8 @@ async function handle0(up, env) {
   if (chat.type === 'private') { if (['SC', 'LC', 'LP', 'NY'].includes(kind)) return regCb(cb, env); if (!(await gateCb(cb, env))) return; }
   if (kind === 'MA' && id === 'maps') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return mapsMenu(env, chat.id, lang, (await getUser(env, chat.id).catch(() => null) || {}).region); }
   if (kind === 'MA' && id === 'langpick') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return tg(env, 'sendMessage', { chat_id: chat.id, text: '🌐 Tilni tanlang · Выберите язык · Choose the language', reply_markup: langKb('LS') }); }  // settings → language (it used to fall into the mountains' handler)
-  if (kind === 'MA' && id === 'wkpick') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return tg(env, 'sendMessage', { chat_id: chat.id, text: (WKX[lang] || WKX.ru).pick, reply_markup: weeksKb(lang) }); }
+  if (kind === 'MA' && id === 'wkpick') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return fdMenu(env, chat.id, lang); }
+  if (false) { return tg(env, 'sendMessage', { chat_id: chat.id, text: (WKX[lang] || WKX.ru).pick, reply_markup: weeksKb(lang) }); }
   if (kind === 'MA' && ((RKL[lang] && RKL[lang][id]) || (RKS[lang] && RKS[lang][id]))) { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return handle({ message: { chat, from: cb.from, text: (RKL[lang] && RKL[lang][id]) || RKS[lang][id], message_id: cb.message.message_id } }, env); }  // a menu button = its keyboard button
   if (['GL', 'GT', 'GD', 'GH'].includes(kind)) {  // group settings (GF, the GIF button, is not one of them: everyone may press it): GL language → GT toggle countries → GD done → GH hour
     if (!(await isAdmin(env, chat, cb.from))) return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: T[lang].gAdm, show_alert: true });
@@ -3722,7 +3722,7 @@ async function handle0(up, env) {
   if (kind === 'CT') return sendCountries(env, chat.id, lang, id, +(cb.data.split(':')[3] || 0), cb.message && cb.message.message_id && cb.id !== '0' ? cb.message.message_id : null);
   if (kind === 'CY') return sendCountry(env, chat.id, lang, id);
   if (kind === 'CR' && NAMES[id]) { await saveUser(env, chat.id, { lang, region: id }); return tg(env, 'sendMessage', { chat_id: chat.id, text: `${FLAG[id] || '🌍'} <b>${NAMES[id][lang]}</b> · ${T[lang].menu}`, parse_mode: 'HTML', reply_markup: replyKb(env, lang, id) }); }
-  if (kind === 'WK') return weekDays(env, chat.id, lang, id);
+  if (kind === 'WK' || kind === 'WV') return fdMenu(env, chat.id, lang);  // the weekly forecast was replaced by the forecast by decades
   if (kind === 'XM') return extraMenu(env, chat.id, lang);
   if (kind === 'MG') {  // the city meteograms (branch mgram): a city picker, then the city's 7-day video
     const L = lang === 'uz' ? 'uz' : 'ru';
@@ -3804,7 +3804,6 @@ async function handle0(up, env) {
     await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' });
     return tg(env, 'sendVideo', { chat_id: chat.id, video: `${url}?v=${Math.floor(Date.now() / 1800e3)}`, caption: `🌡 ${FLAG[id] || ''} <b>${NAMES[id][lang]}</b> · ${X.tcap}`, parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080 });
   }
-  if (kind === 'WV') { await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_video' }); return tg(env, 'sendVideo', { chat_id: chat.id, video: `${EVRAW}/weeks/weeks_${lang === 'uz' ? 'uz' : 'ru'}.mp4?v=${Math.floor(Date.now() / 3600e3)}`, caption: `📅 ${FLAG.UZ} <b>${NAMES.UZ[lang]}</b> · ${(VHX[lang] || VHX.ru).weeks}`, parse_mode: 'HTML', supports_streaming: true }); }
   if (kind === 'PH') { const [, , la, lo] = cb.data.split(':'); await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_photo' }); return pointForecast(env, chat.id, lang, +la, +lo, await nearestPlace(env, +la, +lo, 25), null, 'photo'); }
   if (kind === 'H7') { const [, , la, lo] = cb.data.split(':'); return cityVideo72(env, chat.id, lang, +la, +lo); }
   if (kind === 'PV') { const [, , la, lo] = cb.data.split(':'); return placeVideo(env, chat.id, lang, +la, +lo); }
@@ -4096,7 +4095,7 @@ async function privateMsg(msg, env) {
     const cbk = data => handle({ callback_query: { id: '0', from: msg.from, data, message: { chat, message_id: msg.message_id } } }, env);
     const rg = !cmd && !rk && parseRange(text);
     if (rg && rg[0] <= rg[1] && (Date.parse(rg[1]) - Date.parse(rg[0])) / 864e5 <= 15) return weekDays(env, chat.id, lang, rg[0], rg[1]);
-    if (cmd === 'week' || cmd === 'hafta' || cmd === 'nedelya') return tg(env, 'sendMessage', { chat_id: chat.id, text: (WKX[lang] || WKX.ru).pick, reply_markup: weeksKb(lang) });
+    if (cmd === 'week' || cmd === 'hafta' || cmd === 'nedelya' || cmd === 'dekada') return fdMenu(env, chat.id, lang);
     
     if (['rain', 'video', 'hourly', 'evv', 'traj'].includes(act)) return videoMenu(env, chat.id, lang, rid, u);  // one menu for all the videos
     if (act === 'uzb') { if (rid !== 'UZ') await saveUser(env, chat.id, { lang, region: 'UZ' }); return subMenu(env, chat.id, lang, 'UZ', 'uzb', u); }
@@ -4104,7 +4103,7 @@ async function privateMsg(msg, env) {
     if (act === 'fc' || act === 'mtnair' || act === 'settings' || act === 'more') return subMenu(env, chat.id, lang, rid, act === 'more' ? 'settings' : act, u);
     if (act === 'langpick') return tg(env, 'sendMessage', { chat_id: chat.id, text: '🌐 Tilni tanlang · Выберите язык · Choose the language', reply_markup: langKb('LS') });
     if (act === 'csearch') return tg(env, 'sendMessage', { chat_id: chat.id, text: { ru: '🔎 Напишите название или начало названия страны или города, например: <b>Каз</b>, <b>Уз</b>, <b>Таш</b>, <b>Герм</b>, <b>Дуб</b>.', uz: '🔎 Davlat yoki shahar nomini yoki boshini yozing, masalan: <b>Qoz</b>, <b>O‘zb</b>, <b>Tosh</b>, <b>Germ</b>, <b>Dub</b>.', en: '🔎 Type a country or city name or its beginning, e.g. <b>Kaz</b>, <b>Uzb</b>, <b>Tash</b>, <b>Germ</b>, <b>Dub</b>.' }[lang], parse_mode: 'HTML' });
-    if (act === 'wkpick') return tg(env, 'sendMessage', { chat_id: chat.id, text: (WKX[lang] || WKX.ru).pick, reply_markup: weeksKb(lang) });
+    if (act === 'wkpick') return fdMenu(env, chat.id, lang);
     if (act === 'more') return moreMenu(env, chat.id, lang, rid);
     if (act === 'traj') return TRJ.has(rid) ? sendTraj(env, chat.id, lang, rid) : cbk(`V:${lang}:${rid}`);
     if (act === 'home') return tg(env, 'sendMessage', { chat_id: chat.id, text: `${FLAG[rid]} <b>${NAMES[rid][lang]}</b> · ${T[lang].menu}`, parse_mode: 'HTML', reply_markup: replyKb(env, lang, rid) });
