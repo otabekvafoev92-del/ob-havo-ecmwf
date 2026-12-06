@@ -1653,12 +1653,11 @@ const RKS_OLD = {  // the earlier keyboard (people still have it until it is rep
   ru: { fc: '🌤 Прогноз', video: '🎬 Видео', regions: '🗺 Регионы', countries: '🌍 Страны', mtnair: '🏔 Горы · воздух', air: '🌫 Воздух', loc: '📍 Моё место', settings: '⚙️ Настройки' },
   uz: { fc: '🌤 Prognoz', video: '🎬 Video', regions: '🗺 Viloyatlar', countries: '🌍 Davlatlar', mtnair: '🏔 Tog‘lar · havo', air: '🌫 Havo sifati', loc: '📍 Mening joyim', settings: '⚙️ Sozlamalar' },
   en: { fc: '🌤 Forecast', video: '🎬 Video', regions: '🗺 Regions', countries: '🌍 Countries', mtnair: '🏔 Mountains · air', air: '🌫 Air quality', loc: '📍 My place', settings: '⚙️ Settings' } };
-function replyKb(env, lang, id) {
-  const X = RKS[lang] || RKS.ru, b = t => ({ text: t }), ph = { uz: 'Shahar nomi…', ru: 'Название города…', en: 'City name…' }[lang];
-  // inside a continent (Africa, Europe, the Americas) and in the world view: no «Uzbekistan», no «World», no mountains — those are for Uzbekistan's own menu
-  if (['AF', 'EU', 'NA', 'SA', 'OC', 'world'].includes(id)) return { keyboard: [[{ text: X.loc, request_location: true }, b(X.video)], [b(X.settings)]], resize_keyboard: true, is_persistent: true, input_field_placeholder: ph };
-  const M = RKM[lang] || RKM.ru;
-  return { keyboard: [[b(M.now)], [b(M.today), b(M.tomorrow)], [b(M.hourly), b(M.days)], [b(M.maps), b(M.alerts)], [{ text: M.loc, request_location: true }, b(M.settings)]], pairs: true, resize_keyboard: true, is_persistent: true, input_field_placeholder: { uz: 'Shahar nomi…', ru: 'Название города…', en: 'City name…' }[lang] };
+function replyKb(env, lang, id) {  // 06.12.2026: the main menu is no longer a keyboard under the input field: wide buttons under the message (callback MM:lang:key → the same action as the old text button)
+  const M = RKM[lang] || RKM.ru, X = RKS[lang] || RKS.ru, k = (t, key) => [{ text: t, callback_data: `MM:${lang}:${key}` }];
+  // inside a continent (Africa, Europe, the Americas) and in the world view: only the forecast videos, the place and the settings
+  if (['AF', 'EU', 'NA', 'SA', 'OC', 'world'].includes(id)) return { inline_keyboard: [k(X.video, 'video'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
+  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), k(M.maps, 'maps'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
 }
 const SUBM = {  // the small menus behind the big buttons
   ru: { fc: '🌤 <b>Прогноз</b> — что показать?', mtnair: '🏔 <b>Горы и воздух</b>', settings: '⚙️ <b>Настройки</b>', week: '📆 Неделя по дням', photo: '🖼 График на 15 дней (фото)', country: '🌍 Страна и континент', remind: '⏰ Присылать прогноз на 15 дней каждый день' },
@@ -2671,10 +2670,10 @@ async function regionsOutlook(env, head) {  // every province's 15 days from ECM
 }
 // one-off (2026-12-03): the weather video as a GIF to the owner only (a try of the new 🎞 button)
 // 06.12.2026: the new main menu goes to EVERYONE (the bottom keyboard stays on a phone until it is replaced): 45 people per tick, silent, only the keyboard is replaced — settings, places and subscriptions are not touched
-const KBR = { ru: '🔄 Меню обновлено: теперь кнопки удобнее.', uz: '🔄 Menyu yangilandi: tugmalar qulayroq.', en: '🔄 The menu is updated: the buttons are easier to use.' };
+const KBR = { ru: '🔄 Меню обновлено: кнопки теперь под сообщением.', uz: '🔄 Menyu yangilandi: tugmalar endi xabar ostida.', en: '🔄 The menu is updated: the buttons are now under the message.' };
 async function kbResetAll(env, n = 10) {
   if (n < 1) return;
-  const D_ = 'kb_pairs_20261206_done', C_ = 'kb_pairs_20261206_cur'; if (await kv(env, D_)) return;
+  const D_ = 'kb_inline_20261206_done', C_ = 'kb_inline_20261206_cur'; if (await kv(env, D_)) return;
   const cur = +(await kv(env, C_) || 0);
   const rows = (await env.DB.prepare("SELECT chat_id, lang, region FROM users WHERE chat_id > ?1 AND chat_id > 0 AND lang IS NOT NULL AND lang <> '' ORDER BY chat_id LIMIT ?2").bind(cur, n).all()).results || [];
   if (!rows.length) { await setKv(env, D_, String(Date.now())); return; }
@@ -2795,7 +2794,7 @@ async function specTick(env) {
     if (budget <= 2) break;
   }
   // the new keyboard for the rest of the users goes LAST and only from what is left of this run's budget (the Workers free plan: 50 subrequests a run) — the posts above are never starved by it
-  await kbResetAll(env, Math.min(10, Math.floor(Math.max(0, budget - 4) / 2))).catch(e => console.log('kbResetAll', e && e.message));
+  await kbResetAll(env, Math.min(10, Math.floor(Math.max(0, budget - 4) / 4))).catch(e => console.log('kbResetAll', e && e.message));
 }
 // the channel's rubrics from the "climate" and "explain" branches: «Bu kun tarixda» every day at 10:00, «Oy yakuni» on the 1st at 09:00,
 // the 30-second explainer on Wednesdays at 19:00 — each once, when its build of the day is on the branch
@@ -3515,9 +3514,11 @@ async function subSweepTick(env) {
 }
 // a person who writes to the bot gets the new menu at once (after the answer to what they wrote), once; the rest get it from the minute tick
 async function kbSend(env, chat, lang, region) {
-  const ins = await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(`kb3_${chat}`, String(Date.now())).run();
+  const ins = await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(`kb4_${chat}`, String(Date.now())).run();
   if (!ins.meta || !ins.meta.changes) return false;
   const L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru';
+  const rm = await tg(env, 'sendMessage', { chat_id: chat, text: '🌐', disable_notification: true, reply_markup: { remove_keyboard: true } }).catch(() => null);  // the old keyboard under the input field is taken away (a message of its own, deleted at once)
+  if (rm && rm.result) await tg(env, 'deleteMessage', { chat_id: chat, message_id: rm.result.message_id }).catch(() => {});
   const r = await tg(env, 'sendMessage', { chat_id: chat, text: KBR[L], disable_notification: true, reply_markup: replyKb(env, L, NAMES[region] ? region : 'UZ') });
   return !!(r && r.ok);
 }
@@ -3525,7 +3526,7 @@ async function handle(up, env) {
   const m_ = up.message || (up.callback_query && up.callback_query.message), cid = m_ && m_.chat && m_.chat.type === 'private' ? m_.chat.id : 0;
   let pre = null; if (cid && env.DB) { await db(env); pre = await env.DB.prepare('SELECT lang, region FROM users WHERE chat_id = ?1').bind(cid).first().catch(() => null); }
   const r = await handle0(up, env);
-  if (cid && env.DB) { try { if (pre && pre.lang) await kbSend(env, cid, pre.lang, pre.region); else await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(`kb3_${cid}`, 'new').run(); } catch (e) { console.log('kbSend', e && e.message); } }
+  if (cid && env.DB) { try { if (pre && pre.lang) await kbSend(env, cid, pre.lang, pre.region); else await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(`kb4_${cid}`, 'new').run(); } catch (e) { console.log('kbSend', e && e.message); } }
   return r;
 }
 async function handle0(up, env) {
@@ -3772,6 +3773,11 @@ async function handle0(up, env) {
     return pointForecast(env, chat.id, lang, c.lat, c.lon, (await nearestPlace(env, c.lat, c.lon, 8)) || [c.name, c.name, c.en, c.name, rid, c.lat, c.lon, 0, 0], replyKb(env, lang, rid));
   }
   if (kind === 'H') return tg(env, 'sendMessage', { chat_id: chat.id, text: HELP[lang], parse_mode: 'HTML', reply_markup: helpKb(lang) });
+  if (kind === 'MM') {  // a button of the main menu: the same path as the old text button
+    const M = RKM[lang] || RKM.ru, X = RKS[lang] || RKS.ru, label = M[id] || X[id];
+    if (!label) return;
+    return handle0({ message: { message_id: cb.message.message_id, from: cb.from, chat: cb.message.chat, date: Math.floor(Date.now() / 1000), text: label } }, env);
+  }
   if (kind === 'HM') {  // the main menu: the country chosen last time (or Uzbekistan)
     const uu = await getUser(env, chat.id), rid = uu && NAMES[uu.region] ? uu.region : 'UZ';
     return say(env, cb, { chat_id: chat.id, text: `${FLAG[rid]} <b>${NAMES[rid][lang]}</b> · ${T[lang].menu}`, parse_mode: 'HTML', reply_markup: menuKb(env, lang, rid) });
