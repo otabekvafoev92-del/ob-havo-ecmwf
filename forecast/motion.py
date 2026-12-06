@@ -147,7 +147,7 @@ def build(D, out, l, start=None, tshift=None):
         if i < len(days) - 1:
             for f in (0.2, 0.4, 0.6, 0.8): shot(i, f, 0.1)
     frames[-1] = (frames[-1][0], 1.6)
-    c1 = fr / 'end.png'; card(c1, l, T['t'], T['end'] + ' · @ObHavo_ECMWF_bot', k_end=True); frames.append((c1, 2.5))
+    c1 = fr / 'end.png'; card(c1, l, T['t'], T['end'], k_end=True); frames.append((c1, 2.5))
     VT.export(frames, out); VT.plt.close(fig)
     for p in fr.iterdir(): p.unlink()
     fr.rmdir(); return out
