@@ -45,10 +45,10 @@ def reforecast(mv, year, month, n, cache):
     """Daily 2 m temperature (°C) and daily precipitation (mm) of the reforecasts: arrays (hyear, member, day, lat, lon) for the days of the target month the leads reach."""
     import cdsapi, xarray as xr
     mvd = dt.date.fromisoformat(mv); hyears = list(range(mvd.year - 20, mvd.year)); d0 = dt.date(year, month, 1)
-    lead0 = (d0 - mvd).days; days = list(range(lead0, min(lead0 + n, 46)))                     # the days (since the start) of the target month inside 46 days
+    lead0 = (d0 - mvd).days; days = list(range(max(lead0, 1), min(lead0 + n, 46)))                     # the days (since the start) of the target month inside 46 days
     c = cdsapi.Client(url='https://ecds.ecmwf.int/api', key=os.environ['CDSAPI_KEY'], quiet=True, retry_max=500, sleep_max=60)
     files = {}
-    for var, lt in (('2_m_temperature', [f'{d * 24}_{d * 24 + 24}' for d in days]), ('total_precipitation', [str(h) for h in range(lead0 * 24, (days[-1] + 1) * 24 + 1, 24)])):
+    for var, lt in (('2_m_temperature', [f'{d * 24}_{d * 24 + 24}' for d in days]), ('total_precipitation', [str(h) for h in range(days[0] * 24, (days[-1] + 1) * 24 + 1, 24)])):
         for ft in ('control_forecast', 'perturbed_forecast'):
             f = pathlib.Path(cache) / f's2s_{mv}_{var}_{ft}.grib'
             if not (f.exists() and f.stat().st_size > 1000):
@@ -89,9 +89,10 @@ def run(a):
     # real time on a 0.5° grid
     gl = np.round(np.arange(45.75, 36.99, -0.5), 2); go = np.round(np.arange(55.75, 73.5, 0.5), 2); WG = {t['id']: weights(t['geom'], gl, go) for t in terr}
     mask = sum(WG.values()) > 0; points = [(float(gl[i]), float(go[j])) for i, j in zip(*np.where(mask))]
-    start, end = f'{a.year}-{a.month:02d}-01', f'{a.year}-{a.month:02d}-{n:02d}'
+    today = dt.date.today(); start = max(dt.date(a.year, a.month, 1), today + dt.timedelta(days=1)).isoformat(); end = f'{a.year}-{a.month:02d}-{n:02d}'
     RT = realtime(points, start, end); any_ = next(iter(RT.values())); rdays = any_['days']; members = any_['t'].shape[0]
-    covered = [k for k, (x, y) in enumerate(D) if all(np.isfinite(any_['t'][:, i]).all() for i in range(x - 1, y)) and len(rdays) >= y]
+    rdom = [int(d[-2:]) for d in rdays if d[:7] == f'{a.year}-{a.month:02d}']; ri = {dd: i for i, dd in enumerate(rdom)}
+    covered = [k for k, (x, y) in enumerate(D) if all(dd in ri and np.isfinite(any_['t'][:, ri[dd]]).all() for dd in range(x, y + 1))]
     log = [f'EC46 real time: {members} members, days {rdays[0]}..{rdays[-1]}, decades covered in full: {[k + 1 for k in covered]}']
     # reforecasts
     RF = reforecast(a.mv, a.year, a.month, n, cache); log.append(f"S2S reforecasts {a.mv}: years {RF['hyears'][0]}–{RF['hyears'][-1]}, {RF['members']} members, days of month {RF['day_of_month'][0]}..{RF['day_of_month'][-1]}")
@@ -118,7 +119,7 @@ def run(a):
         rows = []
         for k, (x, y) in enumerate(D):
             if k not in covered or not all(dd in dom for dd in range(x, y + 1)): rows.append(None); continue
-            fi = slice(x - 1, y); hi = [dom.index(dd) for dd in range(x, y + 1)]
+            fi = [ri[dd] for dd in range(x, y + 1)]; hi = [dom.index(dd) for dd in range(x, y + 1)]
             f_dec = np.nanmean(ft[:, fi], axis=1); fpd = np.nansum(fp[:, fi], axis=1); h_dec = np.nanmean(ht[:, :, hi], axis=2); hpd = np.clip(np.nansum(hp[:, :, hi], axis=2), 0, None)
             tnorm = float(np.mean(tn[x - 1:y])); pnorm = pnd * (y - x + 1)
             ta = f_dec - np.nanmean(h_dec); hm = np.nanmean(hpd); pa = pnorm * fpd / hm if hm > 0.05 else fpd
@@ -135,7 +136,7 @@ def run(a):
                 dd['skill_t_r'] = float(np.corrcoef(hm_t, ot)[0, 1]); dd['skill_p_r'] = float(np.corrcoef(hm_p, op)[0, 1])
             rows.append(dd)
         res['territories'].append(dict(id=t['id'], name=t['name'], decades=rows))
-    (out / 'ec46.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8'); print('\n'.join(log))
+    (out / f'ec46_{a.year}-{a.month:02d}.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8'); print('\n'.join(log))
 
 
 if __name__ == '__main__':

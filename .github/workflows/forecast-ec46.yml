@@ -7,7 +7,7 @@ on:
       year: {description: 'target year', required: false, default: '2027'}
       month: {description: 'target month', required: false, default: '1'}
 permissions: {contents: write}
-concurrency: {group: forecast-ec46, cancel-in-progress: false}
+concurrency: {group: 'forecast-ec46-${{ inputs.year }}-${{ inputs.month }}', cancel-in-progress: false}
 jobs:
   e:
     runs-on: ubuntu-latest
@@ -26,7 +26,7 @@ jobs:
       - run: |
           git fetch -q origin forecast:prev 2>/dev/null || true
           mkdir pub && (git --work-tree=pub checkout prev -- . 2>/dev/null || true)
-          tag=$(python -c "import json;m=json.load(open('out/ec46.json'))['meta'];print(f\"{m['year']}-{m['month']:02d}_ec46_{m['first_day']}_{m['updated'][:10]}\")")
+          tag=$(python -c "import json;import glob;m=json.load(open(glob.glob('out/ec46_*.json')[0]))['meta'];print(f\"{m['year']}-{m['month']:02d}_ec46_{m['first_day']}_{m['updated'][:10]}\")")
           mkdir -p pub/releases/$tag && cp out/* pub/releases/$tag/ && cp out/* pub/
           cd pub && git init -q && git checkout -q -b forecast && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "ec46 $tag" \
             && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" forecast
