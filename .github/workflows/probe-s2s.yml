@@ -1,0 +1,17 @@
+name: Forecast probe S2S (ECDS reforecasts)
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env: {CDSAPI_KEY: '${{ secrets.CDSAPI_KEY }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install -q cdsapi xarray cfgrib eccodes numpy
+          python -u forecast/probe_s2s.py || true
+          cd probe && rm -f *.grib *.idx && git init -q && git checkout -q -b probe-s2s && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm probe \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" probe-s2s
