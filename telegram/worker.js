@@ -443,7 +443,7 @@ function vertKb(rm) {
     const flush = () => { if (pend) { rows.push([pend]); pend = null; } };
     for (const b of main) {
       if (!/^(RD:|RA:\w+:R)/.test(b.callback_data || '')) { flush(); rows.push([b]); continue; }
-      if ([...b.text].length > 15) { flush(); rows.push([b]); } else if (pend) { rows.push([pend, b]); pend = null; } else pend = b;
+      if (pend) { rows.push([pend, b]); pend = null; } else pend = b;
     }
     flush(); const nav = [...back, ...home]; if (nav.length) rows.push(nav.slice(0, 2)); return { ...rest2, inline_keyboard: rows };
   }
@@ -620,17 +620,21 @@ async function adminData(env, rid) {
 const ZONES = [['c', '🏙', { uz: 'Markaz (Toshkent)', ru: 'Центр (Ташкент)', en: 'Centre (Tashkent)' }], ['v', '🌄', { uz: 'Vodiy', ru: 'Долина', en: 'Valley' }], ['z', '🏛', { uz: 'Zarafshon', ru: 'Самарканд · Бухара · Навои', en: 'Samarkand · Bukhara · Navoi' }], ['s', '☀️', { uz: 'Janub', ru: 'Юг', en: 'South' }], ['w', '🌊', { uz: 'Shimoli-g‘arb', ru: 'Северо-запад', en: 'North-west' }]];
 const zoneOf = a => { const e = String((a.name && a.name.en) || '').toLowerCase(); return /tashkent|syrdarya|sirdary|jizzakh|jizzax/.test(e) ? 'c' : /andijan|namangan|fergana/.test(e) ? 'v' : /samarkand|bukhara|navoi|navoiy/.test(e) ? 'z' : /kashkadarya|qashqadaryo|surkhandarya|surxondaryo/.test(e) ? 's' : 'w'; };
 const NAVX = { uz: { back: '⬅️ Orqaga', home: '🏠 Bosh menyu' }, ru: { back: '⬅️ Назад', home: '🏠 Главное меню' }, en: { back: '⬅️ Back', home: '🏠 Main menu' } };
-const regShort = (a, lang) => admName(a, lang).replace(/ обл\.$| области$| viloyati$| region$| Region$/, '');
+// the regions in the official order of their codes (01 Tashkent city, 10 Tashkent region, 20 Syrdarya … 95 Karakalpakstan), whatever the language
+const REG_ORDER = [/tashkent city|toshkent shahri|г\. ?ташкент|^tashkent$|^toshkent$|^ташкент$/, /tashkent|toshkent|ташкент/, /syrdarya|sirdaryo|sirdarya|сырдар/, /jizza|джизак/, /samar|самарканд/, /fergana|farg|ферган/, /namangan|наманган/, /andij|андижан/, /kashka|qashqa|кашкадар/, /surkh|surxon|сурхандар/, /bukh|buxor|бухар/, /navo|навои|навоий/, /khorez|xorazm|хорезм/, /karakalp|qoraqalp|каракалп/];
+const regRank = (...names) => { const ns = names.filter(Boolean).map(x => String(x).toLowerCase().trim()); const i = REG_ORDER.findIndex(re => ns.some(n => re.test(n))); return i < 0 ? 99 : i; };
+const regCmp = (x, y) => regRank(admName(x, 'en'), admName(x, 'ru'), admName(x, 'uz')) - regRank(admName(y, 'en'), admName(y, 'ru'), admName(y, 'uz'));
+const regShort = (a, lang) => /^(Toshkent|Ташкент|Tashkent)$/.test(admName(a, lang)) ? { uz: 'Toshkent shahri', ru: 'г. Ташкент', en: 'Tashkent city' }[lang] || admName(a, lang)
+  : /^(Toshkent viloyati|Ташкентская обл\.|Tashkent Region)$/.test(admName(a, lang)) ? admName(a, lang) : admName(a, lang).replace(/ Respublikasi$|^Республика |^Republic of /, '').replace(/ обл\.$| области$| viloyati$| region$| Region$/, '');
 // the regions' keyboard: the road button (Uzbekistan), the regions two in a row (a long name alone), `extra` rows, and the last row «Back · Main menu». ✅ marks the region `cur`. It only opens the list of districts: it never touches the saved/confirmed place.
 function regionsKb(A, lang, rid, cur, zone, extra = []) {
-  const N = NAVX[lang] || NAVX.ru, sorted = [...A.adm1].sort((x, y) => regShort(x, lang).localeCompare(regShort(y, lang)));
+  const N = NAVX[lang] || NAVX.ru, sorted = [...A.adm1].sort((x, y) => (regRank(admName(x, 'en'), admName(x, 'ru'), admName(x, 'uz')) - regRank(admName(y, 'en'), admName(y, 'ru'), admName(y, 'uz'))) || regShort(x, lang).localeCompare(regShort(y, lang)));
   const btn = a => ({ text: `${String(cur) === String(a.id) ? '✅ ' : ''}${regShort(a, lang)}`, callback_data: `RD:${lang}:${rid}:${a.id}` });
   const rows = []; if (rid === 'UZ') rows.push([{ text: (ROADX[lang] || ROADX.ru).btn, callback_data: `RR:${lang}:UZ`, style: 'success' }]);
   const LONG = 15; let pend = null;
   for (const a of sorted) {
     const b = btn(a);
-    if ([...b.text].length > LONG) { if (pend) { rows.push([pend]); pend = null; } rows.push([b]); }
-    else if (pend) { rows.push([pend, b]); pend = null; } else pend = b;
+    if (pend) { rows.push([pend, b]); pend = null; } else pend = b;
   }
   if (pend) rows.push([pend]);
   rows.push(...extra, [{ text: N.back, callback_data: `RK:${lang}:${rid}` }, { text: N.home, callback_data: `HM:${lang}` }]);
@@ -665,7 +669,7 @@ async function sendRoad(env, chat, lang) {
 // the regions' weather: ONE publication = one picture + one caption under it (the title, the table as a quote, the legend, the hint, the notice as a quote, the two links at the very end; sig() puts the notice and the links in order)
 // the caption is cut down step by step to fit Telegram's 1024: first the title and the ruled line go, then the short notice is used
 function regionsCaption(A, lang, rid) {
-  const X = RGX[lang] || RGX.ru, rows = [...A.adm1].sort((x, y) => admName(x, lang).localeCompare(admName(y, lang))).map(a => ({ name: admName(a, lang), v: a.v }));
+  const X = RGX[lang] || RGX.ru, rows = [...A.adm1].sort(regCmp).map(a => ({ name: admName(a, lang), v: a.v }));
   const L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', hint = `📍 ${X.pick.replace(/:\s*$/, '.')}`;
   for (const [title, rule] of [[1, 1], [0, 1], [0, 0]]) {
     let tb = admTable(rows, lang); if (!rule) tb = tb.replace(/<code>─+<\/code>\n/, '');
@@ -675,7 +679,7 @@ function regionsCaption(A, lang, rid) {
 }
 const regPhotoT = (env, A, lang, rid, k = 0) => `${base(env)}/prob/hr/${rid}_admt_${lang === 'en' ? 'ru' : lang}_${k}.png?v=${encodeURIComponent(A.run) + '-t1'}`;
 function regionsCaptionT(A, lang, rid) {
-  const X = RGX[lang] || RGX.ru, L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', rows = [...A.adm1].sort((x, y) => admName(x, lang).localeCompare(admName(y, lang))).map(a => ({ name: admName(a, lang), v: a.v }));
+  const X = RGX[lang] || RGX.ru, L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', rows = [...A.adm1].sort(regCmp).map(a => ({ name: admName(a, lang), v: a.v }));
   const body = [`${FLAG[rid]} <b>${NAMES[rid][lang]} · ${(TTL[lang] || TTL.ru)}</b>\n`, admTableT(rows, lang), '', `<i>${TBT[L]}</i>`].join('\n');
   return sig(body, 1024, L, true);
 }
@@ -690,7 +694,7 @@ async function sendRegions(env, chat, lang, rid) {
   return tg(env, 'sendPhoto', { chat_id: chat, photo: regPhoto(env, A, lang, rid), caption: regionsCaption(A, lang, rid), parse_mode: 'HTML', reply_markup: kb });
 }
 function regionsList(A, lang, rid, chat, cur) {
-  const X = RGX[lang] || RGX.ru, rows = [...A.adm1].sort((x, y) => admName(x, lang).localeCompare(admName(y, lang))).map(a => ({ name: admName(a, lang), v: a.v }));
+  const X = RGX[lang] || RGX.ru, rows = [...A.adm1].sort(regCmp).map(a => ({ name: admName(a, lang), v: a.v }));
   return { chat_id: chat, text: [`${FLAG[rid]} <b>${NAMES[rid][lang]} · ${X.title}</b>`, admTable(rows, lang), `<i>${TBF[lang] || TBF.ru}</i>`, '', X.pick].join('\n').slice(0, 4000), parse_mode: 'HTML', reply_markup: regionsKb(A, lang, rid, cur) };
 }
 // one region: its districts, today and tomorrow (the message changes in place when another region is pressed)
@@ -772,8 +776,8 @@ async function sendRisk(env, chat, lang, only) {  // ⚠️ the 15-day dangerous
     caption: `${X.risk} · ${FLAG.UZ} <b>${NAMES.UZ[lang]}</b>\n${{ ru: 'Вероятности ансамбля ECMWF: ливни, снегопады, сильный ветер, грозы, мороз и жара', uz: 'ECMWF ansambl ehtimollari: jala, qor, kuchli shamol, momaqaldiroq, sovuq va jazirama', en: 'ECMWF ensemble probabilities: downpours, snowfall, strong wind, thunderstorms, frost and heat' }[lang]}` });
 }
 // the eight newer videos of Uzbekistan (tools/extra_videos.py → branch "extra"): buttons, sending, and the channel's schedule (notif secs x_<name>)
-const MGC = [['tashkent', 'Toshkent', 'Ташкент'], ['nurafshon', 'Nurafshon', 'Нурафшон'], ['samarkand', 'Samarqand', 'Самарканд'], ['bukhara', 'Buxoro', 'Бухара'], ['andijan', 'Andijon', 'Андижан'], ['fergana', 'Farg‘ona', 'Фергана'], ['namangan', 'Namangan', 'Наманган'],
-  ['karshi', 'Qarshi', 'Карши'], ['termez', 'Termiz', 'Термез'], ['jizzakh', 'Jizzax', 'Джизак'], ['gulistan', 'Guliston', 'Гулистан'], ['navoi', 'Navoiy', 'Навои'], ['urgench', 'Urganch', 'Ургенч'], ['nukus', 'Nukus', 'Нукус']];  // the city meteograms
+const MGC = [['tashkent', 'Toshkent', 'Ташкент'], ['nurafshon', 'Nurafshon', 'Нурафшон'], ['gulistan', 'Guliston', 'Гулистан'], ['jizzakh', 'Jizzax', 'Джизак'], ['samarkand', 'Samarqand', 'Самарканд'], ['fergana', 'Farg‘ona', 'Фергана'], ['namangan', 'Namangan', 'Наманган'],
+  ['andijan', 'Andijon', 'Андижан'], ['karshi', 'Qarshi', 'Карши'], ['termez', 'Termiz', 'Термез'], ['bukhara', 'Buxoro', 'Бухара'], ['navoi', 'Navoiy', 'Навои'], ['urgench', 'Urganch', 'Ургенч'], ['nukus', 'Nukus', 'Нукус']];  // the city meteograms
 const XVN = [];  // the newer videos are the channel's own (@osmon_obhavo): not in the bot's menu
 const XVN_ALL = ['pass', 'frost', 'dust', 'models', 'short', 'week', 'snow', 'sky'];
 const XVX = {
@@ -1707,10 +1711,12 @@ async function raIndex(env, chat) {
   if (ix.synthetic && String(chat) !== (await kv(env, 'admin'))) return null;   // test data are never shown to users
   return ix;
 }
-function raKb(ix, lang) {
-  const N = NAVX[lang] || NAVX.ru, rows = [[{ text: `🇺🇿 ${RAX[lang].uz}`, callback_data: `RA:${lang}:UZ` }]], rg = ix.territories.filter(t => t.id !== 'UZ'); let cur = [];
-  for (const t of rg) { const n = (t.name[lang] || t.name.ru), b = { text: n.length > 15 ? n : n, callback_data: `RA:${lang}:${t.id}` }; if (n.length > 15) { if (cur.length) rows.push(cur), cur = []; rows.push([b]); } else { cur.push(b); if (cur.length === 2) rows.push(cur), cur = []; } }
-  if (cur.length) rows.push(cur); rows.push([{ text: N.back, callback_data: `MA:${lang}:maps` }, { text: N.home, callback_data: `HM:${lang}` }]); return { inline_keyboard: rows, pairs: 'rd' };
+function raKb(ix, lang) {  // the reanalysis' regions: two in a row, in the official order
+  const N = NAVX[lang] || NAVX.ru, rows = [[{ text: `🇺🇿 ${RAX[lang].uz}`, callback_data: `RA:${lang}:UZ` }]];
+  const rg = ix.territories.filter(t => t.id !== 'UZ').sort((x, y) => regRank(x.name.en, x.name.ru, x.name.uz) - regRank(y.name.en, y.name.ru, y.name.uz));
+  const sh = t => { const n = (t.name[lang] || t.name.ru); return /^(Toshkent viloyati|Ташкентская обл\.|Tashkent Region)$/.test(n) ? { uz: 'Toshkent viloyati', ru: 'Ташкентская обл.', en: 'Tashkent Region' }[lang] || n : n.replace(/ обл\.$| viloyati$| Region$/, '').replace(/^Republic of /, ''); };
+  for (let i = 0; i < rg.length; i += 2) rows.push(rg.slice(i, i + 2).map(t => ({ text: sh(t), callback_data: `RA:${lang}:${t.id}` })));
+  rows.push([{ text: N.back, callback_data: `MA:${lang}:maps` }, { text: N.home, callback_data: `HM:${lang}` }]); return { inline_keyboard: rows, pairs: 'rd' };
 }
 async function raMenu(env, chat, lang) {
   const ix = await raIndex(env, chat); if (!ix) return tg(env, 'sendMessage', { chat_id: chat, text: RAX[lang].none });
@@ -2994,7 +3000,7 @@ function repRegions(A, lang) {
   const blk = k => {
     if (!A.days || !A.days[k]) return '';
     const dt = new Date(A.days[k] + 'T12:00:00Z'), head = `${TR[k]}, ${WDF[L][dt.getUTCDay()].toLowerCase()}, ${dt.getUTCDate()} ${(L === 'uz' ? MU : L === 'en' ? ME : MR)[dt.getUTCMonth()].toLowerCase()}`;
-    const rows = A.adm1.filter(a => a.v && a.v[k]).map(a => { const v = a.v[k]; return `${ic(v)} <b>${nm(a)}</b> · ${sg(v[1])} / ${sg(v[0])}${v[2] >= 30 ? ` · 💧${v[2]}%` : ''}`; });
+    const rows = [...A.adm1].sort(regCmp).filter(a => a.v && a.v[k]).map(a => { const v = a.v[k]; return `${ic(v)} <b>${nm(a)}</b> · ${sg(v[1])} / ${sg(v[0])}${v[2] >= 30 ? ` · 💧${v[2]}%` : ''}`; });
     return `<b>${head}</b>\n${TR[2]}\n<blockquote expandable>${rows.join('\n')}</blockquote>`;
   };
   return `${blk(0)}\n\n${blk(1)}\n\n<i>${TR[3]}</i>`;
