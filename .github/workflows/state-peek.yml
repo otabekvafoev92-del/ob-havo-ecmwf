@@ -1,0 +1,18 @@
+name: State peek (D1 meta, read-only)
+# reads rows of the bot's key/value table (meta) matching a pattern — counters and flags only, no user data — and puts them on the branch "peek" (public, overwritten each time)
+on: {workflow_dispatch: {inputs: {like: {description: 'key pattern (SQL LIKE)', required: false, default: 'spec_short%'}}}}
+permissions: {contents: write}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - env: {CF: '${{ secrets.CLOUDFLARE_API_TOKEN }}', LIKE: '${{ inputs.like }}'}
+        run: |
+          mkdir out; A=ed0f287fbf7471f481c3b797c091d6bc; D=19e0f252-1086-4e37-9722-e63a9ccf730d
+          case "$LIKE" in *[!A-Za-z0-9_%]*) echo bad pattern; exit 1;; esac
+          curl -sS -X POST "https://api.cloudflare.com/client/v4/accounts/$A/d1/database/$D/query" -H "Authorization: Bearer $CF" -H 'Content-Type: application/json' \
+            --data "{\"sql\":\"SELECT k, substr(v,1,600) AS v FROM meta WHERE k LIKE '$LIKE' AND k NOT LIKE 'kb3_%' AND k NOT LIKE 'sm_%' ORDER BY k DESC LIMIT 40\"}" > out/peek.json
+          date -u +%FT%TZ > out/at.txt
+          cd out && git init -q && git checkout -q -b peek && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm peek \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" peek
