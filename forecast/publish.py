@@ -22,7 +22,16 @@ for f in sorted(glob.glob(str(d / '*.json'))):
     if src == 'ec46' and dly.exists():
         from forecast.motion import build as mbuild
         try:
-            for l in ('ru', 'uz', 'en'): mbuild(json.loads(dly.read_text()), d / f'{key}_motion_{l}.mp4', l)
+            import numpy as np
+            DD = json.loads(dly.read_text()); w_ = np.array(DD['w_uz'], float); w_ /= w_.sum(); raw = (np.array(DD['t'], float) * w_[:, None]).sum(axis=0)
+            sh = {}
+            for Dc, x in zip(fc['decades'], uz['decades']):
+                ii = [i for i, dd in enumerate(DD['days']) if Dc['start'] <= dd <= Dc['end']]
+                if x and ii: sh[Dc['start']] = x['t_med'] - float(raw[ii].mean())
+            ks = sorted(sh); tshift = []
+            for dd in DD['days']:
+                cand = [k for k in ks if k <= dd] or ks[:1]; tshift.append(sh[cand[-1]] if cand else 0.0)
+            for l in ('ru', 'uz', 'en'): mbuild(DD, d / f'{key}_motion_{l}.mp4', l, tshift=tshift)
             motion = True
         except Exception as e: print('motion failed', key, repr(e))
     for k, x in enumerate(uz['decades']):
