@@ -368,8 +368,8 @@ const sig = (t, max = 1024, lang, html = false) => {
   if (t && t.includes('ℹ️')) { const b0 = stripLinks(t), L0 = own || discLang(b0); return `${b0}\n\n${LINKS(L0)}`; }  // the notice is already there: only the links are put in order, at the very end
   const b = stripLinks(t || '');
   const tri = !b || b.includes('🇬🇧'), L = own || discLang(b), LK = LINKS(L);
-  const full = tri ? (b ? [DISC_FULL.uz, DISC_FULL.ru, DISC_FULL.en] : [DISC_FULL.uz, DISC_FULL.ru]).join('\n\n') : DISC_FULL[L];
-  const short = tri ? (b ? [DISC.uz, DISC.ru, DISC.en] : [DISC.uz, DISC.ru]).join('\n') : DISC[L];
+  const full = tri ? DISC_FULL.uz : DISC_FULL[L];  // a post in three languages: the notice once, in the first of them
+  const short = tri ? DISC.uz : DISC[L];
   const vis = x => html ? x.replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot);/g, '.').length : x.length;  // Telegram counts the visible text, not the tags
   for (const tail of [`\n\n${quote(full, html)}\n\n${LK}`, `\n\n${quote(short, html)}\n\n${LK}`, `\n\n${LK}`]) if (vis(b) + vis(tail) <= max) return b ? `${b}${tail}` : tail.trim();  // the full notice, else the short one, else only the links
   return t;  // too long for the caption: left whole (never cut inside HTML)
@@ -382,9 +382,6 @@ async function notifRowFor(env, chat) {  // the "Notify me about forecasts" row,
 // no country flags in the texts of the posts (the translations stay): a flag is two «regional indicator» letters; the buttons keep theirs
 const noFlags = t => typeof t === 'string' ? t.replace(/[\u{1F1E6}-\u{1F1FF}]{2}\uFE0F?[ \u00A0]?/gu, '') : t;
 async function tg(env, method, body) {
-  if (body && /^(sendMessage|editMessageText)$/.test(method) && typeof body.text === 'string') body = { ...body, text: noFlags(body.text) };
-  else if (body && /^(send(Photo|Video|Animation|Document|Audio)|editMessageCaption)$/.test(method) && typeof body.caption === 'string') body = { ...body, caption: noFlags(body.caption) };
-  else if (body && method === 'sendMediaGroup' && Array.isArray(body.media)) body = { ...body, media: body.media.map(m => typeof m.caption === 'string' ? { ...m, caption: noFlags(m.caption) } : m) };
   if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && (typeof body.caption === 'string' || /^send(Video|Animation)$/.test(method))) body = { ...body, caption: sig(body.caption || '', 1024, undefined, body.parse_mode === 'HTML') };
   else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0]) body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption || '', 1024, undefined, body.media[0].parse_mode === 'HTML') }, ...body.media.slice(1)] };
   else if (body && method === 'sendMessage' && typeof body.text === 'string' && (body.text.length >= 250 || body.chat_id === CHAN) && !(body.reply_markup && body.reply_markup.force_reply)) body = { ...body, text: sig(body.text, 4096, undefined, body.parse_mode === 'HTML') };
@@ -420,6 +417,9 @@ async function tg(env, method, body) {
   if (body && body.reply_markup && (body.reply_markup.inline_keyboard || body.reply_markup.keyboard)) body = { ...body, reply_markup: dedupeKb(body.reply_markup) };
   if (body && body.reply_markup && body.reply_markup.inline_keyboard && body.chat_id !== CHAN) body = { ...body, reply_markup: vertKb(body.reply_markup) };  // the bot's one look: one wide button per row
   if (body && body.reply_markup && body.reply_markup.keyboard) { const { pairs: kp, ...rmk } = body.reply_markup; body = { ...body, reply_markup: { ...rmk, keyboard: kp ? rmk.keyboard : rmk.keyboard.flatMap(row => row.map(b => [b])) } }; }  // the keyboard under the input field too: one button per row, the order kept
+  if (body && /^(sendMessage|editMessageText)$/.test(method) && typeof body.text === 'string') body = { ...body, text: noFlags(body.text) };
+  else if (body && /^(send(Photo|Video|Animation|Document|Audio)|editMessageCaption)$/.test(method) && typeof body.caption === 'string') body = { ...body, caption: noFlags(body.caption) };
+  else if (body && method === 'sendMediaGroup' && Array.isArray(body.media)) body = { ...body, media: body.media.map(m => typeof m.caption === 'string' ? { ...m, caption: noFlags(m.caption) } : m) };
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return r.json();
 }
@@ -1309,7 +1309,7 @@ async function airTri(env, lat, lon, name, limit = 820) {  // the air of a place
   // ONE message, the three languages one after another: the place, AQI and the level, PM2.5 and PM10, the advice, the time of the data
   const blk = (L, flag, long) => { const Y = AQX[L] || AQX.ru, tip = (Y.tips[worst] || '').trim();
     return `${AQ_DOT[b]} AQI <b>${r0(c.us_aqi)}</b> — ${Y.bands[b]}\n   PM2.5 <b>${r0(c.pm2_5)}</b> · PM10 <b>${r0(c.pm10)}</b> ${L === 'ru' ? 'мкг/м³' : L === 'uz' ? 'mkg/m³' : 'µg/m³'} · ${mx}${tip ? `\n   ${long ? tip : [...tip].slice(0, 60).join('')}` : ''}`; };
-  const mk = long => `🌫 <b>Havo sifati · Качество воздуха · Air quality</b>\n📍 <b>${esc(name)}</b>\n\n${blk('uz', '', long)}\n${blk('ru', '', long)}\n${blk('en', '', long)}\n\n🟢 ≤50 · 🟡 ≤100 · 🟠 ≤150 · 🔴 ≤200 · 🟣 ≤300 · 🟤 >300\n🕒 ${esc((c.time || '').replace('T', ' '))} · CAMS (Copernicus, ECMWF)`;
+  const mk = long => `🌫 <b>Havo sifati · Качество воздуха · Air quality</b>\n📍 <b>${esc(name)}</b>\n\n${blk('uz', '', long)}\n\n${blk('ru', '', long)}\n\n${blk('en', '', long)}\n\n🟢 ≤50 · 🟡 ≤100 · 🟠 ≤150 · 🔴 ≤200 · 🟣 ≤300 · 🟤 >300\n🕒 ${esc((c.time || '').replace('T', ' '))} · CAMS (Copernicus, ECMWF)`;
   let text = mk(true); if (text.replace(/<[^>]+>/g, '').length > limit) text = mk(false);
   return text;
 }
