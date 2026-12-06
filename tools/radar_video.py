@@ -36,13 +36,13 @@ CITIES = [  # id, ru, uz, en, lon, lat, in the chart
     ('shy', 'Шымкент', 'Shimkent', 'Shymkent', 69.59, 42.32, 0), ('and', 'Андижан', 'Andijon', 'Andijan', 72.34, 40.78, 0), ('bux', 'Бухара', 'Buxoro', 'Bukhara', 64.42, 39.77, 0),
     ('trm', 'Термез', 'Termiz', 'Termez', 67.28, 37.22, 0), ('urg', 'Ургенч', 'Urganch', 'Urgench', 60.63, 41.55, 0), ('aqa', 'Актау', 'Oqtov', 'Aktau', 51.17, 43.65, 0), ('krg', 'Караганда', 'Qaragandi', 'Karaganda', 73.10, 49.80, 0)]
 UZ_IDS = {'tas', 'smk', 'nuk', 'and', 'bux', 'trm', 'urg'}   # Uzbek cities: replaced on the map by the regions' labels at the map edges
-# the regions of Uzbekistan: ru, uz, en, lon, lat (a point inside), side of the map the label goes to, position along that side (axes fraction)
+# the regions of Uzbekistan: ru, uz, en, lon, lat (a point inside the region), lon, lat of the label (just outside the border, scattered freely around the country)
 REGIONS = [
-    ('Каракалпакстан', 'Qoraqalpog‘iston', 'Karakalpakstan', 59.4, 43.3, 'L', 0.70), ('Хорезм', 'Xorazm', 'Khorezm', 60.6, 41.5, 'L', 0.58), ('Бухара', 'Buxoro', 'Bukhara', 64.4, 39.9, 'L', 0.46),
-    ('Навоий', 'Navoiy', 'Navoi', 64.6, 41.6, 'T', 0.36), ('Джизак', 'Jizzax', 'Jizzakh', 67.9, 40.4, 'T', 0.47), ('Сырдарья', 'Sirdaryo', 'Syrdarya', 68.8, 40.6, 'T', 0.58),
-    ('г. Ташкент', 'Toshkent sh.', 'Tashkent city', 69.28, 41.31, 'T', 0.69), ('Ташкентская обл.', 'Toshkent v.', 'Tashkent reg.', 70.0, 41.0, 'T', 0.80),
-    ('Наманган', 'Namangan', 'Namangan', 71.67, 41.0, 'R', 0.64), ('Андижан', 'Andijon', 'Andijan', 72.34, 40.78, 'R', 0.53), ('Фергана', 'Farg‘ona', 'Fergana', 71.78, 40.38, 'R', 0.42),
-    ('Кашкадарья', 'Qashqadaryo', 'Kashkadarya', 66.0, 38.9, 'B', 0.42), ('Самарканд', 'Samarqand', 'Samarkand', 66.9, 39.7, 'B', 0.55), ('Сурхандарья', 'Surxondaryo', 'Surkhandarya', 67.4, 37.9, 'B', 0.68)]
+    ('Каракалпакстан', 'Qoraqalpog‘iston', 'Karakalpakstan', 59.4, 43.3, 56.2, 45.4), ('Хорезм', 'Xorazm', 'Khorezm', 60.6, 41.5, 53.8, 41.9), ('Бухара', 'Buxoro', 'Bukhara', 64.4, 39.9, 60.3, 39.1),
+    ('Навоий', 'Navoiy', 'Navoi', 64.6, 41.6, 62.0, 45.3), ('Джизак', 'Jizzax', 'Jizzakh', 67.9, 40.4, 65.6, 44.4), ('Сырдарья', 'Sirdaryo', 'Syrdarya', 68.8, 40.6, 68.6, 44.9),
+    ('г. Ташкент', 'Toshkent sh.', 'Tashkent city', 69.28, 41.31, 71.0, 44.1), ('Ташкентская обл.', 'Toshkent v.', 'Tashkent reg.', 70.0, 41.0, 73.6, 45.0),
+    ('Наманган', 'Namangan', 'Namangan', 71.67, 41.0, 75.4, 41.7), ('Андижан', 'Andijon', 'Andijan', 72.34, 40.78, 76.0, 40.7), ('Фергана', 'Farg‘ona', 'Fergana', 71.78, 40.38, 75.2, 39.7),
+    ('Кашкадарья', 'Qashqadaryo', 'Kashkadarya', 66.0, 38.9, 63.4, 36.4), ('Самарканд', 'Samarqand', 'Samarkand', 66.9, 39.7, 62.6, 37.5), ('Сурхандарья', 'Surxondaryo', 'Surkhandarya', 67.4, 37.9, 69.6, 36.0)]
 CCOL = ['#ffd166', '#06d6a0', '#ef476f', '#8ecae6', '#c77dff', '#f4a261']
 WD = {'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], 'uz': ['Du', 'Se', 'Chor', 'Pay', 'Ju', 'Sha', 'Yak'], 'en': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
 MON = {'ru': ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'], 'uz': ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'], 'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']}
@@ -160,14 +160,11 @@ class Radar:
             lo, la = c[4], c[5]; dot = ax.plot([lo], [la], 'o', ms=4, mfc='white', mec='#0e1620', mew=1, zorder=8)[0]
             t = ax.text(lo, la + 0.28, '', ha='center', va='bottom', fontsize=11.5, fontweight='bold', color='white', zorder=9, bbox=dict(boxstyle='round,pad=0.22', fc='#0e1620', ec='#ffffff55', lw=0.8, alpha=0.82)); self.lab[k] = t
         # the regions of Uzbekistan: labels at the edges of the map, a thin line to the point inside the region
-        li = ['ru', 'uz', 'en'].index(lang); pos = {'L': (0.012, 'left'), 'R': (0.988, 'right')}
+        li = ['ru', 'uz', 'en'].index(lang)
         for r in REGIONS:
             ax.plot([r[3]], [r[4]], 'o', ms=4.5, mfc='white', mec='#0e1620', mew=1, zorder=8)
-            side, a = r[5], r[6]
-            xy = (pos[side][0], a) if side in 'LR' else (a, 0.955 if side == 'T' else 0.045)
-            ha = pos[side][1] if side in 'LR' else 'center'; va = 'center'
-            t = ax.annotate('', xy=(r[3], r[4]), xycoords='data', xytext=xy, textcoords='axes fraction', ha=ha, va=va, fontsize=12.5, fontweight='bold', color='white', zorder=9, annotation_clip=False,
-                            bbox=dict(boxstyle='round,pad=0.28', fc='#0e1620', ec='#ffffff66', lw=0.9, alpha=0.88), arrowprops=dict(arrowstyle='-', color='#ffffff99', lw=1.0, shrinkA=0, shrinkB=3))
+            t = ax.annotate('', xy=(r[3], r[4]), xycoords='data', xytext=(r[5], r[6]), textcoords='data', ha='center', va='center', fontsize=12.5, fontweight='bold', color='white', zorder=9, annotation_clip=False,
+                            bbox=dict(boxstyle='round,pad=0.28', fc='#0e1620', ec='#ffffff66', lw=0.9, alpha=0.88), arrowprops=dict(arrowstyle='-', color='#ffffffaa', lw=1.0, shrinkA=0, shrinkB=3))
             self.rlab.append((t, r[li], r))
         # header
         F.add_artist(plt.Rectangle((0, 1 - Y['head']), 1, Y['head'], transform=F.transFigure, fc=BC['navy'], ec='none', zorder=1))
