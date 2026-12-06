@@ -2344,7 +2344,8 @@ async function pointForecast(env, chat, lang, lat, lon, place, kbOver, range) {
     list: Dn.map(x => ({ wd: wd(x.d), ic: icKey(x.ic), lo: x.lo, hi: x.hi, lot: deg(x.lo), hit: deg(x.hi), p: x.p, mm: mmT(x), snow: !!x.snow })) };
   const cardQ = { city: place ? pname(place, 'en') : `${lat.toFixed(1)}, ${lon.toFixed(1)}`, country: place && NAMES[place[4]] ? NAMES[place[4]].en : '', lat, lon, month: +new Date(Date.now() + off * 3600e3).toISOString().slice(5, 7),
     code: NW ? NW.weather_code : 2, day: NW ? !!NW.is_day : true, t: NW && NW.temperature_2m != null ? NW.temperature_2m : D[0].hi, elev: NW ? NW.elev : 0 };
-  const ncT = nowcast(NW, lang), nmC = exact && wi && wi.short ? `${place ? FLAG[place[4]] || '📍' : '📍'} <b>${esc(wi.short)}</b>` : nm, capC = `${nmC} · ${L.head}${nowT ? `\n${nowT.split('\n')[0]}` : ''}${ncT ? `\n🕒 ${ncT}` : ''}\n📍 ${esc(geoT)}`;
+  const ncT = nowcast(NW, lang), nmC = exact && wi && wi.short ? `${(wi.cc && FLAG[wi.cc]) || (place ? FLAG[place[4]] || '📍' : '📍')} <b>${esc(wi.short)}</b>` : nm,  // the flag is the country of the SPOT (from the map), not of the nearest town in the list (near a border that can be the neighbour's)
+    capC = `${nmC} · ${L.head}${nowT ? `\n${nowT.split('\n')[0]}` : ''}${ncT ? `\n🕒 ${ncT}` : ''}\n📍 ${esc(geoT)}`;
   if (!kb) { const uu = await getUser(env, chat); kb = replyKb(env, lang, place && NAMES[place[4]] ? place[4] : (uu && NAMES[uu.region] ? uu.region : 'UZ')); }
   // the place on the interactive map: its district and region outlined (Uzbekistan, Kazakhstan, Kyrgyzstan)
   const NR = chat > 0 ? await notifRowFor(env, chat).catch(() => null) : null;  // under the forecast card: «Notify me» (until they are on), instead of the old «send the 15 days every day»
