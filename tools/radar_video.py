@@ -35,6 +35,14 @@ CITIES = [  # id, ru, uz, en, lon, lat, in the chart
     ('dus', 'Душанбе', 'Dushanbe', 'Dushanbe', 68.78, 38.56, 0), ('ast', 'Астана', 'Ostona', 'Astana', 71.45, 51.17, 0), ('aqt', 'Актобе', 'Oqto‘ba', 'Aktobe', 57.17, 50.28, 0),
     ('shy', 'Шымкент', 'Shimkent', 'Shymkent', 69.59, 42.32, 0), ('and', 'Андижан', 'Andijon', 'Andijan', 72.34, 40.78, 0), ('bux', 'Бухара', 'Buxoro', 'Bukhara', 64.42, 39.77, 0),
     ('trm', 'Термез', 'Termiz', 'Termez', 67.28, 37.22, 0), ('urg', 'Ургенч', 'Urganch', 'Urgench', 60.63, 41.55, 0), ('aqa', 'Актау', 'Oqtov', 'Aktau', 51.17, 43.65, 0), ('krg', 'Караганда', 'Qaragandi', 'Karaganda', 73.10, 49.80, 0)]
+UZ_IDS = {'tas', 'smk', 'nuk', 'and', 'bux', 'trm', 'urg'}   # Uzbek cities: replaced on the map by the regions' labels at the map edges
+# the regions of Uzbekistan: ru, uz, en, lon, lat (a point inside), side of the map the label goes to, position along that side (axes fraction)
+REGIONS = [
+    ('Каракалпакстан', 'Qoraqalpog‘iston', 'Karakalpakstan', 59.4, 43.3, 'L', 0.70), ('Хорезм', 'Xorazm', 'Khorezm', 60.6, 41.5, 'L', 0.58), ('Бухара', 'Buxoro', 'Bukhara', 64.4, 39.9, 'L', 0.46),
+    ('Навоий', 'Navoiy', 'Navoi', 64.6, 41.6, 'T', 0.36), ('Джизак', 'Jizzax', 'Jizzakh', 67.9, 40.4, 'T', 0.47), ('Сырдарья', 'Sirdaryo', 'Syrdarya', 68.8, 40.6, 'T', 0.58),
+    ('г. Ташкент', 'Toshkent sh.', 'Tashkent city', 69.28, 41.31, 'T', 0.69), ('Ташкентская обл.', 'Toshkent v.', 'Tashkent reg.', 70.0, 41.0, 'T', 0.80),
+    ('Наманган', 'Namangan', 'Namangan', 71.67, 41.0, 'R', 0.64), ('Андижан', 'Andijon', 'Andijan', 72.34, 40.78, 'R', 0.53), ('Фергана', 'Farg‘ona', 'Fergana', 71.78, 40.38, 'R', 0.42),
+    ('Кашкадарья', 'Qashqadaryo', 'Kashkadarya', 66.0, 38.9, 'B', 0.42), ('Самарканд', 'Samarqand', 'Samarkand', 66.9, 39.7, 'B', 0.55), ('Сурхандарья', 'Surxondaryo', 'Surkhandarya', 67.4, 37.9, 'B', 0.68)]
 CCOL = ['#ffd166', '#06d6a0', '#ef476f', '#8ecae6', '#c77dff', '#f4a261']
 WD = {'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], 'uz': ['Du', 'Se', 'Chor', 'Pay', 'Ju', 'Sha', 'Yak'], 'en': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
 MON = {'ru': ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'], 'uz': ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'], 'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']}
@@ -146,10 +154,21 @@ class Radar:
         for a in land: ax.plot(a[:, 0], a[:, 1], color='#8ea1b5', lw=0.9, alpha=0.75, zorder=5)
         for a in UZ: ax.plot(a[:, 0], a[:, 1], color='#ffffff', lw=2.0, alpha=0.95, zorder=6)
         ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3])
-        self.lab = []
-        for c in CITIES:
+        self.lab = {}; self.rlab = []
+        for k, c in enumerate(CITIES):
+            if c[0] in UZ_IDS or c[0] in {'ast', 'krg', 'aqt'}: continue  # far northern cities: the top edge belongs to the regions' labels
             lo, la = c[4], c[5]; dot = ax.plot([lo], [la], 'o', ms=4, mfc='white', mec='#0e1620', mew=1, zorder=8)[0]
-            t = ax.text(lo, la + 0.28, '', ha='center', va='bottom', fontsize=11.5, fontweight='bold', color='white', zorder=9, bbox=dict(boxstyle='round,pad=0.22', fc='#0e1620', ec='#ffffff55', lw=0.8, alpha=0.82)); self.lab.append(t)
+            t = ax.text(lo, la + 0.28, '', ha='center', va='bottom', fontsize=11.5, fontweight='bold', color='white', zorder=9, bbox=dict(boxstyle='round,pad=0.22', fc='#0e1620', ec='#ffffff55', lw=0.8, alpha=0.82)); self.lab[k] = t
+        # the regions of Uzbekistan: labels at the edges of the map, a thin line to the point inside the region
+        li = ['ru', 'uz', 'en'].index(lang); pos = {'L': (0.012, 'left'), 'R': (0.988, 'right')}
+        for r in REGIONS:
+            ax.plot([r[3]], [r[4]], 'o', ms=4.5, mfc='white', mec='#0e1620', mew=1, zorder=8)
+            side, a = r[5], r[6]
+            xy = (pos[side][0], a) if side in 'LR' else (a, 0.955 if side == 'T' else 0.045)
+            ha = pos[side][1] if side in 'LR' else 'center'; va = 'center'
+            t = ax.annotate('', xy=(r[3], r[4]), xycoords='data', xytext=xy, textcoords='axes fraction', ha=ha, va=va, fontsize=12.5, fontweight='bold', color='white', zorder=9, annotation_clip=False,
+                            bbox=dict(boxstyle='round,pad=0.28', fc='#0e1620', ec='#ffffff66', lw=0.9, alpha=0.88), arrowprops=dict(arrowstyle='-', color='#ffffff99', lw=1.0, shrinkA=0, shrinkB=3))
+            self.rlab.append((t, r[li], r))
         # header
         F.add_artist(plt.Rectangle((0, 1 - Y['head']), 1, Y['head'], transform=F.transFigure, fc=BC['navy'], ec='none', zorder=1))
         mark(F, Y['logo'][0], Y['logo'][1], Y['logo'][2], zorder=5); F.text(Y['osmon'][0], Y['osmon'][1], 'osmon', fontsize=26, fontweight='bold', color='white', va='center')
@@ -227,9 +246,10 @@ class Radar:
             R = d.prate(hh) * 3.0; idx = np.digitize(R, P_LEV) - 1; snow = T < 0.5; img = np.zeros(R.shape + (4,), np.float32); ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
             img[ok] = np.where(snow[ok][:, None], SNOW_L[ii[ok]], RAIN_L[ii[ok]])
         self.im.set_data(img)
+        w = 'temp' if self.which == 'temp' else 'precip'; fmt = lambda nm, v: (f"{nm} {v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°') if w == 'temp' else (f"{nm} {v:.1f}" if v >= 0.1 else f"{nm} –"))
         for k, c in enumerate(CITIES):
-            v = self.sample_city(c, hh, 'temp' if self.which == 'temp' else 'precip')
-            self.lab[k].set_text(f"{c[1 + ['ru', 'uz', 'en'].index(self.L)]} {v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°') if self.which == 'temp' else f"{c[1 + ['ru', 'uz', 'en'].index(self.L)]} {v:.1f}" if v >= 0.1 else f"{c[1 + ['ru', 'uz', 'en'].index(self.L)]} –")
+            if k in self.lab: self.lab[k].set_text(fmt(c[1 + ['ru', 'uz', 'en'].index(self.L)], self.sample_city(c, hh, w)))
+        for t, nm, r in self.rlab: t.set_text(fmt(nm, self.sample_city(('', '', '', '', r[3], r[4]), hh, w)))
         l = self.local(hh); self.when.set_text(f"{WD[self.L][l.weekday()]} {l.day:02d}.{l.month:02d} · {l.hour:02d}:{l.minute:02d}"); self.when2.set_text(f"{self.X['tz']} · +{h:.0f} h")
         if self.lay.get('chart'): self.cur.set_xdata([h, h])
         for k, c in enumerate([c for c in CITIES if c[6]] if self.lay.get('chart') else []): self.dots[k].set_data([h], [self.sample_city(c, hh, 'precip' if self.which == 'precip' else 'temp')])
