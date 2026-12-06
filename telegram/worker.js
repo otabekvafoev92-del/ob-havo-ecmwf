@@ -2616,13 +2616,14 @@ async function regionsOutlook(env, head) {  // every province's 15 days from ECM
 // one-off (2026-12-03): the weather video as a GIF to the owner only (a try of the new 🎞 button)
 // 06.12.2026: the new main menu goes to EVERYONE (the bottom keyboard stays on a phone until it is replaced): 45 people per tick, silent, only the keyboard is replaced — settings, places and subscriptions are not touched
 const KBR = { ru: '🔄 Меню обновлено: теперь кнопки удобнее.', uz: '🔄 Menyu yangilandi: tugmalar qulayroq.', en: '🔄 The menu is updated: the buttons are easier to use.' };
-async function kbResetAll(env) {
+async function kbResetAll(env, n = 10) {
+  if (n < 1) return;
   const D_ = 'kb_pairs_20261206_done', C_ = 'kb_pairs_20261206_cur'; if (await kv(env, D_)) return;
   const cur = +(await kv(env, C_) || 0);
-  const rows = (await env.DB.prepare("SELECT chat_id, lang, region FROM users WHERE chat_id > ?1 AND chat_id > 0 AND lang IS NOT NULL AND lang <> '' ORDER BY chat_id LIMIT 45").bind(cur).all()).results || [];
+  const rows = (await env.DB.prepare("SELECT chat_id, lang, region FROM users WHERE chat_id > ?1 AND chat_id > 0 AND lang IS NOT NULL AND lang <> '' ORDER BY chat_id LIMIT ?2").bind(cur, n).all()).results || [];
   if (!rows.length) { await setKv(env, D_, String(Date.now())); return; }
   let last = cur;
-  for (const u of rows) { last = u.chat_id; try { await kbSend(env, u.chat_id, u.lang, u.region); } catch (e) { console.log('kbReset', u.chat_id, e && e.message); } }
+  for (const u of rows) { try { await kbSend(env, u.chat_id, u.lang, u.region); last = u.chat_id; } catch (e) { console.log('kbReset', u.chat_id, e && e.message); if (/subrequests/i.test(String(e && e.message))) break; last = u.chat_id; } }
   await setKv(env, C_, String(last));
 }
 async function cmdsOnce(env) {  // 06.12.2026: /start goes to the top of the ☰ menus (the same call as /setup makes, without opening it)
@@ -2681,7 +2682,7 @@ const SPECIALS = [
 ];
 async function specTick(env) {
   if (!SPECIALS_ON || !env.DB) return; await db(env);
-  await cmdsOnce(env); await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env); await chanFix(env); await adminMapOnce(env); await kbResetAll(env).catch(e => console.log('kbResetAll', e && e.message));
+  await cmdsOnce(env); await regionsOnce(env); await regionsFix(env); await gifOnce(env); await camOnce(env); await adminPreview(env); await chanFix(env); await adminMapOnce(env);
   const hr = new Date(Date.now() + TZ * 3600e3).getUTCHours(), quiet = hr >= 22 || hr < 8;
   let budget = 30;
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
@@ -2734,6 +2735,8 @@ async function specTick(env) {
     await setKv(env, 'spec_' + S.id, JSON.stringify(st));
     if (budget <= 2) break;
   }
+  // the new keyboard for the rest of the users goes LAST and only from what is left of this run's budget (the Workers free plan: 50 subrequests a run) — the posts above are never starved by it
+  await kbResetAll(env, Math.min(10, Math.floor(Math.max(0, budget - 4) / 2))).catch(e => console.log('kbResetAll', e && e.message));
 }
 // the channel's rubrics from the "climate" and "explain" branches: «Bu kun tarixda» every day at 10:00, «Oy yakuni» on the 1st at 09:00,
 // the 30-second explainer on Wednesdays at 19:00 — each once, when its build of the day is on the branch
