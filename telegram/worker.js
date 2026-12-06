@@ -387,6 +387,7 @@ async function tg(env, method, body) {
     const nr = await notifRowFor(env, body.chat_id).catch(() => null);
     if (nr) { const rm = body.reply_markup && body.reply_markup.inline_keyboard ? body.reply_markup : { inline_keyboard: [] }; body = { ...body, reply_markup: { ...rm, inline_keyboard: [...rm.inline_keyboard, nr] } }; }
   }
+  if (body && body.reply_markup && body.reply_markup.inline_keyboard && body.reply_markup.inline_keyboard.some(r => r.some(b => /^S:/.test(b.callback_data || '')))) env.__lp = true;  // the language choice is on the screen: no menu notice after it (see handle)
   // every message the bot sends to a person has «⬅️ Back» (to the main menu) as its last button, unless it already has «Back» / «Main menu», is the main menu itself, the language choice, or a reply keyboard
   if (body && typeof body.chat_id === 'number' && body.chat_id > 0 && /^send(Message|Photo|Video|Animation|Document|Audio)$/.test(method)) {
     const rm = body.reply_markup, ik = rm && rm.inline_keyboard, other = rm && (rm.keyboard || rm.remove_keyboard || rm.force_reply);
@@ -3534,8 +3535,8 @@ async function kbSend(env, chat, lang, region) {
 async function handle(up, env) {
   const m_ = up.message || (up.callback_query && up.callback_query.message), cid = m_ && m_.chat && m_.chat.type === 'private' ? m_.chat.id : 0;
   let pre = null; if (cid && env.DB) { await db(env); pre = await env.DB.prepare('SELECT lang, region FROM users WHERE chat_id = ?1').bind(cid).first().catch(() => null); }
-  const r = await handle0(up, env);
-  if (cid && env.DB) { try { if (pre && pre.lang) await kbSend(env, cid, pre.lang, pre.region); else await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(`kb4_${cid}`, 'new').run(); } catch (e) { console.log('kbSend', e && e.message); } }
+  env.__lp = !!(up.callback_query && /^(RSY|LS|S):/.test(up.callback_query.data || '')); const r = await handle0(up, env);
+  if (cid && env.DB) { try { if (pre && pre.lang && !env.__lp) await kbSend(env, cid, pre.lang, pre.region); else await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(`kb4_${cid}`, 'new').run(); } catch (e) { console.log('kbSend', e && e.message); } }
   return r;
 }
 async function handle0(up, env) {
