@@ -3449,7 +3449,15 @@ async function uset(env, id, f) {  // a few columns of a user
   await env.DB.prepare(`UPDATE users SET ${ks.map((k, i) => `${k} = ?${i + 2}`).join(', ')} WHERE chat_id = ?1`).bind(id, ...ks.map(k => f[k] ?? null)).run();
 }
 // the real check: getChatMember on the required channel; a result is kept 60 s (several buttons in a row), "fresh" always asks Telegram
+// VIP: these people use the bot fully without the channel subscription (Telegram usernames, lower case; more can be added in the meta key «vip», comma-separated)
+const VIP_USERS = new Set(['erkin_ikramovich']);
+async function isVip(env, uid) {
+  const u = env.__from && env.__from.id === uid ? null : await getUser(env, uid).catch(() => null), un = String((env.__from && env.__from.id === uid ? env.__from.username : u && u.username) || '').toLowerCase().replace(/^@/, ''); if (!un) return false;
+  if (VIP_USERS.has(un)) return true;
+  const extra = ((await kv(env, 'vip').catch(() => null)) || '').toLowerCase().split(/[\s,]+/).map(x => x.replace(/^@/, '')).filter(Boolean); return extra.includes(un);
+}
 async function isMember(env, uid, fresh = false, keepMin = 1) {
+  if (await isVip(env, uid)) return true;
   const ck = `sm_${uid}`, c = (await kv(env, ck).catch(() => null)) || '';
   if (!fresh && c) { const [t, v] = c.split(':'); if (Date.now() - +t < keepMin * 60e3) return v === '1'; }
   const r = await tg(env, 'getChatMember', { chat_id: REQ_CH, user_id: uid });
@@ -3592,6 +3600,7 @@ async function kbSend(env, chat, lang, region) {
 async function handle(up, env) {
   const m_ = up.message || (up.callback_query && up.callback_query.message), cid = m_ && m_.chat && m_.chat.type === 'private' ? m_.chat.id : 0;
   let pre = null; if (cid && env.DB) { await db(env); pre = await env.DB.prepare('SELECT lang, region FROM users WHERE chat_id = ?1').bind(cid).first().catch(() => null); }
+  env.__from = (up.message && up.message.from) || (up.callback_query && up.callback_query.from) || null;
   env.__lp = !!(up.callback_query && /^(RSY|LS|S):/.test(up.callback_query.data || '')); const r = await handle0(up, env);
   if (cid && env.DB) { try { if (pre && pre.lang && !env.__lp) await kbSend(env, cid, pre.lang, pre.region); else await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(`kb4_${cid}`, 'new').run(); } catch (e) { console.log('kbSend', e && e.message); } }
   return r;
