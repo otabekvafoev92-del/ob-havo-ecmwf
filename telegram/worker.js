@@ -1655,8 +1655,10 @@ const SUBM = {  // the small menus behind the big buttons
 const MAPSX = { ru: { t: '🗺 <b>Карты</b> — что открыть?', tmr: '🗺 Карта на завтра', tmp: '🌡 Карта температуры' }, uz: { t: '🗺 <b>Xaritalar</b> — nimani ochay?', tmr: '🗺 Ertangi xarita', tmp: '🌡 Harorat xaritasi' }, en: { t: '🗺 <b>Maps</b> — what to open?', tmr: '🗺 Tomorrow’s map', tmp: '🌡 Temperature map' } };
 // 📊 Reanalysis (ERA5-Land, monthly): the files are made by reanalysis/jobs/run_month.py on GitHub Actions and live in the branch `reanalysis`; the worker only reads index.json, checks, and sends. Hidden until real (non-synthetic) results exist.
 const RAX = { ru: { btn: '📊 Реанализ', t: '📊 <b>Реанализ</b> — климатические итоги прошлого месяца\n<i>ERA5-Land · норма 1991–2020</i>\nВыберите территорию:', none: 'Данные реанализа пока не готовы.', uz: 'Узбекистан' }, uz: { btn: '📊 Reanaliz', t: '📊 <b>Reanaliz</b> — o‘tgan oyning iqlim yakunlari\n<i>ERA5-Land · me’yor 1991–2020</i>\nHududni tanlang:', none: 'Reanaliz ma’lumotlari hali tayyor emas.', uz: 'O‘zbekiston' }, en: { btn: '📊 Reanalysis', t: '📊 <b>Reanalysis</b> — climate summary of last month\n<i>ERA5-Land · normal 1991–2020</i>\nChoose a territory:', none: 'Reanalysis data are not ready yet.', uz: 'Uzbekistan' } };
+let RA_MEMO = { t: 0, v: null };
 async function raIndex(env, chat) {
-  const ix = await fetch(`https://raw.githubusercontent.com/${REPO}/reanalysis/index.json?t=${Math.floor(Date.now() / 600e3)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (Date.now() - RA_MEMO.t > 600e3) { const v = await fetch(`https://raw.githubusercontent.com/${REPO}/reanalysis/index.json`, { signal: AbortSignal.timeout(1500) }).then(r => r.ok ? r.json() : null).catch(() => null); RA_MEMO = { t: Date.now(), v }; }  // one cheap read per 10 min per isolate; a slow GitHub never holds the menu
+  const ix = RA_MEMO.v;
   if (!ix || !Array.isArray(ix.territories) || !ix.complete) return null;
   if (ix.synthetic && String(chat) !== (await kv(env, 'admin'))) return null;   // test data are never shown to users
   return ix;
@@ -3381,6 +3383,7 @@ async function gateMsg(msg, env) {  // true = the message may go on to the bot
   if (u.loc_ok !== 1) { await locStage(env, msg, u, lang); return false; }
   return true;
 }
+const ACK_OWN = new Set(['SC', 'Z', 'T', 'V', 'DC', 'Q', 'O', 'OP', 'OA', 'EV', 'FH']);  // these answer the callback themselves (with a text or an alert)
 const GATE_FREE = new Set(['S', 'LS', 'SC', 'LC', 'LP', 'NY']);  // the language buttons and the registration's own buttons
 async function gateCb(cb, env) {
   const chat = cb.message.chat, kind = cb.data.split(':')[0], admin = await kv(env, 'admin'); if (String(chat.id) === admin || GATE_FREE.has(kind)) return true;
@@ -3494,6 +3497,8 @@ async function handle0(up, env) {
   }
   if (!cb) return;
   const chat = cb.message.chat, [kind, lang0, id] = cb.data.split(':'), lang = lang0 === 'tr' ? 'en' : lang0;
+  // the button's spinner stops at once: the answer goes out first (not awaited), the work follows; only the kinds that answer with their own text/alert wait for their handler
+  if (chat.type === 'private' && !ACK_OWN.has(kind)) ctxLog(env, tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }));
   if (chat.type === 'private') { if (['SC', 'LC', 'LP', 'NY'].includes(kind)) return regCb(cb, env); if (!(await gateCb(cb, env))) return; }
   if (kind === 'MA' && id === 'maps') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return mapsMenu(env, chat.id, lang, (await getUser(env, chat.id).catch(() => null) || {}).region); }
   if (kind === 'MA' && id === 'langpick') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return tg(env, 'sendMessage', { chat_id: chat.id, text: '🌐 Tilni tanlang · Выберите язык · Choose the language', reply_markup: langKb('LS') }); }  // settings → language (it used to fall into the mountains' handler)
