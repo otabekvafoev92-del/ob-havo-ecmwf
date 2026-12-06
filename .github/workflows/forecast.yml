@@ -1,0 +1,37 @@
+name: Forecast by decades (ECMWF SEAS5)
+# downloads SEAS5 (forecast + hindcasts 1993–2016) from the CDS, computes the decades by region (forecast/seas5.py) and publishes branch "forecast"
+# (the previous release is kept as a dated folder in it). The CDS queue for seasonal data can take hours: the job waits up to ~5.5 h.
+on:
+  workflow_dispatch:
+    inputs:
+      init: {description: 'SEAS5 start date', required: false, default: '2026-12-01'}
+      year: {description: 'target year', required: false, default: '2027'}
+      month: {description: 'target month', required: false, default: '1'}
+  schedule: [{cron: '30 13 6 * *'}]     # SEAS5 is published on the 5th at 12 UTC; the 6th leaves a margin
+permissions: {contents: write}
+concurrency: {group: forecast, cancel-in-progress: false}
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env: {CDSAPI_KEY: '${{ secrets.CDSAPI_KEY }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy shapely xarray netCDF4 cfgrib eccodes cdsapi matplotlib
+      - uses: actions/cache@v4
+        with: {path: reanalysis_cache, key: reanalysis-normals-v1}
+      - uses: actions/cache@v4
+        with: {path: forecast_cache, key: 'seas5-${{ inputs.init || github.run_id }}', restore-keys: 'seas5-'}
+      - run: |
+          I="${{ inputs.init }}"; Y="${{ inputs.year }}"; M="${{ inputs.month }}"
+          python -u -W ignore -m forecast.seas5 out ${I:+--init $I} ${Y:+--year $Y} ${M:+--month $M} --cache forecast_cache --ncache reanalysis_cache
+          ls -la out
+      - run: |
+          git fetch -q origin forecast:prev 2>/dev/null || true
+          mkdir pub && (git --work-tree=pub checkout prev -- . 2>/dev/null || true)
+          tag=$(python -c "import json;m=json.load(open('out/fc.json'))['meta'];print(f\"{m['year']}-{m['month']:02d}_init{m['init']}\")")
+          mkdir -p pub/releases/$tag && cp out/* pub/releases/$tag/ && cp out/* pub/
+          cd pub && git init -q && git checkout -q -b forecast && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "forecast $tag" \
+            && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" forecast
