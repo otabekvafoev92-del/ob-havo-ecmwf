@@ -1,0 +1,258 @@
+"""📡 Radar: animated maps of Central Asia for the next 72 hours — precipitation (3-hour totals, mm; snow in its own colours) and 2 m temperature (°C).
+Vertical 1080×1920, the Osmon look (navy header, logo, source stamp), an hourly timeline with the moving cursor, the values of the main cities on the map.
+Data: the bot's own ECMWF files (prob/fetch.py): prob.npz (amt: ensemble-mean precipitation per window, log-coded) and wx.npz (T, °C). Nothing is fetched here.
+Usage: python tools/radar_video.py out [prob.npz wx.npz] [--fixture] [--langs ru,uz,en] [--which precip,temp] [--hours 72] [--sub 3]
+→ out/radar_precip_<lang>.mp4, out/radar_temp_<lang>.mp4, out/radar.json (run, built, start, hours, tz)"""
+import sys, os, json, math, pathlib, argparse, subprocess, datetime as dt
+import numpy as np
+ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / 'tools'))
+import matplotlib; matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap, LinearSegmentedColormap, BoundaryNorm
+from matplotlib.patches import PathPatch
+from matplotlib.path import Path as MPath
+from scipy.ndimage import zoom, map_coordinates
+import video_config as VC
+from prob.brand import mark
+BC = VC.BRAND_COLORS
+plt.rcParams['font.family'] = [VC.FONT_FAMILY, 'DejaVu Sans']
+
+W_, H_, DPI = 1080, 1920, 100
+EXT = (46.0, 80.0, 33.5, 57.5)                       # lon0, lon1, lat0, lat1 — Central Asia (Turkmenistan … Kyrgyzstan, Kazakhstan to Astana)
+TZ = 5                                               # Asia/Tashkent = UTC+5 (no daylight saving)
+SRC = 'ECMWF IFS'
+CITIES = [  # id, ru, uz, en, lon, lat, in the chart
+    ('tas', 'Ташкент', 'Toshkent', 'Tashkent', 69.28, 41.31, 1), ('smk', 'Самарканд', 'Samarqand', 'Samarkand', 66.96, 39.65, 1), ('nuk', 'Нукус', 'Nukus', 'Nukus', 59.60, 42.46, 1),
+    ('alm', 'Алматы', 'Almaty', 'Almaty', 76.95, 43.24, 1), ('bsh', 'Бишкек', 'Bishkek', 'Bishkek', 74.59, 42.87, 1), ('ash', 'Ашхабад', 'Ashxobod', 'Ashgabat', 58.38, 37.95, 1),
+    ('dus', 'Душанбе', 'Dushanbe', 'Dushanbe', 68.78, 38.56, 0), ('ast', 'Астана', 'Ostona', 'Astana', 71.45, 51.17, 0), ('aqt', 'Актобе', 'Oqto‘ba', 'Aktobe', 57.17, 50.28, 0),
+    ('shy', 'Шымкент', 'Shimkent', 'Shymkent', 69.59, 42.32, 0), ('and', 'Андижан', 'Andijon', 'Andijan', 72.34, 40.78, 0), ('bux', 'Бухара', 'Buxoro', 'Bukhara', 64.42, 39.77, 0),
+    ('trm', 'Термез', 'Termiz', 'Termez', 67.28, 37.22, 0), ('urg', 'Ургенч', 'Urganch', 'Urgench', 60.63, 41.55, 0), ('aqa', 'Актау', 'Oqtov', 'Aktau', 51.17, 43.65, 0), ('krg', 'Караганда', 'Qaragandi', 'Karaganda', 73.10, 49.80, 0)]
+CCOL = ['#ffd166', '#06d6a0', '#ef476f', '#8ecae6', '#c77dff', '#f4a261']
+WD = {'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], 'uz': ['Du', 'Se', 'Chor', 'Pay', 'Ju', 'Sha', 'Yak'], 'en': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
+MON = {'ru': ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'], 'uz': ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'], 'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']}
+TX = {
+    'ru': dict(p='Осадки', t='Температура', area='Центральная Азия', h72='72 часа', pu='Сумма за 3 часа, мм', tu='Температура воздуха на 2 м, °C', rain='дождь', snow='снег', model='Прогноз', run='запуск', upd='Обновлено', tz='Asia/Tashkent', now='сейчас', chart_p='Осадки за 3 часа, мм', chart_t='Температура, °C', test='ТЕСТОВЫЕ ДАННЫЕ'),
+    'uz': dict(p='Yog‘in', t='Harorat', area='Markaziy Osiyo', h72='72 soat', pu='3 soatlik miqdor, mm', tu='2 m balandlikdagi havo harorati, °C', rain='yomg‘ir', snow='qor', model='Prognoz', run='ishga tushirilgan', upd='Yangilandi', tz='Asia/Tashkent', now='hozir', chart_p='3 soatlik yog‘in, mm', chart_t='Harorat, °C', test='SINOV MA’LUMOTLARI'),
+    'en': dict(p='Precipitation', t='Temperature', area='Central Asia', h72='72 hours', pu='3-hour total, mm', tu='Air temperature at 2 m, °C', rain='rain', snow='snow', model='Forecast', run='run', upd='Updated', tz='Asia/Tashkent', now='now', chart_p='3-hour precipitation, mm', chart_t='Temperature, °C', test='TEST DATA')}
+
+# ---- palettes ----
+P_LEV = [0.1, 0.3, 0.6, 1, 2, 3, 5, 8, 12, 20, 30]
+RAIN_C = ['#7fc4ff55', '#4aa3ff99', '#2f7de0cc', '#18b6b0dd', '#3fd06fee', '#c6e03aff', '#ffc02bff', '#ff8a1fff', '#f0452bff', '#d11a6aff']
+SNOW_C = ['#e9d8ff66', '#d2b7ff99', '#b895f5cc', '#9a72eadd', '#7d53d9ee', '#6535c0ff', '#4f2398ff', '#3d1777ff', '#2c0f57ff', '#1e0a3dff']
+T_STOPS = [(-30, '#3b1f7a'), (-20, '#4a3fc0'), (-10, '#2f7fe0'), (-4, '#62c3f0'), (0, '#e8f6ff'), (4, '#bfe8a0'), (10, '#f4e46a'), (18, '#f7a23c'), (26, '#ee5a2a'), (34, '#c4182e'), (42, '#7a0c2b')]
+T_CMAP = LinearSegmentedColormap.from_list('t', [((v + 30) / 72, c) for v, c in T_STOPS]); T_MIN, T_MAX = -30.0, 42.0
+
+
+def rgba(c):
+    c = c.lstrip('#'); c = c + 'ff' if len(c) == 6 else c; return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4, 6))
+RAIN_L = np.array([rgba(c) for c in RAIN_C]); SNOW_L = np.array([rgba(c) for c in SNOW_C])
+
+
+# ---- data ----
+class Data:
+    """fields on the radar grid (EXT at ~0.1°): hourly precipitation rate (mm/h) and temperature, both interpolated in time from the model steps."""
+    def __init__(self, run, tsteps, T, psteps, pwin, rate, lon, lat, synthetic=False):
+        self.run, self.synthetic = run, synthetic; self.lon, self.lat = lon, lat
+        self.tsteps, self.T, self.psteps, self.pwin, self.rate = tsteps, T, psteps, pwin, rate
+
+    def temp(self, h):  # h: hours after the run
+        s = self.tsteps; i = int(np.clip(np.searchsorted(s, h, side='right') - 1, 0, len(s) - 2)); w = float(np.clip((h - s[i]) / (s[i + 1] - s[i]), 0, 1)); return self.T[i] * (1 - w) + self.T[i + 1] * w
+
+    def prate(self, h):  # mm/h: linear between the centres of the windows
+        c = np.array(self.psteps, float) - np.array(self.pwin, float) / 2; i = int(np.clip(np.searchsorted(c, h, side='right') - 1, 0, len(c) - 2)); w = float(np.clip((h - c[i]) / (c[i + 1] - c[i]), 0, 1))
+        return self.rate[i] * (1 - w) + self.rate[i + 1] * w
+
+
+def crop_idx(lon0, lat0, d, Wn, Hn, ext, pad=1.0):
+    x0 = int(math.floor((ext[0] - pad - lon0) / d)); x1 = int(math.ceil((ext[1] + pad - lon0) / d)); y0 = int(math.floor((lat0 - (ext[3] + pad)) / d)); y1 = int(math.ceil((lat0 - (ext[2] - pad)) / d))
+    return max(0, x0), min(Wn, x1 + 1), max(0, y0), min(Hn, y1 + 1)
+
+
+def up(a, f, order=3):  # smooth enlarging of a coarse model grid
+    return zoom(a, f, order=order, mode='nearest')
+
+
+def load_real(prob_npz, wx_npz):
+    P = np.load(prob_npz, allow_pickle=True); X = np.load(wx_npz, allow_pickle=True)
+    run = dt.datetime.strptime(str(P['run']), '%Y-%m-%dT%H:00:00Z').replace(tzinfo=dt.timezone.utc)
+    g = P['grid'].item(); x0, x1, y0, y1 = crop_idx(g['lon0'], g['lat0'], g['d'], g['W'], g['H'], EXT)
+    steps = [int(s) for s in P['steps']]; wins = [int(w) for w in P['win']]; amt = P['amt'][:, y0:y1, x0:x1].astype(np.float32)
+    mm = np.expm1(amt / 40.0); mm = np.where(amt <= 0, 0.0, mm); rate = mm / np.array(wins, np.float32)[:, None, None]   # mm per hour inside each window
+    gw = X['grid'].item(); a0, a1, b0, b1 = crop_idx(gw['lon0'], gw['lat0'], gw['d'], gw['W'], gw['H'], EXT)
+    ts = [int(s) for s in X['steps']]; T = X['T'][:, b0:b1, a0:a1].astype(np.float32)
+    # one common output grid ~0.1°: bilinear/cubic from the two source grids, in lon/lat
+    lon = np.arange(EXT[0], EXT[1] + 1e-6, 0.1); lat = np.arange(EXT[3], EXT[2] - 1e-6, -0.1); LO, LA = np.meshgrid(lon, lat)
+    def sample(arr, lon0, lat0, d, xo, yo, order):
+        cx = (LO - (lon0 + xo * d)) / d; cy = ((lat0 - yo * d) - LA) / d
+        return np.stack([map_coordinates(a, [cy, cx], order=order, mode='nearest') for a in arr]).astype(np.float32)
+    Tg = sample(T, gw['lon0'], gw['lat0'], gw['d'], a0, b0, 3); Rg = np.clip(sample(rate, g['lon0'], g['lat0'], g['d'], x0, y0, 1), 0, None)
+    return Data(run, ts, Tg, steps, wins, Rg, lon, lat)
+
+
+def synth(run=None):
+    """synthetic fields in the same shape: a rain/snow band moving east across the region, a temperature gradient with a daily cycle. For tests and previews only."""
+    run = run or dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0, hour=0)
+    lon = np.arange(EXT[0], EXT[1] + 1e-6, 0.1); lat = np.arange(EXT[3], EXT[2] - 1e-6, -0.1); LO, LA = np.meshgrid(lon, lat); steps = list(range(0, 97, 3)); rng = np.random.RandomState(4)
+    base = ndimage_noise(rng, LO.shape)
+    T = np.stack([(14 - (LA - 33.5) * 0.9 - np.clip((LO - 72) * 0.5, 0, 6) + 4 * np.sin(2 * np.pi * ((s + (LO - 60) / 15 * 1.0) - 9) / 24) - s * 0.03 - 3 * base).astype(np.float32) for s in steps])
+    psteps = list(range(3, 97, 3)); pw = [3] * len(psteps); R = []
+    for s in psteps:
+        cx = 52 + s * 0.30; band = np.exp(-(((LO - cx) / 3.5) ** 2 + ((LA - (44 + 0.08 * (LO - 60))) / 5.5) ** 2)); cell = np.exp(-(((LO - (cx - 5)) / 2) ** 2 + ((LA - 47) / 2) ** 2)) * 1.5
+        R.append(np.clip((band * 1.6 + cell) * (0.5 + base) * 2.0 - 0.15, 0, None).astype(np.float32) / 3)
+    return Data(run, steps, T, psteps, pw, np.stack(R), lon, lat, synthetic=True)
+
+
+def ndimage_noise(rng, shape):
+    from scipy.ndimage import gaussian_filter
+    n = gaussian_filter(rng.rand(*shape), 14); n = (n - n.min()) / (n.max() - n.min()); return n
+
+
+# ---- geography ----
+def rings_in_ext(pad=3):
+    W = json.load(open(ROOT / 'prob' / 'geo_world.json'))['countries']; out = []
+    for c in W.values():
+        for r in c['rings']:
+            a = np.asarray(r, float)
+            if len(a) > 1 and a[:, 0].max() >= EXT[0] - pad and a[:, 0].min() <= EXT[1] + pad and a[:, 1].max() >= EXT[2] - pad and a[:, 1].min() <= EXT[3] + pad: out.append(a)
+    UZ = [np.asarray(r, float) for r in json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']['UZ']['rings']]
+    WAT = json.load(open(ROOT / 'prob' / 'geo_water.json')); sea = [np.asarray(r, float) for r in WAT['ocean']] + [np.asarray(l['r'], float) for l in WAT['lakes']]
+    sea = [a for a in sea if len(a) > 2 and a[:, 0].max() >= EXT[0] - 2 and a[:, 0].min() <= EXT[1] + 2 and a[:, 1].max() >= EXT[2] - 2 and a[:, 1].min() <= EXT[3] + 2]
+    return out, UZ, sea
+
+
+def patch(a, **kw):
+    n = len(a); return PathPatch(MPath(a, [MPath.MOVETO] + [MPath.LINETO] * (n - 2) + [MPath.CLOSEPOLY]), **kw)
+
+
+# ---- the figure ----
+class Radar:
+    def __init__(self, data, which, lang, start_h, hours=72, tstamp='', run_txt='', upd_txt=''):
+        self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
+        self.fig = plt.figure(figsize=(W_ / DPI, H_ / DPI), dpi=DPI, facecolor='#0e1620'); F = self.fig
+        self.mapax = F.add_axes([0, 0.3355, 1, 0.5677]); ax = self.mapax; ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3]); ax.set_aspect(1 / math.cos(math.radians(45.5)), adjustable='box'); ax.axis('off'); ax.set_facecolor('#0b1b2b')
+        land, UZ, sea = rings_in_ext()
+        ax.add_patch(plt.Rectangle((EXT[0] - 5, EXT[2] - 5), EXT[1] - EXT[0] + 10, EXT[3] - EXT[2] + 10, fc='#13202f', ec='none', zorder=0))
+        for a in land: ax.add_patch(patch(a, fc='#1f2c3b', ec='none', zorder=1))
+        for a in sea: ax.add_patch(patch(a, fc='#0b1b2b', ec='none', zorder=2))
+        self.im = ax.imshow(np.zeros((2, 2, 4)), extent=(EXT[0], EXT[1], EXT[2], EXT[3]), origin='upper', zorder=3, interpolation='bilinear', aspect=ax.get_aspect())
+        for a in land: ax.plot(a[:, 0], a[:, 1], color='#8ea1b5', lw=0.9, alpha=0.75, zorder=5)
+        for a in UZ: ax.plot(a[:, 0], a[:, 1], color='#ffffff', lw=2.0, alpha=0.95, zorder=6)
+        ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3])
+        self.lab = []
+        for c in CITIES:
+            lo, la = c[4], c[5]; dot = ax.plot([lo], [la], 'o', ms=4, mfc='white', mec='#0e1620', mew=1, zorder=8)[0]
+            t = ax.text(lo, la + 0.28, '', ha='center', va='bottom', fontsize=11.5, fontweight='bold', color='white', zorder=9, bbox=dict(boxstyle='round,pad=0.22', fc='#0e1620', ec='#ffffff55', lw=0.8, alpha=0.82)); self.lab.append(t)
+        # header
+        F.add_artist(plt.Rectangle((0, 0.9305), 1, 0.0695, transform=F.transFigure, fc=BC['navy'], ec='none', zorder=1))
+        mark(F, 0.045, 0.965, 56, zorder=5); F.text(0.095, 0.965, 'osmon', fontsize=26, fontweight='bold', color='white', va='center')
+        self.when = F.text(0.968, 0.972, '', fontsize=21, fontweight='bold', color=BC['header_date'], ha='right', va='center'); self.when2 = F.text(0.968, 0.947, '', fontsize=13, color=BC['header_sub'], ha='right', va='center')
+        title = f"{self.X['p'] if which == 'precip' else self.X['t']} · {self.X['h72']}"; F.text(0.5, 0.9, f"{title} · {self.X['area']}", fontsize=18, fontweight='bold', color='white', ha='center', va='center', bbox=dict(boxstyle='round,pad=0.5', fc='#14233a', ec='none', alpha=0.85), zorder=20)
+        # legend
+        self.legend()
+        # chart
+        self.chart_setup(); self.footer()
+        if data.synthetic: F.text(0.5, 0.62, self.X['test'], fontsize=54, fontweight='bold', color='#ff5a5f', alpha=0.28, ha='center', va='center', rotation=18, zorder=40)
+
+    def hr_dt(self, h): return self.d.run + dt.timedelta(hours=float(h))
+
+    def local(self, h): return self.hr_dt(h) + dt.timedelta(hours=TZ)
+
+    def legend(self):
+        F, X = self.fig, self.X; ax = F.add_axes([0.04, 0.2925, 0.92, 0.014]); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
+        if self.which == 'temp':
+            ax.imshow(np.linspace(0, 1, 256)[None, :], cmap=T_CMAP, aspect='auto', extent=(T_MIN, T_MAX, 0, 1)); ax.set_xlim(T_MIN, T_MAX)
+            for v in range(-30, 43, 10):
+                F.text(0.04 + 0.92 * (v - T_MIN) / (T_MAX - T_MIN), 0.279, f'{v:+d}'.replace('+0', '0') if v else '0', fontsize=11.5, color='#c9d4e0', ha='center', va='center')
+            F.text(0.04, 0.309, X['tu'], fontsize=12.5, color='#c9d4e0', va='bottom')
+        else:
+            n = len(P_LEV) - 1; ax.set_xlim(0, n); ax.set_ylim(0, 2)
+            for i in range(n):
+                ax.add_patch(plt.Rectangle((i, 1.05), 1, 0.95, fc=RAIN_L[min(i, len(RAIN_L) - 1)][:3], ec='none', alpha=1)); ax.add_patch(plt.Rectangle((i, 0), 1, 0.95, fc=SNOW_L[min(i, len(SNOW_L) - 1)][:3], ec='none', alpha=1))
+            for i, v in enumerate(P_LEV): F.text(0.04 + 0.92 * i / n, 0.279, f'{v:g}', fontsize=11.5, color='#c9d4e0', ha='center', va='center')
+            F.text(0.04, 0.309, X['pu'], fontsize=12.5, color='#c9d4e0', va='bottom'); F.text(0.965, 0.309, f"{X['rain']} ▲  {X['snow']} ▼", fontsize=11.5, color='#9fb0c3', ha='right', va='bottom')
+
+    def chart_setup(self):
+        F, X = self.fig, self.X; ax = self.cax = F.add_axes([0.075, 0.115, 0.89, 0.14]); ax.set_facecolor('#0e1620'); [s.set_visible(False) for s in ax.spines.values()]
+        hrs = np.arange(0, self.n + 1); self.hrs = hrs; self.series = {}
+        sel = [c for c in CITIES if c[6]]
+        for k, c in enumerate(sel):
+            ys = np.array([self.sample_city(c, self.h0 + h, 'precip' if self.which == 'precip' else 'temp') for h in hrs])
+            self.series[c[0]] = ys; ax.plot(hrs, ys, color=CCOL[k], lw=2.0, solid_joinstyle='round', alpha=0.95, drawstyle='steps-post' if self.which == 'precip' else 'default', zorder=3)
+        allv = np.concatenate(list(self.series.values())); lo, hi = (0, max(1.0, np.nanmax(allv) * 1.15)) if self.which == 'precip' else (np.nanmin(allv) - 2, np.nanmax(allv) + 2)
+        ax.set_xlim(0, self.n); ax.set_ylim(lo, hi); ax.grid(axis='y', color='#ffffff22', lw=0.8); ax.tick_params(axis='y', labelsize=10.5, colors='#9fb0c3', length=0, pad=4); ax.tick_params(axis='x', length=0)
+        # day ticks at local midnight
+        ticks, labs = [], []
+        for h in hrs:
+            l = self.local(self.h0 + h)
+            if l.hour == 0 and h > 0: ax.axvline(h, color='#ffffff30', lw=1, zorder=1); ticks.append(h)
+        x_lab = [(0, self.local(self.h0))] + [(h, self.local(self.h0 + h)) for h in ticks]
+        for h, l in x_lab: F.text(0.075 + 0.89 * (h / self.n) + 0.006, 0.098, f"{WD[self.L][l.weekday()]} {l.day:02d}.{l.month:02d}", fontsize=11.5, color='#c9d4e0', ha='left', va='center')
+        F.text(0.075, 0.152, X['chart_p'] if self.which == 'precip' else X['chart_t'], fontsize=11.5, color='#9fb0c3', va='bottom') if False else None
+        F.text(0.075, 0.262, X['chart_p'] if self.which == 'precip' else X['chart_t'], fontsize=12.5, color='#c9d4e0', va='bottom')
+        self.cur = ax.axvline(0, color='white', lw=2.2, zorder=5); self.dots = [ax.plot([0], [0], 'o', ms=6.5, color=CCOL[k], mec='white', mew=1.2, zorder=6)[0] for k in range(len(sel))]
+        # the city key
+        x = 0.075
+        for k, c in enumerate(sel):
+            F.text(x, 0.0555, '●', fontsize=13, color=CCOL[k], va='center'); t = F.text(x + 0.02, 0.0555, c[1 + ['ru', 'uz', 'en'].index(self.L)], fontsize=12, color='#dfe7f0', va='center'); x += 0.02 + 0.0105 * (len(c[1 + ['ru', 'uz', 'en'].index(self.L)]) + 3)
+
+    def footer(self):
+        F, X = self.fig, self.X
+        F.text(0.5, 0.0085, f"{X['model']}: {SRC} · {X['run']} {self.run_txt} · {X['upd']} {self.upd_txt} ({X['tz']})   @osmon_obhavo · @ObHavo_ECMWF_bot", fontsize=10.5, color='#8091a4', ha='center', va='center')
+
+    def sample_city(self, c, h, which):
+        d = self.d; x = (c[4] - d.lon[0]) / 0.1; y = (d.lat[0] - c[5]) / 0.1
+        if which == 'temp': a = d.temp(h)
+        else: a = d.prate(h) * 3.0
+        return float(map_coordinates(a, [[y], [x]], order=1, mode='nearest')[0])
+
+    def frame(self, h):  # h: hours after self.h0 (float)
+        d = self.d; hh = self.h0 + h; ax = self.mapax; T = d.temp(hh)
+        if self.which == 'temp':
+            img = T_CMAP(np.clip((T - T_MIN) / (T_MAX - T_MIN), 0, 1)); img[..., 3] = 0.93
+        else:
+            R = d.prate(hh) * 3.0; idx = np.digitize(R, P_LEV) - 1; snow = T < 0.5; img = np.zeros(R.shape + (4,), np.float32); ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
+            img[ok] = np.where(snow[ok][:, None], SNOW_L[ii[ok]], RAIN_L[ii[ok]])
+        self.im.set_data(img)
+        for k, c in enumerate(CITIES):
+            v = self.sample_city(c, hh, 'temp' if self.which == 'temp' else 'precip')
+            self.lab[k].set_text(f"{c[1 + ['ru', 'uz', 'en'].index(self.L)]} {v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°') if self.which == 'temp' else f"{c[1 + ['ru', 'uz', 'en'].index(self.L)]} {v:.1f}" if v >= 0.1 else f"{c[1 + ['ru', 'uz', 'en'].index(self.L)]} –")
+        l = self.local(hh); self.when.set_text(f"{WD[self.L][l.weekday()]} {l.day:02d}.{l.month:02d} · {l.hour:02d}:{l.minute:02d}"); self.when2.set_text(f"{self.X['tz']} · +{h:.0f} h")
+        self.cur.set_xdata([h, h])
+        for k, c in enumerate([c for c in CITIES if c[6]]): self.dots[k].set_data([h], [self.sample_city(c, hh, 'precip' if self.which == 'precip' else 'temp')])
+        self.fig.canvas.draw(); return np.asarray(self.fig.canvas.buffer_rgba())[..., :3]
+
+
+def encode(frames_iter, out, fps_in):
+    out = pathlib.Path(out); tmp = out.with_name('.' + out.name + '.part.mp4'); T = VC.TELEGRAM_EXPORT_SETTINGS; Q = VC.VIDEO_BITRATE
+    cmd = ['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W_}x{H_}', '-framerate', str(fps_in), '-i', '-', '-f', 'lavfi', '-i', T['silent_audio'], '-map', '0:v', '-map', '1:a',
+           '-vf', f"fps={T['fps']},format={T['pix_fmt']}", '-c:v', VC.VIDEO_CODEC, '-crf', str(Q['crf']), '-maxrate', '3500k', '-bufsize', '7000k', '-preset', os.environ.get('RADAR_PRESET', 'veryfast'), '-tune', T['tune'],
+           '-c:a', T['audio'], '-b:a', T['audio_bitrate'], '-shortest', '-movflags', T['movflags'], str(tmp)]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for fr in frames_iter: p.stdin.write(fr.tobytes())
+    p.stdin.close(); assert p.wait() == 0, 'ffmpeg failed'; tmp.replace(out); return out
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='ru,uz,en'); ap.add_argument('--which', default='precip,temp')
+    ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); a = ap.parse_args()
+    out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    now = dt.datetime.fromisoformat(a.now).replace(tzinfo=dt.timezone.utc) if a.now else dt.datetime.now(dt.timezone.utc)
+    if a.fixture: data = synth(now.replace(hour=0, minute=0, second=0, microsecond=0))
+    else: data = load_real(a.npz[0], a.npz[1])
+    maxh = min(max(data.tsteps), max(data.psteps))
+    start = max(0, math.ceil((now - data.run).total_seconds() / 3600)); start = min(start, max(0, maxh - a.hours))      # from the next full hour; never beyond what the model has
+    n = min(a.hours, maxh - start)
+    run_txt = (data.run + dt.timedelta(hours=TZ)).strftime('%d.%m %H:%M'); upd_txt = (now + dt.timedelta(hours=TZ)).strftime('%H:%M %d.%m')
+    meta = dict(run=data.run.strftime('%Y-%m-%dT%H:%M:%SZ'), built=now.strftime('%Y-%m-%dT%H:%M:%SZ'), start=(data.run + dt.timedelta(hours=start)).strftime('%Y-%m-%dT%H:%M:%SZ'), hours=n, tz='Asia/Tashkent', model=SRC, extent=EXT, synthetic=bool(a.fixture), files={})
+    for L in a.langs.split(','):
+        for which in a.which.split(','):
+            R = Radar(data, which, L, start, n, run_txt=run_txt, upd_txt=upd_txt)
+            def gen():
+                for i in range(n * a.sub + 1): yield R.frame(i / a.sub)
+                for _ in range(int(a.fps)): yield R.frame(n)          # a second on the last frame
+            f = out / f'radar_{which}_{L}.mp4'; encode(gen(), f, a.fps); plt.close(R.fig); meta['files'][f'{which}_{L}'] = f.name; print('done', f.name, f.stat().st_size, flush=True)
+    meta['duration'] = round((n * a.sub + 1 + int(a.fps)) / a.fps, 1); json.dump(meta, open(out / 'radar.json', 'w'), indent=1)
+
+
+if __name__ == '__main__':
+    main()
