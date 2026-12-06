@@ -1658,7 +1658,7 @@ function replyKb(env, lang, id) {  // 06.12.2026: the main menu is no longer a k
   const M = RKM[lang] || RKM.ru, X = RKS[lang] || RKS.ru, k = (t, key) => [{ text: t, callback_data: `MM:${lang}:${key}` }];
   // inside a continent (Africa, Europe, the Americas) and in the world view: only the forecast videos, the place and the settings
   if (['AF', 'EU', 'NA', 'SA', 'OC', 'world'].includes(id)) return { inline_keyboard: [k(X.video, 'video'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
-  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), k(M.maps, 'maps'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
+  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), [{ text: (FDX[lang] || FDX.ru).btn, callback_data: `FD:${lang}` }], k(M.maps, 'maps'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
 }
 const SUBM = {  // the small menus behind the big buttons
   ru: { fc: '🌤 <b>Прогноз</b> — что показать?', mtnair: '🏔 <b>Горы и воздух</b>', settings: '⚙️ <b>Настройки</b>', week: '📆 Неделя по дням', photo: '🖼 График на 15 дней (фото)', country: '🌍 Страна и континент', remind: '⏰ Присылать прогноз на 15 дней каждый день' },
