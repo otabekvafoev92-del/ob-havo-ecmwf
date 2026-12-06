@@ -806,17 +806,26 @@ async function fxMenu(env, chat, lang, mode) {
   if (vid) rows.push([{ text: X.old.prob, callback_data: `VP:${lang}:UZ` }, { text: X.old.temp, callback_data: `TV:${lang}:UZ` }], [{ text: X.old.cloud, callback_data: `CV:${lang}:UZ` }, { text: X.old.moist, callback_data: `MV:${lang}:UZ` }]);
   return tg(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', text: H_[vid ? 'v' : 'p'], reply_markup: { inline_keyboard: rows } });
 }
-const USB = { ru: '🎞 Погода на завтра · вся республика', uz: '🎞 Ertangi ob-havo · butun respublika', en: '🎞 Tomorrow · the whole republic' };
+const USB = { ru: '🎞 Видео · вся республика', uz: '🎞 Video · butun respublika', en: '🎞 Video · the whole republic' };
 // the vertical story video of the day (tools/uz_story.py, branch ustory): Tashkent by districts, its region, all regions; day and night
 async function ustoryInfo(env) {
   const b = await ghApi(env, 'branches/ustory').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; if (!sha) return null;
   const meta = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/us.json`).then(r => r.ok ? r.json() : null).catch(() => null); return meta ? { sha, meta } : null;
 }
+// the caption of the story videos: the word «today / tomorrow» comes from the DAY OF THE VIDEO (it is built in the evening for the next day, so on its own day it is «today»), with the date, when it was built, and the source
+function ustCap(meta, L, what, sub) {
+  const today = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10), d = new Date(meta.day + 'T12:00:00Z'), wd = d.getUTCDay(), dm = `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  const isToday = meta.day === today, W = { ru: isToday ? 'на сегодня' : 'на завтра', uz: isToday ? 'bugungi' : 'ertangi', en: isToday ? 'Today’s' : 'Tomorrow’s' }[L];
+  const title = L === 'ru' ? `Погода ${W} · ${what.ru}` : L === 'uz' ? `${W[0].toUpperCase() + W.slice(1)} ob-havo · ${what.uz}` : `${W} weather · ${what.en}`;
+  const mk = meta.made ? new Date(Date.parse(meta.made) + TZ * 3600e3) : null, mt = mk ? `${String(mk.getUTCHours()).padStart(2, '0')}:${String(mk.getUTCMinutes()).padStart(2, '0')}, ${String(mk.getUTCDate()).padStart(2, '0')}.${String(mk.getUTCMonth() + 1).padStart(2, '0')}` : '';
+  const upd = { ru: `🕒 Обновлено: ${mt} (Asia/Tashkent) · каждый вечер на следующий день`, uz: `🕒 Yangilandi: ${mt} (Asia/Tashkent) · har kuni kechqurun keyingi kun uchun`, en: `🕒 Updated: ${mt} (Asia/Tashkent) · every evening for the next day` }[L];
+  return `🎞 <b>${title}</b>\n📅 ${dm} (${(WDL[L][wd] || '').toLowerCase()})\n${sub}${mt ? '\n' + upd : ''}\nℹ️ ECMWF · Open-Meteo`;
+}
 async function sendUstory(env, chat, lang) {
   const L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', info = await ustoryInfo(env), today = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10);
   if (!info || info.meta.day < today) return tg(env, 'sendMessage', { chat_id: chat, text: { ru: 'Видео на завтра выходит каждый вечер, чуть позже будет готово.', uz: 'Ertangi video har kuni kechqurun chiqadi, birozdan keyin tayyor bo‘ladi.', en: 'The video for tomorrow comes out every evening, it will be ready a little later.' }[L] });
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
-  return tg(env, 'sendVideo', { chat_id: chat, video: `https://raw.githubusercontent.com/${REPO}/${info.sha}/us_${L}.mp4`, supports_streaming: true, width: 1080, height: 1920, duration: info.meta.duration || 30, caption: `🎞 <b>${{ ru: 'Погода на завтра · вся республика', uz: 'Ertangi ob-havo · butun respublika', en: 'Tomorrow’s weather · the whole republic' }[L]}</b>\n${{ ru: 'Ташкент, область и все регионы: день и ночь', uz: 'Toshkent, viloyat va barcha hududlar: kun va tun', en: 'Tashkent, its region and all regions: day and night' }[L]}`, parse_mode: 'HTML' });
+  return tg(env, 'sendVideo', { chat_id: chat, video: `https://raw.githubusercontent.com/${REPO}/${info.sha}/us_${L}.mp4`, supports_streaming: true, width: 1080, height: 1920, duration: info.meta.duration || 30, caption: ustCap(info.meta, L, { ru: 'вся республика', uz: 'butun respublika', en: 'the whole republic' }, { ru: 'Ташкент, область и все регионы: день и ночь', uz: 'Toshkent, viloyat va barcha hududlar: kun va tun', en: 'Tashkent, its region and all regions: day and night' }[L]), parse_mode: 'HTML' });
 }
 // the video of one region by its districts and towns (tools/uz_story.py --regions, branch ustory: ur_<region id>_<lang>.mp4)
 async function sendUregion(env, chat, lang, id) {
@@ -825,7 +834,7 @@ async function sendUregion(env, chat, lang, id) {
   if (!m || meta.day < today) return tg(env, 'sendMessage', { chat_id: chat, text: { ru: 'Видео по районам выходит каждый вечер, чуть позже будет готово.', uz: 'Tumanlar bo‘yicha video har kuni kechqurun chiqadi, birozdan keyin tayyor bo‘ladi.', en: 'The video by district comes out every evening, it will be ready a little later.' }[L] });
   const A = await adminData(env, 'UZ'), r = A && A.adm1.find(a => a.id === id);
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
-  return tg(env, 'sendVideo', { chat_id: chat, video: `https://raw.githubusercontent.com/${REPO}/${sha}/ur_${id}_${L}.mp4`, supports_streaming: true, width: 1080, height: 1920, duration: m.duration || 15, caption: `🎞 <b>${esc(r ? admName(r, L) : '')}</b> · ${{ ru: 'погода по районам и городам на завтра', uz: 'ertaga tumanlar va shaharlar bo‘yicha ob-havo', en: 'tomorrow’s weather by district and town' }[L]}`, parse_mode: 'HTML' });
+  return tg(env, 'sendVideo', { chat_id: chat, video: `https://raw.githubusercontent.com/${REPO}/${sha}/ur_${id}_${L}.mp4`, supports_streaming: true, width: 1080, height: 1920, duration: m.duration || 15, caption: ustCap({ day: meta.day, made: meta.made }, L, { ru: esc(r ? admName(r, L) : ''), uz: esc(r ? admName(r, L) : ''), en: esc(r ? admName(r, L) : '') }, { ru: 'по районам и городам: день и ночь', uz: 'tumanlar va shaharlar bo‘yicha: kun va tun', en: 'by district and town: day and night' }[L]), parse_mode: 'HTML' });
 }
 // every evening from 18:00 the owner gets the three videos in the bot, ready to put into the channel's story
 async function ustoryOwner(env, now, day) {
