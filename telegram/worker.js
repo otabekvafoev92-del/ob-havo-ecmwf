@@ -379,7 +379,12 @@ async function notifRowFor(env, chat) {  // the "Notify me about forecasts" row,
   if (!env.DB) return null; const u = await getUser(env, chat); if (!u || u.notif_on === 1 || !u.lang) return null;
   const X = gx(u.lang); return [{ text: X.nbtn, callback_data: `NY:${u.lang}:on` }];
 }
+// no country flags in the texts of the posts (the translations stay): a flag is two «regional indicator» letters; the buttons keep theirs
+const noFlags = t => typeof t === 'string' ? t.replace(/[\u{1F1E6}-\u{1F1FF}]{2}\uFE0F?[ \u00A0]?/gu, '') : t;
 async function tg(env, method, body) {
+  if (body && /^(sendMessage|editMessageText)$/.test(method) && typeof body.text === 'string') body = { ...body, text: noFlags(body.text) };
+  else if (body && /^(send(Photo|Video|Animation|Document|Audio)|editMessageCaption)$/.test(method) && typeof body.caption === 'string') body = { ...body, caption: noFlags(body.caption) };
+  else if (body && method === 'sendMediaGroup' && Array.isArray(body.media)) body = { ...body, media: body.media.map(m => typeof m.caption === 'string' ? { ...m, caption: noFlags(m.caption) } : m) };
   if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && (typeof body.caption === 'string' || /^send(Video|Animation)$/.test(method))) body = { ...body, caption: sig(body.caption || '', 1024, undefined, body.parse_mode === 'HTML') };
   else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0]) body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption || '', 1024, undefined, body.media[0].parse_mode === 'HTML') }, ...body.media.slice(1)] };
   else if (body && method === 'sendMessage' && typeof body.text === 'string' && (body.text.length >= 250 || body.chat_id === CHAN) && !(body.reply_markup && body.reply_markup.force_reply)) body = { ...body, text: sig(body.text, 4096, undefined, body.parse_mode === 'HTML') };
