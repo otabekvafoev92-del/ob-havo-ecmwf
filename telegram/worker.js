@@ -1784,7 +1784,7 @@ async function subMenu(env, chat, lang, rid, which, u) {
 // countries and cities are keyboards too: the chosen one is marked with ✅
 function countryRk(lang, cur) {  // the continents first (then the countries, the towns, the regions and districts), the current country as a shortcut
   const X = RKL[lang] || RKL.ru, C = CONT[lang] || CONT.ru;
-  const rows = [[{ text: `${FLAG.world} ${NAMES.world[lang]}` }], [{ text: C.AS }], [{ text: C.EU }], [{ text: C.AF }], [{ text: C.NA }], [{ text: C.SA }]];
+  const rows = [[{ text: `${FLAG.world} ${NAMES.world[lang]}` }]];  // the continents are inside «The whole world» (worldMenu)
   if (cur && cur !== 'UZ' && NAMES[cur] && FLAG[cur]) rows.unshift([{ text: `✅ ${FLAG[cur]} ${NAMES[cur][lang]}` }]);  // the current country: a shortcut
   rows.unshift([{ text: X.csearch }]);  // the search right after Uzbekistan
   rows.unshift([{ text: `${cur === 'UZ' ? '✅ ' : ''}${FLAG.UZ} ${NAMES.UZ[lang]}` }]);  // Uzbekistan first, one wide button
@@ -4010,6 +4010,10 @@ async function privateMsg(msg, env) {
     }
     if (ct) return sendCountries(env, chat.id, lang, ct, 0);
     const cid = !cmd && !rk && countryOf(text);
+    if (cid === 'world') {  // «The whole world»: the continents inside (and the world view itself as the first button)
+      const C = CONT[lang] || CONT.ru, N = NAVX[lang] || NAVX.ru, k = t => [{ text: t, callback_data: `KT:${lang}:${t}` }];
+      return tg(env, 'sendMessage', { chat_id: chat.id, text: `${FLAG.world} <b>${NAMES.world[lang]}</b> · ${{ ru: 'выберите часть света', uz: 'qit’ani tanlang', en: 'choose a continent' }[lang]}`, parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: `${FLAG.world} ${NAMES.world[lang]}`, callback_data: `CR:${lang}:world` }], k(C.AS), k(C.EU), k(C.AF), k(C.NA), k(C.SA), [{ text: N.back, callback_data: `L:${lang}` }]] } });
+    }
     if (cid) {  // a country from the keyboard: remember it and show its menu
       await saveUser(env, chat.id, { lang, region: cid });
       return tg(env, 'sendMessage', { chat_id: chat.id, text: `${FLAG[cid]} <b>${NAMES[cid][lang]}</b> · ${T[lang].menu}`, parse_mode: 'HTML', reply_markup: replyKb(env, lang, cid) });
