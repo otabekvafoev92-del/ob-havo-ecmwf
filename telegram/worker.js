@@ -226,7 +226,7 @@ export default {
         F.kb_done = await kv(env, 'kb_pairs_20261206_done'); F.kb_cur = await kv(env, 'kb_pairs_20261206_cur'); o.today = F; o.now = new Date().toISOString(); }
       return new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } }); }
     if (req.method === 'GET' && url.pathname === '/flags') { await db(env); const d = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10);  // today's posting flags in ONE query (keys and short values, no user data)
-      const r = (await env.DB.prepare("SELECT k, substr(v, 1, 200) AS v FROM meta WHERE k LIKE ?1 AND k NOT LIKE 'kb%' AND k NOT LIKE 'rxfid%' ORDER BY k LIMIT 200").bind('%' + d + '%').all()).results || [];
+      const r = (await env.DB.prepare("SELECT k, substr(v, 1, 200) AS v FROM meta WHERE (k LIKE ?1 OR k LIKE 'run_last_%') AND k NOT LIKE 'kb%' AND k NOT LIKE 'rxfid%' ORDER BY k LIMIT 200").bind('%' + d + '%').all()).results || [];
       return new Response(JSON.stringify({ now: new Date().toISOString(), day: d, flags: r }), { headers: { 'content-type': 'application/json' } }); }
     if (req.method === 'GET' && url.pathname === '/chan') { await db(env); const r = (await env.DB.prepare('SELECT sec, hour, last_day FROM notif WHERE chat_id = ?1 ORDER BY hour').bind(CHAN).all()).results; return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } }); }  // the channel's schedule (sections and hours only)
     if (req.method === 'GET' && url.pathname === '/broadcast') { const r = await broadcast(env); return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } }); }
@@ -240,7 +240,7 @@ export default {
   async scheduled(ev, env, ctx) {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
-    const run = (name, f) => f().catch(e => console.log(name, e && e.stack));
+    const run = async (name, f) => { let res = 'ok'; try { await f(); } catch (e) { console.log(name, e && e.stack); res = 'ERR ' + String((e && e.message) || e).slice(0, 140); } if (ev && ev.cron === WATCH_CRON) { try { await setKv(env, 'run_last_' + name, new Date().toISOString().slice(11, 19) + ' ' + res); } catch (e) { /* the limit of queries per run: the log is not worth more */ } } };   // the last result of each posting job (read by /flags)
     if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('watch', () => watchTick(env)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
