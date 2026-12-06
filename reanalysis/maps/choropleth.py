@@ -22,6 +22,11 @@ def _patches(ax, geom, **kw):
         ax.add_patch(PathPatch(MPath(verts, codes), **kw))
 
 
+# where each region's label stands (lon, lat): outside the country, right next to the region
+LABEL_AT = {'R3': (57.6, 46.1), 'R4': (58.4, 40.6), 'R5': (63.6, 44.7), 'R11': (61.6, 38.7), 'R12': (64.0, 37.1), 'R6': (69.6, 36.6), 'R7': (69.4, 38.9),
+            'R10': (66.6, 42.1), 'R9': (68.3, 42.8), 'R13': (69.9, 43.5), 'R8': (72.3, 42.7), 'R1': (73.3, 41.9), 'R0': (74.6, 40.8), 'R2': (73.6, 39.6)}
+
+
 def region_map(res, geoms, l, path, mode='t', highlight=None):
     """res['regions']: [{id,name{},t_anom,p_pct,p_dev,p_total}]; geoms: {id: shapely geometry}. mode 't' temperature anomaly, 'p' precipitation."""
     P = res['period']; reg = res['regions']; fig = VT.new_fig()
@@ -40,37 +45,16 @@ def region_map(res, geoms, l, path, mode='t', highlight=None):
         c = geom.representative_point()
         lab = (num(v, l, 1, True) if mode == 't' else num(v, l, 0) + '%') if v is not None else (num(r.get('p_dev'), l, 0, True) + ' ' + g('mm', l) if mode == 'p' else '—')
         short = r['name'][l].replace(' viloyati', '').replace(' обл.', '').replace(' Region', '')
-        pts.append((c.x, c.y, f"{short}  {lab}", fc))
-    # the labels OUTSIDE the map, in two columns (the west of the country on the left, the east on the right), each sorted north → south
-    # and joined to its region by a thin elbow line: no label covers a colour and no two lines cross
-    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys); kx = np.cos(np.radians(41.5))
-    import itertools
-    def _cross(p1, p2, q1, q2):
-        d = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-        return d(p1, p2, q1) * d(p1, p2, q2) < 0 and d(q1, q2, p1) * d(q1, q2, p2) < 0
-    def _place(ids, side):  # the best order of the labels in one column: no crossing lines first, then the shortest lines
-        n = len(ids); top, bot = y1 + 0.3, y0 - 0.3; slots = [top - (top - bot) * (k + 0.5) / n for k in range(n)]
-        kink = x0 - 0.45 if side == 'L' else x1 + 0.45; best = None
-        for perm in itertools.permutations(ids):
-            segs = [((kink, sy), (pts[i][0], pts[i][1])) for i, sy in zip(perm, slots)]
-            cr = sum(_cross(*segs[u], *segs[v]) for u in range(n) for v in range(u + 1, n)); ln = sum(np.hypot((a[0] - b[0]) * kx, a[1] - b[1]) for a, b in segs)
-            sc = (cr, ln)
-            if best is None or sc < best[0]: best = (sc, perm)
-        return best[0], list(zip(best[1], slots)), kink
-    idx = sorted(range(len(pts)), key=lambda i: pts[i][0]); best = None
-    for k in range(max(1, len(pts) // 2 - 1), min(len(pts), len(pts) // 2 + 2)):   # how many go to the left: the split with the fewest crossings
-        if k > 8 or len(pts) - k > 8: continue
-        L_, R_ = _place(idx[:k], 'L'), _place(idx[k:], 'R'); sc = (L_[0][0] + R_[0][0], L_[0][1] + R_[0][1])
-        if best is None or sc < best[0]: best = (sc, L_, R_)
-    for (sc, slots, kink), side in ((best[1], 'L'), (best[2], 'R')):
-        tx = x0 - 1.0 if side == 'L' else x1 + 1.0
-        for i, ty in slots:
-            px, py, txt, fc = pts[i]
-            ax.plot([px], [py], 'o', ms=5, mfc='#15202b', mec='white', mew=1.2, zorder=6)
-            ax.plot([px, kink, tx], [py, ty, ty], color='#15202b', alpha=0.55, lw=0.9, zorder=5, solid_capstyle='round')
-            ax.text(tx + (-0.08 if side == 'L' else 0.08), ty, txt, ha='right' if side == 'L' else 'left', va='center', fontsize=12.5, fontweight='bold', color='#15202b', zorder=7,
-                    bbox=dict(boxstyle='round,pad=0.35', fc='white', ec=fc, lw=2.2))
-    ax.set_xlim(x0 - 5.2, x1 + 5.2); ax.set_ylim(y0 - 0.6, y1 + 0.6); ax.set_aspect(1 / kx)
+        pts.append((c.x, c.y, f"{short}  {lab}", fc, r['id']))
+    # the labels just OUTSIDE the border, each next to its own region, scattered freely; a short thin line to the region (nothing covers the colours)
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys); kx = np.cos(np.radians(41.5)); lx, ly = [x0, x1], [y0, y1]
+    for px, py, txt, fc, rid in pts:
+        tx, ty = LABEL_AT.get(rid if isinstance(rid, str) else f'R{rid}', (px, py))
+        ax.plot([px], [py], 'o', ms=5, mfc='#15202b', mec='white', mew=1.2, zorder=6)
+        ax.annotate(txt, xy=(px, py), xytext=(tx, ty), ha='center', va='center', fontsize=12, fontweight='bold', color='#15202b', zorder=7, annotation_clip=False,
+                    bbox=dict(boxstyle='round,pad=0.32', fc='white', ec=fc, lw=2.2), arrowprops=dict(arrowstyle='-', color='#15202b', alpha=0.6, lw=1.0, shrinkA=0, shrinkB=2))
+        lx.append(tx); ly.append(ty)
+    ax.set_xlim(min(lx) - 1.4, max(lx) + 1.4); ax.set_ylim(min(ly) - 0.4, max(ly) + 0.4); ax.set_aspect(1 / kx)
     # the scale
     cax = fig.add_axes([0.78, 0.55, 0.03, 0.3]); sm = cm.ScalarMappable(norm=norm, cmap=cmap); cb = fig.colorbar(sm, cax=cax); cb.outline.set_visible(False); cb.ax.tick_params(labelsize=12, colors=BC['muted'], length=0)
     fig.text(0.78, 0.89, unit, fontsize=15, fontweight='bold', color=BC['ink'], va='center')
