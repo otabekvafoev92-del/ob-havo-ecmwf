@@ -387,6 +387,15 @@ async function tg(env, method, body) {
     const nr = await notifRowFor(env, body.chat_id).catch(() => null);
     if (nr) { const rm = body.reply_markup && body.reply_markup.inline_keyboard ? body.reply_markup : { inline_keyboard: [] }; body = { ...body, reply_markup: { ...rm, inline_keyboard: [...rm.inline_keyboard, nr] } }; }
   }
+  // every message the bot sends to a person has «⬅️ Back» (to the main menu) as its last button, unless it already has «Back» / «Main menu», is the main menu itself, the language choice, or a reply keyboard
+  if (body && typeof body.chat_id === 'number' && body.chat_id > 0 && /^send(Message|Photo|Video|Animation|Document|Audio)$/.test(method)) {
+    const rm = body.reply_markup, ik = rm && rm.inline_keyboard, other = rm && (rm.keyboard || rm.remove_keyboard || rm.force_reply);
+    if (!other && !(ik && ik.some(r => r.some(b => isHome(b) || isBack(b) || /^(MM|S|LS):/.test(b.callback_data || ''))))) {
+      let L = null; for (const r of ik || []) for (const b of r) { const m = /^\w+:(ru|uz|en)(:|$)/.exec(b.callback_data || ''); if (m) { L = m[1]; break; } }
+      if (!L) { const uu = await getUser(env, body.chat_id).catch(() => null); L = uu && NAVX[uu.lang] ? uu.lang : null; }
+      if (L) body = { ...body, reply_markup: { ...(rm || {}), inline_keyboard: [...(ik || []), [{ text: NAVX[L].back, callback_data: `HM:${L}` }]] } };
+    }
+  }
   if (body && body.reply_markup && (body.reply_markup.inline_keyboard || body.reply_markup.keyboard)) body = { ...body, reply_markup: dedupeKb(body.reply_markup) };
   if (body && body.reply_markup && body.reply_markup.inline_keyboard && body.chat_id !== CHAN) body = { ...body, reply_markup: vertKb(body.reply_markup) };  // the bot's one look: one wide button per row
   if (body && body.reply_markup && body.reply_markup.keyboard) { const { pairs: kp, ...rmk } = body.reply_markup; body = { ...body, reply_markup: { ...rmk, keyboard: kp ? rmk.keyboard : rmk.keyboard.flatMap(row => row.map(b => [b])) } }; }  // the keyboard under the input field too: one button per row, the order kept
