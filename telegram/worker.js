@@ -1777,6 +1777,20 @@ const RDX = { ru: { btn: '📡 Радар', t: '📡 <b>Радар</b> — ан�
   uz: { btn: '📡 Radar', t: '📡 <b>Radar</b> — 72 soatlik jonli xaritalar\n<i>Markaziy Osiyo · ECMWF prognozi</i>', p: '🌧 Yog‘in · 72 soat', tt: '🌡 Harorat · 72 soat', none: 'Radar hali tayyor emas — har prognozdan keyin yangilanadi.', pt: 'Yog‘in', tm: 'Harorat', area: 'Markaziy Osiyo', h: '72 soat', unit: { p: '3 soatlik miqdor, mm', t: '2 m balandlikdagi havo, °C' }, per: 'Davr', model: 'Model', run: 'Ishga tushirilgan', upd: 'Yangilandi', tz: 'Asia/Tashkent' },
   en: { btn: '📡 Radar', t: '📡 <b>Radar</b> — animated maps for 72 hours\n<i>Central Asia · ECMWF forecast</i>', p: '🌧 Precipitation · 72 hours', tt: '🌡 Temperature · 72 hours', none: 'The radar is not ready yet — it updates after every forecast.', pt: 'Precipitation', tm: 'Temperature', area: 'Central Asia', h: '72 hours', unit: { p: '3-hour total, mm', t: 'air at 2 m, °C' }, per: 'Period', model: 'Model', run: 'Run', upd: 'Updated', tz: 'Asia/Tashkent' } };
 let RADAR_MEMO = { t: 0, v: null };
+async function radarInfoW(env) {  // the world radar (branch radarw)
+  const b = await ghApi(env, 'branches/radarw').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+  const meta = sha ? await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/radar.json`).then(r => r.ok ? r.json() : null).catch(() => null) : null;
+  return meta && !meta.synthetic ? { sha, meta, at: b.commit.commit.committer.date } : null;
+}
+async function chanRadarW(env, mi, day) {  // 15:00: Radar · 72 h · the whole world — temperature and precipitation, uz then ru
+  const key = `chan_radarw_${day}`; if (mi < 900 || (await kv(env, key))) return;
+  const info = await radarInfoW(env); if (!info || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return; await setKv(env, key, '1');
+  const AR = { uz: 'Butun dunyo', ru: 'Весь мир' };
+  for (const L of ['uz', 'ru']) {
+    const media = radarAlbum(info, L).map(m => m.caption ? { ...m, caption: m.caption.replace(/· [^·\n<]*<\/b>/, `· ${AR[L]}</b>`) } : m);
+    const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, disable_notification: L === 'ru' }); if (!r.ok) { console.log('chan radarw', L, r.description); if (L === 'uz') { await setKv(env, key, ''); return; } }
+  }
+}
 async function radarInfo(env, fresh = false) {
   if (!fresh && Date.now() - RADAR_MEMO.t < 300e3) return RADAR_MEMO.v;
   const b = await ghApi(env, 'branches/radar').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
@@ -3107,7 +3121,7 @@ async function chanPost72(env, day, kind = '72') {
   for (const m of msgs) await tg(env, 'sendMessage', { chat_id: CHAN, text: m, parse_mode: 'HTML', reply_parameters: { message_id: r.result.message_id }, disable_notification: true });
 }
 // the channel's list (07.12.2026): 07:10 brief · 07:30 mountains (short video) · 08:00 satellite 6 h · 08:30 radar + today by region + buttons · 10:00 Amirsoy ·
-// 11:00 today in 14 regions · 12:50 (Sunday) 15 days · 19:50 world · 20:00 satellite of the day · 20:15 explainer · 20:40 tomorrow · 21:10 fog (only when expected)
+// 11:00 today in 14 regions · 12:50 (Sunday) 15 days · 15:00 radar · the whole world · 19:50 world · 20:00 satellite of the day · 20:15 explainer · 20:40 tomorrow · 21:10 fog (only when expected)
 async function chanPreview(env) {  // once (07.12.2026): the owner sees in the bot how the new channel posts look
   if (await kv(env, 'chan_prev_1207')) return; const admin = +(await kv(env, 'admin') || 0); if (!admin) return; await setKv(env, 'chan_prev_1207', '1');
   const nl = t => t.replace(/(?:🇺🇿|🇷🇺|🇬🇧)?[ \u00A0]*<b>(?:O‘zbekcha|Русский|English)<\/b>[ \u00A0]*\n?/g, '');
@@ -3149,6 +3163,7 @@ async function chanTick(env) {
   await ustoryOwner(env, now, day);
   await chanUstory(env, now, day);
   await chanRadar(env, now, day).catch(e => console.log('chanRadar', e && e.message));
+  await chanRadarW(env, mi, day).catch(e => console.log('chanRadarW', e && e.message));
   if (now.getUTCDay() === 0 && mi >= 770) await chanPost72(env, day, '15');  // Sunday 12:50: Uzbekistan · 15 days, 3-hour step (no other day)
 }
 // every evening: the day's satellite film (Meteosat IODC, visible light over the daylight hours) — one post, one video, three languages (tools/sat_fox.py, branch satfox)

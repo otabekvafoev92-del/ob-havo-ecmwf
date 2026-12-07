@@ -27,6 +27,18 @@ LAY = {
                  leg=[0.03, 0.062, 0.24, 0.022], leg_lab=0.04, leg_cap=(0.03, 0.098), leg_right=(0.27, 0.098), chart=None, wm=(0.5, 0.46), legbox=(0.014, 0.018, 0.272, 0.118)),
 }
 EXT = (40.0, 90.0, 33.5, 52.0)                       # lon0, lon1, lat0, lat1 — Central Asia (Turkmenistan … Kyrgyzstan, Kazakhstan to Astana)
+RES = 0.1                                            # the output grid, degrees (the world: 0.25)
+ASPECT = 1 / math.cos(math.radians(45.5))            # the world: plain lon/lat (1.0)
+LOFF = 0.28                                          # how far above its dot a city's label sits, degrees
+AREA = 'ca'
+WORLD_CITIES = [  # id, ru, uz, en, lon, lat, in the chart (none)
+    ('tas', 'Ташкент', 'Toshkent', 'Tashkent', 69.28, 41.31, 0), ('mow', 'Москва', 'Moskva', 'Moscow', 37.62, 55.75, 0), ('lon', 'Лондон', 'London', 'London', -0.13, 51.51, 0),
+    ('ist', 'Стамбул', 'Istanbul', 'Istanbul', 28.98, 41.01, 0), ('cai', 'Каир', 'Qohira', 'Cairo', 31.24, 30.04, 0), ('dxb', 'Дубай', 'Dubay', 'Dubai', 55.27, 25.2, 0),
+    ('del', 'Дели', 'Dehli', 'Delhi', 77.21, 28.61, 0), ('pek', 'Пекин', 'Pekin', 'Beijing', 116.4, 39.9, 0), ('tyo', 'Токио', 'Tokio', 'Tokyo', 139.69, 35.69, 0),
+    ('jkt', 'Джакарта', 'Jakarta', 'Jakarta', 106.85, -6.21, 0), ('syd', 'Сидней', 'Sidney', 'Sydney', 151.21, -33.87, 0), ('nbo', 'Найроби', 'Nayrobi', 'Nairobi', 36.82, -1.29, 0),
+    ('jnb', 'Йоханнесбург', 'Yoxannesburg', 'Johannesburg', 28.05, -26.2, 0), ('los', 'Лагос', 'Lagos', 'Lagos', 3.38, 6.52, 0), ('nyc', 'Нью-Йорк', 'Nyu-York', 'New York', -74.0, 40.71, 0),
+    ('lax', 'Лос-Анджелес', 'Los-Anjeles', 'Los Angeles', -118.24, 34.05, 0), ('mex', 'Мехико', 'Mexiko', 'Mexico City', -99.13, 19.43, 0), ('sao', 'Сан-Паулу', 'San-Paulu', 'São Paulo', -46.63, -23.55, 0),
+    ('bue', 'Буэнос-Айрес', 'Buenos-Ayres', 'Buenos Aires', -58.38, -34.6, 0), ('yak', 'Якутск', 'Yakutsk', 'Yakutsk', 129.73, 62.03, 0), ('anc', 'Анкоридж', 'Ankorij', 'Anchorage', -149.9, 61.22, 0)]
 TZ = 5                                               # Asia/Tashkent = UTC+5 (no daylight saving)
 SRC = 'ECMWF IFS'
 CITIES = [  # id, ru, uz, en, lon, lat, in the chart
@@ -97,7 +109,7 @@ def load_real(prob_npz, wx_npz):
     gw = X['grid'].item(); a0, a1, b0, b1 = crop_idx(gw['lon0'], gw['lat0'], gw['d'], gw['W'], gw['H'], EXT)
     ts = [int(s) for s in X['steps']]; T = X['T'][:, b0:b1, a0:a1].astype(np.float32)
     # one common output grid ~0.1°: bilinear/cubic from the two source grids, in lon/lat
-    lon = np.arange(EXT[0], EXT[1] + 1e-6, 0.1); lat = np.arange(EXT[3], EXT[2] - 1e-6, -0.1); LO, LA = np.meshgrid(lon, lat)
+    lon = np.arange(EXT[0], EXT[1] + 1e-6, RES); lat = np.arange(EXT[3], EXT[2] - 1e-6, -RES); LO, LA = np.meshgrid(lon, lat)
     def sample(arr, lon0, lat0, d, xo, yo, order):
         cx = (LO - (lon0 + xo * d)) / d; cy = ((lat0 - yo * d) - LA) / d
         return np.stack([map_coordinates(a, [cy, cx], order=order, mode='nearest') for a in arr]).astype(np.float32)
@@ -108,7 +120,7 @@ def load_real(prob_npz, wx_npz):
 def synth(run=None):
     """synthetic fields in the same shape: a rain/snow band moving east across the region, a temperature gradient with a daily cycle. For tests and previews only."""
     run = run or dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0, hour=0)
-    lon = np.arange(EXT[0], EXT[1] + 1e-6, 0.1); lat = np.arange(EXT[3], EXT[2] - 1e-6, -0.1); LO, LA = np.meshgrid(lon, lat); steps = list(range(0, 97, 3)); rng = np.random.RandomState(4)
+    lon = np.arange(EXT[0], EXT[1] + 1e-6, RES); lat = np.arange(EXT[3], EXT[2] - 1e-6, -RES); LO, LA = np.meshgrid(lon, lat); steps = list(range(0, 97, 3)); rng = np.random.RandomState(4)
     base = ndimage_noise(rng, LO.shape)
     T = np.stack([(14 - (LA - 33.5) * 0.9 - np.clip((LO - 72) * 0.5, 0, 6) + 4 * np.sin(2 * np.pi * ((s + (LO - 60) / 15 * 1.0) - 9) / 24) - s * 0.03 - 3 * base).astype(np.float32) for s in steps])
     psteps = list(range(3, 97, 3)); pw = [3] * len(psteps); R = []
@@ -153,13 +165,39 @@ AN = {
                up='Warming: on average {d}° warmer by the end of the period.', down='Cooling: on average {d}° colder by the end of the period.', flat='No sharp temperature changes expected.', rng='{a} to {b}°')}
 
 
+AW = {
+    'ru': dict(hot='Жарче всего: {c} (до {v}°).', cold='Холоднее всего: {c} (до {v}°).', wet='Больше всего осадков за 72 ч: {l}.', snow='Снег: {l}.', dry='Без заметных осадков: {l}.', tas='Ташкент: от {a}° до {b}°.', mm='мм'),
+    'uz': dict(hot='Eng issiq: {c} ({v}° gacha).', cold='Eng sovuq: {c} ({v}° gacha).', wet='72 soatda eng koʻp yogʻin: {l}.', snow='Qor: {l}.', dry='Sezilarli yogʻinsiz: {l}.', tas='Toshkent: {a}° dan {b}° gacha.', mm='mm'),
+    'en': dict(hot='Hottest: {c} (up to {v}°).', cold='Coldest: {c} (down to {v}°).', wet='Most precipitation over 72 h: {l}.', snow='Snow: {l}.', dry='No notable precipitation: {l}.', tas='Tashkent: {a}° to {b}°.', mm='mm')}
+
+
+def analyse_world(data, start, n):
+    hs = np.arange(0, n + 1); C = CITIES; P = np.zeros((len(hs), len(C))); T = np.zeros_like(P)
+    for i, h in enumerate(hs):
+        a, b = data.prate(start + h), data.temp(start + h)
+        for k, c in enumerate(C):
+            x = (c[4] - data.lon[0]) / RES; y = (data.lat[0] - c[5]) / RES
+            P[i, k] = float(map_coordinates(a, [[y], [x]], order=1, mode='nearest')[0]); T[i, k] = float(map_coordinates(b, [[y], [x]], order=1, mode='nearest')[0])
+    tot = P[:-1].sum(axis=0); mx = T.max(axis=0); mn = T.min(axis=0); f = lambda v: f'{v:+.0f}'.replace('+0', '0').replace('-0', '0') if abs(v) >= 0.5 else '0'; out = {}
+    for L in ('ru', 'uz', 'en'):
+        A, li = AW[L], 1 + ['ru', 'uz', 'en'].index(L); nm = [c[li] for c in C]
+        top = [k for k in np.argsort(-tot)[:3] if tot[k] >= 1]
+        sn = [nm[k] for k in np.argsort(-tot) if tot[k] >= 1 and (T[:, k][P[:, k] > 0.1].mean() if (P[:, k] > 0.1).any() else 9) < 0.5][:3]
+        kh, kc = int(np.argmax(mx)), int(np.argmin(mn))
+        tp = '\n'.join([A['wet'].format(l=', '.join(f"{nm[k]} {tot[k]:.0f} {A['mm']}" for k in top))] if top else [] + ([A['snow'].format(l=', '.join(sn))] if sn else []))
+        if sn and top: tp += '\n' + A['snow'].format(l=', '.join(sn))
+        tt = '\n'.join([A['hot'].format(c=nm[kh], v=f(mx[kh])), A['cold'].format(c=nm[kc], v=f(mn[kc])), A['tas'].format(a=f(mn[0]), b=f(mx[0]))])
+        out[L] = {'p': tp or A['dry'].format(l=', '.join(nm[:3])), 't': tt}
+    return out
+
+
 def analyse(data, start, n):
     """{lang: {'p': text, 't': text}}: the regions' totals, snow, the wettest day; the daily ranges, frost, the trend."""
     hs = np.arange(0, n + 1); P = np.zeros((len(hs), len(REGIONS))); T = np.zeros_like(P)
     for i, h in enumerate(hs):
         a, b = data.prate(start + h), data.temp(start + h)
         for k, r in enumerate(REGIONS):
-            x = (r[3] - data.lon[0]) / 0.1; y = (data.lat[0] - r[4]) / 0.1
+            x = (r[3] - data.lon[0]) / RES; y = (data.lat[0] - r[4]) / RES
             P[i, k] = float(map_coordinates(a, [[y], [x]], order=1, mode='nearest')[0]); T[i, k] = float(map_coordinates(b, [[y], [x]], order=1, mode='nearest')[0])
     loc = [data.run + dt.timedelta(hours=float(start + h) + TZ) for h in hs]; days = []
     for d in sorted({l.date() for l in loc}):
@@ -199,20 +237,20 @@ class Radar:
     def __init__(self, data, which, lang, start_h, hours=72, tstamp='', run_txt='', upd_txt='', layout='port'):
         self.lay = Y = LAY[layout]; self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
         self.fig = plt.figure(figsize=(self.W / DPI, self.H / DPI), dpi=DPI, facecolor='#eef2f6'); F = self.fig
-        self.mapax = F.add_axes(Y['map']); ax = self.mapax; ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3]); ax.set_aspect(1 / math.cos(math.radians(45.5)), adjustable='box'); ax.axis('off'); ax.set_facecolor('#cfe2ef')
+        self.mapax = F.add_axes(Y['map']); ax = self.mapax; ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3]); ax.set_aspect(ASPECT, adjustable='box'); ax.axis('off'); ax.set_facecolor('#cfe2ef')
         land, UZ, sea = rings_in_ext()
         ax.add_patch(plt.Rectangle((EXT[0] - 5, EXT[2] - 5), EXT[1] - EXT[0] + 10, EXT[3] - EXT[2] + 10, fc='#cfe2ef', ec='none', zorder=0))
         for a in land: ax.add_patch(patch(a, fc='#f6f3ec', ec='none', zorder=1))
         for a in sea: ax.add_patch(patch(a, fc='#cfe2ef', ec='none', zorder=2))
         self.im = ax.imshow(np.zeros((2, 2, 4)), extent=(EXT[0], EXT[1], EXT[2], EXT[3]), origin='upper', zorder=3, interpolation='bilinear', aspect=ax.get_aspect())
-        for a in land: ax.plot(a[:, 0], a[:, 1], color='#7f8d9d', lw=0.9, alpha=0.85, zorder=5)
-        for a in UZ: ax.plot(a[:, 0], a[:, 1], color='#14233a', lw=2.2, alpha=0.95, zorder=6)
+        for a in land: ax.plot(a[:, 0], a[:, 1], color='#7f8d9d', lw=0.9 if AREA == 'ca' else 0.5, alpha=0.85, zorder=5)
+        for a in UZ: ax.plot(a[:, 0], a[:, 1], color='#14233a' if AREA == 'ca' else '#d9531e', lw=2.2 if AREA == 'ca' else 1.6, alpha=0.95, zorder=6)
         ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3])
         self.lab = {}; self.rlab = []
         for k, c in enumerate(CITIES):
-            if c[0] in UZ_IDS or c[0] in {'ast', 'krg', 'aqt'}: continue  # far northern cities: the top edge belongs to the regions' labels
+            if AREA == 'ca' and (c[0] in UZ_IDS or c[0] in {'ast', 'krg', 'aqt'}): continue  # far northern cities: the top edge belongs to the regions' labels
             lo, la = c[4], c[5]; dot = ax.plot([lo], [la], 'o', ms=4, mfc='#14233a', mec='white', mew=1.2, zorder=8)[0]
-            t = ax.text(lo, la + 0.28, '', ha='center', va='bottom', fontsize=11.5, fontweight='bold', color='#14233a', zorder=9, bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#14233a33', lw=0.8, alpha=0.93)); self.lab[k] = t
+            t = ax.text(lo, la + LOFF, '', ha='center', va='bottom', fontsize=11.5 if AREA == 'ca' else 10.5, fontweight='bold', color='#14233a', zorder=9, bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#14233a33', lw=0.8, alpha=0.93)); self.lab[k] = t
         # the regions of Uzbekistan: labels at the edges of the map, a thin line to the point inside the region
         li = ['ru', 'uz', 'en'].index(lang)
         for r in REGIONS:
@@ -284,7 +322,7 @@ class Radar:
         F.text(fx, fy, f"{a}\n{b}\n{c}" if ml else f"{a} · {b}   {c}", fontsize=fs + (1 if ml else 0), color='#8091a4', ha=ha, va='top' if ml else 'center', linespacing=1.5)
 
     def sample_city(self, c, h, which):
-        d = self.d; x = (c[4] - d.lon[0]) / 0.1; y = (d.lat[0] - c[5]) / 0.1
+        d = self.d; x = (c[4] - d.lon[0]) / RES; y = (d.lat[0] - c[5]) / RES
         if which == 'temp': a = d.temp(h)
         else: a = d.prate(h) * 3.0
         return float(map_coordinates(a, [[y], [x]], order=1, mode='nearest')[0])
@@ -317,9 +355,16 @@ def encode(frames_iter, out, fps_in, size=(W_, H_)):
     p.stdin.close(); assert p.wait() == 0, 'ffmpeg failed'; tmp.replace(out); return out
 
 
+def set_world():
+    global EXT, RES, ASPECT, LOFF, AREA, CITIES, REGIONS
+    EXT = (-180.0, 180.0, -58.0, 80.0); RES = 0.25; ASPECT = 1.0; LOFF = 1.6; AREA = 'world'; CITIES = WORLD_CITIES; REGIONS = []
+    for L, w in (('ru', 'Весь мир'), ('uz', 'Butun dunyo'), ('en', 'Whole world')): TX[L]['area'] = w
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='ru,uz,en'); ap.add_argument('--which', default='precip,temp')
-    ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port']); a = ap.parse_args()
+    ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port']); ap.add_argument('--area', default='ca', choices=['ca', 'world']); a = ap.parse_args()
+    if a.area == 'world': set_world()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     now = dt.datetime.fromisoformat(a.now).replace(tzinfo=dt.timezone.utc) if a.now else dt.datetime.now(dt.timezone.utc)
     if a.fixture: data = synth(now.replace(hour=0, minute=0, second=0, microsecond=0))
@@ -329,7 +374,7 @@ def main():
     n = min(a.hours, maxh - start)
     run_txt = (data.run + dt.timedelta(hours=TZ)).strftime('%d.%m %H:%M'); upd_txt = (now + dt.timedelta(hours=TZ)).strftime('%H:%M %d.%m')
     meta = dict(layout=a.layout, width=LAY[a.layout]['size'][0], height=LAY[a.layout]['size'][1], run=data.run.strftime('%Y-%m-%dT%H:%M:%SZ'), built=now.strftime('%Y-%m-%dT%H:%M:%SZ'), start=(data.run + dt.timedelta(hours=start)).strftime('%Y-%m-%dT%H:%M:%SZ'), hours=n, tz='Asia/Tashkent', model=SRC, extent=EXT, synthetic=bool(a.fixture), files={})
-    meta['analysis'] = analyse(data, start, n)
+    meta['analysis'] = analyse_world(data, start, n) if AREA == 'world' else analyse(data, start, n); meta['area'] = AREA
     for L in a.langs.split(','):
         for which in a.which.split(','):
             R = Radar(data, which, L, start, n, run_txt=run_txt, upd_txt=upd_txt, layout=a.layout)

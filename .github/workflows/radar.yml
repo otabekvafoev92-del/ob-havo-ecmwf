@@ -9,7 +9,7 @@ jobs:
   v:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,3 +24,9 @@ jobs:
           cd radar && git init -q && git checkout -q -b radar && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar $(date -u +%F' '%H:%M)"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar
+          cd ..
+          # the whole world (glob.npz: precipitation at 0.5°, wx.npz: temperature) → branch radarw, the channel post at 15:00
+          if [ -f npz/glob.npz ]; then
+            timeout 2400 python -u -W ignore tools/radar_video.py radarw npz/glob.npz npz/wx.npz --area world --langs ru,uz,en || echo "world radar failed"
+            if [ -f radarw/radar.json ]; then cd radarw && git init -q && git checkout -q -b radarw && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar world $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radarw; fi
+          fi
