@@ -208,6 +208,66 @@ def analyse_world(data, start, n):
     return out
 
 
+# ---- cyclones and anticyclones (the world): the centres of low and high sea-level pressure now and 72 h later, matched by distance ----
+BOXES = [  # lon0, lon1, lat0, lat1, ru, uz, en — the first that holds the centre names it
+    (45, 90, 30, 50, 'Центральной Азией', 'Markaziy Osiyo', 'Central Asia'), (60, 140, 50, 80, 'Сибирью', 'Sibir', 'Siberia'), (90, 135, 30, 50, 'Монголией и Китаем', 'Mo‘g‘uliston va Xitoy', 'Mongolia and China'),
+    (-10, 45, 35, 75, 'Европой', 'Yevropa', 'Europe'), (-65, -10, 35, 75, 'Северной Атлантикой', 'Shimoliy Atlantika', 'the North Atlantic'), (25, 60, 12, 35, 'Ближним Востоком', 'Yaqin Sharq', 'the Middle East'),
+    (135, 180, 25, 70, 'северной частью Тихого океана', 'Tinch okeanining shimoli', 'the North Pacific'), (-180, -125, 25, 70, 'северной частью Тихого океана', 'Tinch okeanining shimoli', 'the North Pacific'),
+    (-125, -60, 25, 75, 'Северной Америкой', 'Shimoliy Amerika', 'North America'), (-180, 180, 65, 90, 'Арктикой', 'Arktika', 'the Arctic'), (-180, 180, -90, -35, 'Южным океаном', 'Janubiy okean', 'the Southern Ocean')]
+CY = {
+    'ru': dict(low='🌀 Циклон над {a}', high='🔵 Антициклон над {a}', hpa='гПа', mv='{d}', to=', к {a}', stay='почти на месте', deep='углубляется', fill='заполняется', ups='усиливается', down='ослабевает', same='без заметных изменений', gone='за 72 ч разрушится',
+               dirs={'E': 'смещается на восток', 'W': 'смещается на запад', 'N': 'смещается на север', 'S': 'смещается на юг', 'NE': 'смещается на северо-восток', 'NW': 'смещается на северо-запад', 'SE': 'смещается на юго-восток', 'SW': 'смещается на юго-запад'}),
+    'uz': dict(low='🌀 {a} ustida siklon', high='🔵 {a} ustida antisiklon', hpa='gPa', mv='{d}', to=', {a} tomon', stay='deyarli joyida turadi', deep='chuqurlashadi', fill='to‘lib, susayadi', ups='kuchayadi', down='susayadi', same='sezilarli o‘zgarmaydi', gone='72 soatda yemiriladi',
+               dirs={'E': 'sharqqa siljiydi', 'W': 'g‘arbga siljiydi', 'N': 'shimolga siljiydi', 'S': 'janubga siljiydi', 'NE': 'shimoli-sharqqa siljiydi', 'NW': 'shimoli-g‘arbga siljiydi', 'SE': 'janubi-sharqqa siljiydi', 'SW': 'janubi-g‘arbga siljiydi'}),
+    'en': dict(low='🌀 Cyclone over {a}', high='🔵 Anticyclone over {a}', hpa='hPa', mv='{d}', to=', towards {a}', stay='stays nearly in place', deep='deepens', fill='fills in', ups='strengthens', down='weakens', same='little change', gone='breaks up within 72 h',
+               dirs={'E': 'moves east', 'W': 'moves west', 'N': 'moves north', 'S': 'moves south', 'NE': 'moves north-east', 'NW': 'moves north-west', 'SE': 'moves south-east', 'SW': 'moves south-west'})}
+
+
+def _box(lo, la):
+    lo = ((lo + 180) % 360) - 180
+    for b in BOXES:
+        if b[0] <= lo <= b[1] and b[2] <= la <= b[3]: return b
+    return None
+
+
+def _centres(P, lon0, lat0, d, kind):
+    from scipy.ndimage import minimum_filter, maximum_filter, gaussian_filter
+    sm = gaussian_filter(np.nan_to_num(P, nan=1013.0), 2); w = int(round(14 / d)) | 1
+    ext = (sm == (minimum_filter if kind == 'low' else maximum_filter)(sm, size=w, mode='wrap'))
+    ok = ext & ((sm <= 1000) if kind == 'low' else (sm >= 1030)); ys, xs = np.nonzero(ok); out = []
+    for y, x in zip(ys, xs):
+        la = lat0 - y * d; lo = lon0 + x * d
+        if 20 <= abs(la) <= 80: out.append((float(sm[y, x]), lo, la))
+    out.sort(key=lambda c: c[0] if kind == 'low' else -c[0]); return out
+
+
+def cyclones(wx_npz, run_h0, hours):
+    X = np.load(wx_npz, allow_pickle=True)
+    if 'P' not in X.files: return None
+    g = X['grid'].item(); st = [int(s) for s in X['steps']]; P = X['P'].astype(np.float32)
+    i0 = int(np.argmin([abs(s - run_h0) for s in st])); i1 = int(np.argmin([abs(s - (run_h0 + hours)) for s in st]))
+    out = {L: [] for L in CY}
+    for kind in ('low', 'high'):
+        a = _centres(P[i0], g['lon0'], g['lat0'], g['d'], kind); b = _centres(P[i1], g['lon0'], g['lat0'], g['d'], kind)
+        a = [c for c in a if c[2] > 0 and _box(c[1], c[2])][:2] or [c for c in a if _box(c[1], c[2])][:1]
+        for p0, lo0, la0 in a:
+            dist = lambda c: math.hypot(((c[1] - lo0 + 180) % 360) - 180, c[2] - la0)
+            m = min(b, key=dist, default=None); m = m if m and dist(m) <= 40 else None
+            b0 = _box(lo0, la0)
+            for L, A in CY.items():
+                nm = b0[4 + ['ru', 'uz', 'en'].index(L)]; head = (A['low'] if kind == 'low' else A['high']).format(a=nm)
+                if not m: out[L].append(f"{head} ({p0:.0f} {A['hpa']}) {A['gone']}."); continue
+                dx = ((m[1] - lo0 + 180) % 360) - 180; dy = m[2] - la0
+                if math.hypot(dx, dy) < 5: mv = A['stay']
+                else:
+                    ang = math.degrees(math.atan2(dy, dx)) % 360; dk = ['E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'][int(((ang + 22.5) % 360) // 45)]; mv = A['dirs'][dk]
+                    b1 = _box(m[1], m[2])
+                    if b1 and b1[4] != b0[4]: mv += A['to'].format(a=b1[4 + ['ru', 'uz', 'en'].index(L)])
+                dp = m[0] - p0; tr = (A['deep'] if dp <= -4 else A['fill'] if dp >= 4 else A['same']) if kind == 'low' else (A['ups'] if dp >= 4 else A['down'] if dp <= -4 else A['same'])
+                out[L].append(f"{head} ({p0:.0f} {A['hpa']}) {mv}; {m[0]:.0f} {A['hpa']} — {tr}.")
+    return {L: '\n'.join(v) for L, v in out.items()}
+
+
 def analyse(data, start, n):
     """{lang: {'p': text, 't': text}}: the regions' totals, snow, the wettest day; the daily ranges, frost, the trend."""
     hs = np.arange(0, n + 1); P = np.zeros((len(hs), len(REGIONS))); T = np.zeros_like(P)
@@ -424,6 +484,12 @@ def main():
     run_txt = (data.run + dt.timedelta(hours=TZ)).strftime('%d.%m %H:%M'); upd_txt = (now + dt.timedelta(hours=TZ)).strftime('%H:%M %d.%m')
     meta = dict(layout=a.layout, width=LAY[a.layout]['size'][0], height=LAY[a.layout]['size'][1], run=data.run.strftime('%Y-%m-%dT%H:%M:%SZ'), built=now.strftime('%Y-%m-%dT%H:%M:%SZ'), start=(data.run + dt.timedelta(hours=start)).strftime('%Y-%m-%dT%H:%M:%SZ'), hours=n, tz='Asia/Tashkent', model=SRC, extent=EXT, synthetic=bool(a.fixture), files={})
     meta['analysis'] = analyse_world(data, start, n) if AREA == 'world' else analyse(data, start, n); meta['area'] = AREA
+    if AREA == 'world' and not a.fixture:
+        try:
+            cy = cyclones(a.npz[1], start, n)
+            if cy:
+                for L in meta['analysis']: meta['analysis'][L]['c'] = cy[L]
+        except Exception as e: print('cyclones failed', repr(e))
     for L in a.langs.split(','):
         for which in a.which.split(','):
             R = Radar(data, which, L, start, n, run_txt=run_txt, upd_txt=upd_txt, layout=a.layout)

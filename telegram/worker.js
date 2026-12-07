@@ -737,6 +737,20 @@ async function vidUrl(rid, L, t = '') { const a = p15url(rid, L, t); if (await h
 const VMX = { ru: { h: '🌤 <b>Прогноз</b> — что показать?', prob: '🌧 Осадки · 15 дней', temp: '🌡 Температура · 15 дней', cloud: '☁️ Тучи и грозы · 15 дней', moist: '🧭 Откуда идёт влага', weeks: '📅 По неделям', sat: '🛰 Спутник сейчас', air: '🌫 Воздух · 24 часа', risk: '⚠️ Опасная погода · 15 дней', place: '📍 Моё место крупно', ccap: 'Тучи и грозы · 15 дней по часам · ветер' },
   uz: { h: '🌤 <b>Prognoz</b> — nimani ko‘rsatay?', prob: '🌧 Yog‘in · 15 kun', temp: '🌡 Harorat · 15 kun', cloud: '☁️ Bulut va momaqaldiroq · 15 kun', moist: '🧭 Namlik qayerdan', weeks: '📅 Haftalar bo‘yicha', sat: '🛰 Sun’iy yo‘ldosh', air: '🌫 Havo · 24 soat', risk: '⚠️ Xavfli ob-havo · 15 kun', place: '📍 Joyim yaqindan', ccap: 'Bulut va momaqaldiroq · 15 kun soatma-soat · shamol' },
   en: { h: '🌤 <b>Forecast</b> — what shall I show?', prob: '🌧 Precipitation · 15 days', temp: '🌡 Temperature · 15 days', cloud: '☁️ Clouds · 15 days', moist: '🧭 Where moisture comes from', weeks: '📅 By weeks', sat: '🛰 Satellite now', air: '🌫 Air · 24 hours', risk: '⚠️ Dangerous weather · 15 days', place: '📍 My place close up', ccap: 'Clouds and thunderstorms · 15 days by the hour · wind' } };
+function fogSummary(R, L) {  // the conclusion: where the fog is (regions, districts), from when to when, how many hours, the worst visibility
+  const L2 = L === 'uz' ? 'uz' : 'ru', hm = t => String(t).slice(11, 16), hrs = d => Math.max(1, Math.round((Date.parse(d.to) - Date.parse(d.frm)) / 3600e3) + 1);
+  const W = { ru: { h: '🌫 <b>Туман: где и надолго ли</b>', d: n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'район' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'района' : 'районов'}`, hh: n => `${n} ч`, vis: 'видимость до', m: 'м',
+      c: (top, avg, lg, end) => `<b>Вывод:</b> больше всего тумана — ${top}. В среднем туман держится около ${avg} ч; дольше всего — ${lg}. Рассеется к ${end}.` },
+    uz: { h: '🌫 <b>Tuman: qayerda va qancha davom etadi</b>', d: n => `${n} ta tuman`, hh: n => `${n} soat`, vis: 'ko‘rinish', m: 'm gacha',
+      c: (top, avg, lg, end) => `<b>Xulosa:</b> tuman eng ko‘p — ${top}. O‘rtacha ${avg} soat davom etadi; eng uzoq — ${lg}. ${end} ga borib tarqaladi.` } }[L2];
+  const rows = R.map(r => { const ds = r.districts || []; if (!ds.length) return null; const f = ds.map(d => d.frm).sort()[0], t = ds.map(d => d.to).sort().slice(-1)[0], hs = ds.map(hrs).sort((a, b) => a - b), med = hs[Math.floor(hs.length / 2)], vs = ds.map(d => d.vis).filter(v => v != null);
+    return { r, n: ds.length, f, t, med, vmin: vs.length ? Math.max(50, Math.round(Math.min(...vs) / 50) * 50) : null }; }).filter(Boolean).sort((a, b) => b.n - a.n);
+  if (!rows.length) return '';
+  const all = R.flatMap(r => (r.districts || []).map(d => ({ d, r, h: hrs(d) }))), avg = Math.round(all.reduce((a, x) => a + x.h, 0) / all.length), lg = all.sort((a, b) => b.h - a.h)[0], end = rows.map(x => x.t).sort().slice(-1)[0];
+  const lines = rows.slice(0, 8).map(x => `• <b>${esc(x.r[L2])}</b>: ${W.d(x.n)}, ${hm(x.f)}–${hm(x.t)} (${L2 === 'ru' ? 'обычно' : 'odatda'} ~${W.hh(x.med)})${x.vmin != null ? `, ${W.vis} ${x.vmin} ${W.m}` : ''}`);
+  const top = rows.slice(0, 3).map(x => esc(x.r[L2])).join(', ').replace(/\.$/, '');
+  return [W.h, ...lines, '', W.c(top, avg, `${esc(lg.d[L2])} (${esc(lg.r[L2])}), ${hm(lg.d.frm)}–${hm(lg.d.to)}, ${W.hh(lg.h)}`, hm(end))].join('\n');
+}
 async function sendFog(env, chat, lang, rid, quiet) {  // 🌫 fog in the next 24 hours: in Uzbekistan region by region, district by district (tools/fog_list.py, hourly); elsewhere at the person's place
   const X = { ru: { h: '🌫 <b>Туман в ближайшие сутки</b>', none: '🌫 В ближайшие сутки тумана не ожидается.', vis: 'видимость до {v} м', mine: '📍 У вас', src: 'Прогноз: ECMWF, ICON, GFS (Open-Meteo)', tip: '🚗 На дорогах будьте осторожны: включите ближний свет и держите дистанцию.' },
     uz: { h: '🌫 <b>Keyingi sutkada tuman</b>', none: '🌫 Keyingi sutkada tuman kutilmaydi.', vis: 'ko‘rinish {v} m gacha', mine: '📍 Sizda', src: 'Prognoz: ECMWF, ICON, GFS (Open-Meteo)', tip: '🚗 Yo‘lda ehtiyot bo‘ling: yaqin chiroqni yoqing va masofani saqlang.' },
@@ -754,6 +768,12 @@ async function sendFog(env, chat, lang, rid, quiet) {  // 🌫 fog in the next 2
     if (await head(fv)) {  // the 24-hour fog video, with a short caption (your district, how many districts)
       const nD = R.reduce((a_, r) => a_ + r.districts.length, 0);
       await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+      if (chat === CHAN) {  // the channel: the video, then the conclusion (uz and ru) as a reply under it
+        const v = await tg(env, 'sendVideo', { chat_id: chat, video: `${fv}?v=${Math.floor(Date.now() / 1800e3)}`, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML', caption: `${X.h}\n${X.tip}` });
+        const txt = [fogSummary(R, 'uz'), fogSummary(R, 'ru')].filter(Boolean).join('\n\n▬▬▬▬▬▬▬▬▬▬\n\n');
+        if (txt) await tg(env, 'sendMessage', { chat_id: chat, text: txt.slice(0, 4000), parse_mode: 'HTML', disable_notification: true, ...(v.ok ? { reply_parameters: { message_id: v.result.message_id } } : {}) });
+        return v;
+      }
       return tg(env, 'sendVideo', { chat_id: chat, video: `${fv}?v=${Math.floor(Date.now() / 1800e3)}`, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML',
         caption: [X.h, mine ? `${X.mine}: <b>${esc(mine[L2])}</b> — ${span(mine)}` : '', `${{ ru: 'Районов в тумане', uz: 'Tumanli tumanlar', en: 'Districts with fog' }[lang]}: ${nD}`, X.tip].filter(Boolean).join('\n'),
         ...(chat > 0 ? { reply_markup: { inline_keyboard: [[notifBtn(lang, 'fog')]] } } : {}) });
@@ -906,7 +926,9 @@ async function chanUstory(env, now, day) {
   const T = { uz: ['🇺🇿 <b>O‘zbekcha</b>', `🎞 <b>Ertangi ob-havo · ${dm} (${WDL.uz[wd].toLowerCase()})</b>`, 'Toshkent tumanlari, viloyat va butun respublika: kun va tun harorati.'], ru: ['🇷🇺 <b>Русский</b>', `🎞 <b>Погода на завтра · ${dm} (${WDL.ru[wd].toLowerCase()})</b>`, 'Ташкент по районам, область и вся республика: температура днём и ночью.'], en: ['🇬🇧 <b>English</b>', `🎞 <b>Tomorrow’s weather · ${dm} (${WDL.en[wd]})</b>`, 'Tashkent by district, its region and the whole republic: day and night temperatures.'] };
   const blk = L => `${T[L][0]}\n${T[L][1]}\n${T[L][2]}`, SEP = '\n\n▬▬▬▬▬▬▬▬▬▬\n\n';
   const media = ['uz', 'ru', 'en'].map((L, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/us_${L}.mp4`, width: 1080, height: 1920, duration: info.meta.duration || 30, supports_streaming: true, ...(i ? {} : { caption: `${blk('uz')}${SEP}${blk('ru')}${SEP}${blk('en')}\n\nℹ️ ECMWF · Open-Meteo`, parse_mode: 'HTML' }) }));
-  const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media }); if (!r.ok) { console.log('chan ustory', r.description); await setKv(env, key, ''); }
+  const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media }); if (!r.ok) { console.log('chan ustory', r.description); await setKv(env, key, ''); return; }
+  const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(x => x.ok ? x.json() : null).catch(() => null), txt = A && A.adm1 ? repRegionsBi(A, 1) : '';  // tomorrow by region, in text, under the video
+  if (txt && r.result && r.result[0]) await tg(env, 'sendMessage', { chat_id: CHAN, text: txt, parse_mode: 'HTML', disable_notification: true, reply_parameters: { message_id: r.result[0].message_id } });
 }
 async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one menu: two big buttons a row
   const X = VMX[lang] || VMX.ru, b = (t, k) => ({ text: X[t], callback_data: `${k}:${lang}:${rid}` }), pl = u && u.place ? JSON.parse(u.place) : null;
@@ -1789,6 +1811,8 @@ async function chanRadarW(env, mi, day) {  // 15:00: Radar · 72 h · the whole 
   for (const L of ['uz', 'ru']) {
     const media = radarAlbum(info, L).map(m => m.caption ? { ...m, caption: m.caption.replace(/· [^·\n<]*<\/b>/, `· ${AR[L]}</b>`) } : m);
     const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, disable_notification: L === 'ru' }); if (!r.ok) { console.log('chan radarw', L, r.description); if (L === 'uz') { await setKv(env, key, ''); return; } }
+    const cy = info.meta.analysis && info.meta.analysis[L] && info.meta.analysis[L].c;
+    if (cy && r.ok && r.result && r.result[0]) await tg(env, 'sendMessage', { chat_id: CHAN, text: `<b>${L === 'uz' ? 'Siklon va antisiklonlar · 72 soat' : 'Циклоны и антициклоны · 72 часа'}</b>\n${esc(cy)}`, parse_mode: 'HTML', disable_notification: true, reply_parameters: { message_id: r.result[0].message_id } });
   }
 }
 async function radarInfo(env, fresh = false) {
@@ -2901,7 +2925,12 @@ async function specTick(env) {
         const cp = prettyCap(st.cap || S.cap), wh = S.vert ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
         const r = await tg(env, 'sendVideo', L === 'uz' ? { chat_id: CHAN, video: url, supports_streaming: true, ...wh, caption: cp.uz, parse_mode: 'HTML' }
           : { chat_id: S.both ? CHAN : await kv(env, 'admin'), video: url, supports_streaming: true, ...wh, caption: cp.ru, parse_mode: 'HTML', disable_notification: !S.both }); budget--;  // both: the channel gets the Russian one too
-        const v = r.ok && r.result.video; if (v) { st.fid[L] = v.file_id; if (L === 'uz' || S.both) (st.mid = st.mid || {})[L] = r.result.message_id; } else { console.log('spec', S.id, L, r.description); await specNote(env, S.id + '_' + L + '_err', `⚠️ Пост «${S.id}» (${L}) не отправлен в канал: ${r.description || 'нет ответа Telegram'}.`); await setKv(env, 'spec_err_' + S.id, `${L}: ${r.description || 'no answer'} @${new Date().toISOString().slice(11, 16)}Z`); }
+        const v = r.ok && r.result.video; if (v) { st.fid[L] = v.file_id; if (L === 'uz' || S.both) (st.mid = st.mid || {})[L] = r.result.message_id;
+          if (L === 'uz' && /^short_m_/.test(S.id)) {  // «today in 14 regions»: the day's signals in text under the video
+            const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(x => x.ok ? x.json() : null).catch(() => null); budget--;
+            const nm = a => a.name.ru === 'Ташкент' ? ['Toshkent sh.', 'г. Ташкент'] : a.name.ru === 'Ташкентская обл.' ? ['Toshkent vil.', 'Ташкентская обл.'] : [String(a.name.uz || a.name.ru).replace(/ viloyati$/, ''), String(a.name.ru).replace(/ обл\.$/, '')];
+            const sg = A && A.adm1 ? signalsBi(A, 0, nm) : ''; if (sg) { await tg(env, 'sendMessage', { chat_id: CHAN, text: `<b>Bugungi signallar · Сигналы на сегодня</b>\n${sg}`, parse_mode: 'HTML', disable_notification: true, reply_parameters: { message_id: r.result.message_id } }); budget--; }
+          } } else { console.log('spec', S.id, L, r.description); await specNote(env, S.id + '_' + L + '_err', `⚠️ Пост «${S.id}» (${L}) не отправлен в канал: ${r.description || 'нет ответа Telegram'}.`); await setKv(env, 'spec_err_' + S.id, `${L}: ${r.description || 'no answer'} @${new Date().toISOString().slice(11, 16)}Z`); }
       }
       if (!st.fid.uz) { delete st.fid; continue; }
       st.after = 0; await setKv(env, 'spec_' + S.id, JSON.stringify(st));
@@ -3054,13 +3083,25 @@ async function startTick(env) {
   }
 }
 // a second message under the video (a caption is limited to 1024 characters): every region, today and tomorrow, as quotes
-function repRegionsBi(A) {  // today in every region, ONE list (numbers once), names uz · ru, the official order
+function signalsBi(A, k, nm) {  // the day's signals in short: where rain / snow is likely, frost at night, the warmest and the coldest region
+  const v = [...A.adm1].sort(regCmp).filter(a => a.v && a.v[k]); if (!v.length) return '';
+  const names = (arr, i) => arr.map(a => nm(a)[i]).join(', '), wet = v.filter(a => a.v[k][2] >= 60), snow = wet.filter(a => a.v[k][3]), rain = wet.filter(a => !a.v[k][3]), frost = v.filter(a => a.v[k][0] < 0);
+  const sg = x => (x > 0.5 ? '+' : x < -0.5 ? '−' : '') + Math.abs(Math.round(x)) + '°', hot = v.reduce((a, b) => b.v[k][1] > a.v[k][1] ? b : a), cold = v.reduce((a, b) => b.v[k][0] < a.v[k][0] ? b : a), out = [];
+  if (snow.length) out.push(`❄️ Qor · снег: ${names(snow, 0)} · ${names(snow, 1)}`);
+  if (rain.length) out.push(`🌧 Yomg‘ir · дождь: ${names(rain, 0)} · ${names(rain, 1)}`);
+  if (!wet.length) out.push('☀️ Sezilarli yog‘insiz · без заметных осадков');
+  if (frost.length) out.push(`🥶 Tunda sovuq · ночью мороз: ${frost.length}/14, ${nm(cold)[0]} · ${nm(cold)[1]} ${sg(cold.v[k][0])}`);
+  out.push(`🌡 Eng iliq · теплее всего: ${nm(hot)[0]} · ${nm(hot)[1]} ${sg(hot.v[k][1])}`);
+  return out.join('\n');
+}
+function repRegionsBi(A, k = 0) {  // today in every region, ONE list (numbers once), names uz · ru, the official order
   const sg = v => (v > 0.5 ? '+' : v < -0.5 ? '−' : '') + Math.abs(Math.round(v)) + '°', ic = v => v[2] >= 60 ? (v[3] ? '❄️' : '🌧') : v[2] >= 30 ? '☁️' : '☀️';
   const nm = a => a.name.ru === 'Ташкент' ? ['Toshkent sh.', 'г. Ташкент'] : a.name.ru === 'Ташкентская обл.' ? ['Toshkent vil.', 'Ташкентская обл.'] : [String(a.name.uz || a.name.ru).replace(/ viloyati$/, ''), String(a.name.ru).replace(/ обл\.$/, '')];
-  if (!A.days || !A.days[0]) return '';
-  const dt = new Date(A.days[0] + 'T12:00:00Z'), MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-  const rows = [...A.adm1].sort(regCmp).filter(a => a.v && a.v[0]).map(a => { const v = a.v[0], [u, r] = nm(a); return `${ic(v)} <b>${esc(u)}</b> · ${esc(r)} — ${sg(v[1])} / ${sg(v[0])}${v[2] >= 30 ? ` · 💧${v[2]}%` : ''}`; });
-  return `<b>Bugun, ${dt.getUTCDate()}-${MU[dt.getUTCMonth()]} · Сегодня, ${dt.getUTCDate()} ${MR[dt.getUTCMonth()]}</b>\n☀️ kunduz · день / 🌙 tun · ночь\n<blockquote expandable>${rows.join('\n')}</blockquote>\n<i>💧 yog‘in ehtimoli · вероятность осадков</i>`;
+  if (!A.days || !A.days[k]) return '';
+  const dt = new Date(A.days[k] + 'T12:00:00Z'), MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const rows = [...A.adm1].sort(regCmp).filter(a => a.v && a.v[k]).map(a => { const v = a.v[k], [u, r] = nm(a); return `${ic(v)} <b>${esc(u)}</b> · ${esc(r)} — ${sg(v[1])} / ${sg(v[0])}${v[2] >= 30 ? ` · 💧${v[2]}%` : ''}`; });
+  const sig = signalsBi(A, k, nm);
+  return `<b>${k ? 'Ertaga' : 'Bugun'}, ${dt.getUTCDate()}-${MU[dt.getUTCMonth()]} · ${k ? 'Завтра' : 'Сегодня'}, ${dt.getUTCDate()} ${MR[dt.getUTCMonth()]}</b>${sig ? '\n' + sig : ''}\n☀️ kunduz · день / 🌙 tun · ночь\n<blockquote expandable>${rows.join('\n')}</blockquote>\n<i>💧 yog‘in ehtimoli · вероятность осадков</i>`;
 }
 function repRegions(A, lang, todayOnly = false) {
   const L = lang === 'uz' || lang === 'en' ? lang : 'ru', ME = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], TR = { uz: ['Bugun', 'Ertaga', '☀️ Kunduz / 🌙 Tun', 'Belgilar: ☀️ kunduz / 🌙 tun · 💧 yog‘in ehtimoli'], ru: ['Сегодня', 'Завтра', '☀️ День / 🌙 Ночь', 'Обозначения: ☀️ день / 🌙 ночь · 💧 вероятность осадков'], en: ['Today', 'Tomorrow', '☀️ Day / 🌙 Night', 'Legend: ☀️ day / 🌙 night · 💧 chance of precipitation'] }[L], sg = v => v == null ? '–' : `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`;
