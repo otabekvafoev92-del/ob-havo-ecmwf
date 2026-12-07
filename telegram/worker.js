@@ -3092,6 +3092,8 @@ async function blastTick(env) {
 const STARTS = [['chan72.yml', 6 * 60 + 2], ['satfox.yml', 16 * 60 + 50], ['hazard.yml', 17 * 60 + 20], ['ustory.yml', 17 * 60 + 35], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
 async function startTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), mi = now.getUTCHours() * 60 + now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
+  { const dd = now.getUTCDate(), ym = day.slice(0, 7), rk = `start_rean_${ym}`;  // the month's reanalysis: GitHub's own schedule (the 7th, 08:17) is sometimes skipped — the bot starts it itself on the 7th–9th, once a month
+    if (dd >= 7 && dd <= 9 && mi >= 540 && !(await kv(env, rk))) { await setKv(env, rk, '1'); await ghApi(env, 'actions/workflows/reanalysis.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main' }), headers: { 'content-type': 'application/json' } }).catch(() => null); } }
   for (const [wf, at, tag] of STARTS) {
     if (mi < at || mi > at + 120) continue;
     const key = `start_${wf}_${tag || ''}_${day}`, st = await kv(env, key);
