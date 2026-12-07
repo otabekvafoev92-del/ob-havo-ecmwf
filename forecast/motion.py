@@ -95,6 +95,10 @@ def _hlegend(fig, rect, rows, edges, ext_lo=False, names=None):
 
 
 def build(D, out, l, start=None, tshift=None):
+    ok = ~np.isnan(np.array(D['p'], float)).all(axis=0); nv = int(np.nonzero(ok)[0].max()) + 1     # the run ends before the month does: keep the days with data
+    if nv < len(D['days']):
+        D = {k: (v[:nv] if k == 'days' else [r[:nv] for r in v] if k in ('p', 's', 'ps', 'pr', 't') else v) for k, v in D.items()}
+        if tshift is not None: tshift = list(tshift)[:nv]
     T = TX[l]; days = [dt.date.fromisoformat(x) for x in D['days']]; P, SW, PS, la, lo, TG = grids(D)
     k0 = next((i for i, d in enumerate(days) if start and d >= dt.date.fromisoformat(start)), 0); days = days[k0:]; P, SW, PS, TG = P[k0:], SW[k0:], PS[k0:], TG[k0:]
     w = np.array(D['w_uz'], float); w = w / w.sum(); pts = D['points']; A = lambda key: np.array(D[key], float)[:, k0:]

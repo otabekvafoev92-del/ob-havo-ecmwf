@@ -33,7 +33,9 @@ for f in sorted(glob.glob(str(d / '*.json'))):
                 cand = [k for k in ks if k <= dd] or ks[:1]; tshift.append(sh[cand[-1]] if cand else 0.0)
             for l in ('ru', 'uz', 'en'): mbuild(DD, d / f'{key}_motion_{l}.mp4', l, tshift=tshift)
             motion = True
-        except Exception as e: print('motion failed', key, repr(e))
+        except Exception as e:
+            print('motion failed', key, repr(e)); import shutil
+            for x in d.glob('.mot_*'): shutil.rmtree(x, ignore_errors=True)
     for k, x in enumerate(uz['decades']):
         if not x: continue
         try: fmap.build(fc, d, k, ['ru', 'uz', 'en'], key, True); media.append(k + 1)
