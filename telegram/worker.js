@@ -1825,7 +1825,7 @@ async function chanRadarW(env, mi, day) {  // 15:00: Radar · 72 h · the whole 
 }
 async function radarwRedo(env) {  // once (07.12.2026): today's first world post (two albums, two texts) is removed and posted again in the new form
   if (await kv(env, 'radarw_redo_1207')) return;
-  const w = await radarInfoW(env); if (!w || Date.parse(w.at) < Date.parse('2026-12-07T13:30:00Z')) return;  // wait for the build with the new cyclone text
+  const w = await radarInfoW(env); if (!w || Date.parse(w.at) < Date.parse('2026-12-07T13:02:00Z')) return;  // wait for the build with the new cyclone text
   await setKv(env, 'radarw_redo_1207', 'run');
   const admin = await kv(env, 'admin'); const m = await tg(env, 'sendMessage', { chat_id: CHAN, text: '.', disable_notification: true, nosig: true }); if (!m.ok) return;
   const N = m.result.message_id; await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: N });
