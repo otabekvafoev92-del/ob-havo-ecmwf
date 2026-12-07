@@ -1396,6 +1396,11 @@ async function mtnSub(env, chat) { if (!env.DB) return null; await db(env); retu
 const MTA = { ru: { pick: 'Выберите место — расскажу про снег и лучшие дни:', all: '📋 Все горы текстом' },
               uz: { pick: 'Joyni tanlang — qor va eng yaxshi kunlarni aytaman:', all: '📋 Barcha tog‘lar matnda' },
               en: { pick: 'Choose a place — I will tell you about the snow and the best days:', all: '📋 All mountains as text' } };
+function mtnBrief(M, L) {  // one line per resort: the next fresh snow (day, cm) and the snow cover now
+  const today = todayTZ(), X = { uz: { s: 'qor', no: 'yangi qor kutilmaydi', c: 'qoplam', cm: 'sm', m: 'm' }, ru: { s: 'снег', no: 'свежего снега не ожидается', c: 'покров', cm: 'см', m: 'м' } }[L];
+  return M.spots.map(sp => { const days = sp.days.filter(d => d.d >= today), sn = days.filter(d => d.sn >= (M.snow_cm || 2)).slice(0, 2), dep = days[0] && days[0].depth >= 1 ? `, ${X.c} ~${days[0].depth} ${X.cm}` : '';
+    return `⛰ <b>${esc(sp.name[L] || sp.name.ru)}</b> (${sp.elev} ${X.m}): ${sn.length ? sn.map(d => `${X.s} ~${Math.round(d.sn)} ${X.cm} — ${dayLabel(d.d, L)}`).join('; ') : X.no}${dep}`; }).join('\n');
+}
 function spotLines(sp, M, lang) {
   const X = MTX[lang] || MTX.ru, today = todayTZ(), days = sp.days.filter(d => d.d >= today), snow = days.filter(d => d.sn >= (M.snow_cm || 2)), out = [];
   const qt = lines => `<blockquote>${lines.join('\n')}</blockquote>`;
@@ -1471,7 +1476,7 @@ async function sendMountains(env, chat, lang) {
   if (!M || !M.spots) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   // the picture (10 days for every place) with the places as buttons under it
   if (chat === CHAN) {  // the channel: only the short video on the map (07:30), a button into the bot
-    const v = await tg(env, 'sendVideo', { chat_id: chat, video: `${EVRAW}/mtn/mtn_uz.mp4?v=${Math.floor(Date.now() / 3600e3)}`, caption: (MTX.uz || MTX.ru).title, parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080,
+    const v = await tg(env, 'sendVideo', { chat_id: chat, video: `${EVRAW}/mtn/mtn_uz.mp4?v=${Math.floor(Date.now() / 3600e3)}`, caption: `${(MTX.uz || MTX.ru).title}\n\n${mtnBrief(M, 'uz')}\n\n${mtnBrief(M, 'ru')}`.slice(0, 1020), parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080,
       reply_markup: { inline_keyboard: [[{ text: '🤖 Botda ochish · Открыть в боте', url: 'https://t.me/ObHavo_ECMWF_bot?start=map_uz' }]] } });
     if (v.ok) return v;
   }
