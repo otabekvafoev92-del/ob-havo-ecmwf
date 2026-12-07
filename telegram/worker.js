@@ -3097,7 +3097,7 @@ async function blastTick(env) {
 }
 // GitHub's own schedules start late (often by hours) or not at all: the bot (Cloudflare's cron is on time) starts the daily builds itself,
 // each once a day at its time, so the videos are ready before they are due
-const STARTS = [['chan72.yml', 6 * 60 + 2], ['satfox.yml', 16 * 60 + 50], ['hazard.yml', 17 * 60 + 20], ['ustory.yml', 17 * 60 + 35], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10]];
+const STARTS = [['chan72.yml', 6 * 60 + 2], ['satfox.yml', 16 * 60 + 50], ['hazard.yml', 17 * 60 + 20], ['ustory.yml', 17 * 60 + 35], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10], ['fog.yml', 5 * 60 + 20, 'am'], ['fog.yml', 12 * 60 + 20, 'noon'], ['fog.yml', 20 * 60 + 15, 'eve']];  // fog: GitHub's own 3-hour schedule runs ~3 times a day only — the bot starts it before the 21:10 post itself
 async function startTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), mi = now.getUTCHours() * 60 + now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
   { const dd = now.getUTCDate(), ym = day.slice(0, 7), rk = `start_rean_${ym}`;  // the month's reanalysis: GitHub's own schedule (the 7th, 08:17) is sometimes skipped — the bot starts it itself on the 7th–9th, once a month
