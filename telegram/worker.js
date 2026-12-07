@@ -3638,6 +3638,11 @@ async function handle0(up, env) {
   if (up.pre_checkout_query) return tg(env, 'answerPreCheckoutQuery', { pre_checkout_query_id: up.pre_checkout_query.id, ok: true });
   if (up.message && up.message.successful_payment) return routePayment(env, up.message);
   const msg = up.message || up.channel_post, cb = up.callback_query;
+  // a button pressed under a channel post must never answer INTO the channel (the answer would be a public post for everyone): send the person to the bot instead
+  if (cb && cb.message && (cb.message.chat.type === 'channel' || cb.message.chat.id === CHAN)) {
+    const L = (String(cb.data || '').split(':')[1] || ''), lang = ['uz', 'ru', 'en'].includes(L) ? L : 'uz';
+    return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, url: `https://t.me/ObHavo_ECMWF_bot?start=ch_${lang}` }).catch(() => tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: { uz: 'Botda oching: @ObHavo_ECMWF_bot', ru: 'Откройте в боте: @ObHavo_ECMWF_bot', en: 'Open in the bot: @ObHavo_ECMWF_bot' }[lang], show_alert: true }));
+  }
   // the same video button twice in a row (a double tap, or Telegram delivering one tap again) sends the video twice: the second one inside 15 s is dropped
   if (cb && cb.data && cb.message && env.DB && /^(SV|ST|CV|TV|EV|DV|AV|MV|TJ|FG|AQV|RV|CAM|VP|MP|WV|GF)\b|^(SV|ST|CV|TV|EV|DV|AV|MV|TJ|FG|AQV|RV|CAM|VP|MP|WV|GF):/.test(cb.data)) {
     const lk = `lk_${cb.message.chat.id}_${cb.data}`, t0 = +(await kv(env, lk) || 0);
