@@ -3504,11 +3504,25 @@ async function healthTick(env) {
     } else if (src.startsWith('run:')) act = 'бот перезапустит задачу в следующем цикле (каждые 20 мин); если повторится — проверю бюджет запуска';
     bad.push({ k, line: `⚠️ <b>${name}</b> — последнее обновление ${when}\n   причина: ${cause}\n   меры: ${act}` });
   }
+  // the cloud archive (Google Drive + OneDrive): free space, files that did not upload, why
+  let arch = '';
+  { const b = await ghApi(env, 'branches/archive-status').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+    const A = sha ? await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/status.json`).then(r => r.ok ? r.json() : null).catch(() => null) : null;
+    const gb = x => (x / 1073741824).toFixed(1), sp = (n, d) => !d ? `${n}: нет ответа` : d.error ? `${n}: ошибка (${String(d.error).slice(0, 60)})` : `${n}: свободно ${gb(d.free || 0)} из ${gb(d.total || 0)} ГБ`;
+    if (!A) arch = '☁️ Облачный архив: ещё не запускался';
+    else if (!A.configured) arch = '☁️ Облачный архив: диски не подключены (нет секрета RCLONE_CONF)';
+    else {
+      const age = (Date.now() - Date.parse(A.at)) / 3600e3, when = new Date(Date.parse(A.at) + TZ * 3600e3).toISOString().slice(5, 16).replace('T', ' ').replace(/^(\d\d)-(\d\d)/, '$2.$1');
+      arch = [`☁️ <b>Облачный архив</b> — последняя выгрузка ${when}${age > 14 ? ' ⚠️ опоздала' : ''}`, `   ${sp('Google Drive', A.gdrive)}`, `   ${sp('OneDrive', A.onedrive)}`,
+        A.failed && A.failed.length ? `   ⚠️ не загрузилось: ${A.failed.join(', ')}${A.log_tail ? `\n   причина: ${esc(A.log_tail.split('\n').filter(l => /ERROR|error|quota|403|429|token/i.test(l)).slice(-2).join(' / ').slice(0, 300) || 'см. журнал сборки archive.yml')}` : ''}` : '   все файлы загружены и проверены по контрольным суммам'].join('\n');
+      if ((A.failed && A.failed.length) || age > 14) bad.push({ k: 'archive', line: `⚠️ <b>Облачный архив</b>\n${arch.split('\n').slice(1).join('\n')}` });
+      else ok.push('✅ Облачный архив — ' + when);
+    } }
   const fresh = []; for (const b of bad) { const was = +(await kv(env, 'health_bad_' + b.k) || 0); if (Date.now() - was > 6 * 3600e3) { fresh.push(b); await setKv(env, 'health_bad_' + b.k, String(Date.now())); } }
   const brief = hr % 6 === 0, stamp = `${now.toISOString().slice(8, 10)}.${now.toISOString().slice(5, 7)} ${String(hr).padStart(2, '0')}:00`;
   if (brief) {
     const txt = [`🩺 <b>Техбрифинг · ${stamp}</b>`, '', bad.length ? `<b>Не обновилось / опоздало (${bad.length}):</b>\n${bad.map(b => b.line).join('\n')}` : '<b>Все данные обновлены вовремя, ошибок не обнаружено.</b>', '',
-      `<b>Обновилось вовремя (${ok.length}/${HEALTH.length}):</b>\n<blockquote expandable>${ok.join('\n')}</blockquote>`, '', `Состояние системы: ${bad.length ? (bad.length > 3 ? '🔴 серьёзные сбои' : '🟡 есть отставания, меры приняты') : '🟢 норма'}`].join('\n');
+      `<b>Обновилось вовремя (${ok.length}):</b>\n<blockquote expandable>${ok.join('\n')}</blockquote>`, '', arch, '', `Состояние системы: ${bad.length ? (bad.length > 3 ? '🔴 серьёзные сбои' : '🟡 есть отставания, меры приняты') : '🟢 норма'}`].join('\n');
     await tg(env, 'sendMessage', { chat_id: admin, text: txt.slice(0, 4000), parse_mode: 'HTML', nosig: true });
   } else if (fresh.length) await tg(env, 'sendMessage', { chat_id: admin, text: `🚨 <b>Предупреждение · ${stamp}</b>\n\n${fresh.map(b => b.line).join('\n\n')}`.slice(0, 4000), parse_mode: 'HTML', nosig: true });
 }
