@@ -19,11 +19,11 @@ MON = {'ru': ['января', 'февраля', 'марта', 'апреля', '�
 WD = {'ru': ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'], 'uz': ['dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba', 'yakshanba'],
       'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']}
 TX = {'ru': dict(t='Прогноз по дням: температура, дождь и снег', sub='ECMWF EC46 · среднее {m} сценариев', snow='Снег', rain='Дождь', ps='вероятность снега', pr='вероятность осадков', avg='в среднем по Узбекистану',
-                 mmd='Осадки, мм/сутки', day='сутки', tt='Температура', tl='Температура воздуха, °C (среднесуточная)', mm='мм', ts='Температура (среднесуточная) и осадки', strip='По дням: осадки, мм (дождь / снег) · температура, °C', intro='Дождь и снег по дням', end='Сценарии ансамбля: чем дальше дата, тем грубее детали', uz='Узбекистан'),
+                 mmd='Осадки: дождь и снег', day='сутки', tt='Температура', tl='Температура воздуха (среднесуточная)', mm='мм', ts='Температура (среднесуточная) и осадки', strip='По дням: осадки, мм (дождь / снег) · температура, °C', intro='Дождь и снег по дням', end='Сценарии ансамбля: чем дальше дата, тем грубее детали', uz='Узбекистан'),
       'uz': dict(t='Kunlik prognoz: harorat, yomg‘ir va qor', sub='ECMWF EC46 · {m} ssenariy o‘rtachasi', snow='Qor', rain='Yomg‘ir', ps='qor ehtimoli', pr='yog‘in ehtimoli', avg='O‘zbekiston bo‘yicha o‘rtacha',
-                 mmd='Yog‘in, mm/sutka', day='sutka', tt='Harorat', tl='Havo harorati, °C (sutkalik o‘rtacha)', mm='mm', ts='Harorat (sutkalik o‘rtacha) va yog‘in', strip='Kunlar: yog‘in, mm (yomg‘ir / qor) · harorat, °C', intro='Kunlar bo‘yicha yomg‘ir va qor', end='Ansambl ssenariylari: sana uzoqlashgan sari tafsilot qo‘polroq', uz='O‘zbekiston'),
+                 mmd='Yog‘in: yomg‘ir va qor', day='sutka', tt='Harorat', tl='Havo harorati (sutkalik o‘rtacha)', mm='mm', ts='Harorat (sutkalik o‘rtacha) va yog‘in', strip='Kunlar: yog‘in, mm (yomg‘ir / qor) · harorat, °C', intro='Kunlar bo‘yicha yomg‘ir va qor', end='Ansambl ssenariylari: sana uzoqlashgan sari tafsilot qo‘polroq', uz='O‘zbekiston'),
       'en': dict(t='Day by day: temperature, rain and snow', sub='ECMWF EC46 · mean of {m} scenarios', snow='Snow', rain='Rain', ps='chance of snow', pr='chance of precipitation', avg='average over Uzbekistan',
-                 mmd='Precipitation, mm/day', day='day', tt='Temperature', tl='Air temperature, °C (daily mean)', mm='mm', ts='Temperature (daily mean) and precipitation', strip='By day: precipitation, mm (rain / snow) · temperature, °C', intro='Rain and snow day by day', end='Ensemble scenarios: the further ahead, the coarser the detail', uz='Uzbekistan')}
+                 mmd='Precipitation: rain and snow', day='day', tt='Temperature', tl='Air temperature (daily mean)', mm='mm', ts='Temperature (daily mean) and precipitation', strip='By day: precipitation, mm (rain / snow) · temperature, °C', intro='Rain and snow day by day', end='Ensemble scenarios: the further ahead, the coarser the detail', uz='Uzbekistan')}
 CITIES = [('Tashkent', 'Toshkent', 'Ташкент', 41.31, 69.28), ('Samarkand', 'Samarqand', 'Самарканд', 39.65, 66.96), ('Bukhara', 'Buxoro', 'Бухара', 39.77, 64.42),
           ('Nukus', 'Nukus', 'Нукус', 42.46, 59.60), ('Urgench', 'Urganch', 'Ургенч', 41.55, 60.63), ('Termez', 'Termiz', 'Термез', 37.22, 67.28), ('Fergana', 'Farg‘ona', 'Фергана', 40.38, 71.79),
           ('Namangan', 'Namangan', 'Наманган', 41.00, 71.67), ('Andijan', 'Andijon', 'Андижан', 40.78, 72.34), ('Karshi', 'Qarshi', 'Карши', 38.86, 65.79), ('Navoi', 'Navoiy', 'Навои', 40.10, 65.38),
@@ -63,26 +63,35 @@ def colour(p, sw):
     c = r * (1 - w) + s * w; c[..., 3] = a; return c
 
 
+BG = '#f2f4f7'
+
+
+def _card(fig, x, y, w, h):
+    from matplotlib.patches import FancyBboxPatch
+    fig.patches.append(FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0,rounding_size=0.012', transform=fig.transFigure, fc='white', ec='#e1e6ec', lw=1.2, zorder=-10))
+
+
 def _mapax(fig, rect, regs, ctry):
     ax = fig.add_axes(rect); ax.axis('off'); kx = np.cos(np.radians(41.5))
-    for p_ in _paths(ctry): ax.add_patch(PathPatch(p_, fc='#eef0f2', ec='none', zorder=1))
+    for p_ in _paths(ctry):
+        sh = MPath(p_.vertices + np.array([0.1, -0.1]), p_.codes); ax.add_patch(PathPatch(sh, fc='#dde3ea', ec='none', zorder=0.5))   # soft shadow
+        ax.add_patch(PathPatch(p_, fc='#eef1f4', ec='none', zorder=1))
     clipP = PathPatch(MPath.make_compound_path(*_paths(ctry)), transform=ax.transData, fc='none', ec='none'); ax.add_patch(clipP)
     for r in regs:
-        for p_ in _paths(r['geom']): ax.add_patch(PathPatch(p_, fc='none', ec='#ffffff', lw=1.0, zorder=3))
-    for p_ in _paths(ctry): ax.add_patch(PathPatch(p_, fc='none', ec='#4b5866', lw=1.3, zorder=4))
-    bb = ctry.bounds; ax.set_xlim(bb[0] - 0.3, bb[2] + 0.3); ax.set_ylim(bb[1] - 0.2, bb[3] + 0.2); ax.set_aspect(1 / kx); return ax, clipP
+        for p_ in _paths(r['geom']): ax.add_patch(PathPatch(p_, fc='none', ec=(1, 1, 1, 0.9), lw=1.1, zorder=3))
+    for p_ in _paths(ctry): ax.add_patch(PathPatch(p_, fc='none', ec='#3c4a59', lw=1.5, zorder=4))
+    bb = ctry.bounds; ax.set_xlim(bb[0] - 0.25, bb[2] + 1.3); ax.set_ylim(bb[1] - 0.3, bb[3] + 0.1); ax.set_aspect(1 / kx); return ax, clipP
 
 
-def _vlegend(fig, rect, cols, edges, title, sub=None, ext_lo=False, ext_hi=True, lab=None):
-    """vertical legend: one equal box per class, the class edges written between the boxes — the boxes are the very colours of the map"""
-    lg = fig.add_axes(rect); lg.axis('off'); n = len(cols); ncol = 1 if sub is None else 2; lg.set_xlim(0, 1.05 * ncol + 1.1); lg.set_ylim(-0.3, n + 0.3)
-    for c_, cc in enumerate([cols] if sub is None else [cols, sub]):
-        for i_, col in enumerate(cc): lg.add_patch(Rectangle((c_ * 1.05, i_), 0.95, 0.96, fc=col, ec='none'))
-    xt = (1.05 * ncol) + 0.08
-    for i_, v in enumerate(edges): lg.text(xt, i_ + (1 if ext_lo else 0) - 0.02, v, ha='left', va='center', fontsize=10.5, color=BC['muted'])
-    if lab:
-        for c_, (t_, col) in enumerate(lab): lg.text(c_ * 1.05 + 0.475, n + 0.12, t_, ha='center', va='bottom', fontsize=9.5, fontweight='bold', color=col)
-    fig.text(rect[0], rect[1] + rect[3] + 0.035, title, fontsize=12.5, fontweight='bold', color=BC['ink'], va='center')
+def _hlegend(fig, rect, rows, edges, ext_lo=False, names=None):
+    """horizontal legend: equal boxes = the very colours of the map, class edges written under the joints between the boxes"""
+    lg = fig.add_axes(rect); lg.axis('off'); n = len(rows[0]); nr = len(rows); x0 = 0 if names is None else 1.6
+    lg.set_xlim(0, x0 + n + 0.4); lg.set_ylim(-1.1, nr)
+    for r_, cols in enumerate(rows):
+        y = nr - 1 - r_
+        for i_, col in enumerate(cols): lg.add_patch(Rectangle((x0 + i_ + 0.03, y + 0.06), 0.94, 0.88, fc=col, ec='none'))
+        if names: lg.text(x0 - 0.15, y + 0.5, names[r_][0], ha='right', va='center', fontsize=11, fontweight='bold', color=names[r_][1])
+    for i_, v in enumerate(edges): lg.text(x0 + i_ + (1 if ext_lo else 0), -0.12, v, ha='center', va='top', fontsize=10.5, color=BC['muted'])
 
 
 def build(D, out, l, start=None, tshift=None):
@@ -94,42 +103,41 @@ def build(D, out, l, start=None, tshift=None):
     TT = A('t') + tsh[None, :]; ser_t = list((TT * w[:, None]).sum(0)); TG = TG + tsh[:, None, None]
     PA = np.array(pts, float); cidx = [int(np.argmin((PA[:, 0] - c[3]) ** 2 + (PA[:, 1] - c[4]) ** 2)) for c in CITIES]
     up = lambda A_: np.clip(ndimage.zoom(A_, UP, order=3), 0, None); upt = lambda A_: ndimage.zoom(A_, UP, order=3)
-    fig = VT.new_fig(); VT.header(fig, T['t'], '', T['sub'].format(m=D.get('members', 51))); when = fig.texts[-2]
+    fig = VT.new_fig(); fig.set_facecolor(BG); VT.header(fig, T['t'], '', T['sub'].format(m=D.get('members', 51))); when = fig.texts[-2]
     regs = uz.load(); ctry = uz.country(regs)
     dl = (la[0] - la[1]) / 2; do = (lo[1] - lo[0]) / 2; ext_ = (lo[0] - do, lo[-1] + do, la[-1] - dl, la[0] + dl)
-    YY = np.linspace(ext_[3], ext_[2], len(la) * UP); XX = np.linspace(ext_[0], ext_[1], len(lo) * UP)
-    # top: precipitation map
-    axp, clp = _mapax(fig, [0.015, 0.49, 0.43, 0.37], regs, ctry)
+    # top: two map cards side by side — precipitation | temperature
+    for x_ in (0.012, 0.506): _card(fig, x_, 0.335, 0.482, 0.555)
+    axp, clp = _mapax(fig, [0.02, 0.44, 0.466, 0.41], regs, ctry)
     imp = axp.imshow(np.zeros((2, 2, 4)), extent=ext_, origin='upper', interpolation='nearest', zorder=2); imp.set_clip_path(clp)
-    # bottom: temperature map
-    axt, clt = _mapax(fig, [0.015, 0.04, 0.43, 0.37], regs, ctry)
+    axt, clt = _mapax(fig, [0.514, 0.44, 0.466, 0.41], regs, ctry)
     imt = axt.imshow(np.zeros((2, 2)), extent=ext_, origin='upper', interpolation='nearest', cmap=TCM, norm=TN, zorder=2); imt.set_clip_path(clt)
-    pe = [__import__('matplotlib.patheffects', fromlist=['x']).withStroke(linewidth=2.6, foreground='white')]; li = {'en': 0, 'uz': 1, 'ru': 2}[l]; ctext, ptext = [], []
+    pe = [__import__('matplotlib.patheffects', fromlist=['x']).withStroke(linewidth=2.8, foreground='white')]; li = {'en': 0, 'uz': 1, 'ru': 2}[l]; ctext = []
     for c in CITIES:
-        for ax_, store in ((axp, ptext), (axt, ctext)):
-            ax_.plot([c[4]], [c[3]], 'o', ms=4, mfc='#15202b', mec='white', mew=1, zorder=6)
-            store.append(ax_.text(c[4] + 0.1, c[3] + 0.08, c[li], fontsize=10, fontweight='bold', color='#15202b', zorder=6, path_effects=pe))
-    fig.text(0.02, 0.875, T['mmd'], fontsize=15, fontweight='bold', color=BC['ink'], va='center'); fig.text(0.02, 0.44, T['tl'], fontsize=15, fontweight='bold', color=BC['ink'], va='center')
-    # legends: precipitation (rain | snow) and temperature, boxes = map colours
-    _vlegend(fig, [0.47, 0.52, 0.085, 0.29], RAIN_C, [num(v, l, 1) if v < 1 else str(v) for v in PL], T['mm'] + ' / ' + T['day'], sub=SNOW_C, lab=[(T['rain'], '#1f8a70'), (T['snow'], '#5536b8')])
-    tl_lab = ['−∞'] + [(f"+{v}" if v > 0 else str(v).replace('-', '−')) for v in TL]
-    _vlegend(fig, [0.47, 0.05, 0.04, 0.33], T_C, [(f"+{v}" if v > 0 else str(v).replace('-', '−')) for v in TL], '°C', ext_lo=True)
-    # right panel
-    X = 0.56
-    dbig = fig.text(X, 0.83, '', fontsize=46, fontweight='bold', color=BC['ink'], va='center'); dwd = fig.text(X, 0.765, '', fontsize=20, color=BC['muted'], va='center')
-    fig.text(X, 0.705, T['avg'], fontsize=13, color=BC['muted'], va='center')
-    tb = fig.text(X, 0.645, '', fontsize=26, fontweight='bold', color=BC['ink'], va='center')
-    sn = fig.text(X, 0.59, '', fontsize=20, fontweight='bold', color='#5536b8', va='center'); pr = fig.text(X, 0.545, '', fontsize=17, fontweight='bold', color='#1f8a70', va='center')
-    st = fig.add_axes([X, 0.11, 0.38, 0.30]); x = np.arange(len(days)); rain_ = np.maximum(np.array(ser_p) - np.array(ser_s), 0)
-    st.bar(x, rain_, color=RAIN_C[3], width=0.8); st.bar(x, ser_s, bottom=rain_, color=SNOW_C[3], width=0.8)
+        for ax_, keep in ((axp, False), (axt, True)):
+            ax_.plot([c[4]], [c[3]], 'o', ms=4.5, mfc='#15202b', mec='white', mew=1.1, zorder=6)
+            t_ = ax_.text(c[4] + 0.1, c[3] + 0.09, c[li], fontsize=10.5, fontweight='bold', color='#15202b', zorder=6, path_effects=pe)
+            if keep: ctext.append(t_)
+    fig.text(0.028, 0.865, T['mmd'] + ', ' + T['mm'] + '/' + T['day'], fontsize=15, fontweight='bold', color=BC['ink'], va='center'); fig.text(0.522, 0.865, T['tl'] + ', °C', fontsize=15, fontweight='bold', color=BC['ink'], va='center')
+    _hlegend(fig, [0.03, 0.345, 0.45, 0.085], [RAIN_C, SNOW_C], [num(v, l, 1) if v < 1 else str(v) for v in PL], names=[(T['rain'], '#1f8a70'), (T['snow'], '#5536b8')])
+    _hlegend(fig, [0.522, 0.35, 0.455, 0.05], [T_C], [(f"+{v}" if v > 0 else str(v).replace('-', '−')) for v in TL], ext_lo=True)
+    # bottom: the day's numbers | the strip of days
+    _card(fig, 0.012, 0.065, 0.3, 0.255); _card(fig, 0.322, 0.065, 0.666, 0.255)
+    X = 0.03
+    dbig = fig.text(X, 0.275, '', fontsize=30, fontweight='bold', color=BC['ink'], va='center'); dwd = fig.text(X + 0.18, 0.275, '', fontsize=15, color=BC['muted'], va='center')
+    tb = fig.text(X, 0.215, '', fontsize=19, fontweight='bold', color=BC['ink'], va='center')
+    sn = fig.text(X, 0.165, '', fontsize=16, fontweight='bold', color='#5536b8', va='center'); pr = fig.text(X, 0.12, '', fontsize=14, fontweight='bold', color='#1f8a70', va='center')
+    fig.text(X, 0.085, T['avg'], fontsize=11.5, color=BC['muted'], va='center')
+    st = fig.add_axes([0.36, 0.1, 0.585, 0.165]); st.set_facecolor('white'); x = np.arange(len(days)); rain_ = np.maximum(np.array(ser_p) - np.array(ser_s), 0)
+    st.bar(x, rain_, color=RAIN_C[4], width=0.78); st.bar(x, ser_s, bottom=rain_, color=SNOW_C[4], width=0.78)
     tw = st.twinx(); tw.plot(x, ser_t, color='#d6452b', lw=2.4, marker='o', ms=3.5); tw.axhline(0, color='#d6452b', lw=0.8, ls=':', alpha=0.6)
     for sp_ in ('top', 'left', 'bottom'): tw.spines[sp_].set_visible(False)
-    tw.spines['right'].set_color('#c9d1d9'); tw.tick_params(colors='#d6452b', labelsize=10, length=0); tw.set_ylabel('°C', color='#d6452b', fontsize=11)
+    tw.spines['right'].set_color('#c9d1d9'); tw.tick_params(colors='#d6452b', labelsize=10, length=0)
     tmk, = tw.plot([0], [ser_t[0]], 'o', ms=9, mfc='#d6452b', mec='white', mew=1.5, zorder=5)
     for sp_ in ('top', 'right'): st.spines[sp_].set_visible(False)
     st.spines['left'].set_color('#c9d1d9'); st.spines['bottom'].set_color('#c9d1d9'); st.tick_params(colors=BC['muted'], labelsize=10, length=0)
     tk = [i for i, d in enumerate(days) if d.day in (1, 5, 10, 15, 20, 25, 30) or i == 0]; st.set_xticks(tk); st.set_xticklabels([str(days[i].day) for i in tk]); st.set_xlim(-0.7, len(days) - 0.3)
-    fig.text(X, 0.445, T['strip'], fontsize=12.5, fontweight='bold', color=BC['ink'], va='center')
+    fig.text(0.338, 0.29, T['strip'], fontsize=12.5, fontweight='bold', color=BC['ink'], va='center')
     cur = st.axvspan(-0.5, 0.5, color='#15202b', alpha=0.12, zorder=0)
     VT.source(fig)
     tmp = pathlib.Path(out).with_suffix(''); fr = tmp.parent / f'.mot_{tmp.name}'; fr.mkdir(parents=True, exist_ok=True); frames = []; n = 0
@@ -143,9 +151,9 @@ def build(D, out, l, start=None, tshift=None):
         dbig.set_text(f"{d.day} {MON[l][d.month - 1]}" if l != 'en' else f"{MON[l][d.month - 1]} {d.day}"); dwd.set_text(WD[l][d.weekday()]); when.set_text(f"{d.day:02d}.{d.month:02d}.{d.year}")
         for c, ttx, ci in zip(CITIES, ctext, cidx): ttx.set_text(f"{c[li]} {fmt(float(TT[ci, i] * (1 - f) + TT[ci, j] * f))}")
         tu = ser_t[i] * (1 - f) + ser_t[j] * f; tb.set_text(f"{T['tt']} {fmt(tu)}C"); tmk.set_data([i + f], [tu])
-        sn.set_text(f"{T['ps'].capitalize()} {round(ser_ps[k] * 100)}%"); pr.set_text(f"{T['pr']} {round(ser_pr[k] * 100)}% · {num(ser_p[k], l, 1)} {T['mm']}")
+        sn.set_text(f"{T['ps'].capitalize()} {round(ser_ps[k] * 100)}%"); pr.set_text(f"{T['pr'].capitalize()} {round(ser_pr[k] * 100)}% · {num(ser_p[k], l, 1)} {T['mm']}")
         xk = i + f; cur.set_x(xk - 0.5)
-        p = fr / f'{n:04d}.png'; n += 1; fig.savefig(p, dpi=VT.DPI, facecolor='white'); frames.append((p, sec))
+        p = fr / f'{n:04d}.png'; n += 1; fig.savefig(p, dpi=VT.DPI, facecolor=BG); frames.append((p, sec))
     for i in range(len(days)):
         shot(i, 0.0, 0.7)
         if i < len(days) - 1:
