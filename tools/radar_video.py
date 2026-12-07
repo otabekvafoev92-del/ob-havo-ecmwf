@@ -82,6 +82,12 @@ T_STOPS = [(-30, '#3b1f7a'), (-20, '#4a3fc0'), (-10, '#2f7fe0'), (-4, '#62c3f0')
 T_CMAP = LinearSegmentedColormap.from_list('t', [((v + 30) / 72, c) for v, c in T_STOPS]); T_MIN, T_MAX = -30.0, 42.0
 
 
+TE = list(range(-32, 45, 4))                         # the world: temperature classes of 4 °C (the map and the legend use the very same colours)
+def t_classes():
+    c = [(-34 - T_MIN) / (T_MAX - T_MIN)] + [((a + b) / 2 - T_MIN) / (T_MAX - T_MIN) for a, b in zip(TE[:-1], TE[1:])] + [(46 - T_MIN) / (T_MAX - T_MIN)]
+    return np.array([T_CMAP(float(min(max(x, 0.0), 1.0))) for x in c], np.float32)
+
+
 def rgba(c):
     c = c.lstrip('#'); c = c + 'ff' if len(c) == 6 else c; return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4, 6))
 RAIN_L = np.array([rgba(c) for c in RAIN_C]); SNOW_L = np.array([rgba(c) for c in SNOW_C])
@@ -246,19 +252,24 @@ def analyse(data, start, n):
 # ---- the figure ----
 class Radar:
     def __init__(self, data, which, lang, start_h, hours=72, tstamp='', run_txt='', upd_txt='', layout='port'):
-        self.lay = Y = LAY[layout]; self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
+        self.lay = Y = (dict(LAY[layout], map=[0, 0.1, 1, 0.815], legbox=None) if AREA == 'world' and layout == 'land' else LAY[layout]); self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
         self.fig = plt.figure(figsize=(self.W / DPI, self.H / DPI), dpi=DPI, facecolor='#eef2f6'); F = self.fig
         self.mapax = F.add_axes(Y['map']); ax = self.mapax; ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(fy(EXT[2]), fy(EXT[3])); ax.set_aspect(ASPECT, adjustable='box'); ax.axis('off'); ax.set_facecolor('#cfe2ef')
         land, UZ, sea = rings_in_ext()
         if PROJ: P_ = lambda a: np.column_stack([a[:, 0], fy(a[:, 1])]); land = [P_(a) for a in land]; UZ = [P_(a) for a in UZ]; sea = [P_(a) for a in sea]
         ax.add_patch(plt.Rectangle((EXT[0] - 5, EXT[2] - 5), EXT[1] - EXT[0] + 10, EXT[3] - EXT[2] + 10, fc='#cfe2ef', ec='none', zorder=0))
-        for a in land: ax.add_patch(patch(a, fc='#f6f3ec', ec='none', zorder=1))
+        for a in land: ax.add_patch(patch(a, fc='#f6f3ec' if AREA == 'ca' else '#f3f0e8', ec='none', zorder=1))
         for a in sea: ax.add_patch(patch(a, fc='#cfe2ef', ec='none', zorder=2))
         self.im = ax.imshow(np.zeros((2, 2, 4)), extent=(EXT[0], EXT[1], float(fy(EXT[2])), float(fy(EXT[3]))), origin='upper', zorder=3, interpolation='bilinear', aspect=ax.get_aspect())
         if PROJ:  # the rows of the picture are even in Miller's y: which data rows feed each (linear between two)
             ny = int(len(data.lat) * 1.35); yy = np.linspace(float(fy(EXT[3])), float(fy(EXT[2])), ny); fr_ = (data.lat[0] - fy_inv(yy)) / RES
             self.r0 = np.clip(np.floor(fr_).astype(int), 0, len(data.lat) - 1); self.r1 = np.clip(self.r0 + 1, 0, len(data.lat) - 1); self.rw = np.clip(fr_ - self.r0, 0, 1)[:, None, None]
         for a in land: ax.plot(a[:, 0], a[:, 1], color='#7f8d9d' if AREA == 'ca' else '#3d4a5a', lw=0.9 if AREA == 'ca' else 0.6, alpha=0.85, zorder=5)
+        if AREA == 'world':  # the graticule over the colours, faint; latitudes written at the left edge
+            for lo_ in range(-150, 181, 30): ax.plot([lo_, lo_], [fy(EXT[2]), fy(EXT[3])], color='white', lw=0.6, alpha=0.35, zorder=4.6)
+            for la_ in (-30, 0, 30, 60):
+                ax.plot([EXT[0], EXT[1]], [fy(la_), fy(la_)], color='white', lw=0.6 if la_ else 0.9, alpha=0.35 if la_ else 0.5, zorder=4.6)
+                ax.text(EXT[0] + 1.2, fy(la_) + 1.0, f"{abs(la_)}°{'' if not la_ else ('N' if la_ > 0 else 'S')}", fontsize=10, color='#14233a', alpha=0.75, zorder=4.7, va='bottom')
         for a in UZ: ax.plot(a[:, 0], a[:, 1], color='#14233a' if AREA == 'ca' else '#d9531e', lw=2.2 if AREA == 'ca' else 1.6, alpha=0.95, zorder=6)
         ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(float(fy(EXT[2])), float(fy(EXT[3])))
         self.lab = {}; self.rlab = []
@@ -281,7 +292,8 @@ class Radar:
         if layout == 'port': F.text(Y['title'][0], Y['title'][1], f"{title} · {self.X['area']}", fontsize=Y['title'][2], fontweight='bold', color='white', ha='center', va='center', bbox=dict(boxstyle='round,pad=0.5', fc='#14233a', ec='none', alpha=0.85), zorder=20)
         else: F.text(0.14, 0.958, f"{title} · {self.X['area']}", fontsize=21, fontweight='bold', color='#14233a', ha='left', va='center', zorder=20)
         # legend
-        self.legend()
+        self.tcls = t_classes()
+        self.legend_pro() if AREA == 'world' and layout == 'land' else self.legend()
         # chart
         if Y.get('chart'): self.chart_setup(); self.footer()
         if data.synthetic: F.text(Y['wm'][0], Y['wm'][1], self.X['test'], fontsize=54, fontweight='bold', color='#ff5a5f', alpha=0.28, ha='center', va='center', rotation=18, zorder=40)
@@ -305,6 +317,25 @@ class Radar:
                 ax.add_patch(plt.Rectangle((i, 1.05), 1, 0.95, fc=RAIN_L[min(i, len(RAIN_L) - 1)][:3], ec='none', alpha=1)); ax.add_patch(plt.Rectangle((i, 0), 1, 0.95, fc=SNOW_L[min(i, len(SNOW_L) - 1)][:3], ec='none', alpha=1))
             for i, v in enumerate(P_LEV): F.text(Y['leg'][0] + Y['leg'][2] * i / n, Y['leg_lab'], f'{v:g}', fontsize=11.5, color='#2b3a4d', ha='center', va='center')
             F.text(Y['leg_cap'][0], Y['leg_cap'][1], X['pu'], fontsize=12.5, color='#2b3a4d', va='bottom'); F.text(Y['leg_right'][0], Y['leg_right'][1], f"{X['rain']} ▲  {X['snow']} ▼", fontsize=11.5, color='#5b6b7e', ha='right', va='bottom')
+
+    def legend_pro(self):
+        """the world: a legend band under the map — equal boxes in the map's own colours (drawn over the land colour, as on the map), the class edges under the joints"""
+        F, X = self.fig, self.X; from matplotlib.patches import Rectangle as Rc
+        F.add_artist(Rc((0, 0), 1, 0.1, transform=F.transFigure, fc='white', ec='none', zorder=1)); F.add_artist(Rc((0, 0.1), 1, 0.0015, transform=F.transFigure, fc='#14233a22', ec='none', zorder=2))
+        land = np.array(rgba('#f3f0e8'))
+        over = lambda c: tuple(c[:3] * c[3] + land[:3] * (1 - c[3]))
+        if self.which == 'temp':
+            cols = [tuple(c) for c in self.tcls]; cols = [over(np.array(list(c[:3]) + [0.92])) for c in cols]; n = len(cols); x0, w, y, h = 0.27, 0.70, 0.045, 0.03; bw = w / n
+            for i, c in enumerate(cols): F.add_artist(Rc((x0 + i * bw + 0.0006, y), bw - 0.0012, h, transform=F.transFigure, fc=c, ec='none', zorder=3))
+            for i, v in enumerate(TE): F.text(x0 + (i + 1) * bw, y - 0.008, (f'+{v}' if v > 0 else str(v).replace('-', '−')), fontsize=11, color='#2b3a4d', ha='center', va='top', zorder=3)
+            F.text(0.02, 0.06, X['tu'], fontsize=14, fontweight='bold', color='#14233a', va='center', zorder=3); None
+        else:
+            n = len(P_LEV) - 1; x0, w = 0.27, 0.62; bw = w / n
+            for r_, (cols, yy, nm) in enumerate(((RAIN_L, 0.058, X['rain']), (SNOW_L, 0.03, X['snow']))):
+                for i in range(n): F.add_artist(Rc((x0 + i * bw + 0.0006, yy), bw - 0.0012, 0.024, transform=F.transFigure, fc=over(cols[min(i, len(cols) - 1)]), ec='none', zorder=3))
+                F.text(x0 - 0.008, yy + 0.012, nm, fontsize=12, fontweight='bold', color='#14233a', ha='right', va='center', zorder=3)
+            for i, v in enumerate(P_LEV): F.text(x0 + i * bw, 0.022, f'{v:g}', fontsize=11, color='#2b3a4d', ha='center', va='top', zorder=3)
+            F.text(0.02, 0.06, X['pu'], fontsize=14, fontweight='bold', color='#14233a', va='center', zorder=3); F.text(x0 + w + 0.008, 0.01, 'mm', fontsize=11, color='#5b6b7e', va='bottom', zorder=3) if False else None
 
     def chart_setup(self):
         F, X = self.fig, self.X; Y = self.lay; ax = self.cax = F.add_axes(Y['chart']); ax.set_facecolor('#0e1620'); [s.set_visible(False) for s in ax.spines.values()]
@@ -345,7 +376,8 @@ class Radar:
     def frame(self, h):  # h: hours after self.h0 (float)
         d = self.d; hh = self.h0 + h; ax = self.mapax; T = d.temp(hh)
         if self.which == 'temp':
-            img = T_CMAP(np.clip((T - T_MIN) / (T_MAX - T_MIN), 0, 1)); img[..., 3] = 0.90
+            if AREA == 'world': img = self.tcls[np.digitize(T, TE)].copy(); img[..., 3] = 0.92
+            else: img = T_CMAP(np.clip((T - T_MIN) / (T_MAX - T_MIN), 0, 1)); img[..., 3] = 0.90
         else:
             R = d.prate(hh) * 3.0; idx = np.digitize(R, P_LEV) - 1; snow = T < 0.5; img = np.zeros(R.shape + (4,), np.float32); ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
             img[ok] = np.where(snow[ok][:, None], SNOW_L[ii[ok]], RAIN_L[ii[ok]])
