@@ -8,8 +8,8 @@ checks every file by its checksum and writes `status.json` to the branch `archiv
 
 | Folder | Google Drive | OneDrive | Kept |
 |---|---|---|---|
-| `products/YYYY/MM/DD/HHMM/<branch>/` videos, pictures, JSON of the channel's products | ✔ | — | 180 days |
-| `products-json/YYYY/MM/DD/HHMM/` only the JSON of the products | — | ✔ | for ever |
+| `products/YYYY/MM/DD/<branch>/` (evening run) videos, pictures, JSON of the channel's products | ✔ | — | 180 days |
+| `products-json/YYYY/MM/DD/` only the JSON of the products | — | ✔ | for ever |
 | `raw/npz/YYYY/MM/DD/HHMM/` ECMWF fields of the newest run | ✔ | ✔ | 365 days |
 | `data/YYYY/MM/DD/` and `data/latest/` decade forecasts, reanalysis | ✔ | ✔ | for ever |
 

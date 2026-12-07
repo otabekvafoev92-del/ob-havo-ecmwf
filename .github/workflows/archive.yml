@@ -48,10 +48,11 @@ jobs:
           up () {  # $1 remote  $2 source  $3 destination — copy, then verify every file by its checksum; a failure is listed, never fatal
             if rclone copy "$2" "$1:$R/$3" $OPTS 2>>rclone.log && rclone check "$2" "$1:$R/$3" --one-way 2>>rclone.log; then echo "ok $1 $3"; else FAIL+=("$1:$3"); echo "FAIL $1 $3"; fi; }
           # Google Drive — the main archive
-          up gdrive stage/products "products/$D/$H"; up gdrive stage/data "data/latest"; up gdrive stage/data "data/$D"; [ -d stage/raw/npz ] && up gdrive stage/raw/npz "raw/npz/$D/$H"
+          EVE=$([ "$H" -ge 1800 ] || [ "${{ github.event_name }}" = workflow_dispatch ] && echo 1 || echo 0)  # the products change once a day: copied by the evening run only
+          [ "$EVE" = 1 ] && up gdrive stage/products "products/$D"; up gdrive stage/data "data/latest"; up gdrive stage/data "data/$D"; [ -d stage/raw/npz ] && up gdrive stage/raw/npz "raw/npz/$D/$H"
           # OneDrive — the recovery copy (no videos/pictures)
           up onedrive stage/data "data/latest"; up onedrive stage/data "data/$D"; [ -d stage/raw/npz ] && up onedrive stage/raw/npz "raw/npz/$D/$H"
-          find stage/products -name '*.json' | while read f; do mkdir -p "json/$(dirname "${f#stage/products/}")"; cp "$f" "json/${f#stage/products/}"; done; [ -d json ] && up onedrive json "products-json/$D/$H"
+          find stage/products -name '*.json' | while read f; do mkdir -p "json/$(dirname "${f#stage/products/}")"; cp "$f" "json/${f#stage/products/}"; done; [ -d json ] && [ "$EVE" = 1 ] && up onedrive json "products-json/$D"
           # RETENTION — videos/pictures 180 days, raw fields 365 days; data and JSON are kept
           rclone delete "gdrive:$R/products" --min-age 180d --rmdirs 2>>rclone.log || true
           for r in gdrive onedrive; do rclone delete "$r:$R/raw" --min-age 365d --rmdirs 2>>rclone.log || true; done
