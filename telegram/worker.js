@@ -241,7 +241,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = async (name, f) => { let res = 'ok'; try { await f(); } catch (e) { console.log(name, e && e.stack); res = 'ERR ' + String((e && e.message) || e).slice(0, 140); } if (ev && ev.cron === WATCH_CRON) { try { await setKv(env, 'run_last_' + name, new Date().toISOString().slice(11, 19) + ' ' + res); } catch (e) { /* the limit of queries per run: the log is not worth more */ } } };   // the last result of each posting job (read by /flags)
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('clean', () => cleanOnce(env)); await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pt', () => ptTick(env));
@@ -2774,6 +2774,11 @@ async function kbResetAll(env, n = 10) {
   let last = cur;
   for (const u of rows) { try { await kbSend(env, u.chat_id, u.lang, u.region); last = u.chat_id; } catch (e) { console.log('kbReset', u.chat_id, e && e.message); if (/subrequests/i.test(String(e && e.message))) break; last = u.chat_id; } }
   await setKv(env, C_, String(last));
+}
+async function cleanOnce(env) {  // 07.12.2026 (one-off): the decade-forecast posts that buttons pressed under channel posts sent INTO the channel
+  if (await kv(env, 'clean_fd_1207')) return; const out = [];
+  for (const id of [550, 551, 552, 553, 565, 566, 567, 568, 569, 570, 571, 572]) { const r = await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: id }).catch(e => ({ ok: false, description: String(e) })); out.push(`${id}:${r && r.ok ? 'ok' : (r && r.description || '?')}`); }
+  await setKv(env, 'clean_fd_1207', out.join(' ').slice(0, 900));
 }
 async function cmdsOnce(env) {  // 06.12.2026: /start goes to the top of the ☰ menus (the same call as /setup makes, without opening it)
   const k = 'cmds_once_20261206b'; if (await kv(env, k)) return; await setKv(env, k, '1');
