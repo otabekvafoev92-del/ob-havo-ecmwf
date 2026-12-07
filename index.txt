@@ -1,0 +1,10 @@
+https://data.gov.uz/rus/data/6274a36ad44f5eea297d23b3 000  0
+https://data.gov.uz/rus/data/6274a36ad44f5eea297d23b3 FAIL
+https://data.gov.uz/api/v1/dataset/6274a36ad44f5eea297d23b3 000  0
+https://data.gov.uz/api/v1/dataset/6274a36ad44f5eea297d23b3 FAIL
+https://data.gov.uz/ru/datasets/6274a36ad44f5eea297d23b3 000  0
+https://data.gov.uz/ru/datasets/6274a36ad44f5eea297d23b3 FAIL
+https://data.gov.uz/api/datasets/6274a36ad44f5eea297d23b3 000  0
+https://data.gov.uz/api/datasets/6274a36ad44f5eea297d23b3 FAIL
+https://data.gov.uz/rus/data/61111fecdb32b99538e08260 000  0
+https://data.gov.uz/rus/data/61111fecdb32b99538e08260 FAIL
