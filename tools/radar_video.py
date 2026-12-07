@@ -258,7 +258,7 @@ def cyclones(wx_npz, run_h0, hours, run_dt=None):
     ii = [i for i, s_ in enumerate(st) if run_h0 <= s_ <= run_h0 + hours]
     if len(ii) < 2: return None
     from scipy.ndimage import gaussian_filter
-    _sm = {}
+    _sm = {}; _cand = {}
     def SM(i):
         if i not in _sm: _sm[i] = gaussian_filter(np.nan_to_num(P[i], nan=1013.0), 2, mode='wrap')
         return _sm[i]
@@ -268,17 +268,18 @@ def cyclones(wx_npz, run_h0, hours, run_dt=None):
         a = [c for c in a if c[2] > 0][:2] or a[:1]
         for p0, lo0, la0 in a:
             track = [(st[ii[0]], p0, lo0, la0)]; lo_u = lo0
-            for i in ii[1:]:  # the centre is looked for near its last place: the lowest (highest) point of the smoothed field in a window; lost when it sits on the window's edge or stands out by < 1 hPa
-                dt_h = st[i] - track[-1][0]; lim = max(6.0, 2.0 * dt_h); sm = SM(i); d = g['d']
-                y0 = int(round((g['lat0'] - track[-1][3]) / d)); x0 = int(round((track[-1][2] - g['lon0']) / d)); r = int(round(lim / d)); rx = int(round(lim / d / max(0.3, math.cos(math.radians(track[-1][3])))))
-                ys = np.clip(np.arange(y0 - r, y0 + r + 1), 0, sm.shape[0] - 1); xs = np.arange(x0 - rx, x0 + rx + 1) % sm.shape[1]
-                win = sm[np.ix_(ys, xs)]; k = int(np.argmin(win) if kind == 'low' else np.argmax(win)); ky, kx = divmod(k, win.shape[1])
-                if ky in (0, win.shape[0] - 1) or kx in (0, win.shape[1] - 1): break
-                yy, xx = ys[ky], xs[kx]; pv = float(sm[yy, xx]); ring = r
-                around = sm[np.ix_(np.clip(np.arange(yy - ring, yy + ring + 1), 0, sm.shape[0] - 1), np.arange(xx - ring, xx + ring + 1) % sm.shape[1])].mean()
-                if (around - pv if kind == 'low' else pv - around) < 1.0: break
-                lo, la = float(g['lon0'] + xx * d), float(g['lat0'] - yy * d); lo = ((lo + 180) % 360) - 180
-                lo_u += _dlon(track[-1][2], lo); track.append((st[i], pv, lo, la))
+            for i in ii[1:]:  # the next position: among the local extremes of the smoothed field (7° window) the nearest one with a pressure that follows on; lost only when none is within reach
+                dt_h = st[i] - track[-1][0]; lim = max(6.0, 2.2 * dt_h); key = (i, kind)
+                if key not in _cand:
+                    from scipy.ndimage import minimum_filter, maximum_filter
+                    sm = SM(i); w = int(round(7 / g['d'])) | 1; e = sm == (minimum_filter if kind == 'low' else maximum_filter)(sm, size=w, mode='wrap'); ys, xs = np.nonzero(e)
+                    _cand[key] = [(float(sm[y, x]), float(((g['lon0'] + x * g['d'] + 180) % 360) - 180), float(g['lat0'] - y * g['d'])) for y, x in zip(ys, xs) if 15 <= abs(g['lat0'] - y * g['d']) <= 85]
+                pl, plo, pla = track[-1][1], track[-1][2], track[-1][3]
+                dist = lambda c: math.hypot(_dlon(plo, c[1]) * math.cos(math.radians(pla)), c[2] - pla)
+                near = [c for c in _cand[key] if dist(c) <= lim]
+                if not near: break
+                best = min(near, key=lambda c: dist(c) + 0.5 * abs(c[0] - pl))
+                lo_u += _dlon(plo, best[1]); track.append((st[i], best[0], best[1], best[2]))
             sysl.append(dict(kind=kind, track=track, full=track[-1][0] >= st[ii[-1]], lo_end_u=lo_u))
     # two systems in one region: told apart by their starting longitude (west / east) when they are ≥ 10° apart, else «the second»
     for s_ in sysl: s_['box'] = _box(s_['track'][0][2], s_['track'][0][3])

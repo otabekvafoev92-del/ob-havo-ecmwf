@@ -28,5 +28,6 @@ jobs:
           # the whole world (glob.npz: precipitation at 0.5°, wx.npz: temperature) → branch radarw, the channel post at 15:00
           if [ -f npz/glob.npz ]; then
             timeout 2400 python -u -W ignore tools/radar_video.py radarw npz/glob.npz npz/wx.npz --area world --langs ru,uz,en || echo "world radar failed"
+            python -c "import numpy as np;X=np.load('npz/wx.npz',allow_pickle=True);P=X['P'][:, ::2, ::2].astype(np.float16);g=dict(X['grid'].item());g['d']*=2;g['W']=P.shape[2];g['H']=P.shape[1];np.savez_compressed('radarw/p1.npz',P=P,steps=X['steps'],grid=np.array(g,dtype=object),run=X['run'])" || true
             if [ -f radarw/radar.json ]; then cd radarw && git init -q && git checkout -q -b radarw && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar world $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radarw; fi
           fi
