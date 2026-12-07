@@ -241,9 +241,10 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = async (name, f) => { let res = 'ok'; try { await f(); } catch (e) { console.log(name, e && e.stack); res = 'ERR ' + String((e && e.message) || e).slice(0, 140); } if (ev && ev.cron === WATCH_CRON) { try { await setKv(env, 'run_last_' + name, new Date().toISOString().slice(11, 19) + ' ' + res); } catch (e) { /* the limit of queries per run: the log is not worth more */ } } };   // the last result of each posting job (read by /flags)
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chan', () => chanTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('spec', () => specTick(env));  /* the one-off clean-ups of 07.12 are done and removed: each run has a small budget */ if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('fogredo', () => fogRedo(env)); await run('start', () => startTick(env)); await run('chan', () => chanTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('spec', () => specTick(env));  /* the one-off clean-ups of 07.12 are done and removed: each run has a small budget */ if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
+      await run('health', () => healthTick(env));
       await run('pt', () => ptTick(env));
       await run('pv', () => pvTick(env));
       await run('subsweep', () => subSweepTick(env));
@@ -738,6 +739,50 @@ async function vidUrl(rid, L, t = '') { const a = p15url(rid, L, t); if (await h
 const VMX = { ru: { h: '🌤 <b>Прогноз</b> — что показать?', prob: '🌧 Осадки · 15 дней', temp: '🌡 Температура · 15 дней', cloud: '☁️ Тучи и грозы · 15 дней', moist: '🧭 Откуда идёт влага', weeks: '📅 По неделям', sat: '🛰 Спутник сейчас', air: '🌫 Воздух · 24 часа', risk: '⚠️ Опасная погода · 15 дней', place: '📍 Моё место крупно', ccap: 'Тучи и грозы · 15 дней по часам · ветер' },
   uz: { h: '🌤 <b>Prognoz</b> — nimani ko‘rsatay?', prob: '🌧 Yog‘in · 15 kun', temp: '🌡 Harorat · 15 kun', cloud: '☁️ Bulut va momaqaldiroq · 15 kun', moist: '🧭 Namlik qayerdan', weeks: '📅 Haftalar bo‘yicha', sat: '🛰 Sun’iy yo‘ldosh', air: '🌫 Havo · 24 soat', risk: '⚠️ Xavfli ob-havo · 15 kun', place: '📍 Joyim yaqindan', ccap: 'Bulut va momaqaldiroq · 15 kun soatma-soat · shamol' },
   en: { h: '🌤 <b>Forecast</b> — what shall I show?', prob: '🌧 Precipitation · 15 days', temp: '🌡 Temperature · 15 days', cloud: '☁️ Clouds · 15 days', moist: '🧭 Where moisture comes from', weeks: '📅 By weeks', sat: '🛰 Satellite now', air: '🌫 Air · 24 hours', risk: '⚠️ Dangerous weather · 15 days', place: '📍 My place close up', ccap: 'Clouds and thunderstorms · 15 days by the hour · wind' } };
+function fogTexts(F) {  // the channel's fog text: the situation over Uzbekistan in uz / ru / en, then every region and district ONCE (names uz · ru)
+  const R = (F && F.regions) || [], hm = t => String(t).slice(11, 16), all = R.flatMap(r => r.districts.map(d => ({ d, r })));
+  if (!all.length) return null;
+  const sh = F.share || [], hs = F.hours || [], mx = Math.max(0, ...sh), pk = sh.indexOf(mx), on = sh.map((x, i) => x >= Math.max(0.05, mx * 0.3) ? i : -1).filter(i => i >= 0);
+  const a = on.length ? hm(hs[on[0]]) : hm(all.map(x => x.d.frm).sort()[0]), b = on.length ? hm(hs[Math.min(on[on.length - 1] + 1, hs.length - 1)]) : hm(all.map(x => x.d.to).sort().slice(-1)[0]), p = pk >= 0 && hs[pk] ? hm(hs[pk]) : hm(all[0].d.peak || all[0].d.frm);
+  const top = [...R].sort((x, y) => y.districts.length - x.districts.length).slice(0, 3), vmin = Math.min(...all.map(x => x.d.vis || 9999)), n = all.length, hi = all.filter(x => (x.d.prob || 0) >= 60).length;
+  const nm = (r, L) => L === 'en' ? r.uz.replace(/ viloyati$/, ' Region').replace(/ shahri$/, ' city') : r[L];
+  const head = {
+    uz: `🌫 <b>Tuman · keyingi 24 soat</b>\nO‘zbekistonda ${n} ta tumanda tuman ehtimoli bor${hi ? `, ulardan ${hi} tasida — yuqori (60% va undan ko‘p)` : ''}. Eng ko‘p — ${top.map(r => nm(r, 'uz')).join(', ')}. Asosiy davr ${a}–${b}, eng kuchli payti ${p} atrofida; ko‘rinish ${vmin} m gacha pasayishi mumkin.`,
+    ru: `🌫 <b>Туман · ближайшие 24 часа</b>\nВероятность тумана есть в ${n} районах Узбекистана${hi ? `, в ${hi} из них высокая (60% и больше)` : ''}. Больше всего — ${top.map(r => nm(r, 'ru')).join(', ')}. Основной период ${a}–${b}, сильнее всего около ${p}; видимость может снижаться до ${vmin} м.`,
+    en: `🌫 <b>Fog · next 24 hours</b>\nFog is possible in ${n} districts of Uzbekistan${hi ? `, likely (60% or more) in ${hi}` : ''}. Most of it in ${top.map(r => nm(r, 'en')).join(', ')}. Main period ${a}–${b}, densest around ${p}; visibility may drop to ${vmin} m.` };
+  const legend = '<i>ehtimol · вероятность · probability — ko‘rinish · видимость · visibility — boshlanishi → kuchayishi → tarqalishi · начало → усиление → рассеивание · onset → peak → clearing</i>';
+  const blocks = R.map(r => `<b>${esc(r.uz.replace(/ viloyati$/, ' vil.'))} · ${esc(r.ru)}</b>\n` + r.districts.map(d => `• ${esc(d.uz.replace(/ tumani$/, ''))} · ${esc(d.ru.replace(/ р-н$/, ''))} — ${d.prob != null ? d.prob + '%' : '—'} · ≤${d.vis} m · ${hm(d.frm)} → ${hm(d.peak || d.frm)} → ${hm(d.to)}`).join('\n'));
+  return { head: [head.uz, head.ru, head.en].join('\n\n'), legend, blocks };
+}
+async function fogChan(env, F, video) {  // the channel: the video (short caption), then the situation in 3 languages, then the regions and districts (split to fit), as replies
+  const T = fogTexts(F); if (!T) return null; const day = todayTZ(), ids = [];
+  const v = await tg(env, 'sendVideo', { chat_id: CHAN, video, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML', nosig: true, caption: '🌫 <b>Tuman · Туман · Fog</b> — 24 soat · 24 часа · 24 hours' });
+  if (!v.ok) return v; ids.push(v.result.message_id);
+  const msgs = []; let cur = `${T.head}\n\n${T.legend}`;
+  for (const b of T.blocks) { if ((cur + '\n\n' + b).length > 3300) { msgs.push(cur); cur = b; } else cur += '\n\n' + b; }
+  msgs.push(cur);
+  for (let i = 0; i < msgs.length; i++) {
+    const last = i === msgs.length - 1, r = await tg(env, 'sendMessage', { chat_id: CHAN, text: msgs[i], parse_mode: 'HTML', disable_notification: true, ...(last ? {} : { nosig: true }), reply_parameters: { message_id: v.result.message_id } });
+    if (r.ok) ids.push(r.result.message_id);
+  }
+  await setKv(env, `chan_fog_ids_${day}`, JSON.stringify(ids)); return v;
+}
+async function fogRedo(env) {  // once (07.12.2026): tonight's fog post (old data, old text) is removed and posted again from a fresh mixed forecast
+  if (await kv(env, 'fog_redo_1207')) return;
+  const F = await fetch(`${EVRAW}/fog/fog.json?v=${Math.floor(Date.now() / 300e3)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!F || F.method !== 'mix-ecmwf-ens+best' || Date.parse(F.made) < Date.parse('2026-12-07T17:30:00Z')) return;  // wait for the fresh mixed run
+  await setKv(env, 'fog_redo_1207', 'run'); const admin = await kv(env, 'admin');
+  const m = await tg(env, 'sendMessage', { chat_id: CHAN, text: '.', disable_notification: true, nosig: true }); if (!m.ok) return; const N = m.result.message_id; await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: N });
+  const del = [];
+  for (let id = N - 1; id >= N - 8; id--) {
+    const f = admin ? await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: id, disable_notification: true }) : null; if (!f || !f.ok) continue;
+    const x = f.result, cap = x.caption || x.text || ''; await tg(env, 'deleteMessage', { chat_id: admin, message_id: x.message_id });
+    if (!/[Tt]uman|Туман|туман/.test(cap)) break; del.push(id);
+  }
+  for (const id of del) await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: id });
+  const r = (F.regions || []).length ? await fogChan(env, F, `${EVRAW}/fog/fog24_uz.mp4?v=${Math.floor(Date.now() / 300e3)}`) : null;
+  await setKv(env, 'fog_redo_1207', `deleted ${del.join(',')} posted ${r && r.ok ? 'yes' : 'no'}`);
+}
 function fogSummary(R, L) {  // the conclusion: where the fog is (regions, districts), from when to when, how many hours, the worst visibility
   const L2 = L === 'uz' ? 'uz' : 'ru', hm = t => String(t).slice(11, 16), hrs = d => Math.max(1, Math.round((Date.parse(d.to) - Date.parse(d.frm)) / 3600e3) + 1);
   const W = { ru: { h: '🌫 <b>Туман: где и надолго ли</b>', d: n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'район' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'района' : 'районов'}`, hh: n => `${n} ч`, vis: 'видимость до', m: 'м',
@@ -769,12 +814,7 @@ async function sendFog(env, chat, lang, rid, quiet) {  // 🌫 fog in the next 2
     if (await head(fv)) {  // the 24-hour fog video, with a short caption (your district, how many districts)
       const nD = R.reduce((a_, r) => a_ + r.districts.length, 0);
       await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
-      if (chat === CHAN) {  // the channel: the video, then the conclusion (uz and ru) as a reply under it
-        const v = await tg(env, 'sendVideo', { chat_id: chat, video: `${fv}?v=${Math.floor(Date.now() / 1800e3)}`, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML', caption: `${X.h}\n${X.tip}` });
-        const txt = [fogSummary(R, 'uz'), fogSummary(R, 'ru')].filter(Boolean).join('\n\n▬▬▬▬▬▬▬▬▬▬\n\n');
-        if (txt) await tg(env, 'sendMessage', { chat_id: chat, text: txt.slice(0, 4000), parse_mode: 'HTML', disable_notification: true, ...(v.ok ? { reply_parameters: { message_id: v.result.message_id } } : {}) });
-        return v;
-      }
+      if (chat === CHAN) return fogChan(env, F, `${fv}?v=${Math.floor(Date.now() / 1800e3)}`);
       return tg(env, 'sendVideo', { chat_id: chat, video: `${fv}?v=${Math.floor(Date.now() / 1800e3)}`, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML',
         caption: [X.h, mine ? `${X.mine}: <b>${esc(mine[L2])}</b> — ${span(mine)}` : '', `${{ ru: 'Районов в тумане', uz: 'Tumanli tumanlar', en: 'Districts with fog' }[lang]}: ${nD}`, X.tip].filter(Boolean).join('\n'),
         ...(chat > 0 ? { reply_markup: { inline_keyboard: [[notifBtn(lang, 'fog')]] } } : {}) });
@@ -3431,6 +3471,46 @@ async function newRunReady(env, model) {
     `https://noaa-gefs-pds.s3.amazonaws.com/gefs.${d}/${h}/atmos/pgrb2ap5/gep30.t${h}z.pgrb2a.0p50.f360.idx`];
   for (const u of urls) if (!(await fetch(u, { method: 'HEAD' }).then(x => x.ok).catch(() => false))) return false;
   await setKv(env, 'run_seen', k); return true;
+}
+// the bot's own check-up: every 2 hours (the :00 run) the data that the posts need are checked; a fault → a warning to the owner at once (once per fault per 6 h) and the build is restarted;
+// at 00:00, 06:00, 12:00 and 18:00 Tashkent a short technical briefing is sent even when all is well
+const HEALTH = [  // [key, name, branch (or 'site' / 'run:<job>'), max age in hours, the workflow that rebuilds it]
+  ['site', 'Основной прогноз ECMWF (сайт, бот)', 'site', 14, 'update.yml'], ['radar', 'Радар · Центральная Азия (08:30)', 'radar', 26, 'radar.yml'], ['radarw', 'Радар · весь мир (15:00)', 'radarw', 26, 'radar.yml'],
+  ['fog', 'Туман (21:10)', 'fog', 9, 'fog.yml'], ['sat', 'Спутник (08:00, 20:00)', 'sat', 3, 'sat.yml'], ['cam', 'Камера Амирсой (10:00)', 'cam', 8, 'cam.yml'], ['mtn', 'Горы (07:30)', 'mtn', 26, 'mtn.yml'],
+  ['ustory', 'Погода на завтра (20:40)', 'ustory', 26, 'ustory.yml'], ['explain', 'Познавательное видео (20:15)', 'explain', 30, 'explain.yml'], ['extra', 'Утренние и вечерние картинки', 'extra', 14, 'extra.yml'],
+  ['mgram', 'Метеограммы областей', 'mgram', 26, 'meteogram.yml'], ['chan', 'Выпуск постов канала (бот)', 'run:chan', 1, null], ['notif', 'Утренний брифинг и туман (бот)', 'run:chanNotif', 1, null]];
+async function healthTick(env) {
+  const now = new Date(Date.now() + TZ * 3600e3), hr = now.getUTCHours(), mi = now.getUTCMinutes(); if (mi >= 20 || hr % 2) return;
+  const slot = `${now.toISOString().slice(0, 10)}T${String(hr).padStart(2, '0')}`; if ((await kv(env, 'health_slot')) === slot) return; await setKv(env, 'health_slot', slot);
+  const admin = +(await kv(env, 'admin') || 0); if (!admin) return; await db(env);
+  const ok = [], bad = [], acts = [];
+  for (const [k, name, src, maxH, wf] of HEALTH) {
+    let at = null, why = '';
+    try {
+      if (src === 'site') { const B = await fetch(`${base(env)}/build.json?t=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null); at = B && B.built ? Date.parse(B.built) : null; }
+      else if (src.startsWith('run:')) { const v = await kv(env, 'run_last_' + src.slice(4)); if (v) { const [t, st] = [v.slice(0, 8), v.slice(9)]; at = Date.parse(`${new Date().toISOString().slice(0, 10)}T${t}Z`); if (at > Date.now()) at -= 86400e3; if (st && st !== 'ok') why = st; } }
+      else { const b = await ghApi(env, `branches/${src}`).then(r => r.ok ? r.json() : null).catch(() => null); at = b && b.commit ? Date.parse(b.commit.commit.committer.date) : null; }
+    } catch (e) { why = String(e && e.message || e).slice(0, 80); }
+    const age = at ? (Date.now() - at) / 3600e3 : null, late = age == null || age > maxH || !!why;
+    const when = at ? new Date(at + TZ * 3600e3).toISOString().slice(5, 16).replace('T', ' ').replace(/^(\d\d)-(\d\d)/, '$2.$1') : '—';
+    if (!late) { ok.push(`✅ ${name} — ${when}`); await setKv(env, 'health_bad_' + k, ''); continue; }
+    const cause = why ? `ошибка: ${why}` : age == null ? 'нет данных о сборке' : `не обновлялось ${age.toFixed(1)} ч (норма до ${maxH} ч) — расписание GitHub пропустило запуск или сборка упала`;
+    let act = 'нужна проверка вручную';
+    if (wf) {
+      const lastKick = +(await kv(env, 'health_kick_' + k) || 0);
+      if (Date.now() - lastKick > 3 * 3600e3) { const r = await ghApi(env, `actions/workflows/${wf}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main' }), headers: { 'content-type': 'application/json' } }).catch(() => null);
+        await setKv(env, 'health_kick_' + k, String(Date.now())); act = r && (r.ok || r.status === 204) ? `сборка ${wf} перезапущена автоматически` : `перезапуск ${wf} не удался`; }
+      else act = 'сборка уже перезапущена, ждём результат';
+    } else if (src.startsWith('run:')) act = 'бот перезапустит задачу в следующем цикле (каждые 20 мин); если повторится — проверю бюджет запуска';
+    bad.push({ k, line: `⚠️ <b>${name}</b> — последнее обновление ${when}\n   причина: ${cause}\n   меры: ${act}` });
+  }
+  const fresh = []; for (const b of bad) { const was = +(await kv(env, 'health_bad_' + b.k) || 0); if (Date.now() - was > 6 * 3600e3) { fresh.push(b); await setKv(env, 'health_bad_' + b.k, String(Date.now())); } }
+  const brief = hr % 6 === 0, stamp = `${now.toISOString().slice(8, 10)}.${now.toISOString().slice(5, 7)} ${String(hr).padStart(2, '0')}:00`;
+  if (brief) {
+    const txt = [`🩺 <b>Техбрифинг · ${stamp}</b>`, '', bad.length ? `<b>Не обновилось / опоздало (${bad.length}):</b>\n${bad.map(b => b.line).join('\n')}` : '<b>Все данные обновлены вовремя, ошибок не обнаружено.</b>', '',
+      `<b>Обновилось вовремя (${ok.length}/${HEALTH.length}):</b>\n<blockquote expandable>${ok.join('\n')}</blockquote>`, '', `Состояние системы: ${bad.length ? (bad.length > 3 ? '🔴 серьёзные сбои' : '🟡 есть отставания, меры приняты') : '🟢 норма'}`].join('\n');
+    await tg(env, 'sendMessage', { chat_id: admin, text: txt.slice(0, 4000), parse_mode: 'HTML', nosig: true });
+  } else if (fresh.length) await tg(env, 'sendMessage', { chat_id: admin, text: `🚨 <b>Предупреждение · ${stamp}</b>\n\n${fresh.map(b => b.line).join('\n\n')}`.slice(0, 4000), parse_mode: 'HTML', nosig: true });
 }
 async function staleTick(env) {
   const admin = await kv(env, 'admin');
