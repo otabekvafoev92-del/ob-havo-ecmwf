@@ -31,6 +31,17 @@ RES = 0.1                                            # the output grid, degrees 
 ASPECT = 1 / math.cos(math.radians(45.5))            # the world: plain lon/lat (1.0)
 LOFF = 0.28                                          # how far above its dot a city's label sits, degrees
 AREA = 'ca'
+PROJ = None                                          # the world: 'miller' (latitudes spread like on a wall map, the poles not stretched to infinity)
+
+
+def fy(lat):
+    """the map's vertical coordinate: the latitude itself, or Miller's y (in «degrees») for the world"""
+    if PROJ != 'miller': return lat
+    la = np.radians(np.clip(np.asarray(lat, float), -85, 85)); return np.degrees(1.25 * np.log(np.tan(np.pi / 4 + 0.4 * la)))
+
+
+def fy_inv(y):
+    return np.degrees(2.5 * np.arctan(np.exp(0.8 * np.radians(np.asarray(y, float)))) - 0.625 * np.pi)
 WORLD_CITIES = [  # id, ru, uz, en, lon, lat, in the chart (none)
     ('tas', 'Ташкент', 'Toshkent', 'Tashkent', 69.28, 41.31, 0), ('mow', 'Москва', 'Moskva', 'Moscow', 37.62, 55.75, 0), ('lon', 'Лондон', 'London', 'London', -0.13, 51.51, 0),
     ('ist', 'Стамбул', 'Istanbul', 'Istanbul', 28.98, 41.01, 0), ('cai', 'Каир', 'Qohira', 'Cairo', 31.24, 30.04, 0), ('dxb', 'Дубай', 'Dubay', 'Dubai', 55.27, 25.2, 0),
@@ -237,19 +248,23 @@ class Radar:
     def __init__(self, data, which, lang, start_h, hours=72, tstamp='', run_txt='', upd_txt='', layout='port'):
         self.lay = Y = LAY[layout]; self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
         self.fig = plt.figure(figsize=(self.W / DPI, self.H / DPI), dpi=DPI, facecolor='#eef2f6'); F = self.fig
-        self.mapax = F.add_axes(Y['map']); ax = self.mapax; ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3]); ax.set_aspect(ASPECT, adjustable='box'); ax.axis('off'); ax.set_facecolor('#cfe2ef')
+        self.mapax = F.add_axes(Y['map']); ax = self.mapax; ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(fy(EXT[2]), fy(EXT[3])); ax.set_aspect(ASPECT, adjustable='box'); ax.axis('off'); ax.set_facecolor('#cfe2ef')
         land, UZ, sea = rings_in_ext()
+        if PROJ: P_ = lambda a: np.column_stack([a[:, 0], fy(a[:, 1])]); land = [P_(a) for a in land]; UZ = [P_(a) for a in UZ]; sea = [P_(a) for a in sea]
         ax.add_patch(plt.Rectangle((EXT[0] - 5, EXT[2] - 5), EXT[1] - EXT[0] + 10, EXT[3] - EXT[2] + 10, fc='#cfe2ef', ec='none', zorder=0))
         for a in land: ax.add_patch(patch(a, fc='#f6f3ec', ec='none', zorder=1))
         for a in sea: ax.add_patch(patch(a, fc='#cfe2ef', ec='none', zorder=2))
-        self.im = ax.imshow(np.zeros((2, 2, 4)), extent=(EXT[0], EXT[1], EXT[2], EXT[3]), origin='upper', zorder=3, interpolation='bilinear', aspect=ax.get_aspect())
-        for a in land: ax.plot(a[:, 0], a[:, 1], color='#7f8d9d', lw=0.9 if AREA == 'ca' else 0.5, alpha=0.85, zorder=5)
+        self.im = ax.imshow(np.zeros((2, 2, 4)), extent=(EXT[0], EXT[1], float(fy(EXT[2])), float(fy(EXT[3]))), origin='upper', zorder=3, interpolation='bilinear', aspect=ax.get_aspect())
+        if PROJ:  # the rows of the picture are even in Miller's y: which data rows feed each (linear between two)
+            ny = int(len(data.lat) * 1.35); yy = np.linspace(float(fy(EXT[3])), float(fy(EXT[2])), ny); fr_ = (data.lat[0] - fy_inv(yy)) / RES
+            self.r0 = np.clip(np.floor(fr_).astype(int), 0, len(data.lat) - 1); self.r1 = np.clip(self.r0 + 1, 0, len(data.lat) - 1); self.rw = np.clip(fr_ - self.r0, 0, 1)[:, None, None]
+        for a in land: ax.plot(a[:, 0], a[:, 1], color='#7f8d9d' if AREA == 'ca' else '#3d4a5a', lw=0.9 if AREA == 'ca' else 0.6, alpha=0.85, zorder=5)
         for a in UZ: ax.plot(a[:, 0], a[:, 1], color='#14233a' if AREA == 'ca' else '#d9531e', lw=2.2 if AREA == 'ca' else 1.6, alpha=0.95, zorder=6)
-        ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(EXT[2], EXT[3])
+        ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(float(fy(EXT[2])), float(fy(EXT[3])))
         self.lab = {}; self.rlab = []
         for k, c in enumerate(CITIES):
             if AREA == 'ca' and (c[0] in UZ_IDS or c[0] in {'ast', 'krg', 'aqt'}): continue  # far northern cities: the top edge belongs to the regions' labels
-            lo, la = c[4], c[5]; dot = ax.plot([lo], [la], 'o', ms=4, mfc='#14233a', mec='white', mew=1.2, zorder=8)[0]
+            lo, la = c[4], float(fy(c[5])); dot = ax.plot([lo], [la], 'o', ms=4, mfc='#14233a', mec='white', mew=1.2, zorder=8)[0]
             t = ax.text(lo, la + LOFF, '', ha='center', va='bottom', fontsize=11.5 if AREA == 'ca' else 10.5, fontweight='bold', color='#14233a', zorder=9, bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#14233a33', lw=0.8, alpha=0.93)); self.lab[k] = t
         # the regions of Uzbekistan: labels at the edges of the map, a thin line to the point inside the region
         li = ['ru', 'uz', 'en'].index(lang)
@@ -334,6 +349,7 @@ class Radar:
         else:
             R = d.prate(hh) * 3.0; idx = np.digitize(R, P_LEV) - 1; snow = T < 0.5; img = np.zeros(R.shape + (4,), np.float32); ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
             img[ok] = np.where(snow[ok][:, None], SNOW_L[ii[ok]], RAIN_L[ii[ok]])
+        if PROJ: img = img[self.r0] * (1 - self.rw) + img[self.r1] * self.rw
         self.im.set_data(img)
         w = 'temp' if self.which == 'temp' else 'precip'; fmt = lambda nm, v: (f"{nm} {v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°') if w == 'temp' else (f"{nm} {v:.1f}" if v >= 0.1 else f"{nm} –"))
         for k, c in enumerate(CITIES):
@@ -357,7 +373,8 @@ def encode(frames_iter, out, fps_in, size=(W_, H_)):
 
 def set_world():
     global EXT, RES, ASPECT, LOFF, AREA, CITIES, REGIONS
-    EXT = (-180.0, 180.0, -58.0, 80.0); RES = 0.25; ASPECT = 1.0; LOFF = 1.6; AREA = 'world'; CITIES = WORLD_CITIES; REGIONS = []
+    global PROJ
+    EXT = (-180.0, 180.0, -56.0, 78.0); RES = 0.25; ASPECT = 1.0; LOFF = 2.0; AREA = 'world'; PROJ = 'miller'; CITIES = WORLD_CITIES; REGIONS = []
     for L, w in (('ru', 'Весь мир'), ('uz', 'Butun dunyo'), ('en', 'Whole world')): TX[L]['area'] = w
 
 
