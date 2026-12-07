@@ -241,7 +241,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = async (name, f) => { let res = 'ok'; try { await f(); } catch (e) { console.log(name, e && e.stack); res = 'ERR ' + String((e && e.message) || e).slice(0, 140); } if (ev && ev.cron === WATCH_CRON) { try { await setKv(env, 'run_last_' + name, new Date().toISOString().slice(11, 19) + ' ' + res); } catch (e) { /* the limit of queries per run: the log is not worth more */ } } };   // the last result of each posting job (read by /flags)
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('clean', () => cleanOnce(env)); await run('cprev', () => chanPreview(env)); await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('clean', () => cleanOnce(env)); await run('cprev', () => chanPreview(env)); await run('rwredo', () => radarwRedo(env)); await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pt', () => ptTick(env));
@@ -382,6 +382,7 @@ async function notifRowFor(env, chat) {  // the "Notify me about forecasts" row,
 // no country flags in the texts of the posts (the translations stay): a flag is two «regional indicator» letters; the buttons keep theirs
 const noFlags = t => typeof t === 'string' ? t.replace(/[\u{1F1E6}-\u{1F1FF}]{2}\uFE0F?[ \u00A0]?/gu, '') : t;
 async function tg(env, method, body) {
+  if (body && body.nosig) { const { nosig, ...rest } = body; const r0 = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(rest) }); return r0.json(); }  // sent as it is: no notice, no links added
   if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && (typeof body.caption === 'string' || /^send(Video|Animation)$/.test(method))) body = { ...body, caption: sig(body.caption || '', 1024, undefined, body.parse_mode === 'HTML') };
   else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0]) body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption || '', 1024, undefined, body.media[0].parse_mode === 'HTML') }, ...body.media.slice(1)] };
   else if (body && method === 'sendMessage' && typeof body.text === 'string' && (body.text.length >= 250 || body.chat_id === CHAN) && !(body.reply_markup && body.reply_markup.force_reply)) body = { ...body, text: sig(body.text, 4096, undefined, body.parse_mode === 'HTML') };
@@ -1809,16 +1810,36 @@ async function radarInfoW(env) {  // the world radar (branch radarw)
   const meta = sha ? await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/radar.json`).then(r => r.ok ? r.json() : null).catch(() => null) : null;
   return meta && !meta.synthetic ? { sha, meta, at: b.commit.commit.committer.date } : null;
 }
-async function chanRadarW(env, mi, day) {  // 15:00: Radar · 72 h · the whole world — temperature and precipitation, uz then ru
+async function chanRadarW(env, mi, day) {  // 15:00: Radar · 72 h · the whole world — ONE album (the two videos once) and ONE text: Russian, Uzbek, the cyclones, the notice once
   const key = `chan_radarw_${day}`; if (mi < 900 || (await kv(env, key))) return;
   const info = await radarInfoW(env); if (!info || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return; await setKv(env, key, '1');
-  const AR = { uz: 'Butun dunyo', ru: 'Весь мир' };
-  for (const L of ['uz', 'ru']) {
-    const media = radarAlbum(info, L).map(m => m.caption ? { ...m, caption: m.caption.replace(/· [^·\n<]*<\/b>/, `· ${AR[L]}</b>`) } : m);
-    const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, disable_notification: L === 'ru' }); if (!r.ok) { console.log('chan radarw', L, r.description); if (L === 'uz') { await setKv(env, key, ''); return; } }
-    const cy = info.meta.analysis && info.meta.analysis[L] && info.meta.analysis[L].c;
-    if (cy && r.ok && r.result && r.result[0]) await tg(env, 'sendMessage', { chat_id: CHAN, text: `<b>${L === 'uz' ? 'Siklon va antisiklonlar · 72 soat' : 'Циклоны и антициклоны · 72 часа'}</b>\n${esc(cy)}`, parse_mode: 'HTML', disable_notification: true, reply_parameters: { message_id: r.result[0].message_id } });
+  const m = info.meta, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString(), an = m.analysis || {};
+  const media = ['precip', 'temp'].map((w, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_uz.mp4`, width: m.width || 1920, height: m.height || 1080, duration: Math.round(m.duration || 15), supports_streaming: true,
+    ...(i ? {} : { caption: '📡 <b>Radar · 72 soat · Butun dunyo</b>\n📡 <b>Радар · 72 часа · Весь мир</b>', parse_mode: 'HTML' }) }));
+  const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, nosig: true }); if (!r.ok) { console.log('chan radarw', r.description); await setKv(env, key, ''); return; }
+  const blk = L => { const X = RDX[L], a = an[L] || {}, H = { ru: ['Радар · 72 часа · Весь мир', 'Циклоны и антициклоны · 72 часа'], uz: ['Radar · 72 soat · Butun dunyo', 'Siklon va antisiklonlar · 72 soat'] }[L];
+    return [`📡 <b>${H[0]}</b>`, `📅 ${X.per}: ${fmtTk(m.start)} — ${fmtTk(end)} (${X.tz})`, '', `🌧 <b>${X.pt}</b>`, esc(a.p || ''), '', `🌡 <b>${X.tm}</b>`, esc(a.t || ''), ...(a.c ? ['', `<b>${H[1]}</b>`, '', esc(a.c)] : [])].join('\n'); };
+  const txt = `${blk('ru')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('uz')}\n\n${DISC_FULL.ru}`;
+  const t = await tg(env, 'sendMessage', { chat_id: CHAN, text: txt.slice(0, 4000), parse_mode: 'HTML', disable_notification: true, reply_parameters: { message_id: r.result[0].message_id } });
+  await setKv(env, `chan_radarw_ids_${day}`, JSON.stringify([...(r.result || []).map(x => x.message_id), t.ok ? t.result.message_id : null].filter(Boolean)));
+}
+async function radarwRedo(env) {  // once (07.12.2026): today's first world post (two albums, two texts) is removed and posted again in the new form
+  if (await kv(env, 'radarw_redo_1207')) return;
+  const w = await radarInfoW(env); if (!w || Date.parse(w.at) < Date.parse('2026-12-07T12:45:00Z')) return;  // wait for the build with the new cyclone text
+  await setKv(env, 'radarw_redo_1207', 'run');
+  const admin = await kv(env, 'admin'); const m = await tg(env, 'sendMessage', { chat_id: CHAN, text: '.', disable_notification: true, nosig: true }); if (!m.ok) return;
+  const N = m.result.message_id; await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: N });
+  const del = [], seen = [];
+  for (let id = N - 1; id >= N - 10 && del.length < 6; id--) {  // the six messages of the old post: two albums of two videos and two texts — checked one by one before deleting
+    const f = admin ? await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: id, disable_notification: true }) : null;
+    if (!f || !f.ok) continue; const x = f.result, cap = (x.caption || x.text || '');
+    await tg(env, 'deleteMessage', { chat_id: admin, message_id: x.message_id });
+    const ok = /Butun dunyo|Весь мир|Siklon va antisiklon|Циклоны и антициклоны/.test(cap) || (x.video && !cap); seen.push(`${id}:${ok ? 'w' : 'x'}`);
+    if (!ok) break; del.push(id);
   }
+  for (const id of del) await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: id });
+  await setKv(env, 'radarw_redo_1207', `deleted ${del.join(',')} seen ${seen.join(' ')}`);
+  if (del.length) await setKv(env, `chan_radarw_${todayTZ()}`, '');  // the next run posts it again, in the new form
 }
 async function radarInfo(env, fresh = false) {
   if (!fresh && Date.now() - RADAR_MEMO.t < 300e3) return RADAR_MEMO.v;

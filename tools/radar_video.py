@@ -208,64 +208,119 @@ def analyse_world(data, start, n):
     return out
 
 
-# ---- cyclones and anticyclones (the world): the centres of low and high sea-level pressure now and 72 h later, matched by distance ----
-BOXES = [  # lon0, lon1, lat0, lat1, ru, uz, en — the first that holds the centre names it
-    (45, 90, 30, 50, 'Центральной Азией', 'Markaziy Osiyo', 'Central Asia'), (60, 140, 50, 80, 'Сибирью', 'Sibir', 'Siberia'), (90, 135, 30, 50, 'Монголией и Китаем', 'Mo‘g‘uliston va Xitoy', 'Mongolia and China'),
-    (-10, 45, 35, 75, 'Европой', 'Yevropa', 'Europe'), (-65, -10, 35, 75, 'Северной Атлантикой', 'Shimoliy Atlantika', 'the North Atlantic'), (25, 60, 12, 35, 'Ближним Востоком', 'Yaqin Sharq', 'the Middle East'),
-    (135, 180, 25, 70, 'северной частью Тихого океана', 'Tinch okeanining shimoli', 'the North Pacific'), (-180, -125, 25, 70, 'северной частью Тихого океана', 'Tinch okeanining shimoli', 'the North Pacific'),
-    (-125, -60, 25, 75, 'Северной Америкой', 'Shimoliy Amerika', 'North America'), (-180, 180, 65, 90, 'Арктикой', 'Arktika', 'the Arctic'), (-180, 180, -90, -35, 'Южным океаном', 'Janubiy okean', 'the Southern Ocean')]
-CY = {
-    'ru': dict(low='🌀 Циклон над {a}', high='🔵 Антициклон над {a}', hpa='гПа', mv='{d}', to=', к {a}', stay='почти на месте', deep='углубляется', fill='заполняется', ups='усиливается', down='ослабевает', same='без заметных изменений', gone='за 72 ч разрушится',
-               dirs={'E': 'смещается на восток', 'W': 'смещается на запад', 'N': 'смещается на север', 'S': 'смещается на юг', 'NE': 'смещается на северо-восток', 'NW': 'смещается на северо-запад', 'SE': 'смещается на юго-восток', 'SW': 'смещается на юго-запад'}),
-    'uz': dict(low='🌀 {a} ustida siklon', high='🔵 {a} ustida antisiklon', hpa='gPa', mv='{d}', to=', {a} tomon', stay='deyarli joyida turadi', deep='chuqurlashadi', fill='to‘lib, susayadi', ups='kuchayadi', down='susayadi', same='sezilarli o‘zgarmaydi', gone='72 soatda yemiriladi',
-               dirs={'E': 'sharqqa siljiydi', 'W': 'g‘arbga siljiydi', 'N': 'shimolga siljiydi', 'S': 'janubga siljiydi', 'NE': 'shimoli-sharqqa siljiydi', 'NW': 'shimoli-g‘arbga siljiydi', 'SE': 'janubi-sharqqa siljiydi', 'SW': 'janubi-g‘arbga siljiydi'}),
-    'en': dict(low='🌀 Cyclone over {a}', high='🔵 Anticyclone over {a}', hpa='hPa', mv='{d}', to=', towards {a}', stay='stays nearly in place', deep='deepens', fill='fills in', ups='strengthens', down='weakens', same='little change', gone='breaks up within 72 h',
-               dirs={'E': 'moves east', 'W': 'moves west', 'N': 'moves north', 'S': 'moves south', 'NE': 'moves north-east', 'NW': 'moves north-west', 'SE': 'moves south-east', 'SW': 'moves south-west'})}
+# ---- cyclones and anticyclones (the world): the centres of low and high sea-level pressure, followed step by step through the 72 hours ----
+# region: lon0, lon1, lat0, lat1, then per language: (where it is — «…dagi»/«над …», towards — «… tomon»/«к …», of — genitive)
+BOXES = [
+    ((45, 90, 30, 50), {'uz': ('Markaziy Osiyo ustidagi', 'Markaziy Osiyo tomon', 'Markaziy Osiyoning'), 'ru': ('над Центральной Азией', 'к Центральной Азии', 'Центральной Азии'), 'en': ('over Central Asia', 'towards Central Asia', 'Central Asia')}),
+    ((60, 140, 50, 80), {'uz': ('Sibir ustidagi', 'Sibir tomon', 'Sibirning'), 'ru': ('над Сибирью', 'к Сибири', 'Сибири'), 'en': ('over Siberia', 'towards Siberia', 'Siberia')}),
+    ((90, 135, 30, 50), {'uz': ('Mo‘g‘uliston va Xitoy ustidagi', 'Mo‘g‘uliston va Xitoy tomon', 'Mo‘g‘uliston va Xitoyning'), 'ru': ('над Монголией и Китаем', 'к Монголии и Китаю', 'Монголии и Китая'), 'en': ('over Mongolia and China', 'towards Mongolia and China', 'Mongolia and China')}),
+    ((-10, 45, 35, 75), {'uz': ('Yevropa ustidagi', 'Yevropa tomon', 'Yevropaning'), 'ru': ('над Европой', 'к Европе', 'Европы'), 'en': ('over Europe', 'towards Europe', 'Europe')}),
+    ((-65, -10, 35, 75), {'uz': ('Shimoliy Atlantikadagi', 'Shimoliy Atlantika tomon', 'Shimoliy Atlantikaning'), 'ru': ('над Северной Атлантикой', 'к Северной Атлантике', 'Северной Атлантики'), 'en': ('over the North Atlantic', 'towards the North Atlantic', 'the North Atlantic')}),
+    ((25, 60, 12, 35), {'uz': ('Yaqin Sharq ustidagi', 'Yaqin Sharq tomon', 'Yaqin Sharqning'), 'ru': ('над Ближним Востоком', 'к Ближнему Востоку', 'Ближнего Востока'), 'en': ('over the Middle East', 'towards the Middle East', 'the Middle East')}),
+    ((135, 235, 25, 65), {'uz': ('Tinch okeanining shimoliy qismidagi', 'Tinch okeanining shimoliy qismi tomon', 'Tinch okeanining shimoliy qismining'), 'ru': ('над северной частью Тихого океана', 'к северной части Тихого океана', 'северной части Тихого океана'), 'en': ('over the North Pacific', 'towards the North Pacific', 'the North Pacific')}),
+    ((-125, -60, 25, 75), {'uz': ('Shimoliy Amerika ustidagi', 'Shimoliy Amerika tomon', 'Shimoliy Amerikaning'), 'ru': ('над Северной Америкой', 'к Северной Америке', 'Северной Америки'), 'en': ('over North America', 'towards North America', 'North America')}),
+    ((-180, 180, 65, 90), {'uz': ('Arktikadagi', 'Arktika tomon', 'Arktikaning'), 'ru': ('над Арктикой', 'к Арктике', 'Арктики'), 'en': ('over the Arctic', 'towards the Arctic', 'the Arctic')}),
+    ((-180, 180, -90, -35), {'uz': ('Janubiy okeandagi', 'Janubiy okean tomon', 'Janubiy okeanning'), 'ru': ('над Южным океаном', 'к Южному океану', 'Южного океана'), 'en': ('over the Southern Ocean', 'towards the Southern Ocean', 'the Southern Ocean')})]
+DIRS = {'uz': {'E': 'sharqqa', 'W': 'g‘arbga', 'N': 'shimolga', 'S': 'janubga', 'NE': 'shimoli-sharqqa', 'NW': 'shimoli-g‘arbga', 'SE': 'janubi-sharqqa', 'SW': 'janubi-g‘arbga'},
+        'ru': {'E': 'на восток', 'W': 'на запад', 'N': 'на север', 'S': 'на юг', 'NE': 'на северо-восток', 'NW': 'на северо-запад', 'SE': 'на юго-восток', 'SW': 'на юго-запад'},
+        'en': {'E': 'east', 'W': 'west', 'N': 'north', 'S': 'south', 'NE': 'north-east', 'NW': 'north-west', 'SE': 'south-east', 'SW': 'south-west'}}
+CYH = {'uz': 'Siklon va antisiklonlar · 72 soat', 'ru': 'Циклоны и антициклоны · 72 часа', 'en': 'Cyclones and anticyclones · 72 hours'}
 
 
 def _box(lo, la):
     lo = ((lo + 180) % 360) - 180
-    for b in BOXES:
-        if b[0] <= lo <= b[1] and b[2] <= la <= b[3]: return b
+    for (a, b, c, d), nm in BOXES:
+        for lo_ in (lo, lo + 360):
+            if a <= lo_ <= b and c <= la <= d: return nm
     return None
 
 
-def _centres(P, lon0, lat0, d, kind):
+def _centres(P, lon0, lat0, d, kind, strict=True):
     from scipy.ndimage import minimum_filter, maximum_filter, gaussian_filter
-    sm = gaussian_filter(np.nan_to_num(P, nan=1013.0), 2); w = int(round(14 / d)) | 1
+    sm = gaussian_filter(np.nan_to_num(P, nan=1013.0), 2, mode='wrap'); w = int(round(14 / d)) | 1
     ext = (sm == (minimum_filter if kind == 'low' else maximum_filter)(sm, size=w, mode='wrap'))
-    ok = ext & ((sm <= 1000) if kind == 'low' else (sm >= 1030)); ys, xs = np.nonzero(ok); out = []
+    if strict: ext &= (sm <= 1000) if kind == 'low' else (sm >= 1030)
+    ys, xs = np.nonzero(ext); out = []
     for y, x in zip(ys, xs):
         la = lat0 - y * d; lo = lon0 + x * d
-        if 20 <= abs(la) <= 80: out.append((float(sm[y, x]), lo, la))
+        if 20 <= abs(la) <= 80: out.append((float(sm[y, x]), float(lo), float(la)))
     out.sort(key=lambda c: c[0] if kind == 'low' else -c[0]); return out
 
 
-def cyclones(wx_npz, run_h0, hours):
+def _dlon(a, b): return ((b - a + 180) % 360) - 180
+
+
+def cyclones(wx_npz, run_h0, hours, run_dt=None):
+    """{lang: text}: the main systems, each followed through every model step (the date line handled by unwrapping), the pressure at the start and at the end"""
     X = np.load(wx_npz, allow_pickle=True)
     if 'P' not in X.files: return None
     g = X['grid'].item(); st = [int(s) for s in X['steps']]; P = X['P'].astype(np.float32)
-    i0 = int(np.argmin([abs(s - run_h0) for s in st])); i1 = int(np.argmin([abs(s - (run_h0 + hours)) for s in st]))
-    out = {L: [] for L in CY}
+    ii = [i for i, s_ in enumerate(st) if run_h0 <= s_ <= run_h0 + hours]
+    if len(ii) < 2: return None
+    sysl = []
     for kind in ('low', 'high'):
-        a = _centres(P[i0], g['lon0'], g['lat0'], g['d'], kind); b = _centres(P[i1], g['lon0'], g['lat0'], g['d'], kind)
-        a = [c for c in a if c[2] > 0 and _box(c[1], c[2])][:2] or [c for c in a if _box(c[1], c[2])][:1]
+        a = [c for c in _centres(P[ii[0]], g['lon0'], g['lat0'], g['d'], kind) if _box(c[1], c[2])]
+        a = [c for c in a if c[2] > 0][:2] or a[:1]
         for p0, lo0, la0 in a:
-            dist = lambda c: math.hypot(((c[1] - lo0 + 180) % 360) - 180, c[2] - la0)
-            m = min(b, key=dist, default=None); m = m if m and dist(m) <= 40 else None
-            b0 = _box(lo0, la0)
-            for L, A in CY.items():
-                nm = b0[4 + ['ru', 'uz', 'en'].index(L)]; head = (A['low'] if kind == 'low' else A['high']).format(a=nm)
-                if not m: out[L].append(f"{head} ({p0:.0f} {A['hpa']}) {A['gone']}."); continue
-                dx = ((m[1] - lo0 + 180) % 360) - 180; dy = m[2] - la0
-                if math.hypot(dx, dy) < 5: mv = A['stay']
-                else:
-                    ang = math.degrees(math.atan2(dy, dx)) % 360; dk = ['E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'][int(((ang + 22.5) % 360) // 45)]; mv = A['dirs'][dk]
-                    b1 = _box(m[1], m[2])
-                    if b1 and b1[4] != b0[4]: mv += A['to'].format(a=b1[4 + ['ru', 'uz', 'en'].index(L)])
-                dp = m[0] - p0; tr = (A['deep'] if dp <= -4 else A['fill'] if dp >= 4 else A['same']) if kind == 'low' else (A['ups'] if dp >= 4 else A['down'] if dp <= -4 else A['same'])
-                out[L].append(f"{head} ({p0:.0f} {A['hpa']}) {mv}; {m[0]:.0f} {A['hpa']} — {tr}.")
-    return {L: '\n'.join(v) for L, v in out.items()}
+            track = [(st[ii[0]], p0, lo0, la0)]; lo_u = lo0
+            for i in ii[1:]:
+                dt_h = st[i] - track[-1][0]; cand = _centres(P[i], g['lon0'], g['lat0'], g['d'], kind, strict=False)
+                lim = max(6.0, 2.2 * dt_h)  # a centre moves at most ~2° an hour
+                best = min(cand, key=lambda c: math.hypot(_dlon(track[-1][2], c[1]), c[2] - track[-1][3]) + 0.4 * abs(c[0] - track[-1][1]), default=None)  # near, and with a pressure that follows on
+                if not best or math.hypot(_dlon(track[-1][2], best[1]), best[2] - track[-1][3]) > lim: break
+                lo_u += _dlon(track[-1][2], best[1]); track.append((st[i], best[0], best[1], best[2])); track[-1] = track[-1] + (lo_u,)
+            sysl.append(dict(kind=kind, track=track, full=track[-1][0] >= st[ii[-1]], lo_end_u=lo_u))
+    # two systems in one region: told apart by their starting longitude (west / east) when they are ≥ 10° apart, else «the second»
+    for s_ in sysl: s_['box'] = _box(s_['track'][0][2], s_['track'][0][3])
+    for s_ in sysl:
+        mates = [o for o in sysl if o is not s_ and o['kind'] == s_['kind'] and o['box'] is s_['box']]
+        s_['part'] = None
+        if mates:
+            d = _dlon(mates[0]['track'][0][2], s_['track'][0][2])
+            s_['part'] = 'W' if d <= -10 else 'E' if d >= 10 else ('2' if sysl.index(s_) > sysl.index(mates[0]) else None)
+    def when(h, L):
+        if not run_dt: return ''
+        t = run_dt + dt.timedelta(hours=h + TZ); return f"{t.day:02d}.{t.month:02d} {t.hour:02d}:00"
+    out = {}
+    for L in ('uz', 'ru', 'en'):
+        paras = []
+        for s_ in sysl:
+            tr = s_['track']; p0, p1 = tr[0][1], tr[-1][1]; lo0, la0 = tr[0][2], tr[0][3]; dx = s_['lo_end_u'] - lo0; dy = tr[-1][3] - la0; B = s_['box'][L]; low = s_['kind'] == 'low'
+            if s_['part'] in ('W', 'E'):
+                where = {'uz': f"{B[2]} {'g‘arbidagi' if s_['part'] == 'W' else 'sharqidagi'}", 'ru': f"на {'западе' if s_['part'] == 'W' else 'востоке'} {B[2]}", 'en': f"in the {'west' if s_['part'] == 'W' else 'east'} of {B[2]}"}[L]
+            else: where = B[0]
+            second = s_['part'] == '2'
+            moved = math.hypot(dx * math.cos(math.radians(la0)), dy) >= 4
+            dk = ['E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'][int(((math.degrees(math.atan2(dy, dx * math.cos(math.radians(la0)))) % 360 + 22.5) % 360) // 45)] if moved else None
+            eb = _box(tr[-1][2], tr[-1][3]); to = eb[L][1] if (moved and eb and eb is not s_['box']) else None
+            dp = round(p1) - round(p0); inter = [t[1] for t in tr]; steady = max(inter) - min(inter) <= 2
+            trend = (('chuqurlashadi' if dp <= -2 else 'zaiflashadi' if dp >= 2 else None) if low else ('kuchayadi' if dp >= 2 else 'zaiflashadi' if dp <= -2 else None)) if L == 'uz' else \
+                    (('углубляется' if dp <= -2 else 'ослабевает' if dp >= 2 else None) if low else ('усиливается' if dp >= 2 else 'ослабевает' if dp <= -2 else None)) if L == 'ru' else \
+                    (('deepens' if dp <= -2 else 'weakens' if dp >= 2 else None) if low else ('strengthens' if dp >= 2 else 'weakens' if dp <= -2 else None))
+            em = '🌀' if low else '🔵'
+            if L == 'uz':
+                who = f"{where} {'ikkinchi ' if second else ''}{'siklon' if low else 'antisiklon'}"
+                mv = (f"{DIRS[L][dk]}{', ' + to if to else ''} siljib" if moved else 'deyarli joyida qolib') if trend else (f"{DIRS[L][dk]}{', ' + to if to else ''} siljiydi" if moved else 'deyarli joyida qoladi')
+                s1 = f"{who} {mv}{', ' + trend if trend else ''}."
+                if not s_['full']: s1 = f"{who} {DIRS[L][dk] + (', ' + to if to else '') + ' siljib, ' if moved else ''}{when(tr[-1][0], L)} gacha kuzatiladi, so‘ng yemiriladi."
+                lab = 'Markaziy bosim'; end = '' if s_['full'] else f" ({when(tr[-1][0], L)} holatiga ko‘ra)"
+                s2 = (f"{lab} {round(p0)} gPa dan {round(p1)} gPa gacha {'ko‘tariladi' if dp > 0 else 'pasayadi'}{end}." if dp else
+                      (f"{lab} {round(p0)} gPa atrofida saqlanadi." if steady else f"{lab} davr boshida ham, oxirida ham {round(p0)} gPa bo‘ladi."))
+            elif L == 'ru':
+                who = f"{'Второй ' if second else ''}{'циклон' if low else 'антициклон'} {where}"; who = who[0].upper() + who[1:]
+                mv = f"смещается {DIRS[L][dk]}{', ' + to if to else ''}" if moved else 'остаётся почти на месте'
+                s1 = f"{who} {mv}{' и ' + trend if trend else ''}." if s_['full'] else f"{who} {mv + ', ' if moved else ''}прослеживается до {when(tr[-1][0], L)}, затем разрушается."
+                end = '' if s_['full'] else f" (на {when(tr[-1][0], L)})"
+                s2 = (f"Давление в центре {'повышается' if dp > 0 else 'понижается'} с {round(p0)} до {round(p1)} гПа{end}." if dp else
+                      (f"Давление в центре держится около {round(p0)} гПа." if steady else f"Давление в центре в начале и в конце периода — {round(p0)} гПа."))
+            else:
+                who = f"{'The second ' if second else 'The '}{'cyclone' if low else 'anticyclone'} {where}"
+                mv = f"moves {DIRS[L][dk]}{', ' + to if to else ''}" if moved else 'stays nearly in place'
+                s1 = f"{who} {mv}{' and ' + trend if trend else ''}." if s_['full'] else f"{who} {mv + ', ' if moved else ''}is traced until {when(tr[-1][0], L)}, then breaks up."
+                s2 = (f"Central pressure {'rises' if dp > 0 else 'falls'} from {round(p0)} to {round(p1)} hPa." if dp else (f"Central pressure stays near {round(p0)} hPa." if steady else f"Central pressure is {round(p0)} hPa at the start and at the end."))
+            paras.append(f"{em} {s1} {s2}")
+        out[L] = '\n\n'.join(paras)
+    return out
 
 
 def analyse(data, start, n):
@@ -486,7 +541,7 @@ def main():
     meta['analysis'] = analyse_world(data, start, n) if AREA == 'world' else analyse(data, start, n); meta['area'] = AREA
     if AREA == 'world' and not a.fixture:
         try:
-            cy = cyclones(a.npz[1], start, n)
+            cy = cyclones(a.npz[1], start, n, data.run)
             if cy:
                 for L in meta['analysis']: meta['analysis'][L]['c'] = cy[L]
         except Exception as e: print('cyclones failed', repr(e))
