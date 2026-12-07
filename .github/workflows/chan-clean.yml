@@ -1,4 +1,4 @@
-name: Channel clean (one-off: delete the decade-forecast posts that buttons sent into the channel)
+name: Channel clean (one-off, deletes the decade-forecast posts that buttons sent into the channel)
 on: {workflow_dispatch: {}}
 permissions: {contents: write}
 jobs:
