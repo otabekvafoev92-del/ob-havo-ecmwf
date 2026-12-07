@@ -1,0 +1,357 @@
+{
+ "territory": {
+  "id": "R6",
+  "name": {
+   "ru": "Сурхандарьинская обл.",
+   "uz": "Surxondaryo viloyati",
+   "en": "Surxondaryo Region"
+  }
+ },
+ "period": {
+  "year": 2026,
+  "month": 11,
+  "start": "2026-11-01",
+  "end": "2026-11-30"
+ },
+ "source": "ERA5-Land",
+ "dataset": "reanalysis-era5-land",
+ "normal": {
+  "period": "1991–2020",
+  "dataset": "reanalysis-era5-land-monthly-means",
+  "years": 30,
+  "base_complete": true,
+  "aggregation": "area-weighted mean over the polygon (cell share × cos latitude); daily values on the Asia/Tashkent calendar; precipitation = daily sum of hourly increments"
+ },
+ "stats": {
+  "n_days": 30,
+  "n_days_t": 30,
+  "n_days_p": 30,
+  "t_mean": 10.61637352541485,
+  "t_norm": 7.019336359151864,
+  "t_anom": 3.5970371662629868,
+  "warmest": {
+   "date": "2026-11-08",
+   "value": 15.645931897750271
+  },
+  "coldest": {
+   "date": "2026-11-14",
+   "value": 5.443455117611679
+  },
+  "tmax_abs": 22.591292943167723,
+  "tmin_abs": -0.2459544746760134,
+  "p_total": 41.98433776417059,
+  "p_norm": 48.56453986411937,
+  "p_pct": 86.45060342719239,
+  "p_dev": -6.580202099948778,
+  "p_max_day": {
+   "date": "2026-11-10",
+   "value": 13.002423582903342
+  },
+  "wet_days": 9,
+  "dry_days": 21
+ },
+ "regions": [],
+ "complete": true,
+ "synthetic": false,
+ "updated": "2026-12-07T13:30:48Z",
+ "tz": "Asia/Tashkent",
+ "licence": "Contains modified Copernicus Climate Change Service information (ERA5-Land, C3S/ECMWF, Licence to use Copernicus Products)",
+ "daily": [
+  {
+   "date": "2026-11-01",
+   "t": 11.56,
+   "tn": 5.7,
+   "tx": 18.0,
+   "p": 0.18,
+   "t_norm": 9.98,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-02",
+   "t": 11.88,
+   "tn": 5.97,
+   "tx": 18.02,
+   "p": 0.03,
+   "t_norm": 9.76,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-03",
+   "t": 13.2,
+   "tn": 8.66,
+   "tx": 18.33,
+   "p": 0.36,
+   "t_norm": 9.54,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-04",
+   "t": 13.05,
+   "tn": 8.37,
+   "tx": 19.06,
+   "p": 2.7,
+   "t_norm": 9.32,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-05",
+   "t": 12.86,
+   "tn": 9.11,
+   "tx": 17.37,
+   "p": 3.15,
+   "t_norm": 9.1,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-06",
+   "t": 14.7,
+   "tn": 9.86,
+   "tx": 20.31,
+   "p": 2.43,
+   "t_norm": 8.88,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-07",
+   "t": 15.02,
+   "tn": 10.59,
+   "tx": 20.26,
+   "p": 0.61,
+   "t_norm": 8.66,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-08",
+   "t": 15.65,
+   "tn": 10.28,
+   "tx": 22.59,
+   "p": 0.0,
+   "t_norm": 8.44,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-09",
+   "t": 14.01,
+   "tn": 10.8,
+   "tx": 19.34,
+   "p": 5.88,
+   "t_norm": 8.22,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-10",
+   "t": 11.38,
+   "tn": 8.14,
+   "tx": 14.7,
+   "p": 13.0,
+   "t_norm": 8.0,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-11",
+   "t": 6.37,
+   "tn": 3.96,
+   "tx": 8.86,
+   "p": 3.0,
+   "t_norm": 7.78,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-12",
+   "t": 7.25,
+   "tn": 4.4,
+   "tx": 10.72,
+   "p": 1.31,
+   "t_norm": 7.55,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-13",
+   "t": 5.83,
+   "tn": 2.41,
+   "tx": 8.48,
+   "p": 5.33,
+   "t_norm": 7.33,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-14",
+   "t": 5.44,
+   "tn": -0.25,
+   "tx": 12.19,
+   "p": 0.01,
+   "t_norm": 7.11,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-15",
+   "t": 6.27,
+   "tn": 1.32,
+   "tx": 13.2,
+   "p": 0.0,
+   "t_norm": 6.89,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-16",
+   "t": 7.46,
+   "tn": 2.34,
+   "tx": 14.5,
+   "p": 0.0,
+   "t_norm": 6.7,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-17",
+   "t": 7.68,
+   "tn": 2.89,
+   "tx": 14.2,
+   "p": 0.01,
+   "t_norm": 6.55,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-18",
+   "t": 9.12,
+   "tn": 4.14,
+   "tx": 15.81,
+   "p": 0.29,
+   "t_norm": 6.39,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-19",
+   "t": 11.27,
+   "tn": 6.21,
+   "tx": 18.33,
+   "p": 0.21,
+   "t_norm": 6.23,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-20",
+   "t": 11.54,
+   "tn": 6.24,
+   "tx": 18.82,
+   "p": 0.05,
+   "t_norm": 6.08,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-21",
+   "t": 9.71,
+   "tn": 6.64,
+   "tx": 13.66,
+   "p": 3.26,
+   "t_norm": 5.92,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-22",
+   "t": 10.4,
+   "tn": 5.81,
+   "tx": 16.72,
+   "p": 0.01,
+   "t_norm": 5.76,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-23",
+   "t": 12.67,
+   "tn": 7.44,
+   "tx": 19.92,
+   "p": 0.0,
+   "t_norm": 5.6,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-24",
+   "t": 11.72,
+   "tn": 7.1,
+   "tx": 17.13,
+   "p": 0.02,
+   "t_norm": 5.45,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-25",
+   "t": 11.65,
+   "tn": 6.4,
+   "tx": 19.31,
+   "p": 0.0,
+   "t_norm": 5.29,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-26",
+   "t": 12.42,
+   "tn": 7.12,
+   "tx": 19.47,
+   "p": 0.0,
+   "t_norm": 5.13,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-27",
+   "t": 8.74,
+   "tn": 5.24,
+   "tx": 12.39,
+   "p": 0.1,
+   "t_norm": 4.97,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-28",
+   "t": 8.87,
+   "tn": 3.35,
+   "tx": 15.84,
+   "p": 0.03,
+   "t_norm": 4.82,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-29",
+   "t": 10.32,
+   "tn": 6.07,
+   "tx": 16.78,
+   "p": 0.0,
+   "t_norm": 4.66,
+   "p_norm": 1.62
+  },
+  {
+   "date": "2026-11-30",
+   "t": 10.45,
+   "tn": 5.46,
+   "tx": 16.97,
+   "p": 0.0,
+   "t_norm": 4.5,
+   "p_norm": 1.62
+  }
+ ],
+ "qa": [],
+ "texts": {
+  "ru": {
+   "title": "Климатические итоги ноября — Сурхандарьинская обл.",
+   "conclusion": "Ноябрь оказался теплее климатической нормы: в среднем по территории на 3,6 °C. Сумма осадков была близка к норме.",
+   "short": "📊 <b>Климатические итоги ноября — Сурхандарьинская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 3,6 °C. Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 10,6 °C\n📈 Отклонение от нормы: +3,6 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 14 ноября\n🌧 Сумма осадков: 42 мм (86% нормы)",
+   "full": "📊 <b>Климатические итоги ноября — Сурхандарьинская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 3,6 °C. Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 10,6 °C\n📈 Отклонение от нормы: +3,6 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 14 ноября\n🌧 Сумма осадков: 42 мм (86% нормы)\n\nПериод: 1 ноября — 30 ноября\nКлиматическая норма: 1991–2020\nИсточник данных: ERA5-Land (C3S/ECMWF)\nОбновлено: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Реанализ восстанавливает состояние атмосферы, объединяя метеорологические наблюдения и расчёты численной модели. Поэтому значения могут отличаться от данных отдельных метеостанций.</i>"
+  },
+  "uz": {
+   "title": "Noyabr iqlim yakunlari — Surxondaryo viloyati",
+   "conclusion": "Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 3,6 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.",
+   "short": "📊 <b>Noyabr iqlim yakunlari — Surxondaryo viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 3,6 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 10,6 °C\n📈 Me’yordan farq: +3,6 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 14-noyabr\n🌧 Yog‘in miqdori: 42 mm (86% me’yor)",
+   "full": "📊 <b>Noyabr iqlim yakunlari — Surxondaryo viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 3,6 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 10,6 °C\n📈 Me’yordan farq: +3,6 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 14-noyabr\n🌧 Yog‘in miqdori: 42 mm (86% me’yor)\n\nDavr: 1-noyabr — 30-noyabr\nIqlim me’yori: 1991–2020\nMa’lumot manbasi: ERA5-Land (C3S/ECMWF)\nYangilandi: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Reanaliz atmosfera holatini meteorologik kuzatuvlar va sonli model hisoblarini birlashtirib tiklaydi. Shuning uchun qiymatlar alohida meteostansiyalar ma’lumotlaridan farq qilishi mumkin.</i>"
+  },
+  "en": {
+   "title": "Climate summary of November — Surxondaryo Region",
+   "conclusion": "November was warmer than the climatological normal: 3.6 °C above it on average over the territory. Precipitation was close to normal.",
+   "short": "📊 <b>Climate summary of November — Surxondaryo Region</b>\n\n<blockquote>November was warmer than the climatological normal: 3.6 °C above it on average over the territory. Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 10.6 °C\n📈 Anomaly: +3.6 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 14 November\n🌧 Accumulated precipitation: 42 mm (86% of normal)",
+   "full": "📊 <b>Climate summary of November — Surxondaryo Region</b>\n\n<blockquote>November was warmer than the climatological normal: 3.6 °C above it on average over the territory. Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 10.6 °C\n📈 Anomaly: +3.6 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 14 November\n🌧 Accumulated precipitation: 42 mm (86% of normal)\n\nPeriod: 1 November — 30 November\nClimatological normal: 1991–2020\nData source: ERA5-Land (C3S/ECMWF)\nUpdated: 07.12.2026 18:30, Asia/Tashkent\n\n<i>A reanalysis reconstructs the state of the atmosphere by combining meteorological observations with a numerical model. Values may therefore differ from individual weather stations.</i>"
+  }
+ },
+ "images": {
+  "chart_ru": "R6_chart_ru.png",
+  "chart_uz": "R6_chart_uz.png",
+  "chart_en": "R6_chart_en.png"
+ }
+}

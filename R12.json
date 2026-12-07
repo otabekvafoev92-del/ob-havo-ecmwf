@@ -1,0 +1,357 @@
+{
+ "territory": {
+  "id": "R12",
+  "name": {
+   "ru": "Кашкадарьинская обл.",
+   "uz": "Qashqadaryo viloyati",
+   "en": "Qashqadaryo Region"
+  }
+ },
+ "period": {
+  "year": 2026,
+  "month": 11,
+  "start": "2026-11-01",
+  "end": "2026-11-30"
+ },
+ "source": "ERA5-Land",
+ "dataset": "reanalysis-era5-land",
+ "normal": {
+  "period": "1991–2020",
+  "dataset": "reanalysis-era5-land-monthly-means",
+  "years": 30,
+  "base_complete": true,
+  "aggregation": "area-weighted mean over the polygon (cell share × cos latitude); daily values on the Asia/Tashkent calendar; precipitation = daily sum of hourly increments"
+ },
+ "stats": {
+  "n_days": 30,
+  "n_days_t": 30,
+  "n_days_p": 30,
+  "t_mean": 11.498063718165243,
+  "t_norm": 7.013234380443168,
+  "t_anom": 4.484829337722075,
+  "warmest": {
+   "date": "2026-11-08",
+   "value": 19.82901639156421
+  },
+  "coldest": {
+   "date": "2026-11-11",
+   "value": 5.740659230663753
+  },
+  "tmax_abs": 27.14281117483591,
+  "tmin_abs": 0.7547552318655453,
+  "p_total": 45.12722170173828,
+  "p_norm": 39.49973962839561,
+  "p_pct": 114.24688397008364,
+  "p_dev": 5.627482073342669,
+  "p_max_day": {
+   "date": "2026-11-10",
+   "value": 23.13425259224748
+  },
+  "wet_days": 7,
+  "dry_days": 23
+ },
+ "regions": [],
+ "complete": true,
+ "synthetic": false,
+ "updated": "2026-12-07T13:30:48Z",
+ "tz": "Asia/Tashkent",
+ "licence": "Contains modified Copernicus Climate Change Service information (ERA5-Land, C3S/ECMWF, Licence to use Copernicus Products)",
+ "daily": [
+  {
+   "date": "2026-11-01",
+   "t": 11.61,
+   "tn": 4.97,
+   "tx": 19.43,
+   "p": 0.01,
+   "t_norm": 9.94,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-02",
+   "t": 11.95,
+   "tn": 5.0,
+   "tx": 19.35,
+   "p": 0.01,
+   "t_norm": 9.73,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-03",
+   "t": 12.84,
+   "tn": 7.06,
+   "tx": 19.68,
+   "p": 0.32,
+   "t_norm": 9.51,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-04",
+   "t": 11.56,
+   "tn": 8.05,
+   "tx": 17.01,
+   "p": 3.27,
+   "t_norm": 9.29,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-05",
+   "t": 13.9,
+   "tn": 7.97,
+   "tx": 20.69,
+   "p": 1.58,
+   "t_norm": 9.07,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-06",
+   "t": 17.68,
+   "tn": 14.15,
+   "tx": 23.22,
+   "p": 1.79,
+   "t_norm": 8.85,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-07",
+   "t": 17.3,
+   "tn": 12.41,
+   "tx": 23.57,
+   "p": 0.98,
+   "t_norm": 8.63,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-08",
+   "t": 19.83,
+   "tn": 14.77,
+   "tx": 27.14,
+   "p": 0.0,
+   "t_norm": 8.41,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-09",
+   "t": 16.67,
+   "tn": 12.91,
+   "tx": 19.92,
+   "p": 6.42,
+   "t_norm": 8.19,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-10",
+   "t": 10.57,
+   "tn": 6.02,
+   "tx": 13.75,
+   "p": 23.13,
+   "t_norm": 7.97,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-11",
+   "t": 5.74,
+   "tn": 3.23,
+   "tx": 9.2,
+   "p": 0.1,
+   "t_norm": 7.75,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-12",
+   "t": 6.15,
+   "tn": 1.47,
+   "tx": 11.44,
+   "p": 0.65,
+   "t_norm": 7.54,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-13",
+   "t": 5.83,
+   "tn": 1.94,
+   "tx": 10.37,
+   "p": 2.8,
+   "t_norm": 7.32,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-14",
+   "t": 6.0,
+   "tn": 0.75,
+   "tx": 13.11,
+   "p": 0.0,
+   "t_norm": 7.1,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-15",
+   "t": 7.41,
+   "tn": 1.88,
+   "tx": 15.46,
+   "p": 0.0,
+   "t_norm": 6.88,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-16",
+   "t": 8.49,
+   "tn": 2.33,
+   "tx": 16.92,
+   "p": 0.0,
+   "t_norm": 6.69,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-17",
+   "t": 8.43,
+   "tn": 4.23,
+   "tx": 14.38,
+   "p": 0.15,
+   "t_norm": 6.54,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-18",
+   "t": 9.66,
+   "tn": 4.28,
+   "tx": 16.5,
+   "p": 0.17,
+   "t_norm": 6.38,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-19",
+   "t": 12.75,
+   "tn": 7.6,
+   "tx": 20.67,
+   "p": 0.24,
+   "t_norm": 6.23,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-20",
+   "t": 14.1,
+   "tn": 8.51,
+   "tx": 22.02,
+   "p": 0.02,
+   "t_norm": 6.08,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-21",
+   "t": 11.68,
+   "tn": 7.86,
+   "tx": 14.61,
+   "p": 3.4,
+   "t_norm": 5.92,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-22",
+   "t": 13.04,
+   "tn": 6.81,
+   "tx": 20.35,
+   "p": 0.0,
+   "t_norm": 5.77,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-23",
+   "t": 16.85,
+   "tn": 11.42,
+   "tx": 23.38,
+   "p": 0.0,
+   "t_norm": 5.61,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-24",
+   "t": 11.99,
+   "tn": 7.29,
+   "tx": 16.98,
+   "p": 0.02,
+   "t_norm": 5.46,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-25",
+   "t": 12.95,
+   "tn": 6.09,
+   "tx": 21.8,
+   "p": 0.0,
+   "t_norm": 5.31,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-26",
+   "t": 13.53,
+   "tn": 7.24,
+   "tx": 19.01,
+   "p": 0.0,
+   "t_norm": 5.15,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-27",
+   "t": 8.07,
+   "tn": 4.54,
+   "tx": 12.63,
+   "p": 0.04,
+   "t_norm": 5.0,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-28",
+   "t": 8.14,
+   "tn": 2.85,
+   "tx": 15.62,
+   "p": 0.0,
+   "t_norm": 4.85,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-29",
+   "t": 9.89,
+   "tn": 4.94,
+   "tx": 17.27,
+   "p": 0.0,
+   "t_norm": 4.69,
+   "p_norm": 1.32
+  },
+  {
+   "date": "2026-11-30",
+   "t": 10.31,
+   "tn": 4.86,
+   "tx": 17.1,
+   "p": 0.0,
+   "t_norm": 4.54,
+   "p_norm": 1.32
+  }
+ ],
+ "qa": [],
+ "texts": {
+  "ru": {
+   "title": "Климатические итоги ноября — Кашкадарьинская обл.",
+   "conclusion": "Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,5 °C. Сумма осадков была близка к норме.",
+   "short": "📊 <b>Климатические итоги ноября — Кашкадарьинская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,5 °C. Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 11,5 °C\n📈 Отклонение от нормы: +4,5 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 11 ноября\n🌧 Сумма осадков: 45 мм (114% нормы)",
+   "full": "📊 <b>Климатические итоги ноября — Кашкадарьинская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,5 °C. Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 11,5 °C\n📈 Отклонение от нормы: +4,5 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 11 ноября\n🌧 Сумма осадков: 45 мм (114% нормы)\n\nПериод: 1 ноября — 30 ноября\nКлиматическая норма: 1991–2020\nИсточник данных: ERA5-Land (C3S/ECMWF)\nОбновлено: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Реанализ восстанавливает состояние атмосферы, объединяя метеорологические наблюдения и расчёты численной модели. Поэтому значения могут отличаться от данных отдельных метеостанций.</i>"
+  },
+  "uz": {
+   "title": "Noyabr iqlim yakunlari — Qashqadaryo viloyati",
+   "conclusion": "Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,5 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.",
+   "short": "📊 <b>Noyabr iqlim yakunlari — Qashqadaryo viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,5 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 11,5 °C\n📈 Me’yordan farq: +4,5 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 11-noyabr\n🌧 Yog‘in miqdori: 45 mm (114% me’yor)",
+   "full": "📊 <b>Noyabr iqlim yakunlari — Qashqadaryo viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,5 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 11,5 °C\n📈 Me’yordan farq: +4,5 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 11-noyabr\n🌧 Yog‘in miqdori: 45 mm (114% me’yor)\n\nDavr: 1-noyabr — 30-noyabr\nIqlim me’yori: 1991–2020\nMa’lumot manbasi: ERA5-Land (C3S/ECMWF)\nYangilandi: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Reanaliz atmosfera holatini meteorologik kuzatuvlar va sonli model hisoblarini birlashtirib tiklaydi. Shuning uchun qiymatlar alohida meteostansiyalar ma’lumotlaridan farq qilishi mumkin.</i>"
+  },
+  "en": {
+   "title": "Climate summary of November — Qashqadaryo Region",
+   "conclusion": "November was warmer than the climatological normal: 4.5 °C above it on average over the territory. Precipitation was close to normal.",
+   "short": "📊 <b>Climate summary of November — Qashqadaryo Region</b>\n\n<blockquote>November was warmer than the climatological normal: 4.5 °C above it on average over the territory. Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 11.5 °C\n📈 Anomaly: +4.5 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 11 November\n🌧 Accumulated precipitation: 45 mm (114% of normal)",
+   "full": "📊 <b>Climate summary of November — Qashqadaryo Region</b>\n\n<blockquote>November was warmer than the climatological normal: 4.5 °C above it on average over the territory. Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 11.5 °C\n📈 Anomaly: +4.5 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 11 November\n🌧 Accumulated precipitation: 45 mm (114% of normal)\n\nPeriod: 1 November — 30 November\nClimatological normal: 1991–2020\nData source: ERA5-Land (C3S/ECMWF)\nUpdated: 07.12.2026 18:30, Asia/Tashkent\n\n<i>A reanalysis reconstructs the state of the atmosphere by combining meteorological observations with a numerical model. Values may therefore differ from individual weather stations.</i>"
+  }
+ },
+ "images": {
+  "chart_ru": "R12_chart_ru.png",
+  "chart_uz": "R12_chart_uz.png",
+  "chart_en": "R12_chart_en.png"
+ }
+}

@@ -1,0 +1,129 @@
+{
+ "month": "2026-11",
+ "territories": [
+  {
+   "id": "UZ",
+   "name": {
+    "ru": "Узбекистан",
+    "uz": "O‘zbekiston",
+    "en": "Uzbekistan"
+   }
+  },
+  {
+   "id": "R0",
+   "name": {
+    "ru": "Андижанская обл.",
+    "uz": "Andijon viloyati",
+    "en": "Andijan Region"
+   }
+  },
+  {
+   "id": "R1",
+   "name": {
+    "ru": "Наманганская обл.",
+    "uz": "Namangan viloyati",
+    "en": "Namangan Region"
+   }
+  },
+  {
+   "id": "R2",
+   "name": {
+    "ru": "Ферганская обл.",
+    "uz": "Farg‘ona viloyati",
+    "en": "Fergana Region"
+   }
+  },
+  {
+   "id": "R3",
+   "name": {
+    "ru": "Каракалпакстан",
+    "uz": "Qoraqalpog‘iston",
+    "en": "Republic of Karakalpakstan"
+   }
+  },
+  {
+   "id": "R4",
+   "name": {
+    "ru": "Хорезмская обл.",
+    "uz": "Xorazm viloyati",
+    "en": "Xorazm Region"
+   }
+  },
+  {
+   "id": "R5",
+   "name": {
+    "ru": "Навоийская обл.",
+    "uz": "Navoiy viloyati",
+    "en": "Navoiy Region"
+   }
+  },
+  {
+   "id": "R6",
+   "name": {
+    "ru": "Сурхандарьинская обл.",
+    "uz": "Surxondaryo viloyati",
+    "en": "Surxondaryo Region"
+   }
+  },
+  {
+   "id": "R7",
+   "name": {
+    "ru": "Самаркандская обл.",
+    "uz": "Samarqand viloyati",
+    "en": "Samarqand Region"
+   }
+  },
+  {
+   "id": "R8",
+   "name": {
+    "ru": "Ташкентская обл.",
+    "uz": "Toshkent viloyati",
+    "en": "Tashkent Region"
+   }
+  },
+  {
+   "id": "R9",
+   "name": {
+    "ru": "Сырдарьинская обл.",
+    "uz": "Sirdaryo viloyati",
+    "en": "Sirdaryo Region"
+   }
+  },
+  {
+   "id": "R10",
+   "name": {
+    "ru": "Джизакская обл.",
+    "uz": "Jizzax viloyati",
+    "en": "Jizzakh Region"
+   }
+  },
+  {
+   "id": "R11",
+   "name": {
+    "ru": "Бухарская обл.",
+    "uz": "Buxoro viloyati",
+    "en": "Bukhara Region"
+   }
+  },
+  {
+   "id": "R12",
+   "name": {
+    "ru": "Кашкадарьинская обл.",
+    "uz": "Qashqadaryo viloyati",
+    "en": "Qashqadaryo Region"
+   }
+  },
+  {
+   "id": "R13",
+   "name": {
+    "ru": "Ташкент",
+    "uz": "Toshkent shahri",
+    "en": "Tashkent"
+   }
+  }
+ ],
+ "updated": "2026-12-07T13:30:48Z",
+ "complete": true,
+ "synthetic": false,
+ "source": "ERA5-Land"
+}

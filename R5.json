@@ -1,0 +1,357 @@
+{
+ "territory": {
+  "id": "R5",
+  "name": {
+   "ru": "Навоийская обл.",
+   "uz": "Navoiy viloyati",
+   "en": "Navoiy Region"
+  }
+ },
+ "period": {
+  "year": 2026,
+  "month": 11,
+  "start": "2026-11-01",
+  "end": "2026-11-30"
+ },
+ "source": "ERA5-Land",
+ "dataset": "reanalysis-era5-land",
+ "normal": {
+  "period": "1991–2020",
+  "dataset": "reanalysis-era5-land-monthly-means",
+  "years": 30,
+  "base_complete": true,
+  "aggregation": "area-weighted mean over the polygon (cell share × cos latitude); daily values on the Asia/Tashkent calendar; precipitation = daily sum of hourly increments"
+ },
+ "stats": {
+  "n_days": 30,
+  "n_days_t": 30,
+  "n_days_p": 30,
+  "t_mean": 9.53432076051013,
+  "t_norm": 4.858024893572897,
+  "t_anom": 4.676295866937234,
+  "warmest": {
+   "date": "2026-11-08",
+   "value": 21.291450042183683
+  },
+  "coldest": {
+   "date": "2026-11-13",
+   "value": 1.7546789722946587
+  },
+  "tmax_abs": 27.29520789895114,
+  "tmin_abs": -2.3008228916842848,
+  "p_total": 14.997362223124972,
+  "p_norm": 16.89006601422511,
+  "p_pct": 88.79398227629146,
+  "p_dev": -1.8927037911001374,
+  "p_max_day": {
+   "date": "2026-11-09",
+   "value": 5.909993962562938
+  },
+  "wet_days": 3,
+  "dry_days": 27
+ },
+ "regions": [],
+ "complete": true,
+ "synthetic": false,
+ "updated": "2026-12-07T13:30:48Z",
+ "tz": "Asia/Tashkent",
+ "licence": "Contains modified Copernicus Climate Change Service information (ERA5-Land, C3S/ECMWF, Licence to use Copernicus Products)",
+ "daily": [
+  {
+   "date": "2026-11-01",
+   "t": 12.41,
+   "tn": 5.91,
+   "tx": 19.81,
+   "p": 0.0,
+   "t_norm": 8.4,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-02",
+   "t": 12.12,
+   "tn": 6.38,
+   "tx": 18.65,
+   "p": 0.0,
+   "t_norm": 8.13,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-03",
+   "t": 10.79,
+   "tn": 4.67,
+   "tx": 17.41,
+   "p": 0.0,
+   "t_norm": 7.86,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-04",
+   "t": 10.12,
+   "tn": 5.61,
+   "tx": 15.52,
+   "p": 0.76,
+   "t_norm": 7.59,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-05",
+   "t": 11.42,
+   "tn": 4.37,
+   "tx": 18.64,
+   "p": 0.0,
+   "t_norm": 7.31,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-06",
+   "t": 15.74,
+   "tn": 10.61,
+   "tx": 22.47,
+   "p": 0.07,
+   "t_norm": 7.04,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-07",
+   "t": 15.85,
+   "tn": 10.28,
+   "tx": 21.34,
+   "p": 0.58,
+   "t_norm": 6.77,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-08",
+   "t": 21.29,
+   "tn": 17.01,
+   "tx": 27.3,
+   "p": 0.25,
+   "t_norm": 6.5,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-09",
+   "t": 15.6,
+   "tn": 12.37,
+   "tx": 18.9,
+   "p": 5.91,
+   "t_norm": 6.23,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-10",
+   "t": 9.14,
+   "tn": 4.5,
+   "tx": 12.18,
+   "p": 4.33,
+   "t_norm": 5.95,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-11",
+   "t": 2.65,
+   "tn": 0.45,
+   "tx": 4.88,
+   "p": 0.08,
+   "t_norm": 5.68,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-12",
+   "t": 1.9,
+   "tn": -0.77,
+   "tx": 5.47,
+   "p": 0.0,
+   "t_norm": 5.41,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-13",
+   "t": 1.75,
+   "tn": -2.3,
+   "tx": 6.69,
+   "p": 0.0,
+   "t_norm": 5.14,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-14",
+   "t": 4.4,
+   "tn": -0.8,
+   "tx": 10.76,
+   "p": 0.01,
+   "t_norm": 4.87,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-15",
+   "t": 6.69,
+   "tn": 1.61,
+   "tx": 13.03,
+   "p": 0.01,
+   "t_norm": 4.59,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-16",
+   "t": 8.04,
+   "tn": 2.74,
+   "tx": 14.92,
+   "p": 0.0,
+   "t_norm": 4.37,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-17",
+   "t": 8.79,
+   "tn": 5.43,
+   "tx": 13.21,
+   "p": 0.44,
+   "t_norm": 4.21,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-18",
+   "t": 7.89,
+   "tn": 3.2,
+   "tx": 13.52,
+   "p": 0.37,
+   "t_norm": 4.04,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-19",
+   "t": 10.85,
+   "tn": 6.58,
+   "tx": 16.85,
+   "p": 0.01,
+   "t_norm": 3.88,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-20",
+   "t": 11.65,
+   "tn": 5.73,
+   "tx": 18.58,
+   "p": 0.0,
+   "t_norm": 3.71,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-21",
+   "t": 12.33,
+   "tn": 9.0,
+   "tx": 15.73,
+   "p": 0.1,
+   "t_norm": 3.55,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-22",
+   "t": 12.92,
+   "tn": 7.35,
+   "tx": 19.33,
+   "p": 0.0,
+   "t_norm": 3.38,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-23",
+   "t": 13.77,
+   "tn": 9.16,
+   "tx": 17.8,
+   "p": 1.34,
+   "t_norm": 3.22,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-24",
+   "t": 8.38,
+   "tn": 6.36,
+   "tx": 11.22,
+   "p": 0.03,
+   "t_norm": 3.05,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-25",
+   "t": 10.78,
+   "tn": 6.27,
+   "tx": 16.55,
+   "p": 0.01,
+   "t_norm": 2.89,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-26",
+   "t": 8.84,
+   "tn": 2.91,
+   "tx": 13.71,
+   "p": 0.51,
+   "t_norm": 2.72,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-27",
+   "t": 3.64,
+   "tn": -0.61,
+   "tx": 8.57,
+   "p": 0.11,
+   "t_norm": 2.56,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-28",
+   "t": 4.61,
+   "tn": -0.01,
+   "tx": 10.34,
+   "p": 0.0,
+   "t_norm": 2.39,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-29",
+   "t": 5.85,
+   "tn": 2.55,
+   "tx": 10.7,
+   "p": 0.03,
+   "t_norm": 2.23,
+   "p_norm": 0.56
+  },
+  {
+   "date": "2026-11-30",
+   "t": 5.83,
+   "tn": 2.2,
+   "tx": 9.99,
+   "p": 0.03,
+   "t_norm": 2.06,
+   "p_norm": 0.56
+  }
+ ],
+ "qa": [],
+ "texts": {
+  "ru": {
+   "title": "Климатические итоги ноября — Навоийская обл.",
+   "conclusion": "Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,7 °C. Сумма осадков была близка к норме.",
+   "short": "📊 <b>Климатические итоги ноября — Навоийская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,7 °C. Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 9,5 °C\n📈 Отклонение от нормы: +4,7 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 13 ноября\n🌧 Сумма осадков: 15 мм (89% нормы)",
+   "full": "📊 <b>Климатические итоги ноября — Навоийская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,7 °C. Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 9,5 °C\n📈 Отклонение от нормы: +4,7 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 13 ноября\n🌧 Сумма осадков: 15 мм (89% нормы)\n\nПериод: 1 ноября — 30 ноября\nКлиматическая норма: 1991–2020\nИсточник данных: ERA5-Land (C3S/ECMWF)\nОбновлено: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Реанализ восстанавливает состояние атмосферы, объединяя метеорологические наблюдения и расчёты численной модели. Поэтому значения могут отличаться от данных отдельных метеостанций.</i>"
+  },
+  "uz": {
+   "title": "Noyabr iqlim yakunlari — Navoiy viloyati",
+   "conclusion": "Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,7 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.",
+   "short": "📊 <b>Noyabr iqlim yakunlari — Navoiy viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,7 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 9,5 °C\n📈 Me’yordan farq: +4,7 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 13-noyabr\n🌧 Yog‘in miqdori: 15 mm (89% me’yor)",
+   "full": "📊 <b>Noyabr iqlim yakunlari — Navoiy viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,7 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 9,5 °C\n📈 Me’yordan farq: +4,7 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 13-noyabr\n🌧 Yog‘in miqdori: 15 mm (89% me’yor)\n\nDavr: 1-noyabr — 30-noyabr\nIqlim me’yori: 1991–2020\nMa’lumot manbasi: ERA5-Land (C3S/ECMWF)\nYangilandi: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Reanaliz atmosfera holatini meteorologik kuzatuvlar va sonli model hisoblarini birlashtirib tiklaydi. Shuning uchun qiymatlar alohida meteostansiyalar ma’lumotlaridan farq qilishi mumkin.</i>"
+  },
+  "en": {
+   "title": "Climate summary of November — Navoiy Region",
+   "conclusion": "November was warmer than the climatological normal: 4.7 °C above it on average over the territory. Precipitation was close to normal.",
+   "short": "📊 <b>Climate summary of November — Navoiy Region</b>\n\n<blockquote>November was warmer than the climatological normal: 4.7 °C above it on average over the territory. Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 9.5 °C\n📈 Anomaly: +4.7 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 13 November\n🌧 Accumulated precipitation: 15 mm (89% of normal)",
+   "full": "📊 <b>Climate summary of November — Navoiy Region</b>\n\n<blockquote>November was warmer than the climatological normal: 4.7 °C above it on average over the territory. Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 9.5 °C\n📈 Anomaly: +4.7 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 13 November\n🌧 Accumulated precipitation: 15 mm (89% of normal)\n\nPeriod: 1 November — 30 November\nClimatological normal: 1991–2020\nData source: ERA5-Land (C3S/ECMWF)\nUpdated: 07.12.2026 18:30, Asia/Tashkent\n\n<i>A reanalysis reconstructs the state of the atmosphere by combining meteorological observations with a numerical model. Values may therefore differ from individual weather stations.</i>"
+  }
+ },
+ "images": {
+  "chart_ru": "R5_chart_ru.png",
+  "chart_uz": "R5_chart_uz.png",
+  "chart_en": "R5_chart_en.png"
+ }
+}

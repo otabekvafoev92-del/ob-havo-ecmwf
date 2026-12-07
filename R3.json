@@ -1,0 +1,357 @@
+{
+ "territory": {
+  "id": "R3",
+  "name": {
+   "ru": "Каракалпакстан",
+   "uz": "Qoraqalpog‘iston",
+   "en": "Republic of Karakalpakstan"
+  }
+ },
+ "period": {
+  "year": 2026,
+  "month": 11,
+  "start": "2026-11-01",
+  "end": "2026-11-30"
+ },
+ "source": "ERA5-Land",
+ "dataset": "reanalysis-era5-land",
+ "normal": {
+  "period": "1991–2020",
+  "dataset": "reanalysis-era5-land-monthly-means",
+  "years": 30,
+  "base_complete": true,
+  "aggregation": "area-weighted mean over the polygon (cell share × cos latitude); daily values on the Asia/Tashkent calendar; precipitation = daily sum of hourly increments"
+ },
+ "stats": {
+  "n_days": 30,
+  "n_days_t": 30,
+  "n_days_p": 30,
+  "t_mean": 6.405557464745221,
+  "t_norm": 2.943259115484504,
+  "t_anom": 3.462298349260717,
+  "warmest": {
+   "date": "2026-11-08",
+   "value": 12.015096241386416
+  },
+  "coldest": {
+   "date": "2026-11-13",
+   "value": 0.9517534081009528
+  },
+  "tmax_abs": 17.88741443157005,
+  "tmin_abs": -2.6592533036963713,
+  "p_total": 16.852104388280353,
+  "p_norm": 14.849310718106828,
+  "p_pct": 113.48745209925046,
+  "p_dev": 2.0027936701735243,
+  "p_max_day": {
+   "date": "2026-11-10",
+   "value": 3.6617572050753284
+  },
+  "wet_days": 6,
+  "dry_days": 24
+ },
+ "regions": [],
+ "complete": true,
+ "synthetic": false,
+ "updated": "2026-12-07T13:30:48Z",
+ "tz": "Asia/Tashkent",
+ "licence": "Contains modified Copernicus Climate Change Service information (ERA5-Land, C3S/ECMWF, Licence to use Copernicus Products)",
+ "daily": [
+  {
+   "date": "2026-11-01",
+   "t": 8.77,
+   "tn": 3.14,
+   "tx": 15.39,
+   "p": 0.01,
+   "t_norm": 6.64,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-02",
+   "t": 7.93,
+   "tn": 2.29,
+   "tx": 14.39,
+   "p": 0.0,
+   "t_norm": 6.36,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-03",
+   "t": 7.93,
+   "tn": 2.42,
+   "tx": 14.11,
+   "p": 0.0,
+   "t_norm": 6.07,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-04",
+   "t": 8.64,
+   "tn": 3.27,
+   "tx": 14.89,
+   "p": 0.04,
+   "t_norm": 5.79,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-05",
+   "t": 10.96,
+   "tn": 4.95,
+   "tx": 17.89,
+   "p": 0.37,
+   "t_norm": 5.51,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-06",
+   "t": 9.12,
+   "tn": 5.08,
+   "tx": 13.91,
+   "p": 0.39,
+   "t_norm": 5.23,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-07",
+   "t": 7.04,
+   "tn": 1.89,
+   "tx": 12.52,
+   "p": 0.55,
+   "t_norm": 4.94,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-08",
+   "t": 12.02,
+   "tn": 8.92,
+   "tx": 16.57,
+   "p": 1.98,
+   "t_norm": 4.66,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-09",
+   "t": 7.66,
+   "tn": 6.09,
+   "tx": 10.06,
+   "p": 1.33,
+   "t_norm": 4.38,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-10",
+   "t": 3.96,
+   "tn": 1.79,
+   "tx": 6.12,
+   "p": 3.66,
+   "t_norm": 4.1,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-11",
+   "t": 1.94,
+   "tn": -0.31,
+   "tx": 4.15,
+   "p": 0.1,
+   "t_norm": 3.81,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-12",
+   "t": 1.35,
+   "tn": -1.17,
+   "tx": 4.46,
+   "p": 0.02,
+   "t_norm": 3.53,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-13",
+   "t": 0.95,
+   "tn": -2.66,
+   "tx": 5.53,
+   "p": 0.0,
+   "t_norm": 3.25,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-14",
+   "t": 3.09,
+   "tn": -0.31,
+   "tx": 7.63,
+   "p": 0.08,
+   "t_norm": 2.96,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-15",
+   "t": 5.73,
+   "tn": 1.42,
+   "tx": 11.5,
+   "p": 0.0,
+   "t_norm": 2.68,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-16",
+   "t": 6.32,
+   "tn": 3.07,
+   "tx": 10.22,
+   "p": 0.42,
+   "t_norm": 2.45,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-17",
+   "t": 4.29,
+   "tn": 1.49,
+   "tx": 6.49,
+   "p": 0.35,
+   "t_norm": 2.28,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-18",
+   "t": 3.4,
+   "tn": -0.45,
+   "tx": 7.54,
+   "p": 0.04,
+   "t_norm": 2.1,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-19",
+   "t": 6.95,
+   "tn": 3.54,
+   "tx": 11.86,
+   "p": 0.02,
+   "t_norm": 1.93,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-20",
+   "t": 9.93,
+   "tn": 6.29,
+   "tx": 15.24,
+   "p": 0.47,
+   "t_norm": 1.75,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-21",
+   "t": 8.63,
+   "tn": 6.49,
+   "tx": 11.12,
+   "p": 0.05,
+   "t_norm": 1.58,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-22",
+   "t": 9.77,
+   "tn": 5.71,
+   "tx": 15.02,
+   "p": 0.85,
+   "t_norm": 1.4,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-23",
+   "t": 8.62,
+   "tn": 6.3,
+   "tx": 11.27,
+   "p": 1.12,
+   "t_norm": 1.23,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-24",
+   "t": 6.92,
+   "tn": 3.74,
+   "tx": 10.73,
+   "p": 0.03,
+   "t_norm": 1.05,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-25",
+   "t": 9.24,
+   "tn": 5.44,
+   "tx": 14.36,
+   "p": 0.31,
+   "t_norm": 0.88,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-26",
+   "t": 5.67,
+   "tn": 2.32,
+   "tx": 9.8,
+   "p": 1.65,
+   "t_norm": 0.7,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-27",
+   "t": 4.62,
+   "tn": 1.53,
+   "tx": 8.49,
+   "p": 0.12,
+   "t_norm": 0.53,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-28",
+   "t": 3.93,
+   "tn": 0.65,
+   "tx": 8.19,
+   "p": 0.04,
+   "t_norm": 0.35,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-29",
+   "t": 4.21,
+   "tn": 1.59,
+   "tx": 7.8,
+   "p": 0.07,
+   "t_norm": 0.17,
+   "p_norm": 0.49
+  },
+  {
+   "date": "2026-11-30",
+   "t": 2.58,
+   "tn": 0.56,
+   "tx": 4.63,
+   "p": 2.76,
+   "t_norm": -0.0,
+   "p_norm": 0.49
+  }
+ ],
+ "qa": [],
+ "texts": {
+  "ru": {
+   "title": "Климатические итоги ноября — Каракалпакстан",
+   "conclusion": "Ноябрь оказался теплее климатической нормы: в среднем по территории на 3,5 °C. Сумма осадков была близка к норме.",
+   "short": "📊 <b>Климатические итоги ноября — Каракалпакстан</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 3,5 °C. Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 6,4 °C\n📈 Отклонение от нормы: +3,5 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 13 ноября\n🌧 Сумма осадков: 17 мм (113% нормы)",
+   "full": "📊 <b>Климатические итоги ноября — Каракалпакстан</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 3,5 °C. Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 6,4 °C\n📈 Отклонение от нормы: +3,5 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 13 ноября\n🌧 Сумма осадков: 17 мм (113% нормы)\n\nПериод: 1 ноября — 30 ноября\nКлиматическая норма: 1991–2020\nИсточник данных: ERA5-Land (C3S/ECMWF)\nОбновлено: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Реанализ восстанавливает состояние атмосферы, объединяя метеорологические наблюдения и расчёты численной модели. Поэтому значения могут отличаться от данных отдельных метеостанций.</i>"
+  },
+  "uz": {
+   "title": "Noyabr iqlim yakunlari — Qoraqalpog‘iston",
+   "conclusion": "Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 3,5 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.",
+   "short": "📊 <b>Noyabr iqlim yakunlari — Qoraqalpog‘iston</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 3,5 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 6,4 °C\n📈 Me’yordan farq: +3,5 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 13-noyabr\n🌧 Yog‘in miqdori: 17 mm (113% me’yor)",
+   "full": "📊 <b>Noyabr iqlim yakunlari — Qoraqalpog‘iston</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 3,5 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 6,4 °C\n📈 Me’yordan farq: +3,5 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 13-noyabr\n🌧 Yog‘in miqdori: 17 mm (113% me’yor)\n\nDavr: 1-noyabr — 30-noyabr\nIqlim me’yori: 1991–2020\nMa’lumot manbasi: ERA5-Land (C3S/ECMWF)\nYangilandi: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Reanaliz atmosfera holatini meteorologik kuzatuvlar va sonli model hisoblarini birlashtirib tiklaydi. Shuning uchun qiymatlar alohida meteostansiyalar ma’lumotlaridan farq qilishi mumkin.</i>"
+  },
+  "en": {
+   "title": "Climate summary of November — Republic of Karakalpakstan",
+   "conclusion": "November was warmer than the climatological normal: 3.5 °C above it on average over the territory. Precipitation was close to normal.",
+   "short": "📊 <b>Climate summary of November — Republic of Karakalpakstan</b>\n\n<blockquote>November was warmer than the climatological normal: 3.5 °C above it on average over the territory. Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 6.4 °C\n📈 Anomaly: +3.5 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 13 November\n🌧 Accumulated precipitation: 17 mm (113% of normal)",
+   "full": "📊 <b>Climate summary of November — Republic of Karakalpakstan</b>\n\n<blockquote>November was warmer than the climatological normal: 3.5 °C above it on average over the territory. Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 6.4 °C\n📈 Anomaly: +3.5 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 13 November\n🌧 Accumulated precipitation: 17 mm (113% of normal)\n\nPeriod: 1 November — 30 November\nClimatological normal: 1991–2020\nData source: ERA5-Land (C3S/ECMWF)\nUpdated: 07.12.2026 18:30, Asia/Tashkent\n\n<i>A reanalysis reconstructs the state of the atmosphere by combining meteorological observations with a numerical model. Values may therefore differ from individual weather stations.</i>"
+  }
+ },
+ "images": {
+  "chart_ru": "R3_chart_ru.png",
+  "chart_uz": "R3_chart_uz.png",
+  "chart_en": "R3_chart_en.png"
+ }
+}

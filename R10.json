@@ -1,0 +1,357 @@
+{
+ "territory": {
+  "id": "R10",
+  "name": {
+   "ru": "Джизакская обл.",
+   "uz": "Jizzax viloyati",
+   "en": "Jizzakh Region"
+  }
+ },
+ "period": {
+  "year": 2026,
+  "month": 11,
+  "start": "2026-11-01",
+  "end": "2026-11-30"
+ },
+ "source": "ERA5-Land",
+ "dataset": "reanalysis-era5-land",
+ "normal": {
+  "period": "1991–2020",
+  "dataset": "reanalysis-era5-land-monthly-means",
+  "years": 30,
+  "base_complete": true,
+  "aggregation": "area-weighted mean over the polygon (cell share × cos latitude); daily values on the Asia/Tashkent calendar; precipitation = daily sum of hourly increments"
+ },
+ "stats": {
+  "n_days": 30,
+  "n_days_t": 30,
+  "n_days_p": 30,
+  "t_mean": 10.71478181526546,
+  "t_norm": 6.398674561045793,
+  "t_anom": 4.316107254219668,
+  "warmest": {
+   "date": "2026-11-08",
+   "value": 17.070106986640123
+  },
+  "coldest": {
+   "date": "2026-11-12",
+   "value": 4.420204151842745
+  },
+  "tmax_abs": 24.32294333546603,
+  "tmin_abs": 1.309514969313728,
+  "p_total": 36.19940659071989,
+  "p_norm": 44.31244387592024,
+  "p_pct": 81.69128900243517,
+  "p_dev": -8.113037285200349,
+  "p_max_day": {
+   "date": "2026-11-10",
+   "value": 15.522308515481537
+  },
+  "wet_days": 7,
+  "dry_days": 23
+ },
+ "regions": [],
+ "complete": true,
+ "synthetic": false,
+ "updated": "2026-12-07T13:30:48Z",
+ "tz": "Asia/Tashkent",
+ "licence": "Contains modified Copernicus Climate Change Service information (ERA5-Land, C3S/ECMWF, Licence to use Copernicus Products)",
+ "daily": [
+  {
+   "date": "2026-11-01",
+   "t": 12.82,
+   "tn": 7.45,
+   "tx": 19.05,
+   "p": 0.1,
+   "t_norm": 9.44,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-02",
+   "t": 12.78,
+   "tn": 6.21,
+   "tx": 19.6,
+   "p": 0.01,
+   "t_norm": 9.21,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-03",
+   "t": 13.1,
+   "tn": 8.61,
+   "tx": 18.48,
+   "p": 0.01,
+   "t_norm": 8.99,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-04",
+   "t": 12.23,
+   "tn": 8.48,
+   "tx": 17.53,
+   "p": 4.65,
+   "t_norm": 8.76,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-05",
+   "t": 12.67,
+   "tn": 8.43,
+   "tx": 18.15,
+   "p": 2.62,
+   "t_norm": 8.53,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-06",
+   "t": 15.67,
+   "tn": 10.41,
+   "tx": 22.83,
+   "p": 0.66,
+   "t_norm": 8.31,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-07",
+   "t": 16.17,
+   "tn": 12.03,
+   "tx": 22.19,
+   "p": 0.79,
+   "t_norm": 8.08,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-08",
+   "t": 17.07,
+   "tn": 11.87,
+   "tx": 24.32,
+   "p": 0.0,
+   "t_norm": 7.86,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-09",
+   "t": 15.27,
+   "tn": 12.15,
+   "tx": 18.32,
+   "p": 3.04,
+   "t_norm": 7.63,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-10",
+   "t": 11.86,
+   "tn": 7.84,
+   "tx": 15.05,
+   "p": 15.52,
+   "t_norm": 7.41,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-11",
+   "t": 5.92,
+   "tn": 4.29,
+   "tx": 7.89,
+   "p": 2.16,
+   "t_norm": 7.18,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-12",
+   "t": 4.42,
+   "tn": 1.31,
+   "tx": 7.95,
+   "p": 0.15,
+   "t_norm": 6.96,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-13",
+   "t": 5.73,
+   "tn": 2.28,
+   "tx": 10.02,
+   "p": 3.04,
+   "t_norm": 6.73,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-14",
+   "t": 5.7,
+   "tn": 1.46,
+   "tx": 11.47,
+   "p": 0.0,
+   "t_norm": 6.5,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-15",
+   "t": 7.04,
+   "tn": 1.98,
+   "tx": 13.78,
+   "p": 0.0,
+   "t_norm": 6.28,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-16",
+   "t": 7.74,
+   "tn": 2.26,
+   "tx": 15.14,
+   "p": 0.0,
+   "t_norm": 6.08,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-17",
+   "t": 8.51,
+   "tn": 3.79,
+   "tx": 14.55,
+   "p": 0.07,
+   "t_norm": 5.92,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-18",
+   "t": 9.68,
+   "tn": 5.36,
+   "tx": 15.66,
+   "p": 0.16,
+   "t_norm": 5.76,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-19",
+   "t": 12.46,
+   "tn": 7.46,
+   "tx": 20.12,
+   "p": 0.19,
+   "t_norm": 5.59,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-20",
+   "t": 12.47,
+   "tn": 6.48,
+   "tx": 19.95,
+   "p": 0.0,
+   "t_norm": 5.43,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-21",
+   "t": 11.99,
+   "tn": 8.27,
+   "tx": 16.37,
+   "p": 0.3,
+   "t_norm": 5.27,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-22",
+   "t": 11.02,
+   "tn": 5.93,
+   "tx": 17.71,
+   "p": 0.0,
+   "t_norm": 5.1,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-23",
+   "t": 14.22,
+   "tn": 9.29,
+   "tx": 21.48,
+   "p": 0.06,
+   "t_norm": 4.94,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-24",
+   "t": 11.09,
+   "tn": 7.76,
+   "tx": 14.44,
+   "p": 0.49,
+   "t_norm": 4.78,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-25",
+   "t": 11.33,
+   "tn": 6.31,
+   "tx": 18.59,
+   "p": 0.0,
+   "t_norm": 4.61,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-26",
+   "t": 12.31,
+   "tn": 7.35,
+   "tx": 19.75,
+   "p": 0.32,
+   "t_norm": 4.45,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-27",
+   "t": 7.79,
+   "tn": 5.33,
+   "tx": 10.99,
+   "p": 1.83,
+   "t_norm": 4.29,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-28",
+   "t": 6.52,
+   "tn": 2.77,
+   "tx": 11.14,
+   "p": 0.01,
+   "t_norm": 4.12,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-29",
+   "t": 7.36,
+   "tn": 3.43,
+   "tx": 12.96,
+   "p": 0.0,
+   "t_norm": 3.96,
+   "p_norm": 1.48
+  },
+  {
+   "date": "2026-11-30",
+   "t": 8.51,
+   "tn": 4.79,
+   "tx": 13.51,
+   "p": 0.0,
+   "t_norm": 3.8,
+   "p_norm": 1.48
+  }
+ ],
+ "qa": [],
+ "texts": {
+  "ru": {
+   "title": "Климатические итоги ноября — Джизакская обл.",
+   "conclusion": "Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,3 °C. Сумма осадков была близка к норме.",
+   "short": "📊 <b>Климатические итоги ноября — Джизакская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,3 °C. Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 10,7 °C\n📈 Отклонение от нормы: +4,3 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 12 ноября\n🌧 Сумма осадков: 36 мм (82% нормы)",
+   "full": "📊 <b>Климатические итоги ноября — Джизакская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,3 °C. Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 10,7 °C\n📈 Отклонение от нормы: +4,3 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 12 ноября\n🌧 Сумма осадков: 36 мм (82% нормы)\n\nПериод: 1 ноября — 30 ноября\nКлиматическая норма: 1991–2020\nИсточник данных: ERA5-Land (C3S/ECMWF)\nОбновлено: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Реанализ восстанавливает состояние атмосферы, объединяя метеорологические наблюдения и расчёты численной модели. Поэтому значения могут отличаться от данных отдельных метеостанций.</i>"
+  },
+  "uz": {
+   "title": "Noyabr iqlim yakunlari — Jizzax viloyati",
+   "conclusion": "Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,3 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.",
+   "short": "📊 <b>Noyabr iqlim yakunlari — Jizzax viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,3 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 10,7 °C\n📈 Me’yordan farq: +4,3 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 12-noyabr\n🌧 Yog‘in miqdori: 36 mm (82% me’yor)",
+   "full": "📊 <b>Noyabr iqlim yakunlari — Jizzax viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,3 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 10,7 °C\n📈 Me’yordan farq: +4,3 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 12-noyabr\n🌧 Yog‘in miqdori: 36 mm (82% me’yor)\n\nDavr: 1-noyabr — 30-noyabr\nIqlim me’yori: 1991–2020\nMa’lumot manbasi: ERA5-Land (C3S/ECMWF)\nYangilandi: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Reanaliz atmosfera holatini meteorologik kuzatuvlar va sonli model hisoblarini birlashtirib tiklaydi. Shuning uchun qiymatlar alohida meteostansiyalar ma’lumotlaridan farq qilishi mumkin.</i>"
+  },
+  "en": {
+   "title": "Climate summary of November — Jizzakh Region",
+   "conclusion": "November was warmer than the climatological normal: 4.3 °C above it on average over the territory. Precipitation was close to normal.",
+   "short": "📊 <b>Climate summary of November — Jizzakh Region</b>\n\n<blockquote>November was warmer than the climatological normal: 4.3 °C above it on average over the territory. Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 10.7 °C\n📈 Anomaly: +4.3 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 12 November\n🌧 Accumulated precipitation: 36 mm (82% of normal)",
+   "full": "📊 <b>Climate summary of November — Jizzakh Region</b>\n\n<blockquote>November was warmer than the climatological normal: 4.3 °C above it on average over the territory. Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 10.7 °C\n📈 Anomaly: +4.3 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 12 November\n🌧 Accumulated precipitation: 36 mm (82% of normal)\n\nPeriod: 1 November — 30 November\nClimatological normal: 1991–2020\nData source: ERA5-Land (C3S/ECMWF)\nUpdated: 07.12.2026 18:30, Asia/Tashkent\n\n<i>A reanalysis reconstructs the state of the atmosphere by combining meteorological observations with a numerical model. Values may therefore differ from individual weather stations.</i>"
+  }
+ },
+ "images": {
+  "chart_ru": "R10_chart_ru.png",
+  "chart_uz": "R10_chart_uz.png",
+  "chart_en": "R10_chart_en.png"
+ }
+}

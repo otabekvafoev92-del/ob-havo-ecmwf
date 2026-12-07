@@ -1,0 +1,357 @@
+{
+ "territory": {
+  "id": "R8",
+  "name": {
+   "ru": "Ташкентская обл.",
+   "uz": "Toshkent viloyati",
+   "en": "Tashkent Region"
+  }
+ },
+ "period": {
+  "year": 2026,
+  "month": 11,
+  "start": "2026-11-01",
+  "end": "2026-11-30"
+ },
+ "source": "ERA5-Land",
+ "dataset": "reanalysis-era5-land",
+ "normal": {
+  "period": "1991–2020",
+  "dataset": "reanalysis-era5-land-monthly-means",
+  "years": 30,
+  "base_complete": true,
+  "aggregation": "area-weighted mean over the polygon (cell share × cos latitude); daily values on the Asia/Tashkent calendar; precipitation = daily sum of hourly increments"
+ },
+ "stats": {
+  "n_days": 30,
+  "n_days_t": 30,
+  "n_days_p": 30,
+  "t_mean": 6.6905438598193765,
+  "t_norm": 2.3901060954156543,
+  "t_anom": 4.300437764403722,
+  "warmest": {
+   "date": "2026-11-09",
+   "value": 12.273768957978518
+  },
+  "coldest": {
+   "date": "2026-11-12",
+   "value": -0.15566002939587964
+  },
+  "tmax_abs": 19.19035760377733,
+  "tmin_abs": -5.491069352938083,
+  "p_total": 63.464568889572234,
+  "p_norm": 76.71521787667233,
+  "p_pct": 82.72748308112494,
+  "p_dev": -13.250648987100092,
+  "p_max_day": {
+   "date": "2026-11-10",
+   "value": 23.078343648229655
+  },
+  "wet_days": 11,
+  "dry_days": 19
+ },
+ "regions": [],
+ "complete": true,
+ "synthetic": false,
+ "updated": "2026-12-07T13:30:48Z",
+ "tz": "Asia/Tashkent",
+ "licence": "Contains modified Copernicus Climate Change Service information (ERA5-Land, C3S/ECMWF, Licence to use Copernicus Products)",
+ "daily": [
+  {
+   "date": "2026-11-01",
+   "t": 8.69,
+   "tn": 3.85,
+   "tx": 14.72,
+   "p": 0.44,
+   "t_norm": 5.45,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-02",
+   "t": 8.07,
+   "tn": 2.03,
+   "tx": 15.21,
+   "p": 0.0,
+   "t_norm": 5.22,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-03",
+   "t": 9.1,
+   "tn": 3.97,
+   "tx": 14.78,
+   "p": 1.17,
+   "t_norm": 5.0,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-04",
+   "t": 9.42,
+   "tn": 4.77,
+   "tx": 15.17,
+   "p": 3.76,
+   "t_norm": 4.77,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-05",
+   "t": 9.1,
+   "tn": 5.5,
+   "tx": 13.84,
+   "p": 4.23,
+   "t_norm": 4.54,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-06",
+   "t": 10.32,
+   "tn": 4.7,
+   "tx": 17.4,
+   "p": 1.3,
+   "t_norm": 4.32,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-07",
+   "t": 11.17,
+   "tn": 7.18,
+   "tx": 17.03,
+   "p": 0.45,
+   "t_norm": 4.09,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-08",
+   "t": 12.18,
+   "tn": 6.92,
+   "tx": 19.19,
+   "p": 0.0,
+   "t_norm": 3.86,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-09",
+   "t": 12.27,
+   "tn": 8.77,
+   "tx": 17.07,
+   "p": 8.01,
+   "t_norm": 3.63,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-10",
+   "t": 8.77,
+   "tn": 5.3,
+   "tx": 11.01,
+   "p": 23.08,
+   "t_norm": 3.41,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-11",
+   "t": 2.32,
+   "tn": -1.61,
+   "tx": 4.99,
+   "p": 4.24,
+   "t_norm": 3.18,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-12",
+   "t": -0.16,
+   "tn": -5.49,
+   "tx": 5.84,
+   "p": 0.0,
+   "t_norm": 2.95,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-13",
+   "t": 0.86,
+   "tn": -2.68,
+   "tx": 4.21,
+   "p": 1.02,
+   "t_norm": 2.73,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-14",
+   "t": 0.2,
+   "tn": -5.13,
+   "tx": 7.11,
+   "p": 0.0,
+   "t_norm": 2.5,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-15",
+   "t": 2.59,
+   "tn": -2.0,
+   "tx": 9.39,
+   "p": 0.0,
+   "t_norm": 2.27,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-16",
+   "t": 3.11,
+   "tn": -1.94,
+   "tx": 10.74,
+   "p": 0.0,
+   "t_norm": 2.08,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-17",
+   "t": 4.53,
+   "tn": -0.57,
+   "tx": 11.27,
+   "p": 0.06,
+   "t_norm": 1.91,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-18",
+   "t": 5.21,
+   "tn": 1.29,
+   "tx": 11.33,
+   "p": 0.19,
+   "t_norm": 1.74,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-19",
+   "t": 8.17,
+   "tn": 3.41,
+   "tx": 15.13,
+   "p": 0.19,
+   "t_norm": 1.58,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-20",
+   "t": 8.42,
+   "tn": 3.81,
+   "tx": 15.05,
+   "p": 0.55,
+   "t_norm": 1.41,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-21",
+   "t": 8.57,
+   "tn": 4.62,
+   "tx": 13.54,
+   "p": 0.15,
+   "t_norm": 1.25,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-22",
+   "t": 6.95,
+   "tn": 2.08,
+   "tx": 13.74,
+   "p": 0.0,
+   "t_norm": 1.08,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-23",
+   "t": 10.1,
+   "tn": 4.31,
+   "tx": 17.59,
+   "p": 0.19,
+   "t_norm": 0.92,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-24",
+   "t": 8.28,
+   "tn": 4.34,
+   "tx": 11.65,
+   "p": 4.71,
+   "t_norm": 0.75,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-25",
+   "t": 7.05,
+   "tn": 1.88,
+   "tx": 14.64,
+   "p": 0.01,
+   "t_norm": 0.59,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-26",
+   "t": 8.76,
+   "tn": 3.6,
+   "tx": 17.0,
+   "p": 2.25,
+   "t_norm": 0.42,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-27",
+   "t": 4.44,
+   "tn": 0.06,
+   "tx": 6.71,
+   "p": 6.75,
+   "t_norm": 0.26,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-28",
+   "t": 1.88,
+   "tn": -4.25,
+   "tx": 8.07,
+   "p": 0.0,
+   "t_norm": 0.09,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-29",
+   "t": 4.42,
+   "tn": 0.49,
+   "tx": 9.56,
+   "p": 0.02,
+   "t_norm": -0.07,
+   "p_norm": 2.56
+  },
+  {
+   "date": "2026-11-30",
+   "t": 5.92,
+   "tn": 2.42,
+   "tx": 10.83,
+   "p": 0.69,
+   "t_norm": -0.24,
+   "p_norm": 2.56
+  }
+ ],
+ "qa": [],
+ "texts": {
+  "ru": {
+   "title": "Климатические итоги ноября — Ташкентская обл.",
+   "conclusion": "Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,3 °C. Сумма осадков была близка к норме.",
+   "short": "📊 <b>Климатические итоги ноября — Ташкентская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,3 °C. Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 6,7 °C\n📈 Отклонение от нормы: +4,3 °C\n🔥 Самый тёплый день: 9 ноября\n❄️ Самый холодный день: 12 ноября\n🌧 Сумма осадков: 63 мм (83% нормы)",
+   "full": "📊 <b>Климатические итоги ноября — Ташкентская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,3 °C. Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 6,7 °C\n📈 Отклонение от нормы: +4,3 °C\n🔥 Самый тёплый день: 9 ноября\n❄️ Самый холодный день: 12 ноября\n🌧 Сумма осадков: 63 мм (83% нормы)\n\nПериод: 1 ноября — 30 ноября\nКлиматическая норма: 1991–2020\nИсточник данных: ERA5-Land (C3S/ECMWF)\nОбновлено: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Реанализ восстанавливает состояние атмосферы, объединяя метеорологические наблюдения и расчёты численной модели. Поэтому значения могут отличаться от данных отдельных метеостанций.</i>"
+  },
+  "uz": {
+   "title": "Noyabr iqlim yakunlari — Toshkent viloyati",
+   "conclusion": "Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,3 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.",
+   "short": "📊 <b>Noyabr iqlim yakunlari — Toshkent viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,3 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 6,7 °C\n📈 Me’yordan farq: +4,3 °C\n🔥 Eng iliq kun: 9-noyabr\n❄️ Eng sovuq kun: 12-noyabr\n🌧 Yog‘in miqdori: 63 mm (83% me’yor)",
+   "full": "📊 <b>Noyabr iqlim yakunlari — Toshkent viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,3 °C ga. Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 6,7 °C\n📈 Me’yordan farq: +4,3 °C\n🔥 Eng iliq kun: 9-noyabr\n❄️ Eng sovuq kun: 12-noyabr\n🌧 Yog‘in miqdori: 63 mm (83% me’yor)\n\nDavr: 1-noyabr — 30-noyabr\nIqlim me’yori: 1991–2020\nMa’lumot manbasi: ERA5-Land (C3S/ECMWF)\nYangilandi: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Reanaliz atmosfera holatini meteorologik kuzatuvlar va sonli model hisoblarini birlashtirib tiklaydi. Shuning uchun qiymatlar alohida meteostansiyalar ma’lumotlaridan farq qilishi mumkin.</i>"
+  },
+  "en": {
+   "title": "Climate summary of November — Tashkent Region",
+   "conclusion": "November was warmer than the climatological normal: 4.3 °C above it on average over the territory. Precipitation was close to normal.",
+   "short": "📊 <b>Climate summary of November — Tashkent Region</b>\n\n<blockquote>November was warmer than the climatological normal: 4.3 °C above it on average over the territory. Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 6.7 °C\n📈 Anomaly: +4.3 °C\n🔥 Warmest day: 9 November\n❄️ Coldest day: 12 November\n🌧 Accumulated precipitation: 63 mm (83% of normal)",
+   "full": "📊 <b>Climate summary of November — Tashkent Region</b>\n\n<blockquote>November was warmer than the climatological normal: 4.3 °C above it on average over the territory. Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 6.7 °C\n📈 Anomaly: +4.3 °C\n🔥 Warmest day: 9 November\n❄️ Coldest day: 12 November\n🌧 Accumulated precipitation: 63 mm (83% of normal)\n\nPeriod: 1 November — 30 November\nClimatological normal: 1991–2020\nData source: ERA5-Land (C3S/ECMWF)\nUpdated: 07.12.2026 18:30, Asia/Tashkent\n\n<i>A reanalysis reconstructs the state of the atmosphere by combining meteorological observations with a numerical model. Values may therefore differ from individual weather stations.</i>"
+  }
+ },
+ "images": {
+  "chart_ru": "R8_chart_ru.png",
+  "chart_uz": "R8_chart_uz.png",
+  "chart_en": "R8_chart_en.png"
+ }
+}

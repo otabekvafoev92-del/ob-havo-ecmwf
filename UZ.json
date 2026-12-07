@@ -1,0 +1,560 @@
+{
+ "territory": {
+  "id": "UZ",
+  "name": {
+   "ru": "Узбекистан",
+   "uz": "O‘zbekiston",
+   "en": "Uzbekistan"
+  }
+ },
+ "period": {
+  "year": 2026,
+  "month": 11,
+  "start": "2026-11-01",
+  "end": "2026-11-30"
+ },
+ "source": "ERA5-Land",
+ "dataset": "reanalysis-era5-land",
+ "normal": {
+  "period": "1991–2020",
+  "dataset": "reanalysis-era5-land-monthly-means",
+  "years": 30,
+  "base_complete": true,
+  "aggregation": "area-weighted mean over the polygon (cell share × cos latitude); daily values on the Asia/Tashkent calendar; precipitation = daily sum of hourly increments"
+ },
+ "stats": {
+  "n_days": 30,
+  "n_days_t": 30,
+  "n_days_p": 30,
+  "t_mean": 8.826601703156895,
+  "t_norm": 4.773230166173054,
+  "t_anom": 4.053371536983841,
+  "warmest": {
+   "date": "2026-11-08",
+   "value": 16.729801499693536
+  },
+  "coldest": {
+   "date": "2026-11-13",
+   "value": 2.6276902963131685
+  },
+  "tmax_abs": 22.608455488262347,
+  "tmin_abs": -1.1967012270687731,
+  "p_total": 23.31296548949594,
+  "p_norm": 24.24683628471096,
+  "p_pct": 96.14848393312295,
+  "p_dev": -0.933870795215018,
+  "p_max_day": {
+   "date": "2026-11-10",
+   "value": 7.841328563206755
+  },
+  "wet_days": 4,
+  "dry_days": 26
+ },
+ "regions": [
+  {
+   "id": 0,
+   "tid": "R0",
+   "name": {
+    "ru": "Андижанская обл.",
+    "uz": "Andijon viloyati",
+    "en": "Andijan Region"
+   },
+   "t_mean": 9.89306771668245,
+   "t_anom": 2.729878526249167,
+   "p_total": 33.544665191314685,
+   "p_pct": 83.23410322421135,
+   "p_dev": -6.756922609726374
+  },
+  {
+   "id": 1,
+   "tid": "R1",
+   "name": {
+    "ru": "Наманганская обл.",
+    "uz": "Namangan viloyati",
+    "en": "Namangan Region"
+   },
+   "t_mean": 7.843209363816978,
+   "t_anom": 3.1961083212618586,
+   "p_total": 42.52226701696148,
+   "p_pct": 86.53660217917934,
+   "p_dev": -6.615630642709185
+  },
+  {
+   "id": 2,
+   "tid": "R2",
+   "name": {
+    "ru": "Ферганская обл.",
+    "uz": "Farg‘ona viloyati",
+    "en": "Fergana Region"
+   },
+   "t_mean": 10.514520929569509,
+   "t_anom": 2.824132446989595,
+   "p_total": 29.59423668342832,
+   "p_pct": 91.40576719954629,
+   "p_dev": -2.782535144132268
+  },
+  {
+   "id": 3,
+   "tid": "R3",
+   "name": {
+    "ru": "Каракалпакстан",
+    "uz": "Qoraqalpog‘iston",
+    "en": "Republic of Karakalpakstan"
+   },
+   "t_mean": 6.405557464745221,
+   "t_anom": 3.462298349260717,
+   "p_total": 16.852104388280353,
+   "p_pct": 113.48745209925046,
+   "p_dev": 2.0027936701735243
+  },
+  {
+   "id": 4,
+   "tid": "R4",
+   "name": {
+    "ru": "Хорезмская обл.",
+    "uz": "Xorazm viloyati",
+    "en": "Xorazm Region"
+   },
+   "t_mean": 9.628477061961298,
+   "t_anom": 4.3528308142820356,
+   "p_total": 5.7901309322351056,
+   "p_pct": 57.502376491113196,
+   "p_dev": -4.279245823228126
+  },
+  {
+   "id": 5,
+   "tid": "R5",
+   "name": {
+    "ru": "Навоийская обл.",
+    "uz": "Navoiy viloyati",
+    "en": "Navoiy Region"
+   },
+   "t_mean": 9.53432076051013,
+   "t_anom": 4.676295866937234,
+   "p_total": 14.997362223124972,
+   "p_pct": 88.79398227629146,
+   "p_dev": -1.8927037911001374
+  },
+  {
+   "id": 6,
+   "tid": "R6",
+   "name": {
+    "ru": "Сурхандарьинская обл.",
+    "uz": "Surxondaryo viloyati",
+    "en": "Surxondaryo Region"
+   },
+   "t_mean": 10.61637352541485,
+   "t_anom": 3.5970371662629868,
+   "p_total": 41.98433776417059,
+   "p_pct": 86.45060342719239,
+   "p_dev": -6.580202099948778
+  },
+  {
+   "id": 7,
+   "tid": "R7",
+   "name": {
+    "ru": "Самаркандская обл.",
+    "uz": "Samarqand viloyati",
+    "en": "Samarqand Region"
+   },
+   "t_mean": 11.188348259174369,
+   "t_anom": 4.229316859059933,
+   "p_total": 45.01265703506928,
+   "p_pct": 107.71007283197578,
+   "p_dev": 3.222083645254969
+  },
+  {
+   "id": 8,
+   "tid": "R8",
+   "name": {
+    "ru": "Ташкентская обл.",
+    "uz": "Toshkent viloyati",
+    "en": "Tashkent Region"
+   },
+   "t_mean": 6.6905438598193765,
+   "t_anom": 4.300437764403722,
+   "p_total": 63.464568889572234,
+   "p_pct": 82.72748308112494,
+   "p_dev": -13.250648987100092
+  },
+  {
+   "id": 9,
+   "tid": "R9",
+   "name": {
+    "ru": "Сырдарьинская обл.",
+    "uz": "Sirdaryo viloyati",
+    "en": "Sirdaryo Region"
+   },
+   "t_mean": 13.209669970060263,
+   "t_anom": 4.806491892859116,
+   "p_total": 42.981169184803974,
+   "p_pct": 103.09691841561684,
+   "p_dev": 1.2911072068765037
+  },
+  {
+   "id": 10,
+   "tid": "R10",
+   "name": {
+    "ru": "Джизакская обл.",
+    "uz": "Jizzax viloyati",
+    "en": "Jizzakh Region"
+   },
+   "t_mean": 10.71478181526546,
+   "t_anom": 4.316107254219668,
+   "p_total": 36.19940659071989,
+   "p_pct": 81.69128900243517,
+   "p_dev": -8.113037285200349
+  },
+  {
+   "id": 11,
+   "tid": "R11",
+   "name": {
+    "ru": "Бухарская обл.",
+    "uz": "Buxoro viloyati",
+    "en": "Bukhara Region"
+   },
+   "t_mean": 12.028450821307109,
+   "t_anom": 4.741783316833767,
+   "p_total": 11.245784145879366,
+   "p_pct": 78.36667969533597,
+   "p_dev": -3.1044271806682158
+  },
+  {
+   "id": 12,
+   "tid": "R12",
+   "name": {
+    "ru": "Кашкадарьинская обл.",
+    "uz": "Qashqadaryo viloyati",
+    "en": "Qashqadaryo Region"
+   },
+   "t_mean": 11.498063718165243,
+   "t_anom": 4.484829337722075,
+   "p_total": 45.12722170173828,
+   "p_pct": 114.24688397008364,
+   "p_dev": 5.627482073342669
+  },
+  {
+   "id": 13,
+   "tid": "R13",
+   "name": {
+    "ru": "Ташкент",
+    "uz": "Toshkent shahri",
+    "en": "Tashkent"
+   },
+   "t_mean": 11.118924785134986,
+   "t_anom": 4.464688012386332,
+   "p_total": 58.968998573744436,
+   "p_pct": 105.61960368172993,
+   "p_dev": 3.1375084732519625
+  }
+ ],
+ "complete": true,
+ "synthetic": false,
+ "updated": "2026-12-07T13:30:48Z",
+ "tz": "Asia/Tashkent",
+ "licence": "Contains modified Copernicus Climate Change Service information (ERA5-Land, C3S/ECMWF, Licence to use Copernicus Products)",
+ "daily": [
+  {
+   "date": "2026-11-01",
+   "t": 11.03,
+   "tn": 4.95,
+   "tx": 17.98,
+   "p": 0.05,
+   "t_norm": 8.21,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-02",
+   "t": 10.59,
+   "tn": 4.6,
+   "tx": 17.3,
+   "p": 0.0,
+   "t_norm": 7.95,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-03",
+   "t": 10.48,
+   "tn": 4.77,
+   "tx": 16.8,
+   "p": 0.1,
+   "t_norm": 7.69,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-04",
+   "t": 10.34,
+   "tn": 5.73,
+   "tx": 15.97,
+   "p": 1.32,
+   "t_norm": 7.42,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-05",
+   "t": 11.73,
+   "tn": 5.81,
+   "tx": 18.37,
+   "p": 0.98,
+   "t_norm": 7.16,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-06",
+   "t": 13.25,
+   "tn": 8.55,
+   "tx": 19.19,
+   "p": 0.51,
+   "t_norm": 6.9,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-07",
+   "t": 12.66,
+   "tn": 7.41,
+   "tx": 18.43,
+   "p": 0.58,
+   "t_norm": 6.64,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-08",
+   "t": 16.73,
+   "tn": 12.58,
+   "tx": 22.61,
+   "p": 0.8,
+   "t_norm": 6.38,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-09",
+   "t": 12.73,
+   "tn": 9.93,
+   "tx": 15.95,
+   "p": 3.77,
+   "t_norm": 6.12,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-10",
+   "t": 7.89,
+   "tn": 4.43,
+   "tx": 10.66,
+   "p": 7.84,
+   "t_norm": 5.86,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-11",
+   "t": 3.53,
+   "tn": 1.16,
+   "tx": 5.95,
+   "p": 0.72,
+   "t_norm": 5.6,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-12",
+   "t": 2.83,
+   "tn": -0.26,
+   "tx": 6.68,
+   "p": 0.13,
+   "t_norm": 5.34,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-13",
+   "t": 2.63,
+   "tn": -1.2,
+   "tx": 7.15,
+   "p": 0.94,
+   "t_norm": 5.07,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-14",
+   "t": 4.39,
+   "tn": -0.13,
+   "tx": 10.16,
+   "p": 0.04,
+   "t_norm": 4.81,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-15",
+   "t": 6.57,
+   "tn": 1.79,
+   "tx": 12.96,
+   "p": 0.01,
+   "t_norm": 4.55,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-16",
+   "t": 7.43,
+   "tn": 2.76,
+   "tx": 13.43,
+   "p": 0.16,
+   "t_norm": 4.34,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-17",
+   "t": 7.04,
+   "tn": 3.58,
+   "tx": 11.07,
+   "p": 0.37,
+   "t_norm": 4.17,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-18",
+   "t": 6.82,
+   "tn": 2.4,
+   "tx": 12.21,
+   "p": 0.18,
+   "t_norm": 4.0,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-19",
+   "t": 9.72,
+   "tn": 5.48,
+   "tx": 15.76,
+   "p": 0.06,
+   "t_norm": 3.84,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-20",
+   "t": 11.38,
+   "tn": 6.45,
+   "tx": 17.93,
+   "p": 0.21,
+   "t_norm": 3.67,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-21",
+   "t": 10.67,
+   "tn": 7.61,
+   "tx": 13.92,
+   "p": 0.51,
+   "t_norm": 3.5,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-22",
+   "t": 11.37,
+   "tn": 6.36,
+   "tx": 17.65,
+   "p": 0.32,
+   "t_norm": 3.33,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-23",
+   "t": 11.99,
+   "tn": 8.03,
+   "tx": 16.4,
+   "p": 0.79,
+   "t_norm": 3.17,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-24",
+   "t": 8.82,
+   "tn": 5.66,
+   "tx": 12.65,
+   "p": 0.28,
+   "t_norm": 3.0,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-25",
+   "t": 10.66,
+   "tn": 5.93,
+   "tx": 16.98,
+   "p": 0.12,
+   "t_norm": 2.83,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-26",
+   "t": 8.77,
+   "tn": 3.94,
+   "tx": 13.88,
+   "p": 0.85,
+   "t_norm": 2.66,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-27",
+   "t": 5.37,
+   "tn": 1.77,
+   "tx": 9.51,
+   "p": 0.58,
+   "t_norm": 2.5,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-28",
+   "t": 5.24,
+   "tn": 0.92,
+   "tx": 10.72,
+   "p": 0.02,
+   "t_norm": 2.33,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-29",
+   "t": 6.28,
+   "tn": 2.83,
+   "tx": 11.19,
+   "p": 0.04,
+   "t_norm": 2.16,
+   "p_norm": 0.81
+  },
+  {
+   "date": "2026-11-30",
+   "t": 5.87,
+   "tn": 2.43,
+   "tx": 9.95,
+   "p": 1.05,
+   "t_norm": 2.0,
+   "p_norm": 0.81
+  }
+ ],
+ "qa": [],
+ "texts": {
+  "ru": {
+   "title": "Климатические итоги ноября — Узбекистан",
+   "conclusion": "Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,1 °C. Наиболее заметное отклонение — Сырдарьинская обл. (+4,8 °C). Сумма осадков была близка к норме.",
+   "short": "📊 <b>Климатические итоги ноября — Узбекистан</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,1 °C. Наиболее заметное отклонение — Сырдарьинская обл. (+4,8 °C). Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 8,8 °C\n📈 Отклонение от нормы: +4,1 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 13 ноября\n🌧 Сумма осадков: 23 мм (96% нормы)\n📍 Максимальное отклонение: Сырдарьинская обл. (+4,8 °C)\n\n🗺 <b>По областям</b>\n🌡 теплее нормы: 14 из 14 · сильнее всего Сырдарьинская (+4,8 °C), слабее всего Андижанская (+2,7 °C)\n🌧 выше нормы по осадкам: 5 из 14 · больше всего осадков: Кашкадарьинская (114%), меньше всего: Хорезмская (58%)",
+   "full": "📊 <b>Климатические итоги ноября — Узбекистан</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,1 °C. Наиболее заметное отклонение — Сырдарьинская обл. (+4,8 °C). Сумма осадков была близка к норме.</blockquote>\n\n🌡 Средняя температура: 8,8 °C\n📈 Отклонение от нормы: +4,1 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 13 ноября\n🌧 Сумма осадков: 23 мм (96% нормы)\n📍 Максимальное отклонение: Сырдарьинская обл. (+4,8 °C)\n\n🗺 <b>По областям</b>\n🌡 теплее нормы: 14 из 14 · сильнее всего Сырдарьинская (+4,8 °C), слабее всего Андижанская (+2,7 °C)\n🌧 выше нормы по осадкам: 5 из 14 · больше всего осадков: Кашкадарьинская (114%), меньше всего: Хорезмская (58%)\n\nПериод: 1 ноября — 30 ноября\nКлиматическая норма: 1991–2020\nИсточник данных: ERA5-Land (C3S/ECMWF)\nОбновлено: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Реанализ восстанавливает состояние атмосферы, объединяя метеорологические наблюдения и расчёты численной модели. Поэтому значения могут отличаться от данных отдельных метеостанций.</i>"
+  },
+  "uz": {
+   "title": "Noyabr iqlim yakunlari — O‘zbekiston",
+   "conclusion": "Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,1 °C ga. Eng sezilarli farq — Sirdaryo viloyati (+4,8 °C). Yog‘in miqdori me’yorga yaqin bo‘ldi.",
+   "short": "📊 <b>Noyabr iqlim yakunlari — O‘zbekiston</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,1 °C ga. Eng sezilarli farq — Sirdaryo viloyati (+4,8 °C). Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 8,8 °C\n📈 Me’yordan farq: +4,1 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 13-noyabr\n🌧 Yog‘in miqdori: 23 mm (96% me’yor)\n📍 Eng katta farq: Sirdaryo viloyati (+4,8 °C)\n\n🗺 <b>Viloyatlar bo‘yicha</b>\n🌡 me’yordan iliq: 14 tadan 14 · eng ko‘p Sirdaryo (+4,8 °C), eng kam Andijon (+2,7 °C)\n🌧 yog‘in me’yordan ko‘p: 14 tadan 5 · eng ko‘p yog‘in: Qashqadaryo (114%), eng kam: Xorazm (58%)",
+   "full": "📊 <b>Noyabr iqlim yakunlari — O‘zbekiston</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,1 °C ga. Eng sezilarli farq — Sirdaryo viloyati (+4,8 °C). Yog‘in miqdori me’yorga yaqin bo‘ldi.</blockquote>\n\n🌡 O‘rtacha harorat: 8,8 °C\n📈 Me’yordan farq: +4,1 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 13-noyabr\n🌧 Yog‘in miqdori: 23 mm (96% me’yor)\n📍 Eng katta farq: Sirdaryo viloyati (+4,8 °C)\n\n🗺 <b>Viloyatlar bo‘yicha</b>\n🌡 me’yordan iliq: 14 tadan 14 · eng ko‘p Sirdaryo (+4,8 °C), eng kam Andijon (+2,7 °C)\n🌧 yog‘in me’yordan ko‘p: 14 tadan 5 · eng ko‘p yog‘in: Qashqadaryo (114%), eng kam: Xorazm (58%)\n\nDavr: 1-noyabr — 30-noyabr\nIqlim me’yori: 1991–2020\nMa’lumot manbasi: ERA5-Land (C3S/ECMWF)\nYangilandi: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Reanaliz atmosfera holatini meteorologik kuzatuvlar va sonli model hisoblarini birlashtirib tiklaydi. Shuning uchun qiymatlar alohida meteostansiyalar ma’lumotlaridan farq qilishi mumkin.</i>"
+  },
+  "en": {
+   "title": "Climate summary of November — Uzbekistan",
+   "conclusion": "November was warmer than the climatological normal: 4.1 °C above it on average over the territory. The most noticeable deviation was in Sirdaryo Region (+4.8 °C). Precipitation was close to normal.",
+   "short": "📊 <b>Climate summary of November — Uzbekistan</b>\n\n<blockquote>November was warmer than the climatological normal: 4.1 °C above it on average over the territory. The most noticeable deviation was in Sirdaryo Region (+4.8 °C). Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 8.8 °C\n📈 Anomaly: +4.1 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 13 November\n🌧 Accumulated precipitation: 23 mm (96% of normal)\n📍 Largest deviation: Sirdaryo Region (+4.8 °C)\n\n🗺 <b>By region</b>\n🌡 warmer than normal: 14 of 14 · most Sirdaryo (+4.8 °C), least Andijan (+2.7 °C)\n🌧 above the precipitation normal: 5 of 14 · wettest: Qashqadaryo (114%), driest: Xorazm (58%)",
+   "full": "📊 <b>Climate summary of November — Uzbekistan</b>\n\n<blockquote>November was warmer than the climatological normal: 4.1 °C above it on average over the territory. The most noticeable deviation was in Sirdaryo Region (+4.8 °C). Precipitation was close to normal.</blockquote>\n\n🌡 Average temperature: 8.8 °C\n📈 Anomaly: +4.1 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 13 November\n🌧 Accumulated precipitation: 23 mm (96% of normal)\n📍 Largest deviation: Sirdaryo Region (+4.8 °C)\n\n🗺 <b>By region</b>\n🌡 warmer than normal: 14 of 14 · most Sirdaryo (+4.8 °C), least Andijan (+2.7 °C)\n🌧 above the precipitation normal: 5 of 14 · wettest: Qashqadaryo (114%), driest: Xorazm (58%)\n\nPeriod: 1 November — 30 November\nClimatological normal: 1991–2020\nData source: ERA5-Land (C3S/ECMWF)\nUpdated: 07.12.2026 18:30, Asia/Tashkent\n\n<i>A reanalysis reconstructs the state of the atmosphere by combining meteorological observations with a numerical model. Values may therefore differ from individual weather stations.</i>"
+  }
+ },
+ "images": {
+  "chart_ru": "UZ_chart_ru.png",
+  "chart_uz": "UZ_chart_uz.png",
+  "chart_en": "UZ_chart_en.png",
+  "map_t_ru": "UZ_map_t_ru.png",
+  "map_p_ru": "UZ_map_p_ru.png",
+  "map_t_uz": "UZ_map_t_uz.png",
+  "map_p_uz": "UZ_map_p_uz.png",
+  "map_t_en": "UZ_map_t_en.png",
+  "map_p_en": "UZ_map_p_en.png"
+ }
+}

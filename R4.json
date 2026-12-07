@@ -1,0 +1,357 @@
+{
+ "territory": {
+  "id": "R4",
+  "name": {
+   "ru": "Хорезмская обл.",
+   "uz": "Xorazm viloyati",
+   "en": "Xorazm Region"
+  }
+ },
+ "period": {
+  "year": 2026,
+  "month": 11,
+  "start": "2026-11-01",
+  "end": "2026-11-30"
+ },
+ "source": "ERA5-Land",
+ "dataset": "reanalysis-era5-land",
+ "normal": {
+  "period": "1991–2020",
+  "dataset": "reanalysis-era5-land-monthly-means",
+  "years": 30,
+  "base_complete": true,
+  "aggregation": "area-weighted mean over the polygon (cell share × cos latitude); daily values on the Asia/Tashkent calendar; precipitation = daily sum of hourly increments"
+ },
+ "stats": {
+  "n_days": 30,
+  "n_days_t": 30,
+  "n_days_p": 30,
+  "t_mean": 9.628477061961298,
+  "t_norm": 5.275646247679263,
+  "t_anom": 4.3528308142820356,
+  "warmest": {
+   "date": "2026-11-08",
+   "value": 18.04780057577092
+  },
+  "coldest": {
+   "date": "2026-11-13",
+   "value": 2.3793787718770214
+  },
+  "tmax_abs": 22.643498481226295,
+  "tmin_abs": -2.4677515969175863,
+  "p_total": 5.7901309322351056,
+  "p_norm": 10.069376755463232,
+  "p_pct": 57.502376491113196,
+  "p_dev": -4.279245823228126,
+  "p_max_day": {
+   "date": "2026-11-09",
+   "value": 1.9696759457916162
+  },
+  "wet_days": 2,
+  "dry_days": 28
+ },
+ "regions": [],
+ "complete": true,
+ "synthetic": false,
+ "updated": "2026-12-07T13:30:48Z",
+ "tz": "Asia/Tashkent",
+ "licence": "Contains modified Copernicus Climate Change Service information (ERA5-Land, C3S/ECMWF, Licence to use Copernicus Products)",
+ "daily": [
+  {
+   "date": "2026-11-01",
+   "t": 12.42,
+   "tn": 5.66,
+   "tx": 20.48,
+   "p": 0.0,
+   "t_norm": 8.8,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-02",
+   "t": 11.31,
+   "tn": 4.68,
+   "tx": 19.18,
+   "p": 0.0,
+   "t_norm": 8.53,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-03",
+   "t": 10.55,
+   "tn": 4.53,
+   "tx": 17.43,
+   "p": 0.01,
+   "t_norm": 8.26,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-04",
+   "t": 11.51,
+   "tn": 6.85,
+   "tx": 17.42,
+   "p": 0.22,
+   "t_norm": 7.99,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-05",
+   "t": 12.21,
+   "tn": 5.89,
+   "tx": 19.49,
+   "p": 0.0,
+   "t_norm": 7.72,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-06",
+   "t": 14.06,
+   "tn": 8.53,
+   "tx": 20.74,
+   "p": 0.14,
+   "t_norm": 7.45,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-07",
+   "t": 13.22,
+   "tn": 6.77,
+   "tx": 19.96,
+   "p": 0.0,
+   "t_norm": 7.18,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-08",
+   "t": 18.05,
+   "tn": 14.45,
+   "tx": 22.64,
+   "p": 0.27,
+   "t_norm": 6.91,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-09",
+   "t": 13.37,
+   "tn": 10.72,
+   "tx": 15.68,
+   "p": 1.97,
+   "t_norm": 6.65,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-10",
+   "t": 8.08,
+   "tn": 5.19,
+   "tx": 10.77,
+   "p": 0.12,
+   "t_norm": 6.38,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-11",
+   "t": 3.94,
+   "tn": 2.3,
+   "tx": 5.95,
+   "p": 0.04,
+   "t_norm": 6.11,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-12",
+   "t": 2.72,
+   "tn": -0.48,
+   "tx": 6.7,
+   "p": 0.0,
+   "t_norm": 5.84,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-13",
+   "t": 2.38,
+   "tn": -2.47,
+   "tx": 8.2,
+   "p": 0.0,
+   "t_norm": 5.57,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-14",
+   "t": 5.84,
+   "tn": 0.55,
+   "tx": 11.78,
+   "p": 0.2,
+   "t_norm": 5.3,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-15",
+   "t": 9.39,
+   "tn": 5.33,
+   "tx": 15.41,
+   "p": 0.01,
+   "t_norm": 5.03,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-16",
+   "t": 9.37,
+   "tn": 4.12,
+   "tx": 15.65,
+   "p": 0.0,
+   "t_norm": 4.81,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-17",
+   "t": 9.19,
+   "tn": 6.9,
+   "tx": 11.73,
+   "p": 0.13,
+   "t_norm": 4.64,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-18",
+   "t": 8.21,
+   "tn": 3.66,
+   "tx": 13.96,
+   "p": 0.31,
+   "t_norm": 4.48,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-19",
+   "t": 10.91,
+   "tn": 6.06,
+   "tx": 17.28,
+   "p": 0.05,
+   "t_norm": 4.31,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-20",
+   "t": 13.02,
+   "tn": 8.52,
+   "tx": 19.33,
+   "p": 0.01,
+   "t_norm": 4.14,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-21",
+   "t": 11.96,
+   "tn": 8.75,
+   "tx": 14.83,
+   "p": 0.07,
+   "t_norm": 3.97,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-22",
+   "t": 12.6,
+   "tn": 7.09,
+   "tx": 19.91,
+   "p": 0.0,
+   "t_norm": 3.8,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-23",
+   "t": 11.37,
+   "tn": 8.1,
+   "tx": 13.5,
+   "p": 1.51,
+   "t_norm": 3.64,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-24",
+   "t": 8.31,
+   "tn": 5.89,
+   "tx": 11.59,
+   "p": 0.0,
+   "t_norm": 3.47,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-25",
+   "t": 12.15,
+   "tn": 7.56,
+   "tx": 18.95,
+   "p": 0.0,
+   "t_norm": 3.3,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-26",
+   "t": 7.64,
+   "tn": 2.38,
+   "tx": 12.19,
+   "p": 0.62,
+   "t_norm": 3.13,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-27",
+   "t": 4.11,
+   "tn": -0.51,
+   "tx": 10.11,
+   "p": 0.08,
+   "t_norm": 2.96,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-28",
+   "t": 5.82,
+   "tn": 0.36,
+   "tx": 12.6,
+   "p": 0.0,
+   "t_norm": 2.8,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-29",
+   "t": 7.82,
+   "tn": 4.1,
+   "tx": 13.25,
+   "p": 0.0,
+   "t_norm": 2.63,
+   "p_norm": 0.34
+  },
+  {
+   "date": "2026-11-30",
+   "t": 7.32,
+   "tn": 3.3,
+   "tx": 12.17,
+   "p": 0.0,
+   "t_norm": 2.46,
+   "p_norm": 0.34
+  }
+ ],
+ "qa": [],
+ "texts": {
+  "ru": {
+   "title": "Климатические итоги ноября — Хорезмская обл.",
+   "conclusion": "Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,4 °C. Осадков выпало меньше нормы — 58% нормы.",
+   "short": "📊 <b>Климатические итоги ноября — Хорезмская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,4 °C. Осадков выпало меньше нормы — 58% нормы.</blockquote>\n\n🌡 Средняя температура: 9,6 °C\n📈 Отклонение от нормы: +4,4 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 13 ноября\n🌧 Сумма осадков: 6 мм (58% нормы)",
+   "full": "📊 <b>Климатические итоги ноября — Хорезмская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,4 °C. Осадков выпало меньше нормы — 58% нормы.</blockquote>\n\n🌡 Средняя температура: 9,6 °C\n📈 Отклонение от нормы: +4,4 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 13 ноября\n🌧 Сумма осадков: 6 мм (58% нормы)\n\nПериод: 1 ноября — 30 ноября\nКлиматическая норма: 1991–2020\nИсточник данных: ERA5-Land (C3S/ECMWF)\nОбновлено: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Реанализ восстанавливает состояние атмосферы, объединяя метеорологические наблюдения и расчёты численной модели. Поэтому значения могут отличаться от данных отдельных метеостанций.</i>"
+  },
+  "uz": {
+   "title": "Noyabr iqlim yakunlari — Xorazm viloyati",
+   "conclusion": "Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,4 °C ga. Yog‘in me’yordan kam bo‘ldi — me’yorning 58%.",
+   "short": "📊 <b>Noyabr iqlim yakunlari — Xorazm viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,4 °C ga. Yog‘in me’yordan kam bo‘ldi — me’yorning 58%.</blockquote>\n\n🌡 O‘rtacha harorat: 9,6 °C\n📈 Me’yordan farq: +4,4 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 13-noyabr\n🌧 Yog‘in miqdori: 6 mm (58% me’yor)",
+   "full": "📊 <b>Noyabr iqlim yakunlari — Xorazm viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,4 °C ga. Yog‘in me’yordan kam bo‘ldi — me’yorning 58%.</blockquote>\n\n🌡 O‘rtacha harorat: 9,6 °C\n📈 Me’yordan farq: +4,4 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 13-noyabr\n🌧 Yog‘in miqdori: 6 mm (58% me’yor)\n\nDavr: 1-noyabr — 30-noyabr\nIqlim me’yori: 1991–2020\nMa’lumot manbasi: ERA5-Land (C3S/ECMWF)\nYangilandi: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Reanaliz atmosfera holatini meteorologik kuzatuvlar va sonli model hisoblarini birlashtirib tiklaydi. Shuning uchun qiymatlar alohida meteostansiyalar ma’lumotlaridan farq qilishi mumkin.</i>"
+  },
+  "en": {
+   "title": "Climate summary of November — Xorazm Region",
+   "conclusion": "November was warmer than the climatological normal: 4.4 °C above it on average over the territory. Precipitation was below normal — 58% of normal.",
+   "short": "📊 <b>Climate summary of November — Xorazm Region</b>\n\n<blockquote>November was warmer than the climatological normal: 4.4 °C above it on average over the territory. Precipitation was below normal — 58% of normal.</blockquote>\n\n🌡 Average temperature: 9.6 °C\n📈 Anomaly: +4.4 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 13 November\n🌧 Accumulated precipitation: 6 mm (58% of normal)",
+   "full": "📊 <b>Climate summary of November — Xorazm Region</b>\n\n<blockquote>November was warmer than the climatological normal: 4.4 °C above it on average over the territory. Precipitation was below normal — 58% of normal.</blockquote>\n\n🌡 Average temperature: 9.6 °C\n📈 Anomaly: +4.4 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 13 November\n🌧 Accumulated precipitation: 6 mm (58% of normal)\n\nPeriod: 1 November — 30 November\nClimatological normal: 1991–2020\nData source: ERA5-Land (C3S/ECMWF)\nUpdated: 07.12.2026 18:30, Asia/Tashkent\n\n<i>A reanalysis reconstructs the state of the atmosphere by combining meteorological observations with a numerical model. Values may therefore differ from individual weather stations.</i>"
+  }
+ },
+ "images": {
+  "chart_ru": "R4_chart_ru.png",
+  "chart_uz": "R4_chart_uz.png",
+  "chart_en": "R4_chart_en.png"
+ }
+}

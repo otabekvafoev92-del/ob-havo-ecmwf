@@ -1,0 +1,357 @@
+{
+ "territory": {
+  "id": "R11",
+  "name": {
+   "ru": "Бухарская обл.",
+   "uz": "Buxoro viloyati",
+   "en": "Bukhara Region"
+  }
+ },
+ "period": {
+  "year": 2026,
+  "month": 11,
+  "start": "2026-11-01",
+  "end": "2026-11-30"
+ },
+ "source": "ERA5-Land",
+ "dataset": "reanalysis-era5-land",
+ "normal": {
+  "period": "1991–2020",
+  "dataset": "reanalysis-era5-land-monthly-means",
+  "years": 30,
+  "base_complete": true,
+  "aggregation": "area-weighted mean over the polygon (cell share × cos latitude); daily values on the Asia/Tashkent calendar; precipitation = daily sum of hourly increments"
+ },
+ "stats": {
+  "n_days": 30,
+  "n_days_t": 30,
+  "n_days_p": 30,
+  "t_mean": 12.028450821307109,
+  "t_norm": 7.286667504473342,
+  "t_anom": 4.741783316833767,
+  "warmest": {
+   "date": "2026-11-08",
+   "value": 23.675965570930053
+  },
+  "coldest": {
+   "date": "2026-11-12",
+   "value": 4.1949353001576775
+  },
+  "tmax_abs": 29.899234586341457,
+  "tmin_abs": -1.0963940114521837,
+  "p_total": 11.245784145879366,
+  "p_norm": 14.350211326547582,
+  "p_pct": 78.36667969533597,
+  "p_dev": -3.1044271806682158,
+  "p_max_day": {
+   "date": "2026-11-10",
+   "value": 3.491549409399684
+  },
+  "wet_days": 4,
+  "dry_days": 26
+ },
+ "regions": [],
+ "complete": true,
+ "synthetic": false,
+ "updated": "2026-12-07T13:30:48Z",
+ "tz": "Asia/Tashkent",
+ "licence": "Contains modified Copernicus Climate Change Service information (ERA5-Land, C3S/ECMWF, Licence to use Copernicus Products)",
+ "daily": [
+  {
+   "date": "2026-11-01",
+   "t": 13.97,
+   "tn": 6.38,
+   "tx": 21.44,
+   "p": 0.0,
+   "t_norm": 10.66,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-02",
+   "t": 13.65,
+   "tn": 6.91,
+   "tx": 20.71,
+   "p": 0.0,
+   "t_norm": 10.4,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-03",
+   "t": 13.56,
+   "tn": 6.46,
+   "tx": 20.44,
+   "p": 0.0,
+   "t_norm": 10.14,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-04",
+   "t": 12.35,
+   "tn": 9.49,
+   "tx": 15.3,
+   "p": 1.87,
+   "t_norm": 9.88,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-05",
+   "t": 13.44,
+   "tn": 6.5,
+   "tx": 21.23,
+   "p": 0.0,
+   "t_norm": 9.62,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-06",
+   "t": 18.18,
+   "tn": 12.74,
+   "tx": 24.78,
+   "p": 0.11,
+   "t_norm": 9.37,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-07",
+   "t": 18.42,
+   "tn": 11.78,
+   "tx": 24.71,
+   "p": 0.17,
+   "t_norm": 9.11,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-08",
+   "t": 23.68,
+   "tn": 19.45,
+   "tx": 29.9,
+   "p": 0.04,
+   "t_norm": 8.85,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-09",
+   "t": 18.53,
+   "tn": 14.67,
+   "tx": 21.96,
+   "p": 3.21,
+   "t_norm": 8.59,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-10",
+   "t": 10.75,
+   "tn": 6.25,
+   "tx": 14.42,
+   "p": 3.49,
+   "t_norm": 8.33,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-11",
+   "t": 5.22,
+   "tn": 2.67,
+   "tx": 8.08,
+   "p": 0.02,
+   "t_norm": 8.07,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-12",
+   "t": 4.19,
+   "tn": 0.28,
+   "tx": 9.55,
+   "p": 0.0,
+   "t_norm": 7.81,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-13",
+   "t": 4.33,
+   "tn": -1.1,
+   "tx": 10.11,
+   "p": 0.0,
+   "t_norm": 7.56,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-14",
+   "t": 7.46,
+   "tn": 1.58,
+   "tx": 14.37,
+   "p": 0.01,
+   "t_norm": 7.3,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-15",
+   "t": 10.06,
+   "tn": 4.79,
+   "tx": 16.92,
+   "p": 0.06,
+   "t_norm": 7.04,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-16",
+   "t": 10.84,
+   "tn": 4.96,
+   "tx": 17.79,
+   "p": 0.0,
+   "t_norm": 6.83,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-17",
+   "t": 10.97,
+   "tn": 8.05,
+   "tx": 15.17,
+   "p": 1.16,
+   "t_norm": 6.67,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-18",
+   "t": 11.31,
+   "tn": 6.21,
+   "tx": 17.82,
+   "p": 0.27,
+   "t_norm": 6.51,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-19",
+   "t": 12.99,
+   "tn": 7.98,
+   "tx": 19.59,
+   "p": 0.0,
+   "t_norm": 6.36,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-20",
+   "t": 14.65,
+   "tn": 8.85,
+   "tx": 22.27,
+   "p": 0.05,
+   "t_norm": 6.2,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-21",
+   "t": 14.13,
+   "tn": 10.78,
+   "tx": 17.28,
+   "p": 0.52,
+   "t_norm": 6.04,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-22",
+   "t": 15.49,
+   "tn": 9.53,
+   "tx": 23.15,
+   "p": 0.0,
+   "t_norm": 5.88,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-23",
+   "t": 15.89,
+   "tn": 11.15,
+   "tx": 20.56,
+   "p": 0.09,
+   "t_norm": 5.72,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-24",
+   "t": 10.73,
+   "tn": 7.63,
+   "tx": 15.03,
+   "p": 0.01,
+   "t_norm": 5.57,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-25",
+   "t": 14.1,
+   "tn": 7.78,
+   "tx": 22.04,
+   "p": 0.0,
+   "t_norm": 5.41,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-26",
+   "t": 11.09,
+   "tn": 5.02,
+   "tx": 16.12,
+   "p": 0.02,
+   "t_norm": 5.25,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-27",
+   "t": 5.75,
+   "tn": 1.68,
+   "tx": 10.57,
+   "p": 0.14,
+   "t_norm": 5.09,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-28",
+   "t": 7.03,
+   "tn": 1.56,
+   "tx": 13.97,
+   "p": 0.0,
+   "t_norm": 4.93,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-29",
+   "t": 9.24,
+   "tn": 4.66,
+   "tx": 15.62,
+   "p": 0.0,
+   "t_norm": 4.78,
+   "p_norm": 0.48
+  },
+  {
+   "date": "2026-11-30",
+   "t": 8.89,
+   "tn": 3.69,
+   "tx": 14.95,
+   "p": 0.0,
+   "t_norm": 4.62,
+   "p_norm": 0.48
+  }
+ ],
+ "qa": [],
+ "texts": {
+  "ru": {
+   "title": "Климатические итоги ноября — Бухарская обл.",
+   "conclusion": "Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,7 °C. Осадков выпало меньше нормы — 78% нормы.",
+   "short": "📊 <b>Климатические итоги ноября — Бухарская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,7 °C. Осадков выпало меньше нормы — 78% нормы.</blockquote>\n\n🌡 Средняя температура: 12,0 °C\n📈 Отклонение от нормы: +4,7 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 12 ноября\n🌧 Сумма осадков: 11 мм (78% нормы)",
+   "full": "📊 <b>Климатические итоги ноября — Бухарская обл.</b>\n\n<blockquote>Ноябрь оказался теплее климатической нормы: в среднем по территории на 4,7 °C. Осадков выпало меньше нормы — 78% нормы.</blockquote>\n\n🌡 Средняя температура: 12,0 °C\n📈 Отклонение от нормы: +4,7 °C\n🔥 Самый тёплый день: 8 ноября\n❄️ Самый холодный день: 12 ноября\n🌧 Сумма осадков: 11 мм (78% нормы)\n\nПериод: 1 ноября — 30 ноября\nКлиматическая норма: 1991–2020\nИсточник данных: ERA5-Land (C3S/ECMWF)\nОбновлено: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Реанализ восстанавливает состояние атмосферы, объединяя метеорологические наблюдения и расчёты численной модели. Поэтому значения могут отличаться от данных отдельных метеостанций.</i>"
+  },
+  "uz": {
+   "title": "Noyabr iqlim yakunlari — Buxoro viloyati",
+   "conclusion": "Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,7 °C ga. Yog‘in me’yordan kam bo‘ldi — me’yorning 78%.",
+   "short": "📊 <b>Noyabr iqlim yakunlari — Buxoro viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,7 °C ga. Yog‘in me’yordan kam bo‘ldi — me’yorning 78%.</blockquote>\n\n🌡 O‘rtacha harorat: 12,0 °C\n📈 Me’yordan farq: +4,7 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 12-noyabr\n🌧 Yog‘in miqdori: 11 mm (78% me’yor)",
+   "full": "📊 <b>Noyabr iqlim yakunlari — Buxoro viloyati</b>\n\n<blockquote>Noyabr iqlim me’yoridan iliqroq bo‘ldi: hudud bo‘yicha o‘rtacha 4,7 °C ga. Yog‘in me’yordan kam bo‘ldi — me’yorning 78%.</blockquote>\n\n🌡 O‘rtacha harorat: 12,0 °C\n📈 Me’yordan farq: +4,7 °C\n🔥 Eng iliq kun: 8-noyabr\n❄️ Eng sovuq kun: 12-noyabr\n🌧 Yog‘in miqdori: 11 mm (78% me’yor)\n\nDavr: 1-noyabr — 30-noyabr\nIqlim me’yori: 1991–2020\nMa’lumot manbasi: ERA5-Land (C3S/ECMWF)\nYangilandi: 07.12.2026 18:30, Asia/Tashkent\n\n<i>Reanaliz atmosfera holatini meteorologik kuzatuvlar va sonli model hisoblarini birlashtirib tiklaydi. Shuning uchun qiymatlar alohida meteostansiyalar ma’lumotlaridan farq qilishi mumkin.</i>"
+  },
+  "en": {
+   "title": "Climate summary of November — Bukhara Region",
+   "conclusion": "November was warmer than the climatological normal: 4.7 °C above it on average over the territory. Precipitation was below normal — 78% of normal.",
+   "short": "📊 <b>Climate summary of November — Bukhara Region</b>\n\n<blockquote>November was warmer than the climatological normal: 4.7 °C above it on average over the territory. Precipitation was below normal — 78% of normal.</blockquote>\n\n🌡 Average temperature: 12.0 °C\n📈 Anomaly: +4.7 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 12 November\n🌧 Accumulated precipitation: 11 mm (78% of normal)",
+   "full": "📊 <b>Climate summary of November — Bukhara Region</b>\n\n<blockquote>November was warmer than the climatological normal: 4.7 °C above it on average over the territory. Precipitation was below normal — 78% of normal.</blockquote>\n\n🌡 Average temperature: 12.0 °C\n📈 Anomaly: +4.7 °C\n🔥 Warmest day: 8 November\n❄️ Coldest day: 12 November\n🌧 Accumulated precipitation: 11 mm (78% of normal)\n\nPeriod: 1 November — 30 November\nClimatological normal: 1991–2020\nData source: ERA5-Land (C3S/ECMWF)\nUpdated: 07.12.2026 18:30, Asia/Tashkent\n\n<i>A reanalysis reconstructs the state of the atmosphere by combining meteorological observations with a numerical model. Values may therefore differ from individual weather stations.</i>"
+  }
+ },
+ "images": {
+  "chart_ru": "R11_chart_ru.png",
+  "chart_uz": "R11_chart_uz.png",
+  "chart_en": "R11_chart_en.png"
+ }
+}
