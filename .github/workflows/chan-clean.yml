@@ -1,0 +1,15 @@
+name: Channel clean (one-off: delete the decade-forecast posts that buttons sent into the channel)
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env: {TOKEN: '${{ secrets.TELEGRAM_BOT_TOKEN }}'}
+        run: |
+          mkdir out
+          for id in 550 551 552 553 565 566 567 568 569 570 571 572; do
+            r=$(curl -sS -m 20 "https://api.telegram.org/bot${TOKEN}/deleteMessage" --data-urlencode "chat_id=@osmon_obhavo" --data-urlencode "message_id=$id"); echo "$id $r" >> out/clean.txt
+          done
+          cd out && git init -q && git checkout -q -b chanclean && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm clean && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" chanclean
