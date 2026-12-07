@@ -269,7 +269,7 @@ def cyclones(wx_npz, run_h0, hours, run_dt=None):
         for p0, lo0, la0 in a:
             track = [(st[ii[0]], p0, lo0, la0)]; lo_u = lo0
             for i in ii[1:]:  # the next position: among the local extremes of the smoothed field (7° window) the nearest one with a pressure that follows on; lost only when none is within reach
-                dt_h = st[i] - track[-1][0]; lim = max(6.0, 2.2 * dt_h); key = (i, kind)
+                dt_h = st[i] - track[-1][0]; lim = max(6.0, 2.2 * dt_h) if kind == 'low' else max(12.0, 3.5 * dt_h); key = (i, kind)  # a broad high's top wanders more from step to step
                 if key not in _cand:
                     from scipy.ndimage import minimum_filter, maximum_filter
                     sm = SM(i); w = int(round(7 / g['d'])) | 1; e = sm == (minimum_filter if kind == 'low' else maximum_filter)(sm, size=w, mode='wrap'); ys, xs = np.nonzero(e)
@@ -283,6 +283,14 @@ def cyclones(wx_npz, run_h0, hours, run_dt=None):
             sysl.append(dict(kind=kind, track=track, full=track[-1][0] >= st[ii[-1]], lo_end_u=lo_u))
     # two systems in one region: told apart by their starting longitude (west / east) when they are ≥ 10° apart, else «the second»
     for s_ in sysl: s_['box'] = _box(s_['track'][0][2], s_['track'][0][3])
+    for s_ in sysl:  # lost: merged into another tracked system of the same kind that is near at that moment?
+        s_['into'] = None
+        if s_['full']: continue
+        h, lo, la = s_['track'][-1][0], s_['track'][-1][2], s_['track'][-1][3]
+        for o in sysl:
+            if o is s_ or o['kind'] != s_['kind']: continue
+            q = [t for t in o['track'] if t[0] >= h]
+            if q and math.hypot(_dlon(lo, q[0][2]) * math.cos(math.radians(la)), q[0][3] - la) <= 15: s_['into'] = o; break
     for s_ in sysl:
         mates = [o for o in sysl if o is not s_ and o['kind'] == s_['kind'] and o['box'] is s_['box']]
         s_['part'] = None
@@ -313,21 +321,21 @@ def cyclones(wx_npz, run_h0, hours, run_dt=None):
                 who = f"{where} {'ikkinchi ' if second else ''}{'siklon' if low else 'antisiklon'}"
                 mv = (f"{DIRS[L][dk]}{', ' + to if to else ''} siljib" if moved else 'deyarli joyida qolib') if trend else (f"{DIRS[L][dk]}{', ' + to if to else ''} siljiydi" if moved else 'deyarli joyida qoladi')
                 s1 = f"{who} {mv}{', ' + trend if trend else ''}."
-                if not s_['full']: s1 = f"{who} {DIRS[L][dk] + (', ' + to if to else '') + ' siljib, ' if moved else ''}{when(tr[-1][0], L)} gacha kuzatiladi, so‘ng yemiriladi."
+                if not s_['full']: s1 = f"{who} {DIRS[L][dk] + (', ' + to if to else '') + ' siljib, ' if moved else ''}" + (f"{when(tr[-1][0], L)} atrofida {s_['into']['box'][L][0]} {'siklon' if low else 'antisiklon'} bilan qo‘shilib ketadi." if s_['into'] else f"{when(tr[-1][0], L)} gacha kuzatiladi, so‘ng yemiriladi.")
                 lab = 'Markaziy bosim'; end = '' if s_['full'] else f" ({when(tr[-1][0], L)} holatiga ko‘ra)"
                 s2 = (f"{lab} {round(p0)} gPa dan {round(p1)} gPa gacha {'ko‘tariladi' if dp > 0 else 'pasayadi'}{end}." if dp else
                       (f"{lab} {round(p0)} gPa atrofida saqlanadi." if steady else f"{lab} davr boshida ham, oxirida ham {round(p0)} gPa bo‘ladi."))
             elif L == 'ru':
                 who = f"{'Второй ' if second else ''}{'циклон' if low else 'антициклон'} {where}"; who = who[0].upper() + who[1:]
                 mv = f"смещается {DIRS[L][dk]}{', ' + to if to else ''}" if moved else 'остаётся почти на месте'
-                s1 = f"{who} {mv}{' и ' + trend if trend else ''}." if s_['full'] else f"{who} {mv + ', ' if moved else ''}прослеживается до {when(tr[-1][0], L)}, затем разрушается."
+                s1 = f"{who} {mv}{' и ' + trend if trend else ''}." if s_['full'] else (f"{who} {mv + ' и ' if moved else ''}около {when(tr[-1][0], L)} сливается с {'циклоном' if low else 'антициклоном'} {s_['into']['box'][L][0]}." if s_['into'] else f"{who} {mv + ', ' if moved else ''}прослеживается до {when(tr[-1][0], L)}, затем разрушается.")
                 end = '' if s_['full'] else f" (на {when(tr[-1][0], L)})"
                 s2 = (f"Давление в центре {'повышается' if dp > 0 else 'понижается'} с {round(p0)} до {round(p1)} гПа{end}." if dp else
                       (f"Давление в центре держится около {round(p0)} гПа." if steady else f"Давление в центре в начале и в конце периода — {round(p0)} гПа."))
             else:
                 who = f"{'The second ' if second else 'The '}{'cyclone' if low else 'anticyclone'} {where}"
                 mv = f"moves {DIRS[L][dk]}{', ' + to if to else ''}" if moved else 'stays nearly in place'
-                s1 = f"{who} {mv}{' and ' + trend if trend else ''}." if s_['full'] else f"{who} {mv + ', ' if moved else ''}is traced until {when(tr[-1][0], L)}, then breaks up."
+                s1 = f"{who} {mv}{' and ' + trend if trend else ''}." if s_['full'] else (f"{who} {mv + ' and ' if moved else ''}merges with the {'cyclone' if low else 'anticyclone'} {s_['into']['box'][L][0]} around {when(tr[-1][0], L)}." if s_['into'] else f"{who} {mv + ', ' if moved else ''}is traced until {when(tr[-1][0], L)}, then breaks up.")
                 s2 = (f"Central pressure {'rises' if dp > 0 else 'falls'} from {round(p0)} to {round(p1)} hPa." if dp else (f"Central pressure stays near {round(p0)} hPa." if steady else f"Central pressure is {round(p0)} hPa at the start and at the end."))
             paras.append(f"{em} {s1} {s2}")
         out[L] = '\n\n'.join(paras)

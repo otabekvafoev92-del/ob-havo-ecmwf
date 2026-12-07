@@ -241,7 +241,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = async (name, f) => { let res = 'ok'; try { await f(); } catch (e) { console.log(name, e && e.stack); res = 'ERR ' + String((e && e.message) || e).slice(0, 140); } if (ev && ev.cron === WATCH_CRON) { try { await setKv(env, 'run_last_' + name, new Date().toISOString().slice(11, 19) + ' ' + res); } catch (e) { /* the limit of queries per run: the log is not worth more */ } } };   // the last result of each posting job (read by /flags)
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('clean', () => cleanOnce(env)); await run('cprev', () => chanPreview(env)); await run('rwredo', () => radarwRedo(env)); await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('clean', () => cleanOnce(env)); await run('cprev', () => chanPreview(env)); await run('rwredo', () => radarwRedo(env)); await run('rwfix', () => radarwFixText(env)); await run('start', () => startTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('chan', () => chanTick(env)); await run('spec', () => specTick(env)); if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('pt', () => ptTick(env));
@@ -1810,17 +1810,25 @@ async function radarInfoW(env) {  // the world radar (branch radarw)
   const meta = sha ? await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/radar.json`).then(r => r.ok ? r.json() : null).catch(() => null) : null;
   return meta && !meta.synthetic ? { sha, meta, at: b.commit.commit.committer.date } : null;
 }
+function radarwText(info) {  // the world post's one text: Russian, then Uzbek (each with the cyclones), the notice once
+  const m = info.meta, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString(), an = m.analysis || {};
+  const blk = L => { const X = RDX[L], a = an[L] || {}, H = { ru: ['Радар · 72 часа · Весь мир', 'Циклоны и антициклоны · 72 часа'], uz: ['Radar · 72 soat · Butun dunyo', 'Siklon va antisiklonlar · 72 soat'] }[L];
+    return [`📡 <b>${H[0]}</b>`, `📅 ${X.per}: ${fmtTk(m.start)} — ${fmtTk(end)} (${X.tz})`, '', `🌧 <b>${X.pt}</b>`, esc(a.p || ''), '', `🌡 <b>${X.tm}</b>`, esc(a.t || ''), ...(a.c ? ['', `<b>${H[1]}</b>`, '', esc(a.c)] : [])].join('\n'); };
+  return `${blk('ru')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('uz')}\n\n${DISC_FULL.ru}`.slice(0, 4000);
+}
+async function radarwFixText(env) {  // once (07.12.2026): today's world text gets the corrected cyclone tracking (edited in place, nothing deleted)
+  if (await kv(env, 'radarw_fix_1207')) return; const w = await radarInfoW(env); if (!w || Date.parse(w.at) < Date.parse('2026-12-07T13:48:00Z')) return;
+  const ids = JSON.parse((await kv(env, `chan_radarw_ids_${todayTZ()}`)) || '[]'), mid = ids[ids.length - 1]; await setKv(env, 'radarw_fix_1207', '1'); if (!mid) return;
+  const r = await tg(env, 'editMessageText', { chat_id: CHAN, message_id: mid, text: sig(radarwText(w), 4096, undefined, true), parse_mode: 'HTML' }); await setKv(env, 'radarw_fix_1207', r.ok ? 'ok' : String(r.description || '?'));
+}
 async function chanRadarW(env, mi, day) {  // 15:00: Radar · 72 h · the whole world — ONE album (the two videos once) and ONE text: Russian, Uzbek, the cyclones, the notice once
   const key = `chan_radarw_${day}`; if (mi < 900 || (await kv(env, key))) return;
   const info = await radarInfoW(env); if (!info || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return; await setKv(env, key, '1');
-  const m = info.meta, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString(), an = m.analysis || {};
+  const m = info.meta;
   const media = ['precip', 'temp'].map((w, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_uz.mp4`, width: m.width || 1920, height: m.height || 1080, duration: Math.round(m.duration || 15), supports_streaming: true,
     ...(i ? {} : { caption: '📡 <b>Radar · 72 soat · Butun dunyo</b>\n📡 <b>Радар · 72 часа · Весь мир</b>', parse_mode: 'HTML' }) }));
   const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, nosig: true }); if (!r.ok) { console.log('chan radarw', r.description); await setKv(env, key, ''); return; }
-  const blk = L => { const X = RDX[L], a = an[L] || {}, H = { ru: ['Радар · 72 часа · Весь мир', 'Циклоны и антициклоны · 72 часа'], uz: ['Radar · 72 soat · Butun dunyo', 'Siklon va antisiklonlar · 72 soat'] }[L];
-    return [`📡 <b>${H[0]}</b>`, `📅 ${X.per}: ${fmtTk(m.start)} — ${fmtTk(end)} (${X.tz})`, '', `🌧 <b>${X.pt}</b>`, esc(a.p || ''), '', `🌡 <b>${X.tm}</b>`, esc(a.t || ''), ...(a.c ? ['', `<b>${H[1]}</b>`, '', esc(a.c)] : [])].join('\n'); };
-  const txt = `${blk('ru')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('uz')}\n\n${DISC_FULL.ru}`;
-  const t = await tg(env, 'sendMessage', { chat_id: CHAN, text: txt.slice(0, 4000), parse_mode: 'HTML', disable_notification: true, reply_parameters: { message_id: r.result[0].message_id } });
+  const t = await tg(env, 'sendMessage', { chat_id: CHAN, text: radarwText(info), parse_mode: 'HTML', disable_notification: true, reply_parameters: { message_id: r.result[0].message_id } });
   await setKv(env, `chan_radarw_ids_${day}`, JSON.stringify([...(r.result || []).map(x => x.message_id), t.ok ? t.result.message_id : null].filter(Boolean)));
 }
 async function radarwRedo(env) {  // once (07.12.2026): today's first world post (two albums, two texts) is removed and posted again in the new form
