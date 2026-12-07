@@ -1476,7 +1476,7 @@ async function sendMountains(env, chat, lang) {
   if (!M || !M.spots) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   // the picture (10 days for every place) with the places as buttons under it
   if (chat === CHAN) {  // the channel: only the short video on the map (07:30), a button into the bot
-    const v = await tg(env, 'sendVideo', { chat_id: chat, video: `${EVRAW}/mtn/mtn_uz.mp4?v=${Math.floor(Date.now() / 3600e3)}`, caption: `${(MTX.uz || MTX.ru).title}\n\n${mtnBrief(M, 'uz')}\n\n${mtnBrief(M, 'ru')}`.slice(0, 1020), parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080,
+    const v = await tg(env, 'sendVideo', { chat_id: chat, video: `${EVRAW}/mtn/mtn_uz.mp4?v=${Math.floor(Date.now() / 3600e3)}`, caption: (() => { const ls = `${(MTX.uz || MTX.ru).title}\n\n${mtnBrief(M, 'uz')}\n\n${mtnBrief(M, 'ru')}`.split('\n'); while (ls.join('\n').replace(/<[^>]+>/g, '').length > 1000) ls.pop(); return ls.join('\n'); })(), parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080,
       reply_markup: { inline_keyboard: [[{ text: '🤖 Botda ochish · Открыть в боте', url: 'https://t.me/ObHavo_ECMWF_bot?start=map_uz' }]] } });
     if (v.ok) return v;
   }
