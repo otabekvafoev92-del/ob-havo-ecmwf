@@ -260,7 +260,7 @@ def cyclones(wx_npz, run_h0, hours, run_dt=None):
     from scipy.ndimage import gaussian_filter
     _sm = {}; _cand = {}
     def SM(i):
-        if i not in _sm: _sm[i] = gaussian_filter(np.nan_to_num(P[i], nan=1013.0), 2, mode='wrap')
+        if i not in _sm: _sm[i] = gaussian_filter(np.nan_to_num(P[i], nan=1013.0), 1.5 / g['d'], mode='wrap')  # 1.5° whatever the grid
         return _sm[i]
     sysl = []
     for kind in ('low', 'high'):
@@ -269,7 +269,7 @@ def cyclones(wx_npz, run_h0, hours, run_dt=None):
         for p0, lo0, la0 in a:
             track = [(st[ii[0]], p0, lo0, la0)]; lo_u = lo0
             for i in ii[1:]:  # the next position: among the local extremes of the smoothed field (7° window) the nearest one with a pressure that follows on; lost only when none is within reach
-                dt_h = st[i] - track[-1][0]; lim = max(6.0, 2.2 * dt_h) if kind == 'low' else max(12.0, 3.5 * dt_h); key = (i, kind)  # a broad high's top wanders more from step to step
+                dt_h = st[i] - track[-1][0]; lim = max(9.0, 3.0 * dt_h) if kind == 'low' else max(12.0, 3.5 * dt_h); key = (i, kind)  # a broad high's top wanders more from step to step
                 if key not in _cand:
                     from scipy.ndimage import minimum_filter, maximum_filter
                     sm = SM(i); w = int(round(7 / g['d'])) | 1; e = sm == (minimum_filter if kind == 'low' else maximum_filter)(sm, size=w, mode='wrap'); ys, xs = np.nonzero(e)

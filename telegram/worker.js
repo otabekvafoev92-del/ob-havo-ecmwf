@@ -1817,8 +1817,8 @@ function radarwText(info) {  // the world post's one text: Russian, then Uzbek (
   return `${blk('ru')}\n\n▬▬▬▬▬▬▬▬▬▬\n\n${blk('uz')}\n\n${DISC_FULL.ru}`.slice(0, 4000);
 }
 async function radarwFixText(env) {  // once (07.12.2026): today's world text gets the corrected cyclone tracking (edited in place, nothing deleted)
-  if (await kv(env, 'radarw_fix_1207')) return; const w = await radarInfoW(env); if (!w || Date.parse(w.at) < Date.parse('2026-12-07T13:48:00Z')) return;
-  const ids = JSON.parse((await kv(env, `chan_radarw_ids_${todayTZ()}`)) || '[]'), mid = ids[ids.length - 1]; await setKv(env, 'radarw_fix_1207', '1'); if (!mid) return;
+  if (todayTZ() !== '2026-12-07') return; const w = await radarInfoW(env); if (!w || Date.parse(w.at) < Date.parse('2026-12-07T13:50:00Z') || (await kv(env, 'radarw_fix_sha')) === w.sha) return;  // each newer build of today: the text is edited again
+  const ids = JSON.parse((await kv(env, `chan_radarw_ids_${todayTZ()}`)) || '[]'), mid = ids[ids.length - 1]; await setKv(env, 'radarw_fix_sha', w.sha); if (!mid) return;
   const r = await tg(env, 'editMessageText', { chat_id: CHAN, message_id: mid, text: sig(radarwText(w), 4096, undefined, true), parse_mode: 'HTML' }); await setKv(env, 'radarw_fix_1207', r.ok ? 'ok' : String(r.description || '?'));
 }
 async function chanRadarW(env, mi, day) {  // 15:00: Radar · 72 h · the whole world — ONE album (the two videos once) and ONE text: Russian, Uzbek, the cyclones, the notice once
