@@ -241,7 +241,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = async (name, f) => { let res = 'ok'; try { await f(); } catch (e) { console.log(name, e && e.stack); res = 'ERR ' + String((e && e.message) || e).slice(0, 140); } if (ev && ev.cron === WATCH_CRON) { try { await setKv(env, 'run_last_' + name, new Date().toISOString().slice(11, 19) + ' ' + res); } catch (e) { /* the limit of queries per run: the log is not worth more */ } } };   // the last result of each posting job (read by /flags)
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chan', () => chanTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('spec', () => specTick(env));  /* the one-off clean-ups of 07.12 are done and removed: each run has a small budget */ if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('rwfix9', () => radarwFix1209(env)); await run('start', () => startTick(env)); await run('chan', () => chanTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('spec', () => specTick(env));  /* the one-off clean-ups of 07.12 are done and removed: each run has a small budget */ if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('health', () => healthTick(env));
@@ -1873,6 +1873,14 @@ async function radarwFixText(env) {  // once (07.12.2026): today's world text ge
   if (todayTZ() !== '2026-12-07') return; const w = await radarInfoW(env); if (!w || Date.parse(w.at) < Date.parse('2026-12-07T13:50:00Z') || (await kv(env, 'radarw_fix_sha')) === w.sha) return;  // each newer build of today: the text is edited again
   const ids = JSON.parse((await kv(env, `chan_radarw_ids_${todayTZ()}`)) || '[]'), mid = ids[ids.length - 1]; await setKv(env, 'radarw_fix_sha', w.sha); if (!mid) return;
   const r = await tg(env, 'editMessageText', { chat_id: CHAN, message_id: mid, text: sig(radarwText(w), 4096, undefined, true), parse_mode: 'HTML' }); await setKv(env, 'radarw_fix_1207', r.ok ? 'ok' : String(r.description || '?'));
+}
+async function radarwFix1209(env) {  // once (09.12.2026): today's world post — the album gets the new one-caption text, the separate text message goes
+  if (await kv(env, 'radarw_fix_1209')) return; const w = await radarInfoW(env); if (!w || !w.meta.analysis || !w.meta.analysis.uz || !w.meta.analysis.uz.cs) return;
+  const ids = JSON.parse((await kv(env, 'chan_radarw_ids_2026-12-09')) || '[]'); await setKv(env, 'radarw_fix_1209', 'run'); if (!ids.length) return;
+  await enKeep(env, 'radarw', radarEnglish(w));
+  const e = await tg(env, 'editMessageCaption', { chat_id: CHAN, message_id: ids[0], caption: radarCaption2(w, 'radarw'), parse_mode: 'HTML', nosig: true });
+  let d = 'none'; if (ids.length > 2) { const r = await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: ids[ids.length - 1] }); d = r.ok ? 'ok' : r.description; }
+  await setKv(env, 'radarw_fix_1209', `caption ${e.ok ? 'ok' : e.description} text ${d}`);
 }
 async function chanRadarW(env, mi, day) {  // 15:00: Radar · 72 h · the whole world — ONE album (the two videos once) and ONE text: Russian, Uzbek, the cyclones, the notice once
   const key = `chan_radarw_${day}`; if (mi < 900 || (await kv(env, key))) return;
