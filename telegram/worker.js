@@ -218,7 +218,7 @@ export default {
     if (url.pathname === '/hit' || url.pathname === '/stats') return visits(req, env, url);
     if (req.method === 'GET' && url.pathname === '/invite') return new Response(JSON.stringify(await invite(env, +(url.searchParams.get('n') || 12))), { headers: { 'content-type': 'application/json' } });
     if (req.method === 'GET' && url.pathname === '/jobs') { await db(env); const o = {};  // the progress of the bot's own posting jobs (counters only, no user data)
-      for (const k of ['fixmg', 'fixmg_k', 'fixmg_ids', 'fixmg_scan', 'fixsnow2']) o[k] = await kv(env, k);
+      for (const k of ['fixmg', 'fixmg_k', 'fixmg_ids', 'fixmg_scan', 'fixsnow2', 'chan_prev_1209', 'radarw_fix_1209', 'run_last_chan']) o[k] = await kv(env, k);
       for (const k of ['uz7', 'world', 'frost']) { const q = JSON.parse((await kv(env, 'spec_' + k + '_2026-11-29')) || '{}'); o[k + '_mid'] = q.mid || null; }
       const d = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10), m = JSON.parse((await kv(env, 'mgv_' + d)) || '{}'); o['mgv_' + d] = { sha: (m.sha || '').slice(0, 7), step: m.step, done: m.done, last_user_batch: !!m.last };
       { const day = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10), F = {};  // today's posting flags (no user data): which jobs have run, and the last error of a failed video
