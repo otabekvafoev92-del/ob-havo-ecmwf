@@ -1,0 +1,46 @@
+name: usage-peek (temporary)
+# one-off: who uses what (D1 subscriptions and views) and what monitoring.meteo.uz / data.meteo.uz give; the result goes to the branch usage-peek
+on: workflow_dispatch
+permissions: {contents: write}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: peek
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          mkdir out; A=ed0f287fbf7471f481c3b797c091d6bc; D=19e0f252-1086-4e37-9722-e63a9ccf730d
+          q() { curl -sS -X POST "https://api.cloudflare.com/client/v4/accounts/$A/d1/database/$D/query" -H "Authorization: Bearer $CF" -H 'content-type: application/json' --data "$(jq -n --arg s "$1" '{sql:$s}')" | jq -c '.result[0].results // .errors' ; }
+          {
+          echo '== notif by section'; q "SELECT sec, lang, COUNT(*) n, SUM(chat_id>0) private_, SUM(chat_id<0) groups_ FROM notif GROUP BY sec, lang ORDER BY n DESC"
+          echo '== notif sent recently (last_day >= 7 days ago)'; q "SELECT sec, COUNT(*) n FROM notif WHERE last_day >= date('now','-7 day') GROUP BY sec ORDER BY n DESC"
+          echo '== users by lang/mode'; q "SELECT lang, mode, COUNT(*) n, SUM(seen >= date('now','-7 day')) active7 FROM users GROUP BY lang, mode ORDER BY n DESC"
+          echo '== subs (groups)'; q "SELECT type, lang, COUNT(*) n FROM subs GROUP BY type, lang"
+          echo '== mountains subs'; q "SELECT lang, COUNT(*) n FROM mtn GROUP BY lang"
+          echo '== watch (place alerts)'; q "SELECT on_, COUNT(*) n FROM watch GROUP BY on_"
+          echo '== place views 30 d'; q "SELECT lang, SUM(n) n, COUNT(DISTINCT lat||','||lon) places FROM pvq WHERE day >= date('now','-30 day') GROUP BY lang"
+          echo '== searches 30 d'; q "SELECT SUM(n) n, COUNT(*) q FROM searches WHERE day >= date('now','-30 day')"
+          echo '== dstat 14 d'; q "SELECT * FROM dstat ORDER BY day DESC LIMIT 14"
+          echo '== site hits 30 d by country'; q "SELECT country, SUM(n) n FROM hits WHERE day >= date('now','-30 day') GROUP BY country ORDER BY n DESC LIMIT 15"
+          echo '== meta keys like use/stat'; q "SELECT k, substr(v,1,200) v FROM meta WHERE k LIKE 'use%' OR k LIKE 'stat%' OR k LIKE 'cnt%' LIMIT 50"
+          echo '== tables'; q "SELECT name FROM sqlite_master WHERE type='table'"
+          } > out/usage.txt 2>&1
+          {
+          for u in https://monitoring.meteo.uz/ru/map "https://monitoring.meteo.uz/ru/map?horiba=true" https://data.meteo.uz/ https://data.meteo.uz/api https://monitoring.meteo.uz/api; do
+            echo "== $u"; curl -sSL -m 30 -A 'Mozilla/5.0' -o /tmp/p.html -w '%{http_code} %{size_download}B %{url_effective}\n' "$u" || echo fail
+            grep -oE "(https?:)?//[a-zA-Z0-9./_?=&%-]*(api|json|geojson|data|station|aqi|pm25|horiba)[a-zA-Z0-9./_?=&%-]*" /tmp/p.html | sort -u | head -40
+            grep -oE 'src="[^"]+\.js[^"]*"' /tmp/p.html | head -10
+            sed -e 's/<[^>]*>/ /g' /tmp/p.html | tr -s ' \n' | head -c 1500; echo
+          done
+          # the JS bundles of the map: the API they call
+          for js in $(curl -sSL -m 30 -A 'Mozilla/5.0' https://monitoring.meteo.uz/ru/map | grep -oE 'src="[^"]+\.js[^"]*"' | sed 's/src="//;s/"$//' | head -8); do
+            case "$js" in http*) u=$js;; //*) u=https:$js;; /*) u=https://monitoring.meteo.uz$js;; *) u=https://monitoring.meteo.uz/$js;; esac
+            echo "== js $u"; curl -sSL -m 30 "$u" | grep -oE "[\"'\`](https?:)?/[a-zA-Z0-9./_{}\$-]*(api|station|aqi|pm|horiba|indicator|map)[a-zA-Z0-9./_{}\$?=&-]*[\"'\`]" | sort -u | head -40
+          done
+          } > out/meteo.txt 2>&1
+      - name: save
+        run: |
+          cd out; git init -q; git checkout -q -b usage-peek; git add -A; git -c user.name=bot -c user.email=bot@x commit -qm peek
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" usage-peek
