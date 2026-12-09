@@ -754,18 +754,30 @@ function fogTexts(F) {  // the channel's fog text: the situation over Uzbekistan
   const blocks = R.map(r => `<b>${esc(r.uz.replace(/ viloyati$/, ' vil.'))} · ${esc(r.ru)}</b>\n` + r.districts.map(d => `• ${esc(d.uz.replace(/ tumani$/, ''))} · ${esc(d.ru.replace(/ р-н$/, ''))} — ${d.prob != null ? d.prob + '%' : '—'} · ≤${d.vis} m · ${hm(d.frm)} → ${hm(d.peak || d.frm)} → ${hm(d.to)}`).join('\n'));
   return { head: [head.uz, head.ru, head.en].join('\n\n'), legend, blocks };
 }
-async function fogChan(env, F, video) {  // the channel: the video (short caption), then the situation in 3 languages, then the regions and districts (split to fit), as replies
-  const T = fogTexts(F); if (!T) return null; const day = todayTZ(), ids = [];
-  const v = await tg(env, 'sendVideo', { chat_id: CHAN, video, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML', nosig: true, caption: '🌫 <b>Tuman · Туман · Fog</b> — 24 soat · 24 часа · 24 hours' });
-  if (!v.ok) return v; ids.push(v.result.message_id);
-  const msgs = []; let cur = `${T.head}\n\n${T.legend}`;
-  for (const b of T.blocks) { if ((cur + '\n\n' + b).length > 3300) { msgs.push(cur); cur = b; } else cur += '\n\n' + b; }
-  msgs.push(cur);
-  for (let i = 0; i < msgs.length; i++) {
-    const last = i === msgs.length - 1, r = await tg(env, 'sendMessage', { chat_id: CHAN, text: msgs[i], parse_mode: 'HTML', disable_notification: true, ...(last ? {} : { nosig: true }), reply_parameters: { message_id: v.result.message_id } });
-    if (r.ok) ids.push(r.result.message_id);
+function fogCaption(F) {  // the channel: everything under the video, short — the period, the worst visibility, then by region: in which districts there is fog
+  const R = (F && F.regions) || [], hm = t => String(t).slice(11, 16), all = R.flatMap(r => r.districts);
+  if (!all.length) return null;
+  const sh = F.share || [], hs = F.hours || [], mx = Math.max(0, ...sh), pk = sh.indexOf(mx), on = sh.map((x, i) => x >= Math.max(0.05, mx * 0.3) ? i : -1).filter(i => i >= 0);
+  const a = on.length ? hm(hs[on[0]]) : hm(all.map(d => d.frm).sort()[0]), b = on.length ? hm(hs[Math.min(on[on.length - 1] + 1, hs.length - 1)]) : hm(all.map(d => d.to).sort().slice(-1)[0]);
+  const p = pk >= 0 && hs[pk] ? hm(hs[pk]) : a, vmin = Math.min(...all.map(d => d.vis || 9999));
+  const rn = r => r.uz.replace(/^Toshkent viloyati$/, 'Toshkent vil.').replace(/ viloyati$/, '').replace(/ Respublikasi$/, '').replace(/^Toshkent shahri$/, 'Toshkent sh.'), dn = d => d.uz.replace(/ tumani$/, '').replace(/ shahri$/, ' sh.');
+  const regs = [...R].sort((x, y) => y.districts.length - x.districts.length || Math.max(...y.districts.map(d => d.prob || 0)) - Math.max(...x.districts.map(d => d.prob || 0)));
+  const head = `🌫 <b>Tuman · Туман</b> — ${a}–${b}\n🕓 eng quyuq · гуще всего ~${p} · 👁 ${vmin} m gacha · до ${vmin} м\n`;
+  const tail = `\n<i>Jami ${all.length} tumanda · всего в ${all.length} районах; qalin — ehtimol yuqori · жирным — вероятность ≥60%</i>\n🛰️ @ObHavo_ECMWF_bot`;
+  const line = (r, k) => { const ds = [...r.districts].sort((x, y) => (y.prob || 0) - (x.prob || 0)), sh_ = ds.slice(0, k).map(d => (d.prob || 0) >= 60 ? `<b>${esc(dn(d))}</b>` : esc(dn(d)));
+    return `📍 <b>${esc(rn(r))}</b> (${ds.length}): ${sh_.join(', ')}${ds.length > k ? ` +${ds.length - k}` : ''}`; };
+  const vis = t => t.replace(/<[^>]+>/g, '').length;
+  for (const k of [6, 4, 3, 2]) {  // as many names per region as fit in one caption
+    const lines = regs.map(r => line(r, k)); let body = lines.join('\n'), cut = 0;
+    while (vis(head + body + tail) > 1000 && lines.length > 1) { lines.pop(); cut++; body = lines.join('\n') + `\n… +${cut} viloyat · обл.`; }
+    if (vis(head + body + tail) <= 1000 && (cut === 0 || k === 2)) return head + '\n' + body + tail;
   }
-  await setKv(env, `chan_fog_ids_${day}`, JSON.stringify(ids)); return v;
+  return head + tail;
+}
+async function fogChan(env, F, video) {  // the channel: ONE post — the video with the short fog text under it (bold = fog likely, 60% or more)
+  const cap = fogCaption(F); if (!cap) return null;
+  const v = await tg(env, 'sendVideo', { chat_id: CHAN, video, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML', nosig: true, caption: cap });
+  if (v.ok) await setKv(env, `chan_fog_ids_${todayTZ()}`, JSON.stringify([v.result.message_id])); return v;
 }
 async function fogRedo(env) {  // once (07.12.2026): tonight's fog post (old data, old text) is removed and posted again from a fresh mixed forecast
   if (await kv(env, 'fog_redo_1207')) return;
