@@ -11,21 +11,10 @@ jobs:
         run: |
           mkdir out
           curl -sS -m 60 https://osmon-bot.vafoev-otabek97.workers.dev/usage > out/usage.json || echo '{"error":"no answer"}' > out/usage.json
-          {
-          echo '== maps_new.js: the endpoints'
-          curl -sSL -m 30 'https://monitoring.meteo.uz/assets/public/map/js/maps_new.js?v=20260603' -o /tmp/m.js; wc -c /tmp/m.js
-          grep -oE "(url|ajax|get|post|fetch)[^;]{0,160}" /tmp/m.js | grep -iE "url|http|/" | head -40
-          grep -oE "[\"'\`][a-zA-Z0-9_./{}\$+:-]*(api|station|aqi|pm|horiba|index|data|map|get)[a-zA-Z0-9_./{}\$+?=&-]*[\"'\`]" /tmp/m.js | sort -u | head -60
-          for u in https://data.meteo.uz/api/v1/uz/data https://data.meteo.uz/chines/ChineStationCurrent https://data.meteo.uz/bukhara_chines/getRealTimeData https://data.meteo.uz/hydrostations/get https://data.meteo.uz/amudar/get; do
-            echo "== $u"; curl -sSL -m 30 -A 'Mozilla/5.0' -w '\n[%{http_code} %{size_download}B %{content_type}]\n' "$u" | head -c 2500; echo
-          done
-          } > out/meteo2.txt 2>&1
-          # try the endpoints found in maps_new.js
-          for e in $(grep -oE "[\"'](https?://monitoring\.meteo\.uz)?/?(ru/|uz/)?[a-zA-Z0-9_/-]*(get|api|station|data|horiba|aqi)[a-zA-Z0-9_/-]*[\"']" /tmp/m.js | tr -d "\"'" | sort -u | head -15); do
-            case "$e" in http*) u=$e;; /*) u=https://monitoring.meteo.uz$e;; *) u=https://monitoring.meteo.uz/$e;; esac
-            echo "== try $u" >> out/meteo2.txt; curl -sSL -m 20 -A 'Mozilla/5.0' -H 'X-Requested-With: XMLHttpRequest' -w '\n[%{http_code} %{size_download}B %{content_type}]\n' "$u" | head -c 1500 >> out/meteo2.txt; echo >> out/meteo2.txt
-          done
-          cp /tmp/m.js out/maps_new.js
+          for q in "" "?horiba=1"; do curl -sSL -m 30 -A 'Mozilla/5.0' "https://monitoring.meteo.uz/ru/api/maps$q" -o "out/maps${q:+_horiba}.json"; done
+          id=$(python3 -c "import json;d=json.load(open('out/maps.json'));print(d['data'][0]['stations'][0]['id'])" 2>/dev/null || echo 739)
+          curl -sSL -m 30 -A 'Mozilla/5.0' "https://monitoring.meteo.uz/ru/api/maps/si_ajax/$id" -o out/si_ajax.html
+          curl -sSL -m 30 -A 'Mozilla/5.0' "https://monitoring.meteo.uz/ru/api/maps/enggenv_data" -o out/enggenv.html
       - name: save
         run: |
           cd out; git init -q; git checkout -q -b usage-peek; git add -A; git -c user.name=bot -c user.email=bot@x commit -qm peek
