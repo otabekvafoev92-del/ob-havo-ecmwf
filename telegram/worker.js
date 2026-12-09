@@ -243,7 +243,7 @@ export default {
     const run = async (name, f) => { let res = 'ok'; try { await f(); } catch (e) { console.log(name, e && e.stack); res = 'ERR ' + String((e && e.message) || e).slice(0, 140); } if (ev && ev.cron === WATCH_CRON) { try { await setKv(env, 'run_last_' + name, new Date().toISOString().slice(11, 19) + ' ' + res); } catch (e) { /* the limit of queries per run: the log is not worth more */ } } };   // the last result of each posting job (read by /flags)
     if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('rwfix9', () => radarwFix1209b(env)); await run('start', () => startTick(env)); await run('chan', () => chanTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('spec', () => specTick(env));  /* the one-off clean-ups of 07.12 are done and removed: each run has a small budget */ if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
-      await run('fix9', () => fixToday1209(env));  // once, today's posts in the new look (4 posts a run)
+      await run('fix9', () => fixToday1209(env)); await run('rbtn9', () => radarBtnFix1209(env));  // once, today's posts in the new look (4 posts a run)
       await run('stale', () => staleTick(env));
       await run('health', () => healthTick(env));
       await run('pt', () => ptTick(env));
@@ -1961,6 +1961,7 @@ async function chanRadarW(env, mi, day) {  // 15:00: Radar · 72 h · the whole 
     ...(i ? {} : { caption: radarCaption2(info, 'radarw'), parse_mode: 'HTML' }) }));
   const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, nosig: true }); if (!r.ok) { console.log('chan radarw', r.description); await setKv(env, key, ''); return; }
   await setKv(env, `chan_radarw_ids_${day}`, JSON.stringify((r.result || []).map(x => x.message_id)));
+  if (r.result && r.result[0]) await radarBtns(env, r.result[0].message_id, 'radarw');
 }
 async function radarwRedo(env) {  // once (07.12.2026): today's first world post (two albums, two texts) is removed and posted again in the new form
   if (await kv(env, 'radarw_redo_1207')) return;
@@ -2027,17 +2028,23 @@ function radarCaption2(info, key, L = 'uz') {  // the radar (the whole world or 
   const DAY = /^(Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba|Yakshanba|Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)/;
   const a = an[L] || {}, t = one(a.t), tk = [...t.filter(x => !DAY.test(x)), ...t.filter(x => DAY.test(x))];
   const blk = [`🌧 ${esc(one(a.p).join(' '))}`, ...(tk.length ? [`🌡 ${esc(tk[0])}`] : []), ...one(a.cs).map(esc), ...tk.slice(1).map(x => `   ${esc(x)}`)];
-  return fitCaption(`📡 <b>${ttl}</b>\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}`, [blk], L === 'uz' ? LANG_LINE(key) : '');
+  return fitCaption(`📡 <b>${ttl}</b>\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}`, [blk], '');  // the buttons go in a small message under the album (radarBtns)
 }
 async function keepRadarW(env, info) { for (const L of ['ru', 'en']) await langKeep(env, 'radarw', L, radarCaption2(info, 'radarw', L), ['precip', 'temp'].map(w => `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`)); }
 function radarCaptionCA(info, A, L = 'uz') {  // 08:30 the radar of Central Asia, one language: the 72 hours in one line, then today in the 14 regions
   const m = info.meta, an = m.analysis || {}, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString();
-  const TT = { uz: ['Radar · 72 soat · Markaziy Osiyo', '15 kun', '7 kun'], ru: ['Радар · 72 часа · Центральная Азия', '15 дней', '7 дней'], en: ['Radar · 72 hours · Central Asia', '15 days', '7 days'] }[L];
+  const TT = { uz: ['Radar · 72 soat · Markaziy Osiyo', '15 kun', 'Meteogramma · 7 kun'], ru: ['Радар · 72 часа · Центральная Азия', '15 дней', 'Метеограмма · 7 дней'], en: ['Radar · 72 hours · Central Asia', '15 days', 'Meteogram · 7 days'] }[L];
   const sent = String((an[L] || {}).p || '').replace(/\s+/g, ' ').replace(/(?<!\p{L})(sh|v|vil|г|обл|reg)\./gu, '$1․').split(/(?<=\.)\s+/).filter(x => /eng ko|Больше всего|[Qq]or yog|снег|most|snow/i.test(x)).join(' ').replace(/․/g, '.');
   const k = A && A.days ? Math.max(0, A.days.indexOf(todayTZ())) : 0;
-  const links = `🎬 <a href="https://t.me/ObHavo_ECMWF_bot?start=p15_${L}">${TT[1]}</a> · 📈 <a href="https://t.me/ObHavo_ECMWF_bot?start=mg_${L}">${TT[2]}</a>${L === 'uz' ? `\n${LANG_LINE('radar')}` : ''}`;
+  const links = L === 'uz' ? '' : `🎬 <a href="https://t.me/ObHavo_ECMWF_bot?start=p15_${L}">${TT[1]}</a> · 📈 <a href="https://t.me/ObHavo_ECMWF_bot?start=mg_${L}">${TT[2]}</a>`;  // uz: the buttons under the album (radarBtns)
   const build = pct => [`📡 <b>${TT[0]}</b>\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}`, sent ? `🌧 ${esc(sent)}` : '', regBlock(A, k, L, pct), links].filter(Boolean).join('\n\n');
   const c = build(true); return c.replace(/<[^>]+>/g, '').length + PROMO.length + 3 <= 1024 ? c : build(false);
+}
+async function radarBtns(env, replyTo, key) {  // an album cannot carry buttons: one short message under it with the button panel
+  const ca = key === 'radar', b = (text, k) => ({ text, url: `https://t.me/ObHavo_ECMWF_bot?start=${k}` });
+  const rows = [...(ca ? [[b('🎬 15 kunlik prognoz · 3 soatlik', 'p15_uz')], [b('📈 Meteogramma · viloyatlar · 7 kun', 'mg_uz')]] : []), [RU_BTN(key), EN_BTN(key)], [BOT_BTN]];
+  return tg(env, 'sendMessage', { chat_id: CHAN, text: ca ? '👆 <b>Batafsil:</b> 15 kunlik video va har bir viloyat uchun meteogramma' : '👆 <b>Boshqa tilda:</b> Русский · English', parse_mode: 'HTML', nosig: true, nopromo: true, disable_notification: true,
+    ...(replyTo ? { reply_parameters: { message_id: replyTo } } : {}), reply_markup: { inline_keyboard: rows } });
 }
 async function keepRadarCA(env, info, A) { for (const L of ['ru', 'en']) await langKeep(env, 'radar', L, radarCaptionCA(info, A, L), ['precip', 'temp'].map(w => `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`)); }
 function radarEnglish(info) {
@@ -2075,7 +2082,7 @@ async function chanRadar(env, now, day) {
       const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null);
       await keepRadarCA(env, info, A); const media = radarAlbum(info, L).map((x, i) => i ? x : { ...x, caption: radarCaptionCA(info, A, 'uz'), parse_mode: 'HTML' });
       const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, nosig: true }); if (!r.ok) { console.log('chan radar', L, r.description); await specNote(env, `radar_${day}`, `📡 Радар не ушёл в канал (${L}): ${r.description}`).catch(() => {}); if (L === 'uz') { await setKv(env, key, ''); return; } }
-      else if (L === 'uz' && r.result && r.result[0]) firstMid = r.result[0].message_id;
+      else if (L === 'uz' && r.result && r.result[0]) { firstMid = r.result[0].message_id; await radarBtns(env, firstMid, 'radar'); }
     }
   }
   // the groups of the bot: the same album in the group's language, a few groups per tick
@@ -3443,8 +3450,8 @@ async function fixOne(env, id, m, ctx) {
   if (!media && /Xayrli tong|Доброе утро/.test(txt)) return res('брифинг', await chanBrief(env, CHAN, id));
   if (!cap) return null;
   if (/Радар · 72 часа · Центральная Азия|Радар/.test(cap) && !/Radar ·|Markaziy/.test(cap)) return del('русский альбом радара (дубль)', [id, id + 1]);
-  if (/Markaziy Osiyo/.test(cap)) { const info = await radarInfo(env, true); if (!info) return 'радар ЦА: нет данных'; const a = await A(); await keepRadarCA(env, info, a); return res('радар ЦА', await ed(radarCaptionCA(info, a, 'uz'))); }
-  if (/Butun dunyo/.test(cap)) { const w = await radarInfoW(env); if (!w) return 'мир: нет данных'; await keepRadarW(env, w); return res('радар · мир', await ed(radarCaption2(w, 'radarw', 'uz'))); }
+  if (/Markaziy Osiyo/.test(cap)) { const info = await radarInfo(env, true); if (!info) return 'радар ЦА: нет данных'; const a = await A(); await keepRadarCA(env, info, a); const e = await ed(radarCaptionCA(info, a, 'uz')); if (!(await kv(env, 'ca_btn_1209'))) { await setKv(env, 'ca_btn_1209', String(id)); await radarBtns(env, id, 'radar'); } return res('радар ЦА', e); }
+  if (/Butun dunyo/.test(cap)) { const w = await radarInfoW(env); if (!w) return 'мир: нет данных'; await keepRadarW(env, w); const e = await ed(radarCaption2(w, 'radarw', 'uz')); if (!(await kv(env, 'w_btn_1209'))) { await setKv(env, 'w_btn_1209', String(id)); await radarBtns(env, id, 'radarw'); } return res('радар · мир', e); }
   if (/tog‘lar|Tog‘lar/.test(cap)) { const M = await mountainsData(env); if (!M || !M.spots) return 'горы: нет данных'; await keepMtn(env, M); return res('горы', await ed(mtnCap(M, 'uz'), chanKb('mtn'))); }
   if (/14 viloyat/.test(cap)) { const a = await A(), c = L => [{ uz: '🎬 <b>Bugun kunduzi 14 viloyatda</b>\nSoatma-soat harorat va yog‘in — har bir viloyat uchun.', ru: '🎬 <b>Сегодня днём в 14 областях</b>\nТемпература и осадки по часам — для каждой области.', en: '🎬 <b>Today by day in 14 regions</b>\nHour-by-hour temperature and precipitation — for every region.' }[L], a && a.adm1 ? signalsL(a, 0, L) : ''].filter(Boolean).join('\n\n');
     await langKeep(env, 'short', 'ru', c('ru')); await langKeep(env, 'short', 'en', c('en')); return res('14 областей', await ed(c('uz'), chanKb('short'))); }
@@ -3452,6 +3459,15 @@ async function fixOne(env, id, m, ctx) {
   if (!k) return null;
   if (!(await kv(env, `post_ru_${k}`))) await langKeep(env, k, 'ru', esc(cap));
   return res(`пост «${k}»`, await ed(uzOnly(cap), chanKb(k), false));
+}
+async function radarBtnFix1209(env) {  // once: the radars fixed before the button panel came get it now
+  if (await kv(env, 'rbtn_fix_1209')) return; const st = JSON.parse((await kv(env, 'fix1209')) || '{}'), log = (st.log || []).join('\n');
+  const ca = log.match(/#(\d+) радар ЦА/), w = log.match(/#(\d+) радар · мир/); if (!ca && !w && !st.done) return;
+  await setKv(env, 'rbtn_fix_1209', '1');
+  if (ca && !(await kv(env, 'ca_btn_1209'))) { const id = +ca[1], info = await radarInfo(env, true), A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (info) await tg(env, 'editMessageCaption', { chat_id: CHAN, message_id: id, caption: radarCaptionCA(info, A, 'uz'), parse_mode: 'HTML', nosig: true }); await setKv(env, 'ca_btn_1209', String(id)); await radarBtns(env, id, 'radar'); }
+  if (w && !(await kv(env, 'w_btn_1209'))) { const id = +w[1], wi = await radarInfoW(env);
+    if (wi) await tg(env, 'editMessageCaption', { chat_id: CHAN, message_id: id, caption: radarCaption2(wi, 'radarw', 'uz'), parse_mode: 'HTML', nosig: true }); await setKv(env, 'w_btn_1209', String(id)); await radarBtns(env, id, 'radarw'); }
 }
 async function fixToday1209(env) {
   const K = 'fix1209', st = JSON.parse((await kv(env, K)) || '{}'); if (st.done && st.told) return;

@@ -5,7 +5,10 @@
 > at the end of the caption). A press opens the bot, which sends that language's post **whole: its video(s) with its text**
 > (`langKeep` → `post_<lang>_<key>`, `/start ru_<key>` / `/start en_<key>`, `sendLangPost`).
 > Rules 2–4 below (two languages in the caption) are replaced by this; everything else still holds.
-> No text messages under a video: what was there (the regions, the signals) is in the caption now.
+> **Albums (the radars) cannot carry buttons**, so right under the album goes ONE short message with the button panel
+> (`radarBtns`): Central Asia — «🎬 15 kunlik prognoz · 3 soatlik», «📈 Meteogramma · viloyatlar · 7 kun», «🌐 Русский», «🌐 English», «🤖 Botda ochish»;
+> the world — the languages and the bot. No links in the album's caption.
+> No other text messages under a video: what was there (the regions, the signals) is in the caption now.
 
 1. **One subject — one post.** The media (a video, an album of videos, a picture) with the text in its caption.
    No second album in another language, no separate text message after it. A reply under the post only when the
