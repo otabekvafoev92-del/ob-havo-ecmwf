@@ -31,3 +31,32 @@ The posts of the day and where they are made:
 
 Where it is applied in `telegram/worker.js`: `fitCaption`, `radarCaption2` (radar · Central Asia, radar · whole world),
 `fogCaption` (fog), `enKeep` + `/start en_<key>` (the English version).
+
+
+## How the text of a post is written (the «prompt»)
+
+Write every caption as an editor of a weather channel would, for a reader on a phone:
+
+1. **The conclusion first, in one line:** the most important fact of the post (where the most snow falls and when,
+   where it rains most, which region is coldest). The reader who stops there already knows the main thing.
+2. **Then the details, one small block per place**, always in the same order of the places (the official order of the
+   regions; the resorts as in the bot). A block is one or two lines: the name `uz · ru` in bold with the height or the
+   kind of place, then the numbers on their own short line.
+3. **Numbers are language-neutral and written once:** `10.12 ~18`, `+7° / −3°`, `💧60%`, `⛄ 28`. Dates as dd.mm, no
+   weekday words (they would need two languages). Units are explained once in the legend at the end (`sm · см`).
+4. **No repeated sentences in two languages when a bilingual label does the job:** «Bugun · Сегодня»,
+   «kunduz · день / tun · ночь». A full sentence in both languages only for a short summary line (the 72-hour radar line).
+5. **Short words, no filler:** no «ожидается», «по данным», «обновлено», no technical names of models or runs in the text.
+6. **The legend in italics at the end**, then the links line (added by `promo`).
+7. **Length:** aim for 500–900 visible characters; when it does not fit, drop in this order: the percentages,
+   the Russian names in the list, the Russian summary line — never the regions themselves.
+
+### The look of each post
+
+- **Mountains (07:30):** `🏔 Tog‘lar: qor · Горы: снег` → `❄️ Eng ko‘p qor · Больше всего снега: … — ~18 sm, 10.12` →
+  per resort `⛰ Name · Название · 1700 m` / `❄️ 10.12 ~18 · 11.12 ~4   ⛄ 19` → the legend.
+- **Radar · Central Asia (08:30):** title and period → `🌧` the 72 hours in one line uz and one line ru →
+  `📍 Bugun · Сегодня (kunduz · день / tun · ночь)` and the 14 regions, one line each: icon, name uz · ru, day / night →
+  `🎬 15 kun · 📈 7 kun · 🌐 English` as links.
+- **Radar · whole world (15:00):** title and period → per language `🌧` the wettest places, `🌡` the hottest,
+  then the cyclones and anticyclones one line each (`🌀` / `🔵`, where, where to, stronger or weaker, the pressure).

@@ -1464,13 +1464,21 @@ function mtnBrief(M, L) {  // one line per resort: the next fresh snow (day, cm)
   return M.spots.map(sp => { const days = sp.days.filter(d => d.d >= today), sn = days.filter(d => d.sn >= (M.snow_cm || 2)).slice(0, 2), dep = days[0] && days[0].depth >= 1 ? `, ${X.c} ~${days[0].depth} ${X.cm}` : '';
     return `⛰ <b>${esc(sp.name[L] || sp.name.ru)}</b> (${sp.elev} ${X.m}): ${sn.length ? sn.map(d => `${X.s} ~${Math.round(d.sn)} ${X.cm} — ${dayLabel(d.d, L)}`).join('; ') : X.no}${dep}`; }).join('\n');
 }
-function mtnBi(M) {  // the channel: one line per resort, names uz · ru, the numbers once
-  const today = todayTZ(), dd = d => `${d.slice(8, 10)}.${d.slice(5, 7)}`;
-  return M.spots.map(sp => { const days = sp.days.filter(d => d.d >= today), sn = days.filter(d => d.sn >= (M.snow_cm || 2)).slice(0, 2), dep = days[0] && days[0].depth >= 1 ? ` · ⛄ ~${days[0].depth} sm` : '';
+function mtnBi(M) {  // the channel: the conclusion first, then two short lines per resort (names uz · ru, the numbers once, dates dd.mm)
+  const today = todayTZ(), dd = d => `${d.slice(8, 10)}.${d.slice(5, 7)}`, lim = M.snow_cm || 2, out = [];
+  const S = M.spots.map(sp => { const days = sp.days.filter(d => d.d >= today); return { sp, sn: days.filter(d => d.sn >= lim).slice(0, 3), dep: days[0] && days[0].depth >= 1 ? days[0].depth : 0 }; });
+  const top = S.flatMap(x => x.sn.map(d => ({ n: x.sp.name.uz || x.sp.name.ru, r: x.sp.name.ru, cm: Math.round(d.sn), d: d.d }))).sort((a, b) => b.cm - a.cm || (a.d < b.d ? -1 : 1));
+  if (top.length) { const best = top.filter(t => t.cm === top[0].cm && t.d === top[0].d), nu = [...new Set(best.map(t => t.n))].join(', '), nr = [...new Set(best.map(t => t.r))].join(', ');
+    out.push(`❄️ <b>Eng ko‘p qor · Больше всего снега:</b> ${esc(nu)}${nr !== nu ? ` · ${esc(nr)}` : ''} — ~${top[0].cm} sm, ${dd(top[0].d)}`); }
+  else out.push('☀️ <b>Yaqin kunlarda yangi qor yo‘q · Свежего снега в ближайшие дни нет</b>');
+  for (const { sp, sn, dep } of S) {
     const nu = sp.name.uz || sp.name.ru, nr = sp.name.ru;
-    return `⛰ <b>${esc(nu)}</b>${nr !== nu ? ` · ${esc(nr)}` : ''} (${sp.elev} m): ${sn.length ? sn.map(d => `❄️ ~${Math.round(d.sn)} sm — ${dd(d.d)}`).join(', ') : 'yangi qor yo‘q · свежего снега нет'}${dep}`; });
+    out.push(`⛰ <b>${esc(nu)}</b>${nr !== nu ? ` · ${esc(nr)}` : ''} · ${sp.elev} m\n      ${sn.length ? `❄️ ${sn.map(d => `${dd(d.d)} ~${Math.round(d.sn)}`).join(' · ')}` : '❄️ —'}${dep ? `   ⛄ ${dep}` : ''}`);
+  }
+  return out;
 }
-const mtnCap = M => fitCaption('🏔 <b>Tog‘lar: qor · Горы: снег</b>', [mtnBi(M)], '<i>❄️ yangi qor · свежий снег · ⛄ qoplam · покров (sm · см)</i>');
+const mtnCap = M => { const L = mtnBi(M), tail = '<i>❄️ yangi qor · свежий снег   ⛄ qor qoplami · снежный покров (sm · см)</i>';
+  let c = `🏔 <b>Tog‘lar: qor · Горы: снег</b>\n\n${L[0]}\n\n${L.slice(1).join('\n')}\n\n${tail}`; return c.replace(/<[^>]+>/g, '').length <= 980 ? c : `🏔 <b>Tog‘lar: qor · Горы: снег</b>\n\n${L[0]}\n\n${L.slice(1).map(x => x.replace(/ · \S[^·\n]*(?= · \d+ m)/, '')).join('\n')}\n\n${tail}`; };
 function spotLines(sp, M, lang) {
   const X = MTX[lang] || MTX.ru, today = todayTZ(), days = sp.days.filter(d => d.d >= today), snow = days.filter(d => d.sn >= (M.snow_cm || 2)), out = [];
   const qt = lines => `<blockquote>${lines.join('\n')}</blockquote>`;
@@ -3398,6 +3406,14 @@ async function chanPreview1209(env) {  // once (09.12.2026): the owner sees the 
   await chanBrief(env, admin).catch(e => console.log('prev brief', e && e.message));
   const M = await mountainsData(env); if (M && M.spots) await tg(env, 'sendVideo', { chat_id: admin, video: `${EVRAW}/mtn/mtn_uz.mp4?v=${Math.floor(Date.now() / 3600e3)}`, caption: mtnCap(M), parse_mode: 'HTML', nosig: true, supports_streaming: true, width: 1920, height: 1080, reply_markup: chanKb('mtn') });
 }
+async function chanPreview1209b(env) {  // once (09.12.2026, evening): the owner sees the new mountains post and the new radar of Central Asia
+  if (await kv(env, 'chan_prev_1209b')) return; const admin = +(await kv(env, 'admin') || 0); if (!admin) return; await setKv(env, 'chan_prev_1209b', '1');
+  await tg(env, 'sendMessage', { chat_id: admin, text: '👀 <b>Новый вид: горы (07:30) и радар Центральной Азии (08:30)</b>. В канал не отправлено.', parse_mode: 'HTML', nosig: true });
+  const M = await mountainsData(env); if (M && M.spots) await tg(env, 'sendVideo', { chat_id: admin, video: `${EVRAW}/mtn/mtn_uz.mp4?v=${Math.floor(Date.now() / 3600e3)}`, caption: promo(mtnCap(M)), parse_mode: 'HTML', nosig: true, supports_streaming: true, width: 1920, height: 1080, reply_markup: chanKb('mtn') });
+  const info = await radarInfo(env, true); if (!info) return;
+  const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  await tg(env, 'sendMediaGroup', { chat_id: admin, nosig: true, media: radarAlbum(info, 'uz').map((x, i) => i ? x : { ...x, caption: promo(radarCaptionCA(info, A)), parse_mode: 'HTML' }) });
+}
 async function chanSched(env) {  // once: the channel's rows in notif follow the list
   if (await kv(env, 'chan_sched_1207')) return; await db(env);
   await env.DB.prepare("DELETE FROM notif WHERE chat_id = ?1 AND sec IN ('days', 'cam2', 'c_tash', 'c_r1', 'c_r2', 'air', 'hourly', 'dyn')").bind(CHAN).run();
@@ -3418,7 +3434,7 @@ async function chanTick(env) {
   await chanMtn(env, now.getUTCHours() * 60 + now.getUTCMinutes(), day);
   const mi = now.getUTCHours() * 60 + now.getUTCMinutes();
   await chanSched(env);
-  await chanPreview1209(env).catch(e => console.log('prev', e && e.message));
+  await chanPreview1209b(env).catch(e => console.log('prev', e && e.message));
   await chanSat6(env, mi, day);
   await chanSat(env, now, day);
   // ustoryOwner (the story videos for the owner) is off: not needed (09.12.2026)
