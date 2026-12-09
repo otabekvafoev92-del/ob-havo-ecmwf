@@ -218,7 +218,7 @@ export default {
     if (url.pathname === '/hit' || url.pathname === '/stats') return visits(req, env, url);
     if (req.method === 'GET' && url.pathname === '/invite') return new Response(JSON.stringify(await invite(env, +(url.searchParams.get('n') || 12))), { headers: { 'content-type': 'application/json' } });
     if (req.method === 'GET' && url.pathname === '/jobs') { await db(env); const o = {};  // the progress of the bot's own posting jobs (counters only, no user data)
-      for (const k of ['fixmg', 'fixmg_k', 'fixmg_ids', 'fixmg_scan', 'fixsnow2', 'chan_prev_1209', 'radarw_fix_1209', 'run_last_chan']) o[k] = await kv(env, k);
+      for (const k of ['fixmg', 'fixmg_k', 'fixmg_ids', 'fixmg_scan', 'fixsnow2', 'chan_prev_1209', 'radarw_fix_1209', 'run_last_chan', 'fix1209']) o[k] = await kv(env, k);
       for (const k of ['uz7', 'world', 'frost']) { const q = JSON.parse((await kv(env, 'spec_' + k + '_2026-11-29')) || '{}'); o[k + '_mid'] = q.mid || null; }
       const d = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10), m = JSON.parse((await kv(env, 'mgv_' + d)) || '{}'); o['mgv_' + d] = { sha: (m.sha || '').slice(0, 7), step: m.step, done: m.done, last_user_batch: !!m.last };
       { const day = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10), F = {};  // today's posting flags (no user data): which jobs have run, and the last error of a failed video
@@ -243,6 +243,7 @@ export default {
     const run = async (name, f) => { let res = 'ok'; try { await f(); } catch (e) { console.log(name, e && e.stack); res = 'ERR ' + String((e && e.message) || e).slice(0, 140); } if (ev && ev.cron === WATCH_CRON) { try { await setKv(env, 'run_last_' + name, new Date().toISOString().slice(11, 19) + ' ' + res); } catch (e) { /* the limit of queries per run: the log is not worth more */ } } };   // the last result of each posting job (read by /flags)
     if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('rwfix9', () => radarwFix1209b(env)); await run('start', () => startTick(env)); await run('chan', () => chanTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('spec', () => specTick(env));  /* the one-off clean-ups of 07.12 are done and removed: each run has a small budget */ if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
+      await run('fix9', () => fixToday1209(env));  // once, today's posts in the new look (4 posts a run)
       await run('stale', () => staleTick(env));
       await run('health', () => healthTick(env));
       await run('pt', () => ptTick(env));
@@ -384,14 +385,14 @@ async function notifRowFor(env, chat) {  // the "Notify me about forecasts" row,
 const noFlags = t => typeof t === 'string' ? t.replace(/[\u{1F1E6}-\u{1F1FF}]{2}\uFE0F?[ \u00A0]?/gu, '') : t;
 const PROMO = '📣 @osmon_obhavo · 🛰️ @ObHavo_ECMWF_bot';  // the channel and the bot, under every channel post
 const promo = t => { if (typeof t !== 'string' || /@osmon_obhavo/.test(t)) return t; const ls = t.replace(/\s+$/, '').split('\n'), last = ls[ls.length - 1];
-  if (/start=en_/.test(last)) { ls[ls.length - 1] = `${last} · ${PROMO}`; return ls.join('\n'); } return `${ls.join('\n')}\n\n${PROMO}`; };
+  if (/start=(en|ru)_/.test(last)) return `${ls.join('\n')}\n${PROMO}`; return `${ls.join('\n')}\n\n${PROMO}`; };
 async function tg(env, method, body) {
-  if (body && body.nosig && body.chat_id === CHAN) {  // a channel post in the new look: the links of the channel and the bot at the end (one line)
+  if (body && body.nosig && body.chat_id === CHAN && !body.nopromo) {  // a channel post in the new look: the links of the channel and the bot at the end (one line)
     if (typeof body.caption === 'string') body = { ...body, caption: promo(body.caption) };
-    else if (typeof body.text === 'string' && method === 'sendMessage') body = { ...body, text: promo(body.text) };
+    else if (typeof body.text === 'string' && /^(sendMessage|editMessageText)$/.test(method)) body = { ...body, text: promo(body.text) };
     else if (method === 'sendMediaGroup' && body.media && body.media[0] && typeof body.media[0].caption === 'string') body = { ...body, media: [{ ...body.media[0], caption: promo(body.media[0].caption) }, ...body.media.slice(1)] };
   }
-  if (body && body.nosig) { const { nosig, ...rest } = body; const r0 = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(rest) }); return r0.json(); }  // sent as it is: no notice, no links added
+  if (body && body.nosig) { const { nosig, nopromo, ...rest } = body; const r0 = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(rest) }); return r0.json(); }  // sent as it is: no notice, no links added
   if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && (typeof body.caption === 'string' || /^send(Video|Animation)$/.test(method))) body = { ...body, caption: sig(body.caption || '', 1024, undefined, body.parse_mode === 'HTML') };
   else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0]) body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption || '', 1024, undefined, body.media[0].parse_mode === 'HTML') }, ...body.media.slice(1)] };
   else if (body && method === 'sendMessage' && typeof body.text === 'string' && (body.text.length >= 250 || body.chat_id === CHAN) && !(body.reply_markup && body.reply_markup.force_reply)) body = { ...body, text: sig(body.text, 4096, undefined, body.parse_mode === 'HTML') };
@@ -762,30 +763,32 @@ function fogTexts(F) {  // the channel's fog text: the situation over Uzbekistan
   const blocks = R.map(r => `<b>${esc(r.uz.replace(/ viloyati$/, ' vil.'))} · ${esc(r.ru)}</b>\n` + r.districts.map(d => `• ${esc(d.uz.replace(/ tumani$/, ''))} · ${esc(d.ru.replace(/ р-н$/, ''))} — ${d.prob != null ? d.prob + '%' : '—'} · ≤${d.vis} m · ${hm(d.frm)} → ${hm(d.peak || d.frm)} → ${hm(d.to)}`).join('\n'));
   return { head: [head.uz, head.ru, head.en].join('\n\n'), legend, blocks };
 }
-function fogCaption(F) {  // the channel: everything under the video, short — the period, the worst visibility, then by region: in which districts there is fog
+function fogCaption(F, L = 'uz') {  // the channel: everything under the video, short — the period, the worst visibility, then by region: in which districts there is fog (one language)
   const R = (F && F.regions) || [], hm = t => String(t).slice(11, 16), all = R.flatMap(r => r.districts);
   if (!all.length) return null;
-  const sh = F.share || [], hs = F.hours || [], mx = Math.max(0, ...sh), pk = sh.indexOf(mx), on = sh.map((x, i) => x >= Math.max(0.05, mx * 0.3) ? i : -1).filter(i => i >= 0);
+  const ru = L === 'ru', sh = F.share || [], hs = F.hours || [], mx = Math.max(0, ...sh), pk = sh.indexOf(mx), on = sh.map((x, i) => x >= Math.max(0.05, mx * 0.3) ? i : -1).filter(i => i >= 0);
   const a = on.length ? hm(hs[on[0]]) : hm(all.map(d => d.frm).sort()[0]), b = on.length ? hm(hs[Math.min(on[on.length - 1] + 1, hs.length - 1)]) : hm(all.map(d => d.to).sort().slice(-1)[0]);
   const p = pk >= 0 && hs[pk] ? hm(hs[pk]) : a, vmin = Math.min(...all.map(d => d.vis || 9999));
-  const rn = r => r.uz.replace(/^Toshkent viloyati$/, 'Toshkent vil.').replace(/ viloyati$/, '').replace(/ Respublikasi$/, '').replace(/^Toshkent shahri$/, 'Toshkent sh.'), dn = d => d.uz.replace(/ tumani$/, '').replace(/ shahri$/, ' sh.');
+  const rn = r => ru ? String(r.ru || r.uz).replace(/^Ташкент$/, 'г. Ташкент') : r.uz.replace(/^Toshkent viloyati$/, 'Toshkent vil.').replace(/ viloyati$/, '').replace(/ Respublikasi$/, '').replace(/^Toshkent shahri$/, 'Toshkent sh.');
+  const dn = d => ru ? String(d.ru || d.uz).replace(/ р-н$/, '') : d.uz.replace(/ tumani$/, '').replace(/ shahri$/, ' sh.');
   const regs = [...R].sort((x, y) => y.districts.length - x.districts.length || Math.max(...y.districts.map(d => d.prob || 0)) - Math.max(...x.districts.map(d => d.prob || 0)));
-  const head = `🌫 <b>Tuman · Туман</b> — ${a}–${b}\n🕓 eng quyuq · гуще всего ~${p} · 👁 ${vmin} m gacha · до ${vmin} м\n`;
-  const tail = `\n<i>Jami ${all.length} tumanda · всего в ${all.length} районах; qalin — ehtimol yuqori · жирным — вероятность ≥60%</i>\n🛰️ @ObHavo_ECMWF_bot`;
+  const head = ru ? `🌫 <b>Туман</b> — ${a}–${b}\n🕓 гуще всего ~${p} · 👁 до ${vmin} м\n` : `🌫 <b>Tuman</b> — ${a}–${b}\n🕓 eng quyuq ~${p} · 👁 ${vmin} m gacha\n`;
+  const tail = ru ? `\n<i>Всего в ${all.length} районах; жирным — вероятность от 60%</i>` : `\n<i>Jami ${all.length} ta tumanda; qalin — ehtimol 60% va undan yuqori</i>`;
   const line = (r, k) => { const ds = [...r.districts].sort((x, y) => (y.prob || 0) - (x.prob || 0)), sh_ = ds.slice(0, k).map(d => (d.prob || 0) >= 60 ? `<b>${esc(dn(d))}</b>` : esc(dn(d)));
     return `📍 <b>${esc(rn(r))}</b> (${ds.length}): ${sh_.join(', ')}${ds.length > k ? ` +${ds.length - k}` : ''}`; };
   const vis = t => t.replace(/<[^>]+>/g, '').length;
-  for (const k of [6, 4, 3, 2]) {  // as many names per region as fit in one caption
+  for (const k of [8, 6, 4, 3, 2]) {  // as many names per region as fit in one caption
     const lines = regs.map(r => line(r, k)); let body = lines.join('\n'), cut = 0;
-    while (vis(head + body + tail) > 1000 && lines.length > 1) { lines.pop(); cut++; body = lines.join('\n') + `\n… +${cut} viloyat · обл.`; }
-    if (vis(head + body + tail) <= 1000 && (cut === 0 || k === 2)) return head + '\n' + body + tail;
+    while (vis(head + body + tail) > 960 && lines.length > 1) { lines.pop(); cut++; body = lines.join('\n') + (ru ? `\n… ещё ${cut} обл.` : `\n… +${cut} viloyat`); }
+    if (vis(head + body + tail) <= 960 && (cut === 0 || k === 2)) return head + '\n' + body + tail;
   }
   return head + tail;
 }
-async function fogChan(env, F, video) {  // the channel: ONE post — the video with the short fog text under it (bold = fog likely, 60% or more)
-  let cap = fogCaption(F); if (!cap) return null; cap = cap.replace('\n🛰️ @ObHavo_ECMWF_bot', `\n${EN_LINK('fog')} · 🛰️ @ObHavo_ECMWF_bot`);
-  const T = fogTexts(F); if (T) await enKeep(env, 'fog', [T.head.split('\n\n')[2] || '', '', ...T.blocks.map(b => b.replace(/ · [^<\n]*<\/b>/, '</b>'))].join('\n').slice(0, 3900));
-  const v = await tg(env, 'sendVideo', { chat_id: CHAN, video, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML', nosig: true, caption: cap, reply_markup: { inline_keyboard: [[{ text: '🌐 English', url: 'https://t.me/ObHavo_ECMWF_bot?start=en_fog' }]] } });
+async function fogChan(env, F, video) {  // the channel: ONE post — the video with the short fog text under it (Uzbek); Russian and English behind the buttons
+  const cap = fogCaption(F, 'uz'); if (!cap) return null;
+  const T = fogTexts(F); await langKeep(env, 'fog', 'ru', fogCaption(F, 'ru'), [String(video).replace('_uz.mp4', '_ru.mp4')]);
+  if (T) await langKeep(env, 'fog', 'en', [T.head.split('\n\n')[2] || '', '', ...T.blocks.map(b => b.replace(/ · [^<\n]*<\/b>/, '</b>'))].join('\n').slice(0, 3900));
+  const v = await tg(env, 'sendVideo', { chat_id: CHAN, video, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML', nosig: true, caption: cap, reply_markup: chanKb('fog') });
   if (v.ok) await setKv(env, `chan_fog_ids_${todayTZ()}`, JSON.stringify([v.result.message_id])); return v;
 }
 async function fogRedo(env) {  // once (07.12.2026): tonight's fog post (old data, old text) is removed and posted again from a fresh mixed forecast
@@ -986,12 +989,11 @@ async function chanUstory(env, now, day) {
   await setKv(env, key, '1');
   const d = new Date(info.meta.day + 'T12:00:00Z'), wd = d.getUTCDay(), dm = `${d.getUTCDate()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
   const T = { uz: ['🇺🇿 <b>O‘zbekcha</b>', `🎞 <b>Ertangi ob-havo · ${dm} (${WDL.uz[wd].toLowerCase()})</b>`, 'Toshkent tumanlari, viloyat va butun respublika: kun va tun harorati.'], ru: ['🇷🇺 <b>Русский</b>', `🎞 <b>Погода на завтра · ${dm} (${WDL.ru[wd].toLowerCase()})</b>`, 'Ташкент по районам, область и вся республика: температура днём и ночью.'], en: ['🇬🇧 <b>English</b>', `🎞 <b>Tomorrow’s weather · ${dm} (${WDL.en[wd]})</b>`, 'Tashkent by district, its region and the whole republic: day and night temperatures.'] };
-  const vu = L => `https://raw.githubusercontent.com/${REPO}/${info.sha}/us_${L}.mp4`; await enKeep(env, 'us', `${T.en[1]}\n${T.en[2]}`, vu('en'));
-  const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: vu('uz'), width: 1080, height: 1920, duration: info.meta.duration || 30, supports_streaming: true, nosig: true, reply_markup: chanKb('us'), parse_mode: 'HTML',
-    caption: `🎞 <b>Ertangi ob-havo · Погода на завтра · ${dm}</b>\n${WDL.uz[wd].toLowerCase()} · ${WDL.ru[wd].toLowerCase()}\n\n${T.uz[2]}\n\n${T.ru[2]}` });
-  if (!r.ok) { console.log('chan ustory', r.description); await setKv(env, key, ''); return; } r.result = [r.result];
-  const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(x => x.ok ? x.json() : null).catch(() => null), txt = A && A.adm1 ? repRegionsBi(A, 1) : '';  // tomorrow by region, in text, under the video
-  if (txt && r.result && r.result[0]) await tg(env, 'sendMessage', { chat_id: CHAN, text: txt, parse_mode: 'HTML', disable_notification: true, reply_parameters: { message_id: r.result[0].message_id } });
+  const vu = L => `https://raw.githubusercontent.com/${REPO}/${info.sha}/us_${L}.mp4`, A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(x => x.ok ? x.json() : null).catch(() => null);
+  const k1 = A && A.days ? A.days.indexOf(info.meta.day) : -1, capL = L => [`${T[L][1]}\n${T[L][2]}`, k1 >= 0 ? regBlock(A, k1, L) : ''].filter(Boolean).join('\n\n');  // tomorrow in the 14 regions, in the caption
+  for (const L of ['ru', 'en']) await langKeep(env, 'us', L, capL(L), [vu(L)]);
+  const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: vu('uz'), width: 1080, height: 1920, duration: info.meta.duration || 30, supports_streaming: true, nosig: true, reply_markup: chanKb('us'), parse_mode: 'HTML', caption: capL('uz') });
+  if (!r.ok) { console.log('chan ustory', r.description); await setKv(env, key, ''); }
 }
 async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one menu: two big buttons a row
   const X = VMX[lang] || VMX.ru, b = (t, k) => ({ text: X[t], callback_data: `${k}:${lang}:${rid}` }), pl = u && u.place ? JSON.parse(u.place) : null;
@@ -1464,21 +1466,19 @@ function mtnBrief(M, L) {  // one line per resort: the next fresh snow (day, cm)
   return M.spots.map(sp => { const days = sp.days.filter(d => d.d >= today), sn = days.filter(d => d.sn >= (M.snow_cm || 2)).slice(0, 2), dep = days[0] && days[0].depth >= 1 ? `, ${X.c} ~${days[0].depth} ${X.cm}` : '';
     return `⛰ <b>${esc(sp.name[L] || sp.name.ru)}</b> (${sp.elev} ${X.m}): ${sn.length ? sn.map(d => `${X.s} ~${Math.round(d.sn)} ${X.cm} — ${dayLabel(d.d, L)}`).join('; ') : X.no}${dep}`; }).join('\n');
 }
-function mtnBi(M) {  // the channel: the conclusion first, then two short lines per resort (names uz · ru, the numbers once, dates dd.mm)
-  const today = todayTZ(), dd = d => `${d.slice(8, 10)}.${d.slice(5, 7)}`, lim = M.snow_cm || 2, out = [];
+function mtnBi(M, L = 'uz') {  // the conclusion first, then two short lines per resort (the numbers once, dates dd.mm), one language
+  const today = todayTZ(), dd = d => `${d.slice(8, 10)}.${d.slice(5, 7)}`, lim = M.snow_cm || 2, out = [], X = { uz: ['Eng ko‘p qor', 'Yaqin kunlarda yangi qor yo‘q', 'sm', 'm'], ru: ['Больше всего снега', 'Свежего снега в ближайшие дни нет', 'см', 'м'], en: ['Most snow', 'No fresh snow in the coming days', 'cm', 'm'] }[L];
+  const nm = sp => sp.name[L] || sp.name.uz || sp.name.ru;
   const S = M.spots.map(sp => { const days = sp.days.filter(d => d.d >= today); return { sp, sn: days.filter(d => d.sn >= lim).slice(0, 3), dep: days[0] && days[0].depth >= 1 ? days[0].depth : 0 }; });
-  const top = S.flatMap(x => x.sn.map(d => ({ n: x.sp.name.uz || x.sp.name.ru, r: x.sp.name.ru, cm: Math.round(d.sn), d: d.d }))).sort((a, b) => b.cm - a.cm || (a.d < b.d ? -1 : 1));
-  if (top.length) { const best = top.filter(t => t.cm === top[0].cm && t.d === top[0].d), nu = [...new Set(best.map(t => t.n))].join(', '), nr = [...new Set(best.map(t => t.r))].join(', ');
-    out.push(`❄️ <b>Eng ko‘p qor · Больше всего снега:</b> ${esc(nu)}${nr !== nu ? ` · ${esc(nr)}` : ''} — ~${top[0].cm} sm, ${dd(top[0].d)}`); }
-  else out.push('☀️ <b>Yaqin kunlarda yangi qor yo‘q · Свежего снега в ближайшие дни нет</b>');
-  for (const { sp, sn, dep } of S) {
-    const nu = sp.name.uz || sp.name.ru, nr = sp.name.ru;
-    out.push(`⛰ <b>${esc(nu)}</b>${nr !== nu ? ` · ${esc(nr)}` : ''} · ${sp.elev} m\n      ${sn.length ? `❄️ ${sn.map(d => `${dd(d.d)} ~${Math.round(d.sn)}`).join(' · ')}` : '❄️ —'}${dep ? `   ⛄ ${dep}` : ''}`);
-  }
+  const top = S.flatMap(x => x.sn.map(d => ({ n: nm(x.sp), cm: Math.round(d.sn), d: d.d }))).sort((a, b) => b.cm - a.cm || (a.d < b.d ? -1 : 1));
+  if (top.length) out.push(`❄️ <b>${X[0]}:</b> ${esc([...new Set(top.filter(t => t.cm === top[0].cm && t.d === top[0].d).map(t => t.n))].join(', '))} — ~${top[0].cm} ${X[2]}, ${dd(top[0].d)}`);
+  else out.push(`☀️ <b>${X[1]}</b>`);
+  for (const { sp, sn, dep } of S) out.push(`⛰ <b>${esc(nm(sp))}</b> · ${sp.elev} ${X[3]}\n      ${sn.length ? `❄️ ${sn.map(d => `${dd(d.d)} ~${Math.round(d.sn)}`).join(' · ')}` : '❄️ —'}${dep ? `   ⛄ ${dep}` : ''}`);
   return out;
 }
-const mtnCap = M => { const L = mtnBi(M), tail = '<i>❄️ yangi qor · свежий снег   ⛄ qor qoplami · снежный покров (sm · см)</i>';
-  let c = `🏔 <b>Tog‘lar: qor · Горы: снег</b>\n\n${L[0]}\n\n${L.slice(1).join('\n')}\n\n${tail}`; return c.replace(/<[^>]+>/g, '').length <= 980 ? c : `🏔 <b>Tog‘lar: qor · Горы: снег</b>\n\n${L[0]}\n\n${L.slice(1).map(x => x.replace(/ · \S[^·\n]*(?= · \d+ m)/, '')).join('\n')}\n\n${tail}`; };
+const MTT = { uz: ['🏔 <b>Tog‘lar: qor</b>', '❄️ yangi qor, sm · ⛄ qor qoplami, sm'], ru: ['🏔 <b>Горы: снег</b>', '❄️ свежий снег, см · ⛄ снежный покров, см'], en: ['🏔 <b>Mountains: snow</b>', '❄️ fresh snow, cm · ⛄ snow cover, cm'] };
+const mtnCap = (M, L = 'uz') => { const l = mtnBi(M, L); return `${MTT[L][0]}\n\n${l[0]}\n\n${l.slice(1).join('\n')}\n\n<i>${MTT[L][1]}</i>`; };
+async function keepMtn(env, M) { await langKeep(env, 'mtn', 'ru', mtnCap(M, 'ru'), [`${EVRAW}/mtn/mtn_ru.mp4?v=${Math.floor(Date.now() / 3600e3)}`]); await langKeep(env, 'mtn', 'en', mtnCap(M, 'en')); }
 function spotLines(sp, M, lang) {
   const X = MTX[lang] || MTX.ru, today = todayTZ(), days = sp.days.filter(d => d.d >= today), snow = days.filter(d => d.sn >= (M.snow_cm || 2)), out = [];
   const qt = lines => `<blockquote>${lines.join('\n')}</blockquote>`;
@@ -1516,8 +1516,8 @@ async function sendCam(env, chat, lang) {  // the last 30 seconds of the Amirsoy
   ].filter(Boolean).join('\n'); };
   const camBi = () => [`📹 <b>Amirsoy · Амирсой</b> — ${M.cams.map(c => c.uz === c.ru ? c.uz : `${c.uz} · ${c.ru}`).join(', ')}`, `🕒 ${M.made.slice(8, 10)}.${M.made.slice(5, 7)} ${M.made.slice(11, 16)} · Toshkent vaqti · по Ташкенту`,
     w ? `🌡 ${w.temperature_2m > 0 ? '+' : ''}${Math.round(w.temperature_2m)}° · 💨 ${Math.round(w.wind_speed_10m)} m/s${w.snow_depth ? ` · ❄️ ${Math.round(w.snow_depth * 100)} sm qor · см снега` : ''}` : ''].filter(Boolean).join('\n');
-  const cap = chat === CHAN ? camBi() : capFor(lang);
-  if (chat === CHAN) await enKeep(env, 'cam', capFor('en'), sha ? `${base}/amirsoy.mp4` : '');
+  const cap = capFor(lang === 'en' || lang === 'ru' ? lang : 'uz'), vurl = sha ? `${base}/amirsoy.mp4` : `${base}/amirsoy.mp4?v=${M.made}`;
+  if (chat === CHAN) { await langKeep(env, 'cam', 'ru', capFor('ru'), [vurl]); await langKeep(env, 'cam', 'en', capFor('en'), [vurl]); }
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
   return tg(env, 'sendVideo', { chat_id: chat, video: sha ? `${base}/amirsoy.mp4` : `${base}/amirsoy.mp4?v=${M.made}`, caption: cap, parse_mode: 'HTML', supports_streaming: true, width: 1280, height: 720,
     ...(chat === CHAN ? { nosig: true, reply_markup: chanKb('cam') } : {}) });
@@ -1557,7 +1557,7 @@ async function sendMountains(env, chat, lang) {
   if (!M || !M.spots) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   // the picture (10 days for every place) with the places as buttons under it
   if (chat === CHAN) {  // the channel: only the short video on the map (07:30), a button into the bot
-    await enKeep(env, 'mtn', `🏔 <b>Mountains of Uzbekistan: snow</b>\n\n${mtnBrief(M, 'en')}\n\n<i>sm = cm · ⛄ snow cover</i>`);
+    await keepMtn(env, M);
     const v = await tg(env, 'sendVideo', { chat_id: chat, video: `${EVRAW}/mtn/mtn_uz.mp4?v=${Math.floor(Date.now() / 3600e3)}`, caption: mtnCap(M), parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080, nosig: true,
       reply_markup: chanKb('mtn') });
     if (v.ok) return v;
@@ -1645,8 +1645,8 @@ async function sendSat(env, chat, lang, rid, kind) {
   const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('supports_streaming', 'true');
   if (chat === CHAN) {  // the channel: one caption uz then ru, English behind the button
     const c = L2 => (SATX[L2] || SATX.ru)[kind === 'rain' ? 'capr' : 'capc'];
-    fd.append('caption', promo(`🛰 <b>Sun’iy yo‘ldosh · 6 soat · Спутник · 6 часов</b>\n\n${c('uz')}\n\n${c('ru')}\n\n🕓 ${SATX.uz.last} · ${SATX.ru.last}: ${t}`)); fd.append('parse_mode', 'HTML');
-    fd.append('reply_markup', JSON.stringify(chanKb('sat6'))); await enKeep(env, 'sat6', `🛰 <b>Satellite · 6 hours · ${NAMES[rid].en || 'Uzbekistan'}</b>\n${c('en')}\n🕓 ${SATX.en.last}: ${t}`);
+    fd.append('caption', promo(`🛰 <b>Sun’iy yo‘ldosh · 6 soat</b>\n${c('uz')}\n🕓 ${SATX.uz.last}: ${t}`)); fd.append('parse_mode', 'HTML'); fd.append('reply_markup', JSON.stringify(chanKb('sat6')));
+    await langKeep(env, 'sat6', 'ru', `🛰 <b>Спутник · 6 часов</b>\n${c('ru')}\n🕓 ${SATX.ru.last}: ${t}`, [satRaw(`${rid}_${kind}_ru.mp4`, ref)]); await langKeep(env, 'sat6', 'en', `🛰 <b>Satellite · 6 hours</b>\n${c('en')}\n🕓 ${SATX.en.last}: ${t}`);
   } else fd.append('caption', sig(`${FLAG[rid]} ${NAMES[rid][lang]} · ${kind === 'rain' ? X.capr : X.capc} · ${X.last} ${t}`));
   fd.append('video', new Blob([v], { type: 'video/mp4' }), `${rid}_${kind}.mp4`);
   return fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd }).then(r => r.json()).catch(() => null);
@@ -1676,30 +1676,36 @@ BRX.en = { hi: '☀️ <b>Good morning! Briefing for {d}</b>', day: 'Day', night
   rain: '🌧 Precipitation: {p}%, ~{mm} mm{h}', hrs: ', {a}:00–{b}:00', dry: '🌤 No precipitation', gust: '💨 Gusts up to {g} m/s', tom: '➡️ Tomorrow: {i} {a}…{b}°, precipitation {p}% · vs last year {x}°',
   big: '‼️ Tomorrow is noticeably {w} than a year ago', hourly: '⏱ By the hour', sat: '🛰 Satellite now', dyn: '📊 Dynamics', src: 'ECMWF · ERA5', mon: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], wd: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] };
 const BRC = { UZ: [41.31, 69.28], KZ: [51.17, 71.45], KG: [42.87, 74.59], TJ: [38.56, 68.79], TM: [37.95, 58.38] };
-async function chanBrief(env, to = CHAN) {  // 07:10 the channel: Tashkent today and tomorrow — ONE text, uz · ru side by side (the numbers once), English behind the button
+async function chanBriefTexts(env) {  // 07:10 Tashkent today and tomorrow, in uz / ru / en
   const [lat, lon] = BRC.UZ, q = `latitude=${lat}&longitude=${lon}&timezone=auto`;
   const f = await fetch(`https://api.open-meteo.com/v1/forecast?${q}&daily=weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max&hourly=precipitation&wind_speed_unit=ms&forecast_days=2&models=ecmwf_ifs025`).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!f || !f.daily) return { ok: false, description: 'no forecast' };
+  if (!f || !f.daily) return null;
   const D = f.daily, d0 = new Date(D.time[0] + 'T00:00:00Z'), ly = i => new Date(d0.getTime() + (i - 364) * 864e5).toISOString().slice(0, 10);
   const a = await fetch(`https://archive-api.open-meteo.com/v1/archive?${q}&daily=temperature_2m_mean&start_date=${ly(0)}&end_date=${ly(1)}`).then(r => r.ok ? r.json() : null).catch(() => null);
   const dm = i => a && a.daily && a.daily.temperature_2m_mean[i] != null && D.temperature_2m_mean[i] != null ? D.temperature_2m_mean[i] - a.daily.temperature_2m_mean[i] : null;
   const t = x => `${x > 0.5 ? '+' : x < -0.5 ? '−' : ''}${Math.abs(Math.round(x))}°`, pad = h => String(h).padStart(2, '0'), H = f.hourly ? f.hourly.precipitation : [];
-  const day = (i, E) => {
-    const lab = (u, r, e) => E ? e : `${u} · ${r}`, c = D.weather_code[i], out = [`${wmoIcon(c, true)} <b>${E ? WMO.en[c] || '' : `${WMO.uz[c] || ''} · ${WMO.ru[c] || ''}`}</b>`];
-    out.push(`🌡 ${lab('kunduzi', 'днём', 'day')} <b>${t(D.temperature_2m_max[i])}</b> · ${lab('tunda', 'ночью', 'night')} <b>${t(D.temperature_2m_min[i])}</b>`);
-    const x = dm(i); if (x != null) out.push(`📊 ${lab('o‘tgan yilga', 'к прошлому году', 'vs last year')}: <b>${x > 0 ? '+' : x < 0 ? '−' : '±'}${Math.abs(x).toFixed(1).replace('.', E ? '.' : ',')}°</b> — ${x > 0.5 ? lab('iliqroq', 'теплее', 'warmer') : x < -0.5 ? lab('sovuqroq', 'холоднее', 'colder') : lab('xuddi shunday', 'так же', 'the same')}`);
-    const wet = H.slice(i * 24, i * 24 + 24).map((v, j) => v >= 0.1 ? j : -1).filter(j => j >= 0), mm = D.precipitation_sum[i] || 0, pp = D.precipitation_probability_max[i] ?? 0;
-    out.push(mm >= 0.3 || pp >= 50 ? `🌧 ${lab('yog‘in', 'осадки', 'precipitation')} ${pp}%, ~${mm < 1 ? mm.toFixed(1) : Math.round(mm)} mm${wet.length ? `, ${pad(wet[0])}:00–${pad(wet[wet.length - 1] + 1)}:00` : ''}` : `🌤 ${lab('yog‘insiz', 'без осадков', 'no precipitation')}`);
-    if ((D.wind_gusts_10m_max[i] || 0) >= 10) out.push(`💨 ${lab('shamol shiddati', 'порывы ветра', 'gusts')} ${Math.round(D.wind_gusts_10m_max[i])} m/s`);
-    return `<blockquote>${out.join('\n')}</blockquote>`;
+  const AL = await alertsData(env).catch(() => null), al = AL ? AL.items.filter(x => x.region === 'UZ' && (x.date === D.time[0] || x.date === D.time[1])).slice(0, 2) : [];
+  const dL = (d, M) => { const x = new Date(d + 'T12:00:00Z'); return M === 'uz' ? `${x.getUTCDate()}-${UZMN[x.getUTCMonth()]}` : M === 'ru' ? `${x.getUTCDate()} ${RUMN[x.getUTCMonth()]}` : dEN(d); };
+  const one = M => {
+    const lab = (u, r, e) => M === 'ru' ? r : M === 'en' ? e : u;
+    const day = i => { const c = D.weather_code[i], out = [`${wmoIcon(c, true)} <b>${(WMO[M] || WMO.ru)[c] || ''}</b>`];
+      out.push(`🌡 ${lab('kunduzi', 'днём', 'day')} <b>${t(D.temperature_2m_max[i])}</b> · ${lab('tunda', 'ночью', 'night')} <b>${t(D.temperature_2m_min[i])}</b>`);
+      const x = dm(i); if (x != null) out.push(`📊 ${lab('o‘tgan yilga nisbatan', 'к прошлому году', 'vs last year')}: <b>${x > 0 ? '+' : x < 0 ? '−' : '±'}${Math.abs(x).toFixed(1).replace('.', M === 'en' ? '.' : ',')}°</b> — ${x > 0.5 ? lab('iliqroq', 'теплее', 'warmer') : x < -0.5 ? lab('sovuqroq', 'холоднее', 'colder') : lab('xuddi shunday', 'так же', 'the same')}`);
+      const wet = H.slice(i * 24, i * 24 + 24).map((v, j) => v >= 0.1 ? j : -1).filter(j => j >= 0), mm = D.precipitation_sum[i] || 0, pp = D.precipitation_probability_max[i] ?? 0;
+      out.push(mm >= 0.3 || pp >= 50 ? `🌧 ${lab('yog‘in', 'осадки', 'precipitation')} ${pp}%, ~${mm < 1 ? mm.toFixed(1) : Math.round(mm)} ${lab('mm', 'мм', 'mm')}${wet.length ? `, ${pad(wet[0])}:00–${pad(wet[wet.length - 1] + 1)}:00` : ''}` : `🌤 ${lab('yog‘insiz', 'без осадков', 'no precipitation')}`);
+      if ((D.wind_gusts_10m_max[i] || 0) >= 10) out.push(`💨 ${lab('shamol shiddati', 'порывы ветра до', 'gusts up to')} ${Math.round(D.wind_gusts_10m_max[i])} ${lab('m/s gacha', 'м/с', 'm/s')}`);
+      return `<blockquote>${out.join('\n')}</blockquote>`; };
+    const alx = al.length ? alertText(al, M).split('\n').filter(l => /^[^\s<]/.test(l) && !/<b>[^<]*<\/b>$/.test(l)).slice(-2).map(l => l.replace(/^\S+\s/, '')) : [];
+    return [`☀️ <b>${lab('Xayrli tong!', 'Доброе утро!', 'Good morning!')}</b>\n📍 <b>${lab('Toshkent', 'Ташкент', 'Tashkent')}</b>`,
+      `📅 <b>${lab('Bugun', 'Сегодня', 'Today')}</b>, ${dL(D.time[0], M)}\n${day(0)}`, alx.length ? `⚠️ <b>${lab('Ogohlantirish', 'Предупреждение', 'Warning')}</b>\n<blockquote>${alx.join('\n')}</blockquote>` : '',
+      D.time[1] ? `➡️ <b>${lab('Ertaga', 'Завтра', 'Tomorrow')}</b>, ${dL(D.time[1], M)}\n${day(1)}` : '', `<i>ECMWF · ERA5</i>\n<i>${DISC[M]}</i>`].filter(Boolean).join('\n\n');
   };
-  const A = await alertsData(env).catch(() => null), al = A ? A.items.filter(x => x.region === 'UZ' && (x.date === D.time[0] || x.date === D.time[1])).slice(0, 2) : [];
-  const alx = L => al.length ? alertText(al, L).split('\n').filter(l => /^[^\s<]/.test(l) && !/<b>[^<]*<\/b>$/.test(l)).slice(-2).map(l => l.replace(/^\S+\s/, '')) : [];
-  const warn = al.length ? `⚠️ <b>Ogohlantirish · Предупреждение</b>\n<blockquote>${[...alx('uz'), ...alx('ru')].join('\n')}</blockquote>` : '';
-  const text = [`☀️ <b>Xayrli tong! · Доброе утро!</b>\n📍 <b>Toshkent · Ташкент</b>`, `📅 <b>Bugun · Сегодня</b>, ${dUR(D.time[0])}\n${day(0, false)}`, warn, D.time[1] ? `➡️ <b>Ertaga · Завтра</b>, ${dUR(D.time[1])}\n${day(1, false)}` : '', `<i>ECMWF · ERA5</i>\n<i>${DISC.uz}</i>`].filter(Boolean).join('\n\n');
-  const en = [`☀️ <b>Good morning!</b>\n📍 <b>Tashkent</b>`, `📅 <b>Today</b>, ${dEN(D.time[0])}\n${day(0, true)}`, al.length ? `⚠️ <b>Warnings</b>\n<blockquote>${alx('en').join('\n')}</blockquote>` : '', D.time[1] ? `➡️ <b>Tomorrow</b>, ${dEN(D.time[1])}\n${day(1, true)}` : '', `<i>ECMWF · ERA5</i>\n<i>${DISC.en}</i>`].filter(Boolean).join('\n\n');
-  if (to === CHAN) await enKeep(env, 'brief', en);
-  return tg(env, 'sendMessage', { chat_id: to, text, parse_mode: 'HTML', nosig: true, disable_web_page_preview: true, reply_markup: chanKb('brief') });
+  return { uz: one('uz'), ru: one('ru'), en: one('en') };
+}
+async function chanBrief(env, to = CHAN, edit = 0) {  // the channel: the Uzbek text; Russian and English behind the buttons
+  const T = await chanBriefTexts(env); if (!T) return { ok: false, description: 'no forecast' };
+  if (to === CHAN) { await langKeep(env, 'brief', 'ru', T.ru); await langKeep(env, 'brief', 'en', T.en); }
+  return tg(env, edit ? 'editMessageText' : 'sendMessage', { chat_id: to, ...(edit ? { message_id: edit } : {}), text: T.uz, parse_mode: 'HTML', nosig: true, disable_web_page_preview: true, reply_markup: chanKb('brief') });
 }
 async function sendBrief(env, chat, lang, rid) {
   if (chat === CHAN) return chanBrief(env);
@@ -1950,7 +1956,7 @@ async function chanRadarW(env, mi, day) {  // 15:00: Radar · 72 h · the whole 
   const key = `chan_radarw_${day}`; if (mi < 900 || (await kv(env, key))) return;
   const info = await radarInfoW(env); if (!info || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return; await setKv(env, key, '1');
   const m = info.meta;
-  await enKeep(env, 'radarw', radarEnglish(info));
+  await keepRadarW(env, info);
   const media = ['precip', 'temp'].map((w, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_uz.mp4`, width: m.width || 1920, height: m.height || 1080, duration: Math.round(m.duration || 15), supports_streaming: true,
     ...(i ? {} : { caption: radarCaption2(info, 'radarw'), parse_mode: 'HTML' }) }));
   const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, nosig: true }); if (!r.ok) { console.log('chan radarw', r.description); await setKv(env, key, ''); return; }
@@ -1989,49 +1995,51 @@ function radarCap(meta, which, L, builtIso) {
 // the album for the channel and the groups: one caption (an album shows only the first one) with both analyses
 // THE CHANNEL'S POST STYLE (docs/post-style.md): ONE post per subject — the media and, under it, one caption: the title once (uz · ru), then a short
 // comment in Uzbek, then the same in Russian; English only behind the «🌐 English» button/link (the bot sends it). No second album, no separate text.
-async function enKeep(env, key, text, video) { await setKv(env, `en_post_${key}`, (video ? `VID:${video}\n` : '') + text.slice(0, 3900)); }  // the English version of a channel post (and its English video, when there is one)
-const EN_BTN = k => ({ text: '🌐 English', url: `https://t.me/ObHavo_ECMWF_bot?start=en_${k}` });
+async function langKeep(env, key, L, text, videos = []) { await setKv(env, `post_${L}_${key}`, JSON.stringify({ t: String(text || '').slice(0, 3900), v: (videos || []).filter(Boolean) })); }  // the Russian / English version of a channel post: its text and its videos
+async function enKeep(env, key, text, video) { await langKeep(env, key, 'en', text, video ? [video] : []); }
+async function sendLangPost(env, chat, o) {  // «Русский» / «English» under a channel post: the videos of that language with the text, as one post
+  const t = o.t || '', fit = t.replace(/<[^>]+>/g, '').length <= 1024, v = (o.v || []).filter(Boolean);
+  if (v.length > 1) { const r = await tg(env, 'sendMediaGroup', { chat_id: chat, nosig: true, media: v.slice(0, 10).map((u, i) => ({ type: 'video', media: u, supports_streaming: true, ...(i === 0 && fit && t ? { caption: t, parse_mode: 'HTML' } : {}) })) }); if (r.ok && (fit || !t)) return r; }
+  else if (v.length === 1) { const r = await tg(env, 'sendVideo', { chat_id: chat, video: v[0], supports_streaming: true, nosig: true, ...(fit && t ? { caption: t, parse_mode: 'HTML' } : {}) }); if (r.ok && (fit || !t)) return r; }
+  return tg(env, 'sendMessage', { chat_id: chat, text: t || '—', parse_mode: 'HTML', nosig: true, disable_web_page_preview: true });
+}  // the English version of a channel post (and its English video, when there is one)
+const EN_BTN = k => ({ text: '🌐 English', url: `https://t.me/ObHavo_ECMWF_bot?start=en_${k}` }), RU_BTN = k => ({ text: '🌐 Русский', url: `https://t.me/ObHavo_ECMWF_bot?start=ru_${k}` });
 const BOT_BTN = { text: '🤖 Botda ochish · Открыть в боте', url: 'https://t.me/ObHavo_ECMWF_bot?start=map_uz' };
-const chanKb = (k, rows = []) => ({ inline_keyboard: [...rows, [BOT_BTN, EN_BTN(k)]] });  // under every channel post: the bot and the English version
-const UZMN = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], RUMN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], ENMN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const chanKb = (k, rows = []) => ({ inline_keyboard: [...rows, [RU_BTN(k), EN_BTN(k)], [BOT_BTN]] });  // under every channel post: Russian and English (text + video), the bot
 const dUR = d => { const t = new Date(d + 'T12:00:00Z'); return `${t.getUTCDate()}-${UZMN[t.getUTCMonth()]} · ${t.getUTCDate()} ${RUMN[t.getUTCMonth()]}`; };
 const dEN = d => { const t = new Date(d + 'T12:00:00Z'); return `${t.getUTCDate()} ${ENMN[t.getUTCMonth()]}`; };
 function biCap(c, tail = '') {  // {uz: 'emoji <b>title</b>\nbody', ru: …} → one caption: the title once (uz · ru), the Uzbek text, then the Russian
   const sp = t => { const i = String(t || '').indexOf('\n'); return i < 0 ? [String(t || ''), ''] : [t.slice(0, i), t.slice(i + 1).trim()]; }, [hu, bu] = sp(c.uz), [hr, br] = sp(c.ru);
   return fitCaption(`${hu} · ${hr.replace(/^[^<\p{L}]+/u, '')}`, [bu.split('\n').filter(Boolean), br.split('\n').filter(Boolean)].filter(b => b.length), tail);
 }
-const EN_LINK = k => `<a href="https://t.me/ObHavo_ECMWF_bot?start=en_${k}">🌐 English</a>`;
+const LANG_LINE = k => `🌐 <a href="https://t.me/ObHavo_ECMWF_bot?start=ru_${k}">Русский</a> · <a href="https://t.me/ObHavo_ECMWF_bot?start=en_${k}">English</a>`;  // under an album (no buttons there): the other languages as links
+const EN_LINK = LANG_LINE;
 function fitCaption(head, blocks, tail, max = 960) {  // blocks: [[line, …] per language]; the last lines of each block are dropped until the caption fits
   const vis = t => t.replace(/<[^>]+>/g, '').length, B = blocks.map(b => [...b]);
   let cap = () => [head, ...B.map(b => b.join('\n')), tail].filter(Boolean).join('\n\n');
   while (vis(cap()) > max && B.some(b => b.length > 1)) B.forEach(b => { if (b.length > 1) b.pop(); });  // the same line goes from every language
   return cap();
 }
-function radarCaption2(info, key) {  // the radar (Central Asia or the whole world): one caption, uz then ru, the cyclones when there are any
+function radarCaption2(info, key, L = 'uz') {  // the radar (the whole world or Central Asia), one language: precipitation, heat, the cyclones
   const m = info.meta, an = m.analysis || {}, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString(), w = m.area === 'world';
-  const per = `${fmtTk(m.start)} → ${fmtTk(end)}`, ttl = w ? 'Radar · 72 soat · Butun dunyo · Радар · 72 часа · Весь мир' : 'Radar · 72 soat · Markaziy Osiyo · Радар · 72 часа · Центральная Азия';
+  const ttl = { uz: w ? 'Radar · 72 soat · Butun dunyo' : 'Radar · 72 soat · Markaziy Osiyo', ru: w ? 'Радар · 72 часа · Весь мир' : 'Радар · 72 часа · Центральная Азия', en: w ? 'Radar · 72 hours · Whole world' : 'Radar · 72 hours · Central Asia' }[L];
   const one = s_ => String(s_ || '').split('\n').map(x => x.trim()).filter(Boolean);
-  const DAY = /^(Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba|Yakshanba|Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)/;
-  const blk = L => { const a = an[L] || {}, t = one(a.t), tk = [...t.filter(x => !DAY.test(x)), ...t.filter(x => DAY.test(x))];  // the conclusions first, the days after
-    return [`🌧 ${esc(one(a.p).join(' '))}`, ...(tk.length ? [`🌡 ${esc(tk[0])}`] : []), ...one(a.cs).map(esc), ...tk.slice(1).map(x => `   ${esc(x)}`)]; };
-  return fitCaption(`📡 <b>${ttl}</b>\n🗓 ${per}`, [blk('uz'), blk('ru')], EN_LINK(key));
+  const DAY = /^(Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba|Yakshanba|Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)/;
+  const a = an[L] || {}, t = one(a.t), tk = [...t.filter(x => !DAY.test(x)), ...t.filter(x => DAY.test(x))];
+  const blk = [`🌧 ${esc(one(a.p).join(' '))}`, ...(tk.length ? [`🌡 ${esc(tk[0])}`] : []), ...one(a.cs).map(esc), ...tk.slice(1).map(x => `   ${esc(x)}`)];
+  return fitCaption(`📡 <b>${ttl}</b>\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}`, [blk], L === 'uz' ? LANG_LINE(key) : '');
 }
-function radarCaptionCA(info, A) {  // 08:30 the radar of Central Asia: the 72 hours in one line per language, then today in the 14 regions (names uz · ru, the numbers once)
+async function keepRadarW(env, info) { for (const L of ['ru', 'en']) await langKeep(env, 'radarw', L, radarCaption2(info, 'radarw', L), ['precip', 'temp'].map(w => `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`)); }
+function radarCaptionCA(info, A, L = 'uz') {  // 08:30 the radar of Central Asia, one language: the 72 hours in one line, then today in the 14 regions
   const m = info.meta, an = m.analysis || {}, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString();
-  const sent = L => String((an[L] || {}).p || '').replace(/\s+/g, ' ').replace(/(?<!\p{L})(sh|v|vil|г|обл)\./gu, '$1\u2024').split(/(?<=\.)\s+/).filter(x => /eng ko|Больше всего|[Qq]or yog|снег/i.test(x)).join(' ').replace(/\u2024/g, '.');  // the abbreviations (sh., г.) do not end a sentence
-  const sg = v => (v > 0.5 ? '+' : v < -0.5 ? '−' : '') + Math.abs(Math.round(v)) + '°', ic = v => v[2] >= 60 ? (v[3] ? '❄️' : '🌧') : v[2] >= 30 ? '☁️' : '☀️';
-  const nm = a => a.name.ru === 'Ташкент' ? ['Toshkent sh.', 'г. Ташкент'] : a.name.ru === 'Ташкентская обл.' ? ['Toshkent vil.', 'Ташкентская обл.'] : [String(a.name.uz || a.name.ru).replace(/ (viloyati|Respublikasi)$/, ''), String(a.name.ru).replace(/ обл\.$/, '')];
+  const TT = { uz: ['Radar · 72 soat · Markaziy Osiyo', '15 kun', '7 kun'], ru: ['Радар · 72 часа · Центральная Азия', '15 дней', '7 дней'], en: ['Radar · 72 hours · Central Asia', '15 days', '7 days'] }[L];
+  const sent = String((an[L] || {}).p || '').replace(/\s+/g, ' ').replace(/(?<!\p{L})(sh|v|vil|г|обл|reg)\./gu, '$1․').split(/(?<=\.)\s+/).filter(x => /eng ko|Больше всего|[Qq]or yog|снег|most|snow/i.test(x)).join(' ').replace(/․/g, '.');
   const k = A && A.days ? Math.max(0, A.days.indexOf(todayTZ())) : 0;
-  const links = `🎬 <a href="https://t.me/ObHavo_ECMWF_bot?start=p15_uz">15 kun</a> · 📈 <a href="https://t.me/ObHavo_ECMWF_bot?start=mg_uz">7 kun</a> · ${EN_LINK('radar')}`;
-  const build = (pct, ru, two) => {
-    const rows = A && A.adm1 ? [...A.adm1].sort(regCmp).filter(a => a.v && a.v[k]).map(a => { const v = a.v[k], [u, r] = nm(a); return `${ic(v)} <b>${esc(u)}</b>${two && r !== u ? ` · ${esc(r)}` : ''} ${sg(v[1])} / ${sg(v[0])}${pct && v[2] >= 30 ? ` 💧${v[2]}%` : ''}`; }) : [];
-    return [`📡 <b>Radar · 72 soat · Markaziy Osiyo · Радар · 72 часа · Центральная Азия</b>\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}`,
-      [sent('uz') && `🌧 ${esc(sent('uz'))}`, ru && sent('ru') && `🌧 ${esc(sent('ru'))}`].filter(Boolean).join('\n'),
-      rows.length ? `📍 <b>Bugun · Сегодня</b> <i>(kunduz · день / tun · ночь)</i>\n${rows.join('\n')}` : '', links].filter(Boolean).join('\n\n');
-  };
-  for (const [pct, ru, two] of [[1, 1, 1], [0, 1, 1], [0, 0, 1], [0, 1, 0], [0, 0, 0]]) { const c = build(pct, ru, two); if (c.replace(/<[^>]+>/g, '').length + PROMO.length + 3 <= 1024) return c; }  // the links of the channel and the bot are added after
-  return build(0, 0, 0);
+  const links = `🎬 <a href="https://t.me/ObHavo_ECMWF_bot?start=p15_${L}">${TT[1]}</a> · 📈 <a href="https://t.me/ObHavo_ECMWF_bot?start=mg_${L}">${TT[2]}</a>${L === 'uz' ? `\n${LANG_LINE('radar')}` : ''}`;
+  const build = pct => [`📡 <b>${TT[0]}</b>\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}`, sent ? `🌧 ${esc(sent)}` : '', regBlock(A, k, L, pct), links].filter(Boolean).join('\n\n');
+  const c = build(true); return c.replace(/<[^>]+>/g, '').length + PROMO.length + 3 <= 1024 ? c : build(false);
 }
+async function keepRadarCA(env, info, A) { for (const L of ['ru', 'en']) await langKeep(env, 'radar', L, radarCaptionCA(info, A, L), ['precip', 'temp'].map(w => `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`)); }
 function radarEnglish(info) {
   const m = info.meta, a = (m.analysis || {}).en || {}, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString();
   return [`📡 <b>Radar · 72 hours · ${m.area === 'world' ? 'Whole world' : 'Central Asia'}</b>`, `🗓 ${fmtTk(m.start)} → ${fmtTk(end)} (Asia/Tashkent)`, '', `🌧 ${esc(a.p || '')}`, '', `🌡 ${esc(a.t || '')}`, ...(a.c ? ['', '<b>Cyclones and anticyclones · 72 hours</b>', esc(a.c)] : [])].join('\n');
@@ -2062,10 +2070,10 @@ async function chanRadar(env, now, day) {
   const key = `chan_radar2_${day}`; if (now.getUTCHours() * 60 + now.getUTCMinutes() < RADAR_CHAN_MIN) return;
   const info = await radarInfo(env, true); if (!info || !info.meta.analysis || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return;   // only the video with its analysis, built today
   if (!(await kv(env, key))) {
-    await setKv(env, key, '1'); let firstMid = null; await enKeep(env, 'radar', radarEnglish(info));
+    await setKv(env, key, '1'); let firstMid = null;
     for (const L of ['uz']) {
       const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null);
-      const media = radarAlbum(info, L).map((x, i) => i ? x : { ...x, caption: radarCaptionCA(info, A), parse_mode: 'HTML' });
+      await keepRadarCA(env, info, A); const media = radarAlbum(info, L).map((x, i) => i ? x : { ...x, caption: radarCaptionCA(info, A, 'uz'), parse_mode: 'HTML' });
       const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, nosig: true }); if (!r.ok) { console.log('chan radar', L, r.description); await specNote(env, `radar_${day}`, `📡 Радар не ушёл в канал (${L}): ${r.description}`).catch(() => {}); if (L === 'uz') { await setKv(env, key, ''); return; } }
       else if (L === 'uz' && r.result && r.result[0]) firstMid = r.result[0].message_id;
     }
@@ -3129,13 +3137,14 @@ async function specTick(env) {
       let sgx = ''; if (/^short_m_/.test(S.id)) {  // «today in 14 regions»: the day's signals go into the caption itself
         const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(x => x.ok ? x.json() : null).catch(() => null); budget--;
         const nm = a => a.name.ru === 'Ташкент' ? ['Toshkent sh.', 'г. Ташкент'] : a.name.ru === 'Ташкентская обл.' ? ['Toshkent vil.', 'Ташкентская обл.'] : [String(a.name.uz || a.name.ru).replace(/ viloyati$/, ''), String(a.name.ru).replace(/ обл\.$/, '')];
-        const sg = A && A.adm1 ? signalsBi(A, 0, nm) : ''; if (sg) sgx = `<b>Bugungi signallar · Сигналы на сегодня</b>\n${sg}`;
+        sgx = A && A.adm1 ? { uz: signalsL(A, 0, 'uz'), ru: signalsL(A, 0, 'ru'), en: signalsL(A, 0, 'en') } : ''; void nm;
       }
-      if (c0 && c0.en) await enKeep(env, ek, c0.en);
+      const capL = L => [(c0 || {})[L] || '', sgx ? sgx[L] : ''].filter(Boolean).join('\n\n');
+      await langKeep(env, ek, 'ru', capL('ru'), [`https://raw.githubusercontent.com/${REPO}/${sha}/${S.file.replace('{L}', 'ru')}`]); if (c0 && c0.en) await langKeep(env, ek, 'en', capL('en'));
       for (const L of ['uz', 'ru']) {
         const url = `https://raw.githubusercontent.com/${REPO}/${sha}/${S.file.replace('{L}', L)}`;
         const cp = prettyCap(st.cap || S.cap), wh = S.vert ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
-        const r = await tg(env, 'sendVideo', L === 'uz' ? { chat_id: CHAN, video: url, supports_streaming: true, ...wh, caption: biCap(c0, sgx), parse_mode: 'HTML', nosig: true, reply_markup: chanKb(ek) }
+        const r = await tg(env, 'sendVideo', L === 'uz' ? { chat_id: CHAN, video: url, supports_streaming: true, ...wh, caption: capL('uz'), parse_mode: 'HTML', nosig: true, reply_markup: chanKb(ek) }
           : { chat_id: await kv(env, 'admin'), video: url, supports_streaming: true, ...wh, caption: cp.ru, parse_mode: 'HTML', disable_notification: true }); budget--;  // the channel: ONE video; the Russian one goes to the owner (its file id serves the users)
         const v = r.ok && r.result.video; if (v) { st.fid[L] = v.file_id; if (L === 'uz') (st.mid = st.mid || {})[L] = r.result.message_id;
           } else { console.log('spec', S.id, L, r.description); await specNote(env, S.id + '_' + L + '_err', `⚠️ Пост «${S.id}» (${L}) не отправлен в канал: ${r.description || 'нет ответа Telegram'}.`); await setKv(env, 'spec_err_' + S.id, `${L}: ${r.description || 'no answer'} @${new Date().toISOString().slice(11, 16)}Z`); }
@@ -3293,6 +3302,22 @@ async function startTick(env) {
   }
 }
 // a second message under the video (a caption is limited to 1024 characters): every region, today and tomorrow, as quotes
+const RNM = (a, L) => L === 'ru' ? (a.name.ru === 'Ташкент' ? 'г. Ташкент' : a.name.ru) : a.name.ru === 'Ташкент' ? 'Toshkent sh.' : a.name.ru === 'Ташкентская обл.' ? 'Toshkent vil.' : String(a.name.uz || a.name.ru).replace(/ (viloyati|Respublikasi)$/, '');
+const DNX = { uz: ['Bugun', 'Ertaga', 'kunduz / tun'], ru: ['Сегодня', 'Завтра', 'день / ночь'], en: ['Today', 'Tomorrow', 'day / night'] };
+function regRows(A, k, L, pct = true) {  // one line per region in one language: the sky, the name, day / night, the chance of precipitation
+  const sg = v => (v > 0.5 ? '+' : v < -0.5 ? '−' : '') + Math.abs(Math.round(v)) + '°', ic = v => v[2] >= 60 ? (v[3] ? '❄️' : '🌧') : v[2] >= 30 ? '☁️' : '☀️';
+  return A && A.adm1 ? [...A.adm1].sort(regCmp).filter(a => a.v && a.v[k]).map(a => { const v = a.v[k]; return `${ic(v)} <b>${esc(RNM(a, L))}</b> ${sg(v[1])} / ${sg(v[0])}${pct && v[2] >= 30 ? ` 💧${v[2]}%` : ''}`; }) : [];
+}
+const regBlock = (A, k, L, pct = true) => { const r = regRows(A, k, L, pct); return r.length ? `📍 <b>${DNX[L][k]}</b> <i>(${DNX[L][2]})</i>\n${r.join('\n')}` : ''; };
+function signalsL(A, k, L) {  // the day's signals in one language
+  const v = A && A.adm1 ? [...A.adm1].sort(regCmp).filter(a => a.v && a.v[k]) : []; if (!v.length) return '';
+  const X = { uz: ['Qor', 'Yomg‘ir', 'Sezilarli yog‘in yo‘q', 'Tunda sovuq', 'Eng iliq', 'Bugungi signallar'], ru: ['Снег', 'Дождь', 'Без заметных осадков', 'Ночью мороз', 'Теплее всего', 'Сигналы на сегодня'], en: ['Snow', 'Rain', 'No notable precipitation', 'Frost at night', 'Warmest', 'Today’s signals'] }[L];
+  const n = a => RNM(a, L).replace(/ обл\.$/, ''), ns = arr => arr.map(n).join(', '), wet = v.filter(a => a.v[k][2] >= 60), snow = wet.filter(a => a.v[k][3]), rain = wet.filter(a => !a.v[k][3]), frost = v.filter(a => a.v[k][0] < 0);
+  const sg = x => (x > 0.5 ? '+' : x < -0.5 ? '−' : '') + Math.abs(Math.round(x)) + '°', hot = v.reduce((a, b) => b.v[k][1] > a.v[k][1] ? b : a), cold = v.reduce((a, b) => b.v[k][0] < a.v[k][0] ? b : a), out = [`<b>${X[5]}</b>`];
+  if (snow.length) out.push(`❄️ ${X[0]}: ${ns(snow)}`); if (rain.length) out.push(`🌧 ${X[1]}: ${ns(rain)}`); if (!wet.length) out.push(`☀️ ${X[2]}`);
+  if (frost.length) out.push(`🥶 ${X[3]}: ${frost.length}/14, ${n(cold)} ${sg(cold.v[k][0])}`); out.push(`🌡 ${X[4]}: ${n(hot)} ${sg(hot.v[k][1])}`);
+  return out.join('\n');
+}
 function signalsBi(A, k, nm) {  // the day's signals in short: where rain / snow is likely, frost at night, the warmest and the coldest region
   const v = [...A.adm1].sort(regCmp).filter(a => a.v && a.v[k]); if (!v.length) return '';
   const names = (arr, i) => arr.map(a => nm(a)[i]).join(', '), wet = v.filter(a => a.v[k][2] >= 60), snow = wet.filter(a => a.v[k][3]), rain = wet.filter(a => !a.v[k][3]), frost = v.filter(a => a.v[k][0] < 0);
@@ -3336,16 +3361,10 @@ async function chanAir(env, now, day) {
   const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `https://raw.githubusercontent.com/${REPO}/${sha}/air_card_tri.png?v=${made}`, parse_mode: 'HTML', caption: cap });
   if (!r.ok) { console.log('chan air', r.description); await setKv(env, key, ''); }
 }
-function repCaptionBi(A, kind, E = false) {  // the channel: uz · ru labels, the numbers once (E: the English version for the button)
-  const sg = v => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-  const X = E ? { t: kind === '15' ? '🎬 <b>Uzbekistan · 15 days · 3-hour steps</b>' : '🎬 <b>Tashkent · 72 hours</b>', d: ['Today', 'Tomorrow'], dn: '☀️ day / 🌙 night', rain: n => `🌧 rain: ${n}/14 regions`, snow: n => `❄️ snow: ${n}/14 regions`, dry: '☀️ mostly dry', avg: 'Average over the 14 regions' }
-    : { t: kind === '15' ? '🎬 <b>O‘zbekiston · 15 kun · Узбекистан · 15 дней</b>' : '🎬 <b>Toshkent · 72 soat · Ташкент · 72 часа</b>', d: ['Bugun · Сегодня', 'Ertaga · Завтра'], dn: '☀️ kunduz · день / 🌙 tun · ночь', rain: n => `🌧 yomg‘ir · дождь: ${n}/14`, snow: n => `❄️ qor · снег: ${n}/14`, dry: '☀️ asosan yog‘insiz · в основном без осадков', avg: '14 viloyat bo‘yicha o‘rtacha · среднее по 14 областям' };
-  const rows = [0, 1].map(k => {
-    const v = (A.adm1 || []).map(a => a.v && a.v[k]).filter(Boolean); if (!v.length || !A.days || !A.days[k]) return null;
-    const night = mean(v.filter(x => x[0] != null).map(x => x[0])), day = mean(v.filter(x => x[1] != null).map(x => x[1])), wet = v.filter(x => x[2] >= 60), sn = wet.filter(x => x[3]).length, rn = wet.length - sn;
-    return `<b>${X.d[k]}</b>, ${E ? dEN(A.days[k]) : dUR(A.days[k])}\n${X.dn}: ${sg(day)} / ${sg(night)}\n${!wet.length ? X.dry : [rn ? X.rain(rn) : '', sn ? X.snow(sn) : ''].filter(Boolean).join(' · ')}`;
-  }).filter(Boolean);
-  return `${X.t}\n<i>${X.avg}</i>\n<blockquote>${rows.join('\n\n')}</blockquote>`;
+function repCaptionBi(A, kind, L = 'uz') {  // the channel's Sunday post: the title and today in the 14 regions, one language
+  if (L === true) L = 'en';
+  const T = { uz: kind === '15' ? '🎬 <b>O‘zbekiston · 15 kun · 3 soatlik qadam</b>' : '🎬 <b>Toshkent · 72 soat</b>', ru: kind === '15' ? '🎬 <b>Узбекистан · 15 дней · шаг 3 часа</b>' : '🎬 <b>Ташкент · 72 часа</b>', en: kind === '15' ? '🎬 <b>Uzbekistan · 15 days · 3-hour steps</b>' : '🎬 <b>Tashkent · 72 hours</b>' }[L];
+  const k = A && A.days ? Math.max(0, A.days.indexOf(todayTZ())) : 0; return [T, regBlock(A, k, L)].filter(Boolean).join('\n\n');
 }
 function repCaption3(A, short, kind = '72') {
   const sg = v => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${Math.abs(Math.round(v))}°`, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
@@ -3372,15 +3391,10 @@ async function chanPost72(env, day, kind = '72') {
   if (!sha || !made || new Date(made + TZ * 3600e3).toISOString().slice(0, 10) !== day) return;
   const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null); if (!A || !A.adm1) return;
   await setKv(env, key, '1');
-  const ek = kind === '15' ? 'p15' : 'p72'; await enKeep(env, ek, repCaptionBi(A, kind, true));
+  const ek = kind === '15' ? 'p15' : 'p72'; await langKeep(env, ek, 'ru', repCaptionBi(A, kind, 'ru')); await langKeep(env, ek, 'en', repCaptionBi(A, kind, 'en'));
   const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `https://raw.githubusercontent.com/${REPO}/${sha}/${BR[1]}`, supports_streaming: true, ...BR[2], caption: repCaptionBi(A, kind), parse_mode: 'HTML', nosig: true, reply_markup: chanKb(ek) });
   if (!r.ok) { console.log('chan tri', kind, r.description); await setKv(env, key, ''); return; }
-  const part = L => `${{ uz: '🇺🇿', ru: '🇷🇺', en: '🇬🇧' }[L]}\n${repRegions(A, L)}`, SEP = '\n\n▬▬▬▬▬▬▬▬▬▬\n\n';
-  let msgs = [repRegionsBi(A)].filter(Boolean);
-  if (false) msgs = [['uz', 'ru', 'en'].map(part).join(SEP)];
-  if (msgs[0] && msgs[0].length > 4000) msgs = [['uz', 'ru', 'en'].map(L => part(L).replace(/ · 💧\d+%/g, '')).join(SEP)];
-  if (msgs[0] && msgs[0].length > 4000) msgs = [['uz', 'ru'].map(L => part(L).replace(/ · 💧\d+%/g, '')).join(SEP), part('en').replace(/ · 💧\d+%/g, '')];  // still too long: the third language in a second reply (never cut in the middle of a tag)
-  for (const m of msgs) await tg(env, 'sendMessage', { chat_id: CHAN, text: m, parse_mode: 'HTML', reply_parameters: { message_id: r.result.message_id }, disable_notification: true });
+  // the regions are in the caption now: no reply under the video
 }
 // the channel's list (07.12.2026): 07:10 brief · 07:30 mountains (short video) · 08:00 satellite 6 h · 08:30 radar + today by region + buttons · 10:00 Amirsoy ·
 // 11:00 today in 14 regions · 12:50 (Sunday) 15 days · 15:00 radar · the whole world · 19:50 world · 20:00 satellite of the day · 20:15 explainer · 20:40 tomorrow · 21:10 fog (only when expected)
@@ -3413,6 +3427,47 @@ async function chanPreview1209b(env) {  // once (09.12.2026, evening): the owner
   const info = await radarInfo(env, true); if (!info) return;
   const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null);
   await tg(env, 'sendMediaGroup', { chat_id: admin, nosig: true, media: radarAlbum(info, 'uz').map((x, i) => i ? x : { ...x, caption: promo(radarCaptionCA(info, A)), parse_mode: 'HTML' }) });
+}
+// once (09.12.2026, evening): today's channel posts are brought to the new look — Uzbek in the post, Russian and English behind the buttons, no separate texts under the videos
+const CYR = /[А-Яа-яЁё]/, LAT = /[A-Za-z]/;
+const uzOnly = t => noFlags(String(t || '')).split('\n').filter(l => !/^ℹ️|@osmon_obhavo|@ObHavo_ECMWF_bot|^🌐|English$|^(O‘zbekcha|Русский|English)\s*$/.test(l.trim()))
+  .filter(l => !(CYR.test(l) && !LAT.test(l))).map(l => CYR.test(l) ? l.split(/ · |; /).filter(x => !CYR.test(x)).join(' · ') : l).join('\n').replace(/▬+/g, '').replace(/\n{3,}/g, '\n\n').trim();
+async function fixOne(env, id, m, ctx) {
+  const cap = m.caption || '', txt = m.text || '', media = !!(m.video || m.photo || m.animation);
+  const A = async () => ctx.A !== undefined ? ctx.A : (ctx.A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null));
+  const ed = (c, kb, html = true) => tg(env, 'editMessageCaption', { chat_id: CHAN, message_id: id, caption: c, ...(html ? { parse_mode: 'HTML' } : {}), nosig: true, ...(kb ? { reply_markup: kb } : {}) });
+  const res = (w, r) => `${w} ${r && r.ok ? '✓' : (r && r.description) || '—'}`;
+  const del = async (w, ids = [id]) => { let ok = 0; for (const x of ids) if ((await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: x })).ok) ok++; return `${w}: удалено ${ok}`; };
+  if (!media && /Bugungi signallar|Сигналы на сегодня/.test(txt)) return del('текст сигналов под видео');
+  if (!media && /kunduz · день|Kunduz \/ Tun|☀️ kunduz/.test(txt)) return del('список областей под видео');
+  if (!media && /Xayrli tong|Доброе утро/.test(txt)) return res('брифинг', await chanBrief(env, CHAN, id));
+  if (!cap) return null;
+  if (/Радар · 72 часа · Центральная Азия|Радар/.test(cap) && !/Radar ·|Markaziy/.test(cap)) return del('русский альбом радара (дубль)', [id, id + 1]);
+  if (/Markaziy Osiyo/.test(cap)) { const info = await radarInfo(env, true); if (!info) return 'радар ЦА: нет данных'; const a = await A(); await keepRadarCA(env, info, a); return res('радар ЦА', await ed(radarCaptionCA(info, a, 'uz'))); }
+  if (/Butun dunyo/.test(cap)) { const w = await radarInfoW(env); if (!w) return 'мир: нет данных'; await keepRadarW(env, w); return res('радар · мир', await ed(radarCaption2(w, 'radarw', 'uz'))); }
+  if (/tog‘lar|Tog‘lar/.test(cap)) { const M = await mountainsData(env); if (!M || !M.spots) return 'горы: нет данных'; await keepMtn(env, M); return res('горы', await ed(mtnCap(M, 'uz'), chanKb('mtn'))); }
+  if (/14 viloyat/.test(cap)) { const a = await A(), c = L => [{ uz: '🎬 <b>Bugun kunduzi 14 viloyatda</b>\nSoatma-soat harorat va yog‘in — har bir viloyat uchun.', ru: '🎬 <b>Сегодня днём в 14 областях</b>\nТемпература и осадки по часам — для каждой области.', en: '🎬 <b>Today by day in 14 regions</b>\nHour-by-hour temperature and precipitation — for every region.' }[L], a && a.adm1 ? signalsL(a, 0, L) : ''].filter(Boolean).join('\n\n');
+    await langKeep(env, 'short', 'ru', c('ru')); await langKeep(env, 'short', 'en', c('en')); return res('14 областей', await ed(c('uz'), chanKb('short'))); }
+  const k = /Amirsoy/.test(cap) ? 'cam' : /Ertangi/.test(cap) ? 'us' : /🌫\s*Tuman/.test(cap) ? 'fog' : /yo‘ldosh|Meteosat|EUMETSAT/.test(cap) ? (/6 soat/.test(cap) ? 'sat6' : 'sat') : /Ertangi/.test(cap) ? 'us' : /Dunyoda/.test(cap) ? 'world' : null;
+  if (!k) return null;
+  if (!(await kv(env, `post_ru_${k}`))) await langKeep(env, k, 'ru', esc(cap));
+  return res(`пост «${k}»`, await ed(uzOnly(cap), chanKb(k), false));
+}
+async function fixToday1209(env) {
+  const K = 'fix1209', st = JSON.parse((await kv(env, K)) || '{}'); if (st.done && st.told) return;
+  const admin = +(await kv(env, 'admin') || 0); if (!admin) return;
+  if (!st.cur) { const ids = JSON.parse((await kv(env, 'chan_radarw_ids_2026-12-09')) || '[]'); if (!ids.length) return; st.cur = Math.max(...ids) + 12; st.old = 0; st.log = []; }
+  const t0 = Date.parse('2026-12-08T19:00:00Z') / 1000, ctx = {};
+  for (let n = 0; n < 4 && !st.done; n++) {
+    const id = st.cur--; if (id <= 1) { st.done = 1; break; }
+    const f = await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: id, disable_notification: true }); if (!f.ok) continue;
+    await tg(env, 'deleteMessage', { chat_id: admin, message_id: f.result.message_id });
+    const m = f.result, od = (m.forward_origin && m.forward_origin.date) || m.forward_date || 0;
+    if (od && od < t0) { if (++st.old >= 3) st.done = 1; continue; } st.old = 0;
+    try { const r = await fixOne(env, id, m, ctx); if (r) st.log.push(`#${id} ${r}`); } catch (e) { st.log.push(`#${id} ошибка: ${String(e && e.message).slice(0, 80)}`); }
+  }
+  if (st.done && !st.told) { st.told = 1; await tg(env, 'sendMessage', { chat_id: admin, nosig: true, text: `🛠 Сегодняшние посты канала приведены к новому виду:\n${st.log.join('\n') || '—'}` }); }
+  await setKv(env, K, JSON.stringify(st));
 }
 async function chanSched(env) {  // once: the channel's rows in notif follow the list
   if (await kv(env, 'chan_sched_1207')) return; await db(env);
@@ -3454,9 +3509,9 @@ async function chanSat(env, now, day) {
   const T = { uz: ['🇺🇿 <b>O‘zbekcha</b>', `🛰 <b>Sun’iy yo‘ldoshdan bugun · ${a}–${z}</b>`, v ? 'Meteosat tasvirida kun bo‘yi bulutlar qanday harakatlandi — ko‘rinadigan yorug‘lik kanali.' : 'Meteosat tasvirida bulutlar harakati — infraqizil kanal (oq — sovuq, baland bulut).'],
     ru: ['🇷🇺 <b>Русский</b>', `🛰 <b>Со спутника сегодня · ${a}–${z}</b>`, v ? 'Как за день двигались облака над регионом — снимки Meteosat в видимом свете.' : 'Как двигались облака — Meteosat, инфракрасный канал (белое — холодные высокие облака).'],
     en: ['🇬🇧 <b>English</b>', `🛰 <b>From space today · ${a}–${z}</b>`, v ? 'How the clouds moved over the region through the day — Meteosat, visible light.' : 'How the clouds moved — Meteosat, infrared (white = cold, high cloud).'] };
-  const vid = `https://raw.githubusercontent.com/${REPO}/${sha}/sat.mp4`; await enKeep(env, 'sat', `${T.en[1]}\n${T.en[2]}\n\nℹ️ EUMETSAT · Meteosat IODC`);
+  const vid = `https://raw.githubusercontent.com/${REPO}/${sha}/sat.mp4`; for (const L of ['ru', 'en']) await langKeep(env, 'sat', L, `${T[L][1]}\n${T[L][2]}\n\n<i>EUMETSAT · Meteosat IODC</i>`, [vid]);
   const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: vid, supports_streaming: true, width: 1920, height: 1080, duration: meta.duration || 12, nosig: true, reply_markup: chanKb('sat'),
-    caption: `🛰 <b>Sun’iy yo‘ldoshdan bugun · Со спутника сегодня · ${a}–${z}</b>\n\n${T.uz[2]}\n\n${T.ru[2]}\n\n<i>EUMETSAT · Meteosat IODC</i>`, parse_mode: 'HTML' });
+    caption: `${T.uz[1]}\n${T.uz[2]}\n\n<i>EUMETSAT · Meteosat IODC</i>`, parse_mode: 'HTML' });
   if (!r.ok) { console.log('chan sat', r.description); await setKv(env, key, ''); }
 }
 // every evening from 18:00: the hazard story for tomorrow (ice / fog by region; three vertical videos, one album); no post when none is expected (tools/hazard_story.py, branch hazard)
@@ -4380,10 +4435,11 @@ async function privateMsg(msg, env) {
   await saveUser(env, chat.id, who(msg.from));
   { const dl = text.trim().match(/^\/start(?:@\w+)?\s+map_(uz|ru|en)$/);  // came from a button under a channel post: the regions' weather map right away, in that language
     if (dl) { const L = dl[1]; await saveUser(env, chat.id, { lang: L }); return sendRegions(env, chat.id, L, 'UZ'); } }
-  { const dl = text.trim().match(/^\/start(?:@\w+)?\s+en_(radar|radarw|fog|[a-z0-9]{2,12})$/);  // «🌐 English» under a channel post
-    if (dl) { let t = await kv(env, `en_post_${dl[1]}`); const vm = t && t.match(/^VID:(\S+)\n/);
-      if (vm) { t = t.slice(vm[0].length); const fit = t.replace(/<[^>]+>/g, '').length <= 1000; const r = await tg(env, 'sendVideo', { chat_id: chat.id, video: vm[1], supports_streaming: true, nosig: true, ...(fit ? { caption: t, parse_mode: 'HTML' } : {}) }); if (r.ok && fit) return r; }
-      return tg(env, 'sendMessage', { chat_id: chat.id, text: t || 'The English version of this post is not available yet.', parse_mode: 'HTML', disable_web_page_preview: true }); } }
+  { const dl = text.trim().match(/^\/start(?:@\w+)?\s+(ru|en)_([a-z0-9]{2,12})$/);  // «Русский» / «English» under a channel post: that language's text and video
+    if (dl) { const [, L, k] = dl; let o = null; try { o = JSON.parse((await kv(env, `post_${L}_${k}`)) || 'null'); } catch (e) { o = null; }
+      if (!o && L === 'en') { const t = await kv(env, `en_post_${k}`), vm = t && t.match(/^VID:(\S+)\n/); if (t) o = { t: vm ? t.slice(vm[0].length) : t, v: vm ? [vm[1]] : [] }; }
+      if (!o) return tg(env, 'sendMessage', { chat_id: chat.id, text: L === 'ru' ? 'Русская версия этого поста пока недоступна.' : 'The English version of this post is not available yet.' });
+      return sendLangPost(env, chat.id, o); } }
   { const dl = text.trim().match(/^\/start(?:@\w+)?\s+(p15|mg)_(uz|ru|en)$/);  // the buttons under the channel's radar: the 15-day video / the regions' 7-day meteogram
     if (dl) {
       const L = dl[2] === 'ru' ? 'ru' : 'uz', isP = dl[1] === 'p15', b = await ghApi(env, `branches/${isP ? 'p15' : 'mgram'}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
