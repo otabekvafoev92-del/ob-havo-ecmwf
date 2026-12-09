@@ -2,7 +2,9 @@
 Data: Copernicus Atmosphere Monitoring Service (CAMS) global forecast (ECMWF), through the Open-Meteo air-quality API: US AQI,
 PM2.5, PM10 and dust on a 0.4° grid and at the twelve towns. CAMS runs twice a day, so the grid is fetched at most every 6 hours
 (kept in out/air.npz) and every hourly run only moves the 24-hour window.
-Usage: python tools/air_video.py out ru,uz [previous_air.npz]  →  out/air24_{lang}.mp4, out/air.npz, out/meta.json"""
+Since 10.12.2026 the video opens with the OFFICIAL measurements: the air pollution index (ИЗА) of the stations of Uzhydromet
+(monitoring.meteo.uz, ~60 stations, once a day), city by city, then the 24-hour CAMS forecast.
+Usage: python tools/air_video.py out ru,uz [previous_air.npz]  →  out/aqi_{lang}.mp4, out/air.npz, out/stations.json, out/meta.json"""
 import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import sys, os, json, time, math, pathlib, shutil, subprocess, tempfile, datetime as dt, multiprocessing as mp
 import numpy as np, requests
@@ -30,11 +32,63 @@ ACL = np.array([matplotlib.colors.to_rgb(c) for c in ['#38b26a', '#7fc65a', '#c8
 CATS = [(0, 50, '#5cbf63'), (51, 100, '#f2d23f'), (101, 150, '#f5933a'), (151, 200, '#e0463b'), (201, 300, '#8e3b9c'), (301, 500, '#6b1532')]
 TX = {'ru': dict(title='Качество воздуха · 24 часа', tz='по Ташкенту', src='CAMS (Copernicus, ECMWF) · индекс US AQI', cats=['хорошо', 'умеренно', 'вредно чувствит.', 'вредно', 'очень вредно', 'опасно'],
                  leg='индекс качества воздуха (AQI)', chart='{n}: индекс качества воздуха по часам', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], dust='пыль',
-                 intro1='Качество воздуха', intro2='на 24 часа по всему Узбекистану', end1='Воздух в вашем городе', end2='в Telegram-боте @ObHavo_ECMWF_bot'),
+                 intro1='Качество воздуха', intro2='измерения Узгидромета и прогноз на 24 часа', end1='Воздух в вашем городе', end2='в Telegram-боте @ObHavo_ECMWF_bot'),
       'uz': dict(title='Havo sifati · 24 soat', tz='Toshkent vaqti', src='CAMS (Copernicus, ECMWF) · US AQI indeksi', cats=['yaxshi', 'o‘rtacha', 'sezgirlarga zararli', 'zararli', 'juda zararli', 'xavfli'],
                  leg='havo sifati indeksi (AQI)', chart='{n}: soatma-soat havo sifati indeksi', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], dust='chang',
-                 intro1='Havo sifati', intro2='butun O‘zbekiston bo‘yicha 24 soatga', end1='Shahringizdagi havo', end2='Telegram-botda: @ObHavo_ECMWF_bot')}
+                 intro1='Havo sifati', intro2='O‘zgidromet o‘lchovlari va 24 soatlik prognoz', end1='Shahringizdagi havo', end2='Telegram-botda: @ObHavo_ECMWF_bot')}
 CTX = {}
+# the official air pollution index (ИЗА) of Uzhydromet: < 5 low, 5–7 raised, 7–14 high, ≥ 14 very high
+IZA = [(0, 5, '#38cf71'), (5, 7, '#f2d23f'), (7, 14, '#f5933a'), (14, 999, '#e0463b')]
+IX = {'ru': dict(title='Качество воздуха · измерения Узгидромета', cats=['низкий', 'повышенный', 'высокий', 'очень высокий'], leg='индекс загрязнения атмосферы (ИЗА)',
+                 rank='Города: индекс загрязнения (ИЗА), выше — грязнее', when='измерения', src='Узгидромет (monitoring.meteo.uz) · ИЗА по 5 веществам', fc='Прогноз на 24 часа · CAMS'),
+      'uz': dict(title='Havo sifati · O‘zgidromet o‘lchovlari', cats=['past', 'ko‘tarilgan', 'yuqori', 'juda yuqori'], leg='atmosfera ifloslanish indeksi (IZA)',
+                 rank='Shaharlar: ifloslanish indeksi (IZA), balandroq — iflosroq', when='o‘lchov', src='O‘zgidromet (monitoring.meteo.uz) · 5 modda bo‘yicha IZA', fc='24 soatlik prognoz · CAMS')}
+
+
+def icat(v):
+    return next((k for k, (a, b, _) in enumerate(IZA) if v < b), len(IZA) - 1)
+
+
+def num(x):
+    try: return float(str(x).replace(',', '.'))
+    except Exception: return None
+
+
+def fetch_stations():
+    """The stations of Uzhydromet with a fresh index (the last 3 days): [{lat, lon, iza, date, uz, ru, region_uz, region_ru}]; [] when the site does not answer."""
+    import matplotlib.path as mpath
+    try:
+        r = requests.get('https://monitoring.meteo.uz/ru/api/maps', timeout=60, headers={'User-Agent': 'Mozilla/5.0', 'X-Requested-With': 'XMLHttpRequest'}); r.raise_for_status()
+        st = [x for g in r.json().get('data', []) for x in (g.get('stations') or [])]
+    except Exception as e:
+        print('uzhydromet', e, flush=True); return []
+    GA = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']; A1, A2 = GA['adm1'], GA['adm2']
+    P2 = [[mpath.Path(np.asarray(ring)) for ring in a['r']] for a in A2]; P1 = [[mpath.Path(np.asarray(ring)) for ring in a['r']] for a in A1]
+    today = dt.date.today(); out = []
+    for x in st:
+        v, la, lo = num(x.get('Si')), num(x.get('lat')), num(x.get('lon'))
+        try: d = dt.datetime.strptime(x.get('date', ''), '%d.%m.%Y').date()
+        except Exception: continue
+        if v is None or la is None or lo is None or (today - d).days > 3: continue
+        k = next((i for i, rings in enumerate(P2) if any(pp.contains_point((lo, la)) for pp in rings)), None)
+        if k is None: continue
+        a2 = A2[k]; inn = [i for i, rings in enumerate(P1) if any(pp.contains_point((lo, la)) for pp in rings)]; k1 = min(inn, key=lambda i: len(A1[i]['r'][0])) if inn else a2.get('p'); a1 = A1[k1] if k1 is not None and k1 < len(A1) else None
+        nm = lambda n, L: n['name'][L].replace(' tumani', '').replace(' shahri', '').replace(' р-н', '').replace('г. ', '')
+        city = a1 is not None and a1['name']['ru'] in ('Ташкент', 'г. Ташкент')  # the districts of Tashkent city are one town
+        out.append(dict(lat=la, lon=lo, iza=v, date=d.isoformat(), uz='Toshkent' if city else nm(a2, 'uz'), ru='Ташкент' if city else nm(a2, 'ru'), region_uz=a1['name']['uz'] if a1 else '', region_ru=a1['name']['ru'] if a1 else '',
+                        no2=num(x.get('NO2')), so2=num(x.get('SO2')), co=num(x.get('CO')), pm25=num(x.get('PM2.5')), pm10=num(x.get('PM10'))))
+    print('uzhydromet stations', len(out), 'of', len(st), flush=True)
+    return out
+
+
+def cities_of(S):
+    """The stations grouped by town (the district): the highest index of the town, sorted, the dirtiest first."""
+    C = {}
+    for x in S:
+        c = C.setdefault(x['uz'], dict(uz=x['uz'], ru=x['ru'], iza=0, n=0, lat=x['lat'], lon=x['lon'], region_uz=x['region_uz'], region_ru=x['region_ru'], date=x['date']))
+        c['n'] += 1
+        if x['iza'] >= c['iza']: c.update(iza=x['iza'], lat=x['lat'], lon=x['lon'])
+    return sorted(C.values(), key=lambda c: -c['iza'])
 
 
 def acol(v):
@@ -84,6 +138,7 @@ def get_data(prev):
 
 def draw(job):
     lang, i = job; C = CTX; fr = C['frames'][lang][i]; X = TX[lang]
+    if fr.get('mode') == 'obs': return draw_obs(lang, i, fr)
     fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI); fig.patch.set_facecolor('white')
     ax = fig.add_axes(MAP); ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL); ax.axis('off')
     for r in C['sea']: ax.fill(r[:, 0], r[:, 1], fc=PV.SEA, ec='#b9cfe3', lw=0.6, zorder=0.5)
@@ -112,7 +167,7 @@ def draw(job):
     fig.patches.append(Rectangle((0, 0.906), 1, 0.094, transform=fig.transFigure, fc=PV.NAVY, ec='none', zorder=-1))
     PV.mark(fig, 0.016 + 22 / 1920, 0.953, 44, ink='#ffffff', rings=(20, 32, 44))  # the channel's logo
     fig.text(0.016 + 50 / 1920, 0.953, 'osmon', fontsize=22, fontweight='bold', color='#ffffff', va='center')
-    fig.text(0.12, 0.953, X['title'], fontsize=22, fontweight='bold', color='white', va='center')
+    fig.text(0.12, 0.953, IX[lang]['fc'] if CTX.get('towns_obs') else X['title'], fontsize=22, fontweight='bold', color='white', va='center')
     fig.text(0.984, 0.968, fr['when'], fontsize=24, fontweight='bold', color='#ffd29c', ha='right', va='center')
     fig.text(0.984, 0.928, X['tz'], fontsize=14, color='#a9bdd6', ha='right', va='center')
     fig.patches.append(Rectangle((0, 0.903), 1, 0.004, transform=fig.transFigure, fc='#2c3e57', ec='none', zorder=0))
@@ -151,10 +206,59 @@ def draw(job):
     fig.savefig(pathlib.Path(C['dir'][lang]) / f'{i:04d}.png', dpi=DPI, facecolor='white'); plt.close(fig)
 
 
+def head(fig, title, when, sub, prog):
+    fig.patches.append(Rectangle((0, 0.906), 1, 0.094, transform=fig.transFigure, fc=PV.NAVY, ec='none', zorder=-1))
+    PV.mark(fig, 0.016 + 22 / 1920, 0.953, 44, ink='#ffffff', rings=(20, 32, 44))
+    fig.text(0.016 + 50 / 1920, 0.953, 'osmon', fontsize=22, fontweight='bold', color='#ffffff', va='center')
+    fig.text(0.12, 0.953, title, fontsize=22, fontweight='bold', color='white', va='center')
+    fig.text(0.984, 0.968, when, fontsize=24, fontweight='bold', color='#ffd29c', ha='right', va='center')
+    fig.text(0.984, 0.928, sub, fontsize=14, color='#a9bdd6', ha='right', va='center')
+    fig.patches.append(Rectangle((0, 0.903), 1, 0.004, transform=fig.transFigure, fc='#2c3e57', ec='none', zorder=0))
+    fig.patches.append(Rectangle((0, 0.903), prog, 0.004, transform=fig.transFigure, fc=PV.ORANGE, ec='none', zorder=0.1))
+
+
+def draw_obs(lang, i, fr):
+    """The official part: the stations of Uzhydromet on the map (their index in a circle, by town), the towns ranked below."""
+    C = CTX; X = IX[lang]; L = 'ru' if lang == 'ru' else 'uz'
+    fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI); fig.patch.set_facecolor('white')
+    ax = fig.add_axes(MAP); ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL); ax.axis('off')
+    for r in C['sea']: ax.fill(r[:, 0], r[:, 1], fc=PV.SEA, ec='#b9cfe3', lw=0.6, zorder=0.5)
+    if C['relief'] is not None: ax.imshow(C['relief'], extent=(EXT[0], EXT[1], LA0, LA1), origin='upper', interpolation='bilinear', aspect='auto', zorder=0.6)
+    for rings, col, lw, z in C['borders']: ax.add_collection(LineCollection(rings, colors=col, linewidths=lw, zorder=z, capstyle='round', joinstyle='round'))
+    T = C['towns_obs']; shown = fr['shown']
+    for k, c in enumerate(T[:shown]):
+        col = IZA[icat(c['iza'])][2]; big = k < 3
+        ax.annotate(f"{c['iza']:.1f}".replace('.', ',' if lang == 'ru' else '.'), (c['lon'], c['lat']), ha='center', va='center', fontsize=12 if big else 10, fontweight='bold', color='white' if icat(c['iza']) != 1 else PV.INK, zorder=8.5,
+                    bbox=dict(boxstyle='circle,pad=0.38', fc=col, ec=PV.ORANGE if k == shown - 1 and fr.get('pop') else 'white', lw=3 if k == shown - 1 and fr.get('pop') else 1.8))
+    items = [(c['lon'], c['lat'], c[L], 13.5 if k < 3 else 11.5, k < 3, (22, 0, 'left', 'center')) for k, c in enumerate(T[:shown])]
+    offs = PV.place(ax, items, fig) if items else []
+    for c, (dx, dy, ha, va), it in zip(T[:shown], offs, items):
+        ax.annotate(it[2], (c['lon'], c['lat']), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=it[3], fontweight='bold' if it[4] else 'semibold', color='#1f2933', zorder=9,
+                    bbox=dict(boxstyle='round,pad=0.25,rounding_size=0.6', fc='#f1f3f5', ec='none', alpha=0.78))
+    ax.text(0.005, 0.01, X['src'], transform=ax.transAxes, ha='left', va='bottom', fontsize=10, color=PV.FAINT, zorder=9)
+    PV.brand(ax, 0.995, 0.01, 'Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color=PV.FAINT, zorder=9)
+    d = dt.date.fromisoformat(C['obs_date']); head(fig, X['title'], f"{X['when']}: {d:%d.%m.%Y}", f"{len(C['stations'])} · {'станций' if lang == 'ru' else 'stansiya'}", fr['prog'])
+    fig.text(0.016, 0.183, X['leg'] + ':', fontsize=13, fontweight='bold', color=PV.INK, va='center'); xb = 0.016 + 0.0068 * len(X['leg']) + 0.016
+    for (a, b, col), nm in zip(IZA, X['cats']):
+        fig.patches.append(FancyBboxPatch((xb, 0.171), 0.022, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc=col, ec='none'))
+        lab = f'{nm} < {b}' if a == 0 else f'{nm} {a}–{b}' if b < 999 else f'{nm} ≥ {a}'
+        fig.text(xb + 0.026, 0.183, lab, fontsize=10.5, color=PV.MUTED, va='center'); xb += 0.034 + 0.0056 * (len(lab) + 2)
+    fig.text(0.016, 0.152, X['rank'], fontsize=12, fontweight='bold', color=PV.INK, va='center')
+    bx = fig.add_axes([0.035, 0.035, 0.93, 0.1]); bx.set_facecolor('none'); R = T[:16]; xs = np.arange(len(R)); grow = fr.get('grow', 1.0)
+    vals = np.array([c['iza'] for c in R]) * grow
+    bx.bar(xs, np.maximum(vals, 0.05), width=0.72, color=[IZA[icat(c['iza'])][2] for c in R], zorder=2)
+    for x_, c, v in zip(xs, R, vals):
+        bx.annotate(f"{v:.1f}".replace('.', ',' if lang == 'ru' else '.'), (x_, v), xytext=(0, 3), textcoords='offset points', ha='center', fontsize=11, fontweight='bold', color=PV.INK, path_effects=[pe.withStroke(linewidth=3, foreground='white')])
+    top = max(max([c['iza'] for c in R] or [1]) * 1.3, 2); bx.set_ylim(0, top); bx.set_xlim(-0.6, max(len(R), 8) - 0.4)
+    bx.set_xticks(xs); bx.set_xticklabels([c[L] for c in R], fontsize=10, color=PV.MUTED); bx.set_yticks([]); bx.tick_params(length=0)
+    for sp in bx.spines.values(): sp.set_visible(False)
+    fig.savefig(pathlib.Path(C['dir'][lang]) / f'{i:04d}.png', dpi=DPI, facecolor='white'); plt.close(fig)
+
+
 def encode(lang, out):
     fd = pathlib.Path(CTX['dir'][lang]); F = CTX['frames'][lang]
     (fd / 'list.txt').write_text(''.join(f"file '{i:04d}.png'\nduration {fr['d']}\n" for i, fr in enumerate(F)) + f"file '{len(F) - 1:04d}.png'\n")
-    dst = pathlib.Path(out) / f'air24_{lang}.mp4'; tmp = dst.with_name('.' + dst.name + '.part.mp4')
+    dst = pathlib.Path(out) / f'aqi_{lang}.mp4'; tmp = dst.with_name('.' + dst.name + '.part.mp4')
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', str(fd / 'list.txt'), '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-map', '0:v', '-map', '1:a',
                     '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-crf', '20', '-maxrate', '2500k', '-bufsize', '5000k', '-preset', 'slow', '-tune', 'animation',
                     '-c:a', 'aac', '-b:a', '48k', '-shortest', '-movflags', '+faststart', str(tmp)], check=True)
@@ -164,6 +268,8 @@ def encode(lang, out):
 def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); langs = (sys.argv[2] if len(sys.argv) > 2 else 'ru,uz').split(',')
     D = get_data(sys.argv[3] if len(sys.argv) > 3 else None)
+    S = fetch_stations(); T = cities_of(S)
+    json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), source='monitoring.meteo.uz', stations=S, towns=T), open(out / 'stations.json', 'w'), ensure_ascii=False)
     np.savez_compressed(out / 'air.npz', **D)
     times = [dt.datetime.fromisoformat(str(t)) for t in D['times']]; now = dt.datetime.utcnow().replace(minute=0, second=0, microsecond=0)
     k0 = next((k for k, t in enumerate(times) if t >= now), 0); idx = list(range(k0, min(k0 + 25, len(times)), 3))  # a step of 3 hours
@@ -177,7 +283,7 @@ def main():
     loc = lambda t: t + dt.timedelta(hours=5)
     CTX.update(sea=[np.asarray(r) for r in WAT['ocean']] + [np.asarray(l_['r']) for l_ in WAT['lakes']], borders=borders, lat=lat, lon=lon,
                relief=PV.relief_layer(EXT[0], EXT[1], LA0, LA1), tash=np.array([float(np.nan_to_num(D['t_us_aqi'][0, k])) for k in idx]),
-               hl=[f"{loc(times[k]):%H}:00" for k in idx], frames={}, dir={})
+               hl=[f"{loc(times[k]):%H}:00" for k in idx], frames={}, dir={}, stations=S, towns_obs=T, obs_date=max([x['date'] for x in S] or [dt.date.today().isoformat()]))
     N = 12  # in-between frames per 3-hour step
     for lang in langs:
         X = TX[lang]; F = []
@@ -190,12 +296,19 @@ def main():
                 F.append(dict(A=A, Du=Du, towns=towns, s=n_, when=f"{X['wd'][t.weekday()]} {t:%d.%m} · {t:%H}:00", prog=(n_ + a) / max(1, len(idx) - 1), d=2.25 / N))
         F[-1] = dict(F[-1], d=1.5)
         intro = [dict(F[0], card='intro', a=1.0, fade=0.0, d=1.4)] + [dict(F[0], card='intro', a=float(a_), fade=float(1 - a_), d=0.07) for a_ in np.linspace(1, 0, 9)[1:]]
-        CTX['frames'][lang] = intro + F + [dict(F[-1], card='end', d=3.0)]; CTX['dir'][lang] = tempfile.mkdtemp()
+        OB = []
+        if T:  # the official part: the towns appear one by one (the dirtiest first), the bars grow, then a pause
+            n = len(T); step = min(0.18, 3.6 / n)
+            OB += [dict(mode='obs', shown=0, grow=0.0, prog=0.0, d=0.6)]
+            OB += [dict(mode='obs', shown=k + 1, pop=True, grow=(k + 1) / n, prog=0.5 * (k + 1) / n, d=step) for k in range(n)]
+            OB += [dict(mode='obs', shown=n, grow=1.0, prog=0.5, d=4.0)]
+        F = [dict(f, prog=(0.5 + 0.5 * f['prog']) if T else f['prog']) for f in F]
+        CTX['frames'][lang] = intro + OB + F + [dict(F[-1], card='end', d=3.0)]; CTX['dir'][lang] = tempfile.mkdtemp()
     jobs = [(l, i) for l in langs for i in range(len(CTX['frames'][l]))]
     with mp.get_context('fork').Pool(max(1, os.cpu_count() or 1)) as pool:
         list(pool.imap_unordered(draw, jobs, chunksize=4))
         for l in langs: print(pool.apply(encode, (l, str(out))), flush=True)
-    json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), first=str(times[idx[0]]), last=str(times[idx[-1]]), fetched=float(D['fetched'])), open(out / 'meta.json', 'w'))
+    json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), first=str(times[idx[0]]), last=str(times[idx[-1]]), fetched=float(D['fetched']), obs_date=CTX['obs_date'], stations=len(S), towns=len(T)), open(out / 'meta.json', 'w'))
 
 
 if __name__ == '__main__':

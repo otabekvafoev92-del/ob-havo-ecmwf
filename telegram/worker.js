@@ -1438,8 +1438,18 @@ async function sendAir(env, chat, lang, rid) {
   if (rid === 'UZ') {  // in Uzbekistan the same message carries the card of the day (branch air): one post, never a second message
     const ab = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null);
     if (ab && ab.commit) {
+      // the video: the official index of Uzhydromet by town, then the 24-hour forecast (tools/air_video.py); the old card is the fallback
+      const raw = f => `https://raw.githubusercontent.com/${REPO}/${ab.commit.sha}/${f}`, L = lang === 'ru' || lang === 'en' ? 'ru' : 'uz';
+      const ST = await fetch(raw('stations.json')).then(r => r.ok ? r.json() : null).catch(() => null), T = ST && ST.towns ? ST.towns : [];
+      const IZ = { uz: ['🏭 <b>O‘zgidromet o‘lchovlari (IZA)</b>', 'eng yuqori', 'past', 'ko‘tarilgan', 'yuqori', 'juda yuqori', 'Manba: O‘zgidromet'], ru: ['🏭 <b>Измерения Узгидромета (ИЗА)</b>', 'выше всего', 'низкий', 'повышенный', 'высокий', 'очень высокий', 'Источник: Узгидромет'] }[L];
+      const lvl = v => v < 5 ? IZ[2] : v < 7 ? IZ[3] : v < 14 ? IZ[4] : IZ[5], f1 = v => (L === 'ru' ? v.toFixed(1).replace('.', ',') : v.toFixed(1));
+      const tash = T.find(t => t.ru === 'Ташкент'), iza = T.length ? [IZ[0], `${IZ[1]}: ${T.slice(0, 3).map(t => `${esc(t[L])} ${f1(t.iza)}`).join(', ')} — ${lvl(T[0].iza)}`, ...(tash ? [`${esc(tash[L])}: ${f1(tash.iza)} — ${lvl(tash.iza)}`] : []), `<i>${IZ[6]}</i>`].join('\n') : '';
+      const cap = [text, iza].filter(Boolean).join('\n\n'), fit = cap.replace(/<[^>]+>/g, '').length <= 1000;
+      await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+      const v = await tg(env, 'sendVideo', { chat_id: chat, video: raw(`aqi_${L}.mp4?v=${Date.parse(ab.commit.commit.committer.date)}`), supports_streaming: true, width: 1920, height: 1080, ...(fit ? { caption: cap, parse_mode: 'HTML', ...(kb ? { reply_markup: kb } : {}) } : {}) });
+      if (v.ok) { if (!fit) await tg(env, 'sendMessage', { chat_id: chat, text: cap, parse_mode: 'HTML', ...(kb ? { reply_markup: kb } : {}) }); return v; }
       await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
-      const r = await tg(env, 'sendPhoto', { chat_id: chat, photo: `https://raw.githubusercontent.com/${REPO}/${ab.commit.sha}/air_card_tri.png?v=${Date.parse(ab.commit.commit.committer.date)}`, caption: text, parse_mode: 'HTML', ...(kb ? { reply_markup: kb } : {}) });
+      const r = await tg(env, 'sendPhoto', { chat_id: chat, photo: `${raw('air_card_tri.png')}?v=${Date.parse(ab.commit.commit.committer.date)}`, caption: text, parse_mode: 'HTML', ...(kb ? { reply_markup: kb } : {}) });
       if (r.ok) return r;
     }
   }
