@@ -229,6 +229,13 @@ export default {
       const r = (await env.DB.prepare("SELECT k, substr(v, 1, 200) AS v FROM meta WHERE (k LIKE ?1 OR k LIKE 'run_last_%') AND k NOT LIKE 'kb%' AND k NOT LIKE 'rxfid%' ORDER BY k LIMIT 200").bind('%' + d + '%').all()).results || [];
       return new Response(JSON.stringify({ now: new Date().toISOString(), day: d, flags: r }), { headers: { 'content-type': 'application/json' } }); }
     if (req.method === 'GET' && url.pathname === '/chan') { await db(env); const r = (await env.DB.prepare('SELECT sec, hour, last_day FROM notif WHERE chat_id = ?1 ORDER BY hour').bind(CHAN).all()).results; return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } }); }  // the channel's schedule (sections and hours only)
+    if (req.method === 'GET' && url.pathname === '/usage') { await db(env); const q = async sql => (await env.DB.prepare(sql).all().catch(e => ({ results: [{ error: String(e.message) }] }))).results;  // what is used (counts only, no user data)
+      const o = { uses: await q("SELECT k, SUM(n) n, COUNT(*) days FROM uses WHERE day >= date('now','-30 day') GROUP BY k ORDER BY n DESC"), uses_since: await q('SELECT MIN(day) d FROM uses'),
+        notif: await q('SELECT sec, lang, COUNT(*) n, SUM(chat_id > 0) prv, SUM(chat_id < 0) grp FROM notif GROUP BY sec, lang ORDER BY sec'), users: await q("SELECT lang, COUNT(*) n, SUM(seen >= date('now','-7 day')) active7, SUM(seen >= date('now','-30 day')) active30 FROM users GROUP BY lang"),
+        subs: await q('SELECT type, lang, COUNT(*) n FROM subs GROUP BY type, lang'), mtn: await q('SELECT lang, COUNT(*) n FROM mtn GROUP BY lang'), watch: await q('SELECT on_, COUNT(*) n FROM watch GROUP BY on_'),
+        places30: await q("SELECT lang, SUM(n) n, COUNT(DISTINCT lat || ',' || lon) places FROM pvq WHERE day >= date('now','-30 day') GROUP BY lang"), searches30: await q("SELECT SUM(n) n, COUNT(*) q FROM searches WHERE day >= date('now','-30 day')"),
+        dstat: await q('SELECT * FROM dstat ORDER BY day DESC LIMIT 14'), hits30: await q("SELECT SUM(n) n FROM hits WHERE day >= date('now','-30 day')") };
+      return new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } }); }
     if (req.method === 'GET' && url.pathname === '/broadcast') { const r = await broadcast(env); return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } }); }
     if (req.method !== 'POST') return new Response('Osmon bot is running. Open /setup once to connect it to Telegram.');
     if (req.headers.get('x-telegram-bot-api-secret-token') !== await secret(env)) return new Response('forbidden', { status: 403 });
@@ -4108,11 +4115,18 @@ async function kbSend(env, chat, lang, region) {
   const r = await tg(env, 'sendMessage', { chat_id: chat, text: KBR[L], disable_notification: true, reply_markup: replyKb(env, L, NAMES[region] ? region : 'UZ') });
   return !!(r && r.ok);
 }
+function useKey(up) {  // what was used — a button, a command, a deep link — as a short key, no user data (counted per day in «uses»)
+  const cb = up.callback_query; if (cb) { const d = String(cb.data || ''); return 'cb:' + (d.split(':').slice(0, /^(FD|FV|V|M|R|P|W|C|A|Q|T|H|G|X)$/.test(d.split(':')[0]) ? 1 : 1).join(':') || '?').slice(0, 24); }
+  const m = up.message; if (!m || !m.text) return null; const t = m.text.trim();
+  if (t.startsWith('/')) { const [c, arg] = t.split(/\s+/); const a = (arg || '').replace(/^(ru|en|uz)_/, '$1_*').replace(/_(uz|ru|en)$/, '').replace(/\d{5,}/g, '#').slice(0, 20); return 'cmd:' + c.replace(/@\w+$/, '').slice(0, 16) + (a ? ' ' + a : ''); }
+  return /^\p{Extended_Pictographic}/u.test(t) && t.length < 48 ? 'kb:' + t.slice(0, 32) : null;  // the reply-keyboard buttons start with an emoji; free text (city names) is not kept
+}
 async function handle(up, env) {
   const m_ = up.message || (up.callback_query && up.callback_query.message), cid = m_ && m_.chat && m_.chat.type === 'private' ? m_.chat.id : 0;
   let pre = null; if (cid && env.DB) { await db(env); pre = await env.DB.prepare('SELECT lang, region FROM users WHERE chat_id = ?1').bind(cid).first().catch(() => null); }
   env.__from = (up.message && up.message.from) || (up.callback_query && up.callback_query.from) || null;
   env.__lp = !!(up.callback_query && /^(RSY|LS|S):/.test(up.callback_query.data || '')); const r = await handle0(up, env);
+  if (env.DB && (cid || (up.callback_query && up.callback_query.message))) { try { const k = useKey(up); if (k) await env.DB.prepare("INSERT INTO uses (day, k, n) VALUES (?1, ?2, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1").bind(todayTZ(), k).run(); } catch (e) { console.log('uses', e && e.message); } }
   if (cid && env.DB) { try { if (pre && pre.lang && !env.__lp) await kbSend(env, cid, pre.lang, pre.region); else await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?1, ?2)').bind(`kb4_${cid}`, 'new').run(); } catch (e) { console.log('kbSend', e && e.message); } }
   return r;
 }
@@ -4860,6 +4874,7 @@ async function db(env) {
   // who used the bot on which day (Tashkent date) and a daily snapshot of the auto-send subscriptions: for the admin's 📈 Динамика
   await env.DB.exec('CREATE TABLE IF NOT EXISTS daily (day TEXT, chat_id INTEGER, PRIMARY KEY (day, chat_id))');
   await env.DB.exec('CREATE TABLE IF NOT EXISTS dstat (day TEXT PRIMARY KEY, prv INTEGER, grp INTEGER, mtn INTEGER, users INTEGER)');
+  await env.DB.exec('CREATE TABLE IF NOT EXISTS uses (day TEXT, k TEXT, n INTEGER, PRIMARY KEY (day, k))');
   await env.DB.exec('CREATE TABLE IF NOT EXISTS watch (chat_id INTEGER PRIMARY KEY, lat REAL, lon REAL, name TEXT, lang TEXT, on_ INTEGER, asked TEXT, st TEXT, checked TEXT)');
   await env.DB.exec('CREATE TABLE IF NOT EXISTS notif (chat_id INTEGER, sec TEXT, hour INTEGER, lang TEXT, region TEXT, last_day TEXT, added TEXT, PRIMARY KEY (chat_id, sec))');
 }
