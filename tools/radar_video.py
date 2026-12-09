@@ -300,9 +300,9 @@ def cyclones(wx_npz, run_h0, hours, run_dt=None):
     def when(h, L):
         if not run_dt: return ''
         t = run_dt + dt.timedelta(hours=h + TZ); return f"{t.day:02d}.{t.month:02d} {t.hour:02d}:00"
-    out = {}
+    out = {}; short = {}
     for L in ('uz', 'ru', 'en'):
-        paras = []
+        paras = []; sl = []
         for s_ in sysl:
             tr = s_['track']; p0, p1 = tr[0][1], tr[-1][1]; lo0, la0 = tr[0][2], tr[0][3]; dx = s_['lo_end_u'] - lo0; dy = tr[-1][3] - la0; B = s_['box'][L]; low = s_['kind'] == 'low'
             if s_['part'] in ('W', 'E'):
@@ -338,7 +338,16 @@ def cyclones(wx_npz, run_h0, hours, run_dt=None):
                 s1 = f"{who} {mv}{' and ' + trend if trend else ''}." if s_['full'] else (f"{who} {mv + ' and ' if moved else ''}merges with the {'cyclone' if low else 'anticyclone'} {s_['into']['box'][L][0]} around {when(tr[-1][0], L)}." if s_['into'] else f"{who} {mv + ', ' if moved else ''}is traced until {when(tr[-1][0], L)}, then breaks up.")
                 s2 = (f"Central pressure {'rises' if dp > 0 else 'falls'} from {round(p0)} to {round(p1)} hPa." if dp else (f"Central pressure stays near {round(p0)} hPa." if steady else f"Central pressure is {round(p0)} hPa at the start and at the end."))
             paras.append(f"{em} {s1} {s2}")
-        out[L] = '\n\n'.join(paras)
+            # one short line per system for a caption: where, which way, how it develops, the pressure
+            kind_w = {'uz': 'siklon' if low else 'antisiklon', 'ru': 'циклон' if low else 'антициклон', 'en': 'cyclone' if low else 'anticyclone'}[L]
+            wsh = {'uz': f"{where} {kind_w}", 'ru': f"{kind_w.capitalize()} {where}", 'en': f"{kind_w.capitalize()} {where}"}[L]
+            way = (DIRS[L][dk] if L != 'en' else 'moves ' + DIRS[L][dk]) if moved else {'uz': 'joyida', 'ru': 'на месте', 'en': 'stationary'}[L]
+            if s_['full']: tail = f"{trend or {'uz': 'o‘zgarmaydi', 'ru': 'без изменений', 'en': 'little change'}[L]} ({round(p0)}→{round(p1)} {'gPa' if L == 'uz' else 'гПа' if L == 'ru' else 'hPa'})"
+            elif s_['into']: tail = {'uz': f"{when(tr[-1][0], L)} atrofida qo‘shilib ketadi", 'ru': f"около {when(tr[-1][0], L)} сливается с соседним", 'en': f"merges around {when(tr[-1][0], L)}"}[L]
+            else: tail = {'uz': f"{when(tr[-1][0], L)} gacha, so‘ng yemiriladi", 'ru': f"до {when(tr[-1][0], L)}, затем разрушается", 'en': f"until {when(tr[-1][0], L)}, then breaks up"}[L]
+            sl.append(f"{em} {wsh}: {way}, {tail}")
+        out[L] = '\n\n'.join(paras); short[L] = '\n'.join(sl)
+    out['short'] = short
     return out
 
 
@@ -562,7 +571,7 @@ def main():
         try:
             cy = cyclones(a.npz[1], start, n, data.run)
             if cy:
-                for L in meta['analysis']: meta['analysis'][L]['c'] = cy[L]
+                for L in meta['analysis']: meta['analysis'][L]['c'] = cy[L]; meta['analysis'][L]['cs'] = cy['short'][L]
         except Exception as e: print('cyclones failed', repr(e))
     for L in a.langs.split(','):
         for which in a.which.split(','):

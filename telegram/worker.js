@@ -775,8 +775,9 @@ function fogCaption(F) {  // the channel: everything under the video, short — 
   return head + tail;
 }
 async function fogChan(env, F, video) {  // the channel: ONE post — the video with the short fog text under it (bold = fog likely, 60% or more)
-  const cap = fogCaption(F); if (!cap) return null;
-  const v = await tg(env, 'sendVideo', { chat_id: CHAN, video, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML', nosig: true, caption: cap });
+  let cap = fogCaption(F); if (!cap) return null; cap = cap.replace('\n🛰️ @ObHavo_ECMWF_bot', `\n${EN_LINK('fog')} · 🛰️ @ObHavo_ECMWF_bot`);
+  const T = fogTexts(F); if (T) await enKeep(env, 'fog', [T.head.split('\n\n')[2] || '', '', ...T.blocks.map(b => b.replace(/ · [^<\n]*<\/b>/, '</b>'))].join('\n').slice(0, 3900));
+  const v = await tg(env, 'sendVideo', { chat_id: CHAN, video, supports_streaming: true, width: 1920, height: 1080, parse_mode: 'HTML', nosig: true, caption: cap, reply_markup: { inline_keyboard: [[{ text: '🌐 English', url: 'https://t.me/ObHavo_ECMWF_bot?start=en_fog' }]] } });
   if (v.ok) await setKv(env, `chan_fog_ids_${todayTZ()}`, JSON.stringify([v.result.message_id])); return v;
 }
 async function fogRedo(env) {  // once (07.12.2026): tonight's fog post (old data, old text) is removed and posted again from a fresh mixed forecast
@@ -1877,11 +1878,11 @@ async function chanRadarW(env, mi, day) {  // 15:00: Radar · 72 h · the whole 
   const key = `chan_radarw_${day}`; if (mi < 900 || (await kv(env, key))) return;
   const info = await radarInfoW(env); if (!info || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return; await setKv(env, key, '1');
   const m = info.meta;
+  await enKeep(env, 'radarw', radarEnglish(info));
   const media = ['precip', 'temp'].map((w, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_uz.mp4`, width: m.width || 1920, height: m.height || 1080, duration: Math.round(m.duration || 15), supports_streaming: true,
-    ...(i ? {} : { caption: '📡 <b>Radar · 72 soat · Butun dunyo</b>\n📡 <b>Радар · 72 часа · Весь мир</b>', parse_mode: 'HTML' }) }));
+    ...(i ? {} : { caption: radarCaption2(info, 'radarw'), parse_mode: 'HTML' }) }));
   const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, nosig: true }); if (!r.ok) { console.log('chan radarw', r.description); await setKv(env, key, ''); return; }
-  const t = await tg(env, 'sendMessage', { chat_id: CHAN, text: radarwText(info), parse_mode: 'HTML', disable_notification: true, reply_parameters: { message_id: r.result[0].message_id } });
-  await setKv(env, `chan_radarw_ids_${day}`, JSON.stringify([...(r.result || []).map(x => x.message_id), t.ok ? t.result.message_id : null].filter(Boolean)));
+  await setKv(env, `chan_radarw_ids_${day}`, JSON.stringify((r.result || []).map(x => x.message_id)));
 }
 async function radarwRedo(env) {  // once (07.12.2026): today's first world post (two albums, two texts) is removed and posted again in the new form
   if (await kv(env, 'radarw_redo_1207')) return;
@@ -1914,6 +1915,29 @@ function radarCap(meta, which, L, builtIso) {
   return `📡 <b>${which === 'p' ? X.pt : X.tm} · ${X.h} · ${X.area}</b>\n${X.unit[which]}\n📅 ${X.per}: ${fmtTk(meta.start)} — ${fmtTk(end)} (${X.tz})${an ? `\n\n💬 ${an}` : ''}`;
 }
 // the album for the channel and the groups: one caption (an album shows only the first one) with both analyses
+// THE CHANNEL'S POST STYLE (docs/post-style.md): ONE post per subject — the media and, under it, one caption: the title once (uz · ru), then a short
+// comment in Uzbek, then the same in Russian; English only behind the «🌐 English» button/link (the bot sends it). No second album, no separate text.
+async function enKeep(env, key, text) { await setKv(env, `en_post_${key}`, text.slice(0, 3900)); }
+const EN_LINK = k => `<a href="https://t.me/ObHavo_ECMWF_bot?start=en_${k}">🌐 English</a>`;
+function fitCaption(head, blocks, tail, max = 1000) {  // blocks: [[line, …] per language]; the last lines of each block are dropped until the caption fits
+  const vis = t => t.replace(/<[^>]+>/g, '').length, B = blocks.map(b => [...b]);
+  let cap = () => [head, ...B.map(b => b.join('\n')), tail].filter(Boolean).join('\n\n');
+  while (vis(cap()) > max && B.some(b => b.length > 1)) B.forEach(b => { if (b.length > 1) b.pop(); });  // the same line goes from every language
+  return cap();
+}
+function radarCaption2(info, key) {  // the radar (Central Asia or the whole world): one caption, uz then ru, the cyclones when there are any
+  const m = info.meta, an = m.analysis || {}, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString(), w = m.area === 'world';
+  const per = `${fmtTk(m.start)} → ${fmtTk(end)}`, ttl = w ? 'Radar · 72 soat · Butun dunyo · Радар · 72 часа · Весь мир' : 'Radar · 72 soat · Markaziy Osiyo · Радар · 72 часа · Центральная Азия';
+  const one = s_ => String(s_ || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const DAY = /^(Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba|Yakshanba|Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)/;
+  const blk = L => { const a = an[L] || {}, t = one(a.t), tk = [...t.filter(x => !DAY.test(x)), ...t.filter(x => DAY.test(x))];  // the conclusions first, the days after
+    return [`🌧 ${esc(one(a.p).join(' '))}`, ...(tk.length ? [`🌡 ${esc(tk[0])}`] : []), ...one(a.cs).map(esc), ...tk.slice(1).map(x => `   ${esc(x)}`)]; };
+  return fitCaption(`📡 <b>${ttl}</b>\n🗓 ${per}`, [blk('uz'), blk('ru')], EN_LINK(key));
+}
+function radarEnglish(info) {
+  const m = info.meta, a = (m.analysis || {}).en || {}, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString();
+  return [`📡 <b>Radar · 72 hours · ${m.area === 'world' ? 'Whole world' : 'Central Asia'}</b>`, `🗓 ${fmtTk(m.start)} → ${fmtTk(end)} (Asia/Tashkent)`, '', `🌧 ${esc(a.p || '')}`, '', `🌡 ${esc(a.t || '')}`, ...(a.c ? ['', '<b>Cyclones and anticyclones · 72 hours</b>', esc(a.c)] : [])].join('\n');
+}
 function radarAlbum(info, L) {
   const X = RDX[L] || RDX.ru, m = info.meta, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString();
   const caption = `📡 <b>${X.btn.replace('📡 ', '')} · ${X.h} · ${X.area}</b>\n📅 ${X.per}: ${fmtTk(m.start)} — ${fmtTk(end)} (${X.tz})\n\n🌧 <b>${X.pt}</b>\n${radarAn(m, L, 'p')}\n\n🌡 <b>${X.tm}</b>\n${radarAn(m, L, 't')}`;
@@ -1940,15 +1964,16 @@ async function chanRadar(env, now, day) {
   const key = `chan_radar2_${day}`; if (now.getUTCHours() * 60 + now.getUTCMinutes() < RADAR_CHAN_MIN) return;
   const info = await radarInfo(env, true); if (!info || !info.meta.analysis || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return;   // only the video with its analysis, built today
   if (!(await kv(env, key))) {
-    await setKv(env, key, '1'); let firstMid = null;
-    for (const L of ['uz', 'ru']) {
-      const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media: radarAlbum(info, L), disable_notification: L === 'ru' }); if (!r.ok) { console.log('chan radar', L, r.description); await specNote(env, `radar_${day}`, `📡 Радар не ушёл в канал (${L}): ${r.description}`).catch(() => {}); if (L === 'uz') { await setKv(env, key, ''); return; } }
+    await setKv(env, key, '1'); let firstMid = null; await enKeep(env, 'radar', radarEnglish(info));
+    for (const L of ['uz']) {
+      const media = radarAlbum(info, L).map((x, i) => i ? x : { ...x, caption: radarCaption2(info, 'radar'), parse_mode: 'HTML' });
+      const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, nosig: true }); if (!r.ok) { console.log('chan radar', L, r.description); await specNote(env, `radar_${day}`, `📡 Радар не ушёл в канал (${L}): ${r.description}`).catch(() => {}); if (L === 'uz') { await setKv(env, key, ''); return; } }
       else if (L === 'uz' && r.result && r.result[0]) firstMid = r.result[0].message_id;
     }
     // the comment: today's weather in every region (the order of the region buttons) and two buttons into the bot
     const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null);
     const txt = A && A.adm1 ? repRegionsBi(A) || null : null;
-    const kb = { inline_keyboard: [[{ text: '🎬 15 kun · 3 soat · 15 дней', url: 'https://t.me/ObHavo_ECMWF_bot?start=p15_uz' }], [{ text: '📈 Viloyatlar: 7 kun soatma-soat · Области: 7 дней', url: 'https://t.me/ObHavo_ECMWF_bot?start=mg_uz' }]] };
+    const kb = { inline_keyboard: [[{ text: '🎬 15 kun · 3 soat · 15 дней', url: 'https://t.me/ObHavo_ECMWF_bot?start=p15_uz' }], [{ text: '📈 Viloyatlar: 7 kun soatma-soat · Области: 7 дней', url: 'https://t.me/ObHavo_ECMWF_bot?start=mg_uz' }], [{ text: '🌐 English', url: 'https://t.me/ObHavo_ECMWF_bot?start=en_radar' }]] };
     if (txt) await tg(env, 'sendMessage', { chat_id: CHAN, text: txt, parse_mode: 'HTML', disable_notification: true, reply_markup: kb, ...(firstMid ? { reply_parameters: { message_id: firstMid } } : {}) });
   }
   // the groups of the bot: the same album in the group's language, a few groups per tick
@@ -4232,6 +4257,8 @@ async function privateMsg(msg, env) {
   await saveUser(env, chat.id, who(msg.from));
   { const dl = text.trim().match(/^\/start(?:@\w+)?\s+map_(uz|ru|en)$/);  // came from a button under a channel post: the regions' weather map right away, in that language
     if (dl) { const L = dl[1]; await saveUser(env, chat.id, { lang: L }); return sendRegions(env, chat.id, L, 'UZ'); } }
+  { const dl = text.trim().match(/^\/start(?:@\w+)?\s+en_(radar|radarw|fog|[a-z0-9]{2,12})$/);  // «🌐 English» under a channel post
+    if (dl) { const t = await kv(env, `en_post_${dl[1]}`); return tg(env, 'sendMessage', { chat_id: chat.id, text: t || 'The English version of this post is not available yet.', parse_mode: 'HTML', disable_web_page_preview: true }); } }
   { const dl = text.trim().match(/^\/start(?:@\w+)?\s+(p15|mg)_(uz|ru|en)$/);  // the buttons under the channel's radar: the 15-day video / the regions' 7-day meteogram
     if (dl) {
       const L = dl[2] === 'ru' ? 'ru' : 'uz', isP = dl[1] === 'p15', b = await ghApi(env, `branches/${isP ? 'p15' : 'mgram'}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
