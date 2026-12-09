@@ -51,22 +51,29 @@ def points():
 def fetch(P, day):
     import requests
     out = []
-    for i in range(0, len(P), 100):
-        ch = P[i:i + 100]
+    for i in range(0, len(P), 50):  # 100 per call kept timing out (Dec 8-9); smaller batches answer faster
+        ch = P[i:i + 50]
         url = 'https://api.open-meteo.com/v1/forecast'
         q = dict(latitude=','.join(f"{p['lat']:.2f}" for p in ch), longitude=','.join(f"{p['lon']:.2f}" for p in ch),
                  daily='temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_gusts_10m_max', wind_speed_unit='ms',
                  timezone='auto', start_date=day, end_date=day)
+        r = None
         for a in range(4):
-            r = requests.get(url, params=q, timeout=120)
+            try:
+                r = requests.get(url, params=q, timeout=90)
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
+                print('open-meteo', i, 'try', a, type(e).__name__, flush=True); r = None; time.sleep(15 * (a + 1)); continue
             if r.status_code == 429: time.sleep(30); continue
             r.raise_for_status(); break
+        if r is None or r.status_code != 200:
+            print('open-meteo: skip batch', i, flush=True); continue  # a few missing places still leave the world's extremes
         j = r.json(); j = j if isinstance(j, list) else [j]
         for p, x in zip(ch, j):
             d = x.get('daily') or {}
             v = lambda k: (d.get(k) or [None])[0]
             out.append(dict(p, tmax=v('temperature_2m_max'), tmin=v('temperature_2m_min'), pr=v('precipitation_sum'), sn=v('snowfall_sum'), gu=v('wind_gusts_10m_max')))
         time.sleep(1.5)
+    if len(out) < len(P) // 3: raise SystemExit(f'open-meteo: only {len(out)} of {len(P)} places')
     return out
 
 
