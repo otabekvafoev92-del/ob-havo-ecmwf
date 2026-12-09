@@ -20,7 +20,8 @@
 
 9. **Under every post: two buttons** — «🤖 Botda ochish · Открыть в боте» and «🌐 English» (`chanKb`).
    Where the post's video exists in English (the story «tomorrow», the Amirsoy cameras), the English button sends that video.
-10. **One video, not three.** A video made in several languages goes to the channel in Uzbek only; the Russian one serves the bot's users.
+10. **The links of the channel and the bot** end every post in one line: `🌐 English · 📣 @osmon_obhavo · 🛰️ @ObHavo_ECMWF_bot` (`promo` in `tg`); captions are fitted to 960 characters to leave room for it.
+11. **One video, not three.** A video made in several languages goes to the channel in Uzbek only; the Russian one serves the bot's users.
 
 The posts of the day and where they are made:
 07:10 brief `chanBrief` · 07:30 mountains `sendMountains`/`mtnCap` · 08:00 satellite `sendSat` · 08:30 radar `chanRadar` ·

@@ -241,7 +241,7 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = async (name, f) => { let res = 'ok'; try { await f(); } catch (e) { console.log(name, e && e.stack); res = 'ERR ' + String((e && e.message) || e).slice(0, 140); } if (ev && ev.cron === WATCH_CRON) { try { await setKv(env, 'run_last_' + name, new Date().toISOString().slice(11, 19) + ' ' + res); } catch (e) { /* the limit of queries per run: the log is not worth more */ } } };   // the last result of each posting job (read by /flags)
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('rwfix9', () => radarwFix1209(env)); await run('start', () => startTick(env)); await run('chan', () => chanTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('spec', () => specTick(env));  /* the one-off clean-ups of 07.12 are done and removed: each run has a small budget */ if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('rwfix9', () => radarwFix1209b(env)); await run('start', () => startTick(env)); await run('chan', () => chanTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('spec', () => specTick(env));  /* the one-off clean-ups of 07.12 are done and removed: each run has a small budget */ if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
       await run('stale', () => staleTick(env));
       await run('health', () => healthTick(env));
@@ -382,7 +382,15 @@ async function notifRowFor(env, chat) {  // the "Notify me about forecasts" row,
 }
 // no country flags in the texts of the posts (the translations stay): a flag is two «regional indicator» letters; the buttons keep theirs
 const noFlags = t => typeof t === 'string' ? t.replace(/[\u{1F1E6}-\u{1F1FF}]{2}\uFE0F?[ \u00A0]?/gu, '') : t;
+const PROMO = '📣 @osmon_obhavo · 🛰️ @ObHavo_ECMWF_bot';  // the channel and the bot, under every channel post
+const promo = t => { if (typeof t !== 'string' || /@osmon_obhavo/.test(t)) return t; const ls = t.replace(/\s+$/, '').split('\n'), last = ls[ls.length - 1];
+  if (/start=en_/.test(last)) { ls[ls.length - 1] = `${last} · ${PROMO}`; return ls.join('\n'); } return `${ls.join('\n')}\n\n${PROMO}`; };
 async function tg(env, method, body) {
+  if (body && body.nosig && body.chat_id === CHAN) {  // a channel post in the new look: the links of the channel and the bot at the end (one line)
+    if (typeof body.caption === 'string') body = { ...body, caption: promo(body.caption) };
+    else if (typeof body.text === 'string' && method === 'sendMessage') body = { ...body, text: promo(body.text) };
+    else if (method === 'sendMediaGroup' && body.media && body.media[0] && typeof body.media[0].caption === 'string') body = { ...body, media: [{ ...body.media[0], caption: promo(body.media[0].caption) }, ...body.media.slice(1)] };
+  }
   if (body && body.nosig) { const { nosig, ...rest } = body; const r0 = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(rest) }); return r0.json(); }  // sent as it is: no notice, no links added
   if (body && /^send(Photo|Video|Animation|Document|Audio)$/.test(method) && (typeof body.caption === 'string' || /^send(Video|Animation)$/.test(method))) body = { ...body, caption: sig(body.caption || '', 1024, undefined, body.parse_mode === 'HTML') };
   else if (body && method === 'sendMediaGroup' && Array.isArray(body.media) && body.media[0]) body = { ...body, media: [{ ...body.media[0], caption: sig(body.media[0].caption || '', 1024, undefined, body.media[0].parse_mode === 'HTML') }, ...body.media.slice(1)] };
@@ -1629,7 +1637,7 @@ async function sendSat(env, chat, lang, rid, kind) {
   const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('supports_streaming', 'true');
   if (chat === CHAN) {  // the channel: one caption uz then ru, English behind the button
     const c = L2 => (SATX[L2] || SATX.ru)[kind === 'rain' ? 'capr' : 'capc'];
-    fd.append('caption', `🛰 <b>Sun’iy yo‘ldosh · 6 soat · Спутник · 6 часов</b>\n\n${c('uz')}\n\n${c('ru')}\n\n🕓 ${SATX.uz.last} · ${SATX.ru.last}: ${t}`); fd.append('parse_mode', 'HTML');
+    fd.append('caption', promo(`🛰 <b>Sun’iy yo‘ldosh · 6 soat · Спутник · 6 часов</b>\n\n${c('uz')}\n\n${c('ru')}\n\n🕓 ${SATX.uz.last} · ${SATX.ru.last}: ${t}`)); fd.append('parse_mode', 'HTML');
     fd.append('reply_markup', JSON.stringify(chanKb('sat6'))); await enKeep(env, 'sat6', `🛰 <b>Satellite · 6 hours · ${NAMES[rid].en || 'Uzbekistan'}</b>\n${c('en')}\n🕓 ${SATX.en.last}: ${t}`);
   } else fd.append('caption', sig(`${FLAG[rid]} ${NAMES[rid][lang]} · ${kind === 'rain' ? X.capr : X.capc} · ${X.last} ${t}`));
   fd.append('video', new Blob([v], { type: 'video/mp4' }), `${rid}_${kind}.mp4`);
@@ -1924,6 +1932,12 @@ async function radarwFix1209(env) {  // once (09.12.2026): today's world post �
   let d = 'none'; if (ids.length > 2) { const r = await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: ids[ids.length - 1] }); d = r.ok ? 'ok' : r.description; }
   await setKv(env, 'radarw_fix_1209', `caption ${e.ok ? 'ok' : e.description} text ${d}`);
 }
+async function radarwFix1209b(env) {  // once (09.12.2026): the links of the channel and the bot added to today's world post
+  if (await kv(env, 'radarw_fix_1209b')) return; const w = await radarInfoW(env); if (!w || !w.meta.analysis || !w.meta.analysis.uz || !w.meta.analysis.uz.cs) return;
+  const ids = JSON.parse((await kv(env, 'chan_radarw_ids_2026-12-09')) || '[]'); await setKv(env, 'radarw_fix_1209b', 'run'); if (!ids.length) return;
+  const e = await tg(env, 'editMessageCaption', { chat_id: CHAN, message_id: ids[0], caption: radarCaption2(w, 'radarw'), parse_mode: 'HTML', nosig: true });
+  await setKv(env, 'radarw_fix_1209b', e.ok ? 'ok' : String(e.description));
+}
 async function chanRadarW(env, mi, day) {  // 15:00: Radar · 72 h · the whole world — ONE album (the two videos once) and ONE text: Russian, Uzbek, the cyclones, the notice once
   const key = `chan_radarw_${day}`; if (mi < 900 || (await kv(env, key))) return;
   const info = await radarInfoW(env); if (!info || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return; await setKv(env, key, '1');
@@ -1979,7 +1993,7 @@ function biCap(c, tail = '') {  // {uz: 'emoji <b>title</b>\nbody', ru: …} →
   return fitCaption(`${hu} · ${hr.replace(/^[^<\p{L}]+/u, '')}`, [bu.split('\n').filter(Boolean), br.split('\n').filter(Boolean)].filter(b => b.length), tail);
 }
 const EN_LINK = k => `<a href="https://t.me/ObHavo_ECMWF_bot?start=en_${k}">🌐 English</a>`;
-function fitCaption(head, blocks, tail, max = 1000) {  // blocks: [[line, …] per language]; the last lines of each block are dropped until the caption fits
+function fitCaption(head, blocks, tail, max = 960) {  // blocks: [[line, …] per language]; the last lines of each block are dropped until the caption fits
   const vis = t => t.replace(/<[^>]+>/g, '').length, B = blocks.map(b => [...b]);
   let cap = () => [head, ...B.map(b => b.join('\n')), tail].filter(Boolean).join('\n\n');
   while (vis(cap()) > max && B.some(b => b.length > 1)) B.forEach(b => { if (b.length > 1) b.pop(); });  // the same line goes from every language
