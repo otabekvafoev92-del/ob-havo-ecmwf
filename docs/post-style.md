@@ -18,5 +18,15 @@
 8. **Emoji as markers only** at the start of a line: 📡 🗓 🌧 🌡 🌀 🔵 🌫 📍 👁 🕓; bold for titles and for what matters
    (likely fog, the coldest region), never whole paragraphs.
 
+9. **Under every post: two buttons** — «🤖 Botda ochish · Открыть в боте» and «🌐 English» (`chanKb`).
+   Where the post's video exists in English (the story «tomorrow», the Amirsoy cameras), the English button sends that video.
+10. **One video, not three.** A video made in several languages goes to the channel in Uzbek only; the Russian one serves the bot's users.
+
+The posts of the day and where they are made:
+07:10 brief `chanBrief` · 07:30 mountains `sendMountains`/`mtnCap` · 08:00 satellite `sendSat` · 08:30 radar `chanRadar` ·
+10:00 Amirsoy `sendCam` · 11:00 14 regions + signals (specials `short_m`, `biCap`) · Sun 12:50 15 days `chanPost72`/`repCaptionBi` ·
+15:00 world radar `chanRadarW` · 19:50 world (specials `world`) · 20:00 satellite of the day `chanSat` · 20:15 explainer (specials `expl`) ·
+20:40 tomorrow `chanUstory` · fog `fogChan`.
+
 Where it is applied in `telegram/worker.js`: `fitCaption`, `radarCaption2` (radar · Central Asia, radar · whole world),
 `fogCaption` (fog), `enKeep` + `/start en_<key>` (the English version).
