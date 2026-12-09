@@ -2008,6 +2008,22 @@ function radarCaption2(info, key) {  // the radar (Central Asia or the whole wor
     return [`🌧 ${esc(one(a.p).join(' '))}`, ...(tk.length ? [`🌡 ${esc(tk[0])}`] : []), ...one(a.cs).map(esc), ...tk.slice(1).map(x => `   ${esc(x)}`)]; };
   return fitCaption(`📡 <b>${ttl}</b>\n🗓 ${per}`, [blk('uz'), blk('ru')], EN_LINK(key));
 }
+function radarCaptionCA(info, A) {  // 08:30 the radar of Central Asia: the 72 hours in one line per language, then today in the 14 regions (names uz · ru, the numbers once)
+  const m = info.meta, an = m.analysis || {}, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString();
+  const sent = L => String((an[L] || {}).p || '').replace(/\s+/g, ' ').replace(/(?<!\p{L})(sh|v|vil|г|обл)\./gu, '$1\u2024').split(/(?<=\.)\s+/).filter(x => /eng ko|Больше всего|[Qq]or yog|снег/i.test(x)).join(' ').replace(/\u2024/g, '.');  // the abbreviations (sh., г.) do not end a sentence
+  const sg = v => (v > 0.5 ? '+' : v < -0.5 ? '−' : '') + Math.abs(Math.round(v)) + '°', ic = v => v[2] >= 60 ? (v[3] ? '❄️' : '🌧') : v[2] >= 30 ? '☁️' : '☀️';
+  const nm = a => a.name.ru === 'Ташкент' ? ['Toshkent sh.', 'г. Ташкент'] : a.name.ru === 'Ташкентская обл.' ? ['Toshkent vil.', 'Ташкентская обл.'] : [String(a.name.uz || a.name.ru).replace(/ (viloyati|Respublikasi)$/, ''), String(a.name.ru).replace(/ обл\.$/, '')];
+  const k = A && A.days ? Math.max(0, A.days.indexOf(todayTZ())) : 0;
+  const links = `🎬 <a href="https://t.me/ObHavo_ECMWF_bot?start=p15_uz">15 kun</a> · 📈 <a href="https://t.me/ObHavo_ECMWF_bot?start=mg_uz">7 kun</a> · ${EN_LINK('radar')}`;
+  const build = (pct, ru, two) => {
+    const rows = A && A.adm1 ? [...A.adm1].sort(regCmp).filter(a => a.v && a.v[k]).map(a => { const v = a.v[k], [u, r] = nm(a); return `${ic(v)} <b>${esc(u)}</b>${two && r !== u ? ` · ${esc(r)}` : ''} ${sg(v[1])} / ${sg(v[0])}${pct && v[2] >= 30 ? ` 💧${v[2]}%` : ''}`; }) : [];
+    return [`📡 <b>Radar · 72 soat · Markaziy Osiyo · Радар · 72 часа · Центральная Азия</b>\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}`,
+      [sent('uz') && `🌧 ${esc(sent('uz'))}`, ru && sent('ru') && `🌧 ${esc(sent('ru'))}`].filter(Boolean).join('\n'),
+      rows.length ? `📍 <b>Bugun · Сегодня</b> <i>(kunduz · день / tun · ночь)</i>\n${rows.join('\n')}` : '', links].filter(Boolean).join('\n\n');
+  };
+  for (const [pct, ru, two] of [[1, 1, 1], [0, 1, 1], [0, 0, 1], [0, 1, 0], [0, 0, 0]]) { const c = build(pct, ru, two); if (c.replace(/<[^>]+>/g, '').length + PROMO.length + 3 <= 1024) return c; }  // the links of the channel and the bot are added after
+  return build(0, 0, 0);
+}
 function radarEnglish(info) {
   const m = info.meta, a = (m.analysis || {}).en || {}, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString();
   return [`📡 <b>Radar · 72 hours · ${m.area === 'world' ? 'Whole world' : 'Central Asia'}</b>`, `🗓 ${fmtTk(m.start)} → ${fmtTk(end)} (Asia/Tashkent)`, '', `🌧 ${esc(a.p || '')}`, '', `🌡 ${esc(a.t || '')}`, ...(a.c ? ['', '<b>Cyclones and anticyclones · 72 hours</b>', esc(a.c)] : [])].join('\n');
@@ -2040,15 +2056,11 @@ async function chanRadar(env, now, day) {
   if (!(await kv(env, key))) {
     await setKv(env, key, '1'); let firstMid = null; await enKeep(env, 'radar', radarEnglish(info));
     for (const L of ['uz']) {
-      const media = radarAlbum(info, L).map((x, i) => i ? x : { ...x, caption: radarCaption2(info, 'radar'), parse_mode: 'HTML' });
+      const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null);
+      const media = radarAlbum(info, L).map((x, i) => i ? x : { ...x, caption: radarCaptionCA(info, A), parse_mode: 'HTML' });
       const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media, nosig: true }); if (!r.ok) { console.log('chan radar', L, r.description); await specNote(env, `radar_${day}`, `📡 Радар не ушёл в канал (${L}): ${r.description}`).catch(() => {}); if (L === 'uz') { await setKv(env, key, ''); return; } }
       else if (L === 'uz' && r.result && r.result[0]) firstMid = r.result[0].message_id;
     }
-    // the comment: today's weather in every region (the order of the region buttons) and two buttons into the bot
-    const A = await fetch(`${base(env)}/prob/hr/UZ_admin.json?t=${fresh()}`).then(r => r.ok ? r.json() : null).catch(() => null);
-    const txt = A && A.adm1 ? repRegionsBi(A) || null : null;
-    const kb = { inline_keyboard: [[{ text: '🎬 15 kun · 3 soat · 15 дней', url: 'https://t.me/ObHavo_ECMWF_bot?start=p15_uz' }], [{ text: '📈 Viloyatlar: 7 kun soatma-soat · Области: 7 дней', url: 'https://t.me/ObHavo_ECMWF_bot?start=mg_uz' }], [{ text: '🌐 English', url: 'https://t.me/ObHavo_ECMWF_bot?start=en_radar' }]] };
-    if (txt) await tg(env, 'sendMessage', { chat_id: CHAN, text: txt, parse_mode: 'HTML', disable_notification: true, reply_markup: kb, ...(firstMid ? { reply_parameters: { message_id: firstMid } } : {}) });
   }
   // the groups of the bot: the same album in the group's language, a few groups per tick
   const gk = `radar_g_${day}`, cur = +(await kv(env, gk) || -1e15); if (cur === 1e15) return;
