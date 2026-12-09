@@ -3409,7 +3409,7 @@ async function chanTick(env) {
   await chanPreview1209(env).catch(e => console.log('prev', e && e.message));
   await chanSat6(env, mi, day);
   await chanSat(env, now, day);
-  await ustoryOwner(env, now, day);
+  // ustoryOwner (the story videos for the owner) is off: not needed (09.12.2026)
   await chanUstory(env, now, day);
   await chanRadar(env, now, day).catch(e => console.log('chanRadar', e && e.message));
   await chanRadarW(env, mi, day).catch(e => console.log('chanRadarW', e && e.message));
