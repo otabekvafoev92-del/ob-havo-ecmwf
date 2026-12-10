@@ -23,6 +23,10 @@ Applies to `tools/radar_video.py` (`AREA == 'ca'`) and to every new map of the r
 
 ## Air quality (tools/air_video.py)
 
+- The layout (both parts): Uzbekistan large on the left (no degree labels), the legend inside the map's lower-left
+  corner (one row per class), the time inside the map's top-right corner, on the right the list of towns —
+  name, a bar in the class colour, the value — changing hour by hour in a fixed order (the worst over 72 hours
+  first; the measurements: the dirtiest first). No chart under the map.
 - The forecast map: the AQI as a soft field, the towns as a circle with the index in the category's colour and the
   name only (no PM2.5 on the map); the PM2.5 of Tashkent is in the chart's title.
 - The legend: six equal boxes in the map's colours with the category names inside, the edges (0, 50, 100, 150,

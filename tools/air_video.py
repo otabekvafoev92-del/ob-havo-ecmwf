@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import prob15_video as PV
 
 W, H, DPI = PV.W, PV.H, PV.DPI
-MAP = PV.MAP; LA0, LA1 = PV.LAT0, PV.LAT1; LC = 64.8
+MAP = [0.012, 0.035, 0.70, 0.855]; LA0, LA1 = 36.9, 45.9; LC = 64.4  # Uzbekistan large on the left; the towns' list on the right (no chart under the map)
 COSL = math.cos(math.radians((LA0 + LA1) / 2)); SPAN = (LA1 - LA0) / COSL * (MAP[2] * W) / (MAP[3] * H); EXT = (LC - SPAN / 2, LC + SPAN / 2)
 LATS = np.round(np.arange(35.25, 47.76, 0.75), 2); LONS = np.round(np.arange(50.25, 80.26, 0.75), 2)  # 0.75°: ~480 points, fetched in ~2 minutes (CAMS itself is 0.4°)
 API = 'https://air-quality-api.open-meteo.com/v1/air-quality'
@@ -153,7 +153,7 @@ def draw(job):
     lang, i = job; C = CTX; fr = C['frames'][lang][i]; X = TX[lang]
     if fr.get('mode') == 'obs': return draw_obs(lang, i, fr)
     fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI); fig.patch.set_facecolor('white')
-    ax = fig.add_axes(MAP); ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL); ax.axis('off')
+    ax = fig.add_axes(MAP); ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL); ax.axis('off'); ax._geoframe_done = True  # a clean map, no degree labels (they took the room of the list)
     for r in C['sea']: ax.fill(r[:, 0], r[:, 1], fc=PV.SEA, ec='#b9cfe3', lw=0.6, zorder=0.5)
     if C['relief'] is not None: ax.imshow(C['relief'], extent=(EXT[0], EXT[1], LA0, LA1), origin='upper', interpolation='bilinear', aspect='auto', zorder=0.6)
     a_in = fr.get('fade', 1.0)
@@ -176,35 +176,19 @@ def draw(job):
                     bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc='#ffffffd9', ec='none'))
     ax.text(0.005, 0.01, X['src'], transform=ax.transAxes, ha='left', va='bottom', fontsize=10, color=PV.FAINT, zorder=9)
     ax.text(0.995, 0.01, '@osmon_obhavo · @ObHavo_ECMWF_bot', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color='#5b6b7e', zorder=9, bbox=dict(boxstyle='round,pad=0.3', fc='#ffffffcc', ec='none'))
-    # header
-    fig.patches.append(Rectangle((0, 0.906), 1, 0.094, transform=fig.transFigure, fc=PV.NAVY, ec='none', zorder=-1))
-    PV.mark(fig, 0.016 + 22 / 1920, 0.953, 44, ink='#ffffff', rings=(20, 32, 44))  # the channel's logo
-    fig.text(0.016 + 50 / 1920, 0.953, 'osmon', fontsize=22, fontweight='bold', color='#ffffff', va='center')
-    fig.text(0.12, 0.953, IX[lang]['fc'] if CTX.get('towns_obs') else X['title'], fontsize=22, fontweight='bold', color='white', va='center')
-    fig.text(0.984, 0.968, fr['when'], fontsize=24, fontweight='bold', color='#ffd29c', ha='right', va='center')
-    fig.text(0.984, 0.928, X['tz'], fontsize=14, color='#a9bdd6', ha='right', va='center')
-    fig.patches.append(Rectangle((0, 0.903), 1, 0.004, transform=fig.transFigure, fc='#2c3e57', ec='none', zorder=0))
-    fig.patches.append(Rectangle((0, 0.903), fr['prog'], 0.004, transform=fig.transFigure, fc=PV.ORANGE, ec='none', zorder=0.1))
-    aqi_legend(fig, X)
-    # the chart: Tashkent's index hour by hour
-    fig.text(0.016, 0.118, X['chart'].format(n=PV.TOWNS[0][L]) + f"  ·  PM2.5 {fr['towns'][0][1]:.0f} µg/m³", fontsize=12, fontweight='bold', color=PV.INK, va='center')
-    bx = fig.add_axes([0.035, 0.028, 0.93, 0.075]); bx.set_facecolor('none')
-    Ht = C['tash']; xs = np.arange(len(Ht))
-    bx.bar(xs, np.maximum(Ht, 2), width=0.78, color=[CATS[cat(v)][2] for v in Ht], zorder=2)
-    s = fr['s']; bx.add_patch(Rectangle((s - 0.5, 0), 1, max(Ht.max() * 1.25, 60), fill=False, ec=PV.ORANGE, lw=2, zorder=5))
-    bx.annotate(f'{fr["towns"][0][0]:.0f}', (s, Ht[s]), xytext=(0, 5), textcoords='offset points', ha='center', fontsize=13, fontweight='bold', color=PV.INK, zorder=8, path_effects=[pe.withStroke(linewidth=3, foreground='white')])
-    bx.set_ylim(0, max(Ht.max() * 1.25, 60)); bx.set_xlim(-0.6, len(Ht) - 0.4)
-    bx.set_xticks(xs); bx.set_xticklabels(C['hl'], fontsize=10.5, color=PV.MUTED); bx.tick_params(length=0)
-    bx.set_yticks([0, 50, 100, 150][:1 + int(bx.get_ylim()[1] // 50)]); bx.set_yticklabels([str(v) for v in [0, 50, 100, 150]][:1 + int(bx.get_ylim()[1] // 50)], fontsize=10, color=PV.FAINT)
-    for sp in bx.spines.values(): sp.set_visible(False)
+    head(fig, IX[lang]['fc'] if CTX.get('towns_obs') else X['title'], None, '', fr['prog'])
+    corner_time(ax, fr['when'], X['tz'])
+    legend_box(fig, X['leg'], [(col, f'{nm} · {a}–{b}' if b < 500 else f'{nm} · {a}+') for (a, b, col), nm in zip(CATS, X['cats'])] + [('#f3ead8', X['dust'])], hatch_last=True)
+    rows = [(PV.TOWNS[k][L], fr['towns'][k][0], f"{fr['towns'][k][0]:.0f}", CATS[cat(fr['towns'][k][0])][2], PV.TOWNS[k][0] == 'Ташкент') for k in C['tord']]  # a fixed order (the worst over the 72 hours first): the values change, the rows stay
+    side_list(fig, {'ru': 'Города · индекс AQI', 'uz': 'Shaharlar · AQI indeksi'}[lang], {'ru': 'выше — хуже · обновляется каждый час', 'uz': 'balandroq — yomonroq · har soatda'}[lang], rows, 150)
     if fr.get('card') == 'intro':
-        a = fr['a']; fig.patches.append(Rectangle((0, 0.205), 1, 0.701, transform=fig.transFigure, fc='white', alpha=0.86 * a, ec='none', zorder=30))
+        a = fr['a']; fig.patches.append(Rectangle((0, 0), 1, 0.903, transform=fig.transFigure, fc='white', alpha=0.9 * a, ec='none', zorder=30))
         fig.text(0.5, 0.64, 'osmon', fontsize=44, fontweight='bold', color=PV.NAVY, ha='center', va='center', alpha=a, zorder=31)
         if a > 0.5: PV.mark(fig, 0.5, 0.78, 105, ink=PV.NAVY, rings=(20, 32, 44), zorder=31)
         fig.text(0.5, 0.56, X['intro1'], fontsize=40, fontweight='bold', color=PV.INK, ha='center', va='center', alpha=a, zorder=31)
         fig.text(0.5, 0.49, X['intro2'], fontsize=26, color=PV.MUTED, ha='center', va='center', alpha=a, zorder=31)
     if fr.get('card') == 'end':
-        fig.patches.append(Rectangle((0, 0.205), 1, 0.701, transform=fig.transFigure, fc='white', alpha=0.9, ec='none', zorder=30))
+        fig.patches.append(Rectangle((0, 0), 1, 0.903, transform=fig.transFigure, fc='white', alpha=0.94, ec='none', zorder=30))
         fig.text(0.5, 0.62, 'osmon', fontsize=44, fontweight='bold', color=PV.NAVY, ha='center', va='center', zorder=31)
         PV.mark(fig, 0.5, 0.76, 105, ink=PV.NAVY, rings=(20, 32, 44), zorder=31)
         fig.text(0.5, 0.54, X['end1'], fontsize=30, fontweight='bold', color=PV.INK, ha='center', va='center', zorder=31)
@@ -212,13 +196,47 @@ def draw(job):
     fig.savefig(pathlib.Path(C['dir'][lang]) / f'{i:04d}.png', dpi=DPI, facecolor='white'); plt.close(fig)
 
 
+def corner_time(ax, when, sub):
+    """the time inside the map, in its top-right corner"""
+    ax.text(0.985, 0.975, when, transform=ax.transAxes, ha='right', va='top', fontsize=22, fontweight='bold', color='#d9531e', zorder=20,
+            bbox=dict(boxstyle='round,pad=0.4,rounding_size=0.6', fc='#ffffffee', ec='#14233a1f', lw=1))
+    if sub: ax.text(0.985, 0.905, sub, transform=ax.transAxes, ha='right', va='top', fontsize=12.5, color='#5b6b7e', zorder=20)
+
+
+def legend_box(fig, title, items, hatch_last=False):
+    """the legend on the left, inside the map's lower corner: a title and one row per class (a colour, its name and range)"""
+    n = len(items); x, y0, rh = 0.026, 0.052, 0.034; h = rh * n + 0.05
+    fig.patches.append(FancyBboxPatch((x - 0.008, y0 - 0.012), 0.205, h, boxstyle='round,pad=0,rounding_size=0.006', transform=fig.transFigure, fc='#ffffffee', ec='#14233a1f', lw=1, zorder=10))
+    fig.text(x, y0 + rh * n + 0.012, title, fontsize=12.5, fontweight='bold', color=PV.INK, va='bottom', zorder=11)
+    for k, (col, lab) in enumerate(items):
+        yy = y0 + rh * (n - 1 - k); hatch = hatch_last and k == n - 1
+        with matplotlib.rc_context({'hatch.color': '#8a6d3b', 'hatch.linewidth': 0.8}):
+            fig.patches.append(FancyBboxPatch((x, yy + 0.004), 0.024, 0.022, boxstyle='round,pad=0,rounding_size=0.003', transform=fig.transFigure, fc=col, ec='#cfc5b4' if hatch else 'none', hatch='....' if hatch else None, lw=0.6, zorder=11))
+        fig.text(x + 0.032, yy + 0.015, lab, fontsize=11.5, color=PV.INK, va='center', zorder=11)
+
+
+def side_list(fig, title, sub, rows, vmax):
+    """the right panel: one row per town — the name, a bar in the class colour, the value"""
+    x0, x1, top = 0.728, 0.985, 0.875; n = max(len(rows), 1); rh = min(0.052, 0.80 / n)
+    fig.text(x0, top, title, fontsize=15, fontweight='bold', color=PV.INK, va='center')
+    if sub: fig.text(x0, top - 0.03, sub, fontsize=11.5, color=PV.MUTED, va='center')
+    y = top - 0.075
+    for name, val, txt, col, hl in rows:
+        if hl: fig.patches.append(FancyBboxPatch((x0 - 0.006, y - rh * 0.42), x1 - x0 + 0.012, rh * 0.84, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#fff3e8', ec='none', zorder=0.5))
+        fig.text(x0, y, name, fontsize=13 if hl else 12.5, fontweight='bold' if hl else 'semibold', color=PV.INK, va='center')
+        bx0, bw = x0 + 0.098, 0.115; w = bw * min(1.0, max(val, 0) / vmax)
+        fig.patches.append(Rectangle((bx0, y - 0.008), bw, 0.016, transform=fig.transFigure, fc='#eef1f5', ec='none'))
+        fig.patches.append(Rectangle((bx0, y - 0.008), max(w, 0.002), 0.016, transform=fig.transFigure, fc=col, ec='none'))
+        fig.text(x1, y, txt, fontsize=13, fontweight='bold', color=PV.INK, ha='right', va='center')
+        y -= rh
+
+
 def head(fig, title, when, sub, prog):
     fig.patches.append(Rectangle((0, 0.906), 1, 0.094, transform=fig.transFigure, fc=PV.NAVY, ec='none', zorder=-1))
     PV.mark(fig, 0.016 + 22 / 1920, 0.953, 44, ink='#ffffff', rings=(20, 32, 44))
     fig.text(0.016 + 50 / 1920, 0.953, 'osmon', fontsize=22, fontweight='bold', color='#ffffff', va='center')
     fig.text(0.12, 0.953, title, fontsize=22, fontweight='bold', color='white', va='center')
-    fig.text(0.984, 0.968, when, fontsize=24, fontweight='bold', color='#ffd29c', ha='right', va='center')
-    fig.text(0.984, 0.928, sub, fontsize=14, color='#a9bdd6', ha='right', va='center')
+    if sub: fig.text(0.984, 0.953, sub, fontsize=14, color='#a9bdd6', ha='right', va='center')
     fig.patches.append(Rectangle((0, 0.903), 1, 0.004, transform=fig.transFigure, fc='#2c3e57', ec='none', zorder=0))
     fig.patches.append(Rectangle((0, 0.903), prog, 0.004, transform=fig.transFigure, fc=PV.ORANGE, ec='none', zorder=0.1))
 
@@ -227,7 +245,7 @@ def draw_obs(lang, i, fr):
     """The official part: the stations of Uzhydromet on the map (their index in a circle, by town), the towns ranked below."""
     C = CTX; X = IX[lang]; L = 'ru' if lang == 'ru' else 'uz'
     fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI); fig.patch.set_facecolor('white')
-    ax = fig.add_axes(MAP); ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL); ax.axis('off')
+    ax = fig.add_axes(MAP); ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL); ax.axis('off'); ax._geoframe_done = True  # a clean map, no degree labels (they took the room of the list)
     for r in C['sea']: ax.fill(r[:, 0], r[:, 1], fc=PV.SEA, ec='#b9cfe3', lw=0.6, zorder=0.5)
     if C['relief'] is not None: ax.imshow(C['relief'], extent=(EXT[0], EXT[1], LA0, LA1), origin='upper', interpolation='bilinear', aspect='auto', zorder=0.6)
     for rings, col, lw, z in C['borders']: ax.add_collection(LineCollection(rings, colors=col, linewidths=lw, zorder=z, capstyle='round', joinstyle='round'))
@@ -243,21 +261,11 @@ def draw_obs(lang, i, fr):
                     bbox=dict(boxstyle='round,pad=0.25,rounding_size=0.6', fc='#f1f3f5', ec='none', alpha=0.78))
     ax.text(0.005, 0.01, X['src'], transform=ax.transAxes, ha='left', va='bottom', fontsize=10, color=PV.FAINT, zorder=9)
     ax.text(0.995, 0.01, '@osmon_obhavo · @ObHavo_ECMWF_bot', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color='#5b6b7e', zorder=9, bbox=dict(boxstyle='round,pad=0.3', fc='#ffffffcc', ec='none'))
-    d = dt.date.fromisoformat(C['obs_date']); head(fig, X['title'], f"{X['when']}: {d:%d.%m.%Y}", f"{len(C['stations'])} · {'станций' if lang == 'ru' else 'stansiya'}", fr['prog'])
-    fig.text(0.016, 0.183, X['leg'] + ':', fontsize=13, fontweight='bold', color=PV.INK, va='center'); xb = 0.016 + 0.0068 * len(X['leg']) + 0.016
-    for (a, b, col), nm in zip(IZA, X['cats']):
-        fig.patches.append(FancyBboxPatch((xb, 0.171), 0.022, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc=col, ec='none'))
-        lab = f'{nm} < {b}' if a == 0 else f'{nm} {a}–{b}' if b < 999 else f'{nm} ≥ {a}'
-        fig.text(xb + 0.026, 0.183, lab, fontsize=10.5, color=PV.MUTED, va='center'); xb += 0.034 + 0.0056 * (len(lab) + 2)
-    fig.text(0.016, 0.152, X['rank'], fontsize=12, fontweight='bold', color=PV.INK, va='center')
-    bx = fig.add_axes([0.035, 0.035, 0.93, 0.1]); bx.set_facecolor('none'); R = T[:16]; xs = np.arange(len(R)); grow = fr.get('grow', 1.0)
-    vals = np.array([c['iza'] for c in R]) * grow
-    bx.bar(xs, np.maximum(vals, 0.05), width=0.72, color=[IZA[icat(c['iza'])][2] for c in R], zorder=2)
-    for x_, c, v in zip(xs, R, vals):
-        bx.annotate(f"{v:.1f}".replace('.', ',' if lang == 'ru' else '.'), (x_, v), xytext=(0, 3), textcoords='offset points', ha='center', fontsize=11, fontweight='bold', color=PV.INK, path_effects=[pe.withStroke(linewidth=3, foreground='white')])
-    top = max(max([c['iza'] for c in R] or [1]) * 1.3, 2); bx.set_ylim(0, top); bx.set_xlim(-0.6, max(len(R), 8) - 0.4)
-    bx.set_xticks(xs); bx.set_xticklabels([c[L] for c in R], fontsize=10, color=PV.MUTED); bx.set_yticks([]); bx.tick_params(length=0)
-    for sp in bx.spines.values(): sp.set_visible(False)
+    d = dt.date.fromisoformat(C['obs_date']); head(fig, X['title'], None, f"{len(C['stations'])} · {'станций' if lang == 'ru' else 'stansiya'}", fr['prog'])
+    corner_time(ax, f"{X['when']}: {d:%d.%m.%Y}", '')
+    legend_box(fig, 'IZA' if lang != 'ru' else 'ИЗА', [(col, f'{nm} < {b}' if a == 0 else f'{nm} {a}–{b}' if b < 999 else f'{nm} ≥ {a}') for (a, b, col), nm in zip(IZA, X['cats'])])
+    R = T[:16]; f1 = (lambda v: f'{v:.1f}'.replace('.', ',')) if lang == 'ru' else (lambda v: f'{v:.1f}')
+    side_list(fig, X['rank'].split(':')[0], X['rank'].split(':', 1)[1].strip() if ':' in X['rank'] else '', [(c[L], c['iza'] * fr.get('grow', 1.0), f1(c['iza'] * fr.get('grow', 1.0)), IZA[icat(c['iza'])][2], c['ru'] == 'Ташкент') for c in R[:fr['shown']]], max(7.0, max([c['iza'] for c in R] or [1])))
     fig.savefig(pathlib.Path(C['dir'][lang]) / f'{i:04d}.png', dpi=DPI, facecolor='white'); plt.close(fig)
 
 
@@ -289,7 +297,7 @@ def main():
     loc = lambda t: t + dt.timedelta(hours=5)
     CTX.update(sea=[np.asarray(r) for r in WAT['ocean']] + [np.asarray(l_['r']) for l_ in WAT['lakes']], borders=borders, lat=lat, lon=lon,
                relief=PV.relief_layer(EXT[0], EXT[1], LA0, LA1), tash=np.array([float(np.nan_to_num(D['t_us_aqi'][0, k])) for k in idx]),
-               hl=[f"{loc(times[k]):%d.%m %H}:00" if n_ % 4 == 0 else '' for n_, k in enumerate(idx)], frames={}, dir={}, stations=S, towns_obs=T, obs_date=max([x['date'] for x in S] or [dt.date.today().isoformat()]))
+               hl=[f"{loc(times[k]):%d.%m %H}:00" if n_ % 4 == 0 else '' for n_, k in enumerate(idx)], tord=[int(k) for k in np.argsort([-float(np.nanmean(D['t_us_aqi'][n_, idx])) for n_ in range(len(PV.TOWNS))])], frames={}, dir={}, stations=S, towns_obs=T, obs_date=max([x['date'] for x in S] or [dt.date.today().isoformat()]))
     N = 6  # in-between frames per 3-hour step (72 hours: 24 steps)
     for lang in langs:
         X = TX[lang]; F = []
