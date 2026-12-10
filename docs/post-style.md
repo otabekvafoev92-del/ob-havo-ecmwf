@@ -34,7 +34,7 @@
 11. **One video, not three.** A video made in several languages goes to the channel in Uzbek only; the Russian one serves the bot's users.
 
 The posts of the day and where they are made:
-07:10 brief `chanBrief` · 07:30 mountains `sendMountains`/`mtnCap` · 08:00 satellite `sendSat` · 08:30 radar `chanRadar` ·
+07:10 brief `chanBrief` · 07:30 air quality `chanAir`/`airChanText` (Uzhydromet ИЗА + CAMS 72 h) · 07:30 mountains `sendMountains`/`mtnCap` · 08:00 satellite `sendSat` · 08:30 radar `chanRadar` ·
 10:00 Amirsoy `sendCam` · 11:00 14 regions + signals (specials `short_m`, `biCap`) · Sun 12:50 15 days `chanPost72`/`repCaptionBi` ·
 15:00 world radar `chanRadarW` · 19:50 world (specials `world`) · 20:00 satellite of the day `chanSat` · 20:15 explainer (specials `expl`) ·
 20:40 tomorrow `chanUstory` · fog `fogChan`.
@@ -70,3 +70,9 @@ Write every caption as an editor of a weather channel would, for a reader on a p
   `🎬 15 kun · 📈 7 kun · 🌐 English` as links.
 - **Radar · whole world (15:00):** title and period → per language `🌧` the wettest places, `🌡` the hottest,
   then the cyclones and anticyclones one line each (`🌀` / `🔵`, where, where to, stronger or weaker, the pressure).
+
+
+## On time
+
+The channel's jobs run every 10 minutes: in the watch run (:10/:30/:50) and, first of all, in the main run (:00/:20/:40).
+A post is never more than 10 minutes late when its video is ready; when the video is not ready yet, the post waits for it.

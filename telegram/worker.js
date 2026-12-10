@@ -248,9 +248,11 @@ export default {
     // each job on its own, so one failure (or Cloudflare's limit of requests per run) cannot stop the others;
     // the check of the site builds goes first: it is small and it matters most
     const run = async (name, f) => { let res = 'ok'; try { await f(); } catch (e) { console.log(name, e && e.stack); res = 'ERR ' + String((e && e.message) || e).slice(0, 140); } if (ev && ev.cron === WATCH_CRON) { try { await setKv(env, 'run_last_' + name, new Date().toISOString().slice(11, 19) + ' ' + res); } catch (e) { /* the limit of queries per run: the log is not worth more */ } } };   // the last result of each posting job (read by /flags)
-    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('rwfix9', () => radarwFix1209b(env)); await run('start', () => startTick(env)); await run('chan', () => chanTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('spec', () => specTick(env));  /* the one-off clean-ups of 07.12 are done and removed: each run has a small budget */ if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
+    if (ev && ev.cron === WATCH_CRON) return ctx.waitUntil((async () => { await run('start', () => startTick(env)); await run('chan', () => chanTick(env)); await run('chanNotif', () => notifTick(env, false, true)); await run('spec', () => specTick(env));  /* the one-off clean-ups of 07.12 are done and removed: each run has a small budget */ if (new Date().getUTCMinutes() < 20 && ((new Date().getUTCHours() + TZ) % 24) >= 7 && ((new Date().getUTCHours() + TZ) % 24) < 23) await run('watch', () => watchTick(env)); /* the weather watch: hourly, 07–23 Tashkent */ await run('mgram', () => mgramTick(env)); await run('rubric', () => rubricTick(env)); await run('blast', () => blastTick(env)); await run('pre', () => prebuildTick(env)); await run('pv', () => pvTick(env)); await run('sat', () => satTick(env)); })());  // its own runs: the weather at people's places
     ctx.waitUntil((async () => {
-      await run('fix9', () => fixToday1209(env)); await run('rbtn9', () => radarBtnFix1209(env));  // once, today's posts in the new look (4 posts a run)
+      // the channel's posts every 10 minutes (here at :00/:20/:40, the watch run at :10/:30/:50) — first, so nothing waits for them
+      await run('chanM', () => chanTick(env)); await run('chanNotifM', () => notifTick(env, false, true)); await run('specM', () => specTick(env));
+      await run('fix9', () => fixToday1209(env)); await run('rbtn9', () => radarBtnFix1209(env));
       await run('stale', () => staleTick(env));
       await run('health', () => healthTick(env));
       await run('pt', () => ptTick(env));
@@ -3375,16 +3377,6 @@ function repRegions(A, lang, todayOnly = false) {
   };
   return todayOnly ? `${blk(0)}\n<i>${TR[3]}</i>` : `${blk(0)}\n\n${blk(1)}\n\n<i>${TR[3]}</i>`;
 }
-// 11:00 every day: the air-quality card of Uzbekistan (tools/air_card.py, branch "air"), uz then ru
-async function chanAir(env, now, day) {
-  const key = `chan_air_${day}`; if (now.getUTCHours() < 11 || (await kv(env, key))) return;
-  const b = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha, made = b && b.commit && b.commit.commit && Date.parse(b.commit.commit.committer.date);
-  if (!sha || !made || made < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3 + 10 * 3600e3) return;  // a build of this morning (after 10:00) is not there yet
-  await setKv(env, key, '1');
-  const cap = (await airTri(env, 41.311, 69.279, 'Toshkent · Ташкент · Tashkent', 820).catch(() => null)) || '🌫 <b>Havo sifati · Качество воздуха · Air quality</b>';  // one post: the card (14 cities, 72 hours) and under it the data of Tashkent in the three languages
-  const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `https://raw.githubusercontent.com/${REPO}/${sha}/air_card_tri.png?v=${made}`, parse_mode: 'HTML', caption: cap });
-  if (!r.ok) { console.log('chan air', r.description); await setKv(env, key, ''); }
-}
 function repCaptionBi(A, kind, L = 'uz') {  // the channel's Sunday post: the title and today in the 14 regions, one language
   if (L === true) L = 'en';
   const T = { uz: kind === '15' ? '🎬 <b>O‘zbekiston · 15 kun · 3 soatlik qadam</b>' : '🎬 <b>Toshkent · 72 soat</b>', ru: kind === '15' ? '🎬 <b>Узбекистан · 15 дней · шаг 3 часа</b>' : '🎬 <b>Ташкент · 72 часа</b>', en: kind === '15' ? '🎬 <b>Uzbekistan · 15 days · 3-hour steps</b>' : '🎬 <b>Tashkent · 72 hours</b>' }[L];
@@ -3517,10 +3509,40 @@ async function chanMtn(env, mi, day) {  // 07:30: the mountains' short video
   const key = `chan_mtn_${day}`; if (mi < 450 || mi >= 720 || (await kv(env, key))) return; await setKv(env, key, '1');
   await sendMountains(env, CHAN, 'uz').catch(e => console.log('chan mtn', e && e.message));
 }
+function airChanText(meta, ST, L) {  // the air post: the official index of Uzhydromet (yesterday's measurements), the 72-hour CAMS forecast, a short advice
+  const X = { uz: { t: '🌬 <b>Havo sifati · 72 soat</b>', iza: 'O‘zgidromet o‘lchovlari (IZA)', hi: 'eng yuqori', lv: ['past', 'ko‘tarilgan', 'yuqori', 'juda yuqori'], all: 'hamma shaharlarda', fc: 'Prognoz (CAMS, AQI)', worst: 'eng yomon',
+      cats: ['yaxshi', 'o‘rtacha', 'sezgirlarga zararli', 'zararli', 'juda zararli', 'xavfli'], tip: ['Havo toza — sayr va sport uchun yaxshi.', 'Havo o‘rtacha: sezgir odamlar uzoq vaqt tashqarida qolmagani ma’qul.', 'Bolalar, keksalar va astmasi borlar tashqarida kamroq bo‘lsin, derazalarni yopib turing.', 'Hamma uchun zararli: tashqarida kam bo‘ling, niqob taqing.'], src: 'Manba: O‘zgidromet · CAMS (Copernicus)', tz: 'Toshkent vaqti' },
+    ru: { t: '🌬 <b>Качество воздуха · 72 часа</b>', iza: 'Измерения Узгидромета (ИЗА)', hi: 'выше всего', lv: ['низкий', 'повышенный', 'высокий', 'очень высокий'], all: 'во всех городах', fc: 'Прогноз (CAMS, AQI)', worst: 'хуже всего',
+      cats: ['хорошо', 'умеренно', 'вредно для чувствительных', 'вредно', 'очень вредно', 'опасно'], tip: ['Воздух чистый — хорошо для прогулок и спорта.', 'Воздух умеренный: чувствительным людям лучше не находиться долго на улице.', 'Детям, пожилым и астматикам лучше меньше бывать на улице, окна держите закрытыми.', 'Вредно для всех: меньше бывайте на улице, носите маску.'], src: 'Источник: Узгидромет · CAMS (Copernicus)', tz: 'по Ташкенту' },
+    en: { t: '🌬 <b>Air quality · 72 hours</b>', iza: 'Uzhydromet measurements (pollution index)', hi: 'highest', lv: ['low', 'raised', 'high', 'very high'], all: 'in all towns', fc: 'Forecast (CAMS, AQI)', worst: 'worst',
+      cats: ['good', 'moderate', 'unhealthy for sensitive groups', 'unhealthy', 'very unhealthy', 'hazardous'], tip: ['The air is clean — good for walks and sport.', 'Moderate air: sensitive people should not stay outside for long.', 'Children, the elderly and people with asthma should limit time outside; keep the windows closed.', 'Unhealthy for everyone: stay inside more, wear a mask.'], src: 'Source: Uzhydromet · CAMS (Copernicus)', tz: 'Tashkent time' } }[L];
+  const nm = t => esc(L === 'ru' ? t.ru : t.uz), f1 = v => L === 'ru' ? v.toFixed(1).replace('.', ',') : v.toFixed(1), lvl = v => X.lv[v < 5 ? 0 : v < 7 ? 1 : v < 14 ? 2 : 3];
+  const dm = iso => `${iso.slice(8, 10)}.${iso.slice(5, 7)} ${iso.slice(11, 16)}`, out = [X.t];
+  const T = ST && ST.towns ? ST.towns : [];
+  if (T.length) { const tash = T.find(t => t.ru === 'Ташкент'), d = String(meta.obs_date || '');
+    out.push(`🏭 <b>${X.iza}</b>, ${d.slice(8, 10)}.${d.slice(5, 7)}:\n${X.hi} — ${T.slice(0, 3).map(t => `${nm(t)} ${f1(t.iza)}`).join(', ')}${tash ? `; ${nm(tash)} ${f1(tash.iza)}` : ''}\n${T[0].iza < 5 ? `${X.all} — ${X.lv[0]}` : `${nm(T[0])} — ${lvl(T[0].iza)}`}`); }
+  const F = meta.fc || [];
+  if (F.length) { const tash = F.find(t => t.ru === 'Ташкент'), top = F.slice(0, 3);
+    out.push(`📈 <b>${X.fc}</b>:\n${X.worst} — ${top.map((t, i) => `${nm(t)} ${t.max}${i ? '' : ` (${dm(t.at)}, ${X.cats[t.cat]})`}`).join(', ')}${tash && !top.includes(tash) ? `\n${nm(tash)}: ${X.worst} ${tash.max} (${dm(tash.at)}, ${X.cats[tash.cat]})` : ''}`);
+    out.push(`💡 ${F[0].cat >= 2 ? `<b>${nm(F[0])}</b>: ` : ''}${X.tip[Math.min(3, F[0].cat)]}`); }
+  out.push(`<i>${X.src} · ${X.tz}</i>`); return out.join('\n\n');
+}
+async function chanAir(env, mi, day) {  // 07:30 the air quality: one video (uz) with the text; Russian (with its video) and English behind the buttons
+  const key = `chan_air_${day}`; if (mi < (day === '2026-12-10' ? 510 : 450) || mi > 1260 || (await kv(env, key))) return;  // 10.12: the first one at 08:30
+  const ab = await ghApi(env, 'branches/air').then(r => r.ok ? r.json() : null).catch(() => null), sha = ab && ab.commit && ab.commit.sha; if (!sha) return;
+  const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`;
+  const meta = await fetch(raw('meta.json')).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!meta || meta.hours !== 72 || Date.now() - Date.parse(meta.made) > 8 * 3600e3) return;  // only the 72-hour video of the last hours
+  const ST = await fetch(raw('stations.json')).then(r => r.ok ? r.json() : null).catch(() => null); await setKv(env, key, '1');
+  await langKeep(env, 'air', 'ru', airChanText(meta, ST, 'ru'), [raw('aqi_ru.mp4')]); await langKeep(env, 'air', 'en', airChanText(meta, ST, 'en'));
+  const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: raw('aqi_uz.mp4'), supports_streaming: true, width: 1920, height: 1080, caption: airChanText(meta, ST, 'uz'), parse_mode: 'HTML', nosig: true, reply_markup: chanKb('air') });
+  if (!r.ok) { console.log('chan air', r.description); await setKv(env, key, ''); }
+}
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7) return;
-  await chanMtn(env, now.getUTCHours() * 60 + now.getUTCMinutes(), day);
   const mi = now.getUTCHours() * 60 + now.getUTCMinutes();
+  await chanMtn(env, mi, day);
+  await chanAir(env, mi, day).catch(e => console.log('chanAir', e && e.message));
   await chanSched(env);
   await chanPreview1209b(env).catch(e => console.log('prev', e && e.message));
   await chanSat6(env, mi, day);
