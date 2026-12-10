@@ -1,0 +1,690 @@
+{
+ "meta": {
+  "model": "ECMWF EC46 (extended range)",
+  "source_realtime": "Open-Meteo seasonal API · ecmwf_ec46",
+  "source_reforecast": "ECDS s2s-reforecasts · ECMWF model version 2026-12-07",
+  "members": 51,
+  "reforecast_years": "2006–2025",
+  "reforecast_members": 11,
+  "first_day": "2027-01-01",
+  "last_day": "2027-01-31",
+  "covered": [
+   1
+  ],
+  "normal": "ERA5-Land 1991–2020",
+  "year": 2027,
+  "month": 1,
+  "updated": "2026-12-06T14:25Z"
+ },
+ "decades": [
+  {
+   "start": "2027-01-01",
+   "end": "2027-01-10",
+   "days": 10,
+   "covered": true
+  },
+  {
+   "start": "2027-01-11",
+   "end": "2027-01-20",
+   "days": 10,
+   "covered": false
+  },
+  {
+   "start": "2027-01-21",
+   "end": "2027-01-31",
+   "days": 11,
+   "covered": false
+  }
+ ],
+ "territories": [
+  {
+   "id": "UZ",
+   "name": {
+    "ru": "Узбекистан",
+    "uz": "O‘zbekiston",
+    "en": "Uzbekistan"
+   },
+   "decades": [
+    {
+     "t_med": 1.3685384665813793,
+     "t_p10": -4.795643896356211,
+     "t_p90": 3.668139359185202,
+     "t_norm": -1.7133821233770186,
+     "t_anom": 3.081920589958398,
+     "p_med": 9.995138053134133,
+     "p_p10": 1.735919425796599,
+     "p_p90": 21.990521166793986,
+     "p_norm": 8.66245987786231,
+     "p_pct": 115.38452349635236,
+     "prob_t": [
+      0.11764705882352941,
+      0.23529411764705882,
+      0.6470588235294118
+     ],
+     "prob_p": [
+      0.23529411764705882,
+      0.29411764705882354,
+      0.47058823529411764
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "skill_t_r": 0.1800558723352607,
+     "skill_p_r": -0.0024851664635940607,
+     "comment": {
+      "ru": "Теплее нормы на 3,1 °C (вероятность 65%); осадки ~10 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,1 °C iliqroq (ehtimol 65%); yog‘in ~10 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.1 °C warmer than normal (65% probability); ~10 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Indicative only: low reliability at this range."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R0",
+   "name": {
+    "ru": "Андижанская обл.",
+    "uz": "Andijon viloyati",
+    "en": "Andijan Region"
+   },
+   "decades": [
+    {
+     "t_med": 2.9491742860383354,
+     "t_p10": -0.49948506994073083,
+     "t_p90": 5.620802738540379,
+     "t_norm": -0.2794538562583865,
+     "t_anom": 3.228628142296722,
+     "p_med": 5.7244652014789015,
+     "p_p10": 0.10638548799325936,
+     "p_p90": 16.924490350518305,
+     "p_norm": 9.015547975621367,
+     "p_pct": 63.49547711307434,
+     "prob_t": [
+      0.0784313725490196,
+      0.23529411764705882,
+      0.6862745098039216
+     ],
+     "prob_p": [
+      0.37254901960784315,
+      0.37254901960784315,
+      0.2549019607843137
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "skill_t_r": 0.5547676863217511,
+     "skill_p_r": 0.2137339046697673,
+     "comment": {
+      "ru": "Теплее нормы на 3,2 °C (вероятность 69%); осадки ~6 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях.",
+      "uz": "Me’yordan 3,2 °C iliqroq (ehtimol 69%); yog‘in ~6 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan.",
+      "en": "3.2 °C warmer than normal (69% probability); ~6 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R1",
+   "name": {
+    "ru": "Наманганская обл.",
+    "uz": "Namangan viloyati",
+    "en": "Namangan Region"
+   },
+   "decades": [
+    {
+     "t_med": -0.9417364159786432,
+     "t_p10": -4.3492820363682405,
+     "t_p90": 1.660360382256643,
+     "t_norm": -2.3679227157552774,
+     "t_anom": 1.4261862997766341,
+     "p_med": 18.649622852133493,
+     "p_p10": 4.158918419856229,
+     "p_p90": 52.339486342872014,
+     "p_norm": 12.864676220824322,
+     "p_pct": 144.9676815180545,
+     "prob_t": [
+      0.23529411764705882,
+      0.2549019607843137,
+      0.5098039215686274
+     ],
+     "prob_p": [
+      0.2549019607843137,
+      0.09803921568627451,
+      0.6470588235294118
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "skill_t_r": 0.4861040479639942,
+     "skill_p_r": 0.2348159654373349,
+     "comment": {
+      "ru": "Теплее нормы на 1,4 °C (вероятность 51%); осадков больше нормы (~19 мм). Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Надёжность средняя.",
+      "uz": "Me’yordan 1,4 °C iliqroq (ehtimol 51%); yog‘in me’yordan ko‘p (~19 mm). Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Ishonchlilik o‘rtacha.",
+      "en": "1.4 °C warmer than normal (51% probability); wetter than normal (~19 mm). Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Moderate reliability."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R2",
+   "name": {
+    "ru": "Ферганская обл.",
+    "uz": "Farg‘ona viloyati",
+    "en": "Fergana Region"
+   },
+   "decades": [
+    {
+     "t_med": 4.011157547965797,
+     "t_p10": -0.0037506684066908047,
+     "t_p90": 6.355269085905314,
+     "t_norm": 0.9476465952681294,
+     "t_anom": 3.0635109526976674,
+     "p_med": 6.882987960769211,
+     "p_p10": 0.25950936472249997,
+     "p_p90": 25.089415753660745,
+     "p_norm": 7.765316002014988,
+     "p_pct": 88.63757713122267,
+     "prob_t": [
+      0.11764705882352941,
+      0.19607843137254902,
+      0.6862745098039216
+     ],
+     "prob_p": [
+      0.37254901960784315,
+      0.27450980392156865,
+      0.35294117647058826
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "skill_t_r": 0.5034462141177902,
+     "skill_p_r": 0.3251348902031813,
+     "comment": {
+      "ru": "Теплее нормы на 3,1 °C (вероятность 69%); осадки ~7 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях.",
+      "uz": "Me’yordan 3,1 °C iliqroq (ehtimol 69%); yog‘in ~7 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan.",
+      "en": "3.1 °C warmer than normal (69% probability); ~7 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R3",
+   "name": {
+    "ru": "Каракалпакстан",
+    "uz": "Qoraqalpog‘iston",
+    "en": "Republic of Karakalpakstan"
+   },
+   "decades": [
+    {
+     "t_med": -1.6316234601677122,
+     "t_p10": -6.919019423218247,
+     "t_p90": 1.4402025919423558,
+     "t_norm": -3.939607947213129,
+     "t_anom": 2.3079844870454167,
+     "p_med": 5.465090797002558,
+     "p_p10": 0.5120680801831727,
+     "p_p90": 11.700489628901686,
+     "p_norm": 4.39882716465254,
+     "p_pct": 124.23972555498759,
+     "prob_t": [
+      0.17647058823529413,
+      0.21568627450980393,
+      0.6078431372549019
+     ],
+     "prob_p": [
+      0.27450980392156865,
+      0.21568627450980393,
+      0.5098039215686274
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "skill_t_r": 0.06761833629329016,
+     "skill_p_r": 0.09231270317642591,
+     "comment": {
+      "ru": "Теплее нормы на 2,3 °C (вероятность 61%); осадков больше нормы (~5 мм). Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 2,3 °C iliqroq (ehtimol 61%); yog‘in me’yordan ko‘p (~5 mm). Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "2.3 °C warmer than normal (61% probability); wetter than normal (~5 mm). Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Indicative only: low reliability at this range."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R4",
+   "name": {
+    "ru": "Хорезмская обл.",
+    "uz": "Xorazm viloyati",
+    "en": "Xorazm Region"
+   },
+   "decades": [
+    {
+     "t_med": 2.1614454597458357,
+     "t_p10": -3.2148359621234803,
+     "t_p90": 5.074280969628244,
+     "t_norm": -0.9813553436726554,
+     "t_anom": 3.142800803418491,
+     "p_med": 1.870896868059276,
+     "p_p10": 0.0995616959642132,
+     "p_p90": 10.445559335529136,
+     "p_norm": 3.835119356653763,
+     "p_pct": 48.78327619226119,
+     "prob_t": [
+      0.11764705882352941,
+      0.21568627450980393,
+      0.6666666666666666
+     ],
+     "prob_p": [
+      0.35294117647058826,
+      0.3137254901960784,
+      0.3333333333333333
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "skill_t_r": 0.0975636748866016,
+     "skill_p_r": 0.1262913502951969,
+     "comment": {
+      "ru": "Теплее нормы на 3,1 °C (вероятность 67%); осадки ~2 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,1 °C iliqroq (ehtimol 67%); yog‘in ~2 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.1 °C warmer than normal (67% probability); ~2 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Indicative only: low reliability at this range."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R5",
+   "name": {
+    "ru": "Навоийская обл.",
+    "uz": "Navoiy viloyati",
+    "en": "Navoiy Region"
+   },
+   "decades": [
+    {
+     "t_med": 1.881989449112595,
+     "t_p10": -4.564874963509325,
+     "t_p90": 4.251991817092371,
+     "t_norm": -1.3893884481396177,
+     "t_anom": 3.2713778972522127,
+     "p_med": 5.218849293307155,
+     "p_p10": 0.6452279421588685,
+     "p_p90": 18.581503479537844,
+     "p_norm": 6.3742232356742035,
+     "p_pct": 81.87427864306915,
+     "prob_t": [
+      0.13725490196078433,
+      0.19607843137254902,
+      0.6666666666666666
+     ],
+     "prob_p": [
+      0.23529411764705882,
+      0.39215686274509803,
+      0.37254901960784315
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "skill_t_r": 0.1369285849563212,
+     "skill_p_r": 0.3189036697425091,
+     "comment": {
+      "ru": "Теплее нормы на 3,3 °C (вероятность 67%); осадки ~5 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,3 °C iliqroq (ehtimol 67%); yog‘in ~5 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.3 °C warmer than normal (67% probability); ~5 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Indicative only: low reliability at this range."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R6",
+   "name": {
+    "ru": "Сурхандарьинская обл.",
+    "uz": "Surxondaryo viloyati",
+    "en": "Surxondaryo Region"
+   },
+   "decades": [
+    {
+     "t_med": 4.310002532979744,
+     "t_p10": 0.2675386514172955,
+     "t_p90": 7.551711100511239,
+     "t_norm": 0.6430424751479078,
+     "t_anom": 3.6669600578318358,
+     "p_med": 23.255406099604382,
+     "p_p10": 4.980933285769239,
+     "p_p90": 44.755958252504215,
+     "p_norm": 20.92990501877575,
+     "p_pct": 111.11090126181881,
+     "prob_t": [
+      0.0784313725490196,
+      0.23529411764705882,
+      0.6862745098039216
+     ],
+     "prob_p": [
+      0.23529411764705882,
+      0.27450980392156865,
+      0.49019607843137253
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "skill_t_r": 0.4337211379988714,
+     "skill_p_r": 0.603087625962824,
+     "comment": {
+      "ru": "Теплее нормы на 3,7 °C (вероятность 69%); осадки ~23 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Надёжность средняя.",
+      "uz": "Me’yordan 3,7 °C iliqroq (ehtimol 69%); yog‘in ~23 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Ishonchlilik o‘rtacha.",
+      "en": "3.7 °C warmer than normal (69% probability); ~23 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Moderate reliability."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R7",
+   "name": {
+    "ru": "Самаркандская обл.",
+    "uz": "Samarqand viloyati",
+    "en": "Samarqand Region"
+   },
+   "decades": [
+    {
+     "t_med": 4.3855528039156315,
+     "t_p10": -1.2250094571581582,
+     "t_p90": 7.312269297436159,
+     "t_norm": 0.9034924556096076,
+     "t_anom": 3.4820603483060237,
+     "p_med": 16.936336267056348,
+     "p_p10": 1.8379941050116042,
+     "p_p90": 41.143062152223806,
+     "p_norm": 17.439684169407876,
+     "p_pct": 97.11377856696232,
+     "prob_t": [
+      0.11764705882352941,
+      0.21568627450980393,
+      0.6666666666666666
+     ],
+     "prob_p": [
+      0.3137254901960784,
+      0.2549019607843137,
+      0.43137254901960786
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "skill_t_r": 0.28588583805527357,
+     "skill_p_r": 0.29798395754279083,
+     "comment": {
+      "ru": "Теплее нормы на 3,5 °C (вероятность 67%); осадки ~17 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,5 °C iliqroq (ehtimol 67%); yog‘in ~17 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.5 °C warmer than normal (67% probability); ~17 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Indicative only: low reliability at this range."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R8",
+   "name": {
+    "ru": "Ташкентская обл.",
+    "uz": "Toshkent viloyati",
+    "en": "Tashkent Region"
+   },
+   "decades": [
+    {
+     "t_med": -2.3019556393931273,
+     "t_p10": -6.696355479604567,
+     "t_p90": 0.8578388056925661,
+     "t_norm": -4.094128836821275,
+     "t_anom": 1.7921731974281476,
+     "p_med": 32.04679460250556,
+     "p_p10": 7.7924883521963935,
+     "p_p90": 81.77017868673305,
+     "p_norm": 24.301994875910445,
+     "p_pct": 131.86898757135452,
+     "prob_t": [
+      0.21568627450980393,
+      0.19607843137254902,
+      0.5882352941176471
+     ],
+     "prob_p": [
+      0.2549019607843137,
+      0.23529411764705882,
+      0.5098039215686274
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "skill_t_r": 0.38939089507495667,
+     "skill_p_r": 0.28195695410686716,
+     "comment": {
+      "ru": "Теплее нормы на 1,8 °C (вероятность 59%); осадков больше нормы (~32 мм). Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Надёжность средняя.",
+      "uz": "Me’yordan 1,8 °C iliqroq (ehtimol 59%); yog‘in me’yordan ko‘p (~32 mm). Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Ishonchlilik o‘rtacha.",
+      "en": "1.8 °C warmer than normal (59% probability); wetter than normal (~32 mm). Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Moderate reliability."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R9",
+   "name": {
+    "ru": "Сырдарьинская обл.",
+    "uz": "Sirdaryo viloyati",
+    "en": "Sirdaryo Region"
+   },
+   "decades": [
+    {
+     "t_med": 4.212899104031536,
+     "t_p10": -0.8062926100902028,
+     "t_p90": 7.213984112903999,
+     "t_norm": 2.018615650385074,
+     "t_anom": 2.194283453646462,
+     "p_med": 13.934413807997597,
+     "p_p10": 1.2949066733359436,
+     "p_p90": 39.70050100903938,
+     "p_norm": 13.420811183796243,
+     "p_pct": 103.82691192929872,
+     "prob_t": [
+      0.1568627450980392,
+      0.29411764705882354,
+      0.5490196078431373
+     ],
+     "prob_p": [
+      0.27450980392156865,
+      0.29411764705882354,
+      0.43137254901960786
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "skill_t_r": 0.15669153998888105,
+     "skill_p_r": 0.3056001273259414,
+     "comment": {
+      "ru": "Теплее нормы на 2,2 °C (вероятность 55%); осадки ~14 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 2,2 °C iliqroq (ehtimol 55%); yog‘in ~14 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "2.2 °C warmer than normal (55% probability); ~14 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Indicative only: low reliability at this range."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R10",
+   "name": {
+    "ru": "Джизакская обл.",
+    "uz": "Jizzax viloyati",
+    "en": "Jizzakh Region"
+   },
+   "decades": [
+    {
+     "t_med": 2.6701720447991875,
+     "t_p10": -2.4059476223785325,
+     "t_p90": 4.846245899461865,
+     "t_norm": 0.0967371971730627,
+     "t_anom": 2.5734348476261246,
+     "p_med": 15.023062251901642,
+     "p_p10": 1.722854236631954,
+     "p_p90": 40.13913105818664,
+     "p_norm": 15.49523253203394,
+     "p_pct": 96.95280287561893,
+     "prob_t": [
+      0.13725490196078433,
+      0.23529411764705882,
+      0.6274509803921569
+     ],
+     "prob_p": [
+      0.2549019607843137,
+      0.37254901960784315,
+      0.37254901960784315
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "skill_t_r": 0.27587565157128946,
+     "skill_p_r": 0.21515503519787849,
+     "comment": {
+      "ru": "Теплее нормы на 2,6 °C (вероятность 63%); осадки ~15 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 2,6 °C iliqroq (ehtimol 63%); yog‘in ~15 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "2.6 °C warmer than normal (63% probability); ~15 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Indicative only: low reliability at this range."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R11",
+   "name": {
+    "ru": "Бухарская обл.",
+    "uz": "Buxoro viloyati",
+    "en": "Bukhara Region"
+   },
+   "decades": [
+    {
+     "t_med": 4.222694894276677,
+     "t_p10": -1.7931692802237438,
+     "t_p90": 6.207532130126588,
+     "t_norm": 1.3999410859640082,
+     "t_anom": 2.822753808312669,
+     "p_med": 4.973223839166398,
+     "p_p10": 0.4709141908486261,
+     "p_p90": 22.35534158929242,
+     "p_norm": 5.892298711046564,
+     "p_pct": 84.40209980941505,
+     "prob_t": [
+      0.1568627450980392,
+      0.23529411764705882,
+      0.6078431372549019
+     ],
+     "prob_p": [
+      0.23529411764705882,
+      0.35294117647058826,
+      0.4117647058823529
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "skill_t_r": 0.146607969068214,
+     "skill_p_r": 0.46273424508892774,
+     "comment": {
+      "ru": "Теплее нормы на 2,8 °C (вероятность 61%); осадки ~5 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 2,8 °C iliqroq (ehtimol 61%); yog‘in ~5 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "2.8 °C warmer than normal (61% probability); ~5 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Indicative only: low reliability at this range."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R12",
+   "name": {
+    "ru": "Кашкадарьинская обл.",
+    "uz": "Qashqadaryo viloyati",
+    "en": "Qashqadaryo Region"
+   },
+   "decades": [
+    {
+     "t_med": 4.8032439600346954,
+     "t_p10": -0.5372820037884904,
+     "t_p90": 7.537617571188469,
+     "t_norm": 0.8435371041720272,
+     "t_anom": 3.9597068558626685,
+     "p_med": 20.52875951684544,
+     "p_p10": 3.8200855101940374,
+     "p_p90": 39.568908195147365,
+     "p_norm": 17.980864204022115,
+     "p_pct": 114.17003812449342,
+     "prob_t": [
+      0.09803921568627451,
+      0.21568627450980393,
+      0.6862745098039216
+     ],
+     "prob_p": [
+      0.29411764705882354,
+      0.21568627450980393,
+      0.49019607843137253
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "skill_t_r": 0.280991687862775,
+     "skill_p_r": 0.413382937343406,
+     "comment": {
+      "ru": "Теплее нормы на 4,0 °C (вероятность 69%); осадки ~21 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 4,0 °C iliqroq (ehtimol 69%); yog‘in ~21 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "4.0 °C warmer than normal (69% probability); ~21 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Indicative only: low reliability at this range."
+     }
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "R13",
+   "name": {
+    "ru": "Ташкент",
+    "uz": "Toshkent shahri",
+    "en": "Tashkent"
+   },
+   "decades": [
+    {
+     "t_med": 3.720464155883564,
+     "t_p10": -2.6995358441164363,
+     "t_p90": 6.550464155883564,
+     "t_norm": -0.04078520588652751,
+     "t_anom": 3.7612493617700915,
+     "p_med": 21.75677643325359,
+     "p_p10": 1.004158912304012,
+     "p_p90": 51.21210452750461,
+     "p_norm": 19.130713396304614,
+     "p_pct": 113.72694777527867,
+     "prob_t": [
+      0.13725490196078433,
+      0.23529411764705882,
+      0.6274509803921569
+     ],
+     "prob_p": [
+      0.27450980392156865,
+      0.29411764705882354,
+      0.43137254901960786
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "skill_t_r": 0.26878043684203334,
+     "skill_p_r": 0.3225905104908101,
+     "comment": {
+      "ru": "Теплее нормы на 3,8 °C (вероятность 63%); осадки ~22 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,8 °C iliqroq (ehtimol 63%); yog‘in ~22 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.8 °C warmer than normal (63% probability); ~22 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Indicative only: low reliability at this range."
+     }
+    },
+    null,
+    null
+   ]
+  }
+ ],
+ "log": [
+  "EC46 real time: 51 members, days 2027-01-01..2027-01-31, decades covered in full: [1]",
+  "S2S reforecasts 2026-12-07: years 2006–2025, 11 members, days of month 1..21"
+ ]
+}

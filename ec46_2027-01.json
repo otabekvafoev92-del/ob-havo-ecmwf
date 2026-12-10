@@ -1,0 +1,1262 @@
+{
+ "meta": {
+  "model": "ECMWF EC46 (extended range)",
+  "run": "2026-12-10",
+  "source_realtime": "Open-Meteo seasonal API · ecmwf_ec46",
+  "source_reforecast": "ECDS s2s-reforecasts · ECMWF model version 2026-12-07",
+  "members": 51,
+  "reforecast_years": "2006–2025",
+  "reforecast_members": 11,
+  "first_day": "2027-01-01",
+  "last_day": "2027-01-31",
+  "covered": [
+   1,
+   2
+  ],
+  "normal": "ERA5-Land 1991–2020",
+  "year": 2027,
+  "month": 1,
+  "updated": "2026-12-10T07:37Z"
+ },
+ "decades": [
+  {
+   "start": "2027-01-01",
+   "end": "2027-01-10",
+   "days": 10,
+   "covered": true
+  },
+  {
+   "start": "2027-01-11",
+   "end": "2027-01-20",
+   "days": 10,
+   "covered": true
+  },
+  {
+   "start": "2027-01-21",
+   "end": "2027-01-31",
+   "days": 11,
+   "covered": false
+  }
+ ],
+ "territories": [
+  {
+   "id": "UZ",
+   "name": {
+    "ru": "Узбекистан",
+    "uz": "O‘zbekiston",
+    "en": "Uzbekistan"
+   },
+   "decades": [
+    {
+     "t_med": 0.5284598678593846,
+     "t_p10": -3.34746449583243,
+     "t_p90": 3.0517404888548625,
+     "t_norm": -1.7133821233770186,
+     "t_anom": 2.241841991236403,
+     "p_med": 10.551733185462181,
+     "p_p10": 1.8232734213162183,
+     "p_p90": 24.326600637103112,
+     "p_norm": 8.66245987786231,
+     "p_pct": 121.80989388970306,
+     "prob_t": [
+      0.11764705882352941,
+      0.2549019607843137,
+      0.6274509803921569
+     ],
+     "prob_p": [
+      0.17647058823529413,
+      0.3137254901960784,
+      0.5098039215686274
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "snow_prob": 0.5119128853713062,
+     "snow_days": 0.6332394749359844,
+     "snow_cm": 1.7249932685279674,
+     "snow_p90_days": 2.4665438494482546,
+     "skill_t_r": 0.18069048973825122,
+     "skill_p_r": 0.37962983919270404,
+     "comment": {
+      "ru": "Теплее нормы на 2,2 °C (вероятность 63%); снег возможен (51%), до 2 дн.; осадков больше нормы (~11 мм). Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 2,2 °C iliqroq (ehtimol 63%); qor yog‘ishi mumkin (51%), 2 kungacha; yog‘in me’yordan ko‘p (~11 mm). Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "2.2 °C warmer than normal (63% probability); snow possible (51%), up to 2 days; wetter than normal (~11 mm). Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    {
+     "t_med": -0.31907447752639184,
+     "t_p10": -5.650884675201785,
+     "t_p90": 3.8712319405699795,
+     "t_norm": -2.0689499906282918,
+     "t_anom": 1.7498755131019,
+     "p_med": 14.631012866228025,
+     "p_p10": 3.962512978410942,
+     "p_p90": 24.415264010430864,
+     "p_norm": 8.66245987786231,
+     "p_pct": 168.90136372947467,
+     "prob_t": [
+      0.17647058823529413,
+      0.3333333333333333,
+      0.49019607843137253
+     ],
+     "prob_p": [
+      0.1568627450980392,
+      0.23529411764705882,
+      0.6078431372549019
+     ],
+     "sig_t": null,
+     "sig_p": "above",
+     "snow_prob": 0.5568385369587725,
+     "snow_days": 0.7729004658991503,
+     "snow_cm": 2.113795024638077,
+     "snow_p90_days": 2.827312916286098,
+     "skill_t_r": -0.162244918703549,
+     "skill_p_r": 0.0015337594563036069,
+     "comment": {
+      "ru": "По температуре явного сигнала нет; снег возможен (56%), до 3 дн.; осадков больше нормы (~15 мм). Вывод: зимняя декада со снегом, возможен гололёд. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Harorat bo‘yicha aniq signal yo‘q; qor yog‘ishi mumkin (56%), 3 kungacha; yog‘in me’yordan ko‘p (~15 mm). Xulosa: qorli qishki o‘n kunlik, yaxmalak bo‘lishi mumkin. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "No clear temperature signal; snow possible (56%), up to 3 days; wetter than normal (~15 mm). Conclusion: a wintry decade with snow, icy roads possible. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R0",
+   "name": {
+    "ru": "Андижанская обл.",
+    "uz": "Andijon viloyati",
+    "en": "Andijan Region"
+   },
+   "decades": [
+    {
+     "t_med": 3.7177787025638005,
+     "t_p10": 0.4024095502327919,
+     "t_p90": 6.09486002312475,
+     "t_norm": -0.2794538562583865,
+     "t_anom": 3.997232558822187,
+     "p_med": 6.6980615365463985,
+     "p_p10": 0.7902838241377275,
+     "p_p90": 23.756868089517056,
+     "p_norm": 9.015547975621367,
+     "p_pct": 74.29455818612908,
+     "prob_t": [
+      0.0392156862745098,
+      0.0784313725490196,
+      0.8823529411764706
+     ],
+     "prob_p": [
+      0.35294117647058826,
+      0.23529411764705882,
+      0.4117647058823529
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "snow_prob": 0.5681867014456258,
+     "snow_days": 1.109669136470977,
+     "snow_cm": 1.3987303274761649,
+     "snow_p90_days": 3.130802180417322,
+     "skill_t_r": 0.5547676863217511,
+     "skill_p_r": 0.2137339046697673,
+     "comment": {
+      "ru": "Теплее нормы на 4,0 °C (вероятность 88%); снег возможен (57%), до 3 дн.; осадки ~7 мм, явного сигнала нет. Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах.",
+      "uz": "Me’yordan 4,0 °C iliqroq (ehtimol 88%); qor yog‘ishi mumkin (57%), 3 kungacha; yog‘in ~7 mm, aniq signal yo‘q. Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda.",
+      "en": "4.0 °C warmer than normal (88% probability); snow possible (57%), up to 3 days; ~7 mm of precipitation, no clear signal. Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains."
+     }
+    },
+    {
+     "t_med": 3.290103034189894,
+     "t_p10": -1.4587162575358694,
+     "t_p90": 7.100925433041079,
+     "t_norm": -0.6126559511614187,
+     "t_anom": 3.9027589853513125,
+     "p_med": 7.383649823274158,
+     "p_p10": 0.8028872670551044,
+     "p_p90": 31.21934164143509,
+     "p_norm": 9.015547975621367,
+     "p_pct": 81.89906862278403,
+     "prob_t": [
+      0.09803921568627451,
+      0.17647058823529413,
+      0.7254901960784313
+     ],
+     "prob_p": [
+      0.29411764705882354,
+      0.29411764705882354,
+      0.4117647058823529
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "snow_prob": 0.5361026696839628,
+     "snow_days": 0.8323952094478377,
+     "snow_cm": 1.4610216150285362,
+     "snow_p90_days": 3.137216601187757,
+     "skill_t_r": -0.04602586459909452,
+     "skill_p_r": 0.24848124259054918,
+     "comment": {
+      "ru": "Теплее нормы на 3,9 °C (вероятность 73%); снег возможен (54%), до 3 дн.; осадки ~7 мм, явного сигнала нет. Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,9 °C iliqroq (ehtimol 73%); qor yog‘ishi mumkin (54%), 3 kungacha; yog‘in ~7 mm, aniq signal yo‘q. Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.9 °C warmer than normal (73% probability); snow possible (54%), up to 3 days; ~7 mm of precipitation, no clear signal. Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R1",
+   "name": {
+    "ru": "Наманганская обл.",
+    "uz": "Namangan viloyati",
+    "en": "Namangan Region"
+   },
+   "decades": [
+    {
+     "t_med": -0.6211861307337667,
+     "t_p10": -3.97145635546699,
+     "t_p90": 1.7529743449052333,
+     "t_norm": -2.3679227157552774,
+     "t_anom": 1.7467365850215106,
+     "p_med": 27.310753346343606,
+     "p_p10": 3.7792508106884215,
+     "p_p90": 61.362284818554414,
+     "p_norm": 12.864676220824322,
+     "p_pct": 212.29258224264606,
+     "prob_t": [
+      0.1568627450980392,
+      0.29411764705882354,
+      0.5490196078431373
+     ],
+     "prob_p": [
+      0.17647058823529413,
+      0.13725490196078433,
+      0.6862745098039216
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "snow_prob": 0.644987551720425,
+     "snow_days": 1.998646698225988,
+     "snow_cm": 8.154338843835683,
+     "snow_p90_days": 4.098340659583229,
+     "skill_t_r": 0.4861040479639942,
+     "skill_p_r": 0.2348159654373349,
+     "comment": {
+      "ru": "Теплее нормы на 1,7 °C (вероятность 55%); снег возможен (64%), до 4 дн.; осадков больше нормы (~27 мм). Вывод: зимняя декада со снегом, возможен гололёд. Надёжность средняя.",
+      "uz": "Me’yordan 1,7 °C iliqroq (ehtimol 55%); qor yog‘ishi mumkin (64%), 4 kungacha; yog‘in me’yordan ko‘p (~27 mm). Xulosa: qorli qishki o‘n kunlik, yaxmalak bo‘lishi mumkin. Ishonchlilik o‘rtacha.",
+      "en": "1.7 °C warmer than normal (55% probability); snow possible (64%), up to 4 days; wetter than normal (~27 mm). Conclusion: a wintry decade with snow, icy roads possible. Moderate reliability."
+     }
+    },
+    {
+     "t_med": -1.3287601678716348,
+     "t_p10": -6.110925594116963,
+     "t_p90": 2.658795366929521,
+     "t_norm": -2.7486441578966154,
+     "t_anom": 1.4198839900249807,
+     "p_med": 31.430350123215234,
+     "p_p10": 2.817747500518782,
+     "p_p90": 76.55192187995074,
+     "p_norm": 12.864676220824322,
+     "p_pct": 244.31512759208246,
+     "prob_t": [
+      0.23529411764705882,
+      0.29411764705882354,
+      0.47058823529411764
+     ],
+     "prob_p": [
+      0.17647058823529413,
+      0.13725490196078433,
+      0.6862745098039216
+     ],
+     "sig_t": null,
+     "sig_p": "above",
+     "snow_prob": 0.5883953876770873,
+     "snow_days": 1.9816549595293356,
+     "snow_cm": 8.745381212161586,
+     "snow_p90_days": 4.762099132225178,
+     "skill_t_r": -0.08377577183563664,
+     "skill_p_r": -0.04325453651058432,
+     "comment": {
+      "ru": "По температуре явного сигнала нет; снег возможен (59%), до 5 дн.; осадков больше нормы (~31 мм). Вывод: зимняя декада со снегом, возможен гололёд. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Harorat bo‘yicha aniq signal yo‘q; qor yog‘ishi mumkin (59%), 5 kungacha; yog‘in me’yordan ko‘p (~31 mm). Xulosa: qorli qishki o‘n kunlik, yaxmalak bo‘lishi mumkin. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "No clear temperature signal; snow possible (59%), up to 5 days; wetter than normal (~31 mm). Conclusion: a wintry decade with snow, icy roads possible. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R2",
+   "name": {
+    "ru": "Ферганская обл.",
+    "uz": "Farg‘ona viloyati",
+    "en": "Fergana Region"
+   },
+   "decades": [
+    {
+     "t_med": 4.1019064906593,
+     "t_p10": 1.451254633620391,
+     "t_p90": 6.563246280095147,
+     "t_norm": 0.9476465952681294,
+     "t_anom": 3.154259895391171,
+     "p_med": 7.9470828553337,
+     "p_p10": 0.9212823957903399,
+     "p_p90": 28.554223389688115,
+     "p_norm": 7.765316002014988,
+     "p_pct": 102.34075282025286,
+     "prob_t": [
+      0.058823529411764705,
+      0.17647058823529413,
+      0.7647058823529411
+     ],
+     "prob_p": [
+      0.29411764705882354,
+      0.23529411764705882,
+      0.47058823529411764
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "snow_prob": 0.4948953374082993,
+     "snow_days": 0.690480263784945,
+     "snow_cm": 0.9146449731534702,
+     "snow_p90_days": 2.5684670548482833,
+     "skill_t_r": 0.5034462141177902,
+     "skill_p_r": 0.3251348902031813,
+     "comment": {
+      "ru": "Теплее нормы на 3,2 °C (вероятность 76%); снег возможен (49%), до 3 дн.; осадки ~8 мм, явного сигнала нет. Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах.",
+      "uz": "Me’yordan 3,2 °C iliqroq (ehtimol 76%); qor yog‘ishi mumkin (49%), 3 kungacha; yog‘in ~8 mm, aniq signal yo‘q. Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda.",
+      "en": "3.2 °C warmer than normal (76% probability); snow possible (49%), up to 3 days; ~8 mm of precipitation, no clear signal. Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains."
+     }
+    },
+    {
+     "t_med": 3.708033919598085,
+     "t_p10": -0.7487606732620968,
+     "t_p90": 7.383847012012663,
+     "t_norm": 0.6542893149642139,
+     "t_anom": 3.053744604633871,
+     "p_med": 9.043698461767159,
+     "p_p10": 0.6292523059871145,
+     "p_p90": 30.77146878992766,
+     "p_norm": 7.765316002014988,
+     "p_pct": 116.46272295191142,
+     "prob_t": [
+      0.11764705882352941,
+      0.19607843137254902,
+      0.6862745098039216
+     ],
+     "prob_p": [
+      0.2549019607843137,
+      0.19607843137254902,
+      0.5490196078431373
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "snow_prob": 0.4347792692278283,
+     "snow_days": 0.3538533336739184,
+     "snow_cm": 0.6652221865120205,
+     "snow_p90_days": 3.054972637540507,
+     "skill_t_r": -0.03477846659989726,
+     "skill_p_r": 0.11138277370389975,
+     "comment": {
+      "ru": "Теплее нормы на 3,1 °C (вероятность 69%); снег возможен (43%), до 3 дн.; осадков больше нормы (~9 мм). Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,1 °C iliqroq (ehtimol 69%); qor yog‘ishi mumkin (43%), 3 kungacha; yog‘in me’yordan ko‘p (~9 mm). Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.1 °C warmer than normal (69% probability); snow possible (43%), up to 3 days; wetter than normal (~9 mm). Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R3",
+   "name": {
+    "ru": "Каракалпакстан",
+    "uz": "Qoraqalpog‘iston",
+    "en": "Republic of Karakalpakstan"
+   },
+   "decades": [
+    {
+     "t_med": -2.8257392347848107,
+     "t_p10": -7.086334074224434,
+     "t_p90": 1.2000617882188518,
+     "t_norm": -3.939607947213129,
+     "t_anom": 1.1138687124283182,
+     "p_med": 3.487142477648263,
+     "p_p10": 0.41214261961100496,
+     "p_p90": 15.7641265192822,
+     "p_norm": 4.39882716465254,
+     "p_pct": 79.27436898793702,
+     "prob_t": [
+      0.17647058823529413,
+      0.35294117647058826,
+      0.47058823529411764
+     ],
+     "prob_p": [
+      0.23529411764705882,
+      0.35294117647058826,
+      0.4117647058823529
+     ],
+     "sig_t": null,
+     "sig_p": null,
+     "snow_prob": 0.4898786932023305,
+     "snow_days": 0.44429626489374296,
+     "snow_cm": 0.8947906285873101,
+     "snow_p90_days": 2.2988811825824715,
+     "skill_t_r": 0.05965270011654904,
+     "skill_p_r": 0.13862422625907217,
+     "comment": {
+      "ru": "По температуре явного сигнала нет; снег возможен (49%), до 2 дн.; осадки ~3 мм, явного сигнала нет. Вывод: зимняя декада со снегом, возможен гололёд. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Harorat bo‘yicha aniq signal yo‘q; qor yog‘ishi mumkin (49%), 2 kungacha; yog‘in ~3 mm, aniq signal yo‘q. Xulosa: qorli qishki o‘n kunlik, yaxmalak bo‘lishi mumkin. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "No clear temperature signal; snow possible (49%), up to 2 days; ~3 mm of precipitation, no clear signal. Conclusion: a wintry decade with snow, icy roads possible. Indicative only: low reliability at this range."
+     }
+    },
+    {
+     "t_med": -4.023113936403015,
+     "t_p10": -9.560171003843433,
+     "t_p90": 0.4087230682096754,
+     "t_norm": -4.3643783109096645,
+     "t_anom": 0.3412643745066495,
+     "p_med": 5.473185670066251,
+     "p_p10": 0.8064415188641468,
+     "p_p90": 13.199975871884089,
+     "p_norm": 4.39882716465254,
+     "p_pct": 124.4237489948886,
+     "prob_t": [
+      0.2549019607843137,
+      0.37254901960784315,
+      0.37254901960784315
+     ],
+     "prob_p": [
+      0.21568627450980393,
+      0.2549019607843137,
+      0.5294117647058824
+     ],
+     "sig_t": null,
+     "sig_p": "above",
+     "snow_prob": 0.5033170611635754,
+     "snow_days": 0.37235641302149425,
+     "snow_cm": 0.9187951966254917,
+     "snow_p90_days": 2.3267561834780945,
+     "skill_t_r": -0.2779483129057524,
+     "skill_p_r": 0.22675180716818802,
+     "comment": {
+      "ru": "По температуре явного сигнала нет; снег возможен (50%), до 2 дн.; осадков больше нормы (~5 мм). Вывод: зимняя декада со снегом, возможен гололёд. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Harorat bo‘yicha aniq signal yo‘q; qor yog‘ishi mumkin (50%), 2 kungacha; yog‘in me’yordan ko‘p (~5 mm). Xulosa: qorli qishki o‘n kunlik, yaxmalak bo‘lishi mumkin. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "No clear temperature signal; snow possible (50%), up to 2 days; wetter than normal (~5 mm). Conclusion: a wintry decade with snow, icy roads possible. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R4",
+   "name": {
+    "ru": "Хорезмская обл.",
+    "uz": "Xorazm viloyati",
+    "en": "Xorazm Region"
+   },
+   "decades": [
+    {
+     "t_med": 1.6522164669262254,
+     "t_p10": -2.1708010330955148,
+     "t_p90": 4.153927066941524,
+     "t_norm": -0.9813553436726554,
+     "t_anom": 2.633571810598881,
+     "p_med": 3.6844724253007533,
+     "p_p10": 0.2934449531937338,
+     "p_p90": 15.0889080104286,
+     "p_norm": 3.835119356653763,
+     "p_pct": 96.07191022382018,
+     "prob_t": [
+      0.09803921568627451,
+      0.29411764705882354,
+      0.6078431372549019
+     ],
+     "prob_p": [
+      0.21568627450980393,
+      0.3137254901960784,
+      0.47058823529411764
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "snow_prob": 0.3605705878844893,
+     "snow_days": 0.0,
+     "snow_cm": 0.35956423445285224,
+     "snow_p90_days": 1.606437783449513,
+     "skill_t_r": 0.0975636748866016,
+     "skill_p_r": 0.1262913502951969,
+     "comment": {
+      "ru": "Теплее нормы на 2,6 °C (вероятность 61%); снег маловероятен (36%); осадки ~4 мм, явного сигнала нет. Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 2,6 °C iliqroq (ehtimol 61%); qor ehtimoli past (36%); yog‘in ~4 mm, aniq signal yo‘q. Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "2.6 °C warmer than normal (61% probability); snow unlikely (36%); ~4 mm of precipitation, no clear signal. Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Indicative only: low reliability at this range."
+     }
+    },
+    {
+     "t_med": -0.09570128852760629,
+     "t_p10": -3.791162574934349,
+     "t_p90": 4.491360759148471,
+     "t_norm": -1.2228996013956224,
+     "t_anom": 1.127198312868016,
+     "p_med": 5.231693963894094,
+     "p_p10": 0.2074333884967537,
+     "p_p90": 16.29787235810283,
+     "p_norm": 3.835119356653763,
+     "p_pct": 136.41541442034486,
+     "prob_t": [
+      0.13725490196078433,
+      0.37254901960784315,
+      0.49019607843137253
+     ],
+     "prob_p": [
+      0.19607843137254902,
+      0.27450980392156865,
+      0.5294117647058824
+     ],
+     "sig_t": null,
+     "sig_p": "above",
+     "snow_prob": 0.418723560925901,
+     "snow_days": 0.19810940924846634,
+     "snow_cm": 0.4606141008026939,
+     "snow_p90_days": 2.0,
+     "skill_t_r": -0.23229632824702698,
+     "skill_p_r": 0.1628054614008145,
+     "comment": {
+      "ru": "По температуре явного сигнала нет; снег возможен (42%), до 2 дн.; осадков больше нормы (~5 мм). Вывод: зимняя декада со снегом, возможен гололёд. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Harorat bo‘yicha aniq signal yo‘q; qor yog‘ishi mumkin (42%), 2 kungacha; yog‘in me’yordan ko‘p (~5 mm). Xulosa: qorli qishki o‘n kunlik, yaxmalak bo‘lishi mumkin. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "No clear temperature signal; snow possible (42%), up to 2 days; wetter than normal (~5 mm). Conclusion: a wintry decade with snow, icy roads possible. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R5",
+   "name": {
+    "ru": "Навоийская обл.",
+    "uz": "Navoiy viloyati",
+    "en": "Navoiy Region"
+   },
+   "decades": [
+    {
+     "t_med": 1.374208120754186,
+     "t_p10": -2.928606830833182,
+     "t_p90": 3.6651223020012744,
+     "t_norm": -1.3893884481396177,
+     "t_anom": 2.763596568893804,
+     "p_med": 8.31531786885785,
+     "p_p10": 0.9202337577284418,
+     "p_p90": 17.81833746400622,
+     "p_norm": 6.3742232356742035,
+     "p_pct": 130.45225373218884,
+     "prob_t": [
+      0.11764705882352941,
+      0.2549019607843137,
+      0.6274509803921569
+     ],
+     "prob_p": [
+      0.21568627450980393,
+      0.27450980392156865,
+      0.5098039215686274
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "snow_prob": 0.4651504246508693,
+     "snow_days": 0.31167003070767413,
+     "snow_cm": 0.6681396930760148,
+     "snow_p90_days": 2.1420793653556176,
+     "skill_t_r": 0.14047373166222185,
+     "skill_p_r": 0.2563013374828687,
+     "comment": {
+      "ru": "Теплее нормы на 2,8 °C (вероятность 63%); снег возможен (47%), до 2 дн.; осадков больше нормы (~8 мм). Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 2,8 °C iliqroq (ehtimol 63%); qor yog‘ishi mumkin (47%), 2 kungacha; yog‘in me’yordan ko‘p (~8 mm). Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "2.8 °C warmer than normal (63% probability); snow possible (47%), up to 2 days; wetter than normal (~8 mm). Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    {
+     "t_med": -0.5116815673071977,
+     "t_p10": -4.431303654852007,
+     "t_p90": 4.6746694868555885,
+     "t_norm": -1.668145058457521,
+     "t_anom": 1.1564634911503233,
+     "p_med": 11.062898484022297,
+     "p_p10": 1.4455139793502572,
+     "p_p90": 20.612308043482752,
+     "p_norm": 6.3742232356742035,
+     "p_pct": 173.55680959065393,
+     "prob_t": [
+      0.1568627450980392,
+      0.35294117647058826,
+      0.49019607843137253
+     ],
+     "prob_p": [
+      0.1568627450980392,
+      0.23529411764705882,
+      0.6078431372549019
+     ],
+     "sig_t": null,
+     "sig_p": "above",
+     "snow_prob": 0.5541060505947752,
+     "snow_days": 0.7171372452691595,
+     "snow_cm": 1.1705691091205752,
+     "snow_p90_days": 2.6835308635644437,
+     "skill_t_r": -0.14399999970573832,
+     "skill_p_r": -0.06932561053775782,
+     "comment": {
+      "ru": "По температуре явного сигнала нет; снег возможен (55%), до 3 дн.; осадков больше нормы (~11 мм). Вывод: зимняя декада со снегом, возможен гололёд. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Harorat bo‘yicha aniq signal yo‘q; qor yog‘ishi mumkin (55%), 3 kungacha; yog‘in me’yordan ko‘p (~11 mm). Xulosa: qorli qishki o‘n kunlik, yaxmalak bo‘lishi mumkin. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "No clear temperature signal; snow possible (55%), up to 3 days; wetter than normal (~11 mm). Conclusion: a wintry decade with snow, icy roads possible. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R6",
+   "name": {
+    "ru": "Сурхандарьинская обл.",
+    "uz": "Surxondaryo viloyati",
+    "en": "Surxondaryo Region"
+   },
+   "decades": [
+    {
+     "t_med": 4.269308318479434,
+     "t_p10": 1.4779468567761789,
+     "t_p90": 7.832340147524684,
+     "t_norm": 0.6430424751479078,
+     "t_anom": 3.6262658433315256,
+     "p_med": 24.700949516984956,
+     "p_p10": 8.123430172959186,
+     "p_p90": 46.2663881884221,
+     "p_norm": 20.92990501877575,
+     "p_pct": 118.01749456018213,
+     "prob_t": [
+      0.0392156862745098,
+      0.1568627450980392,
+      0.803921568627451
+     ],
+     "prob_p": [
+      0.2549019607843137,
+      0.2549019607843137,
+      0.49019607843137253
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "snow_prob": 0.6153189280244469,
+     "snow_days": 1.3954135228163347,
+     "snow_cm": 4.2166085432157,
+     "snow_p90_days": 3.0094929255328533,
+     "skill_t_r": 0.4337211379988714,
+     "skill_p_r": 0.603087625962824,
+     "comment": {
+      "ru": "Теплее нормы на 3,6 °C (вероятность 80%); снег возможен (62%), до 3 дн.; осадки ~25 мм, явного сигнала нет. Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Надёжность средняя.",
+      "uz": "Me’yordan 3,6 °C iliqroq (ehtimol 80%); qor yog‘ishi mumkin (62%), 3 kungacha; yog‘in ~25 mm, aniq signal yo‘q. Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Ishonchlilik o‘rtacha.",
+      "en": "3.6 °C warmer than normal (80% probability); snow possible (62%), up to 3 days; ~25 mm of precipitation, no clear signal. Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Moderate reliability."
+     }
+    },
+    {
+     "t_med": 3.6255048692653227,
+     "t_p10": -1.7347411863899287,
+     "t_p90": 7.8657294605748245,
+     "t_norm": 0.2001578044282096,
+     "t_anom": 3.425347064837113,
+     "p_med": 29.960885853320377,
+     "p_p10": 7.787554618495897,
+     "p_p90": 62.185970157742815,
+     "p_norm": 20.92990501877575,
+     "p_pct": 143.14869478119056,
+     "prob_t": [
+      0.13725490196078433,
+      0.21568627450980393,
+      0.6470588235294118
+     ],
+     "prob_p": [
+      0.17647058823529413,
+      0.27450980392156865,
+      0.5490196078431373
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "snow_prob": 0.6459459215874653,
+     "snow_days": 1.4959490609892954,
+     "snow_cm": 5.402283234862852,
+     "snow_p90_days": 3.829876238517727,
+     "skill_t_r": 0.12163400317843959,
+     "skill_p_r": -0.015448938098584959,
+     "comment": {
+      "ru": "Теплее нормы на 3,4 °C (вероятность 65%); снег возможен (65%), до 4 дн.; осадков больше нормы (~30 мм). Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,4 °C iliqroq (ehtimol 65%); qor yog‘ishi mumkin (65%), 4 kungacha; yog‘in me’yordan ko‘p (~30 mm). Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.4 °C warmer than normal (65% probability); snow possible (65%), up to 4 days; wetter than normal (~30 mm). Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R7",
+   "name": {
+    "ru": "Самаркандская обл.",
+    "uz": "Samarqand viloyati",
+    "en": "Samarqand Region"
+   },
+   "decades": [
+    {
+     "t_med": 3.902791273587477,
+     "t_p10": 1.0995369627255054,
+     "t_p90": 7.281334445098245,
+     "t_norm": 0.9034924556096076,
+     "t_anom": 2.999298817977869,
+     "p_med": 14.604026770088884,
+     "p_p10": 3.0917610048934843,
+     "p_p90": 40.988911498427285,
+     "p_norm": 17.439684169407876,
+     "p_pct": 83.74020210587753,
+     "prob_t": [
+      0.058823529411764705,
+      0.1568627450980392,
+      0.7843137254901961
+     ],
+     "prob_p": [
+      0.29411764705882354,
+      0.3137254901960784,
+      0.39215686274509803
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "snow_prob": 0.6130319547008597,
+     "snow_days": 1.0216646222957253,
+     "snow_cm": 2.07728906818726,
+     "snow_p90_days": 2.7067811732872484,
+     "skill_t_r": 0.28588583805527357,
+     "skill_p_r": 0.29798395754279083,
+     "comment": {
+      "ru": "Теплее нормы на 3,0 °C (вероятность 78%); снег возможен (61%), до 3 дн.; осадки ~15 мм, явного сигнала нет. Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,0 °C iliqroq (ehtimol 78%); qor yog‘ishi mumkin (61%), 3 kungacha; yog‘in ~15 mm, aniq signal yo‘q. Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.0 °C warmer than normal (78% probability); snow possible (61%), up to 3 days; ~15 mm of precipitation, no clear signal. Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    {
+     "t_med": 3.470192038519661,
+     "t_p10": -1.9525378630012862,
+     "t_p90": 7.485329538780544,
+     "t_norm": 0.5092218357074552,
+     "t_anom": 2.960970202812206,
+     "p_med": 22.098831707146832,
+     "p_p10": 3.067524130077952,
+     "p_p90": 48.526474812813056,
+     "p_norm": 17.439684169407876,
+     "p_pct": 126.71577932536118,
+     "prob_t": [
+      0.1568627450980392,
+      0.23529411764705882,
+      0.6078431372549019
+     ],
+     "prob_p": [
+      0.17647058823529413,
+      0.29411764705882354,
+      0.5294117647058824
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "snow_prob": 0.6521042113212809,
+     "snow_days": 1.1527004247986015,
+     "snow_cm": 3.0556090822114856,
+     "snow_p90_days": 3.548747915923635,
+     "skill_t_r": 0.06673981197615617,
+     "skill_p_r": -0.14583746205824297,
+     "comment": {
+      "ru": "Теплее нормы на 3,0 °C (вероятность 61%); снег возможен (65%), до 4 дн.; осадков больше нормы (~22 мм). Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,0 °C iliqroq (ehtimol 61%); qor yog‘ishi mumkin (65%), 4 kungacha; yog‘in me’yordan ko‘p (~22 mm). Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.0 °C warmer than normal (61% probability); snow possible (65%), up to 4 days; wetter than normal (~22 mm). Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R8",
+   "name": {
+    "ru": "Ташкентская обл.",
+    "uz": "Toshkent viloyati",
+    "en": "Tashkent Region"
+   },
+   "decades": [
+    {
+     "t_med": -2.4566244948958715,
+     "t_p10": -6.0970293351510305,
+     "t_p90": 1.1795544177191433,
+     "t_norm": -4.094128836821275,
+     "t_anom": 1.6375043419254034,
+     "p_med": 40.091498013857404,
+     "p_p10": 5.174592099771015,
+     "p_p90": 82.37509842443973,
+     "p_norm": 24.301994875910445,
+     "p_pct": 164.9720453755771,
+     "prob_t": [
+      0.13725490196078433,
+      0.29411764705882354,
+      0.5686274509803921
+     ],
+     "prob_p": [
+      0.19607843137254902,
+      0.21568627450980393,
+      0.5882352941176471
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "snow_prob": 0.81950430905688,
+     "snow_days": 2.7392608858611527,
+     "snow_cm": 10.169136149281528,
+     "snow_p90_days": 5.037944682452145,
+     "skill_t_r": 0.38939089507495667,
+     "skill_p_r": 0.28195695410686716,
+     "comment": {
+      "ru": "Теплее нормы на 1,6 °C (вероятность 57%); снег вероятен (82%), в среднем 3 дн. со снегом; осадков больше нормы (~40 мм). Вывод: зимняя декада со снегом, возможен гололёд. Надёжность средняя.",
+      "uz": "Me’yordan 1,6 °C iliqroq (ehtimol 57%); qor yog‘ishi ehtimoli yuqori (82%), o‘rtacha 3 kun; yog‘in me’yordan ko‘p (~40 mm). Xulosa: qorli qishki o‘n kunlik, yaxmalak bo‘lishi mumkin. Ishonchlilik o‘rtacha.",
+      "en": "1.6 °C warmer than normal (57% probability); snow likely (82%), about 3 snowy days; wetter than normal (~40 mm). Conclusion: a wintry decade with snow, icy roads possible. Moderate reliability."
+     }
+    },
+    {
+     "t_med": -3.1391719579783297,
+     "t_p10": -8.500918062388171,
+     "t_p90": 1.5690619660549388,
+     "t_norm": -4.477393393019537,
+     "t_anom": 1.3382214350412074,
+     "p_med": 46.35849302026739,
+     "p_p10": 3.5128257140439407,
+     "p_p90": 93.9362489989526,
+     "p_norm": 24.301994875910445,
+     "p_pct": 190.76003125249866,
+     "prob_t": [
+      0.2549019607843137,
+      0.2549019607843137,
+      0.49019607843137253
+     ],
+     "prob_p": [
+      0.19607843137254902,
+      0.11764705882352941,
+      0.6862745098039216
+     ],
+     "sig_t": null,
+     "sig_p": "above",
+     "snow_prob": 0.8297260623635899,
+     "snow_days": 2.8412434537259013,
+     "snow_cm": 11.120926681626942,
+     "snow_p90_days": 5.781341964466953,
+     "skill_t_r": -0.01603296346177736,
+     "skill_p_r": -0.06943257051767683,
+     "comment": {
+      "ru": "По температуре явного сигнала нет; снег вероятен (83%), в среднем 3 дн. со снегом; осадков больше нормы (~46 мм). Вывод: зимняя декада со снегом, возможен гололёд. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Harorat bo‘yicha aniq signal yo‘q; qor yog‘ishi ehtimoli yuqori (83%), o‘rtacha 3 kun; yog‘in me’yordan ko‘p (~46 mm). Xulosa: qorli qishki o‘n kunlik, yaxmalak bo‘lishi mumkin. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "No clear temperature signal; snow likely (83%), about 3 snowy days; wetter than normal (~46 mm). Conclusion: a wintry decade with snow, icy roads possible. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R9",
+   "name": {
+    "ru": "Сырдарьинская обл.",
+    "uz": "Sirdaryo viloyati",
+    "en": "Sirdaryo Region"
+   },
+   "decades": [
+    {
+     "t_med": 4.455274129778335,
+     "t_p10": 1.9828626001358776,
+     "t_p90": 7.876673650087392,
+     "t_norm": 2.018615650385074,
+     "t_anom": 2.4366584793932615,
+     "p_med": 13.764983391644533,
+     "p_p10": 2.4944934770193843,
+     "p_p90": 35.07983884616118,
+     "p_norm": 13.420811183796243,
+     "p_pct": 102.56446650753742,
+     "prob_t": [
+      0.0784313725490196,
+      0.29411764705882354,
+      0.6274509803921569
+     ],
+     "prob_p": [
+      0.23529411764705882,
+      0.35294117647058826,
+      0.4117647058823529
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "snow_prob": 0.5870471316440925,
+     "snow_days": 0.6930414947434154,
+     "snow_cm": 1.493613731031051,
+     "snow_p90_days": 2.689676170687088,
+     "skill_t_r": 0.15669153998888105,
+     "skill_p_r": 0.3056001273259414,
+     "comment": {
+      "ru": "Теплее нормы на 2,4 °C (вероятность 63%); снег возможен (59%), до 3 дн.; осадки ~14 мм, явного сигнала нет. Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 2,4 °C iliqroq (ehtimol 63%); qor yog‘ishi mumkin (59%), 3 kungacha; yog‘in ~14 mm, aniq signal yo‘q. Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "2.4 °C warmer than normal (63% probability); snow possible (59%), up to 3 days; ~14 mm of precipitation, no clear signal. Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    {
+     "t_med": 4.197703231526919,
+     "t_p10": -1.0608162497082354,
+     "t_p90": 8.105385272064767,
+     "t_norm": 1.6999875521940488,
+     "t_anom": 2.4977156793328708,
+     "p_med": 21.028408076094383,
+     "p_p10": 1.7951312433648758,
+     "p_p90": 52.633279188382794,
+     "p_norm": 13.420811183796243,
+     "p_pct": 156.6850750533116,
+     "prob_t": [
+      0.17647058823529413,
+      0.29411764705882354,
+      0.5294117647058824
+     ],
+     "prob_p": [
+      0.1568627450980392,
+      0.27450980392156865,
+      0.5686274509803921
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "snow_prob": 0.6169223728650061,
+     "snow_days": 1.0,
+     "snow_cm": 2.4433718360958623,
+     "snow_p90_days": 3.6289177008670923,
+     "skill_t_r": -0.16252625238659602,
+     "skill_p_r": -0.16816480449425716,
+     "comment": {
+      "ru": "Теплее нормы на 2,5 °C (вероятность 53%); снег возможен (62%), до 4 дн.; осадков больше нормы (~21 мм). Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 2,5 °C iliqroq (ehtimol 53%); qor yog‘ishi mumkin (62%), 4 kungacha; yog‘in me’yordan ko‘p (~21 mm). Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "2.5 °C warmer than normal (53% probability); snow possible (62%), up to 4 days; wetter than normal (~21 mm). Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R10",
+   "name": {
+    "ru": "Джизакская обл.",
+    "uz": "Jizzax viloyati",
+    "en": "Jizzakh Region"
+   },
+   "decades": [
+    {
+     "t_med": 2.599809890516607,
+     "t_p10": -0.4996756736725364,
+     "t_p90": 5.094702860189319,
+     "t_norm": 0.0967371971730627,
+     "t_anom": 2.5030726933435443,
+     "p_med": 15.942162464656063,
+     "p_p10": 3.42507045875943,
+     "p_p90": 37.34883028361765,
+     "p_norm": 15.49523253203394,
+     "p_pct": 102.88430607090385,
+     "prob_t": [
+      0.0784313725490196,
+      0.2549019607843137,
+      0.6666666666666666
+     ],
+     "prob_p": [
+      0.3137254901960784,
+      0.3333333333333333,
+      0.35294117647058826
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "snow_prob": 0.6603175852894242,
+     "snow_days": 1.4499438630079944,
+     "snow_cm": 3.6598955282372936,
+     "snow_p90_days": 3.30019277299535,
+     "skill_t_r": 0.27587565157128946,
+     "skill_p_r": 0.21515503519787849,
+     "comment": {
+      "ru": "Теплее нормы на 2,5 °C (вероятность 67%); снег возможен (66%), до 3 дн.; осадки ~16 мм, явного сигнала нет. Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 2,5 °C iliqroq (ehtimol 67%); qor yog‘ishi mumkin (66%), 3 kungacha; yog‘in ~16 mm, aniq signal yo‘q. Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "2.5 °C warmer than normal (67% probability); snow possible (66%), up to 3 days; ~16 mm of precipitation, no clear signal. Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    {
+     "t_med": 1.5282704316597808,
+     "t_p10": -2.882660706662745,
+     "t_p90": 5.642410795435538,
+     "t_norm": -0.26661268525384696,
+     "t_anom": 1.794883116913628,
+     "p_med": 18.045111362615685,
+     "p_p10": 4.241037216626746,
+     "p_p90": 46.27938670493632,
+     "p_norm": 15.49523253203394,
+     "p_pct": 116.45589264511051,
+     "prob_t": [
+      0.19607843137254902,
+      0.27450980392156865,
+      0.5294117647058824
+     ],
+     "prob_p": [
+      0.21568627450980393,
+      0.3137254901960784,
+      0.47058823529411764
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "snow_prob": 0.6954016506138541,
+     "snow_days": 1.3700805541118537,
+     "snow_cm": 4.230274601641394,
+     "snow_p90_days": 3.669045452593693,
+     "skill_t_r": -0.09390775871238655,
+     "skill_p_r": -0.12889538651373794,
+     "comment": {
+      "ru": "Теплее нормы на 1,8 °C (вероятность 53%); снег возможен (70%), до 4 дн.; осадки ~18 мм, явного сигнала нет. Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 1,8 °C iliqroq (ehtimol 53%); qor yog‘ishi mumkin (70%), 4 kungacha; yog‘in ~18 mm, aniq signal yo‘q. Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "1.8 °C warmer than normal (53% probability); snow possible (70%), up to 4 days; ~18 mm of precipitation, no clear signal. Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R11",
+   "name": {
+    "ru": "Бухарская обл.",
+    "uz": "Buxoro viloyati",
+    "en": "Bukhara Region"
+   },
+   "decades": [
+    {
+     "t_med": 3.656151143599608,
+     "t_p10": 0.4770614855050743,
+     "t_p90": 6.089436322551661,
+     "t_norm": 1.3999410859640082,
+     "t_anom": 2.2562100576355997,
+     "p_med": 7.550243615756857,
+     "p_p10": 0.5709590905941145,
+     "p_p90": 22.456967936165217,
+     "p_norm": 5.892298711046564,
+     "p_pct": 128.1374890516339,
+     "prob_t": [
+      0.0784313725490196,
+      0.29411764705882354,
+      0.6274509803921569
+     ],
+     "prob_p": [
+      0.17647058823529413,
+      0.2549019607843137,
+      0.5686274509803921
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "snow_prob": 0.3845121522994046,
+     "snow_days": 0.0019136366075789835,
+     "snow_cm": 0.2634680287406288,
+     "snow_p90_days": 1.692198910930172,
+     "skill_t_r": 0.146607969068214,
+     "skill_p_r": 0.46273424508892774,
+     "comment": {
+      "ru": "Теплее нормы на 2,3 °C (вероятность 63%); снег маловероятен (38%); осадков больше нормы (~8 мм). Вывод: мягкая декада, осадки скорее дождём, снег — эпизодически ночью и в предгорьях. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 2,3 °C iliqroq (ehtimol 63%); qor ehtimoli past (38%); yog‘in me’yordan ko‘p (~8 mm). Xulosa: mo‘tadil o‘n kunlik, yog‘in asosan yomg‘ir, qor — kechasi va tog‘oldi hududlarida vaqti-vaqti bilan. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "2.3 °C warmer than normal (63% probability); snow unlikely (38%); wetter than normal (~8 mm). Conclusion: a mild decade, precipitation mostly as rain, snow only now and then at night and in the foothills. Indicative only: low reliability at this range."
+     }
+    },
+    {
+     "t_med": 2.5908466444755844,
+     "t_p10": -1.8317217351038528,
+     "t_p90": 7.292891621374169,
+     "t_norm": 1.1840157045434103,
+     "t_anom": 1.4068309399321741,
+     "p_med": 10.387085359552295,
+     "p_p10": 0.5736272299546139,
+     "p_p90": 26.687676543569438,
+     "p_norm": 5.892298711046564,
+     "p_pct": 176.2823962077677,
+     "prob_t": [
+      0.19607843137254902,
+      0.3137254901960784,
+      0.49019607843137253
+     ],
+     "prob_p": [
+      0.13725490196078433,
+      0.17647058823529413,
+      0.6862745098039216
+     ],
+     "sig_t": null,
+     "sig_p": "above",
+     "snow_prob": 0.5044022020891604,
+     "snow_days": 0.4532844079688115,
+     "snow_cm": 0.726086090634169,
+     "snow_p90_days": 2.107564119009935,
+     "skill_t_r": -0.1290603276480842,
+     "skill_p_r": -0.06872694755795576,
+     "comment": {
+      "ru": "По температуре явного сигнала нет; снег возможен (50%), до 2 дн.; осадков больше нормы (~10 мм). Вывод: зимняя декада со снегом, возможен гололёд. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Harorat bo‘yicha aniq signal yo‘q; qor yog‘ishi mumkin (50%), 2 kungacha; yog‘in me’yordan ko‘p (~10 mm). Xulosa: qorli qishki o‘n kunlik, yaxmalak bo‘lishi mumkin. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "No clear temperature signal; snow possible (50%), up to 2 days; wetter than normal (~10 mm). Conclusion: a wintry decade with snow, icy roads possible. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R12",
+   "name": {
+    "ru": "Кашкадарьинская обл.",
+    "uz": "Qashqadaryo viloyati",
+    "en": "Qashqadaryo Region"
+   },
+   "decades": [
+    {
+     "t_med": 3.9774512468738736,
+     "t_p10": 1.5010179154742977,
+     "t_p90": 7.512021735659253,
+     "t_norm": 0.8435371041720272,
+     "t_anom": 3.133914142701846,
+     "p_med": 17.68406364833483,
+     "p_p10": 3.567638839350074,
+     "p_p90": 39.79138559198035,
+     "p_norm": 17.980864204022115,
+     "p_pct": 98.3493532217384,
+     "prob_t": [
+      0.0392156862745098,
+      0.19607843137254902,
+      0.7647058823529411
+     ],
+     "prob_p": [
+      0.23529411764705882,
+      0.29411764705882354,
+      0.47058823529411764
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "snow_prob": 0.5726910013726649,
+     "snow_days": 1.0255443069268089,
+     "snow_cm": 3.5290613646146047,
+     "snow_p90_days": 2.8390965491677673,
+     "skill_t_r": 0.280991687862775,
+     "skill_p_r": 0.413382937343406,
+     "comment": {
+      "ru": "Теплее нормы на 3,1 °C (вероятность 76%); снег возможен (57%), до 3 дн.; осадки ~18 мм, явного сигнала нет. Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,1 °C iliqroq (ehtimol 76%); qor yog‘ishi mumkin (57%), 3 kungacha; yog‘in ~18 mm, aniq signal yo‘q. Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.1 °C warmer than normal (76% probability); snow possible (57%), up to 3 days; ~18 mm of precipitation, no clear signal. Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    {
+     "t_med": 3.408254549649274,
+     "t_p10": -1.1881352919775434,
+     "t_p90": 7.730985749958976,
+     "t_norm": 0.4541172890321058,
+     "t_anom": 2.954137260617168,
+     "p_med": 25.11555916955295,
+     "p_p10": 8.423265247072086,
+     "p_p90": 52.75622341816407,
+     "p_norm": 17.980864204022115,
+     "p_pct": 139.67937739018618,
+     "prob_t": [
+      0.17647058823529413,
+      0.19607843137254902,
+      0.6274509803921569
+     ],
+     "prob_p": [
+      0.11764705882352941,
+      0.27450980392156865,
+      0.6078431372549019
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "snow_prob": 0.6253132120665982,
+     "snow_days": 1.307960638855729,
+     "snow_cm": 4.257201501925857,
+     "snow_p90_days": 3.3675237824618365,
+     "skill_t_r": 0.08041428397997966,
+     "skill_p_r": -0.05931110589434688,
+     "comment": {
+      "ru": "Теплее нормы на 3,0 °C (вероятность 63%); снег возможен (63%), до 3 дн.; осадков больше нормы (~25 мм). Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,0 °C iliqroq (ehtimol 63%); qor yog‘ishi mumkin (63%), 3 kungacha; yog‘in me’yordan ko‘p (~25 mm). Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.0 °C warmer than normal (63% probability); snow possible (63%), up to 3 days; wetter than normal (~25 mm). Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  },
+  {
+   "id": "R13",
+   "name": {
+    "ru": "Ташкент",
+    "uz": "Toshkent shahri",
+    "en": "Tashkent"
+   },
+   "decades": [
+    {
+     "t_med": 3.940464155883564,
+     "t_p10": 0.5804641558835648,
+     "t_p90": 7.380464155883563,
+     "t_norm": -0.04078520588652751,
+     "t_anom": 3.9812493617700913,
+     "p_med": 21.924136251970925,
+     "p_p10": 3.1798365556293713,
+     "p_p90": 53.88986162698198,
+     "p_norm": 19.130713396304614,
+     "p_pct": 114.60177045047313,
+     "prob_t": [
+      0.058823529411764705,
+      0.17647058823529413,
+      0.7647058823529411
+     ],
+     "prob_p": [
+      0.29411764705882354,
+      0.2549019607843137,
+      0.45098039215686275
+     ],
+     "sig_t": "above",
+     "sig_p": null,
+     "snow_prob": 0.6862745098039216,
+     "snow_days": 1.0,
+     "snow_cm": 2.24,
+     "snow_p90_days": 4.0,
+     "skill_t_r": 0.26878043684203334,
+     "skill_p_r": 0.3225905104908101,
+     "comment": {
+      "ru": "Теплее нормы на 4,0 °C (вероятность 76%); снег возможен (69%), до 4 дн.; осадки ~22 мм, явного сигнала нет. Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 4,0 °C iliqroq (ehtimol 76%); qor yog‘ishi mumkin (69%), 4 kungacha; yog‘in ~22 mm, aniq signal yo‘q. Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "4.0 °C warmer than normal (76% probability); snow possible (69%), up to 4 days; ~22 mm of precipitation, no clear signal. Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    {
+     "t_med": 2.8971825214749467,
+     "t_p10": -2.6628174785250542,
+     "t_p90": 7.407182521474947,
+     "t_norm": -0.3816168865672296,
+     "t_anom": 3.2787994080421763,
+     "p_med": 26.297479164716837,
+     "p_p10": 2.521676084287916,
+     "p_p90": 62.141303505666485,
+     "p_norm": 19.130713396304614,
+     "p_pct": 137.4620936498719,
+     "prob_t": [
+      0.17647058823529413,
+      0.17647058823529413,
+      0.6470588235294118
+     ],
+     "prob_p": [
+      0.21568627450980393,
+      0.21568627450980393,
+      0.5686274509803921
+     ],
+     "sig_t": "above",
+     "sig_p": "above",
+     "snow_prob": 0.7450980392156863,
+     "snow_days": 1.0,
+     "snow_cm": 3.57,
+     "snow_p90_days": 4.0,
+     "skill_t_r": -0.07752961328884875,
+     "skill_p_r": -0.326198106180662,
+     "comment": {
+      "ru": "Теплее нормы на 3,3 °C (вероятность 65%); снег вероятен (75%), в среднем 1 дн. со снегом; осадков больше нормы (~26 мм). Вывод: теплее обычного, но с эпизодами снега, особенно ночью и в горах. Прогноз ориентировочный: надёжность на этот срок низкая.",
+      "uz": "Me’yordan 3,3 °C iliqroq (ehtimol 65%); qor yog‘ishi ehtimoli yuqori (75%), o‘rtacha 1 kun; yog‘in me’yordan ko‘p (~26 mm). Xulosa: odatdagidan iliq, lekin qor ham bo‘lishi mumkin, ayniqsa kechasi va tog‘larda. Prognoz taxminiy: bu muddat uchun ishonchlilik past.",
+      "en": "3.3 °C warmer than normal (65% probability); snow likely (75%), about 1 snowy days; wetter than normal (~26 mm). Conclusion: warmer than usual, but with spells of snow, especially at night and in the mountains. Indicative only: low reliability at this range."
+     }
+    },
+    null
+   ]
+  }
+ ],
+ "log": [
+  "EC46 real time: 51 members, days 2027-01-01..2027-01-31, decades covered in full: [1, 2]",
+  "S2S reforecasts 2026-12-07: years 2006–2025, 11 members, days of month 1..21"
+ ]
+}

@@ -1,0 +1,1476 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1382.4pt" height="777.6pt" viewBox="0 0 1382.4 777.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-10T10:04:29.074301</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 777.6 
+L 1382.4 777.6 
+L 1382.4 0 
+L 0 0 
+z
+" style="fill: #f7f8fa"/>
+  </g>
+  <g id="patch_2">
+   <path d="M 0 73.0944 
+L 1382.4 73.0944 
+L 1382.4 -0 
+L 0 -0 
+z
+" style="fill: #14233a"/>
+  </g>
+  <g id="patch_3">
+   <path d="M 48.384 441.565714 
+L 670.464 441.565714 
+L 670.464 396.576 
+L 48.384 396.576 
+z
+" style="fill: #eef1f4"/>
+  </g>
+  <g id="patch_4">
+   <path d="M 48.384 531.545143 
+L 670.464 531.545143 
+L 670.464 486.555429 
+L 48.384 486.555429 
+z
+" style="fill: #eef1f4"/>
+  </g>
+  <g id="patch_5">
+   <path d="M 48.384 621.524571 
+L 670.464 621.524571 
+L 670.464 576.534857 
+L 48.384 576.534857 
+z
+" style="fill: #eef1f4"/>
+  </g>
+  <g id="patch_6">
+   <path d="M 48.384 711.504 
+L 670.464 711.504 
+L 670.464 666.514286 
+L 48.384 666.514286 
+z
+" style="fill: #eef1f4"/>
+  </g>
+  <g id="patch_7">
+   <path d="M 691.2 441.565714 
+L 1313.28 441.565714 
+L 1313.28 396.576 
+L 691.2 396.576 
+z
+" style="fill: #eef1f4"/>
+  </g>
+  <g id="patch_8">
+   <path d="M 691.2 531.545143 
+L 1313.28 531.545143 
+L 1313.28 486.555429 
+L 691.2 486.555429 
+z
+" style="fill: #eef1f4"/>
+  </g>
+  <g id="patch_9">
+   <path d="M 691.2 621.524571 
+L 1313.28 621.524571 
+L 1313.28 576.534857 
+L 691.2 576.534857 
+z
+" style="fill: #eef1f4"/>
+  </g>
+  <g id="patch_10">
+   <path d="M 691.2 711.504 
+L 1313.28 711.504 
+L 1313.28 666.514286 
+L 691.2 666.514286 
+z
+" style="fill: #eef1f4"/>
+  </g>
+  <g id="patch_11">
+   <path d="M 59.4432 311.04 
+L 446.5152 311.04 
+Q 457.5744 311.04 457.5744 304.8192 
+L 457.5744 91.7568 
+Q 457.5744 85.536 446.5152 85.536 
+L 59.4432 85.536 
+Q 48.384 85.536 48.384 91.7568 
+L 48.384 304.8192 
+Q 48.384 311.04 59.4432 311.04 
+z
+" style="fill: #ffffff; stroke: #e1e5ea; stroke-linejoin: miter"/>
+  </g>
+  <g id="patch_12">
+   <path d="M 488.6784 311.04 
+L 875.7504 311.04 
+Q 886.8096 311.04 886.8096 304.8192 
+L 886.8096 91.7568 
+Q 886.8096 85.536 875.7504 85.536 
+L 488.6784 85.536 
+Q 477.6192 85.536 477.6192 91.7568 
+L 477.6192 304.8192 
+Q 477.6192 311.04 488.6784 311.04 
+z
+" style="fill: #ffffff; stroke: #e1e5ea; stroke-linejoin: miter"/>
+  </g>
+  <g id="patch_13">
+   <path d="M 917.9136 311.04 
+L 1304.9856 311.04 
+Q 1316.0448 311.04 1316.0448 304.8192 
+L 1316.0448 91.7568 
+Q 1316.0448 85.536 1304.9856 85.536 
+L 917.9136 85.536 
+Q 906.8544 85.536 906.8544 91.7568 
+L 906.8544 304.8192 
+Q 906.8544 311.04 917.9136 311.04 
+z
+" style="fill: #f1f3f6; stroke: #e1e5ea; stroke-linejoin: miter"/>
+  </g>
+  <g id="text_1">
+   <text style="font-weight: 700; font-size: 22px; font-family: 'Inter'; text-anchor: start; fill: #ffffff" x="58.1184" y="44.55013" transform="rotate(-0 58.1184 44.55013)">osmon</text>
+  </g>
+  <g id="text_2">
+   <text style="font-weight: 700; font-size: 22px; font-family: 'Inter'; text-anchor: start; fill: #ffffff" x="165.888" y="44.55013" transform="rotate(-0 165.888 44.55013)">Январь 2027 · Прогноз по декадам</text>
+  </g>
+  <g id="text_3">
+   <text style="font-weight: 700; font-size: 24px; font-family: 'Inter'; text-anchor: end; fill: #ffd29c" x="1360.2816" y="33.613669" transform="rotate(-0 1360.2816 33.613669)">Узбекистан</text>
+  </g>
+  <g id="text_4">
+   <text style="font-size: 14px; font-family: 'Inter'; text-anchor: end; fill: #a9bdd6" x="1360.2816" y="61.079973" transform="rotate(-0 1360.2816 61.079973)">ECMWF EC46 (extended range) · прогон 2026-12-10 · 51 участн.</text>
+  </g>
+  <g id="text_5">
+   <text style="font-weight: 700; font-size: 15px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="70.5024" y="112.765343" transform="rotate(-0 70.5024 112.765343)">1–10 января</text>
+  </g>
+  <g id="text_6">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: end; fill: #5b6675" x="435.456" y="111.49215" transform="rotate(-0 435.456 111.49215)">10 дн.</text>
+  </g>
+  <g id="text_7">
+   <g id="patch_14">
+    <path d="M 296.303109 142.724495 
+L 435.456 142.724495 
+Q 438.081 142.724495 438.081 140.099495 
+L 438.081 127.394905 
+Q 438.081 124.769905 435.456 124.769905 
+L 296.303109 124.769905 
+Q 293.678109 124.769905 293.678109 127.394905 
+L 293.678109 140.099495 
+Q 293.678109 142.724495 296.303109 142.724495 
+z
+" style="fill: #b5762c"/>
+   </g>
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: end; fill: #ffffff" x="435.456" y="137.56678" transform="rotate(-0 435.456 137.56678)">надёжность низкая · r=0,18</text>
+  </g>
+  <g id="text_8">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #5b6675" x="70.5024" y="148.03935" transform="rotate(-0 70.5024 148.03935)">Температура</text>
+  </g>
+  <g id="text_9">
+   <text style="font-weight: 700; font-size: 26px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="70.5024" y="184.418008" transform="rotate(-0 70.5024 184.418008)">0,5 °C</text>
+  </g>
+  <g id="text_10">
+   <g id="patch_15">
+    <path d="M 380.403656 189.284707 
+L 435.456 189.284707 
+Q 440.706 189.284707 440.706 184.034707 
+L 440.706 165.885293 
+Q 440.706 160.635293 435.456 160.635293 
+L 380.403656 160.635293 
+Q 375.153656 160.635293 375.153656 165.885293 
+L 375.153656 184.034707 
+Q 375.153656 189.284707 380.403656 189.284707 
+z
+" style="fill: #d6452b"/>
+   </g>
+   <text style="font-weight: 700; font-size: 15px; font-family: 'Inter'; text-anchor: end; fill: #ffffff" x="435.456" y="180.416543" transform="rotate(-0 435.456 180.416543)">+2,2 °C</text>
+  </g>
+  <g id="text_11">
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: start; fill: #5b6675" x="70.5024" y="208.32838" transform="rotate(-0 70.5024 208.32838)">норма −1,7 °C · диапазон P10–P90 −3,3…3,1 °C</text>
+  </g>
+  <g id="text_12">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #5b6675" x="70.5024" y="235.13055" transform="rotate(-0 70.5024 235.13055)">Осадки</text>
+  </g>
+  <g id="text_13">
+   <text style="font-weight: 700; font-size: 26px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="70.5024" y="269.954008" transform="rotate(-0 70.5024 269.954008)">11 мм</text>
+  </g>
+  <g id="text_14">
+   <g id="patch_16">
+    <path d="M 391.306781 274.820707 
+L 435.456 274.820707 
+Q 440.706 274.820707 440.706 269.570707 
+L 440.706 251.421293 
+Q 440.706 246.171293 435.456 246.171293 
+L 391.306781 246.171293 
+Q 386.056781 246.171293 386.056781 251.421293 
+L 386.056781 269.570707 
+Q 386.056781 274.820707 391.306781 274.820707 
+z
+" style="fill: #1f8a70"/>
+   </g>
+   <text style="font-weight: 700; font-size: 15px; font-family: 'Inter'; text-anchor: end; fill: #ffffff" x="435.456" y="265.952543" transform="rotate(-0 435.456 265.952543)">122 %</text>
+  </g>
+  <g id="text_15">
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: start; fill: #5b6675" x="70.5024" y="293.86438" transform="rotate(-0 70.5024 293.86438)">норма 9 мм · P10–P90 2…24</text>
+  </g>
+  <g id="text_16">
+   <text style="font-weight: 700; font-size: 15px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="499.7376" y="112.765343" transform="rotate(-0 499.7376 112.765343)">11–20 января</text>
+  </g>
+  <g id="text_17">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: end; fill: #5b6675" x="864.6912" y="111.49215" transform="rotate(-0 864.6912 111.49215)">10 дн.</text>
+  </g>
+  <g id="text_18">
+   <g id="patch_17">
+    <path d="M 718.575497 142.724495 
+L 864.6912 142.724495 
+Q 867.3162 142.724495 867.3162 140.099495 
+L 867.3162 127.394905 
+Q 867.3162 124.769905 864.6912 124.769905 
+L 718.575497 124.769905 
+Q 715.950497 124.769905 715.950497 127.394905 
+L 715.950497 140.099495 
+Q 715.950497 142.724495 718.575497 142.724495 
+z
+" style="fill: #b5762c"/>
+   </g>
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: end; fill: #ffffff" x="864.6912" y="137.56678" transform="rotate(-0 864.6912 137.56678)">надёжность низкая · r=−0,16</text>
+  </g>
+  <g id="text_19">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #5b6675" x="499.7376" y="148.03935" transform="rotate(-0 499.7376 148.03935)">Температура</text>
+  </g>
+  <g id="text_20">
+   <text style="font-weight: 700; font-size: 26px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="499.7376" y="184.418008" transform="rotate(-0 499.7376 184.418008)">−0,3 °C</text>
+  </g>
+  <g id="text_21">
+   <g id="patch_18">
+    <path d="M 813.402919 189.284707 
+L 864.6912 189.284707 
+Q 869.9412 189.284707 869.9412 184.034707 
+L 869.9412 165.885293 
+Q 869.9412 160.635293 864.6912 160.635293 
+L 813.402919 160.635293 
+Q 808.152919 160.635293 808.152919 165.885293 
+L 808.152919 184.034707 
+Q 808.152919 189.284707 813.402919 189.284707 
+z
+" style="fill: #d6452b"/>
+   </g>
+   <text style="font-weight: 700; font-size: 15px; font-family: 'Inter'; text-anchor: end; fill: #ffffff" x="864.6912" y="180.416543" transform="rotate(-0 864.6912 180.416543)">+1,7 °C</text>
+  </g>
+  <g id="text_22">
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: start; fill: #5b6675" x="499.7376" y="208.32838" transform="rotate(-0 499.7376 208.32838)">норма −2,1 °C · диапазон P10–P90 −5,7…3,9 °C</text>
+  </g>
+  <g id="text_23">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #5b6675" x="499.7376" y="235.13055" transform="rotate(-0 499.7376 235.13055)">Осадки</text>
+  </g>
+  <g id="text_24">
+   <text style="font-weight: 700; font-size: 26px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="499.7376" y="269.954008" transform="rotate(-0 499.7376 269.954008)">15 мм</text>
+  </g>
+  <g id="text_25">
+   <g id="patch_19">
+    <path d="M 819.956044 274.820707 
+L 864.6912 274.820707 
+Q 869.9412 274.820707 869.9412 269.570707 
+L 869.9412 251.421293 
+Q 869.9412 246.171293 864.6912 246.171293 
+L 819.956044 246.171293 
+Q 814.706044 246.171293 814.706044 251.421293 
+L 814.706044 269.570707 
+Q 814.706044 274.820707 819.956044 274.820707 
+z
+" style="fill: #1f8a70"/>
+   </g>
+   <text style="font-weight: 700; font-size: 15px; font-family: 'Inter'; text-anchor: end; fill: #ffffff" x="864.6912" y="265.952543" transform="rotate(-0 864.6912 265.952543)">169 %</text>
+  </g>
+  <g id="text_26">
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: start; fill: #5b6675" x="499.7376" y="293.86438" transform="rotate(-0 499.7376 293.86438)">норма 9 мм · P10–P90 4…24</text>
+  </g>
+  <g id="text_27">
+   <text style="font-weight: 700; font-size: 15px; font-family: 'Inter'; text-anchor: start; fill: #5b6675" x="928.9728" y="112.765343" transform="rotate(-0 928.9728 112.765343)">21–31 января</text>
+  </g>
+  <g id="text_28">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: end; fill: #5b6675" x="1293.9264" y="111.49215" transform="rotate(-0 1293.9264 111.49215)">11 дн.</text>
+  </g>
+  <g id="text_29">
+   <text style="font-weight: 700; font-size: 15px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="1111.4496" y="195.968543" transform="rotate(-0 1111.4496 195.968543)">Прогноз появится позже</text>
+  </g>
+  <g id="text_30">
+   <text style="font-weight: 700; font-size: 13px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="48.384" y="328.988204" transform="rotate(-0 48.384 328.988204)">• 1–10 января: Снег возможен (51%), до 2 дн. — теплее обычного, но с эпизодами снега, особенно ночью и в горах.</text>
+  </g>
+  <g id="text_31">
+   <text style="font-weight: 700; font-size: 13px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="48.384" y="352.316204" transform="rotate(-0 48.384 352.316204)">• 11–20 января: Снег возможен (56%), до 3 дн. — зимняя декада со снегом, возможен гололёд.</text>
+  </g>
+  <g id="text_32">
+   <text style="font-weight: 700; font-size: 13px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="48.384" y="377.977004" transform="rotate(-0 48.384 377.977004)">По регионам: отклонение температуры, °C · осадки, % нормы</text>
+  </g>
+  <g id="text_33">
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="324.864" y="391.06438" transform="rotate(-0 324.864 391.06438)">1–10 янв.</text>
+  </g>
+  <g id="text_34">
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="463.104" y="391.06438" transform="rotate(-0 463.104 391.06438)">11–20 янв.</text>
+  </g>
+  <g id="text_35">
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="601.344" y="391.06438" transform="rotate(-0 601.344 391.06438)">21–31 янв.</text>
+  </g>
+  <g id="text_36">
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="967.68" y="391.06438" transform="rotate(-0 967.68 391.06438)">1–10 янв.</text>
+  </g>
+  <g id="text_37">
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="1105.92" y="391.06438" transform="rotate(-0 1105.92 391.06438)">11–20 янв.</text>
+  </g>
+  <g id="text_38">
+   <text style="font-size: 10.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="1244.16" y="391.06438" transform="rotate(-0 1244.16 391.06438)">21–31 янв.</text>
+  </g>
+  <g id="text_39">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="56.6784" y="423.254207" transform="rotate(-0 56.6784 423.254207)">г. Ташкент</text>
+  </g>
+  <g id="text_40">
+   <g id="patch_20">
+    <path d="M 279.841105 429.248133 
+L 306.296495 429.248133 
+Q 309.516495 429.248133 309.516495 426.028133 
+L 309.516495 412.113582 
+Q 309.516495 408.893582 306.296495 408.893582 
+L 279.841105 408.893582 
+Q 276.621105 408.893582 276.621105 412.113582 
+L 276.621105 426.028133 
+Q 276.621105 429.248133 279.841105 429.248133 
+z
+" style="fill: #67001f"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="293.0688" y="423.254207" transform="rotate(-0 293.0688 423.254207)">+4,0</text>
+  </g>
+  <g id="text_41">
+   <g id="patch_21">
+    <path d="M 342.285098 429.248133 
+L 371.033302 429.248133 
+Q 374.253302 429.248133 374.253302 426.028133 
+L 374.253302 412.113582 
+Q 374.253302 408.893582 371.033302 408.893582 
+L 342.285098 408.893582 
+Q 339.065098 408.893582 339.065098 412.113582 
+L 339.065098 426.028133 
+Q 339.065098 429.248133 342.285098 429.248133 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="356.6592" y="423.254207" transform="rotate(-0 356.6592 423.254207)">115%</text>
+  </g>
+  <g id="text_42">
+   <g id="patch_22">
+    <path d="M 418.345245 429.248133 
+L 444.272355 429.248133 
+Q 447.492355 429.248133 447.492355 426.028133 
+L 447.492355 412.113582 
+Q 447.492355 408.893582 444.272355 408.893582 
+L 418.345245 408.893582 
+Q 415.125245 408.893582 415.125245 412.113582 
+L 415.125245 426.028133 
+Q 415.125245 429.248133 418.345245 429.248133 
+z
+" style="fill: #67001f"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="431.3088" y="423.254207" transform="rotate(-0 431.3088 423.254207)">+3,3</text>
+  </g>
+  <g id="text_43">
+   <g id="patch_23">
+    <path d="M 479.525138 429.248133 
+L 510.273263 429.248133 
+Q 513.493263 429.248133 513.493263 426.028133 
+L 513.493263 412.113582 
+Q 513.493263 408.893582 510.273263 408.893582 
+L 479.525138 408.893582 
+Q 476.305138 408.893582 476.305138 412.113582 
+L 476.305138 426.028133 
+Q 476.305138 429.248133 479.525138 429.248133 
+z
+" style="fill: #8ad1c6; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="494.8992" y="423.254207" transform="rotate(-0 494.8992 423.254207)">137%</text>
+  </g>
+  <g id="text_44">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="601.344" y="423.254207" transform="rotate(-0 601.344 423.254207)">—</text>
+  </g>
+  <g id="text_45">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="56.6784" y="468.243921" transform="rotate(-0 56.6784 468.243921)">Ташкентская</text>
+  </g>
+  <g id="text_46">
+   <g id="patch_24">
+    <path d="M 281.200441 474.237847 
+L 304.937159 474.237847 
+Q 308.157159 474.237847 308.157159 471.017847 
+L 308.157159 457.103296 
+Q 308.157159 453.883296 304.937159 453.883296 
+L 281.200441 453.883296 
+Q 277.980441 453.883296 277.980441 457.103296 
+L 277.980441 471.017847 
+Q 277.980441 474.237847 281.200441 474.237847 
+z
+" style="fill: #de735c"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="293.0688" y="468.243921" transform="rotate(-0 293.0688 468.243921)">+1,6</text>
+  </g>
+  <g id="text_47">
+   <g id="patch_25">
+    <path d="M 341.029981 474.237847 
+L 372.288419 474.237847 
+Q 375.508419 474.237847 375.508419 471.017847 
+L 375.508419 457.103296 
+Q 375.508419 453.883296 372.288419 453.883296 
+L 341.029981 453.883296 
+Q 337.809981 453.883296 337.809981 457.103296 
+L 337.809981 471.017847 
+Q 337.809981 474.237847 341.029981 474.237847 
+z
+" style="fill: #278a82; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="356.6592" y="468.243921" transform="rotate(-0 356.6592 468.243921)">165%</text>
+  </g>
+  <g id="text_48">
+   <g id="patch_26">
+    <path d="M 419.426964 474.237847 
+L 443.190636 474.237847 
+Q 446.410636 474.237847 446.410636 471.017847 
+L 446.410636 457.103296 
+Q 446.410636 453.883296 443.190636 453.883296 
+L 419.426964 453.883296 
+Q 416.206964 453.883296 416.206964 457.103296 
+L 416.206964 471.017847 
+Q 416.206964 474.237847 419.426964 474.237847 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="431.3088" y="468.243921" transform="rotate(-0 431.3088 468.243921)">+1,3</text>
+  </g>
+  <g id="text_49">
+   <g id="patch_27">
+    <path d="M 480.367872 474.237847 
+L 509.430528 474.237847 
+Q 512.650528 474.237847 512.650528 471.017847 
+L 512.650528 457.103296 
+Q 512.650528 453.883296 509.430528 453.883296 
+L 480.367872 453.883296 
+Q 477.147872 453.883296 477.147872 457.103296 
+L 477.147872 471.017847 
+Q 477.147872 474.237847 480.367872 474.237847 
+z
+" style="fill: #004e44; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="494.8992" y="468.243921" transform="rotate(-0 494.8992 468.243921)">191%</text>
+  </g>
+  <g id="text_50">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="601.344" y="468.243921" transform="rotate(-0 601.344 468.243921)">—</text>
+  </g>
+  <g id="text_51">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="56.6784" y="513.233635" transform="rotate(-0 56.6784 513.233635)">Сырдарьинская</text>
+  </g>
+  <g id="text_52">
+   <g id="patch_28">
+    <path d="M 279.858175 519.227561 
+L 306.279425 519.227561 
+Q 309.499425 519.227561 309.499425 516.007561 
+L 309.499425 502.09301 
+Q 309.499425 498.87301 306.279425 498.87301 
+L 279.858175 498.87301 
+Q 276.638175 498.87301 276.638175 502.09301 
+L 276.638175 516.007561 
+Q 276.638175 519.227561 279.858175 519.227561 
+z
+" style="fill: #ae172a"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="293.0688" y="513.233635" transform="rotate(-0 293.0688 513.233635)">+2,4</text>
+  </g>
+  <g id="text_53">
+   <g id="patch_29">
+    <path d="M 340.751466 519.227561 
+L 372.566934 519.227561 
+Q 375.786934 519.227561 375.786934 516.007561 
+L 375.786934 502.09301 
+Q 375.786934 498.87301 372.566934 498.87301 
+L 340.751466 498.87301 
+Q 337.531466 498.87301 337.531466 502.09301 
+L 337.531466 516.007561 
+Q 337.531466 519.227561 340.751466 519.227561 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="356.6592" y="513.233635" transform="rotate(-0 356.6592 513.233635)">103%</text>
+  </g>
+  <g id="text_54">
+   <g id="patch_30">
+    <path d="M 418.446769 519.227561 
+L 444.170831 519.227561 
+Q 447.390831 519.227561 447.390831 516.007561 
+L 447.390831 502.09301 
+Q 447.390831 498.87301 444.170831 498.87301 
+L 418.446769 498.87301 
+Q 415.226769 498.87301 415.226769 502.09301 
+L 415.226769 516.007561 
+Q 415.226769 519.227561 418.446769 519.227561 
+z
+" style="fill: #a51429"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="431.3088" y="513.233635" transform="rotate(-0 431.3088 513.233635)">+2,5</text>
+  </g>
+  <g id="text_55">
+   <g id="patch_31">
+    <path d="M 479.659903 519.227561 
+L 510.138497 519.227561 
+Q 513.358497 519.227561 513.358497 516.007561 
+L 513.358497 502.09301 
+Q 513.358497 498.87301 510.138497 498.87301 
+L 479.659903 498.87301 
+Q 476.439903 498.87301 476.439903 502.09301 
+L 476.439903 516.007561 
+Q 476.439903 519.227561 479.659903 519.227561 
+z
+" style="fill: #419f97; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="494.8992" y="513.233635" transform="rotate(-0 494.8992 513.233635)">157%</text>
+  </g>
+  <g id="text_56">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="601.344" y="513.233635" transform="rotate(-0 601.344 513.233635)">—</text>
+  </g>
+  <g id="text_57">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="56.6784" y="558.22335" transform="rotate(-0 56.6784 558.22335)">Джизакская</text>
+  </g>
+  <g id="text_58">
+   <g id="patch_32">
+    <path d="M 280.206769 564.217275 
+L 305.930831 564.217275 
+Q 309.150831 564.217275 309.150831 560.997275 
+L 309.150831 547.082725 
+Q 309.150831 543.862725 305.930831 543.862725 
+L 280.206769 543.862725 
+Q 276.986769 543.862725 276.986769 547.082725 
+L 276.986769 560.997275 
+Q 276.986769 564.217275 280.206769 564.217275 
+z
+" style="fill: #a51429"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="293.0688" y="558.22335" transform="rotate(-0 293.0688 558.22335)">+2,5</text>
+  </g>
+  <g id="text_59">
+   <g id="patch_33">
+    <path d="M 340.751466 564.217275 
+L 372.566934 564.217275 
+Q 375.786934 564.217275 375.786934 560.997275 
+L 375.786934 547.082725 
+Q 375.786934 543.862725 372.566934 543.862725 
+L 340.751466 543.862725 
+Q 337.531466 543.862725 337.531466 547.082725 
+L 337.531466 560.997275 
+Q 337.531466 564.217275 340.751466 564.217275 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="356.6592" y="558.22335" transform="rotate(-0 356.6592 558.22335)">103%</text>
+  </g>
+  <g id="text_60">
+   <g id="patch_34">
+    <path d="M 419.426066 564.217275 
+L 443.191534 564.217275 
+Q 446.411534 564.217275 446.411534 560.997275 
+L 446.411534 547.082725 
+Q 446.411534 543.862725 443.191534 543.862725 
+L 419.426066 543.862725 
+Q 416.206066 543.862725 416.206066 547.082725 
+L 416.206066 560.997275 
+Q 416.206066 564.217275 419.426066 564.217275 
+z
+" style="fill: #d6604d"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="431.3088" y="558.22335" transform="rotate(-0 431.3088 558.22335)">+1,8</text>
+  </g>
+  <g id="text_61">
+   <g id="patch_35">
+    <path d="M 480.367872 564.217275 
+L 509.430528 564.217275 
+Q 512.650528 564.217275 512.650528 560.997275 
+L 512.650528 547.082725 
+Q 512.650528 543.862725 509.430528 543.862725 
+L 480.367872 543.862725 
+Q 477.147872 543.862725 477.147872 547.082725 
+L 477.147872 560.997275 
+Q 477.147872 564.217275 480.367872 564.217275 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="494.8992" y="558.22335" transform="rotate(-0 494.8992 558.22335)">116%</text>
+  </g>
+  <g id="text_62">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="601.344" y="558.22335" transform="rotate(-0 601.344 558.22335)">—</text>
+  </g>
+  <g id="text_63">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="56.6784" y="603.213064" transform="rotate(-0 56.6784 603.213064)">Самаркандская</text>
+  </g>
+  <g id="text_64">
+   <g id="patch_36">
+    <path d="M 279.974972 609.20699 
+L 306.162628 609.20699 
+Q 309.382628 609.20699 309.382628 605.98699 
+L 309.382628 592.072439 
+Q 309.382628 588.852439 306.162628 588.852439 
+L 279.974972 588.852439 
+Q 276.754972 588.852439 276.754972 592.072439 
+L 276.754972 605.98699 
+Q 276.754972 609.20699 279.974972 609.20699 
+z
+" style="fill: #67001f"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="293.0688" y="603.213064" transform="rotate(-0 293.0688 603.213064)">+3,0</text>
+  </g>
+  <g id="text_65">
+   <g id="patch_37">
+    <path d="M 343.188028 609.20699 
+L 370.130372 609.20699 
+Q 373.350372 609.20699 373.350372 605.98699 
+L 373.350372 592.072439 
+Q 373.350372 588.852439 370.130372 588.852439 
+L 343.188028 588.852439 
+Q 339.968028 588.852439 339.968028 592.072439 
+L 339.968028 605.98699 
+Q 339.968028 609.20699 343.188028 609.20699 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="356.6592" y="603.213064" transform="rotate(-0 356.6592 603.213064)">84%</text>
+  </g>
+  <g id="text_66">
+   <g id="patch_38">
+    <path d="M 418.214972 609.20699 
+L 444.402628 609.20699 
+Q 447.622628 609.20699 447.622628 605.98699 
+L 447.622628 592.072439 
+Q 447.622628 588.852439 444.402628 588.852439 
+L 418.214972 588.852439 
+Q 414.994972 588.852439 414.994972 592.072439 
+L 414.994972 605.98699 
+Q 414.994972 609.20699 418.214972 609.20699 
+z
+" style="fill: #6a011f"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="431.3088" y="603.213064" transform="rotate(-0 431.3088 603.213064)">+3,0</text>
+  </g>
+  <g id="text_67">
+   <g id="patch_39">
+    <path d="M 479.614981 609.20699 
+L 510.183419 609.20699 
+Q 513.403419 609.20699 513.403419 605.98699 
+L 513.403419 592.072439 
+Q 513.403419 588.852439 510.183419 588.852439 
+L 479.614981 588.852439 
+Q 476.394981 588.852439 476.394981 592.072439 
+L 476.394981 605.98699 
+Q 476.394981 609.20699 479.614981 609.20699 
+z
+" style="fill: #aee0d8; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="494.8992" y="603.213064" transform="rotate(-0 494.8992 603.213064)">127%</text>
+  </g>
+  <g id="text_68">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="601.344" y="603.213064" transform="rotate(-0 601.344 603.213064)">—</text>
+  </g>
+  <g id="text_69">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="56.6784" y="648.202778" transform="rotate(-0 56.6784 648.202778)">Ферганская</text>
+  </g>
+  <g id="text_70">
+   <g id="patch_40">
+    <path d="M 280.063019 654.196704 
+L 306.074581 654.196704 
+Q 309.294581 654.196704 309.294581 650.976704 
+L 309.294581 637.062153 
+Q 309.294581 633.842153 306.074581 633.842153 
+L 280.063019 633.842153 
+Q 276.843019 633.842153 276.843019 637.062153 
+L 276.843019 650.976704 
+Q 276.843019 654.196704 280.063019 654.196704 
+z
+" style="fill: #67001f"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="293.0688" y="648.202778" transform="rotate(-0 293.0688 648.202778)">+3,2</text>
+  </g>
+  <g id="text_71">
+   <g id="patch_41">
+    <path d="M 340.841309 654.196704 
+L 372.477091 654.196704 
+Q 375.697091 654.196704 375.697091 650.976704 
+L 375.697091 637.062153 
+Q 375.697091 633.842153 372.477091 633.842153 
+L 340.841309 633.842153 
+Q 337.621309 633.842153 337.621309 637.062153 
+L 337.621309 650.976704 
+Q 337.621309 654.196704 340.841309 654.196704 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="356.6592" y="648.202778" transform="rotate(-0 356.6592 648.202778)">102%</text>
+  </g>
+  <g id="text_72">
+   <g id="patch_42">
+    <path d="M 419.965128 654.196704 
+L 442.652472 654.196704 
+Q 445.872472 654.196704 445.872472 650.976704 
+L 445.872472 637.062153 
+Q 445.872472 633.842153 442.652472 633.842153 
+L 419.965128 633.842153 
+Q 416.745128 633.842153 416.745128 637.062153 
+L 416.745128 650.976704 
+Q 416.745128 654.196704 419.965128 654.196704 
+z
+" style="fill: #67001f"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="431.3088" y="648.202778" transform="rotate(-0 431.3088 648.202778)">+3,1</text>
+  </g>
+  <g id="text_73">
+   <g id="patch_43">
+    <path d="M 480.367872 654.196704 
+L 509.430528 654.196704 
+Q 512.650528 654.196704 512.650528 650.976704 
+L 512.650528 637.062153 
+Q 512.650528 633.842153 509.430528 633.842153 
+L 480.367872 633.842153 
+Q 477.147872 633.842153 477.147872 637.062153 
+L 477.147872 650.976704 
+Q 477.147872 654.196704 480.367872 654.196704 
+z
+" style="fill: #ceece8; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="494.8992" y="648.202778" transform="rotate(-0 494.8992 648.202778)">116%</text>
+  </g>
+  <g id="text_74">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="601.344" y="648.202778" transform="rotate(-0 601.344 648.202778)">—</text>
+  </g>
+  <g id="text_75">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="56.6784" y="693.192492" transform="rotate(-0 56.6784 693.192492)">Наманганская</text>
+  </g>
+  <g id="text_76">
+   <g id="patch_44">
+    <path d="M 281.567902 699.186418 
+L 304.569698 699.186418 
+Q 307.789698 699.186418 307.789698 695.966418 
+L 307.789698 682.051867 
+Q 307.789698 678.831867 304.569698 678.831867 
+L 281.567902 678.831867 
+Q 278.347902 678.831867 278.347902 682.051867 
+L 278.347902 695.966418 
+Q 278.347902 699.186418 281.567902 699.186418 
+z
+" style="fill: #d86551"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="293.0688" y="693.192492" transform="rotate(-0 293.0688 693.192492)">+1,7</text>
+  </g>
+  <g id="text_77">
+   <g id="patch_45">
+    <path d="M 341.097364 699.186418 
+L 372.221036 699.186418 
+Q 375.441036 699.186418 375.441036 695.966418 
+L 375.441036 682.051867 
+Q 375.441036 678.831867 372.221036 678.831867 
+L 341.097364 678.831867 
+Q 337.877364 678.831867 337.877364 682.051867 
+L 337.877364 695.966418 
+Q 337.877364 699.186418 341.097364 699.186418 
+z
+" style="fill: #003c30; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="356.6592" y="693.192492" transform="rotate(-0 356.6592 693.192492)">212%</text>
+  </g>
+  <g id="text_78">
+   <g id="patch_46">
+    <path d="M 419.117902 699.186418 
+L 443.499698 699.186418 
+Q 446.719698 699.186418 446.719698 695.966418 
+L 446.719698 682.051867 
+Q 446.719698 678.831867 443.499698 678.831867 
+L 419.117902 678.831867 
+Q 415.897902 678.831867 415.897902 682.051867 
+L 415.897902 695.966418 
+Q 415.897902 699.186418 419.117902 699.186418 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="431.3088" y="693.192492" transform="rotate(-0 431.3088 693.192492)">+1,4</text>
+  </g>
+  <g id="text_79">
+   <g id="patch_47">
+    <path d="M 477.750723 699.186418 
+L 512.047677 699.186418 
+Q 515.267677 699.186418 515.267677 695.966418 
+L 515.267677 682.051867 
+Q 515.267677 678.831867 512.047677 678.831867 
+L 477.750723 678.831867 
+Q 474.530723 678.831867 474.530723 682.051867 
+L 474.530723 695.966418 
+Q 474.530723 699.186418 477.750723 699.186418 
+z
+" style="fill: #003c30; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="494.8992" y="693.192492" transform="rotate(-0 494.8992 693.192492)">244%</text>
+  </g>
+  <g id="text_80">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="601.344" y="693.192492" transform="rotate(-0 601.344 693.192492)">—</text>
+  </g>
+  <g id="text_81">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="699.4944" y="423.254207" transform="rotate(-0 699.4944 423.254207)">Андижанская</text>
+  </g>
+  <g id="text_82">
+   <g id="patch_48">
+    <path d="M 922.657105 429.248133 
+L 949.112495 429.248133 
+Q 952.332495 429.248133 952.332495 426.028133 
+L 952.332495 412.113582 
+Q 952.332495 408.893582 949.112495 408.893582 
+L 922.657105 408.893582 
+Q 919.437105 408.893582 919.437105 412.113582 
+L 919.437105 426.028133 
+Q 919.437105 429.248133 922.657105 429.248133 
+z
+" style="fill: #67001f"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="935.8848" y="423.254207" transform="rotate(-0 935.8848 423.254207)">+4,0</text>
+  </g>
+  <g id="text_83">
+   <g id="patch_49">
+    <path d="M 986.737153 429.248133 
+L 1012.213247 429.248133 
+Q 1015.433247 429.248133 1015.433247 426.028133 
+L 1015.433247 412.113582 
+Q 1015.433247 408.893582 1012.213247 408.893582 
+L 986.737153 408.893582 
+Q 983.517153 408.893582 983.517153 412.113582 
+L 983.517153 426.028133 
+Q 983.517153 429.248133 986.737153 429.248133 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="999.4752" y="423.254207" transform="rotate(-0 999.4752 423.254207)">74%</text>
+  </g>
+  <g id="text_84">
+   <g id="patch_50">
+    <path d="M 1061.079487 429.248133 
+L 1087.170112 429.248133 
+Q 1090.390112 429.248133 1090.390112 426.028133 
+L 1090.390112 412.113582 
+Q 1090.390112 408.893582 1087.170112 408.893582 
+L 1061.079487 408.893582 
+Q 1057.859487 408.893582 1057.859487 412.113582 
+L 1057.859487 426.028133 
+Q 1057.859487 429.248133 1061.079487 429.248133 
+z
+" style="fill: #67001f"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="1074.1248" y="423.254207" transform="rotate(-0 1074.1248 423.254207)">+3,9</text>
+  </g>
+  <g id="text_85">
+   <g id="patch_51">
+    <path d="M 1124.510864 429.248133 
+L 1150.919536 429.248133 
+Q 1154.139536 429.248133 1154.139536 426.028133 
+L 1154.139536 412.113582 
+Q 1154.139536 408.893582 1150.919536 408.893582 
+L 1124.510864 408.893582 
+Q 1121.290864 408.893582 1121.290864 412.113582 
+L 1121.290864 426.028133 
+Q 1121.290864 429.248133 1124.510864 429.248133 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="1137.7152" y="423.254207" transform="rotate(-0 1137.7152 423.254207)">82%</text>
+  </g>
+  <g id="text_86">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="1244.16" y="423.254207" transform="rotate(-0 1244.16 423.254207)">—</text>
+  </g>
+  <g id="text_87">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="699.4944" y="468.243921" transform="rotate(-0 699.4944 468.243921)">Кашкадарьинская</text>
+  </g>
+  <g id="text_88">
+   <g id="patch_52">
+    <path d="M 924.541128 474.237847 
+L 947.228472 474.237847 
+Q 950.448472 474.237847 950.448472 471.017847 
+L 950.448472 457.103296 
+Q 950.448472 453.883296 947.228472 453.883296 
+L 924.541128 453.883296 
+Q 921.321128 453.883296 921.321128 457.103296 
+L 921.321128 471.017847 
+Q 921.321128 474.237847 924.541128 474.237847 
+z
+" style="fill: #67001f"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="935.8848" y="468.243921" transform="rotate(-0 935.8848 468.243921)">+3,1</text>
+  </g>
+  <g id="text_89">
+   <g id="patch_53">
+    <path d="M 986.158559 474.237847 
+L 1012.791841 474.237847 
+Q 1016.011841 474.237847 1016.011841 471.017847 
+L 1016.011841 457.103296 
+Q 1016.011841 453.883296 1012.791841 453.883296 
+L 986.158559 453.883296 
+Q 982.938559 453.883296 982.938559 457.103296 
+L 982.938559 471.017847 
+Q 982.938559 474.237847 986.158559 474.237847 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="999.4752" y="468.243921" transform="rotate(-0 999.4752 468.243921)">98%</text>
+  </g>
+  <g id="text_90">
+   <g id="patch_54">
+    <path d="M 1061.030972 474.237847 
+L 1087.218628 474.237847 
+Q 1090.438628 474.237847 1090.438628 471.017847 
+L 1090.438628 457.103296 
+Q 1090.438628 453.883296 1087.218628 453.883296 
+L 1061.030972 453.883296 
+Q 1057.810972 453.883296 1057.810972 457.103296 
+L 1057.810972 471.017847 
+Q 1057.810972 474.237847 1061.030972 474.237847 
+z
+" style="fill: #6a011f"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="1074.1248" y="468.243921" transform="rotate(-0 1074.1248 468.243921)">+3,0</text>
+  </g>
+  <g id="text_91">
+   <g id="patch_55">
+    <path d="M 1121.630473 474.237847 
+L 1153.799927 474.237847 
+Q 1157.019927 474.237847 1157.019927 471.017847 
+L 1157.019927 457.103296 
+Q 1157.019927 453.883296 1153.799927 453.883296 
+L 1121.630473 453.883296 
+Q 1118.410473 453.883296 1118.410473 457.103296 
+L 1118.410473 471.017847 
+Q 1118.410473 474.237847 1121.630473 474.237847 
+z
+" style="fill: #81cec2; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="1137.7152" y="468.243921" transform="rotate(-0 1137.7152 468.243921)">140%</text>
+  </g>
+  <g id="text_92">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="1244.16" y="468.243921" transform="rotate(-0 1244.16 468.243921)">—</text>
+  </g>
+  <g id="text_93">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="699.4944" y="513.233635" transform="rotate(-0 699.4944 513.233635)">Сурхандарьинская</text>
+  </g>
+  <g id="text_94">
+   <g id="patch_56">
+    <path d="M 922.934722 519.227561 
+L 948.834878 519.227561 
+Q 952.054878 519.227561 952.054878 516.007561 
+L 952.054878 502.09301 
+Q 952.054878 498.87301 948.834878 498.87301 
+L 922.934722 498.87301 
+Q 919.714722 498.87301 919.714722 502.09301 
+L 919.714722 516.007561 
+Q 919.714722 519.227561 922.934722 519.227561 
+z
+" style="fill: #67001f"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="935.8848" y="513.233635" transform="rotate(-0 935.8848 513.233635)">+3,6</text>
+  </g>
+  <g id="text_95">
+   <g id="patch_57">
+    <path d="M 984.934887 519.227561 
+L 1014.015512 519.227561 
+Q 1017.235512 519.227561 1017.235512 516.007561 
+L 1017.235512 502.09301 
+Q 1017.235512 498.87301 1014.015512 498.87301 
+L 984.934887 498.87301 
+Q 981.714887 498.87301 981.714887 502.09301 
+L 981.714887 516.007561 
+Q 981.714887 519.227561 984.934887 519.227561 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="999.4752" y="513.233635" transform="rotate(-0 999.4752 513.233635)">118%</text>
+  </g>
+  <g id="text_96">
+   <g id="patch_58">
+    <path d="M 1060.852183 519.227561 
+L 1087.397417 519.227561 
+Q 1090.617417 519.227561 1090.617417 516.007561 
+L 1090.617417 502.09301 
+Q 1090.617417 498.87301 1087.397417 498.87301 
+L 1060.852183 498.87301 
+Q 1057.632183 498.87301 1057.632183 502.09301 
+L 1057.632183 516.007561 
+Q 1057.632183 519.227561 1060.852183 519.227561 
+z
+" style="fill: #67001f"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="1074.1248" y="513.233635" transform="rotate(-0 1074.1248 513.233635)">+3,4</text>
+  </g>
+  <g id="text_97">
+   <g id="patch_59">
+    <path d="M 1121.796684 519.227561 
+L 1153.633716 519.227561 
+Q 1156.853716 519.227561 1156.853716 516.007561 
+L 1156.853716 502.09301 
+Q 1156.853716 498.87301 1153.633716 498.87301 
+L 1121.796684 498.87301 
+Q 1118.576684 498.87301 1118.576684 502.09301 
+L 1118.576684 516.007561 
+Q 1118.576684 519.227561 1121.796684 519.227561 
+z
+" style="fill: #73c3b8; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="1137.7152" y="513.233635" transform="rotate(-0 1137.7152 513.233635)">143%</text>
+  </g>
+  <g id="text_98">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="1244.16" y="513.233635" transform="rotate(-0 1244.16 513.233635)">—</text>
+  </g>
+  <g id="text_99">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="699.4944" y="558.22335" transform="rotate(-0 699.4944 558.22335)">Бухарская</text>
+  </g>
+  <g id="text_100">
+   <g id="patch_60">
+    <path d="M 922.983237 564.217275 
+L 948.786362 564.217275 
+Q 952.006363 564.217275 952.006363 560.997275 
+L 952.006363 547.082725 
+Q 952.006363 543.862725 948.786362 543.862725 
+L 922.983237 543.862725 
+Q 919.763237 543.862725 919.763237 547.082725 
+L 919.763237 560.997275 
+Q 919.763237 564.217275 922.983237 564.217275 
+z
+" style="fill: #ba2832"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="935.8848" y="558.22335" transform="rotate(-0 935.8848 558.22335)">+2,3</text>
+  </g>
+  <g id="text_101">
+   <g id="patch_61">
+    <path d="M 983.792075 564.217275 
+L 1015.158325 564.217275 
+Q 1018.378325 564.217275 1018.378325 560.997275 
+L 1018.378325 547.082725 
+Q 1018.378325 543.862725 1015.158325 543.862725 
+L 983.792075 543.862725 
+Q 980.572075 543.862725 980.572075 547.082725 
+L 980.572075 560.997275 
+Q 980.572075 564.217275 983.792075 564.217275 
+z
+" style="fill: #a8ddd5; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="999.4752" y="558.22335" transform="rotate(-0 999.4752 558.22335)">128%</text>
+  </g>
+  <g id="text_102">
+   <g id="patch_62">
+    <path d="M 1061.933902 564.217275 
+L 1086.315698 564.217275 
+Q 1089.535698 564.217275 1089.535698 560.997275 
+L 1089.535698 547.082725 
+Q 1089.535698 543.862725 1086.315698 543.862725 
+L 1061.933902 543.862725 
+Q 1058.713902 543.862725 1058.713902 547.082725 
+L 1058.713902 560.997275 
+Q 1058.713902 564.217275 1061.933902 564.217275 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="1074.1248" y="558.22335" transform="rotate(-0 1074.1248 558.22335)">+1,4</text>
+  </g>
+  <g id="text_103">
+   <g id="patch_63">
+    <path d="M 1122.40852 564.217275 
+L 1153.02188 564.217275 
+Q 1156.24188 564.217275 1156.24188 560.997275 
+L 1156.24188 547.082725 
+Q 1156.24188 543.862725 1153.02188 543.862725 
+L 1122.40852 543.862725 
+Q 1119.18852 543.862725 1119.18852 547.082725 
+L 1119.18852 560.997275 
+Q 1119.18852 564.217275 1122.40852 564.217275 
+z
+" style="fill: #0a6f67; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="1137.7152" y="558.22335" transform="rotate(-0 1137.7152 558.22335)">176%</text>
+  </g>
+  <g id="text_104">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="1244.16" y="558.22335" transform="rotate(-0 1244.16 558.22335)">—</text>
+  </g>
+  <g id="text_105">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="699.4944" y="603.213064" transform="rotate(-0 699.4944 603.213064)">Навоийская</text>
+  </g>
+  <g id="text_106">
+   <g id="patch_64">
+    <path d="M 922.982339 609.20699 
+L 948.787261 609.20699 
+Q 952.007261 609.20699 952.007261 605.98699 
+L 952.007261 592.072439 
+Q 952.007261 588.852439 948.787261 588.852439 
+L 922.982339 588.852439 
+Q 919.762339 588.852439 919.762339 592.072439 
+L 919.762339 605.98699 
+Q 919.762339 609.20699 922.982339 609.20699 
+z
+" style="fill: #840924"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="935.8848" y="603.213064" transform="rotate(-0 935.8848 603.213064)">+2,8</text>
+  </g>
+  <g id="text_107">
+   <g id="patch_65">
+    <path d="M 983.567466 609.20699 
+L 1015.382934 609.20699 
+Q 1018.602934 609.20699 1018.602934 605.98699 
+L 1018.602934 592.072439 
+Q 1018.602934 588.852439 1015.382934 588.852439 
+L 983.567466 588.852439 
+Q 980.347466 588.852439 980.347466 592.072439 
+L 980.347466 605.98699 
+Q 980.347466 609.20699 983.567466 609.20699 
+z
+" style="fill: #a3dbd3; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="999.4752" y="603.213064" transform="rotate(-0 999.4752 603.213064)">130%</text>
+  </g>
+  <g id="text_108">
+   <g id="patch_66">
+    <path d="M 1062.200737 609.20699 
+L 1086.048862 609.20699 
+Q 1089.268862 609.20699 1089.268862 605.98699 
+L 1089.268862 592.072439 
+Q 1089.268862 588.852439 1086.048862 588.852439 
+L 1062.200737 588.852439 
+Q 1058.980737 588.852439 1058.980737 592.072439 
+L 1058.980737 605.98699 
+Q 1058.980737 609.20699 1062.200737 609.20699 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="1074.1248" y="603.213064" transform="rotate(-0 1074.1248 603.213064)">+1,2</text>
+  </g>
+  <g id="text_109">
+   <g id="patch_67">
+    <path d="M 1122.498364 609.20699 
+L 1152.932036 609.20699 
+Q 1156.152036 609.20699 1156.152036 605.98699 
+L 1156.152036 592.072439 
+Q 1156.152036 588.852439 1152.932036 588.852439 
+L 1122.498364 588.852439 
+Q 1119.278364 588.852439 1119.278364 592.072439 
+L 1119.278364 605.98699 
+Q 1119.278364 609.20699 1122.498364 609.20699 
+z
+" style="fill: #10746c; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="1137.7152" y="603.213064" transform="rotate(-0 1137.7152 603.213064)">174%</text>
+  </g>
+  <g id="text_110">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="1244.16" y="603.213064" transform="rotate(-0 1244.16 603.213064)">—</text>
+  </g>
+  <g id="text_111">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="699.4944" y="648.202778" transform="rotate(-0 699.4944 648.202778)">Хорезмская</text>
+  </g>
+  <g id="text_112">
+   <g id="patch_68">
+    <path d="M 922.996714 654.196704 
+L 948.772886 654.196704 
+Q 951.992886 654.196704 951.992886 650.976704 
+L 951.992886 637.062153 
+Q 951.992886 633.842153 948.772886 633.842153 
+L 922.996714 633.842153 
+Q 919.776714 633.842153 919.776714 637.062153 
+L 919.776714 650.976704 
+Q 919.776714 654.196704 922.996714 654.196704 
+z
+" style="fill: #930e26"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #ffffff" x="935.8848" y="648.202778" transform="rotate(-0 935.8848 648.202778)">+2,6</text>
+  </g>
+  <g id="text_113">
+   <g id="patch_69">
+    <path d="M 986.167544 654.196704 
+L 1012.782856 654.196704 
+Q 1016.002856 654.196704 1016.002856 650.976704 
+L 1016.002856 637.062153 
+Q 1016.002856 633.842153 1012.782856 633.842153 
+L 986.167544 633.842153 
+Q 982.947544 633.842153 982.947544 637.062153 
+L 982.947544 650.976704 
+Q 982.947544 654.196704 986.167544 654.196704 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="999.4752" y="648.202778" transform="rotate(-0 999.4752 648.202778)">96%</text>
+  </g>
+  <g id="text_114">
+   <g id="patch_70">
+    <path d="M 1063.862847 654.196704 
+L 1084.386753 654.196704 
+Q 1087.606753 654.196704 1087.606753 650.976704 
+L 1087.606753 637.062153 
+Q 1087.606753 633.842153 1084.386753 633.842153 
+L 1063.862847 633.842153 
+Q 1060.642847 633.842153 1060.642847 637.062153 
+L 1060.642847 650.976704 
+Q 1060.642847 654.196704 1063.862847 654.196704 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="1074.1248" y="648.202778" transform="rotate(-0 1074.1248 648.202778)">+1,1</text>
+  </g>
+  <g id="text_115">
+   <g id="patch_71">
+    <path d="M 1121.951216 654.196704 
+L 1153.479184 654.196704 
+Q 1156.699184 654.196704 1156.699184 650.976704 
+L 1156.699184 637.062153 
+Q 1156.699184 633.842153 1153.479184 633.842153 
+L 1121.951216 633.842153 
+Q 1118.731216 633.842153 1118.731216 637.062153 
+L 1118.731216 650.976704 
+Q 1118.731216 654.196704 1121.951216 654.196704 
+z
+" style="fill: #8dd2c7; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="1137.7152" y="648.202778" transform="rotate(-0 1137.7152 648.202778)">136%</text>
+  </g>
+  <g id="text_116">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="1244.16" y="648.202778" transform="rotate(-0 1244.16 648.202778)">—</text>
+  </g>
+  <g id="text_117">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: start; fill: #15202b" x="699.4944" y="693.192492" transform="rotate(-0 699.4944 693.192492)">Каракалпакстан</text>
+  </g>
+  <g id="text_118">
+   <g id="patch_72">
+    <path d="M 925.622847 699.186418 
+L 946.146753 699.186418 
+Q 949.366753 699.186418 949.366753 695.966418 
+L 949.366753 682.051867 
+Q 949.366753 678.831867 946.146753 678.831867 
+L 925.622847 678.831867 
+Q 922.402847 678.831867 922.402847 682.051867 
+L 922.402847 695.966418 
+Q 922.402847 699.186418 925.622847 699.186418 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="935.8848" y="693.192492" transform="rotate(-0 935.8848 693.192492)">+1,1</text>
+  </g>
+  <g id="text_119">
+   <g id="patch_73">
+    <path d="M 986.613169 699.186418 
+L 1012.337231 699.186418 
+Q 1015.557231 699.186418 1015.557231 695.966418 
+L 1015.557231 682.051867 
+Q 1015.557231 678.831867 1012.337231 678.831867 
+L 986.613169 678.831867 
+Q 983.393169 678.831867 983.393169 682.051867 
+L 983.393169 695.966418 
+Q 983.393169 699.186418 986.613169 699.186418 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="999.4752" y="693.192492" transform="rotate(-0 999.4752 693.192492)">79%</text>
+  </g>
+  <g id="text_120">
+   <g id="patch_74">
+    <path d="M 1061.012105 699.186418 
+L 1087.237495 699.186418 
+Q 1090.457495 699.186418 1090.457495 695.966418 
+L 1090.457495 682.051867 
+Q 1090.457495 678.831867 1087.237495 678.831867 
+L 1061.012105 678.831867 
+Q 1057.792105 678.831867 1057.792105 682.051867 
+L 1057.792105 695.966418 
+Q 1057.792105 699.186418 1061.012105 699.186418 
+z
+" style="fill: #ffffff; stroke-dasharray: 1.6,1.6; stroke-dashoffset: 0; stroke: #9aa3ad; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="1074.1248" y="693.192492" transform="rotate(-0 1074.1248 693.192492)">+0,3</text>
+  </g>
+  <g id="text_121">
+   <g id="patch_75">
+    <path d="M 1121.976372 699.186418 
+L 1153.454028 699.186418 
+Q 1156.674028 699.186418 1156.674028 695.966418 
+L 1156.674028 682.051867 
+Q 1156.674028 678.831867 1153.454028 678.831867 
+L 1121.976372 678.831867 
+Q 1118.756372 678.831867 1118.756372 682.051867 
+L 1118.756372 695.966418 
+Q 1118.756372 699.186418 1121.976372 699.186418 
+z
+" style="fill: #b6e3dd; opacity: 0.85"/>
+   </g>
+   <text style="font-weight: 700; font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #15202b" x="1137.7152" y="693.192492" transform="rotate(-0 1137.7152 693.192492)">124%</text>
+  </g>
+  <g id="text_122">
+   <text style="font-size: 11.5px; font-family: 'Inter'; text-anchor: middle; fill: #5b6675" x="1244.16" y="693.192492" transform="rotate(-0 1244.16 693.192492)">—</text>
+  </g>
+  <g id="text_123">
+   <text style="font-size: 10px; font-family: 'Inter'; text-anchor: start; fill: #5b6675" x="48.384" y="731.471295" transform="rotate(-0 48.384 731.471295)">Цветная ячейка — ансамбль уверенно выделяет категорию (≥50 % и на 15 п. впереди противоположной); пунктир — нет явного сигнала.</text>
+  </g>
+  <g id="text_124">
+   <text style="font-size: 9.5px; font-family: 'Inter'; fill: #5b6675" transform="translate(48.384 748.867947)">ECMWF EC46 (extended range), прогон 2026-12-10, 51 участников; ретропрогнозы 2006–2025 для учёта смещения и терцилей. Норма: ERA5-Land 1991–2020.</text>
+   <text style="font-size: 9.5px; font-family: 'Inter'; fill: #5b6675" transform="translate(48.384 764.9441)">Средние по площади ячеек внутри границ. Ансамблевый прогноз. Диапазон показывает разброс сценариев.</text>
+  </g>
+  <g id="text_125">
+   <g id="patch_76">
+    <path d="M 1008.510898 778.5965 
+L 1368.3105 778.5965 
+Q 1384.2605 778.5965 1384.2605 762.6465 
+L 1384.2605 757.702623 
+Q 1384.2605 741.752623 1368.3105 741.752623 
+L 1008.510898 741.752623 
+Q 992.560898 741.752623 992.560898 757.702623 
+L 992.560898 762.6465 
+Q 992.560898 778.5965 1008.510898 778.5965 
+z
+" style="fill: #0c1424; opacity: 0.9; stroke: #3b4a66; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <text style="font-weight: 600; font-size: 15.95px; font-family: 'Inter'; text-anchor: end; fill: #ffffff" x="1375.488" y="765.976686" transform="rotate(-0 1375.488 765.976686)">   @osmon_obhavo  ·  @ObHavo_ECMWF_bot</text>
+  </g>
+  <g id="axes_1">
+   <g id="patch_77">
+    <path d="M 1019.962896 754.022938 
+C 1019.290364 753.842734 1018.59281 753.774031 1017.898045 753.819568 
+C 1017.20328 753.865105 1016.520661 754.02427 1015.877405 754.290715 
+C 1015.234148 754.557161 1014.638917 754.927299 1014.115444 755.386372 
+C 1013.591971 755.845446 1013.147307 756.387271 1012.799179 756.990247 
+C 1012.451051 757.593222 1012.204148 758.249226 1012.068316 758.932104 
+C 1011.932483 759.614981 1011.909549 760.315535 1012.000429 761.005834 
+C 1012.091308 761.696134 1012.294777 762.366881 1012.602723 762.991334 
+C 1012.91067 763.615787 1013.318945 764.185535 1013.811272 764.677863 
+C 1014.3036 765.17019 1014.873348 765.578465 1015.497801 765.886412 
+C 1016.122254 766.194358 1016.793001 766.397827 1017.483301 766.488706 
+C 1018.1736 766.579586 1018.874154 766.556652 1019.557031 766.420819 
+C 1020.239909 766.284987 1020.895913 766.038084 1021.498888 765.689956 
+C 1022.101864 765.341828 1022.643689 764.897164 1023.102763 764.373691 
+C 1023.561836 763.850218 1023.931974 763.254987 1024.19842 762.61173 
+C 1024.464865 761.968474 1024.62403 761.285855 1024.669567 760.59109 
+C 1024.715104 759.896325 1024.646401 759.198771 1024.466197 758.526239 
+" clip-path="url(#p93e686af68)" style="fill: none; stroke: #ffffff; stroke-width: 2.605348; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g id="patch_78">
+    <path d="M 1021.311524 748.989791 
+C 1020.088739 748.662147 1018.820459 748.537232 1017.557249 748.620028 
+C 1016.29404 748.702823 1015.052915 748.992212 1013.883357 749.476659 
+C 1012.7138 749.961106 1011.631562 750.634084 1010.679793 751.468763 
+C 1009.728024 752.303442 1008.919543 753.28858 1008.286583 754.384898 
+C 1007.653623 755.481217 1007.20471 756.673951 1006.957741 757.915547 
+C 1006.710772 759.157143 1006.669074 760.430877 1006.83431 761.685967 
+C 1006.999546 762.941057 1007.369489 764.160597 1007.929391 765.295967 
+C 1008.489294 766.431336 1009.231613 767.467241 1010.126753 768.362382 
+C 1011.021894 769.257522 1012.057799 769.999841 1013.193168 770.559744 
+C 1014.328538 771.119646 1015.548078 771.489589 1016.803168 771.654825 
+C 1018.058258 771.820061 1019.331992 771.778363 1020.573588 771.531394 
+C 1021.815184 771.284425 1023.007918 770.835512 1024.104237 770.202552 
+C 1025.200555 769.569592 1026.185693 768.761111 1027.020372 767.809342 
+C 1027.855051 766.857573 1028.528029 765.775335 1029.012476 764.605778 
+C 1029.496923 763.43622 1029.786312 762.195095 1029.869107 760.931886 
+C 1029.951903 759.668676 1029.826988 758.400396 1029.499344 757.177611 
+" clip-path="url(#p93e686af68)" style="fill: none; stroke: #ffffff; stroke-width: 2.605348; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g id="patch_79">
+    <path d="M 1018.314573 763.069393 
+C 1019.082292 763.069393 1019.81867 762.764375 1020.361529 762.221517 
+C 1020.904387 761.678658 1021.209405 760.94228 1021.209405 760.174562 
+C 1021.209405 759.406843 1020.904387 758.670465 1020.361529 758.127607 
+C 1019.81867 757.584748 1019.082292 757.27973 1018.314573 757.27973 
+C 1017.546855 757.27973 1016.810477 757.584748 1016.267618 758.127607 
+C 1015.72476 758.670465 1015.419742 759.406843 1015.419742 760.174562 
+C 1015.419742 760.94228 1015.72476 761.678658 1016.267618 762.221517 
+C 1016.810477 762.764375 1017.546855 763.069393 1018.314573 763.069393 
+z
+" clip-path="url(#p93e686af68)" style="fill: #ffb020"/>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_80">
+    <path d="M 39.598277 30.427094 
+C 38.929192 30.247813 38.235211 30.179462 37.544006 30.224766 
+C 36.8528 30.27007 36.173679 30.428419 35.533718 30.693499 
+C 34.893757 30.95858 34.301576 31.326822 33.780785 31.783543 
+C 33.259994 32.240264 32.817607 32.779314 32.471263 33.3792 
+C 32.124919 33.979086 31.879281 34.631729 31.744144 35.311108 
+C 31.609008 35.990487 31.586191 36.687451 31.676605 37.374214 
+C 31.767019 38.060977 31.969446 38.728287 32.275814 39.349541 
+C 32.582183 39.970795 32.988367 40.537624 33.478171 41.027429 
+C 33.967976 41.517233 34.534805 41.923417 35.156059 42.229786 
+C 35.777313 42.536154 36.444623 42.738581 37.131386 42.828995 
+C 37.818149 42.919409 38.515113 42.896592 39.194492 42.761456 
+C 39.873871 42.626319 40.526514 42.380681 41.1264 42.034337 
+C 41.726286 41.687993 42.265336 41.245606 42.722057 40.724815 
+C 43.178778 40.204024 43.54702 39.611843 43.812101 38.971882 
+C 44.077181 38.331921 44.23553 37.6528 44.280834 36.961594 
+C 44.326138 36.270389 44.257787 35.576408 44.078506 34.907323 
+" clip-path="url(#p50c8f62d0f)" style="fill: none; stroke: #ffffff; stroke-width: 2.2176; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g id="patch_81">
+    <path d="M 40.582204 26.75503 
+C 39.511666 26.468181 38.401298 26.358819 37.295369 26.431305 
+C 36.18944 26.503792 35.102846 26.75715 34.078908 27.181279 
+C 33.054971 27.605408 32.107481 28.194594 31.274216 28.925349 
+C 30.44095 29.656103 29.733132 30.518582 29.178981 31.4784 
+C 28.62483 32.438218 28.23181 33.482446 28.015591 34.569452 
+C 27.799372 35.656459 27.762866 36.771602 27.907529 37.870422 
+C 28.052191 38.969243 28.376073 40.03694 28.866263 41.030946 
+C 29.356452 42.024952 30.006346 42.931878 30.790034 43.715566 
+C 31.573722 44.499254 32.480648 45.149148 33.474654 45.639337 
+C 34.46866 46.129527 35.536357 46.453409 36.635178 46.598071 
+C 37.733998 46.742734 38.849141 46.706228 39.936148 46.490009 
+C 41.023154 46.27379 42.067382 45.88077 43.0272 45.326619 
+C 43.987018 44.772468 44.849497 44.06465 45.580251 43.231384 
+C 46.311006 42.398119 46.900192 41.450629 47.324321 40.426692 
+C 47.74845 39.402754 48.001808 38.31616 48.074295 37.210231 
+C 48.146781 36.104302 48.037419 34.993934 47.75057 33.923396 
+" clip-path="url(#p50c8f62d0f)" style="fill: none; stroke: #ffffff; stroke-width: 2.2176; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g id="patch_82">
+    <path d="M 41.56613 23.082967 
+C 40.094141 22.688548 38.567385 22.538176 37.046733 22.637845 
+C 35.52608 22.737514 34.032013 23.085881 32.624099 23.669058 
+C 31.216185 24.252236 29.913387 25.062367 28.767647 26.067155 
+C 27.621907 27.071942 26.648656 28.257851 25.886699 29.5776 
+C 25.124741 30.897349 24.584339 32.333163 24.287038 33.827797 
+C 23.989737 35.322431 23.939541 36.855753 24.138452 38.366631 
+C 24.337363 39.877509 24.782701 41.345592 25.456711 42.712351 
+C 26.130722 44.079109 27.024326 45.326132 28.101897 46.403703 
+C 29.179468 47.481274 30.426491 48.374878 31.793249 49.048889 
+C 33.160008 49.722899 34.628091 50.168237 36.138969 50.367148 
+C 37.649847 50.566059 39.183169 50.515863 40.677803 50.218562 
+C 42.172437 49.921261 43.608251 49.380859 44.928 48.618901 
+C 46.247749 47.856944 47.433658 46.883693 48.438445 45.737953 
+C 49.443233 44.592213 50.253364 43.289415 50.836542 41.881501 
+C 51.419719 40.473587 51.768086 38.97952 51.867755 37.458867 
+C 51.967424 35.938215 51.817052 34.411459 51.422633 32.93947 
+" clip-path="url(#p50c8f62d0f)" style="fill: none; stroke: #ffffff; stroke-width: 2.2176; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g id="patch_83">
+    <path d="M 37.9584 39.3984 
+C 38.714547 39.3984 39.439826 39.09798 39.974503 38.563303 
+C 40.50918 38.028626 40.8096 37.303347 40.8096 36.5472 
+C 40.8096 35.791053 40.50918 35.065774 39.974503 34.531097 
+C 39.439826 33.99642 38.714547 33.696 37.9584 33.696 
+C 37.202253 33.696 36.476974 33.99642 35.942297 34.531097 
+C 35.40762 35.065774 35.1072 35.791053 35.1072 36.5472 
+C 35.1072 37.303347 35.40762 38.028626 35.942297 38.563303 
+C 36.476974 39.09798 37.202253 39.3984 37.9584 39.3984 
+z
+" clip-path="url(#p50c8f62d0f)" style="fill: #ffb020"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p93e686af68">
+   <rect x="1003.840416" y="745.700404" width="28.948315" height="28.948315"/>
+  </clipPath>
+  <clipPath id="p50c8f62d0f">
+   <rect x="22.1184" y="20.7072" width="31.68" height="31.68"/>
+  </clipPath>
+ </defs>
+</svg>

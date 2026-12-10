@@ -1,0 +1,74 @@
+{
+ "items": [
+  {
+   "key": "ec46_2027-01",
+   "json": "ec46_2027-01.json",
+   "source": "ec46",
+   "model": "ECMWF EC46 (extended range)",
+   "init": "2026-12-10",
+   "members": 51,
+   "year": 2027,
+   "month": 1,
+   "decades": [
+    {
+     "start": "2027-01-01",
+     "end": "2027-01-10",
+     "ok": true
+    },
+    {
+     "start": "2027-01-11",
+     "end": "2027-01-20",
+     "ok": true
+    },
+    {
+     "start": "2027-01-21",
+     "end": "2027-01-31",
+     "ok": false
+    }
+   ],
+   "updated": "2026-12-10T07:37Z",
+   "synthetic": false,
+   "media": [
+    1,
+    2
+   ],
+   "snow": true,
+   "motion": true
+  },
+  {
+   "key": "ec46_2026-12",
+   "json": "ec46_2026-12.json",
+   "source": "ec46",
+   "model": "ECMWF EC46 (extended range)",
+   "init": "2026-12-10",
+   "members": 51,
+   "year": 2026,
+   "month": 12,
+   "decades": [
+    {
+     "start": "2026-12-01",
+     "end": "2026-12-10",
+     "ok": false
+    },
+    {
+     "start": "2026-12-11",
+     "end": "2026-12-20",
+     "ok": true
+    },
+    {
+     "start": "2026-12-21",
+     "end": "2026-12-31",
+     "ok": true
+    }
+   ],
+   "updated": "2026-12-10T07:36Z",
+   "synthetic": false,
+   "media": [
+    2,
+    3
+   ],
+   "snow": true,
+   "motion": true
+  }
+ ]
+}
