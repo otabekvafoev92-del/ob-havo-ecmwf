@@ -13,7 +13,7 @@ jobs:
                    "https://data.egov.uz/apiData/MainData/GetByFile?id=$I&fileType=1&tableType=2&lang=2" "https://data.egov.uz/apiData/MainData/GetByFile?id=$I&fileType=2&tableType=2&lang=2" \
                    "https://data.egov.uz/apiPartner/Partner/WebService?token=&name=$I" "https://data.egov.uz/apiClient/Main/GetDataSetById?id=$I" "https://data.egov.uz/apiClient/Main/GetDataById?id=$I&lang=2"; do
             n=$((n+1)); echo "== $u" >> out/index.txt
-            curl -sSL -m 40 -A 'Mozilla/5.0' -w '\n[%{http_code} %{size_download}B %{content_type}]\n' "$u" -o out/r$n.bin > out/h$n.txt 2>&1; cat out/h$n.txt >> out/index.txt; head -c 1500 out/r$n.bin | tr -d '\0' >> out/index.txt; echo >> out/index.txt
+            curl -sSL -m 40 -A 'Mozilla/5.0' -w '\n[%{http_code} %{size_download}B %{content_type}]\n' "$u" -o out/r$n.bin > out/h$n.txt 2>&1 || echo "curl failed $?" >> out/h$n.txt; touch out/r$n.bin; cat out/h$n.txt >> out/index.txt; head -c 1500 out/r$n.bin | tr -d '\0' >> out/index.txt; echo >> out/index.txt
           done
       - run: |
           cd out; git init -q; git checkout -q -b egov-peek; git add -A; git -c user.name=bot -c user.email=bot@x commit -qm peek
