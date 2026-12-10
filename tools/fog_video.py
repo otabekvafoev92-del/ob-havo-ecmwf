@@ -25,7 +25,8 @@ COSL = math.cos(math.radians((LA0 + LA1) / 2)); SPAN = (LA1 - LA0) / COSL * (MAP
 LATS = np.round(np.arange(35.5, 47.6, 1.0), 2); LONS = np.round(np.arange(50.5, 80.6, 1.0), 2)  # 1° grid (fog is local: the 199 districts carry the detail)
 API = 'https://api.open-meteo.com/v1/forecast'
 GA = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']
-FOGC = ['#e9eef3', '#c9d2dc', '#9aa8b8']  # haze, fog, thick fog
+FOGC = ['#c9d8e8', '#8ea4bd', '#5b6d85']; CLEAR = '#d6ebd0'  # haze, fog, thick fog; clear (the legend and the map: the very same colours, as layers)
+FLEV = [-1, 0.1, 0.556, 0.833, 2]  # fogness: clear < 0.1 (≥ 1.8 km) · haze · fog (< 1 km) · thick (< 500 m)
 TX = {'ru': dict(title='Туман · 24 часа', tz='по Ташкенту', src='Open-Meteo: ECMWF, ICON, GFS · видимость', vis='видимость', fog='туман', clear='ясно',
                  leg=['дымка 1–2 км', 'туман 0,5–1 км', 'густой туман < 500 м'], chart='Районов Узбекистана в тумане по часам', km='км', m='м', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
                  intro1='Туман', intro2='на 24 часа по районам Узбекистана', end1='Туман в вашем районе', end2='в Telegram-боте @ObHavo_ECMWF_bot', nofog='тумана не ожидается', note='Туман — видимость меньше 1 км.\nЧисло в кружке — сколько районов\nобласти в тумане в этот час.', reg='Области · районы в тумане', regsub='сколько районов в тумане · по часам', ofx='из'),
@@ -85,23 +86,20 @@ def draw(job):
     ax = fig.add_axes(MAP); ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL); ax.axis('off'); ax._geoframe_done = True
     for r in C['sea']: ax.fill(r[:, 0], r[:, 1], fc=PV.SEA, ec='#b9cfe3', lw=0.6, zorder=0.5)
     if C['relief'] is not None: ax.imshow(C['relief'], extent=(EXT[0], EXT[1], LA0, LA1), origin='upper', interpolation='bilinear', aspect='auto', zorder=0.6)
-    a_in = fr.get('fade', 1.0); F = fr['F']
-    img = np.zeros(F.shape + (4,), np.float32); img[..., :3] = np.clip(0.97 - 0.32 * F[..., None] * np.array([1.0, 0.95, 0.88]), 0, 1); img[..., 3] = np.clip(F * 1.1, 0, 0.88) * a_in
-    ax.imshow(img, extent=(C['lon'][0], C['lon'][-1], C['lat'][0], C['lat'][-1]), origin='lower', interpolation='bicubic', aspect='auto', zorder=2)
-    if F.max() >= 0.55: ax.contour(C['lon'], C['lat'], F, levels=[0.55], colors=['#6c7a8a'], linewidths=1.0, alpha=0.6 * a_in, zorder=2.1)
+    a_in = fr.get('fade', 1.0); F = np.where(C['uzmask'], fr['F'], np.nan)  # Uzbekistan only: nothing drawn outside it
+    ax.contourf(C['lon'], C['lat'], F, levels=FLEV, colors=[CLEAR] + FOGC, alpha=0.9 * a_in, antialiased=True, zorder=2)  # the layers of the legend
     ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL)
     for rings, col, lw, z in C['borders']: ax.add_collection(LineCollection(rings, colors=col, linewidths=lw, zorder=z, capstyle='round', joinstyle='round'))
-    for lo, la in fr['dots']: ax.plot(lo, la, 'o', ms=4.5, mfc='#56657a', mec='white', mew=1.0, zorder=7)  # the districts in fog
     AV.note(ax, X['note']); AV.corner_time(ax, fr['when'], X['tz'])
-    AV.legend_box(fig, X['vis'] + ', ' + X['km'], [(c, nm) for c, nm in zip(FOGC, X['leg'])] + [('#7fbf7a', X['clear'])])
+    AV.legend_box(fig, X['vis'] + ', ' + X['km'], [(CLEAR, X['clear'] + ' > 2 ' + X['km'])] + [(c, nm) for c, nm in zip(FOGC, X['leg'])])
     POS = AV.place_regions(fig, ax, 'fog' + lang)
     cnt, tot = fr['cnt'], C['tot']
     for k, r in enumerate(AV.REG14):
-        n = cnt[k]; sh = n / max(tot[k], 1); col = '#7fbf7a' if n == 0 else FOGC[2] if sh >= 0.3 else '#8d9aab'
+        n = cnt[k]; sh = n / max(tot[k], 1); col = '#5aa469' if n == 0 else FOGC[2] if sh >= 0.3 else FOGC[1]
         ax.annotate(str(n), (r[3], r[4]), ha='center', va='center', fontsize=11.5, fontweight='bold', color='white', zorder=8.5, bbox=dict(boxstyle='circle,pad=0.4', fc=col, ec=PV.ORANGE if k == 9 else 'white', lw=2.4 if k == 9 else 1.8))
         ax.annotate(r[2] if lang == 'ru' else r[1], (r[3], r[4]), xytext=POS[k][:2], textcoords='offset pixels', ha=POS[k][2], va=POS[k][3], fontsize=12.5, fontweight='semibold', color='#26364d', zorder=9,
                     bbox=dict(boxstyle='round,pad=0.28,rounding_size=0.7', fc='#ffffffd9', ec='none'))
-    rows = [(AV.REG14[k][2] if lang == 'ru' else AV.REG14[k][1], cnt[k] / max(tot[k], 1), f"{cnt[k]} / {tot[k]}", '#7fbf7a' if cnt[k] == 0 else FOGC[2] if cnt[k] / max(tot[k], 1) >= 0.3 else '#8d9aab', k == 9) for k in C['rord']]
+    rows = [(AV.REG14[k][2] if lang == 'ru' else AV.REG14[k][1], cnt[k] / max(tot[k], 1), f"{cnt[k]} / {tot[k]}", '#5aa469' if cnt[k] == 0 else FOGC[2] if cnt[k] / max(tot[k], 1) >= 0.3 else FOGC[1], k == 9) for k in C['rord']]
     AV.side_list(fig, X['reg'], X['regsub'], rows, 1.0)
     fig.text(0.728, 0.06, X['src'], fontsize=10.5, color='#5b6b7e', va='center'); fig.text(0.728, 0.032, '@osmon_obhavo · @ObHavo_ECMWF_bot', fontsize=11, fontweight='semibold', color='#26364d', va='center')
     AV.head(fig, X['title'], None, X['nofog'] if fr['n'] == 0 else f"{fr['n']} " + ('районов в тумане' if lang == 'ru' else 'tumanda tuman'), fr['prog'])
@@ -158,6 +156,10 @@ def main():
         spot = gaussian_filter(spot, 2.2); spot = spot / max(spot.max(), 1e-6) * fogness(D['dv'][:, k], D['dc'][:, k]).max() if spot.max() > 0 else spot
         return np.clip(np.maximum(gaussian_filter(g, 2.5), spot), 0, 1)
     Fg = {k: field(k) for k in idx}
+    import matplotlib.path as mpath
+    G0 = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']['UZ']; LLf = np.column_stack([LL.ravel(), LA_.ravel()]); msk = np.zeros(LL.size, bool)
+    for r_ in G0['rings']: msk |= mpath.Path(np.asarray(r_)).contains_points(LLf)
+    uzmask = msk.reshape(LL.shape); (out / 'style.txt').write_text('layers-14\n')
     count = [int(sum(fogness(D['dv'][j, k], D['dc'][j, k]) >= 0.55 for j in range(len(A2)))) for k in idx]
     import matplotlib.path as mpath  # the region of each district (14): the smallest region whose border holds its centre (the city inside its oblast)
     P1 = [[mpath.Path(np.asarray(r_)) for r_ in a_['r']] for a_ in GA['adm1']]
@@ -171,7 +173,7 @@ def main():
     WAT = json.load(open(ROOT / 'prob' / 'geo_water.json')); G = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']
     CTX.update(sea=[np.asarray(r) for r in WAT['ocean']] + [np.asarray(l_['r']) for l_ in WAT['lakes']], lat=lat, lon=lon, relief=PV.relief_layer(EXT[0], EXT[1], LA0, LA1), count=count,
                borders=[([np.asarray(r) for k, c in G.items() if k != 'UZ' for r in c['rings']], '#a3acb6', 1.0, 3), ([np.asarray(r) for a in GA['adm1'] for r in a['r']], '#b7c0ca', 0.8, 3.05),
-                        ([np.asarray(r) for r in G['UZ']['rings']], '#1c2633', 2.6, 3.3)], hl=[f"{loc(times[k]):%H}:00" for k in idx], frames={}, dir={}, tot=tot, rord=rord)
+                        ([np.asarray(r) for r in G['UZ']['rings']], '#1c2633', 2.6, 3.3)], hl=[f"{loc(times[k]):%H}:00" for k in idx], frames={}, dir={}, tot=tot, rord=rord, uzmask=uzmask)
     N = 12  # in-between frames per 3-hour step
     for lang in langs:
         X = TX[lang]; Lk = 'ru' if lang == 'ru' else 'uz'; F = []

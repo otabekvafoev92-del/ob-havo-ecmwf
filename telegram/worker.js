@@ -3518,7 +3518,8 @@ async function replace1210(env) {  // once (10.12.2026): today's air and fog pos
   if (!st.fog) {
     const fb = await ghApi(env, 'branches/fog').then(r => r.ok ? r.json() : null).catch(() => null);
     const F = fb ? await fetch(`${EVRAW}/fog/fog.json?v=${Math.floor(Date.now() / 300e3)}`).then(r => r.ok ? r.json() : null).catch(() => null) : null;
-    if (F && fb.commit && Date.parse(fb.commit.commit.committer.date) > Date.parse('2026-12-10T05:20:00Z')) {
+    const sty = fb ? await fetch(`${EVRAW}/fog/style.txt?v=${Math.floor(Date.now() / 300e3)}`).then(r => r.ok ? r.text() : '').catch(() => '') : '';
+    if (F && fb.commit && /layers-14/.test(sty)) {  // only the new look (the layers of the legend, 14 regions)
       st.fog = 1; await setKv(env, 'repl_1210', JSON.stringify(st));
       const r = (F.regions || []).length ? await fogChan(env, F, `${EVRAW}/fog/fog24_uz.mp4?v=${Math.floor(Date.now() / 300e3)}`) : null;
       if (r && r.ok) { const N = r.result.message_id, old = await chanFind(env, N, t => /^🌫/.test(t.trim()) || /Tuman ·|Туман ·/.test(t)); for (const id of old) await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: id }); log.push(`туман: новый пост #${N}, удалено ${old.length}`); }
