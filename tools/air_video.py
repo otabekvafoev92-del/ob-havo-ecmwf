@@ -1,9 +1,9 @@
-"""Air quality over Uzbekistan for the next 24 hours, hour by hour, as a Full HD video in the Osmon look (the 15-day videos' map).
+"""Air quality over Uzbekistan for the next 72 hours, every 3 hours, as a Full HD video in the Osmon look (the 15-day videos' map).
 Data: Copernicus Atmosphere Monitoring Service (CAMS) global forecast (ECMWF), through the Open-Meteo air-quality API: US AQI,
 PM2.5, PM10 and dust on a 0.4° grid and at the twelve towns. CAMS runs twice a day, so the grid is fetched at most every 6 hours
 (kept in out/air.npz) and every hourly run only moves the 24-hour window.
 Since 10.12.2026 the video opens with the OFFICIAL measurements: the air pollution index (ИЗА) of the stations of Uzhydromet
-(monitoring.meteo.uz, ~60 stations, once a day), city by city, then the 24-hour CAMS forecast.
+(monitoring.meteo.uz, ~60 stations, once a day), city by city, then the 72-hour CAMS forecast.
 Usage: python tools/air_video.py out ru,uz [previous_air.npz]  →  out/aqi_{lang}.mp4, out/air.npz, out/stations.json, out/meta.json"""
 import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / 'tools')); import geoframe; geoframe.install()  # lat/lon labels outside every map
 import sys, os, json, time, math, pathlib, shutil, subprocess, tempfile, datetime as dt, multiprocessing as mp
@@ -30,19 +30,19 @@ VARS = ['us_aqi', 'pm2_5', 'pm10', 'dust']
 AST = np.array([0, 35, 50, 75, 100, 150, 200, 300, 400], float)
 ACL = np.array([matplotlib.colors.to_rgb(c) for c in ['#38b26a', '#7fc65a', '#c8d84a', '#f3d23f', '#f5a63a', '#ec6634', '#d6303c', '#8e3b9c', '#6b1532']])
 CATS = [(0, 50, '#5cbf63'), (51, 100, '#f2d23f'), (101, 150, '#f5933a'), (151, 200, '#e0463b'), (201, 300, '#8e3b9c'), (301, 500, '#6b1532')]
-TX = {'ru': dict(title='Качество воздуха · 24 часа', tz='по Ташкенту', src='CAMS (Copernicus, ECMWF) · индекс US AQI', cats=['хорошо', 'умеренно', 'вредно чувствит.', 'вредно', 'очень вредно', 'опасно'],
+TX = {'ru': dict(title='Качество воздуха · 72 часа', tz='по Ташкенту', src='CAMS (Copernicus, ECMWF) · индекс US AQI', cats=['хорошо', 'умеренно', 'вредно чувствит.', 'вредно', 'очень вредно', 'опасно'],
                  leg='индекс качества воздуха (AQI)', chart='{n}: индекс качества воздуха по часам', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], dust='пыль',
-                 intro1='Качество воздуха', intro2='измерения Узгидромета и прогноз на 24 часа', end1='Воздух в вашем городе', end2='в Telegram-боте @ObHavo_ECMWF_bot'),
-      'uz': dict(title='Havo sifati · 24 soat', tz='Toshkent vaqti', src='CAMS (Copernicus, ECMWF) · US AQI indeksi', cats=['yaxshi', 'o‘rtacha', 'sezgirlarga zararli', 'zararli', 'juda zararli', 'xavfli'],
+                 intro1='Качество воздуха', intro2='измерения Узгидромета и прогноз на 72 часа', end1='Воздух в вашем городе', end2='в Telegram-боте @ObHavo_ECMWF_bot'),
+      'uz': dict(title='Havo sifati · 72 soat', tz='Toshkent vaqti', src='CAMS (Copernicus, ECMWF) · US AQI indeksi', cats=['yaxshi', 'o‘rtacha', 'sezgirlarga zararli', 'zararli', 'juda zararli', 'xavfli'],
                  leg='havo sifati indeksi (AQI)', chart='{n}: soatma-soat havo sifati indeksi', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], dust='chang',
-                 intro1='Havo sifati', intro2='O‘zgidromet o‘lchovlari va 24 soatlik prognoz', end1='Shahringizdagi havo', end2='Telegram-botda: @ObHavo_ECMWF_bot')}
+                 intro1='Havo sifati', intro2='O‘zgidromet o‘lchovlari va 72 soatlik prognoz', end1='Shahringizdagi havo', end2='Telegram-botda: @ObHavo_ECMWF_bot')}
 CTX = {}
 # the official air pollution index (ИЗА) of Uzhydromet: < 5 low, 5–7 raised, 7–14 high, ≥ 14 very high
 IZA = [(0, 5, '#38cf71'), (5, 7, '#f2d23f'), (7, 14, '#f5933a'), (14, 999, '#e0463b')]
 IX = {'ru': dict(title='Качество воздуха · измерения Узгидромета', cats=['низкий', 'повышенный', 'высокий', 'очень высокий'], leg='индекс загрязнения атмосферы (ИЗА)',
-                 rank='Города: индекс загрязнения (ИЗА), выше — грязнее', when='измерения', src='Узгидромет (monitoring.meteo.uz) · ИЗА по 5 веществам', fc='Прогноз на 24 часа · CAMS'),
+                 rank='Города: индекс загрязнения (ИЗА), выше — грязнее', when='измерения', src='Узгидромет (monitoring.meteo.uz) · ИЗА по 5 веществам', fc='Прогноз на 72 часа · CAMS'),
       'uz': dict(title='Havo sifati · O‘zgidromet o‘lchovlari', cats=['past', 'ko‘tarilgan', 'yuqori', 'juda yuqori'], leg='atmosfera ifloslanish indeksi (IZA)',
-                 rank='Shaharlar: ifloslanish indeksi (IZA), balandroq — iflosroq', when='o‘lchov', src='O‘zgidromet (monitoring.meteo.uz) · 5 modda bo‘yicha IZA', fc='24 soatlik prognoz · CAMS')}
+                 rank='Shaharlar: ifloslanish indeksi (IZA), balandroq — iflosroq', when='o‘lchov', src='O‘zgidromet (monitoring.meteo.uz) · 5 modda bo‘yicha IZA', fc='72 soatlik prognoz · CAMS')}
 
 
 def icat(v):
@@ -188,7 +188,7 @@ def draw(job):
     s = fr['s']; bx.add_patch(Rectangle((s - 0.5, 0), 1, max(Ht.max() * 1.25, 60), fill=False, ec=PV.ORANGE, lw=2, zorder=5))
     bx.annotate(f'{fr["towns"][0][0]:.0f}', (s, Ht[s]), xytext=(0, 5), textcoords='offset points', ha='center', fontsize=13, fontweight='bold', color=PV.INK, zorder=8, path_effects=[pe.withStroke(linewidth=3, foreground='white')])
     bx.set_ylim(0, max(Ht.max() * 1.25, 60)); bx.set_xlim(-0.6, len(Ht) - 0.4)
-    bx.set_xticks(xs[::2]); bx.set_xticklabels(C['hl'][::2], fontsize=10.5, color=PV.MUTED); bx.tick_params(length=0)
+    bx.set_xticks(xs); bx.set_xticklabels(C['hl'], fontsize=10.5, color=PV.MUTED); bx.tick_params(length=0)
     bx.set_yticks([0, 50, 100, 150][:1 + int(bx.get_ylim()[1] // 50)]); bx.set_yticklabels([str(v) for v in [0, 50, 100, 150]][:1 + int(bx.get_ylim()[1] // 50)], fontsize=10, color=PV.FAINT)
     for sp in bx.spines.values(): sp.set_visible(False)
     if fr.get('card') == 'intro':
@@ -272,7 +272,7 @@ def main():
     json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), source='monitoring.meteo.uz', stations=S, towns=T), open(out / 'stations.json', 'w'), ensure_ascii=False)
     np.savez_compressed(out / 'air.npz', **D)
     times = [dt.datetime.fromisoformat(str(t)) for t in D['times']]; now = dt.datetime.utcnow().replace(minute=0, second=0, microsecond=0)
-    k0 = next((k for k, t in enumerate(times) if t >= now), 0); idx = list(range(k0, min(k0 + 25, len(times)), 3))  # a step of 3 hours
+    k0 = next((k for k, t in enumerate(times) if t >= now), 0); idx = list(range(k0, min(k0 + 73, len(times)), 3))  # 72 hours, a step of 3 hours
     UP = 6; lat = np.linspace(LATS[0], LATS[-1], len(LATS) * UP); lon = np.linspace(LONS[0], LONS[-1], len(LONS) * UP)
     up = lambda a: gaussian_filter(zoom(np.nan_to_num(a, nan=np.nanmean(a) if np.isfinite(a).any() else 0), UP, order=3), 2.0)
     Ag = {k: np.clip(up(D['g_us_aqi'][..., k]), 0, 500) for k in idx}; Dg = {k: np.clip(up(D['g_dust'][..., k]), 0, None) for k in idx}
@@ -283,8 +283,8 @@ def main():
     loc = lambda t: t + dt.timedelta(hours=5)
     CTX.update(sea=[np.asarray(r) for r in WAT['ocean']] + [np.asarray(l_['r']) for l_ in WAT['lakes']], borders=borders, lat=lat, lon=lon,
                relief=PV.relief_layer(EXT[0], EXT[1], LA0, LA1), tash=np.array([float(np.nan_to_num(D['t_us_aqi'][0, k])) for k in idx]),
-               hl=[f"{loc(times[k]):%H}:00" for k in idx], frames={}, dir={}, stations=S, towns_obs=T, obs_date=max([x['date'] for x in S] or [dt.date.today().isoformat()]))
-    N = 12  # in-between frames per 3-hour step
+               hl=[f"{loc(times[k]):%d.%m %H}:00" if n_ % 4 == 0 else '' for n_, k in enumerate(idx)], frames={}, dir={}, stations=S, towns_obs=T, obs_date=max([x['date'] for x in S] or [dt.date.today().isoformat()]))
+    N = 6  # in-between frames per 3-hour step (72 hours: 24 steps)
     for lang in langs:
         X = TX[lang]; F = []
         for n_, k in enumerate(idx):
@@ -293,7 +293,7 @@ def main():
                 a = q / N; A = (1 - a) * Ag[k] + a * Ag[j]; Du = (1 - a) * Dg[k] + a * Dg[j]
                 towns = [((1 - a) * x + a * y, (1 - a) * p + a * p2, d) for x, y, p, p2, d in zip(tw('us_aqi', k), tw('us_aqi', j), tw('pm2_5', k), tw('pm2_5', j), tw('dust', k))]
                 t = loc(times[k])
-                F.append(dict(A=A, Du=Du, towns=towns, s=n_, when=f"{X['wd'][t.weekday()]} {t:%d.%m} · {t:%H}:00", prog=(n_ + a) / max(1, len(idx) - 1), d=2.25 / N))
+                F.append(dict(A=A, Du=Du, towns=towns, s=n_, when=f"{X['wd'][t.weekday()]} {t:%d.%m} · {t:%H}:00", prog=(n_ + a) / max(1, len(idx) - 1), d=1.0 / N))
         F[-1] = dict(F[-1], d=1.5)
         intro = [dict(F[0], card='intro', a=1.0, fade=0.0, d=1.4)] + [dict(F[0], card='intro', a=float(a_), fade=float(1 - a_), d=0.07) for a_ in np.linspace(1, 0, 9)[1:]]
         OB = []
@@ -308,7 +308,12 @@ def main():
     with mp.get_context('fork').Pool(max(1, os.cpu_count() or 1)) as pool:
         list(pool.imap_unordered(draw, jobs, chunksize=4))
         for l in langs: print(pool.apply(encode, (l, str(out))), flush=True)
-    json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), first=str(times[idx[0]]), last=str(times[idx[-1]]), fetched=float(D['fetched']), obs_date=CTX['obs_date'], stations=len(S), towns=len(T)), open(out / 'meta.json', 'w'))
+    fc = []  # the 72 hours in numbers: the worst hour of each town (the channel's text)
+    for n_, tw in enumerate(PV.TOWNS):
+        ser = [float(np.nan_to_num(D['t_us_aqi'][n_, k])) for k in idx]; j = int(np.argmax(ser)); pm = [float(np.nan_to_num(D['t_pm2_5'][n_, k])) for k in idx]
+        fc.append(dict(ru=tw[0], uz=tw[1], max=round(ser[j]), at=f"{loc(times[idx[j]]):%Y-%m-%dT%H:00}", cat=cat(ser[j]), pm25=round(pm[j]), mean=round(float(np.mean(ser)))))
+    fc.sort(key=lambda x: -x['max'])
+    json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), hours=72, first=str(times[idx[0]]), last=str(times[idx[-1]]), fetched=float(D['fetched']), obs_date=CTX['obs_date'], stations=len(S), towns=len(T), fc=fc), open(out / 'meta.json', 'w'), ensure_ascii=False)
 
 
 if __name__ == '__main__':

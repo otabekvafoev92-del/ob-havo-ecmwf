@@ -1,5 +1,5 @@
 name: Air quality (Uzhydromet + CAMS, video)
-# Air quality: the official index (ИЗА) of Uzhydromet by town, then the CAMS 24-hour forecast (tools/air_video.py → aqi_{uz,ru}.mp4, stations.json); kept on the "air" branch
+# Air quality: the official index (ИЗА) of Uzhydromet by town, then the CAMS 72-hour forecast (tools/air_video.py → aqi_{uz,ru}.mp4, stations.json); kept on the "air" branch
 on:
   schedule:
     - cron: '23 */3 * * *'     # every 3 h: CAMS does not update more often (was hourly)
