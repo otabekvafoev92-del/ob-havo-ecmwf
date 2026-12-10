@@ -226,7 +226,7 @@ export default {
         F.kb_done = await kv(env, 'kb_pairs_20261206_done'); F.kb_cur = await kv(env, 'kb_pairs_20261206_cur'); o.today = F; o.now = new Date().toISOString(); }
       return new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } }); }
     if (req.method === 'GET' && url.pathname === '/flags') { await db(env); const d = new Date(Date.now() + TZ * 3600e3).toISOString().slice(0, 10);  // today's posting flags in ONE query (keys and short values, no user data)
-      const r = (await env.DB.prepare("SELECT k, substr(v, 1, 200) AS v FROM meta WHERE (k LIKE ?1 OR k LIKE 'run_last_%') AND k NOT LIKE 'kb%' AND k NOT LIKE 'rxfid%' ORDER BY k LIMIT 200").bind('%' + d + '%').all()).results || [];
+      const r = (await env.DB.prepare("SELECT k, substr(v, 1, 200) AS v FROM meta WHERE (k LIKE ?1 OR k LIKE 'run_last_%') AND k NOT LIKE 'kb%' AND k NOT LIKE 'rxfid%' AND k NOT LIKE 'fid_%' ORDER BY k LIMIT 200").bind('%' + d + '%').all()).results || [];
       return new Response(JSON.stringify({ now: new Date().toISOString(), day: d, flags: r }), { headers: { 'content-type': 'application/json' } }); }
     if (req.method === 'GET' && url.pathname === '/chan') { await db(env); const r = (await env.DB.prepare('SELECT sec, hour, last_day FROM notif WHERE chat_id = ?1 ORDER BY hour').bind(CHAN).all()).results; return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } }); }  // the channel's schedule (sections and hours only)
     if (req.method === 'GET' && url.pathname === '/usage') { await db(env); const q = async sql => (await env.DB.prepare(sql).all().catch(e => ({ results: [{ error: String(e.message) }] }))).results;  // what is used (counts only, no user data)
@@ -396,7 +396,23 @@ const noFlags = t => typeof t === 'string' ? t.replace(/[\u{1F1E6}-\u{1F1FF}]{2}
 const PROMO = '📣 @osmon_obhavo · 🛰️ @ObHavo_ECMWF_bot';  // the channel and the bot, under every channel post
 const promo = t => { if (typeof t !== 'string' || /@osmon_obhavo/.test(t)) return t; const ls = t.replace(/\s+$/, '').split('\n'), last = ls[ls.length - 1];
   if (/start=(en|ru)_/.test(last)) return `${ls.join('\n')}\n${PROMO}`; return `${ls.join('\n')}\n\n${PROMO}`; };
+// files sent by link are kept by Telegram's file_id after the first send: the next send of the same file is instant (Telegram does not download it again).
+// A link with a commit sha in it is a fixed file (kept 30 days); any other link (it may change behind the same address) only for an hour. 10.12.2026 «ускорь отправку видео»
+const FID_FIELD = { sendVideo: 'video', sendAnimation: 'animation', sendPhoto: 'photo', sendDocument: 'document', sendAudio: 'audio' };
+async function fidKey(url) { const h = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(url)); return 'fid_' + [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join(''); }
 async function tg(env, method, body) {
+  const f = FID_FIELD[method]; if (!f || !body || typeof body[f] !== 'string' || !/^https?:\/\//.test(body[f]) || !env.DB) return tgCore(env, method, body);
+  const url = body[f], key = await fidKey(url).catch(() => null), ttl = /\/[0-9a-f]{40}\//.test(url) ? 30 * 86400e3 : 3600e3;
+  if (key) { const v = await kv(env, key).catch(() => null), m = v && /^(\d+)\|(.+)$/.exec(v);
+    if (m && Date.now() - +m[1] < ttl) { const r = await tgCore(env, method, { ...body, [f]: m[2] }); if (r && r.ok) return r; } }
+  if (typeof body.chat_id === 'number' && body.chat_id > 0 && f !== 'photo') fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendChatAction`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: body.chat_id, action: f === 'document' ? 'upload_document' : 'upload_video' }) }).catch(() => {});
+  const r = await tgCore(env, method, body), M = r && r.ok && r.result;
+  if (key && M) { const o = M[f] || M.video || M.animation || M.document, id = Array.isArray(o) ? o[o.length - 1] && o[o.length - 1].file_id : o && o.file_id;
+    if (id) { await setKv(env, key, `${Date.now()}|${id}`).catch(() => {});
+      if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM meta WHERE k LIKE 'fid\\_%' ESCAPE '\\' AND CAST(substr(v, 1, 13) AS INTEGER) < ?1").bind(Date.now() - 31 * 86400e3).run().catch(() => {}); } }
+  return r;
+}
+async function tgCore(env, method, body) {
   if (body && body.nosig && body.chat_id === CHAN && !body.nopromo) {  // a channel post in the new look: the links of the channel and the bot at the end (one line)
     if (typeof body.caption === 'string') body = { ...body, caption: promo(body.caption) };
     else if (typeof body.text === 'string' && /^(sendMessage|editMessageText)$/.test(method)) body = { ...body, text: promo(body.text) };
