@@ -31,10 +31,10 @@ AST = np.array([0, 35, 50, 75, 100, 150, 200, 300, 400], float)
 ACL = np.array([matplotlib.colors.to_rgb(c) for c in ['#38b26a', '#7fc65a', '#c8d84a', '#f3d23f', '#f5a63a', '#ec6634', '#d6303c', '#8e3b9c', '#6b1532']])
 CATS = [(0, 50, '#5cbf63'), (51, 100, '#f2d23f'), (101, 150, '#f5933a'), (151, 200, '#e0463b'), (201, 300, '#8e3b9c'), (301, 500, '#6b1532')]
 TX = {'ru': dict(title='Качество воздуха · 72 часа', tz='по Ташкенту', src='CAMS (Copernicus, ECMWF) · индекс US AQI', cats=['хорошо', 'умеренно', 'вредно чувствит.', 'вредно', 'очень вредно', 'опасно'],
-                 leg='индекс качества воздуха (AQI)', chart='{n}: индекс качества воздуха по часам', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], dust='пыль',
+                 leg='индекс качества воздуха (AQI)', chart='{n}: индекс качества воздуха каждые 3 часа', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], dust='пыль',
                  intro1='Качество воздуха', intro2='измерения Узгидромета и прогноз на 72 часа', end1='Воздух в вашем городе', end2='в Telegram-боте @ObHavo_ECMWF_bot'),
       'uz': dict(title='Havo sifati · 72 soat', tz='Toshkent vaqti', src='CAMS (Copernicus, ECMWF) · US AQI indeksi', cats=['yaxshi', 'o‘rtacha', 'sezgirlarga zararli', 'zararli', 'juda zararli', 'xavfli'],
-                 leg='havo sifati indeksi (AQI)', chart='{n}: soatma-soat havo sifati indeksi', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], dust='chang',
+                 leg='havo sifati indeksi (AQI)', chart='{n}: har 3 soatda havo sifati indeksi', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], dust='chang',
                  intro1='Havo sifati', intro2='O‘zgidromet o‘lchovlari va 72 soatlik prognoz', end1='Shahringizdagi havo', end2='Telegram-botda: @ObHavo_ECMWF_bot')}
 CTX = {}
 # the official air pollution index (ИЗА) of Uzhydromet: < 5 low, 5–7 raised, 7–14 high, ≥ 14 very high
@@ -136,6 +136,19 @@ def get_data(prev):
     return D
 
 
+def aqi_legend(fig, X):
+    """the legend band under the map: the title, six equal boxes in the map's colours with their names inside, the class edges under the joints, the dust swatch at the end"""
+    x0, w, y, h = 0.20, 0.66, 0.158, 0.026; bw = w / len(CATS)
+    fig.text(0.016, y + h / 2, X['leg'], fontsize=13, fontweight='bold', color=PV.INK, va='center')
+    for k, ((a, b, col), nm) in enumerate(zip(CATS, X['cats'])):
+        fig.patches.append(Rectangle((x0 + k * bw + 0.0008, y), bw - 0.0016, h, transform=fig.transFigure, fc=col, ec='none', alpha=0.92))
+        fig.text(x0 + (k + 0.5) * bw, y + h / 2, nm, fontsize=10.5, fontweight='semibold', color=PV.INK if k == 1 else 'white', ha='center', va='center')
+    for k, v in enumerate([0, 50, 100, 150, 200, 300, 500]): fig.text(x0 + k * bw, y - 0.005, str(v), fontsize=10.5, color=PV.MUTED, ha='center', va='top')
+    with matplotlib.rc_context({'hatch.color': '#8a6d3b', 'hatch.linewidth': 0.8}):
+        fig.patches.append(FancyBboxPatch((x0 + w + 0.02, y), 0.022, h, boxstyle='round,pad=0,rounding_size=0.003', transform=fig.transFigure, fc='#f3ead8', ec='#cfc5b4', hatch='....', lw=0.6))
+    fig.text(x0 + w + 0.046, y + h / 2, X['dust'], fontsize=11, color=PV.MUTED, va='center')
+
+
 def draw(job):
     lang, i = job; C = CTX; fr = C['frames'][lang][i]; X = TX[lang]
     if fr.get('mode') == 'obs': return draw_obs(lang, i, fr)
@@ -153,16 +166,16 @@ def draw(job):
     ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL)
     for rings, col, lw, z in C['borders']: ax.add_collection(LineCollection(rings, colors=col, linewidths=lw, zorder=z, capstyle='round', joinstyle='round'))
     L = 0 if lang == 'ru' else 1
-    items = [(tw[3], tw[2], f"{tw[L]}  PM2.5 {pm:.0f}", 17 if tw[0] == 'Ташкент' else 13.5, tw[0] == 'Ташкент', PV.OFF.get(tw[0], (24, 0, 'left', 'center'))) for tw, (aq, pm, du) in zip(PV.TOWNS, fr['towns'])]
+    items = [(tw[3], tw[2], tw[L], 16 if tw[0] == 'Ташкент' else 13, tw[0] == 'Ташкент', PV.OFF.get(tw[0], (24, 0, 'left', 'center'))) for tw, (aq, pm, du) in zip(PV.TOWNS, fr['towns'])]
     offs = PV.place(ax, items, fig)
     for tw, (aq, pm, du), (dx, dy, ha, va), it in zip(PV.TOWNS, fr['towns'], offs, items):
         main = it[4]
         ax.annotate(f'{aq:.0f}', (tw[3], tw[2]), ha='center', va='center', fontsize=14 if main else 11, fontweight='bold', color='white' if cat(aq) != 1 else PV.INK, zorder=8.5,
                     bbox=dict(boxstyle='circle,pad=0.42' if main else 'circle,pad=0.36', fc=CATS[cat(aq)][2], ec=PV.ORANGE if main else 'white', lw=3 if main else 2))
-        ax.annotate(it[2], (tw[3], tw[2]), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=it[3], fontweight='bold' if main else 'semibold', color='#1f2933', zorder=9,
-                    bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc='#f1f3f5', ec=PV.ORANGE if main else 'none', lw=2.0 if main else 0, alpha=0.75))
+        ax.annotate(it[2], (tw[3], tw[2]), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=it[3], fontweight='semibold', color='#26364d', zorder=9,
+                    bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc='#ffffffd9', ec='none'))
     ax.text(0.005, 0.01, X['src'], transform=ax.transAxes, ha='left', va='bottom', fontsize=10, color=PV.FAINT, zorder=9)
-    PV.brand(ax, 0.995, 0.01, 'Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color=PV.FAINT, zorder=9)
+    ax.text(0.995, 0.01, '@osmon_obhavo · @ObHavo_ECMWF_bot', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color='#5b6b7e', zorder=9, bbox=dict(boxstyle='round,pad=0.3', fc='#ffffffcc', ec='none'))
     # header
     fig.patches.append(Rectangle((0, 0.906), 1, 0.094, transform=fig.transFigure, fc=PV.NAVY, ec='none', zorder=-1))
     PV.mark(fig, 0.016 + 22 / 1920, 0.953, 44, ink='#ffffff', rings=(20, 32, 44))  # the channel's logo
@@ -172,17 +185,10 @@ def draw(job):
     fig.text(0.984, 0.928, X['tz'], fontsize=14, color='#a9bdd6', ha='right', va='center')
     fig.patches.append(Rectangle((0, 0.903), 1, 0.004, transform=fig.transFigure, fc='#2c3e57', ec='none', zorder=0))
     fig.patches.append(Rectangle((0, 0.903), fr['prog'], 0.004, transform=fig.transFigure, fc=PV.ORANGE, ec='none', zorder=0.1))
-    # legend: the categories as coloured chips
-    fig.text(0.016, 0.183, X['leg'] + ':', fontsize=13, fontweight='bold', color=PV.INK, va='center'); xb = 0.016 + 0.0068 * len(X['leg']) + 0.016
-    for (a, b, col), nm in zip(CATS, X['cats']):
-        fig.patches.append(FancyBboxPatch((xb, 0.171), 0.022, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc=col, ec='none'))
-        fig.text(xb + 0.026, 0.183, f'{nm} {a}–{b}' if b < 500 else f'{nm} {a}+', fontsize=10.5, color=PV.MUTED, va='center'); xb += 0.032 + 0.0052 * (len(nm) + 8)
-    with matplotlib.rc_context({'hatch.color': '#8a6d3b', 'hatch.linewidth': 0.8}):
-        fig.patches.append(FancyBboxPatch((xb, 0.171), 0.022, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#f3ead8', ec='#cfc5b4', hatch='....', lw=0.6))
-    fig.text(xb + 0.026, 0.183, X['dust'], fontsize=11, color=PV.MUTED, va='center')
+    aqi_legend(fig, X)
     # the chart: Tashkent's index hour by hour
-    fig.text(0.016, 0.152, X['chart'].format(n=PV.TOWNS[0][L]), fontsize=12, fontweight='bold', color=PV.INK, va='center')
-    bx = fig.add_axes([0.035, 0.035, 0.93, 0.1]); bx.set_facecolor('none')
+    fig.text(0.016, 0.118, X['chart'].format(n=PV.TOWNS[0][L]) + f"  ·  PM2.5 {fr['towns'][0][1]:.0f} µg/m³", fontsize=12, fontweight='bold', color=PV.INK, va='center')
+    bx = fig.add_axes([0.035, 0.028, 0.93, 0.075]); bx.set_facecolor('none')
     Ht = C['tash']; xs = np.arange(len(Ht))
     bx.bar(xs, np.maximum(Ht, 2), width=0.78, color=[CATS[cat(v)][2] for v in Ht], zorder=2)
     s = fr['s']; bx.add_patch(Rectangle((s - 0.5, 0), 1, max(Ht.max() * 1.25, 60), fill=False, ec=PV.ORANGE, lw=2, zorder=5))
@@ -236,7 +242,7 @@ def draw_obs(lang, i, fr):
         ax.annotate(it[2], (c['lon'], c['lat']), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=it[3], fontweight='bold' if it[4] else 'semibold', color='#1f2933', zorder=9,
                     bbox=dict(boxstyle='round,pad=0.25,rounding_size=0.6', fc='#f1f3f5', ec='none', alpha=0.78))
     ax.text(0.005, 0.01, X['src'], transform=ax.transAxes, ha='left', va='bottom', fontsize=10, color=PV.FAINT, zorder=9)
-    PV.brand(ax, 0.995, 0.01, 'Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color=PV.FAINT, zorder=9)
+    ax.text(0.995, 0.01, '@osmon_obhavo · @ObHavo_ECMWF_bot', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color='#5b6b7e', zorder=9, bbox=dict(boxstyle='round,pad=0.3', fc='#ffffffcc', ec='none'))
     d = dt.date.fromisoformat(C['obs_date']); head(fig, X['title'], f"{X['when']}: {d:%d.%m.%Y}", f"{len(C['stations'])} · {'станций' if lang == 'ru' else 'stansiya'}", fr['prog'])
     fig.text(0.016, 0.183, X['leg'] + ':', fontsize=13, fontweight='bold', color=PV.INK, va='center'); xb = 0.016 + 0.0068 * len(X['leg']) + 0.016
     for (a, b, col), nm in zip(IZA, X['cats']):

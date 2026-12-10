@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap, LinearSegmentedColormap, BoundaryNorm
 from matplotlib.patches import PathPatch
 from matplotlib.path import Path as MPath
-from scipy.ndimage import zoom, map_coordinates
+from scipy.ndimage import zoom, map_coordinates, gaussian_filter
 import video_config as VC
 from prob.brand import mark
 BC = VC.BRAND_COLORS
@@ -70,9 +70,9 @@ CCOL = ['#ffd166', '#06d6a0', '#ef476f', '#8ecae6', '#c77dff', '#f4a261']
 WD = {'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], 'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], 'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']}
 MON = {'ru': ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'], 'uz': ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'], 'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']}
 TX = {
-    'ru': dict(w='Ветер', wu='Скорость ветра на 10 м, м/с · стрелки — куда дует', chart_w='Ветер, м/с', p='Осадки', t='Температура', area='Центральная Азия', h72='72 часа', pu='Сумма за 3 часа, мм', tu='Температура воздуха на 2 м, °C', rain='дождь', snow='снег', model='Прогноз', run='запуск', upd='Обновлено', tz='Asia/Tashkent', now='сейчас', chart_p='Осадки за 3 часа, мм', chart_t='Температура, °C', test='ТЕСТОВЫЕ ДАННЫЕ'),
-    'uz': dict(w='Shamol', wu='10 m balandlikdagi shamol tezligi, m/s · strelkalar — qayerga esadi', chart_w='Shamol, m/s', p='Yog‘in', t='Harorat', area='Markaziy Osiyo', h72='72 soat', pu='3 soatlik miqdor, mm', tu='2 m balandlikdagi havo harorati, °C', rain='yomg‘ir', snow='qor', model='Prognoz', run='ishga tushirilgan', upd='Yangilandi', tz='Asia/Tashkent', now='hozir', chart_p='3 soatlik yog‘in, mm', chart_t='Harorat, °C', test='SINOV MA’LUMOTLARI'),
-    'en': dict(w='Wind', wu='Wind speed at 10 m, m/s · arrows: where it blows to', chart_w='Wind, m/s', p='Precipitation', t='Temperature', area='Central Asia', h72='72 hours', pu='3-hour total, mm', tu='Air temperature at 2 m, °C', rain='rain', snow='snow', model='Forecast', run='run', upd='Updated', tz='Asia/Tashkent', now='now', chart_p='3-hour precipitation, mm', chart_t='Temperature, °C', test='TEST DATA')}
+    'ru': dict(w='Ветер', wu='Скорость ветра на 10 м, м/с', chart_w='Ветер, м/с', p='Осадки', t='Температура', area='Центральная Азия', h72='72 часа', pu='Сумма за 3 часа, мм', tu='Температура воздуха на 2 м, °C', rain='дождь', snow='снег', model='Прогноз', run='запуск', upd='Обновлено', tz='Asia/Tashkent', now='сейчас', chart_p='Осадки за 3 часа, мм', chart_t='Температура, °C', test='ТЕСТОВЫЕ ДАННЫЕ'),
+    'uz': dict(w='Shamol', wu='10 m balandlikdagi shamol tezligi, m/s', chart_w='Shamol, m/s', p='Yog‘in', t='Harorat', area='Markaziy Osiyo', h72='72 soat', pu='3 soatlik miqdor, mm', tu='2 m balandlikdagi havo harorati, °C', rain='yomg‘ir', snow='qor', model='Prognoz', run='ishga tushirilgan', upd='Yangilandi', tz='Asia/Tashkent', now='hozir', chart_p='3 soatlik yog‘in, mm', chart_t='Harorat, °C', test='SINOV MA’LUMOTLARI'),
+    'en': dict(w='Wind', wu='Wind speed at 10 m, m/s', chart_w='Wind, m/s', p='Precipitation', t='Temperature', area='Central Asia', h72='72 hours', pu='3-hour total, mm', tu='Air temperature at 2 m, °C', rain='rain', snow='snow', model='Forecast', run='run', upd='Updated', tz='Asia/Tashkent', now='now', chart_p='3-hour precipitation, mm', chart_t='Temperature, °C', test='TEST DATA')}
 
 # ---- palettes ----
 P_LEV = [0.1, 0.3, 0.6, 1, 2, 3, 5, 8, 12, 20, 30]
@@ -83,7 +83,8 @@ T_CMAP = LinearSegmentedColormap.from_list('t', [((v + 30) / 72, c) for v, c in 
 
 
 W_LEV = [0, 2, 4, 6, 8, 10, 12, 15, 18, 22, 26]   # wind speed classes, m/s (the map and the legend use the very same colours)
-W_C = ['#f4f7fb', '#cfe8f7', '#9ed3ef', '#63b7e2', '#3fa08f', '#8cc63f', '#f2d23f', '#f5933a', '#e0463b', '#a8235c', '#5e1a6e']
+W_C = ['#eef3f8', '#cfe8f7', '#9ed3ef', '#63b7e2', '#3fa08f', '#8cc63f', '#f2d23f', '#f5933a', '#e0463b', '#a8235c', '#5e1a6e']
+W_CMAP = LinearSegmentedColormap.from_list('w', [(v / 26, c) for v, c in zip(W_LEV, W_C)]); W_MAX = 26.0  # smooth colours, the class edges drawn as lines
 TE = list(range(-32, 45, 4))                         # the world: temperature classes of 4 °C (the map and the legend use the very same colours)
 def t_classes():
     c = [(-34 - T_MIN) / (T_MAX - T_MIN)] + [((a + b) / 2 - T_MIN) / (T_MAX - T_MIN) for a, b in zip(TE[:-1], TE[1:])] + [(46 - T_MIN) / (T_MAX - T_MIN)]
@@ -426,9 +427,12 @@ class Radar:
                 ax.text(EXT[0] + 1.2, fy(la_) + 1.0, f"{abs(la_)}°{'' if not la_ else ('N' if la_ > 0 else 'S')}", fontsize=10, color='#14233a', alpha=0.75, zorder=4.7, va='bottom')
         for a in UZ: ax.plot(a[:, 0], a[:, 1], color='#14233a' if AREA == 'ca' else '#d9531e', lw=2.2 if AREA == 'ca' else 1.6, alpha=0.95, zorder=6)
         ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(float(fy(EXT[2])), float(fy(EXT[3])))
-        if which == 'wind':  # arrows: where the wind blows to, every ~1.2°
-            self.qstep = q = max(1, int(round(1.2 / RES))); QX, QY = np.meshgrid(data.lon[::q], np.array([float(fy(x)) for x in data.lat[::q]]))
-            self.quiv = ax.quiver(QX, QY, np.zeros_like(QX), np.zeros_like(QX), color='#14233acc', scale=38, width=0.0016, headwidth=4, headlength=4.5, pivot='middle', zorder=5.5)
+        if which == 'wind':  # the flow: particles carried by the wind with fading tails (no arrows), and the boundaries of the speed classes
+            from matplotlib.collections import LineCollection as LC
+            self.rng = np.random.default_rng(7); self.NP, self.K = 5200, 8
+            p0 = self._spawn(self.NP); self.trail = np.repeat(p0[:, None, :], self.K, axis=1); self.age = self.rng.integers(0, 60, self.NP)
+            self.flow = LC([], linewidths=0.8, capstyle='round', zorder=5.6); ax.add_collection(self.flow); self.cs = None
+            a_ = np.linspace(0.05, 0.75, self.K - 1); self.fc = np.zeros((self.NP * (self.K - 1), 4)); self.fc[:, :3] = rgba('#10203a')[:3]; self.fc[:, 3] = np.tile(a_ * 0.75, self.NP)
         self.lab = {}; self.rlab = []
         for k, c in enumerate(CITIES):
             if AREA == 'ca' and (c[0] in UZ_IDS or c[0] in {'ast', 'krg', 'aqt'}): continue  # far northern cities: the top edge belongs to the regions' labels
@@ -443,9 +447,9 @@ class Radar:
         # the regions of Uzbekistan: labels at the edges of the map, a thin line to the point inside the region
         li = ['ru', 'uz', 'en'].index(lang)
         for r in REGIONS:
-            ax.plot([r[3]], [r[4]], 'o', ms=6.5, mfc='#d9531e', mec='white', mew=1.6, zorder=8)
-            t = ax.annotate('', xy=(r[3], r[4]), xycoords='data', xytext=(r[5], r[6]), textcoords='data', ha='center', va='center', fontsize=14.5, fontweight='heavy', color='#0e1a2b', zorder=9, annotation_clip=False,
-                            bbox=dict(boxstyle='round,pad=0.32', fc='white', ec='#d9531e', lw=1.8, alpha=0.97), arrowprops=dict(arrowstyle='-', color='#d9531e', lw=1.4, shrinkA=0, shrinkB=4))
+            ax.plot([r[3]], [r[4]], 'o', ms=5.5, mfc='#e07a4f', mec='white', mew=1.3, zorder=8)
+            t = ax.annotate('', xy=(r[3], r[4]), xycoords='data', xytext=(r[5], r[6]), textcoords='data', ha='center', va='center', fontsize=13.5, fontweight='semibold', color='#26364d', zorder=9, annotation_clip=False,
+                            bbox=dict(boxstyle='round,pad=0.36,rounding_size=0.8', fc='#ffffffe8', ec='#e07a4f99', lw=1.0), arrowprops=dict(arrowstyle='-', color='#e07a4fb0', lw=1.0, shrinkA=0, shrinkB=4))
             self.rlab.append((t, r[li], r))
         # header
         F.add_artist(plt.Rectangle((0, 1 - Y['head']), 1, Y['head'], transform=F.transFigure, fc='white', ec='none', zorder=1)); F.add_artist(plt.Rectangle((0, 1 - Y['head'] - 0.002), 1, 0.002, transform=F.transFigure, fc='#d9531e', ec='none', zorder=2))
@@ -461,19 +465,45 @@ class Radar:
         if Y.get('chart'): self.chart_setup(); self.footer()
         if data.synthetic: F.text(Y['wm'][0], Y['wm'][1], self.X['test'], fontsize=54, fontweight='bold', color='#ff5a5f', alpha=0.28, ha='center', va='center', rotation=18, zorder=40)
 
+    def _spawn(self, n):  # new particles, anywhere on the map
+        return np.column_stack([self.rng.uniform(EXT[0], EXT[1], n), self.rng.uniform(EXT[2], EXT[3], n)])
+
+    def _flow(self, u, v, S):
+        d = self.d; ax = self.mapax; P = self.trail[:, -1]
+        cy = (d.lat[0] - P[:, 1]) / RES; cx = (P[:, 0] - d.lon[0]) / RES
+        uu = map_coordinates(u, [cy, cx], order=1, mode='nearest'); vv = map_coordinates(v, [cy, cx], order=1, mode='nearest')
+        k = 0.011  # degrees per frame per m/s: 10 m/s ≈ 1.3° a second at 12 frames
+        N = np.column_stack([P[:, 0] + uu * k / np.cos(np.radians(P[:, 1])), P[:, 1] + vv * k])
+        self.trail = np.roll(self.trail, -1, axis=1); self.trail[:, -1] = N; self.age += 1
+        dead = (self.age > 70 + (np.arange(self.NP) % 30)) | (N[:, 0] < EXT[0]) | (N[:, 0] > EXT[1]) | (N[:, 1] < EXT[2]) | (N[:, 1] > EXT[3]) | (np.hypot(uu, vv) < 0.4)
+        if dead.any(): q = self._spawn(int(dead.sum())); self.trail[dead] = q[:, None, :]; self.age[dead] = 0
+        seg = np.stack([self.trail[:, :-1], self.trail[:, 1:]], axis=2).reshape(-1, 2, 2); self.flow.set_segments(seg); self.flow.set_color(self.fc)
+        if self.cs is not None: self.cs.remove()
+        self.cs = ax.contour(d.lon, d.lat, S, levels=[4, 8, 12, 15, 18, 22], colors='white', linewidths=0.9, alpha=0.75, zorder=5.4)
+
     def hr_dt(self, h): return self.d.run + dt.timedelta(hours=float(h))
 
     def local(self, h): return self.hr_dt(h) + dt.timedelta(hours=TZ)
 
     def legend(self):
         F, X = self.fig, self.X; Y = self.lay
-        if Y.get('legbox'): bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.93, zorder=2))
+        if Y.get('legbox') and self.which != 'wind': bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.93, zorder=2))
         ax = F.add_axes(Y['leg']); ax.set_zorder(4); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
         if self.which == 'wind':
-            n = len(W_C); ax.set_xlim(0, n); ax.set_ylim(0, 1)
-            for i in range(n): ax.add_patch(plt.Rectangle((i + 0.03, 0), 0.94, 1, fc=W_C[i], ec='#14233a22', lw=0.6))
-            for i, v in enumerate(W_LEV): F.text(Y['leg'][0] + Y['leg'][2] * i / n, Y['leg_lab'], f'{v}', fontsize=11.5, color='#2b3a4d', ha='center', va='center')
-            F.text(Y['leg_cap'][0], Y['leg_cap'][1], X['wu'], fontsize=12.5, color='#2b3a4d', va='bottom')
+            ax.remove(); from matplotlib.patches import Rectangle as Rc
+            bx = (0.014, 0.018, 0.40, 0.15); F.add_artist(Rc(bx[:2], bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.95, zorder=2))
+            x0, w, y, h = 0.026, 0.376, 0.083, 0.022; n = 10; bw = w / n  # the gradient on a scale of 0–26 m/s, the class edges as ticks
+            lax = F.add_axes([x0, y, w, h]); lax.set_zorder(4); lax.imshow(np.linspace(0, 1, 512)[None, :], cmap=W_CMAP, aspect='auto', extent=(0, W_MAX, 0, 1)); lax.set_xlim(0, W_MAX); lax.axis('off')
+            for v in W_LEV[1:-1]: lax.axvline(v, color='white', lw=1.0, alpha=0.9)
+            for v in W_LEV: F.text(x0 + w * v / W_MAX, y - 0.006, f'{v}', fontsize=11, color='#2b3a4d', ha='center', va='top', zorder=3)
+            bw = w / W_MAX
+            F.text(x0 + w, y - 0.006, 'm/s' if self.L != 'ru' else 'м/с', fontsize=10, color='#5b6b7e', ha='right', va='top', zorder=3) if False else None
+            G = {'ru': ['слабый', 'умеренный', 'сильный', 'очень сильный', 'шторм'], 'uz': ['kuchsiz', 'mo‘tadil', 'kuchli', 'juda kuchli', 'bo‘ron'], 'en': ['light', 'moderate', 'strong', 'very strong', 'storm']}[self.L]
+            for (a_, b_), nm in zip([(0, 6), (6, 10), (10, 15), (15, 22), (22, 26)], G):  # the groups: 0–6, 6–10, 10–15, 15–22, 22+ m/s
+                xa, xb = x0 + a_ * bw, x0 + b_ * bw; F.add_artist(Rc((xa + 0.002, y - 0.034), xb - xa - 0.004, 0.0025, transform=F.transFigure, fc='#14233a55', ec='none', zorder=3))
+                F.text((xa + xb) / 2, y - 0.04, nm, fontsize=10.5, color='#2b3a4d', ha='center', va='top', zorder=3)
+            F.text(x0, y + h + 0.012, X['wu'].split(' · ')[0], fontsize=13, fontweight='bold', color='#14233a', va='bottom', zorder=3)
+            F.text(x0 + w, y + h + 0.012, {'ru': 'линии — границы классов', 'uz': 'chiziqlar — sinf chegaralari', 'en': 'lines: class boundaries'}[self.L], fontsize=10.5, color='#5b6b7e', ha='right', va='bottom', zorder=3)
         elif self.which == 'temp':
             ax.imshow(np.linspace(0, 1, 256)[None, :], cmap=T_CMAP, aspect='auto', extent=(T_MIN, T_MAX, 0, 1)); ax.set_xlim(T_MIN, T_MAX)
             for v in range(-30, 43, 10):
@@ -545,8 +575,8 @@ class Radar:
     def frame(self, h):  # h: hours after self.h0 (float)
         d = self.d; hh = self.h0 + h; ax = self.mapax; T = d.temp(hh)
         if self.which == 'wind':
-            u, v = d.wind(hh); S = np.hypot(u, v); img = W_L[np.clip(np.digitize(S, W_LEV) - 1, 0, len(W_L) - 1)].copy(); img[..., 3] = 0.88
-            q = self.qstep; self.quiv.set_UVC(u[::q, ::q] / np.maximum(S[::q, ::q], 0.5), v[::q, ::q] / np.maximum(S[::q, ::q], 0.5))
+            u, v = d.wind(hh); S = gaussian_filter(np.hypot(u, v), 1.2); img = W_CMAP(np.clip(S / W_MAX, 0, 1)).astype(np.float32); img[..., 3] = 0.9
+            self._flow(u, v, S)
         elif self.which == 'temp':
             if AREA == 'world': img = self.tcls[np.digitize(T, TE)].copy(); img[..., 3] = 0.92
             else: img = T_CMAP(np.clip((T - T_MIN) / (T_MAX - T_MIN), 0, 1)); img[..., 3] = 0.90
