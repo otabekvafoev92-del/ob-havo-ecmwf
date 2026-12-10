@@ -49,3 +49,11 @@ The big map filled, inside Uzbekistan only (clipped to its border), with the leg
 of its districts in fog this hour (green 0, grey some, dark grey 30 % and more); on the right the 14 regions —
 «districts in fog / all districts» with a bar, hour by hour, in a fixed order; the legend (visibility) in the lower-left
 corner, the time in the upper-right, the explanation on the video. No chart under the map.
+
+## The decades (forecast/dvideo.py, ECMWF EC46) — the same layout
+
+Per decade three scenes: the temperature anomaly (blue … red, −8 … +8 °C), the precipitation in % of normal (brown … green … blue),
+the snow — the chance in % in the radar's snow colours (pale lilac … deep violet), with the depth and the days in the list.
+Under the map, the legend of the scene in the format «cooler ◄ Anomaly (°C) ► warmer»: the words at the two ends, the title
+in the middle, equal boxes, the open ends as arrows, the edges under the joints. The labels of the regions are placed once per
+language (fixed zones for the explanation and the time), so they never move between frames.
