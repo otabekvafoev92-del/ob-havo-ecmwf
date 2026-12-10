@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import prob15_video as PV
 
 W, H, DPI = PV.W, PV.H, PV.DPI
-MAP = [0.012, 0.035, 0.70, 0.855]; LA0, LA1 = 36.9, 45.9; LC = 64.4  # Uzbekistan large on the left; the towns' list on the right (no chart under the map)
+MAP = [0.012, 0.035, 0.70, 0.855]; LA0, LA1 = 36.7, 46.0; LC = 64.9  # Uzbekistan large on the left; the towns' list on the right (no chart under the map)
 COSL = math.cos(math.radians((LA0 + LA1) / 2)); SPAN = (LA1 - LA0) / COSL * (MAP[2] * W) / (MAP[3] * H); EXT = (LC - SPAN / 2, LC + SPAN / 2)
 LATS = np.round(np.arange(35.25, 47.76, 0.75), 2); LONS = np.round(np.arange(50.25, 80.26, 0.75), 2)  # 0.75°: ~480 points, fetched in ~2 minutes (CAMS itself is 0.4°)
 API = 'https://air-quality-api.open-meteo.com/v1/air-quality'
@@ -40,9 +40,73 @@ CTX = {}
 # the official air pollution index (ИЗА) of Uzhydromet: < 5 low, 5–7 raised, 7–14 high, ≥ 14 very high
 IZA = [(0, 5, '#38cf71'), (5, 7, '#f2d23f'), (7, 14, '#f5933a'), (14, 999, '#e0463b')]
 IX = {'ru': dict(title='Качество воздуха · измерения Узгидромета', cats=['низкий', 'повышенный', 'высокий', 'очень высокий'], leg='индекс загрязнения атмосферы (ИЗА)',
-                 rank='Города: индекс загрязнения (ИЗА), выше — грязнее', when='измерения', src='Узгидромет (monitoring.meteo.uz) · ИЗА по 5 веществам', fc='Прогноз на 72 часа · CAMS'),
+                 rank='Области: индекс загрязнения (ИЗА), выше — грязнее', note='Вчерашние измерения станций Узгидромета.\nИндекс загрязнения атмосферы (ИЗА):\nчем больше число, тем грязнее воздух.', fnote='Прогноз CAMS: индекс качества воздуха (AQI).\n0–50 — хорошо, 51–100 — умеренно,\nвыше 100 — вредно для здоровья.', reg='Области · AQI', regsub='выше — хуже · меняется по часам', when='измерения', src='Узгидромет (monitoring.meteo.uz) · ИЗА по 5 веществам', fc='Прогноз на 72 часа · CAMS'),
       'uz': dict(title='Havo sifati · O‘zgidromet o‘lchovlari', cats=['past', 'ko‘tarilgan', 'yuqori', 'juda yuqori'], leg='atmosfera ifloslanish indeksi (IZA)',
-                 rank='Shaharlar: ifloslanish indeksi (IZA), balandroq — iflosroq', when='o‘lchov', src='O‘zgidromet (monitoring.meteo.uz) · 5 modda bo‘yicha IZA', fc='72 soatlik prognoz · CAMS')}
+                 rank='Viloyatlar: ifloslanish indeksi (IZA), balandroq — iflosroq', note='Kechagi O‘zgidromet stansiyalari o‘lchovlari.\nAtmosfera ifloslanish indeksi (IZA):\nson qancha katta bo‘lsa, havo shuncha iflos.', fnote='CAMS prognozi: havo sifati indeksi (AQI).\n0–50 — yaxshi, 51–100 — o‘rtacha,\n100 dan yuqori — sog‘liq uchun zararli.', reg='Viloyatlar · AQI', regsub='balandroq — yomonroq · har soatda', when='o‘lchov', src='O‘zgidromet (monitoring.meteo.uz) · 5 modda bo‘yicha IZA', fc='72 soatlik prognoz · CAMS')}
+
+
+# the 14 regions: ru (as in geo_admin), uz, ru for the list, lon, lat of the centre (the capital), the label: dx, dy (pixels), ha, va
+REG14 = [('Каракалпакстан', 'Qoraqalpog‘iston', 'Каракалпакстан', 59.60, 42.46, 0, 26, 'center', 'bottom'), ('Хорезм', 'Xorazm', 'Хорезм', 60.63, 41.55, -24, 0, 'right', 'center'),
+         ('Бухара', 'Buxoro', 'Бухара', 64.42, 39.77, -24, 0, 'right', 'center'), ('Навои', 'Navoiy', 'Навои', 65.38, 40.10, 0, 26, 'center', 'bottom'),
+         ('Самарканд', 'Samarqand', 'Самарканд', 66.96, 39.65, 0, -26, 'center', 'top'), ('Кашкадарья', 'Qashqadaryo', 'Кашкадарья', 65.79, 38.86, -24, 0, 'right', 'center'),
+         ('Сурхандарья', 'Surxondaryo', 'Сурхандарья', 67.28, 37.22, 24, 0, 'left', 'center'), ('Джизак', 'Jizzax', 'Джизак', 67.84, 40.12, 0, -26, 'center', 'top'),
+         ('Сырдарья', 'Sirdaryo', 'Сырдарья', 68.78, 40.49, -24, -4, 'right', 'center'), ('Ташкент', 'Toshkent sh.', 'г. Ташкент', 69.28, 41.31, -24, 6, 'right', 'center'),
+         ('Ташкентская', 'Toshkent vil.', 'Ташкентская обл.', 70.14, 41.02, 18, -16, 'left', 'top'), ('Наманган', 'Namangan', 'Наманган', 71.67, 41.00, 0, 26, 'center', 'bottom'),
+         ('Андижан', 'Andijon', 'Андижан', 72.34, 40.78, 24, 0, 'left', 'center'), ('Фергана', 'Farg‘ona', 'Фергана', 71.78, 40.38, -20, -16, 'right', 'top')]
+
+
+def reg_of(ru):
+    """the index in REG14 of a region named as in geo_admin"""
+    if ru in ('Ташкент', 'г. Ташкент'): return 9
+    if ru.startswith('Ташкентская'): return 10
+    return next((k for k, r in enumerate(REG14) if k not in (9, 10) and ru.startswith(r[0][:6])), None)
+
+
+def regions_of(S):
+    """the stations by region: the highest index of the region (its dirtiest place) and how many stations; None where there is none"""
+    out = []
+    for k, r in enumerate(REG14):
+        xs = [x for x in S if reg_of(x['region_ru']) == k]
+        out.append(dict(uz=r[1], ru=r[2], lon=r[3], lat=r[4], iza=max(x['iza'] for x in xs) if xs else None, n=len(xs), at_uz=max(xs, key=lambda x: x['iza'])['uz'] if xs else '', at_ru=max(xs, key=lambda x: x['iza'])['ru'] if xs else ''))
+    return out
+
+
+def sample(A, lo, la):
+    """the value of a field on the CTX grid (lat, lon ascending) at a point, bilinear"""
+    from scipy.ndimage import map_coordinates as mc
+    lat, lon = CTX['lat'], CTX['lon']; return float(mc(A, [[(la - lat[0]) / (lat[1] - lat[0])], [(lo - lon[0]) / (lon[1] - lon[0])]], order=1, mode='nearest')[0])
+
+
+def place_regions(fig, ax, lang):
+    """the label of each region: its preferred side first, else the first free side (no overlap with any circle, any other label, the note,
+    the time box, the legend or the map edge); found once per language on a test frame and kept"""
+    key = f'pos_{lang}'
+    if key in CTX: return CTX[key]
+    fig.canvas.draw(); r = fig.canvas.get_renderer(); axb = ax.get_window_extent(r)
+    taken = [t.get_bbox_patch().get_window_extent(r) for t in ax.texts if t.get_bbox_patch() is not None and t.get_visible()]  # the note, the time
+    taken += [p.get_window_extent(r) for p in fig.patches if isinstance(p, FancyBboxPatch)]  # the legend box
+    circ = [ax.transData.transform((q[3], q[4])) for q in REG14]
+    from matplotlib.transforms import Bbox
+    taken += [Bbox([[x - 17, y - 17], [x + 17, y + 17]]) for x, y in circ]
+    C8 = [(24, 0, 'left', 'center'), (-24, 0, 'right', 'center'), (0, 24, 'center', 'bottom'), (0, -24, 'center', 'top'), (18, 18, 'left', 'bottom'), (-18, 18, 'right', 'bottom'), (18, -18, 'left', 'top'), (-18, -18, 'right', 'top')]
+    out = []
+    for q in REG14:
+        nm = q[2] if lang == 'ru' else q[1]; ok = None
+        for dx, dy, ha, va in [(q[5], q[6], q[7], q[8])] + C8 + [(dx * 1.8, dy * 1.8, ha, va) for dx, dy, ha, va in C8]:
+            t = ax.annotate(nm, (q[3], q[4]), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=12.5, fontweight='semibold', bbox=dict(boxstyle='round,pad=0.28', fc='none', ec='none'))
+            bb = t.get_bbox_patch().get_window_extent(r) if t.get_bbox_patch() is not None else t.get_window_extent(r)
+            if t.get_bbox_patch() is not None: t.get_bbox_patch().set_visible(False)
+            fig.canvas.draw(); bb = t.get_bbox_patch().get_window_extent(r); t.remove()
+            inside = bb.x0 >= axb.x0 + 2 and bb.x1 <= axb.x1 - 2 and bb.y0 >= axb.y0 + 2 and bb.y1 <= axb.y1 - 2
+            if inside and not any(bb.overlaps(o) for o in taken): ok = (dx, dy, ha, va); taken.append(bb); break
+        out.append(ok or (q[5], q[6], q[7], q[8]))
+    CTX[key] = out; return out
+
+
+def note(ax, text):
+    """a short explanation on the video, in the map's top-left corner"""
+    ax.text(0.33, 0.975, text, transform=ax.transAxes, ha='left', va='top', fontsize=13, color=PV.INK, zorder=20, linespacing=1.4, wrap=True,
+            bbox=dict(boxstyle='round,pad=0.55,rounding_size=0.6', fc='#ffffffee', ec='#14233a1f', lw=1))
 
 
 def icat(v):
@@ -149,6 +213,18 @@ def aqi_legend(fig, X):
     fig.text(x0 + w + 0.046, y + h / 2, X['dust'], fontsize=11, color=PV.MUTED, va='center')
 
 
+def layout_check(fig, tag):
+    """every text and label box of the frame against every other: print the pairs that overlap (LAYOUT_CHECK=1)"""
+    fig.canvas.draw(); r = fig.canvas.get_renderer(); B = []
+    for t in fig.findobj(matplotlib.text.Text):
+        if not t.get_visible() or not t.get_text().strip(): continue
+        p = t.get_bbox_patch(); bb = (p.get_window_extent(r) if p is not None else t.get_window_extent(r))
+        B.append((t.get_text().replace('\n', ' ')[:24], bb))
+    bad = [(a, b) for i, (a, x) in enumerate(B) for b, y in B[i + 1:] if x.overlaps(y) and x.intersection(x, y).width * x.intersection(x, y).height > 30]
+    for a, b in bad: print('OVERLAP', tag, '|', a, '|', b, flush=True)
+    return bad
+
+
 def draw(job):
     lang, i = job; C = CTX; fr = C['frames'][lang][i]; X = TX[lang]
     if fr.get('mode') == 'obs': return draw_obs(lang, i, fr)
@@ -165,22 +241,22 @@ def draw(job):
             ax.contourf(C['lon'], C['lat'], fr['Du'], levels=[150, 1e5], colors='none', hatches=['....'], zorder=2.2)
     ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL)
     for rings, col, lw, z in C['borders']: ax.add_collection(LineCollection(rings, colors=col, linewidths=lw, zorder=z, capstyle='round', joinstyle='round'))
-    L = 0 if lang == 'ru' else 1
-    items = [(tw[3], tw[2], tw[L], 16 if tw[0] == 'Ташкент' else 13, tw[0] == 'Ташкент', PV.OFF.get(tw[0], (24, 0, 'left', 'center'))) for tw, (aq, pm, du) in zip(PV.TOWNS, fr['towns'])]
-    offs = PV.place(ax, items, fig)
-    for tw, (aq, pm, du), (dx, dy, ha, va), it in zip(PV.TOWNS, fr['towns'], offs, items):
-        main = it[4]
-        ax.annotate(f'{aq:.0f}', (tw[3], tw[2]), ha='center', va='center', fontsize=14 if main else 11, fontweight='bold', color='white' if cat(aq) != 1 else PV.INK, zorder=8.5,
-                    bbox=dict(boxstyle='circle,pad=0.42' if main else 'circle,pad=0.36', fc=CATS[cat(aq)][2], ec=PV.ORANGE if main else 'white', lw=3 if main else 2))
-        ax.annotate(it[2], (tw[3], tw[2]), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=it[3], fontweight='semibold', color='#26364d', zorder=9,
-                    bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc='#ffffffd9', ec='none'))
-    ax.text(0.005, 0.01, X['src'], transform=ax.transAxes, ha='left', va='bottom', fontsize=10, color=PV.FAINT, zorder=9)
-    ax.text(0.995, 0.01, '@osmon_obhavo · @ObHavo_ECMWF_bot', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color='#5b6b7e', zorder=9, bbox=dict(boxstyle='round,pad=0.3', fc='#ffffffcc', ec='none'))
+    L = 0 if lang == 'ru' else 1; IXL = IX[lang]
+    vals = [sample(fr['A'], r[3], r[4]) for r in REG14]
+    note(ax, IXL['fnote'])
+    corner_time(ax, fr['when'], X['tz']); legend_box(fig, X['leg'], [(col, f'{nm} · {a}–{b}' if b < 500 else f'{nm} · {a}+') for (a, b, col), nm in zip(CATS, X['cats'])] + [('#f3ead8', X['dust'])], hatch_last=True)
+    POS = place_regions(fig, ax, 'f' + lang)
+    for k, (r, aq) in enumerate(zip(REG14, vals)):
+        main = k == 9
+        ax.annotate(f'{aq:.0f}', (r[3], r[4]), ha='center', va='center', fontsize=13 if main else 11, fontweight='bold', color='white' if cat(aq) != 1 else PV.INK, zorder=8.5,
+                    bbox=dict(boxstyle='circle,pad=0.4' if main else 'circle,pad=0.36', fc=CATS[cat(aq)][2], ec=PV.ORANGE if main else 'white', lw=2.6 if main else 2))
+        ax.annotate(r[2] if lang == 'ru' else r[1], (r[3], r[4]), xytext=POS[k][:2], textcoords='offset pixels', ha=POS[k][2], va=POS[k][3], fontsize=12.5, fontweight='semibold', color='#26364d', zorder=9,
+                    bbox=dict(boxstyle='round,pad=0.28,rounding_size=0.7', fc='#ffffffd9', ec='none'))
+    fig.text(0.728, 0.06, X['src'], fontsize=10.5, color='#5b6b7e', va='center')
+    fig.text(0.728, 0.032, '@osmon_obhavo · @ObHavo_ECMWF_bot', fontsize=11, fontweight='semibold', color='#26364d', va='center')
     head(fig, IX[lang]['fc'] if CTX.get('towns_obs') else X['title'], None, '', fr['prog'])
-    corner_time(ax, fr['when'], X['tz'])
-    legend_box(fig, X['leg'], [(col, f'{nm} · {a}–{b}' if b < 500 else f'{nm} · {a}+') for (a, b, col), nm in zip(CATS, X['cats'])] + [('#f3ead8', X['dust'])], hatch_last=True)
-    rows = [(PV.TOWNS[k][L], fr['towns'][k][0], f"{fr['towns'][k][0]:.0f}", CATS[cat(fr['towns'][k][0])][2], PV.TOWNS[k][0] == 'Ташкент') for k in C['tord']]  # a fixed order (the worst over the 72 hours first): the values change, the rows stay
-    side_list(fig, {'ru': 'Города · индекс AQI', 'uz': 'Shaharlar · AQI indeksi'}[lang], {'ru': 'выше — хуже · обновляется каждый час', 'uz': 'balandroq — yomonroq · har soatda'}[lang], rows, 150)
+    rows = [(REG14[k][2] if lang == 'ru' else REG14[k][1], vals[k], f'{vals[k]:.0f}', CATS[cat(vals[k])][2], k == 9) for k in C['rord']]  # a fixed order (the worst over the 72 hours first): the values change, the rows stay
+    side_list(fig, IXL['reg'], IXL['regsub'], rows, 150)
     if fr.get('card') == 'intro':
         a = fr['a']; fig.patches.append(Rectangle((0, 0), 1, 0.903, transform=fig.transFigure, fc='white', alpha=0.9 * a, ec='none', zorder=30))
         fig.text(0.5, 0.64, 'osmon', fontsize=44, fontweight='bold', color=PV.NAVY, ha='center', va='center', alpha=a, zorder=31)
@@ -193,6 +269,7 @@ def draw(job):
         PV.mark(fig, 0.5, 0.76, 105, ink=PV.NAVY, rings=(20, 32, 44), zorder=31)
         fig.text(0.5, 0.54, X['end1'], fontsize=30, fontweight='bold', color=PV.INK, ha='center', va='center', zorder=31)
         fig.text(0.5, 0.47, X['end2'], fontsize=26, color=PV.MUTED, ha='center', va='center', zorder=31)
+    if os.environ.get('LAYOUT_CHECK') and not fr.get('card'): layout_check(fig, f'{lang}:{i}')
     fig.savefig(pathlib.Path(C['dir'][lang]) / f'{i:04d}.png', dpi=DPI, facecolor='white'); plt.close(fig)
 
 
@@ -243,29 +320,27 @@ def head(fig, title, when, sub, prog):
 
 def draw_obs(lang, i, fr):
     """The official part: the stations of Uzhydromet on the map (their index in a circle, by town), the towns ranked below."""
-    C = CTX; X = IX[lang]; L = 'ru' if lang == 'ru' else 'uz'
+    C = CTX; X = IX[lang]
     fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI); fig.patch.set_facecolor('white')
     ax = fig.add_axes(MAP); ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL); ax.axis('off'); ax._geoframe_done = True  # a clean map, no degree labels (they took the room of the list)
     for r in C['sea']: ax.fill(r[:, 0], r[:, 1], fc=PV.SEA, ec='#b9cfe3', lw=0.6, zorder=0.5)
     if C['relief'] is not None: ax.imshow(C['relief'], extent=(EXT[0], EXT[1], LA0, LA1), origin='upper', interpolation='bilinear', aspect='auto', zorder=0.6)
     for rings, col, lw, z in C['borders']: ax.add_collection(LineCollection(rings, colors=col, linewidths=lw, zorder=z, capstyle='round', joinstyle='round'))
-    T = C['towns_obs']; shown = fr['shown']
-    for k, c in enumerate(T[:shown]):
-        col = IZA[icat(c['iza'])][2]; big = k < 3
-        ax.annotate(f"{c['iza']:.1f}".replace('.', ',' if lang == 'ru' else '.'), (c['lon'], c['lat']), ha='center', va='center', fontsize=12 if big else 10, fontweight='bold', color='white' if icat(c['iza']) != 1 else PV.INK, zorder=8.5,
-                    bbox=dict(boxstyle='circle,pad=0.38', fc=col, ec=PV.ORANGE if k == shown - 1 and fr.get('pop') else 'white', lw=3 if k == shown - 1 and fr.get('pop') else 1.8))
-    items = [(c['lon'], c['lat'], c[L], 13.5 if k < 3 else 11.5, k < 3, (22, 0, 'left', 'center')) for k, c in enumerate(T[:shown])]
-    offs = PV.place(ax, items, fig) if items else []
-    for c, (dx, dy, ha, va), it in zip(T[:shown], offs, items):
-        ax.annotate(it[2], (c['lon'], c['lat']), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=it[3], fontweight='bold' if it[4] else 'semibold', color='#1f2933', zorder=9,
-                    bbox=dict(boxstyle='round,pad=0.25,rounding_size=0.6', fc='#f1f3f5', ec='none', alpha=0.78))
-    ax.text(0.005, 0.01, X['src'], transform=ax.transAxes, ha='left', va='bottom', fontsize=10, color=PV.FAINT, zorder=9)
-    ax.text(0.995, 0.01, '@osmon_obhavo · @ObHavo_ECMWF_bot', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color='#5b6b7e', zorder=9, bbox=dict(boxstyle='round,pad=0.3', fc='#ffffffcc', ec='none'))
-    d = dt.date.fromisoformat(C['obs_date']); head(fig, X['title'], None, f"{len(C['stations'])} · {'станций' if lang == 'ru' else 'stansiya'}", fr['prog'])
-    corner_time(ax, f"{X['when']}: {d:%d.%m.%Y}", '')
+    note(ax, X['note']); d = dt.date.fromisoformat(C['obs_date']); corner_time(ax, f"{X['when']}: {d:%d.%m.%Y}", '')
     legend_box(fig, 'IZA' if lang != 'ru' else 'ИЗА', [(col, f'{nm} < {b}' if a == 0 else f'{nm} {a}–{b}' if b < 999 else f'{nm} ≥ {a}') for (a, b, col), nm in zip(IZA, X['cats'])])
-    R = T[:16]; f1 = (lambda v: f'{v:.1f}'.replace('.', ',')) if lang == 'ru' else (lambda v: f'{v:.1f}')
-    side_list(fig, X['rank'].split(':')[0], X['rank'].split(':', 1)[1].strip() if ':' in X['rank'] else '', [(c[L], c['iza'] * fr.get('grow', 1.0), f1(c['iza'] * fr.get('grow', 1.0)), IZA[icat(c['iza'])][2], c['ru'] == 'Ташкент') for c in R[:fr['shown']]], max(7.0, max([c['iza'] for c in R] or [1])))
+    POS = place_regions(fig, ax, 'o' + lang)
+    RG = C['regs_obs']; shown = fr['shown']; f1 = (lambda v: f'{v:.1f}'.replace('.', ',')) if lang == 'ru' else (lambda v: f'{v:.1f}')
+    for c in RG[:shown]:
+        r = REG14[[q[1] for q in REG14].index(c['uz'])]; v = c['iza']; col = IZA[icat(v)][2] if v is not None else '#b8c1cc'
+        ax.annotate(f1(v) if v is not None else '—', (r[3], r[4]), ha='center', va='center', fontsize=11, fontweight='bold', color='white' if v is None or icat(v) != 1 else PV.INK, zorder=8.5,
+                    bbox=dict(boxstyle='circle,pad=0.38', fc=col, ec=PV.ORANGE if c is RG[shown - 1] and fr.get('pop') else 'white', lw=2.6 if c is RG[shown - 1] and fr.get('pop') else 1.8))
+        kk = [q[1] for q in REG14].index(c['uz']); ax.annotate(c['ru'] if lang == 'ru' else c['uz'], (r[3], r[4]), xytext=POS[kk][:2], textcoords='offset pixels', ha=POS[kk][2], va=POS[kk][3], fontsize=12.5, fontweight='semibold', color='#26364d', zorder=9,
+                    bbox=dict(boxstyle='round,pad=0.28,rounding_size=0.7', fc='#ffffffd9', ec='none'))
+    fig.text(0.728, 0.06, X['src'], fontsize=10.5, color='#5b6b7e', va='center')
+    fig.text(0.728, 0.032, '@osmon_obhavo · @ObHavo_ECMWF_bot', fontsize=11, fontweight='semibold', color='#26364d', va='center')
+    head(fig, X['title'], None, f"{len(C['stations'])} · {'станций' if lang == 'ru' else 'stansiya'}", fr['prog'])
+    side_list(fig, X['rank'].split(':')[0], X['rank'].split(':', 1)[1].strip(), [(c['ru'] if lang == 'ru' else c['uz'], (c['iza'] or 0) * fr.get('grow', 1.0), f1(c['iza'] * fr.get('grow', 1.0)) if c['iza'] is not None else '—', IZA[icat(c['iza'])][2] if c['iza'] is not None else '#b8c1cc', c['uz'] == 'Toshkent sh.') for c in RG[:shown]], max(7.0, max([c['iza'] or 0 for c in RG] or [1])))
+    if os.environ.get('LAYOUT_CHECK'): layout_check(fig, f'obs {lang}:{i}')
     fig.savefig(pathlib.Path(C['dir'][lang]) / f'{i:04d}.png', dpi=DPI, facecolor='white'); plt.close(fig)
 
 
@@ -282,8 +357,8 @@ def encode(lang, out):
 def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); langs = (sys.argv[2] if len(sys.argv) > 2 else 'ru,uz').split(',')
     D = get_data(sys.argv[3] if len(sys.argv) > 3 else None)
-    S = fetch_stations(); T = cities_of(S)
-    json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), source='monitoring.meteo.uz', stations=S, towns=T), open(out / 'stations.json', 'w'), ensure_ascii=False)
+    S = fetch_stations(); T = cities_of(S); RG = regions_of(S); RGs = sorted(RG, key=lambda c: -(c['iza'] if c['iza'] is not None else -1))
+    json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), source='monitoring.meteo.uz', stations=S, towns=T, regions=RGs), open(out / 'stations.json', 'w'), ensure_ascii=False)
     np.savez_compressed(out / 'air.npz', **D)
     times = [dt.datetime.fromisoformat(str(t)) for t in D['times']]; now = dt.datetime.utcnow().replace(minute=0, second=0, microsecond=0)
     k0 = next((k for k, t in enumerate(times) if t >= now), 0); idx = list(range(k0, min(k0 + 73, len(times)), 3))  # 72 hours, a step of 3 hours
@@ -297,7 +372,8 @@ def main():
     loc = lambda t: t + dt.timedelta(hours=5)
     CTX.update(sea=[np.asarray(r) for r in WAT['ocean']] + [np.asarray(l_['r']) for l_ in WAT['lakes']], borders=borders, lat=lat, lon=lon,
                relief=PV.relief_layer(EXT[0], EXT[1], LA0, LA1), tash=np.array([float(np.nan_to_num(D['t_us_aqi'][0, k])) for k in idx]),
-               hl=[f"{loc(times[k]):%d.%m %H}:00" if n_ % 4 == 0 else '' for n_, k in enumerate(idx)], tord=[int(k) for k in np.argsort([-float(np.nanmean(D['t_us_aqi'][n_, idx])) for n_ in range(len(PV.TOWNS))])], frames={}, dir={}, stations=S, towns_obs=T, obs_date=max([x['date'] for x in S] or [dt.date.today().isoformat()]))
+               hl=[f"{loc(times[k]):%d.%m %H}:00" if n_ % 4 == 0 else '' for n_, k in enumerate(idx)], tord=[int(k) for k in np.argsort([-float(np.nanmean(D['t_us_aqi'][n_, idx])) for n_ in range(len(PV.TOWNS))])], frames={}, dir={}, stations=S, towns_obs=T, regs_obs=RGs, obs_date=max([x['date'] for x in S] or [dt.date.today().isoformat()]))
+    CTX['rord'] = [int(k) for k in np.argsort([-np.mean([sample(Ag[k_], r[3], r[4]) for k_ in idx]) for r in REG14])]
     N = 6  # in-between frames per 3-hour step (72 hours: 24 steps)
     for lang in langs:
         X = TX[lang]; F = []
@@ -311,8 +387,8 @@ def main():
         F[-1] = dict(F[-1], d=1.5)
         intro = [dict(F[0], card='intro', a=1.0, fade=0.0, d=1.4)] + [dict(F[0], card='intro', a=float(a_), fade=float(1 - a_), d=0.07) for a_ in np.linspace(1, 0, 9)[1:]]
         OB = []
-        if T:  # the official part: the towns appear one by one (the dirtiest first), the bars grow, then a pause
-            n = len(T); step = min(0.18, 3.6 / n)
+        if T:  # the official part: the regions appear one by one (the dirtiest first), the bars grow, then a pause
+            n = len(RGs); step = min(0.18, 3.6 / n)
             OB += [dict(mode='obs', shown=0, grow=0.0, prog=0.0, d=0.6)]
             OB += [dict(mode='obs', shown=k + 1, pop=True, grow=(k + 1) / n, prog=0.5 * (k + 1) / n, d=step) for k in range(n)]
             OB += [dict(mode='obs', shown=n, grow=1.0, prog=0.5, d=4.0)]
@@ -322,10 +398,10 @@ def main():
     with mp.get_context('fork').Pool(max(1, os.cpu_count() or 1)) as pool:
         list(pool.imap_unordered(draw, jobs, chunksize=4))
         for l in langs: print(pool.apply(encode, (l, str(out))), flush=True)
-    fc = []  # the 72 hours in numbers: the worst hour of each town (the channel's text)
-    for n_, tw in enumerate(PV.TOWNS):
-        ser = [float(np.nan_to_num(D['t_us_aqi'][n_, k])) for k in idx]; j = int(np.argmax(ser)); pm = [float(np.nan_to_num(D['t_pm2_5'][n_, k])) for k in idx]
-        fc.append(dict(ru=tw[0], uz=tw[1], max=round(ser[j]), at=f"{loc(times[idx[j]]):%Y-%m-%dT%H:00}", cat=cat(ser[j]), pm25=round(pm[j]), mean=round(float(np.mean(ser)))))
+    fc = []  # the 72 hours in numbers: the worst hour of each region (the channel's text)
+    for r in REG14:
+        ser = [sample(Ag[k], r[3], r[4]) for k in idx]; j = int(np.argmax(ser))
+        fc.append(dict(ru=r[2], uz=r[1], max=round(ser[j]), at=f"{loc(times[idx[j]]):%Y-%m-%dT%H:00}", cat=cat(ser[j]), mean=round(float(np.mean(ser)))))
     fc.sort(key=lambda x: -x['max'])
     json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), hours=72, first=str(times[idx[0]]), last=str(times[idx[-1]]), fetched=float(D['fetched']), obs_date=CTX['obs_date'], stations=len(S), towns=len(T), fc=fc), open(out / 'meta.json', 'w'), ensure_ascii=False)
 

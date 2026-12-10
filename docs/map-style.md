@@ -32,3 +32,13 @@ Applies to `tools/radar_video.py` (`AREA == 'ca'`) and to every new map of the r
 - The legend: six equal boxes in the map's colours with the category names inside, the edges (0, 50, 100, 150,
   200, 300, 500) under the joints, the dust swatch at the end.
 - The signature: quiet grey text in the corner, never a dark badge over the map.
+
+## Every video map: nothing may cover anything
+
+- The regions: always the 14 regions of Uzbekistan (one circle at the centre of each, one label) — never districts or
+  single stations. A region without data is a grey circle with «—».
+- A label goes to its preferred side; if that side touches a circle, another label, the explanation box, the time box,
+  the legend or the edge of the map, the next free side is taken (`place_regions` in `tools/air_video.py`).
+- A short explanation of what the video shows sits on the video itself, in free space outside Uzbekistan.
+- The source and the signature go under the list on the right, never over the map.
+- Check: `LAYOUT_CHECK=1 python tools/air_video.py …` prints every pair of texts that overlap; it must print nothing.

@@ -1442,10 +1442,10 @@ async function sendAir(env, chat, lang, rid) {
     if (ab && ab.commit) {
       // the video: the official index of Uzhydromet by town, then the 24-hour forecast (tools/air_video.py); the old card is the fallback
       const raw = f => `https://raw.githubusercontent.com/${REPO}/${ab.commit.sha}/${f}`, L = lang === 'ru' || lang === 'en' ? 'ru' : 'uz';
-      const ST = await fetch(raw('stations.json')).then(r => r.ok ? r.json() : null).catch(() => null), T = ST && ST.towns ? ST.towns : [];
+      const ST = await fetch(raw('stations.json')).then(r => r.ok ? r.json() : null).catch(() => null), T = ST ? (ST.regions || ST.towns || []).filter(t => t.iza != null) : [];
       const IZ = { uz: ['🏭 <b>O‘zgidromet o‘lchovlari (IZA)</b>', 'eng yuqori', 'past', 'ko‘tarilgan', 'yuqori', 'juda yuqori', 'Manba: O‘zgidromet'], ru: ['🏭 <b>Измерения Узгидромета (ИЗА)</b>', 'выше всего', 'низкий', 'повышенный', 'высокий', 'очень высокий', 'Источник: Узгидромет'] }[L];
       const lvl = v => v < 5 ? IZ[2] : v < 7 ? IZ[3] : v < 14 ? IZ[4] : IZ[5], f1 = v => (L === 'ru' ? v.toFixed(1).replace('.', ',') : v.toFixed(1));
-      const tash = T.find(t => t.ru === 'Ташкент'), iza = T.length ? [IZ[0], `${IZ[1]}: ${T.slice(0, 3).map(t => `${esc(t[L])} ${f1(t.iza)}`).join(', ')} — ${lvl(T[0].iza)}`, ...(tash ? [`${esc(tash[L])}: ${f1(tash.iza)} — ${lvl(tash.iza)}`] : []), `<i>${IZ[6]}</i>`].join('\n') : '';
+      const tash = T.find(t => /^(г\. )?Ташкент$/.test(t.ru)), iza = T.length ? [IZ[0], `${IZ[1]}: ${T.slice(0, 3).map(t => `${esc(t[L])} ${f1(t.iza)}`).join(', ')} — ${lvl(T[0].iza)}`, ...(tash ? [`${esc(tash[L])}: ${f1(tash.iza)} — ${lvl(tash.iza)}`] : []), `<i>${IZ[6]}</i>`].join('\n') : '';
       const cap = [text, iza].filter(Boolean).join('\n\n'), fit = cap.replace(/<[^>]+>/g, '').length <= 1000;
       await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
       const v = await tg(env, 'sendVideo', { chat_id: chat, video: raw(`aqi_${L}.mp4?v=${Date.parse(ab.commit.commit.committer.date)}`), supports_streaming: true, width: 1920, height: 1080, ...(fit ? { caption: cap, parse_mode: 'HTML', ...(kb ? { reply_markup: kb } : {}) } : {}) });
@@ -3518,11 +3518,11 @@ function airChanText(meta, ST, L) {  // the air post: the official index of Uzhy
       cats: ['good', 'moderate', 'unhealthy for sensitive groups', 'unhealthy', 'very unhealthy', 'hazardous'], tip: ['The air is clean — good for walks and sport.', 'Moderate air: sensitive people should not stay outside for long.', 'Children, the elderly and people with asthma should limit time outside; keep the windows closed.', 'Unhealthy for everyone: stay inside more, wear a mask.'], src: 'Source: Uzhydromet · CAMS (Copernicus)', tz: 'Tashkent time' } }[L];
   const nm = t => esc(L === 'ru' ? t.ru : t.uz), f1 = v => L === 'ru' ? v.toFixed(1).replace('.', ',') : v.toFixed(1), lvl = v => X.lv[v < 5 ? 0 : v < 7 ? 1 : v < 14 ? 2 : 3];
   const dm = iso => `${iso.slice(8, 10)}.${iso.slice(5, 7)} ${iso.slice(11, 16)}`, out = [X.t];
-  const T = ST && ST.towns ? ST.towns : [];
-  if (T.length) { const tash = T.find(t => t.ru === 'Ташкент'), d = String(meta.obs_date || '');
+  const T = ST ? (ST.regions || ST.towns || []).filter(t => t.iza != null) : [];  // by the 14 regions (their dirtiest place)
+  if (T.length) { const tash = T.find(t => /^(г\. )?Ташкент$/.test(t.ru)), d = String(meta.obs_date || '');
     out.push(`🏭 <b>${X.iza}</b>, ${d.slice(8, 10)}.${d.slice(5, 7)}:\n${X.hi} — ${T.slice(0, 3).map(t => `${nm(t)} ${f1(t.iza)}`).join(', ')}${tash ? `; ${nm(tash)} ${f1(tash.iza)}` : ''}\n${T[0].iza < 5 ? `${X.all} — ${X.lv[0]}` : `${nm(T[0])} — ${lvl(T[0].iza)}`}`); }
   const F = meta.fc || [];
-  if (F.length) { const tash = F.find(t => t.ru === 'Ташкент'), top = F.slice(0, 3);
+  if (F.length) { const tash = F.find(t => /^(г\. )?Ташкент$/.test(t.ru)), top = F.slice(0, 3);
     out.push(`📈 <b>${X.fc}</b>:\n${X.worst} — ${top.map((t, i) => `${nm(t)} ${t.max}${i ? '' : ` (${dm(t.at)}, ${X.cats[t.cat]})`}`).join(', ')}${tash && !top.includes(tash) ? `\n${nm(tash)}: ${X.worst} ${tash.max} (${dm(tash.at)}, ${X.cats[tash.cat]})` : ''}`);
     out.push(`💡 ${F[0].cat >= 2 ? `<b>${nm(F[0])}</b>: ` : ''}${X.tip[Math.min(3, F[0].cat)]}`); }
   out.push(`<i>${X.src} · ${X.tz}</i>`); return out.join('\n\n');
