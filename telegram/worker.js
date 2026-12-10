@@ -3580,11 +3580,14 @@ async function chanAir(env, mi, day) {  // 07:30 the air quality: one video (uz)
 async function chanDvid(env, mi, day) {  // the decade forecast (EC46, 14 regions) — one video with the text; every new build (twice a week, after the EC46 update), 09:00–21:00
   if (mi < 540 || mi > 1260) return;
   const b = await ghApi(env, 'branches/dvid').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; if (!sha) return;
-  if ((await kv(env, 'chan_dvid_sha')) === sha) return;
+  if ((await kv(env, 'chan_dvid_sha_b')) === sha) return;  // _b: 10.12 13:45 the owner asked for the preview again
   const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, J = await fetch(raw('dvid.json')).then(r => r.ok ? r.json() : null).catch(() => null);
   if (!J || !(J.decades || []).length) return;
   if (new Set(J.decades.map(d => d.run)).size > 1) return;  // both months from the same EC46 run (not a half-updated pair)
-  await setKv(env, 'chan_dvid_sha', sha);
+  await setKv(env, 'chan_dvid_sha_b', sha);
+  try { await dvidSend(env, J, raw); } catch (e) { await setKv(env, 'chan_dvid_sha_b', ''); throw e; }
+}
+async function dvidSend(env, J, raw) {
   const MN = { uz: UZMN, ru: RUMN, en: ENMN }, X = { uz: ['📅 <b>O‘n kunlik prognoz · ECMWF</b>', 'O‘zbekiston bo‘yicha o‘rtacha', ['ishonchlilik yuqori', 'ishonchlilik o‘rtacha', 'ishonchlilik past'], 'me’yordan', 'yog‘in', 'qor ehtimoli', 'ECMWF EC46 · me’yor: ERA5-Land 1991–2020'],
     ru: ['📅 <b>Прогноз по декадам · ECMWF</b>', 'в среднем по Узбекистану', ['надёжность высокая', 'надёжность средняя', 'надёжность низкая'], 'к норме', 'осадки', 'вероятность снега', 'ECMWF EC46 · норма: ERA5-Land 1991–2020'],
     en: ['📅 <b>Ten-day outlook · ECMWF</b>', 'Uzbekistan average', ['high reliability', 'medium reliability', 'low reliability'], 'vs normal', 'precipitation', 'chance of snow', 'ECMWF EC46 · normal: ERA5-Land 1991–2020'] };
@@ -3597,7 +3600,7 @@ async function chanDvid(env, mi, day) {  // the decade forecast (EC46, 14 region
   await setKv(env, 'dvid_pending', JSON.stringify({ video: raw('dvid_uz.mp4'), cap: cap('uz') })); const admin = await kv(env, 'admin');
   const r = admin ? await tg(env, 'sendVideo', { chat_id: admin, video: raw('dvid_uz.mp4'), supports_streaming: true, width: 1920, height: 1080, caption: cap('uz'), parse_mode: 'HTML', nosig: true,
     reply_markup: { inline_keyboard: [[{ text: '📢 Kanalga yuborish · В канал', callback_data: 'DVP:uz' }], [RU_BTN('dvid'), EN_BTN('dvid')]] } }) : { ok: false, description: 'no admin' };
-  if (!r.ok) { console.log('dvid preview', r.description); await setKv(env, 'chan_dvid_sha', ''); }
+  if (!r.ok) { console.log('dvid preview', r.description); await setKv(env, 'chan_dvid_sha_b', ''); }
 }
 async function dvidToChannel(env) {  // «📢 Kanalga yuborish» under the owner's preview: the decade video goes to the channel
   const P = JSON.parse((await kv(env, 'dvid_pending')) || 'null'); if (!P) return { ok: false, description: 'nothing pending' };
@@ -3607,9 +3610,9 @@ async function dvidToChannel(env) {  // «📢 Kanalga yuborish» under the owne
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7) return;
   const mi = now.getUTCHours() * 60 + now.getUTCMinutes();
+  await chanDvid(env, mi, day).catch(e => console.log('chanDvid', e && e.message));
   await chanMtn(env, mi, day);
   await chanAir(env, mi, day).catch(e => console.log('chanAir', e && e.message));
-  await chanDvid(env, mi, day).catch(e => console.log('chanDvid', e && e.message));
   await chanSched(env);
   await chanPreview1209b(env).catch(e => console.log('prev', e && e.message));
   await chanSat6(env, mi, day);
