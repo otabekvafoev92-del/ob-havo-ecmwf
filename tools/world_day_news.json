@@ -1,25 +1,5 @@
 [
  {
-  "day": "2026-12-02",
-  "lat": 34.2,
-  "lon": -118.9,
-  "src": "The Weather Channel",
-  "uz_t": "AQSh: Kaliforniyada toshqin",
-  "uz": "Ventura va Los-Anjelesda 100–200 mm yomg‘ir, sel oqimlari. Lake Sherwoodda 1 kishi bedarak, qutqaruvlar; 28 mingdan ortiq elektr uzilishi.",
-  "ru_t": "США: потоп в Калифорнии",
-  "ru": "В Вентуре и Лос-Анджелесе 100–200 мм дождя, сели. В Лейк-Шервуде пропал человек, идут спасработы; более 28 тыс. отключений света."
- },
- {
-  "day": "2026-12-02",
-  "lat": -33.87,
-  "lon": 151.2,
-  "src": "BoM",
-  "uz_t": "Avstraliya: jazirama sharqqa",
-  "uz": "Sidneyda o‘ta kuchli issiqlik ogohlantirishi, juma kuni +37°C gacha. Birdsvillda +46°C, Janubiy Avstraliyada +45°C kutilmoqda.",
-  "ru_t": "Австралия: жара идёт на восток",
-  "ru": "В Сиднее экстремальное предупреждение о жаре, в пятницу до +37°C. В Бердсвилле ждут +46°C, на севере Южной Австралии до +45°C."
- },
- {
   "day": "2026-12-03",
   "lat": 32.5,
   "lon": -117.0,
@@ -128,5 +108,35 @@
   "uz": "Kuchli yomg‘irlar va ko‘chkilardan 47 kishi halok bo‘ldi, 184 mingdan ortiq odam zarar ko‘rdi. 52 mingdan ortiq uy shikastlandi, 24 viloyatning barchasi ta’sirlangan.",
   "ru_t": "Эквадор: ливни Эль-Ниньо",
   "ru": "От ливней и оползней погибли 47 человек, пострадали более 184 тысяч. Повреждено свыше 52 тысяч домов, затронуты все 24 провинции страны."
+ },
+ {
+  "day": "2026-12-10",
+  "lat": -25.3,
+  "lon": -57.6,
+  "src": "AP",
+  "uz_t": "Paragvay: halokatli bo‘ron",
+  "uz": "Asunsonda shamol 100 km/soatgacha: 11 kishi halok bo‘ldi, 200 dan ortiq daraxt qulagan. Poytaxtning 80% i elektrsiz, 800 ming kishi suvsiz qoldi.",
+  "ru_t": "Парагвай: смертоносная буря",
+  "ru": "В Асунсьоне порывы до 100 км/ч: погибли 11 человек, повалено более 200 деревьев. 80% столицы без света, 800 тыс. человек без воды."
+ },
+ {
+  "day": "2026-12-10",
+  "lat": 1.5,
+  "lon": 75.5,
+  "src": "IMD / Reuters",
+  "uz_t": "Maldiv: «Kaani» sikloni yaqin",
+  "uz": "Siklon Maledan 510 km janubi-sharqda, shamol 110–120 km/soat, 130 gacha. Juma kuni janubiy atollardan o‘tadi; Shri-Lankada 23 mingdan ortiq kishi zarar ko‘rdi.",
+  "ru_t": "Мальдивы: приближается «Каани»",
+  "ru": "Циклон в 510 км к юго-востоку от Мале, ветер 110–120 км/ч, порывы до 130. В пятницу пройдёт южные атоллы; на Шри-Ланке пострадали более 23 тыс. человек."
+ },
+ {
+  "day": "2026-12-10",
+  "lat": 30.2,
+  "lon": 67.0,
+  "src": "The Nation (PK)",
+  "uz_t": "Pokiston: yomg‘ir va qor",
+  "uz": "G‘arbiy to‘lqin yomg‘ir va qor olib keldi: Kvettada ko‘chalarni suv bosdi, Kalamda −6°C. Kashmir dovonlarida qor yog‘di, yana 2 kun yog‘in kutilmoqda.",
+  "ru_t": "Пакистан: дожди и снег",
+  "ru": "Западный циклон принёс дожди и снег: в Кветте затоплены улицы, в Каламе −6°C. На перевалах Кашмира снегопад, осадки ожидаются ещё 2 дня."
  }
 ]
