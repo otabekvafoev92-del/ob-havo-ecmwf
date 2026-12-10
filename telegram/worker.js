@@ -2049,7 +2049,7 @@ function radarCaption2(info, key, L = 'uz') {  // the radar (the whole world or 
   const blk = [`🌧 ${esc(one(a.p).join(' '))}`, ...(tk.length ? [`🌡 ${esc(tk[0])}`] : []), ...one(a.cs).map(esc), ...tk.slice(1).map(x => `   ${esc(x)}`)];
   return fitCaption(`📡 <b>${ttl}</b>\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}`, [blk], '');  // the buttons go in a small message under the album (radarBtns)
 }
-async function keepRadarW(env, info) { for (const L of ['ru', 'en']) await langKeep(env, 'radarw', L, radarCaption2(info, 'radarw', L), ['precip', 'temp'].map(w => `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`)); }
+async function keepRadarW(env, info) { for (const L of ['ru', 'en']) await langKeep(env, 'radarw', L, radarCaption2(info, 'radarw', L), ['precip', 'temp', 'wind'].filter(w => w !== 'wind' || (info.meta.files && info.meta.files[`wind_${L}`])).map(w => `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`)); }
 function radarCaptionCA(info, A, L = 'uz') {  // 08:30 the radar of Central Asia, one language: the 72 hours in one line, then today in the 14 regions
   const m = info.meta, an = m.analysis || {}, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString();
   const TT = { uz: ['Radar · 72 soat · Markaziy Osiyo', '15 kun', 'Meteogramma · 7 kun'], ru: ['Радар · 72 часа · Центральная Азия', '15 дней', 'Метеограмма · 7 дней'], en: ['Radar · 72 hours · Central Asia', '15 days', 'Meteogram · 7 days'] }[L];
@@ -2065,7 +2065,7 @@ async function radarBtns(env, replyTo, key) {  // an album cannot carry buttons:
   return tg(env, 'sendMessage', { chat_id: CHAN, text: ca ? '👆 <b>Batafsil:</b> 15 kunlik video va har bir viloyat uchun meteogramma' : '👆 <b>Boshqa tilda:</b> Русский · English', parse_mode: 'HTML', nosig: true, nopromo: true, disable_notification: true,
     ...(replyTo ? { reply_parameters: { message_id: replyTo } } : {}), reply_markup: { inline_keyboard: rows } });
 }
-async function keepRadarCA(env, info, A) { for (const L of ['ru', 'en']) await langKeep(env, 'radar', L, radarCaptionCA(info, A, L), ['precip', 'temp'].map(w => `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`)); }
+async function keepRadarCA(env, info, A) { for (const L of ['ru', 'en']) await langKeep(env, 'radar', L, radarCaptionCA(info, A, L), ['precip', 'temp', 'wind'].filter(w => w !== 'wind' || (info.meta.files && info.meta.files[`wind_${L}`])).map(w => `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`)); }
 function radarEnglish(info) {
   const m = info.meta, a = (m.analysis || {}).en || {}, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString();
   return [`📡 <b>Radar · 72 hours · ${m.area === 'world' ? 'Whole world' : 'Central Asia'}</b>`, `🗓 ${fmtTk(m.start)} → ${fmtTk(end)} (Asia/Tashkent)`, '', `🌧 ${esc(a.p || '')}`, '', `🌡 ${esc(a.t || '')}`, ...(a.c ? ['', '<b>Cyclones and anticyclones · 72 hours</b>', esc(a.c)] : [])].join('\n');
@@ -2073,7 +2073,7 @@ function radarEnglish(info) {
 function radarAlbum(info, L) {
   const X = RDX[L] || RDX.ru, m = info.meta, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString();
   const caption = `📡 <b>${X.btn.replace('📡 ', '')} · ${X.h} · ${X.area}</b>\n📅 ${X.per}: ${fmtTk(m.start)} — ${fmtTk(end)} (${X.tz})\n\n🌧 <b>${X.pt}</b>\n${radarAn(m, L, 'p')}\n\n🌡 <b>${X.tm}</b>\n${radarAn(m, L, 't')}`;
-  return ['precip', 'temp'].map((w, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`, width: m.width || 1920, height: m.height || 1080, duration: Math.round(m.duration || 15), supports_streaming: true, ...(i ? {} : { caption, parse_mode: 'HTML' }) }));
+  return ['precip', 'temp', 'wind'].filter(w => w !== 'wind' || (m.files && m.files[`wind_${L}`])).map((w, i) => ({ type: 'video', media: `https://raw.githubusercontent.com/${REPO}/${info.sha}/radar_${w}_${L}.mp4`, width: m.width || 1920, height: m.height || 1080, duration: Math.round(m.duration || 15), supports_streaming: true, ...(i ? {} : { caption, parse_mode: 'HTML' }) }));
 }
 async function radarMenu(env, chat, lang) {
   const X = RDX[lang] || RDX.ru, N = NAVX[lang] || NAVX.ru, info = await radarInfo(env);

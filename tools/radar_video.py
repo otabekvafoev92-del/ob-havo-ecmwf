@@ -60,19 +60,19 @@ CITIES = [  # id, ru, uz, en, lon, lat, in the chart
     ('trm', 'Термез', 'Termiz', 'Termez', 67.28, 37.22, 0), ('urg', 'Ургенч', 'Urganch', 'Urgench', 60.63, 41.55, 0), ('aqa', 'Актау', 'Oqtov', 'Aktau', 51.17, 43.65, 0), ('krg', 'Караганда', 'Qaragandi', 'Karaganda', 73.10, 49.80, 0)]
 UZ_IDS = {'tas', 'smk', 'nuk', 'and', 'bux', 'trm', 'urg'}   # Uzbek cities: replaced on the map by the regions' labels at the map edges
 # the regions of Uzbekistan: ru, uz, en, lon, lat (a point inside the region), lon, lat of the label (just outside the border, scattered freely around the country)
-REGIONS = [
-    ('Каракалпакстан', 'Qoraqalpog‘iston', 'Karakalpakstan', 59.4, 43.3, 56.2, 45.4), ('Хорезм', 'Xorazm', 'Khorezm', 60.6, 41.5, 53.8, 41.9), ('Бухара', 'Buxoro', 'Bukhara', 64.4, 39.9, 60.3, 39.1),
-    ('Навоий', 'Navoiy', 'Navoi', 64.6, 41.6, 62.0, 45.3), ('Джизак', 'Jizzax', 'Jizzakh', 67.9, 40.4, 65.6, 44.4), ('Сырдарья', 'Sirdaryo', 'Syrdarya', 68.8, 40.6, 68.6, 44.9),
-    ('г. Ташкент', 'Toshkent sh.', 'Tashkent city', 69.28, 41.31, 71.0, 44.1), ('Ташкентская обл.', 'Toshkent v.', 'Tashkent reg.', 70.0, 41.0, 73.6, 45.0),
-    ('Наманган', 'Namangan', 'Namangan', 71.67, 41.0, 75.4, 41.7), ('Андижан', 'Andijon', 'Andijan', 72.34, 40.78, 76.0, 40.7), ('Фергана', 'Farg‘ona', 'Fergana', 71.78, 40.38, 75.2, 39.7),
-    ('Кашкадарья', 'Qashqadaryo', 'Kashkadarya', 66.0, 38.9, 63.4, 36.4), ('Самарканд', 'Samarqand', 'Samarkand', 66.9, 39.7, 62.6, 37.5), ('Сурхандарья', 'Surxondaryo', 'Surkhandarya', 67.4, 37.9, 69.6, 36.0)]
+REGIONS = [  # the label sits close to its region (a short line), clear of the neighbours
+    ('Каракалпакстан', 'Qoraqalpog‘iston', 'Karakalpakstan', 59.4, 43.3, 58.6, 44.9), ('Хорезм', 'Xorazm', 'Khorezm', 60.6, 41.5, 57.4, 41.1), ('Бухара', 'Buxoro', 'Bukhara', 64.4, 39.9, 61.6, 39.3),
+    ('Навоий', 'Navoiy', 'Navoi', 64.6, 41.6, 62.8, 43.5), ('Джизак', 'Jizzax', 'Jizzakh', 67.9, 40.4, 66.0, 41.95), ('Сырдарья', 'Sirdaryo', 'Syrdarya', 68.8, 40.6, 68.9, 39.55),
+    ('г. Ташкент', 'Toshkent sh.', 'Tashkent city', 69.28, 41.31, 67.6, 43.35), ('Ташкентская обл.', 'Toshkent v.', 'Tashkent reg.', 70.0, 41.0, 71.5, 42.45),
+    ('Наманган', 'Namangan', 'Namangan', 71.67, 41.0, 74.4, 41.85), ('Андижан', 'Andijon', 'Andijan', 72.34, 40.78, 75.9, 40.75), ('Фергана', 'Farg‘ona', 'Fergana', 71.78, 40.38, 73.9, 39.5),
+    ('Кашкадарья', 'Qashqadaryo', 'Kashkadarya', 66.0, 38.9, 63.6, 37.55), ('Самарканд', 'Samarqand', 'Samarkand', 66.9, 39.7, 65.0, 38.45), ('Сурхандарья', 'Surxondaryo', 'Surkhandarya', 67.4, 37.9, 68.6, 36.85)]
 CCOL = ['#ffd166', '#06d6a0', '#ef476f', '#8ecae6', '#c77dff', '#f4a261']
 WD = {'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], 'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], 'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']}
 MON = {'ru': ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'], 'uz': ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'], 'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']}
 TX = {
-    'ru': dict(p='Осадки', t='Температура', area='Центральная Азия', h72='72 часа', pu='Сумма за 3 часа, мм', tu='Температура воздуха на 2 м, °C', rain='дождь', snow='снег', model='Прогноз', run='запуск', upd='Обновлено', tz='Asia/Tashkent', now='сейчас', chart_p='Осадки за 3 часа, мм', chart_t='Температура, °C', test='ТЕСТОВЫЕ ДАННЫЕ'),
-    'uz': dict(p='Yog‘in', t='Harorat', area='Markaziy Osiyo', h72='72 soat', pu='3 soatlik miqdor, mm', tu='2 m balandlikdagi havo harorati, °C', rain='yomg‘ir', snow='qor', model='Prognoz', run='ishga tushirilgan', upd='Yangilandi', tz='Asia/Tashkent', now='hozir', chart_p='3 soatlik yog‘in, mm', chart_t='Harorat, °C', test='SINOV MA’LUMOTLARI'),
-    'en': dict(p='Precipitation', t='Temperature', area='Central Asia', h72='72 hours', pu='3-hour total, mm', tu='Air temperature at 2 m, °C', rain='rain', snow='snow', model='Forecast', run='run', upd='Updated', tz='Asia/Tashkent', now='now', chart_p='3-hour precipitation, mm', chart_t='Temperature, °C', test='TEST DATA')}
+    'ru': dict(w='Ветер', wu='Скорость ветра на 10 м, м/с · стрелки — куда дует', chart_w='Ветер, м/с', p='Осадки', t='Температура', area='Центральная Азия', h72='72 часа', pu='Сумма за 3 часа, мм', tu='Температура воздуха на 2 м, °C', rain='дождь', snow='снег', model='Прогноз', run='запуск', upd='Обновлено', tz='Asia/Tashkent', now='сейчас', chart_p='Осадки за 3 часа, мм', chart_t='Температура, °C', test='ТЕСТОВЫЕ ДАННЫЕ'),
+    'uz': dict(w='Shamol', wu='10 m balandlikdagi shamol tezligi, m/s · strelkalar — qayerga esadi', chart_w='Shamol, m/s', p='Yog‘in', t='Harorat', area='Markaziy Osiyo', h72='72 soat', pu='3 soatlik miqdor, mm', tu='2 m balandlikdagi havo harorati, °C', rain='yomg‘ir', snow='qor', model='Prognoz', run='ishga tushirilgan', upd='Yangilandi', tz='Asia/Tashkent', now='hozir', chart_p='3 soatlik yog‘in, mm', chart_t='Harorat, °C', test='SINOV MA’LUMOTLARI'),
+    'en': dict(w='Wind', wu='Wind speed at 10 m, m/s · arrows: where it blows to', chart_w='Wind, m/s', p='Precipitation', t='Temperature', area='Central Asia', h72='72 hours', pu='3-hour total, mm', tu='Air temperature at 2 m, °C', rain='rain', snow='snow', model='Forecast', run='run', upd='Updated', tz='Asia/Tashkent', now='now', chart_p='3-hour precipitation, mm', chart_t='Temperature, °C', test='TEST DATA')}
 
 # ---- palettes ----
 P_LEV = [0.1, 0.3, 0.6, 1, 2, 3, 5, 8, 12, 20, 30]
@@ -82,6 +82,8 @@ T_STOPS = [(-30, '#3b1f7a'), (-20, '#4a3fc0'), (-10, '#2f7fe0'), (-4, '#62c3f0')
 T_CMAP = LinearSegmentedColormap.from_list('t', [((v + 30) / 72, c) for v, c in T_STOPS]); T_MIN, T_MAX = -30.0, 42.0
 
 
+W_LEV = [0, 2, 4, 6, 8, 10, 12, 15, 18, 22, 26]   # wind speed classes, m/s (the map and the legend use the very same colours)
+W_C = ['#f4f7fb', '#cfe8f7', '#9ed3ef', '#63b7e2', '#3fa08f', '#8cc63f', '#f2d23f', '#f5933a', '#e0463b', '#a8235c', '#5e1a6e']
 TE = list(range(-32, 45, 4))                         # the world: temperature classes of 4 °C (the map and the legend use the very same colours)
 def t_classes():
     c = [(-34 - T_MIN) / (T_MAX - T_MIN)] + [((a + b) / 2 - T_MIN) / (T_MAX - T_MIN) for a, b in zip(TE[:-1], TE[1:])] + [(46 - T_MIN) / (T_MAX - T_MIN)]
@@ -90,7 +92,7 @@ def t_classes():
 
 def rgba(c):
     c = c.lstrip('#'); c = c + 'ff' if len(c) == 6 else c; return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4, 6))
-RAIN_L = np.array([rgba(c) for c in RAIN_C]); SNOW_L = np.array([rgba(c) for c in SNOW_C])
+W_L = np.array([rgba(c) for c in W_C], np.float32); RAIN_L = np.array([rgba(c) for c in RAIN_C]); SNOW_L = np.array([rgba(c) for c in SNOW_C])
 
 
 # ---- data ----
@@ -98,10 +100,14 @@ class Data:
     """fields on the radar grid (EXT at ~0.1°): hourly precipitation rate (mm/h) and temperature, both interpolated in time from the model steps."""
     def __init__(self, run, tsteps, T, psteps, pwin, rate, lon, lat, synthetic=False):
         self.run, self.synthetic = run, synthetic; self.lon, self.lat = lon, lat
-        self.tsteps, self.T, self.psteps, self.pwin, self.rate = tsteps, T, psteps, pwin, rate
+        self.tsteps, self.T, self.psteps, self.pwin, self.rate = tsteps, T, psteps, pwin, rate; self.U = self.V = None
 
     def temp(self, h):  # h: hours after the run
         s = self.tsteps; i = int(np.clip(np.searchsorted(s, h, side='right') - 1, 0, len(s) - 2)); w = float(np.clip((h - s[i]) / (s[i + 1] - s[i]), 0, 1)); return self.T[i] * (1 - w) + self.T[i + 1] * w
+
+    def wind(self, h):  # (u, v) at 10 m, m/s, linear in time like the temperature
+        s = self.tsteps; i = int(np.clip(np.searchsorted(s, h, side='right') - 1, 0, len(s) - 2)); w = float(np.clip((h - s[i]) / (s[i + 1] - s[i]), 0, 1))
+        return self.U[i] * (1 - w) + self.U[i + 1] * w, self.V[i] * (1 - w) + self.V[i + 1] * w
 
     def prate(self, h):  # mm/h: linear between the centres of the windows
         c = np.array(self.psteps, float) - np.array(self.pwin, float) / 2; i = int(np.clip(np.searchsorted(c, h, side='right') - 1, 0, len(c) - 2)); w = float(np.clip((h - c[i]) / (c[i + 1] - c[i]), 0, 1))
@@ -131,7 +137,10 @@ def load_real(prob_npz, wx_npz):
         cx = (LO - (lon0 + xo * d)) / d; cy = ((lat0 - yo * d) - LA) / d
         return np.stack([map_coordinates(a, [cy, cx], order=order, mode='nearest') for a in arr]).astype(np.float32)
     Tg = sample(T, gw['lon0'], gw['lat0'], gw['d'], a0, b0, 3); Rg = np.clip(sample(rate, g['lon0'], g['lat0'], g['d'], x0, y0, 1), 0, None)
-    return Data(run, ts, Tg, steps, wins, Rg, lon, lat)
+    D = Data(run, ts, Tg, steps, wins, Rg, lon, lat)
+    if 'U' in X.files and 'V' in X.files:
+        D.U = sample(X['U'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1); D.V = sample(X['V'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1)
+    return D
 
 
 def synth(run=None):
@@ -144,7 +153,9 @@ def synth(run=None):
     for s in psteps:
         cx = 52 + s * 0.30; band = np.exp(-(((LO - cx) / 3.5) ** 2 + ((LA - (44 + 0.08 * (LO - 60))) / 5.5) ** 2)); cell = np.exp(-(((LO - (cx - 5)) / 2) ** 2 + ((LA - 47) / 2) ** 2)) * 1.5
         R.append(np.clip((band * 1.6 + cell) * (0.5 + base) * 2.0 - 0.15, 0, None).astype(np.float32) / 3)
-    return Data(run, steps, T, psteps, pw, np.stack(R), lon, lat, synthetic=True)
+    D = Data(run, steps, T, psteps, pw, np.stack(R), lon, lat, synthetic=True)
+    D.U = np.stack([(6 + 5 * np.sin((LA - 40) / 3 + s / 12) + 3 * base).astype(np.float32) for s in steps]); D.V = np.stack([(2 * np.cos((LO - 60) / 6 - s / 10)).astype(np.float32) for s in steps])
+    return D
 
 
 def ndimage_noise(rng, shape):
@@ -415,23 +426,32 @@ class Radar:
                 ax.text(EXT[0] + 1.2, fy(la_) + 1.0, f"{abs(la_)}°{'' if not la_ else ('N' if la_ > 0 else 'S')}", fontsize=10, color='#14233a', alpha=0.75, zorder=4.7, va='bottom')
         for a in UZ: ax.plot(a[:, 0], a[:, 1], color='#14233a' if AREA == 'ca' else '#d9531e', lw=2.2 if AREA == 'ca' else 1.6, alpha=0.95, zorder=6)
         ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(float(fy(EXT[2])), float(fy(EXT[3])))
+        if which == 'wind':  # arrows: where the wind blows to, every ~1.2°
+            self.qstep = q = max(1, int(round(1.2 / RES))); QX, QY = np.meshgrid(data.lon[::q], np.array([float(fy(x)) for x in data.lat[::q]]))
+            self.quiv = ax.quiver(QX, QY, np.zeros_like(QX), np.zeros_like(QX), color='#14233acc', scale=38, width=0.0016, headwidth=4, headlength=4.5, pivot='middle', zorder=5.5)
         self.lab = {}; self.rlab = []
         for k, c in enumerate(CITIES):
             if AREA == 'ca' and (c[0] in UZ_IDS or c[0] in {'ast', 'krg', 'aqt'}): continue  # far northern cities: the top edge belongs to the regions' labels
-            lo, la = c[4], float(fy(c[5])); dot = ax.plot([lo], [la], 'o', ms=4, mfc='#14233a', mec='white', mew=1.2, zorder=8)[0]
-            t = ax.text(lo, la + LOFF, '', ha='center', va='bottom', fontsize=11.5 if AREA == 'ca' else 10.5, fontweight='bold', color='#14233a', zorder=9, bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#14233a33', lw=0.8, alpha=0.93)); self.lab[k] = t
+            lo, la = c[4], float(fy(c[5]))
+            if AREA == 'ca':  # the towns of the other countries: small and quiet, the regions of Uzbekistan come first
+                ax.plot([lo], [la], 'o', ms=2.6, mfc='#5b6b7e', mec='none', alpha=0.8, zorder=7)
+                t = ax.text(lo, la + LOFF * 0.6, '', ha='center', va='bottom', fontsize=9.5, fontweight='normal', color='#4d5c6e', zorder=7.5, bbox=dict(boxstyle='round,pad=0.15', fc='white', ec='none', alpha=0.55))
+            else:
+                ax.plot([lo], [la], 'o', ms=4, mfc='#14233a', mec='white', mew=1.2, zorder=8)
+                t = ax.text(lo, la + LOFF, '', ha='center', va='bottom', fontsize=10.5, fontweight='bold', color='#14233a', zorder=9, bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#14233a33', lw=0.8, alpha=0.93))
+            self.lab[k] = t
         # the regions of Uzbekistan: labels at the edges of the map, a thin line to the point inside the region
         li = ['ru', 'uz', 'en'].index(lang)
         for r in REGIONS:
-            ax.plot([r[3]], [r[4]], 'o', ms=5, mfc='#d9531e', mec='white', mew=1.3, zorder=8)
-            t = ax.annotate('', xy=(r[3], r[4]), xycoords='data', xytext=(r[5], r[6]), textcoords='data', ha='center', va='center', fontsize=12.5, fontweight='bold', color='#14233a', zorder=9, annotation_clip=False,
-                            bbox=dict(boxstyle='round,pad=0.28', fc='white', ec='#d9531e', lw=1.1, alpha=0.95), arrowprops=dict(arrowstyle='-', color='#14233a99', lw=1.0, shrinkA=0, shrinkB=3))
+            ax.plot([r[3]], [r[4]], 'o', ms=6.5, mfc='#d9531e', mec='white', mew=1.6, zorder=8)
+            t = ax.annotate('', xy=(r[3], r[4]), xycoords='data', xytext=(r[5], r[6]), textcoords='data', ha='center', va='center', fontsize=14.5, fontweight='heavy', color='#0e1a2b', zorder=9, annotation_clip=False,
+                            bbox=dict(boxstyle='round,pad=0.32', fc='white', ec='#d9531e', lw=1.8, alpha=0.97), arrowprops=dict(arrowstyle='-', color='#d9531e', lw=1.4, shrinkA=0, shrinkB=4))
             self.rlab.append((t, r[li], r))
         # header
         F.add_artist(plt.Rectangle((0, 1 - Y['head']), 1, Y['head'], transform=F.transFigure, fc='white', ec='none', zorder=1)); F.add_artist(plt.Rectangle((0, 1 - Y['head'] - 0.002), 1, 0.002, transform=F.transFigure, fc='#d9531e', ec='none', zorder=2))
         mark(F, Y['logo'][0], Y['logo'][1], Y['logo'][2], ink='#14233a', zorder=5); F.text(Y['osmon'][0], Y['osmon'][1], 'osmon', fontsize=26, fontweight='bold', color='#14233a', va='center')
         self.when = F.text(Y['when'][0], Y['when'][1], '', fontsize=21, fontweight='bold', color='#d9531e', ha='right', va='center'); self.when2 = F.text(Y['when'][0], Y['when'][2], '', fontsize=13, color='#5b6b7e', ha='right', va='center')
-        title = f"{self.X['p'] if which == 'precip' else self.X['t']} · {self.X['h72']}"
+        title = f"{self.X['p'] if which == 'precip' else self.X['w'] if which == 'wind' else self.X['t']} · {self.X['h72']}"
         if layout == 'port': F.text(Y['title'][0], Y['title'][1], f"{title} · {self.X['area']}", fontsize=Y['title'][2], fontweight='bold', color='white', ha='center', va='center', bbox=dict(boxstyle='round,pad=0.5', fc='#14233a', ec='none', alpha=0.85), zorder=20)
         else: F.text(0.14, 0.958, f"{title} · {self.X['area']}", fontsize=21, fontweight='bold', color='#14233a', ha='left', va='center', zorder=20)
         # legend
@@ -449,7 +469,12 @@ class Radar:
         F, X = self.fig, self.X; Y = self.lay
         if Y.get('legbox'): bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.93, zorder=2))
         ax = F.add_axes(Y['leg']); ax.set_zorder(4); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
-        if self.which == 'temp':
+        if self.which == 'wind':
+            n = len(W_C); ax.set_xlim(0, n); ax.set_ylim(0, 1)
+            for i in range(n): ax.add_patch(plt.Rectangle((i + 0.03, 0), 0.94, 1, fc=W_C[i], ec='#14233a22', lw=0.6))
+            for i, v in enumerate(W_LEV): F.text(Y['leg'][0] + Y['leg'][2] * i / n, Y['leg_lab'], f'{v}', fontsize=11.5, color='#2b3a4d', ha='center', va='center')
+            F.text(Y['leg_cap'][0], Y['leg_cap'][1], X['wu'], fontsize=12.5, color='#2b3a4d', va='bottom')
+        elif self.which == 'temp':
             ax.imshow(np.linspace(0, 1, 256)[None, :], cmap=T_CMAP, aspect='auto', extent=(T_MIN, T_MAX, 0, 1)); ax.set_xlim(T_MIN, T_MAX)
             for v in range(-30, 43, 10):
                 F.text(Y['leg'][0] + Y['leg'][2] * (v - T_MIN) / (T_MAX - T_MIN), Y['leg_lab'], f'{v:+d}'.replace('+0', '0') if v else '0', fontsize=11.5, color='#2b3a4d', ha='center', va='center')
@@ -485,7 +510,7 @@ class Radar:
         hrs = np.arange(0, self.n + 1); self.hrs = hrs; self.series = {}
         sel = [c for c in CITIES if c[6]]
         for k, c in enumerate(sel):
-            ys = np.array([self.sample_city(c, self.h0 + h, 'precip' if self.which == 'precip' else 'temp') for h in hrs])
+            ys = np.array([self.sample_city(c, self.h0 + h, self.which if self.which in ('precip', 'wind') else 'temp') for h in hrs])
             self.series[c[0]] = ys; ax.plot(hrs, ys, color=CCOL[k], lw=2.0, solid_joinstyle='round', alpha=0.95, drawstyle='steps-post' if self.which == 'precip' else 'default', zorder=3)
         allv = np.concatenate(list(self.series.values())); lo, hi = (0, max(1.0, np.nanmax(allv) * 1.15)) if self.which == 'precip' else (np.nanmin(allv) - 2, np.nanmax(allv) + 2)
         ax.set_xlim(0, self.n); ax.set_ylim(lo, hi); ax.grid(axis='y', color='#ffffff22', lw=0.8); ax.tick_params(axis='y', labelsize=10.5, colors='#9fb0c3', length=0, pad=4); ax.tick_params(axis='x', length=0)
@@ -513,12 +538,16 @@ class Radar:
     def sample_city(self, c, h, which):
         d = self.d; x = (c[4] - d.lon[0]) / RES; y = (d.lat[0] - c[5]) / RES
         if which == 'temp': a = d.temp(h)
+        elif which == 'wind': u, v = d.wind(h); a = np.hypot(u, v)
         else: a = d.prate(h) * 3.0
         return float(map_coordinates(a, [[y], [x]], order=1, mode='nearest')[0])
 
     def frame(self, h):  # h: hours after self.h0 (float)
         d = self.d; hh = self.h0 + h; ax = self.mapax; T = d.temp(hh)
-        if self.which == 'temp':
+        if self.which == 'wind':
+            u, v = d.wind(hh); S = np.hypot(u, v); img = W_L[np.clip(np.digitize(S, W_LEV) - 1, 0, len(W_L) - 1)].copy(); img[..., 3] = 0.88
+            q = self.qstep; self.quiv.set_UVC(u[::q, ::q] / np.maximum(S[::q, ::q], 0.5), v[::q, ::q] / np.maximum(S[::q, ::q], 0.5))
+        elif self.which == 'temp':
             if AREA == 'world': img = self.tcls[np.digitize(T, TE)].copy(); img[..., 3] = 0.92
             else: img = T_CMAP(np.clip((T - T_MIN) / (T_MAX - T_MIN), 0, 1)); img[..., 3] = 0.90
         else:
@@ -526,13 +555,14 @@ class Radar:
             img[ok] = np.where(snow[ok][:, None], SNOW_L[ii[ok]], RAIN_L[ii[ok]])
         if PROJ: img = img[self.r0] * (1 - self.rw) + img[self.r1] * self.rw
         self.im.set_data(img)
-        w = 'temp' if self.which == 'temp' else 'precip'; fmt = lambda nm, v: (f"{nm} {v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°') if w == 'temp' else (f"{nm} {v:.1f}" if v >= 0.1 else f"{nm} –"))
+        w = self.which if self.which in ('temp', 'wind') else 'precip'; ms = {'ru': 'м/с', 'uz': 'm/s', 'en': 'm/s'}[self.L]
+        fmt = lambda nm, v: (f"{nm} {v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°') if w == 'temp' else f"{nm} {v:.0f} {ms}" if w == 'wind' else (f"{nm} {v:.1f}" if v >= 0.1 else f"{nm} –"))
         for k, c in enumerate(CITIES):
             if k in self.lab: self.lab[k].set_text(fmt(c[1 + ['ru', 'uz', 'en'].index(self.L)], self.sample_city(c, hh, w)))
         for t, nm, r in self.rlab: t.set_text(fmt(nm, self.sample_city(('', '', '', '', r[3], r[4]), hh, w)))
         l = self.local(hh); self.when.set_text(f"{WD[self.L][l.weekday()]} {l.day:02d}.{l.month:02d} · {l.hour:02d}:{l.minute:02d}"); self.when2.set_text(f"{self.X['tz']} · +{h:.0f} h")
         if self.lay.get('chart'): self.cur.set_xdata([h, h])
-        for k, c in enumerate([c for c in CITIES if c[6]] if self.lay.get('chart') else []): self.dots[k].set_data([h], [self.sample_city(c, hh, 'precip' if self.which == 'precip' else 'temp')])
+        for k, c in enumerate([c for c in CITIES if c[6]] if self.lay.get('chart') else []): self.dots[k].set_data([h], [self.sample_city(c, hh, self.which if self.which in ('precip', 'wind') else 'temp')])
         self.fig.canvas.draw(); return np.asarray(self.fig.canvas.buffer_rgba())[..., :3]
 
 
@@ -575,6 +605,7 @@ def main():
         except Exception as e: print('cyclones failed', repr(e))
     for L in a.langs.split(','):
         for which in a.which.split(','):
+            if which == 'wind' and data.U is None: print('no wind fields: skipped'); continue
             R = Radar(data, which, L, start, n, run_txt=run_txt, upd_txt=upd_txt, layout=a.layout)
             def gen():
                 for i in range(n * a.sub + 1): yield R.frame(i / a.sub)
