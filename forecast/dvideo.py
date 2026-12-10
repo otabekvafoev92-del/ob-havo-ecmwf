@@ -27,20 +27,20 @@ PA_C = ['#7a4a1d', '#a6713a', '#d2a560', '#ecd7a4', '#f4f1e8', '#b9e0b0', '#6cc0
 MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
        'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
        'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']}
-TX = {'uz': dict(title='O‘n kunlik prognoz · ECMWF', t='Harorat', p='Yog‘in', dec='o‘n kunlik', cool='Me’yordan sovuqroq', warm='Me’yordan iliqroq', anom='Farq (°C)',
+TX = {'uz': dict(sn='qor', title='O‘n kunlik prognoz · ECMWF', t='Harorat', p='Yog‘in', dec='o‘n kunlik', cool='Me’yordan sovuqroq', warm='Me’yordan iliqroq', anom='Farq (°C)',
                  dry='Me’yordan qurg‘oqroq', wet='Me’yordan namroq', pct='Me’yorga nisbatan (%)', lt='Viloyatlar · harorat', lts='o‘rtacha harorat · me’yordan farq',
                  lp='Viloyatlar · yog‘in', lps='mm · me’yorga nisbatan %', nt='ECMWF EC46 prognozi: o‘n kunlikning o‘rtacha harorati\nme’yordan (1991–2020) qanchaga farq qiladi.\nQizil — iliqroq, ko‘k — sovuqroq.',
-                 np='ECMWF EC46 prognozi: o‘n kunlik yog‘in me’yorga\nnisbatan, %. 100% — me’yor; yashil — ko‘proq,\njigarrang — kamroq.', rel=['ishonchlilik yuqori', 'ishonchlilik o‘rtacha', 'ishonchlilik past'],
+                 np='ECMWF EC46 prognozi: o‘n kunlik yog‘in me’yorga\nnisbatan, %. 100% — me’yor; yashil — ko‘proq,\njigarrang — kamroq. Binafsha ramka — qor ehtimoli 50% dan yuqori.', rel=['ishonchlilik yuqori', 'ishonchlilik o‘rtacha', 'ishonchlilik past'],
                  intro1='O‘n kunlik prognoz', intro2='ECMWF EC46 · 14 viloyat bo‘yicha', end1='Shahringiz uchun prognoz', end2='Telegram-botda: @ObHavo_ECMWF_bot', src='ECMWF EC46 · ERA5-Land me’yori 1991–2020'),
-      'ru': dict(title='Прогноз по декадам · ECMWF', t='Температура', p='Осадки', dec='декада', cool='Холоднее нормы', warm='Теплее нормы', anom='Аномалия (°C)',
+      'ru': dict(sn='снег', title='Прогноз по декадам · ECMWF', t='Температура', p='Осадки', dec='декада', cool='Холоднее нормы', warm='Теплее нормы', anom='Аномалия (°C)',
                  dry='Суше нормы', wet='Влажнее нормы', pct='В % от нормы', lt='Области · температура', lts='средняя температура · отклонение от нормы',
                  lp='Области · осадки', lps='мм · % от нормы', nt='Прогноз ECMWF EC46: насколько средняя температура\nдекады отличается от нормы (1991–2020).\nКрасное — теплее, синее — холоднее.',
-                 np='Прогноз ECMWF EC46: осадки за декаду в % от нормы.\n100% — норма; зелёное — больше,\nкоричневое — меньше.', rel=['надёжность высокая', 'надёжность средняя', 'надёжность низкая'],
+                 np='Прогноз ECMWF EC46: осадки за декаду в % от нормы.\n100% — норма; зелёное — больше, коричневое — меньше.\nФиолетовая рамка — снег вероятен (больше 50%).', rel=['надёжность высокая', 'надёжность средняя', 'надёжность низкая'],
                  intro1='Прогноз по декадам', intro2='ECMWF EC46 · по 14 областям', end1='Прогноз для вашего города', end2='в Telegram-боте @ObHavo_ECMWF_bot', src='ECMWF EC46 · норма ERA5-Land 1991–2020'),
-      'en': dict(title='Ten-day outlook · ECMWF', t='Temperature', p='Precipitation', dec='ten days', cool='Cooler than average', warm='Warmer than average', anom='Anomaly (°C)',
+      'en': dict(sn='snow', title='Ten-day outlook · ECMWF', t='Temperature', p='Precipitation', dec='ten days', cool='Cooler than average', warm='Warmer than average', anom='Anomaly (°C)',
                  dry='Drier than average', wet='Wetter than average', pct='% of normal', lt='Regions · temperature', lts='mean temperature · anomaly',
                  lp='Regions · precipitation', lps='mm · % of normal', nt='ECMWF EC46: how far the ten-day mean temperature\nis from the 1991–2020 normal.\nRed — warmer, blue — cooler.',
-                 np='ECMWF EC46: ten-day precipitation in % of normal.\n100% — normal; green — more,\nbrown — less.', rel=['high reliability', 'medium reliability', 'low reliability'],
+                 np='ECMWF EC46: ten-day precipitation in % of normal.\n100% — normal; green — more, brown — less.\nViolet frame — snow likely (over 50%).', rel=['high reliability', 'medium reliability', 'low reliability'],
                  intro1='Ten-day outlook', intro2='ECMWF EC46 · 14 regions', end1='The forecast for your town', end2='Telegram bot: @ObHavo_ECMWF_bot', src='ECMWF EC46 · ERA5-Land normal 1991–2020')}
 CTX = {}
 
@@ -70,6 +70,15 @@ def dec_label(dec, L):
     return f"{s.day}–{e.day} {MON[L][s.month - 1]}" if L != 'uz' else f"{s.day}–{e.day}-{MON[L][s.month - 1]}"
 
 
+def prime(lang):
+    """the place of every region's label, found ONCE per language before the frames are drawn, with both explanations, the longest
+    corner text and the legend in place — so the names never move from scene to scene"""
+    X = TX[lang]; fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI)
+    ax = fig.add_axes(MAP); ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL); ax.axis('off'); ax._geoframe_done = True
+    AV.note(ax, X['nt']); AV.note(ax, X['np']); AV.corner_time(ax, '21–31-sentabr', X['rel'][2] + ' · 3-o‘n kunlik'); legend_anom(fig, X, 't')
+    AV.place_regions(fig, ax, 'dv' + lang, half=(27, 14)); plt.close(fig)
+
+
 def draw(job):
     lang, i = job; C = CTX; fr = C['frames'][lang][i]; X = TX[lang]
     fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI); fig.patch.set_facecolor('white')
@@ -92,8 +101,9 @@ def draw(job):
         if k >= shown or vals[k] is None: continue
         v = vals[k]; txt = (f'{v[0]:+.1f}'.replace('-', '−') if which == 't' else f'{v[1]:.0f}%')
         if lang == 'ru': txt = txt.replace('.', ',')
+        snow = which == 'p' and v[3] >= 0.5  # snow likely: the value in a violet frame (the snow colour of the radar)
         ax.annotate(txt, (q[3], q[4]), ha='center', va='center', fontsize=10.5, fontweight='bold', color='#14233a', zorder=8.5,
-                    bbox=dict(boxstyle='round,pad=0.32,rounding_size=0.8', fc='white', ec=PV.ORANGE if k == 9 else '#14233a33', lw=2 if k == 9 else 1))
+                    bbox=dict(boxstyle='round,pad=0.32,rounding_size=0.8', fc='#efe7ff' if snow else 'white', ec='#6535c0' if snow else PV.ORANGE if k == 9 else '#14233a33', lw=2.2 if snow or k == 9 else 1))
         ax.annotate(q[2] if lang == 'ru' else q[1], (q[3], q[4]), xytext=POS[k][:2], textcoords='offset pixels', ha=POS[k][2], va=POS[k][3], fontsize=12.5, fontweight='semibold', color='#26364d', zorder=9,
                     bbox=dict(boxstyle='round,pad=0.28,rounding_size=0.7', fc='#ffffffd9', ec='none'))
     f1 = (lambda x: f'{x:+.1f}°'.replace('.', ',').replace('-', '−')) if lang == 'ru' else (lambda x: f'{x:+.1f}°'.replace('-', '−'))
@@ -101,8 +111,8 @@ def draw(job):
     for k in sc['order']:
         v = vals[k]; nm = AV.REG14[k][2] if lang == 'ru' else AV.REG14[k][1]
         if which == 't': rows.append((nm, abs(v[0]), f"{v[3]:.0f}° · {f1(v[0])}".replace('-', '−'), v[2], k == 9))
-        else: rows.append((nm, min(v[1], 250) / 250, f"{v[0]:.0f} mm · {v[1]:.0f}%" if lang != 'ru' else f"{v[0]:.0f} мм · {v[1]:.0f}%", v[2], k == 9))
-    AV.side_list(fig, X['lt'] if which == 't' else X['lp'], X['lts'] if which == 't' else X['lps'], rows, 6.0 if which == 't' else 1.0, bw=0.07)
+        else: rows.append((nm, min(v[1], 250) / 250, (f"{v[0]:.0f} mm · {v[1]:.0f}%" if lang != 'ru' else f"{v[0]:.0f} мм · {v[1]:.0f}%") + (f" · {X['sn']} {v[3] * 100:.0f}%" if v[3] >= 0.3 else ''), v[2], k == 9))
+    AV.side_list(fig, X['lt'] if which == 't' else X['lp'], X['lts'] if which == 't' else X['lps'], rows, 6.0 if which == 't' else 1.0, bw=0.07 if which == 't' else 0.03)
     fig.text(0.728, 0.06, X['src'], fontsize=10.5, color='#5b6b7e', va='center'); fig.text(0.728, 0.032, '@osmon_obhavo · @ObHavo_ECMWF_bot', fontsize=11, fontweight='semibold', color='#26364d', va='center')
     AV.head(fig, f"{X['title']} · {X['t'] if which == 't' else X['p']}", None, '', fr['prog'])
     if fr.get('card') in ('intro', 'end'):
@@ -144,7 +154,7 @@ def main():
             for k in range(14):
                 x = T.get(k) and T[k]['decades'][di]
                 if not x: continue
-                vt[k] = (x['t_anom'], 0, TA_C[klass(x['t_anom'], TA)], x['t_med']); vp[k] = (x['p_med'], x['p_pct'], PA_C[klass(x['p_pct'], PA)])
+                vt[k] = (x['t_anom'], 0, TA_C[klass(x['t_anom'], TA)], x['t_med']); vp[k] = (x['p_med'], x['p_pct'], PA_C[klass(x['p_pct'], PA)], x.get('snow_prob') or 0, x.get('snow_cm') or 0)
             ok = [k for k in range(14) if vt[k]]
             scenes.append(dict(d=dec, n=di + 1, w='t', vals=vt, rel=rel, order=sorted(ok, key=lambda k: -vt[k][0])))
             scenes.append(dict(d=dec, n=di + 1, w='p', vals=vp, rel=rel, order=sorted(ok, key=lambda k: -vp[k][1])))
@@ -162,6 +172,7 @@ def main():
             F += [dict(scene=sc, fill=1.0, shown=14, prog=p0 + 0.3 / ns, d=4.2)]
         intro = [dict(F[0], card='intro', a=1.0, d=1.6)] + [dict(F[0], card='intro', a=float(x), d=0.07) for x in np.linspace(1, 0, 8)[1:]]
         CTX['frames'][lang] = intro + F + [dict(F[-1], card='end', a=1.0, d=3.0)]; CTX['dir'][lang] = tempfile.mkdtemp()
+    for l in langs: prime(l)  # before the workers fork: they all get the same places
     jobs = [(l, i) for l in langs for i in range(len(CTX['frames'][l]))]
     with mp.get_context('fork').Pool(max(1, os.cpu_count() or 1)) as pool:
         list(pool.imap_unordered(draw, jobs, chunksize=4))

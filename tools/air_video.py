@@ -83,7 +83,10 @@ def place_regions(fig, ax, lang, half=(17, 17)):  # half: the half-size of the v
     key = f'pos_{lang}'
     if key in CTX: return CTX[key]
     fig.canvas.draw(); r = fig.canvas.get_renderer(); axb = ax.get_window_extent(r)
-    taken = [t.get_bbox_patch().get_window_extent(r) for t in ax.texts if t.get_bbox_patch() is not None and t.get_visible()]  # the note, the time
+    from matplotlib.transforms import Bbox
+    fx = lambda x0, y0, x1, y1: Bbox([[axb.x0 + x0 * axb.width, axb.y0 + y0 * axb.height], [axb.x0 + x1 * axb.width, axb.y0 + y1 * axb.height]])
+    # FIXED reserved places (not the texts of this frame, whose length changes with the hour or the scene): the explanation box, the time box
+    taken = [fx(0.32, 0.74, 0.72, 0.99), fx(0.70, 0.78, 1.0, 0.99)]
     taken += [p.get_window_extent(r) for p in fig.patches if isinstance(p, FancyBboxPatch)]  # the legend box
     circ = [ax.transData.transform((q[3], q[4])) for q in REG14]
     from matplotlib.transforms import Bbox
