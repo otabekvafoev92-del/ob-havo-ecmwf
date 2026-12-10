@@ -45,7 +45,7 @@ Applies to `tools/radar_video.py` (`AREA == 'ca'`) and to every new map of the r
 
 ## Fog (tools/fog_video.py) — the same layout
 
-The big map with the fog field and the districts in fog as small dots; on each of the 14 regions a circle with the number
+The big map filled, inside Uzbekistan only (clipped to its border), with the legend's own colours as layers — clear > 2 km (light green), haze 1–2 km, fog 0.5–1 km, thick fog < 500 m; nothing drawn outside the country, no blobs, rings or dots; on each of the 14 regions a circle with the number
 of its districts in fog this hour (green 0, grey some, dark grey 30 % and more); on the right the 14 regions —
 «districts in fog / all districts» with a bar, hour by hour, in a fixed order; the legend (visibility) in the lower-left
 corner, the time in the upper-right, the explanation on the video. No chart under the map.

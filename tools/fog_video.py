@@ -86,8 +86,10 @@ def draw(job):
     ax = fig.add_axes(MAP); ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL); ax.axis('off'); ax._geoframe_done = True
     for r in C['sea']: ax.fill(r[:, 0], r[:, 1], fc=PV.SEA, ec='#b9cfe3', lw=0.6, zorder=0.5)
     if C['relief'] is not None: ax.imshow(C['relief'], extent=(EXT[0], EXT[1], LA0, LA1), origin='upper', interpolation='bilinear', aspect='auto', zorder=0.6)
-    a_in = fr.get('fade', 1.0); F = np.where(C['uzmask'], fr['F'], np.nan)  # Uzbekistan only: nothing drawn outside it
-    ax.contourf(C['lon'], C['lat'], F, levels=FLEV, colors=[CLEAR] + FOGC, alpha=0.9 * a_in, antialiased=True, zorder=2)  # the layers of the legend
+    a_in = fr.get('fade', 1.0)
+    cs = ax.contourf(C['lon'], C['lat'], fr['F'], levels=FLEV, colors=[CLEAR] + FOGC, alpha=0.9 * a_in, antialiased=True, zorder=2)  # the layers of the legend
+    from matplotlib.patches import PathPatch; from matplotlib.path import Path as MP
+    clip = PathPatch(MP.make_compound_path(*[MP(np.asarray(r_)) for r_ in C['uzrings']]), transform=ax.transData, fc='none', ec='none'); ax.add_patch(clip); cs.set_clip_path(clip)  # Uzbekistan only, to its very border
     ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL)
     for rings, col, lw, z in C['borders']: ax.add_collection(LineCollection(rings, colors=col, linewidths=lw, zorder=z, capstyle='round', joinstyle='round'))
     AV.note(ax, X['note']); AV.corner_time(ax, fr['when'], X['tz'])
@@ -173,7 +175,7 @@ def main():
     WAT = json.load(open(ROOT / 'prob' / 'geo_water.json')); G = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']
     CTX.update(sea=[np.asarray(r) for r in WAT['ocean']] + [np.asarray(l_['r']) for l_ in WAT['lakes']], lat=lat, lon=lon, relief=PV.relief_layer(EXT[0], EXT[1], LA0, LA1), count=count,
                borders=[([np.asarray(r) for k, c in G.items() if k != 'UZ' for r in c['rings']], '#a3acb6', 1.0, 3), ([np.asarray(r) for a in GA['adm1'] for r in a['r']], '#b7c0ca', 0.8, 3.05),
-                        ([np.asarray(r) for r in G['UZ']['rings']], '#1c2633', 2.6, 3.3)], hl=[f"{loc(times[k]):%H}:00" for k in idx], frames={}, dir={}, tot=tot, rord=rord, uzmask=uzmask)
+                        ([np.asarray(r) for r in G['UZ']['rings']], '#1c2633', 2.6, 3.3)], hl=[f"{loc(times[k]):%H}:00" for k in idx], frames={}, dir={}, tot=tot, rord=rord, uzmask=uzmask, uzrings=G0['rings'])
     N = 12  # in-between frames per 3-hour step
     for lang in langs:
         X = TX[lang]; Lk = 'ru' if lang == 'ru' else 'uz'; F = []
