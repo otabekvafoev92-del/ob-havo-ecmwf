@@ -24,28 +24,49 @@ TA_C = ['#08306b', '#1c5fa8', '#3d85c6', '#6aaed6', '#9ecae1', '#c6dbef', '#f7f7
 # the precipitation, % of the normal: brown (drier) … green / blue (wetter)
 PA = [25, 50, 75, 90, 110, 125, 150, 200]
 PA_C = ['#7a4a1d', '#a6713a', '#d2a560', '#ecd7a4', '#f4f1e8', '#b9e0b0', '#6cc08a', '#2f9b8f', '#1f6ea8']
+# precipitation on the map: the decade's total, mm — the rain colours of the 72-hour radar (pale blue … green … yellow … red)
+PM = [2, 5, 10, 15, 20, 30, 40, 60, 80]
+PM_C = ['#eef6ff', '#bfe0ff', '#7fc4ff', '#4aa3ff', '#18b6b0', '#3fd06f', '#c6e03a', '#ffc02b', '#ff8a1f', '#f0452b']
 # snow: the chance in the decade, % — the snow colours of the 72-hour radar (pale lilac … deep violet)
 SA = [10, 30, 50, 70, 90]
 SA_C = ['#f4eefc', '#e3d2ff', '#c9acf7', '#a682ea', '#7d53d9', '#4f2398']
 MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
        'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
        'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']}
-TX = {'uz': dict(sl='Viloyatlar · qor', sls='qor ehtimoli · qor qalinligi · kunlar', slo='Qor kam ehtimol', spr='Qor ehtimoli (%)', shi='Qor ehtimoli yuqori', s='Qor', ns='ECMWF EC46 prognozi: o‘n kunlikda qor yog‘ish\nehtimoli, %. Qanchalik to‘q binafsha bo‘lsa,\nqor shunchalik ehtimolli.', sm='sm', dy='kun',sn='qor', title='O‘n kunlik prognoz · ECMWF', t='Harorat', p='Yog‘in', dec='o‘n kunlik', cool='Me’yordan sovuqroq', warm='Me’yordan iliqroq', anom='Farq (°C)',
+TX = {'uz': dict(plo='Yog‘in kam', pmm='O‘n kunlik yog‘in (mm)', phi='Yog‘in ko‘p', sl='Viloyatlar · qor', sls='qor ehtimoli · qor qalinligi · kunlar', slo='Qor kam ehtimol', spr='Qor ehtimoli (%)', shi='Qor ehtimoli yuqori', s='Qor', ns='ECMWF EC46 prognozi: o‘n kunlikda qayerda qor\nyog‘ish ehtimoli yuqori, %. Qanchalik to‘q binafsha\nbo‘lsa, qor shunchalik ehtimolli.', sm='sm', dy='kun',sn='qor', title='O‘n kunlik prognoz · ECMWF', t='Harorat', p='Yog‘in', dec='o‘n kunlik', cool='Me’yordan sovuqroq', warm='Me’yordan iliqroq', anom='Farq (°C)',
                  dry='Me’yordan qurg‘oqroq', wet='Me’yordan namroq', pct='Me’yorga nisbatan (%)', lt='Viloyatlar · harorat', lts='o‘rtacha harorat · me’yordan farq',
                  lp='Viloyatlar · yog‘in', lps='mm · me’yorga nisbatan %', nt='ECMWF EC46 prognozi: o‘n kunlikning o‘rtacha harorati\nme’yordan (1991–2020) qanchaga farq qiladi.\nQizil — iliqroq, ko‘k — sovuqroq.',
-                 np='ECMWF EC46 prognozi: o‘n kunlik yog‘in me’yorga\nnisbatan, %. 100% — me’yor; yashil — ko‘proq,\njigarrang — kamroq. Binafsha ramka — qor ehtimoli 50% dan yuqori.', rel=['ishonchlilik yuqori', 'ishonchlilik o‘rtacha', 'ishonchlilik past'],
+                 np='ECMWF EC46 prognozi: o‘n kunda qayerga qancha yog‘in\ntushadi (mm). Ramkada — viloyat bo‘yicha mm;\nbinafsha ramka — qor ehtimoli 50% dan yuqori.', rel=['ishonchlilik yuqori', 'ishonchlilik o‘rtacha', 'ishonchlilik past'],
                  intro1='O‘n kunlik prognoz', intro2='ECMWF EC46 · 14 viloyat bo‘yicha', end1='Shahringiz uchun prognoz', end2='Telegram-botda: @ObHavo_ECMWF_bot', src='ECMWF EC46 · ERA5-Land me’yori 1991–2020'),
-      'ru': dict(sl='Области · снег', sls='вероятность снега · толщина · дни', slo='Снег маловероятен', spr='Вероятность снега (%)', shi='Снег вероятен', s='Снег', ns='Прогноз ECMWF EC46: вероятность снега за декаду, %.\nЧем темнее фиолетовый, тем вероятнее снег.', sm='см', dy='дн.',sn='снег', title='Прогноз по декадам · ECMWF', t='Температура', p='Осадки', dec='декада', cool='Холоднее нормы', warm='Теплее нормы', anom='Аномалия (°C)',
+      'ru': dict(plo='Осадков мало', pmm='Осадки за декаду (мм)', phi='Осадков много', sl='Области · снег', sls='вероятность снега · толщина · дни', slo='Снег маловероятен', spr='Вероятность снега (%)', shi='Снег вероятен', s='Снег', ns='Прогноз ECMWF EC46: где снег за декаду вероятнее, %.\nЧем темнее фиолетовый, тем вероятнее снег.', sm='см', dy='дн.',sn='снег', title='Прогноз по декадам · ECMWF', t='Температура', p='Осадки', dec='декада', cool='Холоднее нормы', warm='Теплее нормы', anom='Аномалия (°C)',
                  dry='Суше нормы', wet='Влажнее нормы', pct='В % от нормы', lt='Области · температура', lts='средняя температура · отклонение от нормы',
                  lp='Области · осадки', lps='мм · % от нормы', nt='Прогноз ECMWF EC46: насколько средняя температура\nдекады отличается от нормы (1991–2020).\nКрасное — теплее, синее — холоднее.',
-                 np='Прогноз ECMWF EC46: осадки за декаду в % от нормы.\n100% — норма; зелёное — больше, коричневое — меньше.\nФиолетовая рамка — снег вероятен (больше 50%).', rel=['надёжность высокая', 'надёжность средняя', 'надёжность низкая'],
+                 np='Прогноз ECMWF EC46: где и сколько осадков выпадет\nза декаду (мм). В рамке — мм по области;\nфиолетовая рамка — снег вероятен (больше 50%).', rel=['надёжность высокая', 'надёжность средняя', 'надёжность низкая'],
                  intro1='Прогноз по декадам', intro2='ECMWF EC46 · по 14 областям', end1='Прогноз для вашего города', end2='в Telegram-боте @ObHavo_ECMWF_bot', src='ECMWF EC46 · норма ERA5-Land 1991–2020'),
-      'en': dict(sl='Regions · snow', sls='chance of snow · depth · days', slo='Snow unlikely', spr='Chance of snow (%)', shi='Snow likely', s='Snow', ns='ECMWF EC46: the chance of snow in the ten days, %.\nThe deeper the violet, the likelier the snow.', sm='cm', dy='days',sn='snow', title='Ten-day outlook · ECMWF', t='Temperature', p='Precipitation', dec='ten days', cool='Cooler than average', warm='Warmer than average', anom='Anomaly (°C)',
+      'en': dict(plo='Little precipitation', pmm='Ten-day total (mm)', phi='A lot of precipitation', sl='Regions · snow', sls='chance of snow · depth · days', slo='Snow unlikely', spr='Chance of snow (%)', shi='Snow likely', s='Snow', ns='ECMWF EC46: the chance of snow in the ten days, %.\nThe deeper the violet, the likelier the snow.', sm='cm', dy='days',sn='snow', title='Ten-day outlook · ECMWF', t='Temperature', p='Precipitation', dec='ten days', cool='Cooler than average', warm='Warmer than average', anom='Anomaly (°C)',
                  dry='Drier than average', wet='Wetter than average', pct='% of normal', lt='Regions · temperature', lts='mean temperature · anomaly',
                  lp='Regions · precipitation', lps='mm · % of normal', nt='ECMWF EC46: how far the ten-day mean temperature\nis from the 1991–2020 normal.\nRed — warmer, blue — cooler.',
-                 np='ECMWF EC46: ten-day precipitation in % of normal.\n100% — normal; green — more, brown — less.\nViolet frame — snow likely (over 50%).', rel=['high reliability', 'medium reliability', 'low reliability'],
+                 np='ECMWF EC46: where and how much precipitation falls\nin the ten days (mm). In the frame — the region, mm;\nviolet frame — snow likely (over 50%).', rel=['high reliability', 'medium reliability', 'low reliability'],
                  intro1='Ten-day outlook', intro2='ECMWF EC46 · 14 regions', end1='The forecast for your town', end2='Telegram bot: @ObHavo_ECMWF_bot', src='ECMWF EC46 · ERA5-Land normal 1991–2020')}
 CTX = {}
+
+
+def field(daily, start, end, kind):
+    """the decade on the EC46 points (0.5°): kind 'p' — the total, mm; 's' — the chance of at least one day of snow, %; → (lon, lat, grid) smooth, or None"""
+    from scipy.ndimage import zoom, gaussian_filter, distance_transform_edt
+    if not daily: return None
+    ix = [i for i, d in enumerate(daily['days']) if start <= d <= end]
+    if len(ix) < 5: return None
+    lats, lons = np.array(daily['lats']), np.array(daily['lons']); G = np.full((len(lats), len(lons)), np.nan)
+    for n, (la, lo) in enumerate(daily['points']):
+        i, j = int(np.argmin(abs(lats - la))), int(np.argmin(abs(lons - lo)))
+        if kind == 'p': G[i, j] = float(np.nansum([daily['p'][n][k] for k in ix]))
+        else: G[i, j] = 100.0 * (1.0 - float(np.prod([1.0 - min(1.0, max(0.0, daily['ps'][n][k] or 0)) for k in ix])))
+    m = np.isnan(G); idx = distance_transform_edt(m, return_distances=False, return_indices=True); G = G[tuple(idx)]  # beyond the border: the nearest point (it is clipped anyway)
+    if lats[0] > lats[-1]: lats, G = lats[::-1], G[::-1]
+    if lons[0] > lons[-1]: lons, G = lons[::-1], G[:, ::-1]
+    U = 6; Z = gaussian_filter(zoom(G, U, order=1), 2.0)
+    return np.linspace(lons[0], lons[-1], Z.shape[1]), np.linspace(lats[0], lats[-1], Z.shape[0]), Z
 
 
 def klass(v, edges):
@@ -54,7 +75,7 @@ def klass(v, edges):
 
 def legend_anom(fig, X, which):
     """the legend under the map, as on the big weather services: the words at the two ends, the title in the middle, equal boxes, open ends as arrows, the edges under the joints"""
-    E, C = {'t': (TA, TA_C), 'p': (PA, PA_C), 's': (SA, SA_C)}[which]; n = len(C); x0, w, y, h = 0.03, 0.38, 0.052, 0.022; bw = w / n
+    E, C = {'t': (TA, TA_C), 'p': (PM, PM_C), 's': (SA, SA_C)}[which]; n = len(C); x0, w, y, h = 0.03, 0.38, 0.052, 0.022; bw = w / n
     fig.patches.append(FancyBboxPatch((x0 - 0.012, y - 0.034), w + 0.024, 0.098, boxstyle='round,pad=0,rounding_size=0.006', transform=fig.transFigure, fc='#ffffffee', ec='#14233a1f', lw=1, zorder=10))
     for i, c in enumerate(C):
         xa = x0 + i * bw
@@ -62,8 +83,8 @@ def legend_anom(fig, X, which):
         elif i == n - 1: fig.patches.append(Polygon([(xa, y), (xa + bw, y + h / 2), (xa, y + h)], closed=True, transform=fig.transFigure, fc=c, ec='none', zorder=11))
         else: fig.patches.append(Rectangle((xa + 0.0006, y), bw - 0.0012, h, transform=fig.transFigure, fc=c, ec='#14233a14' if c.lower() in ('#f7f7f7', '#f4f1e8') else 'none', lw=0.6, zorder=11))
     for i, v in enumerate(E): fig.text(x0 + (i + 1) * bw, y - 0.006, f'{v:+d}'.replace('+0', '0').replace('-', '−') if which == 't' else f'{v}', fontsize=10, color='#2b3a4d', ha='center', va='top', zorder=12)
-    lo, mid, hi = {'t': (X['cool'], X['anom'], X['warm']), 'p': (X['dry'], X['pct'], X['wet']), 's': (X['slo'], X['spr'], X['shi'])}[which]
-    fig.text(x0, y + h + 0.008, lo, fontsize=11.5, color=C[1] if which != 's' else '#7a6a99', fontweight='semibold', ha='left', va='bottom', zorder=12)
+    lo, mid, hi = {'t': (X['cool'], X['anom'], X['warm']), 'p': (X['plo'], X['pmm'], X['phi']), 's': (X['slo'], X['spr'], X['shi'])}[which]
+    fig.text(x0, y + h + 0.008, lo, fontsize=11.5, color={'t': C[1], 'p': '#3b7fc4', 's': '#7a6a99'}[which], fontweight='semibold', ha='left', va='bottom', zorder=12)
     fig.text(x0 + w / 2, y + h + 0.008, mid, fontsize=12, color='#14233a', fontweight='bold', ha='center', va='bottom', zorder=12)
     fig.text(x0 + w, y + h + 0.008, hi, fontsize=11.5, color=C[-3], fontweight='semibold', ha='right', va='bottom', zorder=12)
 
@@ -91,9 +112,15 @@ def draw(job):
     sc = fr['scene']; d = sc['d']; which = sc['w']; L = 'ru' if lang == 'ru' else 'uz'
     vals = sc['vals']  # per REG14: (main value, the second, the class colour) or None
     a_in = fr.get('fill', 1.0)
-    for k, rings in enumerate(C['rings']):
-        v = vals[k]
-        for r_ in rings: ax.add_patch(Polygon(r_, closed=True, fc=v[2] if v else '#e6eaef', ec='none', alpha=0.92 * a_in, zorder=2))
+    if sc.get('field') is not None:  # where it falls: the field in the legend's classes, clipped to Uzbekistan's border
+        from matplotlib.patches import PathPatch; from matplotlib.path import Path as MP
+        lo_, la_, Z = sc['field']; E, CC = (PM, PM_C) if which == 'p' else (SA, SA_C)
+        cs = ax.contourf(lo_, la_, Z, levels=[-1e9] + E + [1e9], colors=CC, alpha=0.92 * a_in, antialiased=True, zorder=2)
+        clip = PathPatch(MP.make_compound_path(*[MP(np.asarray(r_)) for r_ in C['uzrings']]), transform=ax.transData, fc='none', ec='none'); ax.add_patch(clip); cs.set_clip_path(clip)
+    else:
+        for k, rings in enumerate(C['rings']):
+            v = vals[k]
+            for r_ in rings: ax.add_patch(Polygon(r_, closed=True, fc=v[2] if v else '#e6eaef', ec='none', alpha=0.92 * a_in, zorder=2))
     for rings, col, lw, z in C['borders']: ax.add_collection(LineCollection(rings, colors=col, linewidths=lw, zorder=z, capstyle='round', joinstyle='round'))
     AV.note(ax, {'t': X['nt'], 'p': X['np'], 's': X['ns']}[which])
     AV.corner_time(ax, f"{dec_label(d, lang)}", f"{sc['n']}-{X['dec']} · {X['rel'][sc['rel']]}" if lang == 'uz' else f"{sc['n']}-я {X['dec']} · {X['rel'][sc['rel']]}" if lang == 'ru' else f"{X['rel'][sc['rel']]}")
@@ -102,7 +129,7 @@ def draw(job):
     shown = fr.get('shown', 14)
     for k, q in enumerate(AV.REG14):
         if k >= shown or vals[k] is None: continue
-        v = vals[k]; txt = (f'{v[0]:+.1f}'.replace('-', '−') if which == 't' else f'{v[1]:.0f}%' if which == 'p' else f'{v[0]:.0f}%')
+        v = vals[k]; txt = (f'{v[0]:+.1f}'.replace('-', '−') if which == 't' else f"{v[0]:.0f} {'мм' if lang == 'ru' else 'mm'}" if which == 'p' else f'{v[0]:.0f}%')
         if lang == 'ru': txt = txt.replace('.', ',')
         snow = which == 'p' and v[3] >= 0.5  # snow likely: the value in a violet frame (the snow colour of the radar)
         ax.annotate(txt, (q[3], q[4]), ha='center', va='center', fontsize=10.5, fontweight='bold', color='#14233a', zorder=8.5,
@@ -150,6 +177,7 @@ def main():
         if k is not None: rings[k] += [np.asarray(r) for r in a1['r']]
     scenes = []; summary = []
     for f in a.fc:
+        dp = pathlib.Path(f).with_name(pathlib.Path(f).name.replace('ec46_', 'ec46daily_')); daily = json.load(open(dp)) if dp.exists() else None
         fc = json.load(open(f)); T = {AV.reg_of(t['name']['ru']): t for t in fc['territories'] if t['id'] != 'UZ'}; U = next(t for t in fc['territories'] if t['id'] == 'UZ')
         for di, dec in enumerate(fc['decades']):
             if not U['decades'][di]: continue
@@ -161,17 +189,17 @@ def main():
                 vt[k] = (x['t_anom'], 0, TA_C[klass(x['t_anom'], TA)], x['t_med']); vp[k] = (x['p_med'], x['p_pct'], PA_C[klass(x['p_pct'], PA)], x.get('snow_prob') or 0, x.get('snow_cm') or 0)
             ok = [k for k in range(14) if vt[k]]
             scenes.append(dict(d=dec, n=di + 1, w='t', vals=vt, rel=rel, order=sorted(ok, key=lambda k: -vt[k][0])))
-            scenes.append(dict(d=dec, n=di + 1, w='p', vals=vp, rel=rel, order=sorted(ok, key=lambda k: -vp[k][1])))
+            scenes.append(dict(d=dec, n=di + 1, w='p', vals=vp, rel=rel, order=sorted(ok, key=lambda k: -vp[k][0]), field=field(daily, dec['start'], dec['end'], 'p')))
             vs = [None] * 14
             for k in range(14):
                 x = T.get(k) and T[k]['decades'][di]
                 if x: vs[k] = ((x.get('snow_prob') or 0) * 100, x.get('snow_cm') or 0, SA_C[klass((x.get('snow_prob') or 0) * 100, SA)], x.get('snow_days') or 0)
-            scenes.append(dict(d=dec, n=di + 1, w='s', vals=vs, rel=rel, order=sorted(ok, key=lambda k: -vs[k][0])))
+            scenes.append(dict(d=dec, n=di + 1, w='s', vals=vs, rel=rel, order=sorted(ok, key=lambda k: -vs[k][0]), field=field(daily, dec['start'], dec['end'], 's')))
             summary.append(dict(run=fc['meta'].get('run'), start=dec['start'], end=dec['end'], n=di + 1, t_anom=u['t_anom'], t_med=u['t_med'], p_med=u['p_med'], p_pct=u['p_pct'], snow_prob=u.get('snow_prob'), rel=rel, comment=u.get('comment')))
     if not scenes: print('no decades'); return
     borders = [([np.asarray(r) for k, c in G.items() if k != 'UZ' for r in c['rings']], '#a3acb6', 1.0, 3), ([np.asarray(r) for a1 in GA['adm1'] for r in a1['r']], '#ffffff', 1.1, 3.05),
                ([np.asarray(r) for r in G['UZ']['rings']], '#1c2633', 2.4, 3.3)]
-    CTX.update(sea=[np.asarray(r) for r in WAT['ocean']] + [np.asarray(l_['r']) for l_ in WAT['lakes']], borders=borders, rings=rings, relief=PV.relief_layer(EXT[0], EXT[1], LA0, LA1), frames={}, dir={})
+    CTX.update(uzrings=G['UZ']['rings'], sea=[np.asarray(r) for r in WAT['ocean']] + [np.asarray(l_['r']) for l_ in WAT['lakes']], borders=borders, rings=rings, relief=PV.relief_layer(EXT[0], EXT[1], LA0, LA1), frames={}, dir={})
     for lang in langs:
         F = []; ns = len(scenes)
         for si, sc in enumerate(scenes):
