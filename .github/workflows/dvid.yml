@@ -1,0 +1,26 @@
+name: Decade forecast video (EC46, 14 regions)
+# the decade forecast as a video in the look of the air-quality video (forecast/dvideo.py): after each publish of the decades, and on demand; branch "dvid"
+on:
+  workflow_dispatch: {}
+  workflow_run:
+    workflows: ['Forecast · publish (bulletins + index for the bot)']
+    types: [completed]
+permissions: {contents: write}
+concurrency: {group: dvid, cancel-in-progress: true}
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter >/dev/null; rm -rf ~/.cache/matplotlib
+          pip install -q numpy scipy matplotlib pyproj requests qrcode pillow
+          R="https://raw.githubusercontent.com/${{ github.repository }}/forecast"; mkdir -p fc
+          for ym in $(python -c "import datetime as d;t=d.date.today();n=(t.replace(day=28)+d.timedelta(days=4));print(f'{t:%Y-%m} {n:%Y-%m}')"); do curl -sfL -o fc/ec46_$ym.json "$R/ec46_$ym.json" || rm -f fc/ec46_$ym.json; done
+          ls fc; python -u -W ignore -m forecast.dvideo dvid fc/*.json --langs uz,ru,en
+          cd dvid && git init -q && git checkout -q -b dvid && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "dvid $(date -u +%F' '%H:%M)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dvid

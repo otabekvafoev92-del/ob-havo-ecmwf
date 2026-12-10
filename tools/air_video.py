@@ -77,7 +77,7 @@ def sample(A, lo, la):
     lat, lon = CTX['lat'], CTX['lon']; return float(mc(A, [[(la - lat[0]) / (lat[1] - lat[0])], [(lo - lon[0]) / (lon[1] - lon[0])]], order=1, mode='nearest')[0])
 
 
-def place_regions(fig, ax, lang):
+def place_regions(fig, ax, lang, half=(17, 17)):  # half: the half-size of the value mark in pixels (a circle 17 × 17; a wider box for «+3.1»)
     """the label of each region: its preferred side first, else the first free side (no overlap with any circle, any other label, the note,
     the time box, the legend or the map edge); found once per language on a test frame and kept"""
     key = f'pos_{lang}'
@@ -87,8 +87,8 @@ def place_regions(fig, ax, lang):
     taken += [p.get_window_extent(r) for p in fig.patches if isinstance(p, FancyBboxPatch)]  # the legend box
     circ = [ax.transData.transform((q[3], q[4])) for q in REG14]
     from matplotlib.transforms import Bbox
-    taken += [Bbox([[x - 17, y - 17], [x + 17, y + 17]]) for x, y in circ]
-    C8 = [(24, 0, 'left', 'center'), (-24, 0, 'right', 'center'), (0, 24, 'center', 'bottom'), (0, -24, 'center', 'top'), (18, 18, 'left', 'bottom'), (-18, 18, 'right', 'bottom'), (18, -18, 'left', 'top'), (-18, -18, 'right', 'top')]
+    taken += [Bbox([[x - half[0], y - half[1]], [x + half[0], y + half[1]]]) for x, y in circ]
+    hx, hy = half[0] + 7, half[1] + 7; C8 = [(hx, 0, 'left', 'center'), (-hx, 0, 'right', 'center'), (0, hy, 'center', 'bottom'), (0, -hy, 'center', 'top'), (hx, hy, 'left', 'bottom'), (-hx, hy, 'right', 'bottom'), (hx, -hy, 'left', 'top'), (-hx, -hy, 'right', 'top')]
     out = []
     for q in REG14:
         nm = q[2] if lang == 'ru' else q[1]; ok = None
@@ -292,7 +292,7 @@ def legend_box(fig, title, items, hatch_last=False):
         fig.text(x + 0.032, yy + 0.015, lab, fontsize=11.5, color=PV.INK, va='center', zorder=11)
 
 
-def side_list(fig, title, sub, rows, vmax):
+def side_list(fig, title, sub, rows, vmax, bw=0.115):  # bw: the bar's width (narrower when the values are long)
     """the right panel: one row per town — the name, a bar in the class colour, the value"""
     x0, x1, top = 0.728, 0.985, 0.875; n = max(len(rows), 1); rh = min(0.052, 0.80 / n)
     fig.text(x0, top, title, fontsize=15, fontweight='bold', color=PV.INK, va='center')
@@ -301,7 +301,7 @@ def side_list(fig, title, sub, rows, vmax):
     for name, val, txt, col, hl in rows:
         if hl: fig.patches.append(FancyBboxPatch((x0 - 0.006, y - rh * 0.42), x1 - x0 + 0.012, rh * 0.84, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc='#fff3e8', ec='none', zorder=0.5))
         fig.text(x0, y, name, fontsize=13 if hl else 12.5, fontweight='bold' if hl else 'semibold', color=PV.INK, va='center')
-        bx0, bw = x0 + 0.098, 0.115; w = bw * min(1.0, max(val, 0) / vmax)
+        bx0 = x0 + 0.098; w = bw * min(1.0, max(val, 0) / vmax)
         fig.patches.append(Rectangle((bx0, y - 0.008), bw, 0.016, transform=fig.transFigure, fc='#eef1f5', ec='none'))
         fig.patches.append(Rectangle((bx0, y - 0.008), max(w, 0.002), 0.016, transform=fig.transFigure, fc=col, ec='none'))
         fig.text(x1, y, txt, fontsize=13, fontweight='bold', color=PV.INK, ha='right', va='center')
