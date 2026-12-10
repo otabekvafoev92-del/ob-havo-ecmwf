@@ -1832,7 +1832,7 @@ function replyKb(env, lang, id) {  // 06.12.2026: the main menu is no longer a k
   const M = RKM[lang] || RKM.ru, X = RKS[lang] || RKS.ru, k = (t, key) => [{ text: t, callback_data: `MM:${lang}:${key}` }];
   // inside a continent (Africa, Europe, the Americas) and in the world view: only the forecast videos, the place and the settings
   if (['AF', 'EU', 'NA', 'SA', 'OC', 'world'].includes(id)) return { inline_keyboard: [k(X.video, 'video'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
-  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), [{ text: (FDX[lang] || FDX.ru).btn, callback_data: `FD:${lang}` }], k(M.maps, 'maps'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
+  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), [{ text: (FDX[lang] || FDX.ru).btn, callback_data: `FD:${lang}` }, { text: DVBTN[lang] || DVBTN.ru, callback_data: `DV:${lang}` }], k(M.maps, 'maps'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
 }
 const SUBM = {  // the small menus behind the big buttons
   ru: { fc: '🌤 <b>Прогноз</b> — что показать?', mtnair: '🏔 <b>Горы и воздух</b>', settings: '⚙️ <b>Настройки</b>', week: '📆 Неделя по дням', photo: '🖼 График на 15 дней (фото)', country: '🌍 Страна и континент', remind: '⏰ Присылать прогноз на 15 дней каждый день' },
@@ -1860,9 +1860,10 @@ async function fdIndex(env, chat) {
 }
 const await_admin_cache = { v: null };
 const fdLabel = (i, L) => `${FD_MON[L][i.month - 1]} ${i.year} · ${i.source === 'seas5' ? 'SEAS5' : 'EC46'} (${i.init})`;
+const DVBTN = { ru: '🎬 Видео по декадам', uz: '🎬 O‘n kunliklar videosi', en: '🎬 Decades video' };
 async function fdMenu(env, chat, lang) {
   await_admin_cache.v = await kv(env, 'admin'); const X = FDX[lang] || FDX.ru, N = NAVX[lang] || NAVX.ru, ix = await fdIndex(env, chat);
-  if (!ix) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
+  if (!ix) return tg(env, 'sendMessage', { chat_id: chat, text: X.none, reply_markup: { inline_keyboard: [[{ text: DVBTN[lang] || DVBTN.ru, callback_data: `DV:${lang}` }]] } });
   const rows = ix.items.sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month) || (a.source === 'ec46' ? -1 : 1)).map(i => [{ text: fdLabel(i, lang), callback_data: `FD:${lang}:${i.key}` }]);
   rows.unshift([{ text: { ru: '🎬 Видео · 3 декады · температура, осадки, снег', uz: '🎬 Video · 3 dekada · harorat, yog‘in, qor', en: '🎬 Video · 3 decades · temperature, rain, snow' }[lang] || '🎬 Video', callback_data: `DV:${lang}` }]);
   rows.push([{ text: N.back, callback_data: `VM:${lang}:UZ` }, { text: N.home, callback_data: `HM:${lang}` }]);
@@ -2028,6 +2029,9 @@ async function sendLangPost(env, chat, o) {  // «Русский» / «English»
 const EN_BTN = k => ({ text: '🌐 English', url: `https://t.me/ObHavo_ECMWF_bot?start=en_${k}` }), RU_BTN = k => ({ text: '🌐 Русский', url: `https://t.me/ObHavo_ECMWF_bot?start=ru_${k}` });
 const BOT_BTN = { text: '🤖 Botda ochish · Открыть в боте', url: 'https://t.me/ObHavo_ECMWF_bot?start=map_uz' };
 const chanKb = (k, rows = []) => ({ inline_keyboard: [...rows, [RU_BTN(k), EN_BTN(k)], [BOT_BTN]] });  // under every channel post: Russian and English (text + video), the bot
+const UZMN = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+  RUMN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+  ENMN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dUR = d => { const t = new Date(d + 'T12:00:00Z'); return `${t.getUTCDate()}-${UZMN[t.getUTCMonth()]} · ${t.getUTCDate()} ${RUMN[t.getUTCMonth()]}`; };
 const dEN = d => { const t = new Date(d + 'T12:00:00Z'); return `${t.getUTCDate()} ${ENMN[t.getUTCMonth()]}`; };
 function biCap(c, tail = '') {  // {uz: 'emoji <b>title</b>\nbody', ru: …} → one caption: the title once (uz · ru), the Uzbek text, then the Russian
@@ -3603,11 +3607,11 @@ async function dvidSend(env, chat, lang) {  // by URL; if Telegram cannot fetch 
   return r;
 }
 async function chanDvid(env, mi) {  // ONE preview to the owner (10.12.2026), then only on request through the button
-  if (mi < 540 || mi > 1260 || (await kv(env, 'dvid_admin_once'))) return;
+  if (mi < 420 || (await kv(env, 'dvid_admin_once2'))) return;  // once2: 10.12 22:19 the first preview did not reach the owner
   const admin = await kv(env, 'admin'); if (!admin) return;
-  await setKv(env, 'dvid_admin_once', 'sending');
+  await setKv(env, 'dvid_admin_once2', 'sending');
   const r = await dvidSend(env, admin, 'uz').catch(e => ({ ok: false, description: e && e.message }));
-  await setKv(env, 'dvid_admin_once', r && r.ok ? 'done' : '');
+  await setKv(env, 'dvid_admin_once2', r && r.ok ? 'done' : '');
 }
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7) return;
