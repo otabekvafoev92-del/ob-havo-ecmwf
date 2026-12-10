@@ -1,0 +1,42 @@
+== https://data.egov.uz/uzbKr/data/60faa5632a2e256d868e823f
+curl: (7) Failed to connect to data.egov.uz port 443 after 1001 ms: Could not connect to server
+
+[000 0B ]
+curl failed 7
+
+== https://data.egov.uz/rus/data/60faa5632a2e256d868e823f
+curl: (7) Failed to connect to data.egov.uz port 443 after 402 ms: Could not connect to server
+
+[000 0B ]
+curl failed 7
+
+== https://data.egov.uz/apiData/MainData/GetByFile?id=60faa5632a2e256d868e823f&fileType=1&tableType=2&lang=2
+curl: (7) Failed to connect to data.egov.uz port 443 after 350 ms: Could not connect to server
+
+[000 0B ]
+curl failed 7
+
+== https://data.egov.uz/apiData/MainData/GetByFile?id=60faa5632a2e256d868e823f&fileType=2&tableType=2&lang=2
+curl: (7) Failed to connect to data.egov.uz port 443 after 686 ms: Could not connect to server
+
+[000 0B ]
+curl failed 7
+
+== https://data.egov.uz/apiPartner/Partner/WebService?token=&name=60faa5632a2e256d868e823f
+curl: (7) Failed to connect to data.egov.uz port 443 after 511 ms: Could not connect to server
+
+[000 0B ]
+curl failed 7
+
+== https://data.egov.uz/apiClient/Main/GetDataSetById?id=60faa5632a2e256d868e823f
+curl: (7) Failed to connect to data.egov.uz port 443 after 662 ms: Could not connect to server
+
+[000 0B ]
+curl failed 7
+
+== https://data.egov.uz/apiClient/Main/GetDataById?id=60faa5632a2e256d868e823f&lang=2
+curl: (7) Failed to connect to data.egov.uz port 443 after 696 ms: Could not connect to server
+
+[000 0B ]
+curl failed 7
+
