@@ -1864,6 +1864,7 @@ async function fdMenu(env, chat, lang) {
   await_admin_cache.v = await kv(env, 'admin'); const X = FDX[lang] || FDX.ru, N = NAVX[lang] || NAVX.ru, ix = await fdIndex(env, chat);
   if (!ix) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   const rows = ix.items.sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month) || (a.source === 'ec46' ? -1 : 1)).map(i => [{ text: fdLabel(i, lang), callback_data: `FD:${lang}:${i.key}` }]);
+  rows.unshift([{ text: { ru: '🎬 Видео · 3 декады · температура, осадки, снег', uz: '🎬 Video · 3 dekada · harorat, yog‘in, qor', en: '🎬 Video · 3 decades · temperature, rain, snow' }[lang] || '🎬 Video', callback_data: `DV:${lang}` }]);
   rows.push([{ text: N.back, callback_data: `VM:${lang}:UZ` }, { text: N.home, callback_data: `HM:${lang}` }]);
   return tg(env, 'sendMessage', { chat_id: chat, text: X.t, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows, pairs: 'rd' } });
 }
@@ -3577,40 +3578,41 @@ async function chanAir(env, mi, day) {  // 07:30 the air quality: one video (uz)
   const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: raw('aqi_uz.mp4'), supports_streaming: true, width: 1920, height: 1080, caption: airChanText(meta, ST, 'uz'), parse_mode: 'HTML', nosig: true, reply_markup: chanKb('air') });
   if (!r.ok) { console.log('chan air', r.description); await setKv(env, key, ''); } else await setKv(env, `chan_air_id_${day}`, String(r.result.message_id));
 }
-async function chanDvid(env, mi, day) {  // the decade forecast (EC46, 14 regions) — one video with the text; every new build (twice a week, after the EC46 update), 09:00–21:00
-  if (mi < 540 || mi > 1260) return;
-  const b = await ghApi(env, 'branches/dvid').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; if (!sha) return;
-  if ((await kv(env, 'chan_dvid_sha_b')) === sha) return;  // _b: 10.12 13:45 the owner asked for the preview again
+// the decade video (EC46, 14 regions: temperature, precipitation, snow): in the bot under «📅 Prognoz by decades» (🎬 button); NOT in the channel (10.12.2026, the owner)
+async function dvidData(env) {
+  const b = await ghApi(env, 'branches/dvid').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; if (!sha) return null;
   const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, J = await fetch(raw('dvid.json')).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!J || !(J.decades || []).length) return;
-  if (new Set(J.decades.map(d => d.run)).size > 1) return;  // both months from the same EC46 run (not a half-updated pair)
-  await setKv(env, 'chan_dvid_sha_b', sha);
-  try { await dvidSend(env, J, raw); } catch (e) { await setKv(env, 'chan_dvid_sha_b', ''); throw e; }
+  return J && (J.decades || []).length ? { sha, raw, J } : null;
 }
-async function dvidSend(env, J, raw) {
+function dvidCap(J, L) {
   const MN = { uz: UZMN, ru: RUMN, en: ENMN }, X = { uz: ['📅 <b>O‘n kunlik prognoz · ECMWF</b>', 'O‘zbekiston bo‘yicha o‘rtacha', ['ishonchlilik yuqori', 'ishonchlilik o‘rtacha', 'ishonchlilik past'], 'me’yordan', 'yog‘in', 'qor ehtimoli', 'ECMWF EC46 · me’yor: ERA5-Land 1991–2020'],
     ru: ['📅 <b>Прогноз по декадам · ECMWF</b>', 'в среднем по Узбекистану', ['надёжность высокая', 'надёжность средняя', 'надёжность низкая'], 'к норме', 'осадки', 'вероятность снега', 'ECMWF EC46 · норма: ERA5-Land 1991–2020'],
     en: ['📅 <b>Ten-day outlook · ECMWF</b>', 'Uzbekistan average', ['high reliability', 'medium reliability', 'low reliability'], 'vs normal', 'precipitation', 'chance of snow', 'ECMWF EC46 · normal: ERA5-Land 1991–2020'] };
-  const cap = L => { const x = X[L], f1 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', L === 'ru' ? ',' : '.');
-    const lab = d => { const s = new Date(d.start + 'T12:00:00Z'), e = new Date(d.end + 'T12:00:00Z'); return L === 'uz' ? `${s.getUTCDate()}–${e.getUTCDate()}-${UZMN[s.getUTCMonth()]}` : `${s.getUTCDate()}–${e.getUTCDate()} ${MN[L][s.getUTCMonth()]}`; };
-    const blocks = J.decades.map(d => [`🗓 <b>${lab(d)}</b> · ${x[2][d.rel]}`, `🌡 ${x[3]} <b>${f1(d.t_anom)}°</b> · 🌧 ${x[4]} <b>${Math.round(d.p_pct)}%</b>${d.snow_prob != null && d.snow_prob >= 0.3 ? ` · ❄️ ${x[5]} ${Math.round(d.snow_prob * 100)}%` : ''}`, ...(d.comment && d.comment[L] ? [`<i>${esc(String(d.comment[L]).replace(/^.*?(Xulosa|Вывод|Conclusion):\s*/, ''))}</i>`] : [])]);
-    return fitCaption(`${x[0]}\n${x[1]}`, blocks, `<i>${x[6]}</i>`); };
-  for (const L of ['ru', 'en']) await langKeep(env, 'dvid', L, cap(L), [raw(`dvid_${L}.mp4`)]);
-  // first to the owner, in the bot: the channel gets it when the owner presses «📢 Kanalga» (10.12.2026: the owner reviews the new look)
-  await setKv(env, 'dvid_pending', JSON.stringify({ video: raw('dvid_uz.mp4'), cap: cap('uz') })); const admin = await kv(env, 'admin');
-  const r = admin ? await tg(env, 'sendVideo', { chat_id: admin, video: raw('dvid_uz.mp4'), supports_streaming: true, width: 1920, height: 1080, caption: cap('uz'), parse_mode: 'HTML', nosig: true,
-    reply_markup: { inline_keyboard: [[{ text: '📢 Kanalga yuborish · В канал', callback_data: 'DVP:uz' }], [RU_BTN('dvid'), EN_BTN('dvid')]] } }) : { ok: false, description: 'no admin' };
-  if (!r.ok) { console.log('dvid preview', r.description); await setKv(env, 'chan_dvid_sha_b', ''); }
+  const x = X[L] || X.ru, f1 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', L === 'ru' ? ',' : '.');
+  const lab = d => { const s = new Date(d.start + 'T12:00:00Z'), e = new Date(d.end + 'T12:00:00Z'); return L === 'uz' ? `${s.getUTCDate()}–${e.getUTCDate()}-${UZMN[s.getUTCMonth()]}` : `${s.getUTCDate()}–${e.getUTCDate()} ${(MN[L] || RUMN)[s.getUTCMonth()]}`; };
+  const blocks = J.decades.map(d => [`🗓 <b>${lab(d)}</b> · ${x[2][d.rel] || ''}`, `🌡 ${x[3]} <b>${f1(d.t_anom)}°</b> · 🌧 ${x[4]} <b>${Math.round(d.p_pct)}%</b>${d.snow_prob != null && d.snow_prob >= 0.3 ? ` · ❄️ ${x[5]} ${Math.round(d.snow_prob * 100)}%` : ''}`, ...(d.comment && d.comment[L] ? [`<i>${esc(String(d.comment[L]).replace(/^.*?(Xulosa|Вывод|Conclusion):\s*/, ''))}</i>`] : [])]);
+  return fitCaption(`${x[0]}\n${x[1]}`, blocks, `<i>${x[6]}</i>`);
 }
-async function dvidToChannel(env) {  // «📢 Kanalga yuborish» under the owner's preview: the decade video goes to the channel
-  const P = JSON.parse((await kv(env, 'dvid_pending')) || 'null'); if (!P) return { ok: false, description: 'nothing pending' };
-  await setKv(env, 'dvid_pending', '');
-  return tg(env, 'sendVideo', { chat_id: CHAN, video: P.video, supports_streaming: true, width: 1920, height: 1080, caption: P.cap, parse_mode: 'HTML', nosig: true, reply_markup: chanKb('dvid') });
+async function dvidSend(env, chat, lang) {  // by URL; if Telegram cannot fetch it, upload the file itself
+  const L = ['uz', 'ru', 'en'].includes(lang) ? lang : 'ru', D = await dvidData(env);
+  if (!D) return tg(env, 'sendMessage', { chat_id: chat, text: (FDX[L] || FDX.ru).none });
+  const cap = dvidCap(D.J, L), url = D.raw(`dvid_${L}.mp4`), kb = { inline_keyboard: [[{ text: (FDX[L] || FDX.ru).btn, callback_data: `FD:${L}` }]] };
+  let r = await tg(env, 'sendVideo', { chat_id: chat, video: url, supports_streaming: true, width: 1920, height: 1080, caption: cap, parse_mode: 'HTML', nosig: true, reply_markup: kb });
+  if (!r.ok) { console.log('dvid url', r.description); const f = await fetch(url); if (f.ok) { const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', cap); fd.append('parse_mode', 'HTML'); fd.append('supports_streaming', 'true'); fd.append('width', '1920'); fd.append('height', '1080'); fd.append('reply_markup', JSON.stringify(kb)); fd.append('video', new Blob([await f.arrayBuffer()], { type: 'video/mp4' }), `dvid_${L}.mp4`); r = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd })).json(); } }
+  if (!r.ok) { console.log('dvid upload', r.description); await tg(env, 'sendMessage', { chat_id: chat, text: (FDX[L] || FDX.ru).none }); }
+  return r;
+}
+async function chanDvid(env, mi) {  // ONE preview to the owner (10.12.2026), then only on request through the button
+  if (mi < 540 || mi > 1260 || (await kv(env, 'dvid_admin_once'))) return;
+  const admin = await kv(env, 'admin'); if (!admin) return;
+  await setKv(env, 'dvid_admin_once', 'sending');
+  const r = await dvidSend(env, admin, 'uz').catch(e => ({ ok: false, description: e && e.message }));
+  await setKv(env, 'dvid_admin_once', r && r.ok ? 'done' : '');
 }
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7) return;
   const mi = now.getUTCHours() * 60 + now.getUTCMinutes();
-  await chanDvid(env, mi, day).catch(e => console.log('chanDvid', e && e.message));
+  await chanDvid(env, mi).catch(e => console.log('chanDvid', e && e.message));
   await chanMtn(env, mi, day);
   await chanAir(env, mi, day).catch(e => console.log('chanAir', e && e.message));
   await chanSched(env);
@@ -4334,7 +4336,6 @@ async function handle0(up, env) {
     if (String(chat.id) === (await kv(env, 'admin'))) { await tg(env, 'sendMessage', { chat_id: chat.id, text: HELP[lang], parse_mode: 'HTML', reply_markup: helpKb(lang) }); return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].pick, reply_markup: countryRk(lang) }); }
     return proceed(env, chat.id, cb.from, lang);
   }
-  if (kind === 'DVP' && chat.type === 'private' && String(chat.id) === (await kv(env, 'admin'))) { const r = await dvidToChannel(env); return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: r.ok ? '✅ Kanalga yuborildi' : `⚠️ ${r.description || 'xato'}`, show_alert: !r.ok }); }
   if (kind === 'AC' && chat.type === 'private' && String(chat.id) === (await kv(env, 'admin'))) return sendChanges(env, chat.id);
   if (kind === 'AD' && chat.type === 'private' && String(chat.id) === (await kv(env, 'admin'))) return sendDynamics(env, chat.id, +(id || 14));
   if ((kind === 'AU' || kind === 'AY') && chat.type === 'private') return privateMsg({ chat, from: cb.from, message_id: cb.message.message_id, text: kind === 'AU' ? '/users' : '/yt' }, env);
@@ -4436,6 +4437,7 @@ async function handle0(up, env) {
   if (kind === 'AX' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'sendPhoto', { chat_id: chat.id, photo: regPhoto(env, A, lang, id, 1), caption: `${FLAG[id]} ${NAMES[id][lang]} · ${(RGX[lang] || RGX.ru).title} · ${(RGX[lang] || RGX.ru).tomorrow}` }); }
   if (kind === 'RX') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id === 'p' || id === 't' ? radarSend(env, chat.id, lang, id) : radarMenu(env, chat.id, lang); }
   if (kind === 'FV') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, k, m] = cb.data.split(':'); return fdMedia(env, chat.id, lang, key, k, m); }
+  if (kind === 'DV') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return dvidSend(env, chat.id, lang); }
   if (kind === 'FD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, rid] = cb.data.split(':'); return key ? fdSend(env, chat.id, lang, key, rid) : fdMenu(env, chat.id, lang); }
   if (kind === 'RA') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id && id !== lang ? raSend(env, chat.id, lang, id) : raMenu(env, chat.id, lang); }
   if (kind === 'WQ') return watchAsk(env, chat.id, lang, true);
