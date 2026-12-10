@@ -3583,8 +3583,8 @@ async function chanDvid(env, mi, day) {  // the decade forecast (EC46, 14 region
   if ((await kv(env, 'chan_dvid_sha')) === sha) return;
   const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, J = await fetch(raw('dvid.json')).then(r => r.ok ? r.json() : null).catch(() => null);
   if (!J || !(J.decades || []).length) return;
-  if (new Set(J.decades.map(d => d.run)).size > 1 || (await kv(env, `chan_dvid_${day}`))) return;  // both months from the same EC46 run (one post, not two half-updated ones), once a day
-  await setKv(env, 'chan_dvid_sha', sha); await setKv(env, `chan_dvid_${day}`, '1');
+  if (new Set(J.decades.map(d => d.run)).size > 1) return;  // both months from the same EC46 run (not a half-updated pair)
+  await setKv(env, 'chan_dvid_sha', sha);
   const MN = { uz: UZMN, ru: RUMN, en: ENMN }, X = { uz: ['📅 <b>O‘n kunlik prognoz · ECMWF</b>', 'O‘zbekiston bo‘yicha o‘rtacha', ['ishonchlilik yuqori', 'ishonchlilik o‘rtacha', 'ishonchlilik past'], 'me’yordan', 'yog‘in', 'qor ehtimoli', 'ECMWF EC46 · me’yor: ERA5-Land 1991–2020'],
     ru: ['📅 <b>Прогноз по декадам · ECMWF</b>', 'в среднем по Узбекистану', ['надёжность высокая', 'надёжность средняя', 'надёжность низкая'], 'к норме', 'осадки', 'вероятность снега', 'ECMWF EC46 · норма: ERA5-Land 1991–2020'],
     en: ['📅 <b>Ten-day outlook · ECMWF</b>', 'Uzbekistan average', ['high reliability', 'medium reliability', 'low reliability'], 'vs normal', 'precipitation', 'chance of snow', 'ECMWF EC46 · normal: ERA5-Land 1991–2020'] };
@@ -3597,7 +3597,7 @@ async function chanDvid(env, mi, day) {  // the decade forecast (EC46, 14 region
   await setKv(env, 'dvid_pending', JSON.stringify({ video: raw('dvid_uz.mp4'), cap: cap('uz') })); const admin = await kv(env, 'admin');
   const r = admin ? await tg(env, 'sendVideo', { chat_id: admin, video: raw('dvid_uz.mp4'), supports_streaming: true, width: 1920, height: 1080, caption: cap('uz'), parse_mode: 'HTML', nosig: true,
     reply_markup: { inline_keyboard: [[{ text: '📢 Kanalga yuborish · В канал', callback_data: 'DVP:uz' }], [RU_BTN('dvid'), EN_BTN('dvid')]] } }) : { ok: false, description: 'no admin' };
-  if (!r.ok) { console.log('dvid preview', r.description); await setKv(env, 'chan_dvid_sha', ''); await setKv(env, `chan_dvid_${day}`, ''); }
+  if (!r.ok) { console.log('dvid preview', r.description); await setKv(env, 'chan_dvid_sha', ''); }
 }
 async function dvidToChannel(env) {  // «📢 Kanalga yuborish» under the owner's preview: the decade video goes to the channel
   const P = JSON.parse((await kv(env, 'dvid_pending')) || 'null'); if (!P) return { ok: false, description: 'nothing pending' };
