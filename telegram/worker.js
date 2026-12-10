@@ -3797,7 +3797,14 @@ async function backupTick(env) {
 // running → it starts a new build itself (needs the GH_TOKEN secret: a GitHub token with Actions read & write for this
 // repository) and tells the admin; when the fresh data is on the site, it says so too.
 const REPO = 'otabekvafoev92-del/ob-havo-ecmwf';
+const GH_MEMO = new Map();  // the branch heads (videos, forecasts) asked on many button presses: one GitHub call a minute per branch, not one per press
 async function ghApi(env, path, init = {}) {
+  if (!init.method && /^branches\/[^/?]+$/.test(path)) { const m = GH_MEMO.get(path);
+    if (m && Date.now() - m.t < 60e3) return new Response(m.b, { status: m.s, headers: { 'content-type': 'application/json' } });
+    const r = await ghFetch(env, path, init), b = await r.text(); if (r.status === 200 || r.status === 404) GH_MEMO.set(path, { t: Date.now(), b, s: r.status }); return new Response(b, { status: r.status, headers: { 'content-type': 'application/json' } }); }
+  return ghFetch(env, path, init);
+}
+function ghFetch(env, path, init = {}) {
   return fetch(`https://api.github.com/repos/${REPO}/${path}`, { ...init, headers: { 'user-agent': 'osmon-bot', accept: 'application/vnd.github+json',
     ...(env.GH_TOKEN ? { authorization: `Bearer ${env.GH_TOKEN}` } : {}), ...(init.headers || {}) } });
 }
@@ -4928,8 +4935,10 @@ async function say(env, cb, payload) {
   }
   return tg(env, 'sendMessage', payload);
 }
-async function kv(env, k) { if (!env.DB) return null; await db(env); const r = await env.DB.prepare('SELECT v FROM meta WHERE k = ?1').bind(k).first(); return r ? r.v : null; }
-async function setKv(env, k, v) { await db(env); await env.DB.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?1, ?2)').bind(k, v).run(); }
+const KV_MEMO = new Map(), KV_HOT = new Set(['admin']);  // rarely changing keys kept in memory for a minute
+async function kv(env, k) { if (!env.DB) return null; const m = KV_HOT.has(k) && KV_MEMO.get(k); if (m && Date.now() - m.t < 60e3) return m.v;
+  await db(env); const r = await env.DB.prepare('SELECT v FROM meta WHERE k = ?1').bind(k).first(), v = r ? r.v : null; if (KV_HOT.has(k)) KV_MEMO.set(k, { t: Date.now(), v }); return v; }
+async function setKv(env, k, v) { await db(env); KV_MEMO.delete(k); await env.DB.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?1, ?2)').bind(k, v).run(); }
 async function getUser(env, id) { if (!env.DB) return null; await db(env); const u = await env.DB.prepare('SELECT * FROM users WHERE chat_id = ?1').bind(id).first(); if (u && u.lang === 'tr') u.lang = 'en'; return u; }  // Turkish was replaced by English
 const who = f => (f ? { name: [f.first_name, f.last_name].filter(Boolean).join(' ') || null, username: f.username || null } : {});
 async function saveUser(env, id, f) {
@@ -4964,7 +4973,10 @@ async function sendToday(env, chat, lang, id, group) {
 }
 
 /* ---------- groups: subscriptions and automatic posts ---------- */
-async function db(env) {
+// the schema check (~37 statements, one D1 round trip each) runs ONCE per worker instance, not on every kv()/query: 10.12.2026 «ускорь бота в два раза»
+let DB_READY = null;
+function db(env) { return DB_READY || (DB_READY = dbInit(env).catch(e => { DB_READY = null; throw e; })); }
+async function dbInit(env) {
   await env.DB.exec('CREATE TABLE IF NOT EXISTS subs (chat_id INTEGER PRIMARY KEY, title TEXT, type TEXT, region TEXT, lang TEXT, last_run TEXT, added TEXT)');
   await env.DB.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
   await env.DB.exec('CREATE TABLE IF NOT EXISTS users (chat_id INTEGER PRIMARY KEY, lang TEXT, mode TEXT, name TEXT, seen TEXT)');
