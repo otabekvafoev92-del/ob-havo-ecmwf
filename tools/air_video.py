@@ -59,7 +59,7 @@ def reg_of(ru):
     """the index in REG14 of a region named as in geo_admin"""
     if ru in ('Ташкент', 'г. Ташкент'): return 9
     if ru.startswith('Ташкентская'): return 10
-    return next((k for k, r in enumerate(REG14) if k not in (9, 10) and ru.startswith(r[0][:6])), None)
+    return next((k for k, r in enumerate(REG14) if k not in (9, 10) and r[0][:5] in ru), None)  # «Бухарская обл.», «Республика Каракалпакстан»
 
 
 def regions_of(S):

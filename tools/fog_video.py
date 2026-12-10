@@ -17,9 +17,10 @@ from scipy.ndimage import zoom, gaussian_filter
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import prob15_video as PV
+import air_video as AV  # the common layout of the Uzbekistan videos: the big map, the legend in its corner, the time in the other, the 14 regions on the right
 
 W, H, DPI = PV.W, PV.H, PV.DPI
-MAP = PV.MAP; LA0, LA1 = PV.LAT0, PV.LAT1; LC = 64.8
+MAP = AV.MAP; LA0, LA1 = AV.LA0, AV.LA1; LC = AV.LC
 COSL = math.cos(math.radians((LA0 + LA1) / 2)); SPAN = (LA1 - LA0) / COSL * (MAP[2] * W) / (MAP[3] * H); EXT = (LC - SPAN / 2, LC + SPAN / 2)
 LATS = np.round(np.arange(35.5, 47.6, 1.0), 2); LONS = np.round(np.arange(50.5, 80.6, 1.0), 2)  # 1° grid (fog is local: the 199 districts carry the detail)
 API = 'https://api.open-meteo.com/v1/forecast'
@@ -27,10 +28,10 @@ GA = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']
 FOGC = ['#e9eef3', '#c9d2dc', '#9aa8b8']  # haze, fog, thick fog
 TX = {'ru': dict(title='Туман · 24 часа', tz='по Ташкенту', src='Open-Meteo: ECMWF, ICON, GFS · видимость', vis='видимость', fog='туман', clear='ясно',
                  leg=['дымка 1–2 км', 'туман 0,5–1 км', 'густой туман < 500 м'], chart='Районов Узбекистана в тумане по часам', km='км', m='м', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
-                 intro1='Туман', intro2='на 24 часа по районам Узбекистана', end1='Туман в вашем районе', end2='в Telegram-боте @ObHavo_ECMWF_bot', nofog='тумана не ожидается'),
+                 intro1='Туман', intro2='на 24 часа по районам Узбекистана', end1='Туман в вашем районе', end2='в Telegram-боте @ObHavo_ECMWF_bot', nofog='тумана не ожидается', note='Туман — видимость меньше 1 км.\nЧисло в кружке — сколько районов\nобласти в тумане в этот час.', reg='Области · районы в тумане', regsub='сколько районов в тумане · по часам', ofx='из'),
       'uz': dict(title='Tuman · 24 soat', tz='Toshkent vaqti', src='Open-Meteo: ECMWF, ICON, GFS · ko‘rinish', vis='ko‘rinish', fog='tuman', clear='ochiq',
                  leg=['g‘ubor 1–2 km', 'tuman 0,5–1 km', 'quyuq tuman < 500 m'], chart='O‘zbekistonda tumanli tumanlar soni (soatma-soat)', km='km', m='m', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
-                 intro1='Tuman', intro2='O‘zbekiston tumanlari bo‘yicha 24 soatga', end1='Tumaningizdagi tuman', end2='Telegram-botda: @ObHavo_ECMWF_bot', nofog='tuman kutilmaydi')}
+                 intro1='Tuman', intro2='O‘zbekiston tumanlari bo‘yicha 24 soatga', end1='Tumaningizdagi tuman', end2='Telegram-botda: @ObHavo_ECMWF_bot', nofog='tuman kutilmaydi', note='Tuman — ko‘rinish 1 km dan kam.\nDoiradagi son — shu soatda viloyatning\nnechta tumanida tuman borligi.', reg='Viloyatlar · tumanli tumanlar', regsub='nechta tumanda tuman · soatma-soat', ofx='dan')}
 CTX = {}
 
 
@@ -79,9 +80,9 @@ def vis_text(v, c, X):
 
 
 def draw(job):
-    lang, i = job; C = CTX; fr = C['frames'][lang][i]; X = TX[lang]
+    lang, i = job; C = CTX; fr = C['frames'][lang][i]; X = TX[lang]; Lk = 'ru' if lang == 'ru' else 'uz'
     fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI); fig.patch.set_facecolor('white')
-    ax = fig.add_axes(MAP); ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL); ax.axis('off')
+    ax = fig.add_axes(MAP); ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL); ax.axis('off'); ax._geoframe_done = True
     for r in C['sea']: ax.fill(r[:, 0], r[:, 1], fc=PV.SEA, ec='#b9cfe3', lw=0.6, zorder=0.5)
     if C['relief'] is not None: ax.imshow(C['relief'], extent=(EXT[0], EXT[1], LA0, LA1), origin='upper', interpolation='bilinear', aspect='auto', zorder=0.6)
     a_in = fr.get('fade', 1.0); F = fr['F']
@@ -90,54 +91,33 @@ def draw(job):
     if F.max() >= 0.55: ax.contour(C['lon'], C['lat'], F, levels=[0.55], colors=['#6c7a8a'], linewidths=1.0, alpha=0.6 * a_in, zorder=2.1)
     ax.set_xlim(*EXT); ax.set_ylim(LA0, LA1); ax.set_aspect(1 / COSL)
     for rings, col, lw, z in C['borders']: ax.add_collection(LineCollection(rings, colors=col, linewidths=lw, zorder=z, capstyle='round', joinstyle='round'))
-    L = 0 if lang == 'ru' else 1; Lk = 'ru' if lang == 'ru' else 'uz'
-    for (lo, la, nm) in fr['dist']:  # the districts in fog (spread out, away from the towns): a grey dot and the name
-        ax.plot(lo, la, 'o', ms=6, mfc='#56657a', mec='white', mew=1.2, zorder=7)
-        ax.annotate(nm, (lo, la), xytext=(6, -4), textcoords='offset pixels', ha='left', va='top', fontsize=10.5, color='#34404e', zorder=7.2, path_effects=[pe.withStroke(linewidth=2.6, foreground='white')])
-    items = [(tw[3], tw[2], f"{tw[L]}" + (f" · {X['fog']}" if f_ >= 0.55 else ''), 16 if tw[0] == 'Ташкент' else 13, tw[0] == 'Ташкент', PV.OFF.get(tw[0], (24, 0, 'left', 'center'))) for tw, (vt, f_) in zip(PV.TOWNS, fr['towns'])]
-    offs = PV.place(ax, items, fig)
-    for tw, (vt, f_), (dx, dy, ha, va), it in zip(PV.TOWNS, fr['towns'], offs, items):
-        main = it[4]; col = FOGC[2] if f_ >= 0.85 else FOGC[1] if f_ >= 0.55 else '#7fbf7a' if f_ < 0.2 else '#c9c46a'
-        ax.annotate(vt, (tw[3], tw[2]), ha='center', va='center', fontsize=12.5 if main else 10, fontweight='bold', color='white' if f_ >= 0.55 or f_ < 0.2 else PV.INK, zorder=8.5,
-                    bbox=dict(boxstyle='circle,pad=0.4' if main else 'circle,pad=0.34', fc=col, ec=PV.ORANGE if main else 'white', lw=3 if main else 2))
-        ax.annotate(it[2], (tw[3], tw[2]), xytext=(dx, dy), textcoords='offset pixels', ha=ha, va=va, fontsize=it[3], fontweight='bold' if main else 'semibold', color='#1f2933', zorder=9,
-                    bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc='#f1f3f5', ec=PV.ORANGE if main else 'none', lw=2.0 if main else 0, alpha=0.78))
-    ax.text(0.005, 0.01, X['src'], transform=ax.transAxes, ha='left', va='bottom', fontsize=10, color=PV.FAINT, zorder=9)
-    PV.brand(ax, 0.995, 0.01, 'Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color=PV.FAINT, zorder=9)
-    fig.patches.append(Rectangle((0, 0.906), 1, 0.094, transform=fig.transFigure, fc=PV.NAVY, ec='none', zorder=-1))
-    PV.mark(fig, 0.016 + 22 / 1920, 0.953, 44, ink='#ffffff', rings=(20, 32, 44))  # the channel's logo
-    fig.text(0.016 + 50 / 1920, 0.953, 'osmon', fontsize=22, fontweight='bold', color='#ffffff', va='center')
-    fig.text(0.12, 0.953, X['title'], fontsize=22, fontweight='bold', color='white', va='center')
-    fig.text(0.984, 0.968, fr['when'], fontsize=24, fontweight='bold', color='#ffd29c', ha='right', va='center')
-    fig.text(0.984, 0.928, X['tz'], fontsize=14, color='#a9bdd6', ha='right', va='center')
-    fig.patches.append(Rectangle((0, 0.903), 1, 0.004, transform=fig.transFigure, fc='#2c3e57', ec='none', zorder=0))
-    fig.patches.append(Rectangle((0, 0.903), fr['prog'], 0.004, transform=fig.transFigure, fc=PV.ORANGE, ec='none', zorder=0.1))
-    xb = 0.016; fig.text(xb, 0.183, X['vis'] + ', ' + X['km'] + ':', fontsize=12.5, fontweight='bold', color=PV.INK, va='center'); xb += 0.09
-    for col, nm in zip(FOGC, X['leg']):
-        fig.patches.append(FancyBboxPatch((xb, 0.171), 0.024, 0.024, boxstyle='round,pad=0,rounding_size=0.004', transform=fig.transFigure, fc=col, ec='#9aa5b1', lw=0.6))
-        fig.text(xb + 0.029, 0.183, nm, fontsize=11.5, color=PV.MUTED, va='center'); xb += 0.04 + 0.0062 * len(nm)
-    fig.text(0.984, 0.183, X['nofog'] if fr['n'] == 0 else f"{fr['n']} " + ('районов в тумане' if lang == 'ru' else 'tumanda tuman'), fontsize=13, fontweight='bold', color=PV.INK, ha='right', va='center')
-    fig.text(0.016, 0.152, X['chart'], fontsize=12, fontweight='bold', color=PV.INK, va='center')
-    bx = fig.add_axes([0.035, 0.035, 0.93, 0.1]); bx.set_facecolor('none')
-    nn = C['count']; xs = np.arange(len(nn)); top = max(max(nn), 5)
-    bx.bar(xs, np.maximum(nn, top * 0.02), width=0.78, color=[FOGC[2] if v >= 20 else FOGC[1] if v > 0 else '#e4e9ee' for v in nn], zorder=2)
-    s = fr['s']; bx.add_patch(Rectangle((s - 0.5, 0), 1, top * 1.3, fill=False, ec=PV.ORANGE, lw=2, zorder=5))
-    bx.annotate(str(nn[s]), (s, nn[s]), xytext=(0, 5), textcoords='offset points', ha='center', fontsize=13, fontweight='bold', color=PV.INK, zorder=8, path_effects=[pe.withStroke(linewidth=3, foreground='white')])
-    bx.set_ylim(0, top * 1.35); bx.set_xlim(-0.6, len(nn) - 0.4); bx.set_yticks([]); bx.tick_params(length=0)
-    bx.set_xticks(xs[::2]); bx.set_xticklabels(C['hl'][::2], fontsize=10.5, color=PV.MUTED)
-    for sp in bx.spines.values(): sp.set_visible(False)
+    for lo, la in fr['dots']: ax.plot(lo, la, 'o', ms=4.5, mfc='#56657a', mec='white', mew=1.0, zorder=7)  # the districts in fog
+    AV.note(ax, X['note']); AV.corner_time(ax, fr['when'], X['tz'])
+    AV.legend_box(fig, X['vis'] + ', ' + X['km'], [(c, nm) for c, nm in zip(FOGC, X['leg'])] + [('#7fbf7a', X['clear'])])
+    POS = AV.place_regions(fig, ax, 'fog' + lang)
+    cnt, tot = fr['cnt'], C['tot']
+    for k, r in enumerate(AV.REG14):
+        n = cnt[k]; sh = n / max(tot[k], 1); col = '#7fbf7a' if n == 0 else FOGC[2] if sh >= 0.3 else '#8d9aab'
+        ax.annotate(str(n), (r[3], r[4]), ha='center', va='center', fontsize=11.5, fontweight='bold', color='white', zorder=8.5, bbox=dict(boxstyle='circle,pad=0.4', fc=col, ec=PV.ORANGE if k == 9 else 'white', lw=2.4 if k == 9 else 1.8))
+        ax.annotate(r[2] if lang == 'ru' else r[1], (r[3], r[4]), xytext=POS[k][:2], textcoords='offset pixels', ha=POS[k][2], va=POS[k][3], fontsize=12.5, fontweight='semibold', color='#26364d', zorder=9,
+                    bbox=dict(boxstyle='round,pad=0.28,rounding_size=0.7', fc='#ffffffd9', ec='none'))
+    rows = [(AV.REG14[k][2] if lang == 'ru' else AV.REG14[k][1], cnt[k] / max(tot[k], 1), f"{cnt[k]} / {tot[k]}", '#7fbf7a' if cnt[k] == 0 else FOGC[2] if cnt[k] / max(tot[k], 1) >= 0.3 else '#8d9aab', k == 9) for k in C['rord']]
+    AV.side_list(fig, X['reg'], X['regsub'], rows, 1.0)
+    fig.text(0.728, 0.06, X['src'], fontsize=10.5, color='#5b6b7e', va='center'); fig.text(0.728, 0.032, '@osmon_obhavo · @ObHavo_ECMWF_bot', fontsize=11, fontweight='semibold', color='#26364d', va='center')
+    AV.head(fig, X['title'], None, X['nofog'] if fr['n'] == 0 else f"{fr['n']} " + ('районов в тумане' if lang == 'ru' else 'tumanda tuman'), fr['prog'])
     if fr.get('card') == 'intro':
-        a = fr['a']; fig.patches.append(Rectangle((0, 0.205), 1, 0.701, transform=fig.transFigure, fc='white', alpha=0.86 * a, ec='none', zorder=30))
+        a = fr['a']; fig.patches.append(Rectangle((0, 0), 1, 0.903, transform=fig.transFigure, fc='white', alpha=0.9 * a, ec='none', zorder=30))
         fig.text(0.5, 0.64, 'osmon', fontsize=44, fontweight='bold', color=PV.NAVY, ha='center', va='center', alpha=a, zorder=31)
         if a > 0.5: PV.mark(fig, 0.5, 0.78, 105, ink=PV.NAVY, rings=(20, 32, 44), zorder=31)
         fig.text(0.5, 0.56, X['intro1'], fontsize=40, fontweight='bold', color=PV.INK, ha='center', va='center', alpha=a, zorder=31)
         fig.text(0.5, 0.49, X['intro2'], fontsize=26, color=PV.MUTED, ha='center', va='center', alpha=a, zorder=31)
     if fr.get('card') == 'end':
-        fig.patches.append(Rectangle((0, 0.205), 1, 0.701, transform=fig.transFigure, fc='white', alpha=0.9, ec='none', zorder=30))
+        fig.patches.append(Rectangle((0, 0), 1, 0.903, transform=fig.transFigure, fc='white', alpha=0.94, ec='none', zorder=30))
         fig.text(0.5, 0.62, 'osmon', fontsize=44, fontweight='bold', color=PV.NAVY, ha='center', va='center', zorder=31)
         PV.mark(fig, 0.5, 0.76, 105, ink=PV.NAVY, rings=(20, 32, 44), zorder=31)
         fig.text(0.5, 0.54, X['end1'], fontsize=30, fontweight='bold', color=PV.INK, ha='center', va='center', zorder=31)
         fig.text(0.5, 0.47, X['end2'], fontsize=26, color=PV.MUTED, ha='center', va='center', zorder=31)
+    if os.environ.get('LAYOUT_CHECK') and not fr.get('card'): AV.layout_check(fig, f'fog {lang}:{i}')
     fig.savefig(pathlib.Path(C['dir'][lang]) / f'{i:04d}.png', dpi=DPI, facecolor='white'); plt.close(fig)
 
 
@@ -179,25 +159,28 @@ def main():
         return np.clip(np.maximum(gaussian_filter(g, 2.5), spot), 0, 1)
     Fg = {k: field(k) for k in idx}
     count = [int(sum(fogness(D['dv'][j, k], D['dc'][j, k]) >= 0.55 for j in range(len(A2)))) for k in idx]
+    import matplotlib.path as mpath  # the region of each district (14): the smallest region whose border holds its centre (the city inside its oblast)
+    P1 = [[mpath.Path(np.asarray(r_)) for r_ in a_['r']] for a_ in GA['adm1']]
+    def reg(d):
+        inn = [q for q, rings in enumerate(P1) if any(pp.contains_point(tuple(d['c'])) for pp in rings)]
+        q = min(inn, key=lambda q: len(GA['adm1'][q]['r'][0])) if inn else d.get('p'); return AV.reg_of(GA['adm1'][q]['name']['ru']) if q is not None else None
+    rg = [reg(d) for d in A2]
+    tot = [sum(1 for x in rg if x == q) for q in range(14)]
+    cntk = {k: [int(sum(1 for j in range(len(A2)) if rg[j] == q and fogness(D['dv'][j, k], D['dc'][j, k]) >= 0.55)) for q in range(14)] for k in idx}
+    rord = [int(q) for q in np.argsort([-sum(cntk[k][q] for k in idx) / max(tot[q], 1) for q in range(14)], kind='stable')]
     WAT = json.load(open(ROOT / 'prob' / 'geo_water.json')); G = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']
     CTX.update(sea=[np.asarray(r) for r in WAT['ocean']] + [np.asarray(l_['r']) for l_ in WAT['lakes']], lat=lat, lon=lon, relief=PV.relief_layer(EXT[0], EXT[1], LA0, LA1), count=count,
                borders=[([np.asarray(r) for k, c in G.items() if k != 'UZ' for r in c['rings']], '#a3acb6', 1.0, 3), ([np.asarray(r) for a in GA['adm1'] for r in a['r']], '#b7c0ca', 0.8, 3.05),
-                        ([np.asarray(r) for r in G['UZ']['rings']], '#1c2633', 2.6, 3.3)], hl=[f"{loc(times[k]):%H}:00" for k in idx], frames={}, dir={})
+                        ([np.asarray(r) for r in G['UZ']['rings']], '#1c2633', 2.6, 3.3)], hl=[f"{loc(times[k]):%H}:00" for k in idx], frames={}, dir={}, tot=tot, rord=rord)
     N = 12  # in-between frames per 3-hour step
     for lang in langs:
         X = TX[lang]; Lk = 'ru' if lang == 'ru' else 'uz'; F = []
         for n_, k in enumerate(idx):
             j2 = idx[min(n_ + 1, len(idx) - 1)]
-            dist = []
-            for j in np.argsort([-fogness(D['dv'][j, k], D['dc'][j, k]) for j in range(len(A2))]):
-                if fogness(D['dv'][j, k], D['dc'][j, k]) < 0.55 or len(dist) >= 9: break
-                lo_, la_ = A2[j]['c']
-                if any(math.hypot((lo_ - x) * COSL, la_ - y) < 0.55 for x, y, _ in dist) or any(math.hypot((lo_ - t[3]) * COSL, la_ - t[2]) < 0.45 for t in PV.TOWNS): continue
-                dist.append((lo_, la_, A2[j]['name'][Lk].replace(' р-н', '').replace(' tumani', '').replace('г. ', '')))
-            towns = [(vis_text(D['tv'][t, k], D['tc'][t, k], X), float(fogness(D['tv'][t, k], D['tc'][t, k]))) for t in range(len(PV.TOWNS))]
+            dots = [tuple(A2[j]['c']) for j in range(len(A2)) if fogness(D['dv'][j, k], D['dc'][j, k]) >= 0.55]
             for q in range(N if n_ < len(idx) - 1 else 1):
                 a = q / N; t = loc(times[k])
-                F.append(dict(F=(1 - a) * Fg[k] + a * Fg[j2], dist=dist, towns=towns, n=count[n_], s=n_, when=f"{X['wd'][t.weekday()]} {t:%d.%m} · {t:%H}:00", prog=(n_ + a) / max(1, len(idx) - 1), d=2.25 / N))
+                F.append(dict(F=(1 - a) * Fg[k] + a * Fg[j2], dots=dots, cnt=cntk[k], n=count[n_], s=n_, when=f"{X['wd'][t.weekday()]} {t:%d.%m} · {t:%H}:00", prog=(n_ + a) / max(1, len(idx) - 1), d=2.25 / N))
         F[-1] = dict(F[-1], d=1.5)
         intro = [dict(F[0], card='intro', a=1.0, fade=0.0, d=1.4)] + [dict(F[0], card='intro', a=float(a_), fade=float(1 - a_), d=0.07) for a_ in np.linspace(1, 0, 9)[1:]]
         CTX['frames'][lang] = intro + F + [dict(F[-1], card='end', d=3.0)]; CTX['dir'][lang] = tempfile.mkdtemp()

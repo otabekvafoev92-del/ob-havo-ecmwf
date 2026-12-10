@@ -42,3 +42,10 @@ Applies to `tools/radar_video.py` (`AREA == 'ca'`) and to every new map of the r
 - A short explanation of what the video shows sits on the video itself, in free space outside Uzbekistan.
 - The source and the signature go under the list on the right, never over the map.
 - Check: `LAYOUT_CHECK=1 python tools/air_video.py …` prints every pair of texts that overlap; it must print nothing.
+
+## Fog (tools/fog_video.py) — the same layout
+
+The big map with the fog field and the districts in fog as small dots; on each of the 14 regions a circle with the number
+of its districts in fog this hour (green 0, grey some, dark grey 30 % and more); on the right the 14 regions —
+«districts in fog / all districts» with a bar, hour by hour, in a fixed order; the legend (visibility) in the lower-left
+corner, the time in the upper-right, the explanation on the video. No chart under the map.
