@@ -35,7 +35,7 @@ MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgus
        'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']}
 TX = {'uz': dict(plo='Yog‘in kam', pmm='O‘n kunlik yog‘in (mm)', phi='Yog‘in ko‘p', sl='Viloyatlar · qor', sls='qor ehtimoli · qor qalinligi · kunlar', slo='Qor kam ehtimol', spr='Qor ehtimoli (%)', shi='Qor ehtimoli yuqori', s='Qor', ns='ECMWF EC46 prognozi: o‘n kunlikda qayerda qor\nyog‘ish ehtimoli yuqori, %. Qanchalik to‘q binafsha\nbo‘lsa, qor shunchalik ehtimolli.', sm='sm', dy='kun',sn='qor', title='O‘n kunlik prognoz · ECMWF', t='Harorat', p='Yog‘in', dec='o‘n kunlik', cool='Me’yordan sovuqroq', warm='Me’yordan iliqroq', anom='Farq (°C)',
                  dry='Me’yordan qurg‘oqroq', wet='Me’yordan namroq', pct='Me’yorga nisbatan (%)', lt='Viloyatlar · harorat', lts='o‘rtacha harorat · me’yordan farq',
-                 lp='Viloyatlar · yog‘in', lps='mm · me’yorga nisbatan %', nt='ECMWF EC46 prognozi: o‘n kunlikning o‘rtacha harorati\nme’yordan (1991–2020) qanchaga farq qiladi.\nQizil — iliqroq, ko‘k — sovuqroq.',
+                 lp='Viloyatlar · yog‘in', lps='mm · me’yorga nisbatan %', nt='ECMWF EC46 prognozi: o‘n kunlikning o‘rtacha harorati\nme’yordan (1991–2020) qanchaga farq qiladi.\nQizil — iliqroq, ko‘k — sovuqroq; ramkada — viloyat.',
                  np='ECMWF EC46 prognozi: o‘n kunda qayerga qancha yog‘in\ntushadi (mm). Ramkada — viloyat bo‘yicha mm;\nbinafsha ramka — qor ehtimoli 50% dan yuqori.', rel=['ishonchlilik yuqori', 'ishonchlilik o‘rtacha', 'ishonchlilik past'],
                  intro1='O‘n kunlik prognoz', intro2='ECMWF EC46 · 14 viloyat bo‘yicha', end1='Shahringiz uchun prognoz', end2='Telegram-botda: @ObHavo_ECMWF_bot', src='ECMWF EC46 · ERA5-Land me’yori 1991–2020'),
       'ru': dict(plo='Осадков мало', pmm='Осадки за декаду (мм)', phi='Осадков много', sl='Области · снег', sls='вероятность снега · толщина · дни', slo='Снег маловероятен', spr='Вероятность снега (%)', shi='Снег вероятен', s='Снег', ns='Прогноз ECMWF EC46: где снег за декаду вероятнее, %.\nЧем темнее фиолетовый, тем вероятнее снег.', sm='см', dy='дн.',sn='снег', title='Прогноз по декадам · ECMWF', t='Температура', p='Осадки', dec='декада', cool='Холоднее нормы', warm='Теплее нормы', anom='Аномалия (°C)',
@@ -67,6 +67,17 @@ def field(daily, start, end, kind):
     if lons[0] > lons[-1]: lons, G = lons[::-1], G[:, ::-1]
     U = 6; Z = gaussian_filter(zoom(G, U, order=1), 2.0)
     return np.linspace(lons[0], lons[-1], Z.shape[1]), np.linspace(lats[0], lats[-1], Z.shape[0]), Z
+
+
+def tfield(daily, start, end, regs, rings):
+    """the temperature anomaly as a smooth field between the regions (each region's calibrated anomaly at its centre, blended by distance):
+    an anomaly is large-scale, and the raw model points would only show the mountains (their own climate), not the anomaly; → (lon, lat, grid) or None"""
+    pts = [(float(np.mean(np.vstack(rings[k])[:, 0])), float(np.mean(np.vstack(rings[k])[:, 1])), regs[k]) for k in range(len(regs)) if regs[k] is not None and rings[k]]
+    if len(pts) < 3: return None
+    lon = np.linspace(55, 74, 380); lat = np.linspace(36.5, 46.2, 200); LO, LA = np.meshgrid(lon, lat); num = np.zeros_like(LO); den = np.zeros_like(LO)
+    for x, y, v in pts:
+        w = 1.0 / (((LO - x) * COSL) ** 2 + (LA - y) ** 2 + 0.15) ** 1.5; num += w * v; den += w
+    return lon, lat, num / den
 
 
 def klass(v, edges):
@@ -114,7 +125,7 @@ def draw(job):
     a_in = fr.get('fill', 1.0)
     if sc.get('field') is not None:  # where it falls: the field in the legend's classes, clipped to Uzbekistan's border
         from matplotlib.patches import PathPatch; from matplotlib.path import Path as MP
-        lo_, la_, Z = sc['field']; E, CC = (PM, PM_C) if which == 'p' else (SA, SA_C)
+        lo_, la_, Z = sc['field']; E, CC = {'t': (TA, TA_C), 'p': (PM, PM_C), 's': (SA, SA_C)}[which]
         cs = ax.contourf(lo_, la_, Z, levels=[-1e9] + E + [1e9], colors=CC, alpha=0.92 * a_in, antialiased=True, zorder=2)
         clip = PathPatch(MP.make_compound_path(*[MP(np.asarray(r_)) for r_ in C['uzrings']]), transform=ax.transData, fc='none', ec='none'); ax.add_patch(clip); cs.set_clip_path(clip)
     else:
@@ -188,7 +199,7 @@ def main():
                 if not x: continue
                 vt[k] = (x['t_anom'], 0, TA_C[klass(x['t_anom'], TA)], x['t_med']); vp[k] = (x['p_med'], x['p_pct'], PA_C[klass(x['p_pct'], PA)], x.get('snow_prob') or 0, x.get('snow_cm') or 0)
             ok = [k for k in range(14) if vt[k]]
-            scenes.append(dict(d=dec, n=di + 1, w='t', vals=vt, rel=rel, order=sorted(ok, key=lambda k: -vt[k][0])))
+            scenes.append(dict(d=dec, n=di + 1, w='t', vals=vt, rel=rel, order=sorted(ok, key=lambda k: -vt[k][0]), field=tfield(daily, dec['start'], dec['end'], [v[0] if v else None for v in vt], rings)))
             scenes.append(dict(d=dec, n=di + 1, w='p', vals=vp, rel=rel, order=sorted(ok, key=lambda k: -vp[k][0]), field=field(daily, dec['start'], dec['end'], 'p')))
             vs = [None] * 14
             for k in range(14):

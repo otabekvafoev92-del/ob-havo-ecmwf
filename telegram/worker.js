@@ -3593,8 +3593,16 @@ async function chanDvid(env, mi, day) {  // the decade forecast (EC46, 14 region
     const blocks = J.decades.map(d => [`🗓 <b>${lab(d)}</b> · ${x[2][d.rel]}`, `🌡 ${x[3]} <b>${f1(d.t_anom)}°</b> · 🌧 ${x[4]} <b>${Math.round(d.p_pct)}%</b>${d.snow_prob != null && d.snow_prob >= 0.3 ? ` · ❄️ ${x[5]} ${Math.round(d.snow_prob * 100)}%` : ''}`, ...(d.comment && d.comment[L] ? [`<i>${esc(String(d.comment[L]).replace(/^.*?(Xulosa|Вывод|Conclusion):\s*/, ''))}</i>`] : [])]);
     return fitCaption(`${x[0]}\n${x[1]}`, blocks, `<i>${x[6]}</i>`); };
   for (const L of ['ru', 'en']) await langKeep(env, 'dvid', L, cap(L), [raw(`dvid_${L}.mp4`)]);
-  const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: raw('dvid_uz.mp4'), supports_streaming: true, width: 1920, height: 1080, caption: cap('uz'), parse_mode: 'HTML', nosig: true, reply_markup: chanKb('dvid') });
-  if (!r.ok) { console.log('chan dvid', r.description); await setKv(env, 'chan_dvid_sha', ''); }
+  // first to the owner, in the bot: the channel gets it when the owner presses «📢 Kanalga» (10.12.2026: the owner reviews the new look)
+  await setKv(env, 'dvid_pending', JSON.stringify({ video: raw('dvid_uz.mp4'), cap: cap('uz') })); const admin = await kv(env, 'admin');
+  const r = admin ? await tg(env, 'sendVideo', { chat_id: admin, video: raw('dvid_uz.mp4'), supports_streaming: true, width: 1920, height: 1080, caption: cap('uz'), parse_mode: 'HTML', nosig: true,
+    reply_markup: { inline_keyboard: [[{ text: '📢 Kanalga yuborish · В канал', callback_data: 'DVP:uz' }], [RU_BTN('dvid'), EN_BTN('dvid')]] } }) : { ok: false, description: 'no admin' };
+  if (!r.ok) { console.log('dvid preview', r.description); await setKv(env, 'chan_dvid_sha', ''); await setKv(env, `chan_dvid_${day}`, ''); }
+}
+async function dvidToChannel(env) {  // «📢 Kanalga yuborish» under the owner's preview: the decade video goes to the channel
+  const P = JSON.parse((await kv(env, 'dvid_pending')) || 'null'); if (!P) return { ok: false, description: 'nothing pending' };
+  await setKv(env, 'dvid_pending', '');
+  return tg(env, 'sendVideo', { chat_id: CHAN, video: P.video, supports_streaming: true, width: 1920, height: 1080, caption: P.cap, parse_mode: 'HTML', nosig: true, reply_markup: chanKb('dvid') });
 }
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7) return;
@@ -4323,6 +4331,7 @@ async function handle0(up, env) {
     if (String(chat.id) === (await kv(env, 'admin'))) { await tg(env, 'sendMessage', { chat_id: chat.id, text: HELP[lang], parse_mode: 'HTML', reply_markup: helpKb(lang) }); return tg(env, 'sendMessage', { chat_id: chat.id, text: T[lang].pick, reply_markup: countryRk(lang) }); }
     return proceed(env, chat.id, cb.from, lang);
   }
+  if (kind === 'DVP' && chat.type === 'private' && String(chat.id) === (await kv(env, 'admin'))) { const r = await dvidToChannel(env); return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: r.ok ? '✅ Kanalga yuborildi' : `⚠️ ${r.description || 'xato'}`, show_alert: !r.ok }); }
   if (kind === 'AC' && chat.type === 'private' && String(chat.id) === (await kv(env, 'admin'))) return sendChanges(env, chat.id);
   if (kind === 'AD' && chat.type === 'private' && String(chat.id) === (await kv(env, 'admin'))) return sendDynamics(env, chat.id, +(id || 14));
   if ((kind === 'AU' || kind === 'AY') && chat.type === 'private') return privateMsg({ chat, from: cb.from, message_id: cb.message.message_id, text: kind === 'AU' ? '/users' : '/yt' }, env);
