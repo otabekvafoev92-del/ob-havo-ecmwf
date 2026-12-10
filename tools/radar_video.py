@@ -70,9 +70,9 @@ CCOL = ['#ffd166', '#06d6a0', '#ef476f', '#8ecae6', '#c77dff', '#f4a261']
 WD = {'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], 'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], 'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']}
 MON = {'ru': ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'], 'uz': ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'], 'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']}
 TX = {
-    'ru': dict(w='Ветер', wu='Скорость ветра на 10 м, м/с', chart_w='Ветер, м/с', p='Осадки', t='Температура', area='Центральная Азия', h72='72 часа', pu='Сумма за 3 часа, мм', tu='Температура воздуха на 2 м, °C', rain='дождь', snow='снег', model='Прогноз', run='запуск', upd='Обновлено', tz='Asia/Tashkent', now='сейчас', chart_p='Осадки за 3 часа, мм', chart_t='Температура, °C', test='ТЕСТОВЫЕ ДАННЫЕ'),
-    'uz': dict(w='Shamol', wu='10 m balandlikdagi shamol tezligi, m/s', chart_w='Shamol, m/s', p='Yog‘in', t='Harorat', area='Markaziy Osiyo', h72='72 soat', pu='3 soatlik miqdor, mm', tu='2 m balandlikdagi havo harorati, °C', rain='yomg‘ir', snow='qor', model='Prognoz', run='ishga tushirilgan', upd='Yangilandi', tz='Asia/Tashkent', now='hozir', chart_p='3 soatlik yog‘in, mm', chart_t='Harorat, °C', test='SINOV MA’LUMOTLARI'),
-    'en': dict(w='Wind', wu='Wind speed at 10 m, m/s', chart_w='Wind, m/s', p='Precipitation', t='Temperature', area='Central Asia', h72='72 hours', pu='3-hour total, mm', tu='Air temperature at 2 m, °C', rain='rain', snow='snow', model='Forecast', run='run', upd='Updated', tz='Asia/Tashkent', now='now', chart_p='3-hour precipitation, mm', chart_t='Temperature, °C', test='TEST DATA')}
+    'ru': dict(cold='холодно', hot='жарко', little='слабые', alot='сильные', w='Ветер', wu='Скорость ветра на 10 м, м/с', chart_w='Ветер, м/с', p='Осадки', t='Температура', area='Центральная Азия', h72='72 часа', pu='Сумма за 3 часа, мм', tu='Температура воздуха на 2 м, °C', rain='дождь', snow='снег', model='Прогноз', run='запуск', upd='Обновлено', tz='Asia/Tashkent', now='сейчас', chart_p='Осадки за 3 часа, мм', chart_t='Температура, °C', test='ТЕСТОВЫЕ ДАННЫЕ'),
+    'uz': dict(cold='sovuq', hot='issiq', little='kuchsiz', alot='kuchli', w='Shamol', wu='10 m balandlikdagi shamol tezligi, m/s', chart_w='Shamol, m/s', p='Yog‘in', t='Harorat', area='Markaziy Osiyo', h72='72 soat', pu='3 soatlik miqdor, mm', tu='2 m balandlikdagi havo harorati, °C', rain='yomg‘ir', snow='qor', model='Prognoz', run='ishga tushirilgan', upd='Yangilandi', tz='Asia/Tashkent', now='hozir', chart_p='3 soatlik yog‘in, mm', chart_t='Harorat, °C', test='SINOV MA’LUMOTLARI'),
+    'en': dict(cold='cold', hot='hot', little='light', alot='heavy', w='Wind', wu='Wind speed at 10 m, m/s', chart_w='Wind, m/s', p='Precipitation', t='Temperature', area='Central Asia', h72='72 hours', pu='3-hour total, mm', tu='Air temperature at 2 m, °C', rain='rain', snow='snow', model='Forecast', run='run', upd='Updated', tz='Asia/Tashkent', now='now', chart_p='3-hour precipitation, mm', chart_t='Temperature, °C', test='TEST DATA')}
 
 # ---- palettes ----
 P_LEV = [0.1, 0.3, 0.6, 1, 2, 3, 5, 8, 12, 20, 30]
@@ -487,7 +487,7 @@ class Radar:
 
     def legend(self):
         F, X = self.fig, self.X; Y = self.lay
-        if Y.get('legbox') and self.which != 'wind': bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.93, zorder=2))
+        if Y.get('legbox') and self.which not in ('wind', 'temp', 'precip'): bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.93, zorder=2))
         ax = F.add_axes(Y['leg']); ax.set_zorder(4); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
         if self.which == 'wind':
             ax.remove(); from matplotlib.patches import Rectangle as Rc
@@ -504,11 +504,22 @@ class Radar:
                 F.text((xa + xb) / 2, y - 0.04, nm, fontsize=10.5, color='#2b3a4d', ha='center', va='top', zorder=3)
             F.text(x0, y + h + 0.012, X['wu'].split(' · ')[0], fontsize=13, fontweight='bold', color='#14233a', va='bottom', zorder=3)
             F.text(x0 + w, y + h + 0.012, {'ru': 'линии — границы классов', 'uz': 'chiziqlar — sinf chegaralari', 'en': 'lines: class boundaries'}[self.L], fontsize=10.5, color='#5b6b7e', ha='right', va='bottom', zorder=3)
+        elif self.which == 'temp' and Y.get('legbox'):  # the one legend of the project (tools/legend_bar.py): cold ◄ the temperature ► hot, the map's own gradient
+            ax.remove(); import legend_bar as LB
+            LB.bar(F, 0.026, 0.05, 0.376, 0.022, cmap=T_CMAP, vmin=T_MIN, vmax=T_MAX, ticks=[-30, -20, -10, 0, 10, 20, 30, 40], lo=X['cold'], mid=X['tu'].replace(', °C', ' (°C)'), hi=X['hot'],
+                   fmt=lambda v: (f'+{v}' if v > 0 else str(v).replace('-', '−')), card=(0.014, 0.018, 0.40, 0.11), z=10)
         elif self.which == 'temp':
             ax.imshow(np.linspace(0, 1, 256)[None, :], cmap=T_CMAP, aspect='auto', extent=(T_MIN, T_MAX, 0, 1)); ax.set_xlim(T_MIN, T_MAX)
             for v in range(-30, 43, 10):
                 F.text(Y['leg'][0] + Y['leg'][2] * (v - T_MIN) / (T_MAX - T_MIN), Y['leg_lab'], f'{v:+d}'.replace('+0', '0') if v else '0', fontsize=11.5, color='#2b3a4d', ha='center', va='center')
             F.text(Y['leg_cap'][0], Y['leg_cap'][1], X['tu'], fontsize=12.5, color='#2b3a4d', va='bottom')
+        elif Y.get('legbox'):  # precipitation: two bars (rain, snow), the same classes as the map, little ◄ the 3-hour total ► a lot
+            ax.remove(); import legend_bar as LB
+            F.patches.append(matplotlib.patches.FancyBboxPatch((0.014, 0.018), 0.40, 0.15, boxstyle='round,pad=0,rounding_size=0.006', transform=F.transFigure, fc='#ffffffee', ec='#14233a1f', lw=1, zorder=10))
+            rc = [matplotlib.colors.to_hex(c[:3]) for c in RAIN_L]; sc = [matplotlib.colors.to_hex(c[:3]) for c in SNOW_L]
+            LB.bar(F, 0.026 + 0.05, 0.098, 0.326, 0.018, colors=rc, ticks=[], lo=X['little'], mid=X['pu'], hi=X['alot'], arrows=False, z=10, fs=10)
+            LB.bar(F, 0.026 + 0.05, 0.05, 0.326, 0.018, colors=sc, ticks=P_LEV[1:], arrows=False, z=10, fs=10, fmt=lambda v: f'{v:g}'.replace('.', ','))
+            F.text(0.026, 0.107, X['rain'], fontsize=11.5, fontweight='bold', color='#14233a', va='center', zorder=12); F.text(0.026, 0.059, X['snow'], fontsize=11.5, fontweight='bold', color='#14233a', va='center', zorder=12)
         else:
             n = len(P_LEV) - 1; ax.set_xlim(0, n); ax.set_ylim(0, 2)
             for i in range(n):
