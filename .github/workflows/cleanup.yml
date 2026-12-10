@@ -1,0 +1,17 @@
+name: Cleanup (old artifacts)
+# keeps GitHub light: the artifacts of the runs older than 3 days are deleted (the forecasts are rebuilt every day); weekly and on demand
+on:
+  schedule: [{cron: '17 2 * * 1'}]
+  workflow_dispatch: {}
+permissions: {actions: write, contents: read}
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          cut=$(date -u -d '3 days ago' +%FT%TZ); n=0
+          gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" --paginate --jq ".artifacts[] | select(.created_at < \"$cut\") | .id" > ids.txt || true
+          while read id; do gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" >/dev/null && n=$((n+1)); done < ids.txt
+          echo "deleted $n artifacts older than $cut"
