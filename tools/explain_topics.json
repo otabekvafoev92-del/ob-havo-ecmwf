@@ -155,5 +155,33 @@
     "В Узбекистане сильный ветер часто приходит с холодным фронтом. Особенно сильно дует у входа в Ферганскую долину, возле Бекабада и Коканда.",
     "В сильный ветер не стойте рядом с деревьями, столбами и рекламными щитами. Ветер больше пятнадцати метров в секунду уже считается сильным."]}},
  {"id": "snowflake-six", "day": "2026-12-06", "scene": ["snowfall", "frost", "snowline", "city"], "uz": {"title": "Nega qor parchasi olti nurli?", "slides": ["Qor parchasi — bulutda suv bug‘idan to‘g‘ridan-to‘g‘ri o‘sgan muz kristali. Uning deyarli har doim oltita nuri bo‘ladi.", "Muzda suv molekulalari olti burchakli panjara hosil qiladi. Shaklni harorat va namlik belgilaydi: −15° atrofida yulduzcha, −5° atrofida igna o‘sadi.", "Toshkentda qor ko‘pincha 0° atrofida yog‘adi: parchalar yopishib, yirik «laylak qor» bo‘lib tushadi. Chimyonda sovuqda esa qor quruq va yumshoq.", "Ho‘l qor og‘ir: u daraxt shoxlarini va simlarni sindirishi mumkin. Daraxt va mashinadagi qorni vaqtida tozalang, simlar ostida turmang."]}, "ru": {"title": "Почему у снежинки шесть лучей?", "slides": ["Снежинка — это кристалл льда, который вырос в облаке прямо из водяного пара. Почти у каждой снежинки шесть лучей.", "Молекулы воды во льду складываются в шестиугольную решётку. А форму задают температура и влажность: около минус 15° растут звёздочки, около минус 5° иголки.", "В Ташкенте снег часто идёт при температуре около нуля. Снежинки слипаются и падают крупными хлопьями. А в горах, в Чимгане, в мороз снег сухой и пушистый.", "Мокрый снег тяжёлый: он ломает ветки и рвёт провода. Вовремя стряхивайте снег с деревьев и машины и не стойте под проводами."]}},
-{"id": "chilla", "day": "2026-12-09", "scene": ["snowfall", "globe", "highnight", "frost"], "uz": {"title": "Qishki chilla nima?", "slides": ["Chilla — xalq taqvimida qishning eng sovuq 40 kuni. U dekabr oxirida, eng qisqa kundan keyin boshlanadi va fevral boshigacha davom etadi.", "Nega eng qisqa kunda emas, keyin sovuqroq? Tun kundan uzun, yer va havo kunduzi olgan issiqlikdan ko‘ra ko‘proq issiqlikni yo‘qotishda davom etadi.", "O‘zbekistonda eng sovuq oy — yanvar. Ayozli kunlar, qirov, yo‘llarda muz va tumanlar aynan chilla davriga to‘g‘ri keladi.", "Chillada suv quvurlarini o‘rang, yo‘lda ehtiyot bo‘ling. Xalq «kichik chilla»ni ham biladi: fevraldagi 20 kunlik oxirgi sovuqlar."]}, "ru": {"title": "Что такое зимняя чилля?", "slides": ["Чилля в народном календаре это сорок самых холодных дней зимы. Она начинается в конце декабря, после самого короткого дня, и длится до начала февраля.", "Почему холоднее не в самый короткий день, а позже? Ночь всё ещё длиннее дня, и земля с воздухом теряют больше тепла, чем получают от солнца.", "В Узбекистане самый холодный месяц январь. Морозные дни, иней, гололёд на дорогах и туманы чаще всего приходятся как раз на чиллю.", "В чиллю утеплите водопроводные трубы и будьте осторожны на дорогах. А ещё есть малая чилля: двадцать дней последних холодов в феврале."]}}
+{"id": "chilla", "day": "2026-12-09", "scene": ["snowfall", "globe", "highnight", "frost"], "uz": {"title": "Qishki chilla nima?", "slides": ["Chilla — xalq taqvimida qishning eng sovuq 40 kuni. U dekabr oxirida, eng qisqa kundan keyin boshlanadi va fevral boshigacha davom etadi.", "Nega eng qisqa kunda emas, keyin sovuqroq? Tun kundan uzun, yer va havo kunduzi olgan issiqlikdan ko‘ra ko‘proq issiqlikni yo‘qotishda davom etadi.", "O‘zbekistonda eng sovuq oy — yanvar. Ayozli kunlar, qirov, yo‘llarda muz va tumanlar aynan chilla davriga to‘g‘ri keladi.", "Chillada suv quvurlarini o‘rang, yo‘lda ehtiyot bo‘ling. Xalq «kichik chilla»ni ham biladi: fevraldagi 20 kunlik oxirgi sovuqlar."]}, "ru": {"title": "Что такое зимняя чилля?", "slides": ["Чилля в народном календаре это сорок самых холодных дней зимы. Она начинается в конце декабря, после самого короткого дня, и длится до начала февраля.", "Почему холоднее не в самый короткий день, а позже? Ночь всё ещё длиннее дня, и земля с воздухом теряют больше тепла, чем получают от солнца.", "В Узбекистане самый холодный месяц январь. Морозные дни, иней, гололёд на дорогах и туманы чаще всего приходятся как раз на чиллю.", "В чиллю утеплите водопроводные трубы и будьте осторожны на дорогах. А ещё есть малая чилля: двадцать дней последних холодов в феврале."]}},
+ {
+   "id": "aqi-pm25",
+   "day": "2026-12-10",
+   "scene": [
+     "city",
+     "inversion",
+     "dust2",
+     "fog2"
+   ],
+   "uz": {
+     "title": "Havo sifati indeksi (AQI) nima?",
+     "slides": [
+       "AQI — havo qanchalik toza ekanini ko‘rsatuvchi shkala. 0–50 yaxshi, 101–150 sezgir odamlar uchun zararli, 150 dan yuqori esa hamma uchun zararli.",
+       "Asosiy xavf — PM2.5 zarrachalari. Ular soch tolasidan taxminan 30 marta ingichka, o‘pkaga chuqur kirib, qonga ham o‘tishi mumkin.",
+       "Qishda Toshkentda AQI tez-tez 150 dan oshadi: shamol yo‘q, inversiya tutun va chang zarrachalarini shahar ustida ushlab turadi.",
+       "AQI yuqori bo‘lsa, ochiq havoda yugurmang, derazani kam oching, ko‘chada N95 niqob taqing. Yomg‘ir va shamol havoni tez tozalaydi."
+     ]
+   },
+   "ru": {
+     "title": "Что такое индекс качества воздуха?",
+     "slides": [
+       "Индекс качества воздуха показывает, насколько чист воздух. От 0 до 50 хорошо, от 101 до 150 вредно для чувствительных людей, выше 150 вредно для всех.",
+       "Главная опасность это мелкие частицы PM2.5. Они примерно в 30 раз тоньше волоса, проникают глубоко в лёгкие и даже в кровь.",
+       "Зимой в Ташкенте индекс часто выше 150. Ветра нет, а инверсия держит дым и пыль над городом, как крышка над кастрюлей.",
+       "При высоком индексе не бегайте на улице, реже проветривайте, надевайте маску N95. Дождь и ветер быстро очищают воздух."
+     ]
+   }
+ }
 ]
