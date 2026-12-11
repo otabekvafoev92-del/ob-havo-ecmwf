@@ -3629,10 +3629,56 @@ async function chanDvid(env, mi) {  // ONE preview to the owner (10.12.2026), th
   const r = await dvidSend(env, admin, 'uz').catch(e => ({ ok: false, description: e && e.message }));
   await setKv(env, 'dvid_admin_once2', r && r.ok ? 'done' : '');
 }
+// ❄️ «Qor qachon?» — the chance of snow for the 14 regions for 15 days from the 51 ECMWF ensemble members (what Uzhydromet does not publish: one forecast, not a probability).
+// In the channel Mon and Thu 17:00 and once on 11.12.2026 (the owner: «публикуй интересный пост»); ru / en behind the buttons
+const SN14 = [['Toshkent sh.', 'г. Ташкент', 'Tashkent city', 41.31, 69.28], ['Toshkent vil.', 'Ташкентская обл.', 'Tashkent reg.', 41.0, 69.9], ['Sirdaryo', 'Сырдарья', 'Syrdarya', 40.49, 68.78],
+  ['Jizzax', 'Джизак', 'Jizzakh', 40.12, 67.84], ['Samarqand', 'Самарканд', 'Samarkand', 39.65, 66.96], ['Farg‘ona', 'Фергана', 'Fergana', 40.38, 71.79], ['Namangan', 'Наманган', 'Namangan', 41.0, 71.67],
+  ['Andijon', 'Андижан', 'Andijan', 40.78, 72.34], ['Qashqadaryo', 'Кашкадарья', 'Kashkadarya', 38.86, 65.79], ['Surxondaryo', 'Сурхандарья', 'Surkhandarya', 37.22, 67.28], ['Buxoro', 'Бухара', 'Bukhara', 39.77, 64.42],
+  ['Navoiy', 'Навои', 'Navoi', 40.1, 65.38], ['Xorazm', 'Хорезм', 'Khorezm', 41.55, 60.63], ['Qoraqalpog‘iston', 'Каракалпакстан', 'Karakalpakstan', 42.46, 59.61]];
+async function snow15Data() {
+  const q = `latitude=${SN14.map(r => r[3]).join(',')}&longitude=${SN14.map(r => r[4]).join(',')}&daily=snowfall_sum,temperature_2m_min&models=ecmwf_ifs025&forecast_days=15&timezone=Asia%2FTashkent`;
+  const j = await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?${q}`, { signal: AbortSignal.timeout(20000) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const A = Array.isArray(j) ? j : j ? [j] : []; if (A.length !== SN14.length) return null;
+  return A.map((o, i) => { const d = o.daily || {}, ks = Object.keys(d).filter(k => /^snowfall_sum(_member\d+)?$/.test(k)), kt = Object.keys(d).filter(k => /^temperature_2m_min(_member\d+)?$/.test(k));
+    if (ks.length < 20) return null;
+    const days = (d.time || []).map((t, n) => { const v = ks.map(k => d[k][n]).filter(x => x != null), tm = kt.map(k => d[k][n]).filter(x => x != null).sort((a, b) => a - b);
+      return { t, p: v.length ? v.filter(x => x >= 1).length / v.length : 0, tmin: tm.length ? tm[Math.floor(tm.length / 2)] : null }; });
+    return { r: SN14[i], days, n: ks.length };
+  });
+}
+function snow15Text(D, L, ny) {
+  const li = { uz: 0, ru: 1, en: 2 }[L], MN = { uz: UZMN, ru: RUMN, en: ENMN }[L], dl = t => { const x = new Date(t + 'T12:00:00Z'); return L === 'uz' ? `${x.getUTCDate()}-${MN[x.getUTCMonth()].slice(0, 3)}` : `${x.getUTCDate()} ${MN[x.getUTCMonth()].slice(0, 3)}`; };
+  const X = { uz: ['❄️ <b>Qor qachon yog‘adi?</b> · 15 kunlik ehtimol', 'ECMWF ansambli: {n} ta variantning nechtasida 1 sm dan ortiq qor', 'Eng katta ehtimol', 'kun ≥30%', 'Qor kutilmaydi', '🗓 <b>Toshkent sh. kunlar bo‘yicha</b>', '🎄 <b>Yangi yil-chi?</b>', '31-dekabr hali 15 kundan uzoqda. ECMWF EC46 oylik prognozi: 21–31-dekabr o‘n kunligida O‘zbekiston bo‘yicha o‘rtacha qor ehtimoli <b>{p}%</b>. Har dushanba va payshanba yangilaymiz.', 'Bitta prognoz emas — {n} ta model variantidan ehtimol. Shu sababli bu sonlar «yog‘adi / yog‘maydi»dan aniqroq.'],
+    ru: ['❄️ <b>Когда пойдёт снег?</b> · вероятность на 15 дней', 'Ансамбль ECMWF: доля вариантов (из {n}) с более чем 1 см снега за день', 'Максимум', 'дн. ≥30%', 'Снега не ожидается', '🗓 <b>г. Ташкент по дням</b>', '🎄 <b>А Новый год?</b>', 'До 31 декабря больше 15 дней. Месячный прогноз ECMWF EC46: вероятность снега в декаду 21–31 декабря в среднем по Узбекистану <b>{p}%</b>. Обновляем по понедельникам и четвергам.', 'Не один прогноз, а вероятность по {n} вариантам модели — поэтому эти цифры честнее, чем «будет / не будет».'],
+    en: ['❄️ <b>When will it snow?</b> · 15-day chance', 'ECMWF ensemble: how many of {n} runs give more than 1 cm of snow', 'Peak', 'days ≥30%', 'No snow expected', '🗓 <b>Tashkent city day by day</b>', '🎄 <b>And New Year?</b>', 'Dec 31 is still more than 15 days away. ECMWF EC46 monthly outlook: chance of snow for Dec 21–31, Uzbekistan average, is <b>{p}%</b>. Updated every Monday and Thursday.', 'Not one forecast but a probability from {n} model runs — more honest than a plain “yes / no”.'] }[L];
+  const n = D[0].n, rows = D.map(x => { const top = x.days.reduce((a, b) => b.p > a.p ? b : a), k = x.days.filter(d => d.p >= 0.3).length; return { x, top, k }; }).sort((a, b) => b.top.p - a.top.p || b.k - a.k);
+  const ic = p => p >= 0.6 ? '🔵' : p >= 0.3 ? '🟣' : p >= 0.1 ? '⚪️' : '▫️';
+  const lines = rows.map(({ x, top, k }) => top.p < 0.1 ? `▫️ ${esc(x.r[li])} — ${X[4]}` : `${ic(top.p)} <b>${esc(x.r[li])}</b> — ${dl(top.t)} <b>${Math.round(top.p * 100)}%</b>${k ? ` · ${k} ${X[3]}` : ''}`);
+  const T = D[0].days.filter(d => d.p >= 0.1).slice(0, 8).map(d => `${dl(d.t)} ${Math.round(d.p * 100)}%${d.tmin != null ? ` (${d.tmin > 0.5 ? '+' : d.tmin < -0.5 ? '−' : ''}${Math.abs(Math.round(d.tmin))}°)` : ''}`);
+  const out = [X[0], `<i>${X[1].replace('{n}', n)}</i>`, '', ...lines];
+  if (T.length) out.push('', X[5], T.join(' · '));
+  if (ny != null) out.push('', X[6], X[7].replace('{p}', Math.round(ny * 100)));
+  out.push('', `<i>${X[8].replace('{n}', n)}</i>`);
+  return out.join('\n');
+}
+async function chanSnow15(env, force) {
+  const D = await snow15Data(); if (!D || D.some(x => !x)) { console.log('snow15: no data'); return { ok: false, description: 'no data' }; }
+  const dv = await dvidData(env).catch(() => null), dec = dv && dv.J.decades.find(d => d.start <= '2026-12-31' && d.end >= '2026-12-31'), ny = dec && dec.snow_prob != null ? dec.snow_prob : null;
+  for (const L of ['ru', 'en']) await langKeep(env, 'snow15', L, snow15Text(D, L, ny));
+  return tg(env, 'sendMessage', { chat_id: CHAN, text: snow15Text(D, 'uz', ny), parse_mode: 'HTML', nosig: true, disable_web_page_preview: true, reply_markup: chanKb('snow15') });
+}
+async function snow15Tick(env, mi, day) {
+  const wd = new Date(day + 'T12:00:00Z').getUTCDay(), once = day === '2026-12-11' && mi >= 930;
+  if (!once && !((wd === 1 || wd === 4) && mi >= 1020 && mi < 1200)) return;
+  const key = `chan_snow15_${day}`; if (await kv(env, key)) return; await setKv(env, key, '1');
+  const r = await chanSnow15(env).catch(e => ({ ok: false, description: e && e.message }));
+  if (!r || !r.ok) { console.log('snow15', r && r.description); const a = await kv(env, 'admin'); if (a) await tg(env, 'sendMessage', { chat_id: a, text: `❄️ snow15: ${r && r.description}` }); }
+}
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7) return;
   const mi = now.getUTCHours() * 60 + now.getUTCMinutes();
   await chanDvid(env, mi).catch(e => console.log('chanDvid', e && e.message));
+  await snow15Tick(env, mi, day).catch(e => console.log('snow15', e && e.message));
   await chanMtn(env, mi, day);
   await chanAir(env, mi, day).catch(e => console.log('chanAir', e && e.message));
   await chanSched(env);
