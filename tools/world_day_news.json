@@ -1,25 +1,5 @@
 [
  {
-  "day": "2026-12-03",
-  "lat": 32.5,
-  "lon": -117.0,
-  "src": "Euronews",
-  "uz_t": "Meksika: Tixuanada toshqin",
-  "uz": "Tixuana va Rosaritoda suv 1,5 m gacha ko‘tarildi: 257 kishi qutqarildi, 231 kishi evakuatsiya qilindi. 5600 dan ortiq qutqaruvchi jalb etildi.",
-  "ru_t": "Мексика: наводнение в Тихуане",
-  "ru": "В Тихуане и Росарито вода поднялась до 1,5 м: спасены 257 человек, эвакуирован 231. Задействовано более 5600 спасателей."
- },
- {
-  "day": "2026-12-03",
-  "lat": -34.5,
-  "lon": 140.5,
-  "src": "BoM / Geo News",
-  "uz_t": "Avstraliya: yong‘in xavfi",
-  "uz": "Jazirama kuchaymoqda: Viktoriya, Janubiy Avstraliya va Yangi Janubiy Uelsda o‘ta yuqori yong‘in xavfi. Melburnda +32°C, Birdsvillda +46°C kutilmoqda.",
-  "ru_t": "Австралия: пожарная опасность",
-  "ru": "Жара усиливается: экстремальная пожарная опасность в Виктории, Южной Австралии и на юге Нового Южного Уэльса. В Мельбурне +32°C, в Бердсвилле ждут до +46°C."
- },
- {
   "day": "2026-12-04",
   "lat": -33.87,
   "lon": 151.2,
@@ -138,5 +118,25 @@
   "uz": "G‘arbiy to‘lqin yomg‘ir va qor olib keldi: Kvettada ko‘chalarni suv bosdi, Kalamda −6°C. Kashmir dovonlarida qor yog‘di, yana 2 kun yog‘in kutilmoqda.",
   "ru_t": "Пакистан: дожди и снег",
   "ru": "Западный циклон принёс дожди и снег: в Кветте затоплены улицы, в Каламе −6°C. На перевалах Кашмира снегопад, осадки ожидаются ещё 2 дня."
+ },
+ {
+  "day": "2026-12-11",
+  "lat": 2.0,
+  "lon": 73.4,
+  "src": "AP / Sun Online",
+  "uz_t": "Maldiv: «Kaani» sikloni zarbasi",
+  "uz": "1878 yildan beri ilk bor siklon Maldivga yetib keldi. Milliy ofat holati e’lon qilindi, 5600 dan ortiq kishi evakuatsiya qilindi, 5 orolni suv bosdi.",
+  "ru_t": "Мальдивы: удар циклона «Каани»",
+  "ru": "Впервые с 1878 года циклон обрушился на Мальдивы. Объявлено национальное бедствие, эвакуированы более 5600 человек, 5 островов полностью затоплены."
+ },
+ {
+  "day": "2026-12-11",
+  "lat": 31.5,
+  "lon": 34.45,
+  "src": "Reuters",
+  "uz_t": "G‘azo: bo‘ronda 4 kishi halok",
+  "uz": "Yomg‘ir va shamol tufayli devor va bino qulab, 4 kishi halok bo‘ldi. 120 mingdan ortiq chodirni suv bosdi yoki buzdi, 220 mingdan ortiq kishi zarar ko‘rdi.",
+  "ru_t": "Газа: 4 погибших из-за бури",
+  "ru": "Из-за ливней и ветра обрушились стена и часть здания, погибли 4 человека. Затоплены или повреждены более 120 тыс. палаток, пострадали свыше 220 тыс. человек."
  }
 ]
