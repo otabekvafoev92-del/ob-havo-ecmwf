@@ -183,5 +183,33 @@
        "При высоком индексе не бегайте на улице, реже проветривайте, надевайте маску N95. Дождь и ветер быстро очищают воздух."
      ]
    }
+ },
+ {
+   "id": "avalanche",
+   "day": "2026-12-11",
+   "scene": [
+     "snowfall",
+     "snowline",
+     "snowline2",
+     "frost"
+   ],
+   "uz": {
+     "title": "Qor ko‘chkisi qanday sodir bo‘ladi?",
+     "slides": [
+       "Qor ko‘chkisi — tog‘ yonbag‘ridan katta qor massasining tez sirpanib tushishi. U bir necha soniyada soatiga 100 km dan ortiq tezlikka erishishi mumkin.",
+       "Qor qatlam-qatlam yog‘adi. Yangi og‘ir qor bo‘sh yoki muzli qatlam ustida yaxshi ushlanmaydi va 30–45° qiyalikda pastga sirpanadi.",
+       "O‘zbekistonda Chimyon, Beldersoy va Qamchiq dovonida qishda ko‘chki xavfi bor. Kuchli qor yoki iliq kunlardan keyin dovon yopilishi mumkin.",
+       "Kuchli qordan keyin 1–2 kun tik yonbag‘irlarga chiqmang, belgilangan trassadan chetga chiqmang va ko‘chki ogohlantirishlarini kuzating."
+     ]
+   },
+   "ru": {
+     "title": "Как сходит снежная лавина?",
+     "slides": [
+       "Лавина это быстрое падение большой массы снега со склона горы. За несколько секунд она может разогнаться больше 100 км в час.",
+       "Снег ложится слоями. Свежий тяжёлый снег плохо держится на рыхлом или ледяном слое и соскальзывает на склонах крутизной от 30 до 45°.",
+       "В Узбекистане лавины опасны зимой в Чимгане, Бельдерсае и на перевале Камчик. После сильного снега или оттепели перевал могут закрыть.",
+       "После сильного снегопада один или два дня не выходите на крутые склоны, не съезжайте с размеченных трасс и следите за лавинными предупреждениями."
+     ]
+   }
  }
 ]
