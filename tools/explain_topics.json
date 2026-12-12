@@ -211,5 +211,33 @@
        "После сильного снегопада один или два дня не выходите на крутые склоны, не съезжайте с размеченных трасс и следите за лавинными предупреждениями."
      ]
    }
- }
+ },
+  {
+    "id": "winter-solstice",
+    "day": "2026-12-12",
+    "scene": [
+      "globe",
+      "highnight",
+      "city",
+      "frost"
+    ],
+    "uz": {
+      "title": "Qishki quyosh turishi nima?",
+      "slides": [
+        "21–22 dekabr — qishki quyosh turishi. Shimoliy yarimsharda bu yilning eng qisqa kuni va eng uzun tuni.",
+        "Yer o‘qi 23,4° ga og‘gan. Dekabrda shimol Quyoshdan teskari og‘adi: Quyosh past ko‘tariladi va osmonda qisqa yo‘l bosadi.",
+        "Toshkentda shu kuni yorug‘ kun taxminan 9 soat, iyunda esa 15 soatga yaqin. Tushda Quyosh ufqdan atigi 25° ga ko‘tariladi.",
+        "Qiziq fakt: eng erta quyosh botishi dekabr boshida, eng kech chiqishi esa yanvar boshida bo‘ladi. Kun uzaysa ham, eng sovuq payt hali oldinda."
+      ]
+    },
+    "ru": {
+      "title": "Что такое зимнее солнцестояние?",
+      "slides": [
+        "21 или 22 декабря наступает зимнее солнцестояние. В Северном полушарии это самый короткий день и самая длинная ночь в году.",
+        "Ось Земли наклонена на 23,4°. В декабре север отвёрнут от Солнца: оно поднимается низко и проходит по небу короткий путь.",
+        "В Ташкенте в этот день светло около 9 часов, а в июне почти 15 часов. В полдень Солнце поднимается над горизонтом всего на 25°.",
+        "Удивительно, но самый ранний закат бывает в начале декабря, а самый поздний рассвет в начале января. День растёт, но главные морозы ещё впереди."
+      ]
+    }
+  }
 ]
