@@ -1,25 +1,5 @@
 [
  {
-  "day": "2026-12-04",
-  "lat": -33.87,
-  "lon": 151.2,
-  "src": "ABC News (AU)",
-  "uz_t": "Avstraliya: Sidneyda rekord issiq",
-  "uz": "Sidney bandargohida +39,4°C — 2005 yildan beri eng issiq dekabr kuni. Aeroport va Richmondda +41,7°C. Jazirama ogohlantirishi dushanbagacha amal qiladi.",
-  "ru_t": "Австралия: рекордная жара в Сиднее",
-  "ru": "В гавани Сиднея +39,4°C — самый жаркий декабрьский день с 2005 года. В аэропорту и Ричмонде +41,7°C. Предупреждение о жаре действует до понедельника."
- },
- {
-  "day": "2026-12-04",
-  "lat": 31.4,
-  "lon": 34.35,
-  "src": "Al Jazeera",
-  "uz_t": "G‘azo: chodir lagerlarida toshqin",
-  "uz": "Kuchli yomg‘ir 20 mingdan ortiq chodirni suv bosdi yoki buzdi, 4902 oila zarar ko‘rdi. Xon Yunis yaqinida 5 yoshli bola suvga cho‘kib halok bo‘ldi.",
-  "ru_t": "Газа: потоп в палаточных лагерях",
-  "ru": "Ливни затопили или повредили более 20 тыс. палаток, пострадали 4902 семьи. Под Хан-Юнисом утонул пятилетний мальчик."
- },
- {
   "day": "2026-12-05",
   "lat": 32.3,
   "lon": -90.2,
@@ -138,5 +118,25 @@
   "uz": "Yomg‘ir va shamol tufayli devor va bino qulab, 4 kishi halok bo‘ldi. 120 mingdan ortiq chodirni suv bosdi yoki buzdi, 220 mingdan ortiq kishi zarar ko‘rdi.",
   "ru_t": "Газа: 4 погибших из-за бури",
   "ru": "Из-за ливней и ветра обрушились стена и часть здания, погибли 4 человека. Затоплены или повреждены более 120 тыс. палаток, пострадали свыше 220 тыс. человек."
+ },
+ {
+  "day": "2026-12-12",
+  "lat": 55.75,
+  "lon": 37.62,
+  "src": "TASS",
+  "uz_t": "Moskva: kuchli qor va bo‘ron",
+  "uz": "Gidrometmarkaz: 13-dekabrgacha qor va bo‘ron, shamol 15 m/s gacha, 15–20 mm yog‘in. «Fobos»: qor qalinligi 37–42 sm gacha, normadan 2,5–3 baravar ko‘p.",
+  "ru_t": "Москва: сильный снегопад",
+  "ru": "Гидрометцентр: снег и метель до 13 декабря, ветер до 15 м/с, осадков до 15–20 мм. «Фобос»: сугробы до 37–42 см, в 2,5–3 раза выше нормы."
+ },
+ {
+  "day": "2026-12-12",
+  "lat": 1.86,
+  "lon": 73.52,
+  "src": "Maldives Independent",
+  "uz_t": "Maldiv: «Kaani» oqibatlari",
+  "uz": "Kadhdhooda bir kunda 205,8 mm yog‘in tushdi. Boshpanalarda 5754 kishi bo‘ldi, 11 reys bekor qilindi. Qurbonlar yo‘q; siklon zaiflashib uzoqlashdi.",
+  "ru_t": "Мальдивы: последствия «Каани»",
+  "ru": "В Каддху выпало 205,8 мм осадков за сутки. В убежищах было 5754 человека, отменено 11 рейсов. Жертв нет; циклон ослаб и ушёл."
  }
 ]
