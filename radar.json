@@ -1,0 +1,45 @@
+{
+ "layout": "land",
+ "width": 1920,
+ "height": 1080,
+ "run": "2026-12-12T00:00:00Z",
+ "built": "2026-12-12T10:23:05Z",
+ "start": "2026-12-12T11:00:00Z",
+ "hours": 72,
+ "tz": "Asia/Tashkent",
+ "model": "ECMWF IFS",
+ "extent": [
+  40.0,
+  90.0,
+  33.5,
+  52.0
+ ],
+ "synthetic": false,
+ "files": {
+  "precip_ru": "radar_precip_ru.mp4",
+  "temp_ru": "radar_temp_ru.mp4",
+  "wind_ru": "radar_wind_ru.mp4",
+  "precip_uz": "radar_precip_uz.mp4",
+  "temp_uz": "radar_temp_uz.mp4",
+  "wind_uz": "radar_wind_uz.mp4",
+  "precip_en": "radar_precip_en.mp4",
+  "temp_en": "radar_temp_en.mp4",
+  "wind_en": "radar_wind_en.mp4"
+ },
+ "analysis": {
+  "ru": {
+   "p": "\u0411\u043e\u043b\u044c\u0448\u0435 \u0432\u0441\u0435\u0433\u043e \u0437\u0430 72 \u0447: \u0422\u0430\u0448\u043a\u0435\u043d\u0442\u0441\u043a\u0430\u044f \u043e\u0431\u043b. 11 \u043c\u043c, \u041d\u0430\u043c\u0430\u043d\u0433\u0430\u043d 3 \u043c\u043c, \u0433. \u0422\u0430\u0448\u043a\u0435\u043d\u0442 3 \u043c\u043c.\n\u041e\u0441\u0430\u0434\u043a\u0438 \u043e\u0442 1 \u043c\u043c: 9 \u0438\u0437 14 \u043e\u0431\u043b\u0430\u0441\u0442\u0435\u0439.\n\u0412\u043e\u0437\u043c\u043e\u0436\u0435\u043d \u0441\u043d\u0435\u0433: \u0422\u0430\u0448\u043a\u0435\u043d\u0442\u0441\u043a\u0430\u044f \u043e\u0431\u043b..\n\u0421\u0430\u043c\u044b\u0439 \u0432\u043b\u0430\u0436\u043d\u044b\u0439 \u0434\u0435\u043d\u044c: \u0412\u043e\u0441\u043a\u0440\u0435\u0441\u0435\u043d\u044c\u0435.",
+   "t": "\u0421\u0443\u0431\u0431\u043e\u0442\u0430: \u043d\u043e\u0447\u044c\u044e \u043e\u0442 -5 \u0434\u043e +7\u00b0, \u0434\u043d\u0451\u043c \u043e\u0442 -3 \u0434\u043e +11\u00b0\n\u0412\u043e\u0441\u043a\u0440\u0435\u0441\u0435\u043d\u044c\u0435: \u043d\u043e\u0447\u044c\u044e \u043e\u0442 -8 \u0434\u043e +4\u00b0, \u0434\u043d\u0451\u043c \u043e\u0442 -5 \u0434\u043e +10\u00b0\n\u041f\u043e\u043d\u0435\u0434\u0435\u043b\u044c\u043d\u0438\u043a: \u043d\u043e\u0447\u044c\u044e \u043e\u0442 -10 \u0434\u043e +4\u00b0, \u0434\u043d\u0451\u043c \u043e\u0442 -5 \u0434\u043e +13\u00b0\n\u0417\u0430\u043c\u043e\u0440\u043e\u0437\u043a\u0438 (\u043d\u0438\u0436\u0435 0\u00b0): 13 \u0438\u0437 14 \u043e\u0431\u043b\u0430\u0441\u0442\u0435\u0439, \u0445\u043e\u043b\u043e\u0434\u043d\u0435\u0435 \u0432\u0441\u0435\u0433\u043e: \u041a\u0430\u0440\u0430\u043a\u0430\u043b\u043f\u0430\u043a\u0441\u0442\u0430\u043d (-10\u00b0).\n\u041f\u043e\u0445\u043e\u043b\u043e\u0434\u0430\u043d\u0438\u0435: \u043a \u043a\u043e\u043d\u0446\u0443 \u043f\u0435\u0440\u0438\u043e\u0434\u0430 \u0432 \u0441\u0440\u0435\u0434\u043d\u0435\u043c \u043d\u0430 3\u00b0 \u0445\u043e\u043b\u043e\u0434\u043d\u0435\u0435."
+  },
+  "uz": {
+   "p": "72 soatda eng ko\u02bbp: Toshkent v. 11 mm, Namangan 3 mm, Toshkent sh. 3 mm.\n1 mm dan ortiq yog\u02bbin: 14 viloyatdan 9 tasida.\nQor yog\u02bbishi mumkin: Toshkent v..\nEng nam kun: Yakshanba.",
+   "t": "Shanba: tunda -5\u00b0 dan +7\u00b0 gacha, kunduzi -3\u00b0 dan +11\u00b0 gacha\nYakshanba: tunda -8\u00b0 dan +4\u00b0 gacha, kunduzi -5\u00b0 dan +10\u00b0 gacha\nDushanba: tunda -10\u00b0 dan +4\u00b0 gacha, kunduzi -5\u00b0 dan +13\u00b0 gacha\nSovuq (0\u00b0 dan past): 14 viloyatdan 13 tasida, eng sovuq: Qoraqalpog\u2018iston (-10\u00b0).\nSovish: davr oxiriga o\u02bbrtacha 3\u00b0 sovuqroq."
+  },
+  "en": {
+   "p": "Most over 72 h: Tashkent reg. 11 mm, Namangan 3 mm, Tashkent city 3 mm.\n1 mm or more: 9 of 14 regions.\nSnow possible: Tashkent reg..\nWettest day: Sunday.",
+   "t": "Saturday: night -5 to +7\u00b0, day -3 to +11\u00b0\nSunday: night -8 to +4\u00b0, day -5 to +10\u00b0\nMonday: night -10 to +4\u00b0, day -5 to +13\u00b0\nFrost (below 0\u00b0): 13 of 14 regions, coldest: Karakalpakstan (-10\u00b0).\nCooling: on average 3\u00b0 colder by the end of the period."
+  }
+ },
+ "area": "ca",
+ "duration": 19.1
+}
