@@ -1,35 +1,5 @@
 [
  {
-  "day": "2026-12-05",
-  "lat": 32.3,
-  "lon": -90.2,
-  "src": "The Weather Channel",
-  "uz_t": "AQSh: janubda tornado xavfi",
-  "uz": "Juma kuni Missisipi va Alabamada kamida 2 tornado. Dam olish kunlari Texasdan Jorjiyagacha kuchli tornado va do‘l xavfi; Missisipida 150–250 mm yomg‘ir.",
-  "ru_t": "США: торнадо на юге",
-  "ru": "В пятницу минимум 2 торнадо в Миссисипи и Алабаме. В выходные от Техаса до Джорджии угроза сильных торнадо и града; в Миссисипи до 150–250 мм дождя."
- },
- {
-  "day": "2026-12-05",
-  "lat": 31.4,
-  "lon": 34.35,
-  "src": "Al Jazeera",
-  "uz_t": "G‘azo: lagerlarni yana suv bosdi",
-  "uz": "Tunda 12 ta lagerni suv bosdi, 4 mingdan ortiq kishi zarar ko‘rdi. 1,4 mln kishi chodirlarda yashaydi, tunda harorat +13°C gacha tushdi.",
-  "ru_t": "Газа: лагеря снова затоплены",
-  "ru": "За ночь затоплены 12 лагерей, пострадали более 4 тысяч человек. В палатках живут 1,4 млн человек, ночью температура опускается до +13°C."
- },
- {
-  "day": "2026-12-05",
-  "lat": -33.87,
-  "lon": 151.2,
-  "src": "Reuters",
-  "uz_t": "Avstraliya: issiqlik va yong‘in xavfi",
-  "uz": "Janubi-sharqda issiqlik to‘lqini davom etmoqda: juma kuni Sidneyda +40°C. Yangi Janubiy Uelsda yong‘in xavfi «yuqori», g‘arbda +38°C gacha.",
-  "ru_t": "Австралия: жара и пожары",
-  "ru": "Жара на юго-востоке продолжается: в пятницу в Сиднее +40°C. В Новом Южном Уэльсе «высокая» пожароопасность, на западе штата до +38°C."
- },
- {
   "day": "2026-12-06",
   "lat": 33.9,
   "lon": -96.9,
@@ -138,5 +108,25 @@
   "uz": "Kadhdhooda bir kunda 205,8 mm yog‘in tushdi. Boshpanalarda 5754 kishi bo‘ldi, 11 reys bekor qilindi. Qurbonlar yo‘q; siklon zaiflashib uzoqlashdi.",
   "ru_t": "Мальдивы: последствия «Каани»",
   "ru": "В Каддху выпало 205,8 мм осадков за сутки. В убежищах было 5754 человека, отменено 11 рейсов. Жертв нет; циклон ослаб и ушёл."
+ },
+ {
+  "day": "2026-12-13",
+  "lat": -33.0,
+  "lon": 145.0,
+  "src": "ABC News (AU) / BOM",
+  "uz_t": "Avstraliya: kuchli issiqlik to‘lqini",
+  "uz": "Yakshanba kuni deyarli barcha shtatlarda issiqlik ogohlantirishi. Marrida +46°C, Ivanhoda +45°C, Penritda +43°C kutilmoqda; Riverlendda yong‘in xavfi «ekstremal».",
+  "ru_t": "Австралия: сильная жара",
+  "ru": "В воскресенье предупреждения о жаре почти во всех штатах. Прогноз: Марри +46°C, Айвенго +45°C, Пенрит +43°C; в Риверленде «экстремальная» пожароопасность."
+ },
+ {
+  "day": "2026-12-13",
+  "lat": 30.0,
+  "lon": -84.5,
+  "src": "Fox Weather / NWS",
+  "uz_t": "AQSh: janubi-sharqda bo‘ron va sel",
+  "uz": "25 shtatda 210 mln kishiga bo‘ron xavfi. Luiziana sohilida 127 mm dan ortiq, Floridada 75–150 mm yomg‘ir kutilmoqda; shamol 95 km/soatgacha, tornado ehtimoli bor.",
+  "ru_t": "США: шторм и ливни на юго-востоке",
+  "ru": "Шторм угрожает 210 млн человек в 25 штатах. На побережье Луизианы более 127 мм дождя, во Флориде 75–150 мм; порывы до 95 км/ч, возможны торнадо."
  }
 ]
