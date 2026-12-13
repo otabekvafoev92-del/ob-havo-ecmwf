@@ -1,16 +1,15 @@
 name: Globe video (world → Uzbekistan)
 # 🌍 the TV-style globe tour (tools/globe_video.py) from the ECMWF files of the last «Update ECMWF forecast» run; kept on the "globe" branch
 on:
-  workflow_run: {workflows: ['Update ECMWF forecast'], types: [completed]}
+  schedule: [{cron: '45 7,19 * * *'}]   # after the ECMWF 00 / 12 UTC runs reach 168 h on the open-data server (13.12: the data straight from ECMWF)
   workflow_dispatch:
     inputs: {stills: {description: 'only these stills (seconds, comma-separated) to the globe-test branch', default: ''}}
 permissions: {contents: write, actions: read}
 concurrency: {group: globe, cancel-in-progress: true}
 jobs:
   globe:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,13 +19,12 @@ jobs:
       - env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter libcairo2 >/dev/null
-          pip install -q numpy opencv-python-headless cairocffi requests
-          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=npz&per_page=1" --jq '.artifacts[0].workflow_run.id')
-          timeout 600 gh run download $id -n npz -D data
+          pip install -q numpy opencv-python-headless cairocffi requests eccodes scipy
+          set +e; python -u tools/ecmwf7.py data; echo "data check exit $?"; set -e; [ -f data/e7w.npz ]
           B=globe; S="${{ github.event.inputs.stills }}"
-          if [ -n "$S" ]; then B=globe-test; python -u -W ignore tools/globe_video.py out data/glob.npz data/wx.npz --langs uz --tex tex --stills "$S" --procs 1
-          else timeout 3000 python -u -W ignore tools/globe_video.py out data/glob.npz data/wx.npz --langs uz,ru --tex tex --procs 4
-               python -u -W ignore tools/globe_video.py out data/glob.npz data/wx.npz --langs uz --tex tex --stills 3,15,27,39,55,68 --procs 1; fi
+          if [ -n "$S" ]; then B=globe-test; python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --langs uz --tex tex --stills "$S" --procs 1
+          else timeout 4800 python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --langs uz,ru --tex tex --procs 4
+               python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --langs uz --tex tex --stills 8,24,36,50,70,85 --procs 1; fi
           ls -la out; cd out && git init -q && git checkout -q -b $B && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "globe $(date -u +%F' '%H:%M)"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B

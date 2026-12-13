@@ -21,15 +21,15 @@ NAVY = (0x14 / 255, 0x23 / 255, 0x3a / 255); AMBER = (1.0, 0.69, 0.125)
 
 # ---------------------------------------------------------------- texts
 TX = {
-    'uz': dict(scene=['Dunyo · yog‘in va qor · 7 kun', 'Dunyo · harorat · 7 kun', 'Amerika', 'Yevropa', 'Osiyo', 'O‘zbekiston · yog‘in va qor · 7 kun', 'O‘zbekiston · harorat · 7 kun'], mm='mm / 3 soat', temp='harorat, °C', cold='sovuq', warm='issiq', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
-               wds=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], cards='O‘zbekiston shaharlari', cards2='5 kunlik prognoz · eng yuqori / eng past °C', tz='Toshkent vaqti',
-               rain='yomg‘ir', snow='qor', cloud='bulut', src='ECMWF IFS · NASA Blue Marble', title='Ob-havo: dunyo va O‘zbekiston'),
-    'ru': dict(scene=['Мир · осадки · 7 дней', 'Мир · температура · 7 дней', 'Америка', 'Европа', 'Азия', 'Узбекистан · осадки · 7 дней', 'Узбекистан · температура · 7 дней'], mm='мм / 3 часа', temp='температура, °C', cold='холодно', warm='тепло', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
-               wds=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], cards='Города Узбекистана', cards2='прогноз на 5 дней · макс / мин °C', tz='время Ташкента',
-               rain='дождь', snow='снег', cloud='облака', src='ECMWF IFS · NASA Blue Marble', title='Погода: мир и Узбекистан'),
-    'en': dict(scene=['World · rain and snow · 7 days', 'World · temperature · 7 days', 'Americas', 'Europe', 'Asia', 'Uzbekistan · rain and snow · 7 days', 'Uzbekistan · temperature · 7 days'], mm='mm / 3 h', temp='temperature, °C', cold='cold', warm='warm', wd=['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-               wds=['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], cards='Cities of Uzbekistan', cards2='5-day forecast · high / low °C', tz='Tashkent time',
-               rain='rain', snow='snow', cloud='cloud', src='ECMWF IFS · NASA Blue Marble', title='Weather: the world and Uzbekistan'),
+    'uz': dict(scene=['Dunyo · 7 kun', 'Amerika · 7 kun', 'Yevropa · 7 kun', 'Osiyo · 7 kun', 'O‘zbekiston · 7 kun'], mm='mm / 3 soat', temp='harorat, °C', cold='sovuq', warm='issiq', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
+               wds=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], cards='O‘zbekiston shaharlari', cards2='7 kunlik prognoz · ECMWF · eng yuqori / eng past °C', tz='Toshkent vaqti',
+               rain='yomg‘ir', snow='qor', cloud='bulut', src='© ECMWF Open Data · IFS HRES 0.25° · NASA Blue Marble', title='Ob-havo: dunyo va O‘zbekiston'),
+    'ru': dict(scene=['Мир · 7 дней', 'Америка · 7 дней', 'Европа · 7 дней', 'Азия · 7 дней', 'Узбекистан · 7 дней'], mm='мм / 3 часа', temp='температура, °C', cold='холодно', warm='тепло', wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
+               wds=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], cards='Города Узбекистана', cards2='прогноз на 7 дней · ECMWF · макс / мин °C', tz='время Ташкента',
+               rain='дождь', snow='снег', cloud='облака', src='© ECMWF Open Data · IFS HRES 0.25° · NASA Blue Marble', title='Погода: мир и Узбекистан'),
+    'en': dict(scene=['World · 7 days', 'Americas · 7 days', 'Europe · 7 days', 'Asia · 7 days', 'Uzbekistan · 7 days'], mm='mm / 3 h', temp='temperature, °C', cold='cold', warm='warm', wd=['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+               wds=['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], cards='Cities of Uzbekistan', cards2='7-day forecast · ECMWF · high / low °C', tz='Tashkent time',
+               rain='rain', snow='snow', cloud='cloud', src='© ECMWF Open Data · IFS HRES 0.25° · NASA Blue Marble', title='Weather: the world and Uzbekistan'),
 }
 # lat, lon, uz, ru, en
 AMERICA = [(40.71, -74.01, 'Nyu-York', 'Нью-Йорк', 'New York'), (34.05, -118.24, 'Los-Anjeles', 'Лос-Анджелес', 'Los Angeles'), (41.88, -87.63, 'Chikago', 'Чикаго', 'Chicago'),
@@ -51,21 +51,24 @@ UZB_MAP = [c for c in UZB if c[2] != 'Nurafshon']  # on the map Nurafshon sits o
 LI = {'uz': 2, 'ru': 3, 'en': 4}
 
 # ---------------------------------------------------------------- timeline (seconds), the camera and what each part shows
-# 13.12.2026 (the owner): precipitation and temperature move for a WEEK over the world and over Uzbekistan, in the colours of the 72-hour radar
+# 13.12.2026 16:47 (the owner): every part — the world, America, Europe, Asia, Uzbekistan — plays all 7 days (every 3 h of ECMWF IFS HRES), in the colours
+# of the 72-hour radar; the end: the 14 cities of Uzbekistan for the 7 days. One video, like the first globe.
 WEEK = 168
 UZC = (65.4, 40.9, 11.6)   # the camera on Uzbekistan
-# (t0, t1, mode, hours0, hours1, title index, city labels, camera u→(lon, lat, zoom) or None = the KEYS flight)
-SEGS = [(0.0, 22.0, 'precip', 0, WEEK, 0, None, lambda u: (75 - 360 * u, 24, 1.0)),
-        (22.0, 40.0, 'temp', 0, WEEK, 1, None, lambda u: (75 - 360 * u, 24, 1.0)),
-        (40.0, 75.5, 'tour', 0, 48, None, None, None),
-        (75.5, 91.5, 'precip', 0, WEEK, 5, 'uzp', lambda u: (UZC[0] + 0.4 * u, UZC[1], UZC[2] + 0.3 * u)),
-        (91.5, 105.5, 'temp', 0, WEEK, 6, 'uzt', lambda u: (UZC[0] + 0.4 - 0.4 * u, UZC[1], UZC[2] + 0.3 - 0.3 * u))]
-# the tour: (t, lon, lat, zoom) — holds are pairs of equal keys; between them an eased flight with a zoom-out arc for long hops
-KEYS = [(40.0, 75 - 360, 24, 1.0), (44.0, -97, 39, 2.15), (50.0, -91, 38, 2.2), (54.0, 12, 49, 2.5), (60.0, 18, 49, 2.55),
-        (64.0, 98, 33, 1.85), (70.0, 104, 33, 1.9), (75.5, UZC[0], UZC[1], UZC[2])]
-SCENES = [(44.2, 50.0, 2), (54.2, 60.0, 3), (64.2, 70.0, 4)]   # the tour titles (from, to, index)
-LABELS = [(44.5, 50.0, AMERICA), (54.5, 60.0, EUROPE), (64.5, 70.0, ASIA)]
-T_MAP = 105.5; T_CARDS = 14.5; T_END = T_MAP + T_CARDS
+# (name, seconds, title index, city labels, camera u→(lon, lat, zoom))
+PARTS = [('world', 15.0, 0, None, lambda u: (75 - 360 * u, 24, 1.0)),
+         ('america', 12.0, 1, AMERICA, lambda u: (-97 + 6 * u, 39 - u, 2.15 + 0.05 * u)),
+         ('europe', 12.0, 2, EUROPE, lambda u: (12 + 6 * u, 49, 2.5 + 0.05 * u)),
+         ('asia', 12.0, 3, ASIA, lambda u: (98 + 6 * u, 33, 1.85 + 0.05 * u)),
+         ('uz', 14.0, 4, UZB_MAP, lambda u: (UZC[0] + 0.4 * u, UZC[1], UZC[2] + 0.3 * u))]
+FLY = 3.2
+SEGS, KEYS, t = [], [], 0.0
+for i, (nm, dur, ti, lab, cam) in enumerate(PARTS):
+    if i:  # the flight from the previous part's last view to this part's first
+        a = PARTS[i - 1][4](1.0); b = cam(0.0); KEYS.append(((t, t + FLY), a, b)); SEGS.append((t, t + FLY, 'precip', 0, 0, None, None, None)); t += FLY
+    SEGS.append((t, t + dur, 'precip', 0, WEEK, ti, lab, cam)); t += dur
+SCENES, LABELS = [], []
+T_MAP = t; T_CARDS = 16.0; T_END = T_MAP + T_CARDS
 
 
 def ease(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
@@ -84,7 +87,7 @@ def hour_of(t):
 def camera(t):
     g = seg_at(t)
     if g[7] is not None: return g[7](min(1, max(0, (t - g[0]) / (g[1] - g[0]))))
-    for (t0, a0, b0, z0), (t1, a1, b1, z1) in zip(KEYS, KEYS[1:]):
+    for (t0, t1), (a0, b0, z0), (a1, b1, z1) in KEYS:
         if t0 <= t <= t1:
             u = ease((t - t0) / max(1e-6, t1 - t0)); da = ((a1 - a0 + 180) % 360) - 180
             lon = a0 + da * u; lat = b0 + (b1 - b0) * u
@@ -92,7 +95,7 @@ def camera(t):
             lz = math.log(z0) + (math.log(z1) - math.log(z0)) * u
             dip = min(math.log(max(z0, z1)), ang / 60) * math.sin(math.pi * u) if ang > 20 else 0
             return lon, lat, math.exp(lz - dip)
-    return KEYS[-1][1:]
+    return PARTS[-1][4](1.0)
 
 
 # the 72-hour radar palettes (tools/radar_video.py): precipitation in mm per 3 hours, rain and snow apart; temperature continuous (Uzbekistan) / 4 °C classes (world)
@@ -134,7 +137,7 @@ def load(glob_npz, wx_npz):
     P = np.load(glob_npz, allow_pickle=True); X = np.load(wx_npz, allow_pickle=True); D = Data()
     D.run = dt.datetime.strptime(str(X['run']), '%Y-%m-%dT%H:00:00Z').replace(tzinfo=dt.timezone.utc)
     gw = X['grid'].item(); D.g = gw; D.ts = np.array([int(s) for s in X['steps']])
-    D.T = X['T'].astype(np.float32); D.C = X['C'].astype(np.float32); D.K = X['K'].astype(np.float32) if 'K' in X.files else None
+    D.T = X['T'].astype(np.float32); D.C = X['C'].astype(np.float32); D.K = X['K'].astype(np.float32) if 'K' in X.files else None; D.Y = X['Y'] if 'Y' in X.files else None
     for A in (D.T, D.C):
         for i in range(len(A)):
             if np.isnan(A[i]).all(): A[i] = A[i - 1] if i else 0
@@ -160,7 +163,7 @@ def fixture():
         itcz = np.exp(-((LA - 6) / 6) ** 2) * (0.5 + 0.5 * np.sin(np.radians(LO * 4 + s * 3)))
         cl = np.clip(60 * fr + 70 * itcz + 50 * (base - .45), 0, 100); C.append(cl.astype(np.float32))
         R.append((np.clip(fr - 0.45, 0, None) * 3 + np.clip(itcz - 0.6, 0, None) * 6).astype(np.float32) * (0.4 + base))
-    D.T = np.stack(T); D.C = np.stack(C); D.R = np.stack(R[1:]); D.K = None
+    D.T = np.stack(T); D.C = np.stack(C); D.R = np.stack(R[1:]); D.K = None; D.Y = None
     return D
 
 
@@ -310,7 +313,7 @@ class Globe:
         # clouds: the ECMWF cloud cover, with fractal detail drifting east
         g = D.g; fx = ((lon - g['lon0']) % 360 / g['d']).astype(np.float32); fy = ((g['lat0'] - lat) / g['d']).astype(np.float32)
         Cf = at(D, D.C, D.ts, hour).astype(np.float32); Tf = at(D, D.T, D.ts, hour).astype(np.float32); Rf = rain_at(D, hour).astype(np.float32)
-        Cf = cv2.GaussianBlur(Cf, (0, 0), 1.1); Rf = cv2.GaussianBlur(Rf, (0, 0), 0.9)  # no 0.5° squares when close
+        sg = 0.5 / D.g['d']; Cf = cv2.GaussianBlur(Cf, (0, 0), 1.1 * sg); Rf = cv2.GaussianBlur(Rf, (0, 0), 0.6 * sg)  # no 0.5° squares when close
         cc = cv2.remap(Cf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP) / 100
         nW = s.noise.shape[1]; drift = (hour * 0.35) % 360
         nx = (((lon - drift + 180) % 360) / 360 * nW).astype(np.float32); ny = ((90 - lat) / 180 * s.noise.shape[0]).astype(np.float32)
@@ -328,11 +331,15 @@ class Globe:
             img = img * (1 - a_) + tc * a_
         else:
             # clouds (thin in the precipitation weeks: the radar look), then precipitation in the radar's classes (mm / 3 h), snow where 2 m T < 0.5 °C
-            ca = ca * (0.4 if mode == 'precip' else 1.0)
+            ca = ca * 0.7
             img = img * (1 - ca[..., None]) + 245 * ca[..., None]
             r3 = np.clip(cv2.remap(Rf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0, None) * 3
             idx = np.digitize(r3, P_LEV) - 1; ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
-            snow = cv2.GaussianBlur((tt < 0.5).astype(np.float32), (0, 0), 1.5)[..., None]
+            sn = tt < 0.5
+            if D.Y is not None:  # the ECMWF precipitation type (snow, wet snow, ice pellets) where it is set
+                Yf = D.Y[int(np.argmin(np.abs(D.ts - hour)))]; yy = cv2.remap(Yf, fx, fy, cv2.INTER_NEAREST, borderMode=cv2.BORDER_WRAP)
+                sn = np.where(yy > 0, np.isin(yy, (5, 6, 8)), sn)
+            snow = cv2.GaussianBlur(sn.astype(np.float32), (0, 0), 1.5)[..., None]
             col = RAIN_L[ii] * (1 - snow) + SNOW_L[ii] * snow; col[~ok] = 0
             col = cv2.GaussianBlur(col, (0, 0), 0.8 * s.sc)
             al = (col[..., 3:4] / 255) * 0.95; img = img * (1 - al) + col[..., 2::-1] * al
@@ -492,8 +499,7 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc):
         lines(c, G, G.uz, lon0, lat0, zoom, (0.05, 0.09, 0.16, 0.55 * k), 6 * sc); lines(c, G, G.uz, lon0, lat0, zoom, (1, 0.85, 0.5, 0.95 * k), 2.6 * sc)
     g = seg_at(t); mode = g[2]
     # city labels: the tour (temperature), Uzbekistan in the weeks (mm / 3 h with the radar colour, or temperature)
-    groups = [(t0, t1, L, 'temp') for t0, t1, L in LABELS]
-    if g[6]: groups.append((g[0] + 0.3, g[1], UZB_MAP, 'precip' if g[6] == 'uzp' else 'temp'))
+    groups = [(g[0] + 0.4, g[1] - 0.1, g[6], 'temp')] if g[6] else []
     for t0, t1, L, kind in groups:
         if not (t0 - 0.1 <= t <= t1 + 0.1): continue
         a = min(1, (t - t0) / 0.6, (t1 - t) / 0.5); a = max(0, a)
@@ -512,7 +518,7 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc):
                 city_label(c, p[0], p[1], p[4], 0, sc, ai, side[i], text=txt, col=col)
             else: city_label(c, p[0], p[1], p[4], float(point(G.D, Tf, p[5], p[6])), sc, ai, side[i])
     # the header: logo, the part's name
-    heads = [(a_, b_, k) for a_, b_, k in SCENES] + ([(g[0] + 0.1, g[1], g[5])] if g[5] is not None else [])
+    heads = [(g[0] + 0.1, g[1], g[5])] if g[5] is not None else []
     for t0, t1, k in heads:
         if t0 <= t <= t1:
             a = max(0, min(1, (t - t0) / 0.5, (t1 - t) / 0.4)); nm = X['scene'][k]
@@ -577,17 +583,17 @@ def overlay_cards(c, G, tc, lang, cards, sc):
         c.save(); c.translate((1 - k) * 160 * sc * (1 if col else -1), 0); c.push_group()
         c.set_source_rgba(0, 0, 0, 0.25); rrect(c, x + 3 * sc, y + 4 * sc, cw, ch, 14 * sc); c.fill()
         c.set_source_rgba(1, 1, 1, 0.95); rrect(c, x, y, cw, ch, 14 * sc); c.fill()
-        c.set_source_rgb(*NAVY); rrect(c, x, y, 230 * sc, ch, 14 * sc); c.fill(); c.rectangle(x + 210 * sc, y, 20 * sc, ch); c.fill()
+        c.set_source_rgb(*NAVY); rrect(c, x, y, 222 * sc, ch, 14 * sc); c.fill(); c.rectangle(x + 202 * sc, y, 20 * sc, ch); c.fill()
         font(c, 25 * sc); c.set_source_rgb(1, 1, 1); c.move_to(x + 22 * sc, y + ch / 2 + 9 * sc); c.show_text(name)
-        c.set_source_rgb(*AMBER); c.rectangle(x + 226 * sc, y + 14 * sc, 4 * sc, ch - 28 * sc); c.fill()
-        dw = (cw - 250 * sc) / 5
-        for j, (d, tx_, tn, ic) in enumerate(days[:5]):
-            cx = x + 250 * sc + dw * j + dw / 2
-            font(c, 15 * sc); c.set_source_rgb(0.35, 0.41, 0.48); s = X['wds'][d.weekday()]; c.move_to(cx - dw / 2 + 10 * sc, y + 27 * sc); c.show_text(s)
-            font(c, 12 * sc, False); s2 = f'{d:%d.%m}'; c.move_to(cx - dw / 2 + 10 * sc, y + 45 * sc); c.show_text(s2)
-            icon(c, ic, cx - dw / 2 + 36 * sc, y + 80 * sc, 52 * sc, tc + i * 0.31 + j * 0.53)
-            font(c, 24 * sc); c.set_source_rgb(*[v * 0.85 for v in tcol(tx_)]); s3 = fmt_t(tx_) + '°'; c.move_to(cx + 6 * sc, y + 78 * sc); c.show_text(s3)
-            font(c, 17 * sc, False); c.set_source_rgb(0.40, 0.46, 0.53); s4 = fmt_t(tn) + '°'; c.move_to(cx + 8 * sc, y + 101 * sc); c.show_text(s4)
+        c.set_source_rgb(*AMBER); c.rectangle(x + 218 * sc, y + 14 * sc, 4 * sc, ch - 28 * sc); c.fill()
+        dw = (cw - 240 * sc) / 7
+        for j, (d, tx_, tn, ic) in enumerate(days[:7]):
+            cx = x + 240 * sc + dw * j + dw / 2
+            font(c, 14 * sc); c.set_source_rgb(0.35, 0.41, 0.48); s = X['wds'][d.weekday()] + f' {d.day}'; c.move_to(cx - tw(c, s) / 2, y + 22 * sc); c.show_text(s)
+            icon(c, ic, cx, y + 56 * sc, 42 * sc, tc + i * 0.31 + j * 0.53)
+            font(c, 19 * sc); s3 = fmt_t(tx_) + '°'; font(c, 14 * sc, False); s4 = fmt_t(tn) + '°'; font(c, 19 * sc); w3 = tw(c, s3); font(c, 14 * sc, False); w4 = tw(c, s4); xs = cx - (w3 + 5 * sc + w4) / 2
+            font(c, 19 * sc); c.set_source_rgb(*[v * 0.85 for v in tcol(tx_)]); c.move_to(xs, y + 101 * sc); c.show_text(s3)
+            font(c, 14 * sc, False); c.set_source_rgb(0.40, 0.46, 0.53); c.move_to(xs + w3 + 5 * sc, y + 101 * sc); c.show_text(s4)
             if j: c.set_source_rgba(0.85, 0.88, 0.92, 1); c.rectangle(cx - dw / 2, y + 16 * sc, 1 * sc, ch - 32 * sc); c.fill()
         c.pop_group_to_source(); c.paint_with_alpha(k); c.restore()
     sig = '@osmon_obhavo · @ObHavo_ECMWF_bot'; font(c, 16 * sc); w = tw(c, sig)
@@ -638,11 +644,11 @@ def main():
     earth, casia, src = textures(a.tex); print('texture', src, earth.shape, flush=True)
     G = Globe(D, earth, casia, a.scale)
     now = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0); start = max(now, D.run); h0 = (start - D.run).total_seconds() / 3600
-    today = (start + dt.timedelta(hours=TZ)).date(); days = [today + dt.timedelta(days=k) for k in range(6)]
+    today = (start + dt.timedelta(hours=TZ)).date(); days = [today + dt.timedelta(days=k) for k in range(8)]
     # the cards' background: Uzbekistan from the end of the map part, blurred and darker
     CTX.update(G=G, fps=a.fps, start=start, h0=h0)
     for lang in a.langs.split(','):
-        cards = [(c[LI[lang]], [d for d in daily(D, c[0], c[1], days) if d[0] >= today][:5]) for c in UZB]
+        cards = [(c[LI[lang]], [d for d in daily(D, c[0], c[1], days) if d[0] >= today][:7]) for c in UZB]
         bgf, _, _ = G.frame(T_MAP - 0.01, h0 + WEEK, lang, None); bgf = cv2.GaussianBlur(bgf, (0, 0), 9 * a.scale); bgf = (bgf * 0.55 + np.array([0x3a, 0x23, 0x14]) * 0.45).astype(np.uint8)
         CTX.update(lang=lang, cards=cards, card_bg=bgf)
         if a.stills:
