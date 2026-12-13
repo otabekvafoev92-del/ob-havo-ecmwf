@@ -2,7 +2,8 @@ name: Globe video (world → Uzbekistan)
 # 🌍 the TV-style globe tour (tools/globe_video.py) from the ECMWF files of the last «Update ECMWF forecast» run; kept on the "globe" branch
 on:
   workflow_run: {workflows: ['Update ECMWF forecast'], types: [completed]}
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs: {stills: {description: 'only these stills (seconds, comma-separated) to the globe-test branch', default: ''}}
 permissions: {contents: write, actions: read}
 concurrency: {group: globe, cancel-in-progress: true}
 jobs:
@@ -22,8 +23,10 @@ jobs:
           pip install -q numpy opencv-python-headless cairocffi requests
           id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=npz&per_page=1" --jq '.artifacts[0].workflow_run.id')
           timeout 600 gh run download $id -n npz -D data
-          timeout 3000 python -u -W ignore tools/globe_video.py out data/glob.npz data/wx.npz --langs uz,ru --tex tex --procs 4
-          python -u -W ignore tools/globe_video.py out data/glob.npz data/wx.npz --langs uz --tex tex --stills 3,15,27,39,55,68 --procs 1
-          cd out && git init -q && git checkout -q -b globe && git add -A
+          B=globe; S="${{ github.event.inputs.stills }}"
+          if [ -n "$S" ]; then B=globe-test; python -u -W ignore tools/globe_video.py out data/glob.npz data/wx.npz --langs uz --tex tex --stills "$S" --procs 1
+          else timeout 3000 python -u -W ignore tools/globe_video.py out data/glob.npz data/wx.npz --langs uz,ru --tex tex --procs 4
+               python -u -W ignore tools/globe_video.py out data/glob.npz data/wx.npz --langs uz --tex tex --stills 3,15,27,39,55,68 --procs 1; fi
+          ls -la out; cd out && git init -q && git checkout -q -b $B && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "globe $(date -u +%F' '%H:%M)"
-          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" globe
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B

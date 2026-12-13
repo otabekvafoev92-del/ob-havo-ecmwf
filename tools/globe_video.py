@@ -263,19 +263,24 @@ class Globe:
         cc = cv2.remap(Cf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP) / 100
         nW = s.noise.shape[1]; drift = (hour * 0.35) % 360
         nx = (((lon - drift + 180) % 360) / 360 * nW).astype(np.float32); ny = ((90 - lat) / 180 * s.noise.shape[0]).astype(np.float32)
-        nz = cv2.remap(s.noise, nx, ny, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
-        ca = np.clip((cc * (0.35 + 1.3 * nz) - 0.30) / 0.5, 0, 1) ** 1.3 * 0.92
-        # precipitation: rain blue, snow white-violet (2 m temperature < 0.5 °C)
-        rr = np.clip(cv2.remap(Rf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0, None) * (0.45 + 1.1 * nz)
+        nz = cv2.remap(s.noise, nx, ny, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
+        if zoom > 2.5:  # close up: a finer octave so the cloud edges stay soft and not blocky
+            m = min(1, (zoom - 2.5) / 4); nz2 = cv2.remap(s.noise, (nx * 7) % nW, (ny * 7) % s.noise.shape[0], cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
+            nz = nz * (1 - 0.5 * m) + nz2 * 0.5 * m
+        thin = 1 - 0.35 * min(1, max(0, zoom - 3) / 5)  # thinner clouds near Uzbekistan: the country must stay readable
+        ca = np.clip((cc - 0.38 + 0.55 * (nz - 0.5)) / 0.42, 0, 1) * 0.82 * thin
+        ca = cv2.GaussianBlur(ca, (0, 0), 1.2 * s.sc)
+        # precipitation: rain blue, snow white-violet (2 m temperature < 0.5 °C); from 0.1 mm/h, full at ~2.5 mm/h
+        rr = np.clip(cv2.remap(Rf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0, None) * (0.55 + 0.9 * nz)
         tt = cv2.remap(Tf, fx, fy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
-        pa = np.clip((np.log10(rr + 1e-3) + 1.25) / 1.3, 0, 1)
+        pa = np.clip((np.log10(rr + 1e-4) + 1.0) / 1.4, 0, 1)
         snow = (tt < 0.5).astype(np.float32); snow = cv2.GaussianBlur(snow, (0, 0), 2)
-        k = np.clip(pa, 0, 1)
-        rain_c = np.stack([255 - 60 * k, 200 - 120 * k, 90 - 60 * k], -1)          # BGR: light blue → deep blue
-        snow_c = np.stack([255 - 10 * k, 245 - 70 * k, 245 - 40 * k], -1)          # white → pale violet
+        k = pa
+        rain_c = np.stack([250 - 50 * k, 215 - 120 * k, 120 - 80 * k], -1)          # BGR: light cyan-blue → deep blue
+        snow_c = np.stack([255 - 10 * k, 248 - 70 * k, 250 - 35 * k], -1)          # white → pale violet
         pc = rain_c * (1 - snow[..., None]) + snow_c * snow[..., None]
         img = img * (1 - ca[..., None]) + 245 * ca[..., None]
-        pa2 = (pa * 0.88)[..., None]; img = img * (1 - pa2) + pc * pa2
+        pa2 = (np.sqrt(pa) * 0.8)[..., None]; img = img * (1 - pa2) + pc * pa2
         # the sphere: limb darkening, the atmosphere glow, space
         shade = (0.62 + 0.38 * np.sqrt(np.clip(z, 0, 1)))[..., None]; img = img * shade
         R = s.R0 * zoom; dd = np.sqrt(r2) * R - R  # pixels outside the limb
@@ -428,8 +433,8 @@ def overlay_map(c, G, t, hour, cam, Tf, lang, start, sc):
     lines(c, G, G.borders, lon0, lat0, zoom, (1, 1, 1, 0.22 + 0.1 * min(1, zoom / 3)), max(0.7, 0.6 * sc * min(2.2, zoom ** 0.4)))
     if zoom > 3:
         k = min(1, (zoom - 3) / 4)
-        lines(c, G, G.adm, lon0, lat0, zoom, (1, 1, 1, 0.35 * k), 1.0 * sc)
-        lines(c, G, G.uz, lon0, lat0, zoom, (1, 0.83, 0.45, 0.25 * k), 7 * sc); lines(c, G, G.uz, lon0, lat0, zoom, (1, 1, 1, 0.95 * k), 2.4 * sc)
+        lines(c, G, G.adm, lon0, lat0, zoom, (0.1, 0.14, 0.22, 0.45 * k), 1.1 * sc)
+        lines(c, G, G.uz, lon0, lat0, zoom, (0.05, 0.09, 0.16, 0.55 * k), 6 * sc); lines(c, G, G.uz, lon0, lat0, zoom, (1, 0.85, 0.5, 0.95 * k), 2.6 * sc)
     # city labels
     for t0, t1, L in LABELS:
         if not (t0 - 0.1 <= t <= t1 + 0.1): continue
@@ -533,7 +538,7 @@ def render(i):
 def seg(args):
     a, b, path = args
     p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f"{CTX['G'].W}x{CTX['G'].H}", '-r', str(CTX['fps']), '-i', '-',
-                          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', path], stdin=subprocess.PIPE)
+                          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-maxrate', '2000k', '-bufsize', '4000k', '-pix_fmt', 'yuv420p', path], stdin=subprocess.PIPE)
     for i in range(a, b): p.stdin.write(render(i).tobytes())
     p.stdin.close(); p.wait(); return path
 
