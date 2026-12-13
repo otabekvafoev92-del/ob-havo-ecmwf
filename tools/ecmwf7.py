@@ -13,7 +13,7 @@ import fetch as F  # get (mirrors, retries), decode (GRIB → values)
 
 GRID = dict(lon0=-180.0, lat0=90.0, d=0.25, W=1440, H=721)
 STEPS = list(range(0, 145, 3)) + list(range(150, 169, 6))
-PARAMS = ('tp', 'tcc', '2t', 'msl', 'ptype')
+PARAMS = ('tp', 'tcc', '2t', 'msl', 'ptype', '10u', '10v')
 CTRL = [('Tashkent', 41.25, 69.25), ('London', 51.5, 0.0), ('New York', 40.75, -74.0), ('Tokyo', 35.75, 139.75), ('Moscow', 55.75, 37.5)]
 
 
@@ -52,7 +52,7 @@ def main():
     now = dt.datetime.now(dt.timezone.utc); run = latest_run(now)
     age = (now - run).total_seconds() / 3600; print('run', run, f'age {age:.1f} h', flush=True)
     H, W = GRID['H'], GRID['W']; n = len(STEPS)
-    TP = np.full((n, H, W), np.nan, np.float32); T = np.full((n, H, W), np.nan, np.float16); C = T.copy(); P = np.full((n, H, W), np.nan, np.float32); Y = np.zeros((n, H, W), np.uint8)
+    TP = np.full((n, H, W), np.nan, np.float32); T = np.full((n, H, W), np.nan, np.float16); C = T.copy(); U = T.copy(); V = T.copy(); P = np.full((n, H, W), np.nan, np.float32); Y = np.zeros((n, H, W), np.uint8)
     got = {}
     with cf.ThreadPoolExecutor(8) as ex:
         for s, f in ex.map(lambda s: step_fields(run, s), STEPS):
@@ -61,6 +61,8 @@ def main():
             if '2t' in f: T[i] = f['2t'] - 273.15
             if 'tcc' in f: C[i] = f['tcc'] * (100 if np.nanmax(f['tcc']) <= 1.5 else 1)
             if 'msl' in f: P[i] = f['msl'] / 100
+            if '10u' in f: U[i] = f['10u']
+            if '10v' in f: V[i] = f['10v']
             if 'ptype' in f: Y[i] = np.nan_to_num(f['ptype'], nan=0).astype(np.uint8)
     if 0 in got and 'tp' not in got[0]: TP[0] = 0.0  # step 0 has no tp in some runs: zero by definition
     # ---- checks ----
@@ -85,7 +87,7 @@ def main():
     amt = np.round(np.log1p(mm) * 40).clip(0, 65000).astype(np.uint16)
     rs = run.strftime('%Y-%m-%dT%H:00:00Z')
     np.savez_compressed(out / 'e7p.npz', run=rs, grid=np.array(GRID, dtype=object), steps=np.array(ends), win=np.array(win), amt=amt)
-    np.savez_compressed(out / 'e7w.npz', run=rs, grid=np.array(GRID, dtype=object), steps=np.array(STEPS), T=T, C=C, P=P, **({'Y': Y} if has_y else {}))
+    np.savez_compressed(out / 'e7w.npz', run=rs, grid=np.array(GRID, dtype=object), steps=np.array(STEPS), T=T, C=C, P=P, U=U, V=V, **({'Y': Y} if has_y else {}))
     meta = dict(run=rs, built=now.strftime('%Y-%m-%dT%H:%M:%SZ'), age_h=round(age, 1), steps=STEPS, ptype=has_y, control=ctrl, problems=problems, source='ECMWF Open Data · IFS HRES 0.25° (CC-BY-4.0)')
     (out / 'e7.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1)); print(json.dumps(meta)[:600], flush=True)
     if problems: print('PROBLEMS:', problems, flush=True); sys.exit(2)
