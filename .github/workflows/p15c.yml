@@ -20,7 +20,7 @@ jobs:
       - env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter >/dev/null; rm -rf ~/.cache/matplotlib
-          pip install -q numpy scipy matplotlib pyproj qrcode requests pillow
+          pip install -q numpy scipy matplotlib pyproj qrcode requests pillow shapely
           id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=npz&per_page=1" --jq '.artifacts[0].workflow_run.id')
           timeout 600 gh run download $id -n npz -D data
           case ${{ matrix.iso }} in EU|AS|AF|NA|SA|world) A="--cont ${{ matrix.iso }}";; *) A="--iso ${{ matrix.iso }} --only country";; esac

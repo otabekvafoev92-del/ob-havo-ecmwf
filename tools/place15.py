@@ -26,9 +26,27 @@ CONT = {'EU': dict(b=(-24, 45, 34, 71), c=(10, 52), ru='Европа', uz='Yevro
         'SA': dict(b=(-82, -34, -56, 13), c=(-60, -20), ru='Южная Америка', uz='Janubiy Amerika', tz=-4), 'OC': dict(b=(112, 179, -47, -9), c=(142, -28), ru='Австралия и Океания', uz='Avstraliya va Okeaniya', tz=10)}
 
 
+CBOX = (48.0, 82.0, 28.0, 54.0)  # the Central Asia pack is Natural Earth clipped to this box: its cut edges are NOT borders (13.12.2026: a straight «border» at 54°N, 48°E and 82°E on the Kazakhstan map)
+
+
+def _inside_box(c):
+    a = np.concatenate([np.asarray(r, float) for r in c['rings']]); e = 1e-6
+    return a[:, 0].min() > CBOX[0] + e and a[:, 0].max() < CBOX[1] - e and a[:, 1].min() > CBOX[2] + e and a[:, 1].max() < CBOX[3] - e
+
+
 def rings_of(iso):
-    c = GC.get(iso) or GW['countries'].get(iso)
+    """a country's outline for drawing: the detailed Central Asia pack only where the country lies wholly inside its box, else the world pack (whole countries)"""
+    c = GC.get(iso)
+    if not (c and _inside_box(c)): c = GW['countries'].get(iso) or c
     return [np.asarray(r, float) for r in (c['rings'] if c else [])]
+
+
+def neighbours(iso):
+    """every other country once, by the same rule as rings_of (no clipped pieces, no two copies of one country)"""
+    out = []
+    for k in sorted(set(GC) | set(GW['countries'])):
+        if k != iso: out += rings_of(k)
+    return out
 
 
 def country_at(lat, lon):
@@ -87,13 +105,12 @@ def national_outline(iso):
 
 def borders(iso, adm2=False):
     if iso in GA:  # one source: the regions' own lines, the outline = their union; no neighbours' copies of the same border
-        out = [([np.asarray(r) for a in GA[iso]['adm1'] for r in a['r']], '#7f8b97', 1.1 if adm2 else 0.9, 3.05)]
+        out = [(neighbours(iso), '#a3acb6', 1.0, 3), ([np.asarray(r) for a in GA[iso]['adm1'] for r in a['r']], '#7f8b97', 1.1 if adm2 else 0.9, 3.05)]  # the neighbours too (Uzbekistan, Russia, China… were missing)
         ol = national_outline(iso)
         out.append((ol if ol else rings_of(iso), '#1c2633', 2.6, 3.3))
         return out
     # the neighbours: the detailed Central Asia pack where it has the country, the world pack elsewhere (one line per border)
-    nb = [np.asarray(r, float) for k, c in GC.items() if k != iso for r in c['rings']] + [np.asarray(r, float) for k, c in GW['countries'].items() if k != iso and k not in GC for r in c['rings']]
-    out = [(nb, '#a3acb6', 1.0, 3)]
+    out = [(neighbours(iso), '#a3acb6', 1.0, 3)]
     if iso in GP['admin1']: out.append(([np.asarray(r) for r in GP['admin1'][iso]], '#b7c0ca', 0.8, 3.05))
     out.append((rings_of(iso), '#1c2633', 2.6, 3.3))
     return out
