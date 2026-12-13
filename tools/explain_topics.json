@@ -239,5 +239,33 @@
         "Удивительно, но самый ранний закат бывает в начале декабря, а самый поздний рассвет в начале января. День растёт, но главные морозы ещё впереди."
       ]
     }
+  },
+  {
+    "id": "jet-stream",
+    "day": "2026-12-13",
+    "scene": [
+      "globe",
+      "wind",
+      "front",
+      "high"
+    ],
+    "uz": {
+      "title": "Reaktiv oqim nima?",
+      "slides": [
+        "Reaktiv oqim — 9–12 km balandlikda esadigan kuchli shamol «daryosi». Uning tezligi soatiga 100 km dan 300 km gacha yetadi.",
+        "U sovuq qutb havosi va iliq tropik havo chegarasida paydo bo‘ladi. Harorat farqi va Yerning aylanishi uni g‘arbdan sharqqa yo‘naltiradi.",
+        "Qishda oqim janubga siljib, O‘rta Osiyo ustidan o‘tadi. Uning to‘lqinlari O‘zbekistonga sovuq frontlar, qor va yomg‘ir olib keladi.",
+        "Qiziq fakt: sharqqa uchayotgan samolyotlar oqim yordamida tezroq yetib boradi, g‘arbga qaytishda esa parvoz odatda uzoqroq davom etadi."
+      ]
+    },
+    "ru": {
+      "title": "Что такое струйное течение?",
+      "slides": [
+        "Струйное течение — это река очень сильного ветра на высоте 9–12 км. Его скорость достигает от 100 до 300 км в час.",
+        "Оно возникает на границе холодного полярного и тёплого тропического воздуха. Разница температур и вращение Земли гонят его с запада на восток.",
+        "Зимой течение смещается на юг и проходит над Средней Азией. Его волны приносят в Узбекистан холодные фронты, снег и дожди.",
+        "Интересно, что самолёты, летящие на восток, с попутным течением прибывают быстрее, а обратный полёт на запад обычно длится дольше."
+      ]
+    }
   }
 ]
