@@ -47,7 +47,18 @@ UZB = [(41.31, 69.28, 'Toshkent', 'Ташкент', 'Tashkent'), (41.04, 69.36, 
        (41.00, 71.67, 'Namangan', 'Наманган', 'Namangan'), (40.78, 72.34, 'Andijon', 'Андижан', 'Andijan'), (38.86, 65.79, 'Qarshi', 'Карши', 'Karshi'),
        (37.22, 67.28, 'Termiz', 'Термез', 'Termez'), (39.77, 64.42, 'Buxoro', 'Бухара', 'Bukhara'), (40.10, 65.38, 'Navoiy', 'Навои', 'Navoi'),
        (41.55, 60.63, 'Urganch', 'Ургенч', 'Urgench'), (42.46, 59.61, 'Nukus', 'Нукус', 'Nukus')]
-UZB_MAP = [c for c in UZB if c[2] != 'Nurafshon']  # on the map Nurafshon sits on top of Tashkent; it stays in the cards
+UZB_MAP_ = UZB  # all 14 (13.12 17:31: Tashkent region was missing); the layout keeps Nurafshon's tag apart from Tashkent's
+# the 14 regions (the cards name the region first, its centre under it — 13.12 17:31: «Karakalpakstan, Khorezm, Tashkent region not seen»)
+UZR = {'Toshkent': ('Toshkent shahri', 'г. Ташкент', 'Tashkent city'), 'Nurafshon': ('Toshkent viloyati', 'Ташкентская обл.', 'Tashkent region'),
+       'Guliston': ('Sirdaryo', 'Сырдарьинская обл.', 'Syrdarya'), 'Jizzax': ('Jizzax', 'Джизакская обл.', 'Jizzakh'), 'Samarqand': ('Samarqand', 'Самаркандская обл.', 'Samarkand'),
+       'Farg‘ona': ('Farg‘ona', 'Ферганская обл.', 'Fergana'), 'Namangan': ('Namangan', 'Наманганская обл.', 'Namangan'), 'Andijon': ('Andijon', 'Андижанская обл.', 'Andijan'),
+       'Qarshi': ('Qashqadaryo', 'Кашкадарьинская обл.', 'Kashkadarya'), 'Termiz': ('Surxondaryo', 'Сурхандарьинская обл.', 'Surkhandarya'), 'Buxoro': ('Buxoro', 'Бухарская обл.', 'Bukhara'),
+       'Navoiy': ('Navoiy', 'Навоийская обл.', 'Navoi'), 'Urganch': ('Xorazm', 'Хорезмская обл.', 'Khorezm'), 'Nukus': ('Qoraqalpog‘iston', 'Каракалпакстан', 'Karakalpakstan')}
+# on the map: the regions' short names at their centres (as on the 72-hour radar)
+UZS = {'Toshkent': ('Toshkent sh.', 'Ташкент', 'Tashkent'), 'Nurafshon': ('Toshkent v.', 'Ташкентская обл.', 'Tashkent reg.'), 'Guliston': ('Sirdaryo', 'Сырдарья', 'Syrdarya'),
+       'Qarshi': ('Qashqadaryo', 'Кашкадарья', 'Kashkadarya'), 'Termiz': ('Surxondaryo', 'Сурхандарья', 'Surkhandarya'), 'Urganch': ('Xorazm', 'Хорезм', 'Khorezm'),
+       'Nukus': ('Qoraqalpog‘iston', 'Каракалпакстан', 'Karakalpakstan')}
+UZB_MAP = [(c[0], c[1]) + (UZS[c[2]] if c[2] in UZS else c[2:]) for c in UZB_MAP_]
 LI = {'uz': 2, 'ru': 3, 'en': 4}
 
 # ---------------------------------------------------------------- timeline (seconds), the camera and what each part shows
@@ -661,7 +672,13 @@ def overlay_cards(c, G, tc, lang, cards, sc):
         c.set_source_rgba(0, 0, 0, 0.25); rrect(c, x + 3 * sc, y + 4 * sc, cw, ch, 14 * sc); c.fill()
         c.set_source_rgba(1, 1, 1, 0.95); rrect(c, x, y, cw, ch, 14 * sc); c.fill()
         c.set_source_rgb(*NAVY); rrect(c, x, y, 222 * sc, ch, 14 * sc); c.fill(); c.rectangle(x + 202 * sc, y, 20 * sc, ch); c.fill()
-        font(c, 25 * sc); c.set_source_rgb(1, 1, 1); c.move_to(x + 22 * sc, y + ch / 2 + 9 * sc); c.show_text(name)
+        reg, city = name; fs = 21 * sc
+        while True:
+            font(c, fs); 
+            if tw(c, reg) <= 182 * sc or fs <= 14 * sc: break
+            fs -= 1 * sc
+        c.set_source_rgb(1, 1, 1); c.move_to(x + 18 * sc, y + ch / 2 + 2 * sc); c.show_text(reg)
+        if city and city != reg: font(c, 14 * sc, False); c.set_source_rgba(1, 1, 1, 0.75); c.move_to(x + 18 * sc, y + ch / 2 + 24 * sc); c.show_text(city)
         c.set_source_rgb(*AMBER); c.rectangle(x + 218 * sc, y + 14 * sc, 4 * sc, ch - 28 * sc); c.fill()
         dw = (cw - 240 * sc) / 7
         for j, (d, tx_, tn, ic) in enumerate(days[:7]):
@@ -725,7 +742,7 @@ def main():
     # the cards' background: Uzbekistan from the end of the map part, blurred and darker
     CTX.update(G=G, fps=a.fps, start=start, h0=h0)
     for lang in a.langs.split(','):
-        cards = [(c[LI[lang]], [d for d in daily(D, c[0], c[1], days) if d[0] >= today][:7]) for c in UZB]
+        cards = [((UZR[c[2]][LI[lang] - 2], c[LI[lang]]), [d for d in daily(D, c[0], c[1], days) if d[0] >= today][:7]) for c in UZB]
         bgf, _, _ = G.frame(T_MAP - 0.01, h0 + WEEK, lang, None); bgf = cv2.GaussianBlur(bgf, (0, 0), 9 * a.scale); bgf = (bgf * 0.55 + np.array([0x3a, 0x23, 0x14]) * 0.45).astype(np.uint8)
         CTX.update(lang=lang, cards=cards, card_bg=bgf)
         if a.stills:
