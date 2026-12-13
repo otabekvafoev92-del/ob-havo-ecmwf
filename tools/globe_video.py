@@ -260,6 +260,7 @@ class Globe:
         # clouds: the ECMWF cloud cover, with fractal detail drifting east
         g = D.g; fx = ((lon - g['lon0']) % 360 / g['d']).astype(np.float32); fy = ((g['lat0'] - lat) / g['d']).astype(np.float32)
         Cf = at(D, D.C, D.ts, hour).astype(np.float32); Tf = at(D, D.T, D.ts, hour).astype(np.float32); Rf = rain_at(D, hour).astype(np.float32)
+        Cf = cv2.GaussianBlur(Cf, (0, 0), 1.1); Rf = cv2.GaussianBlur(Rf, (0, 0), 0.9)  # no 0.5° squares when close
         cc = cv2.remap(Cf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP) / 100
         nW = s.noise.shape[1]; drift = (hour * 0.35) % 360
         nx = (((lon - drift + 180) % 360) / 360 * nW).astype(np.float32); ny = ((90 - lat) / 180 * s.noise.shape[0]).astype(np.float32)
@@ -268,12 +269,12 @@ class Globe:
             m = min(1, (zoom - 2.5) / 4); nz2 = cv2.remap(s.noise, (nx * 7) % nW, (ny * 7) % s.noise.shape[0], cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
             nz = nz * (1 - 0.5 * m) + nz2 * 0.5 * m
         thin = 1 - 0.35 * min(1, max(0, zoom - 3) / 5)  # thinner clouds near Uzbekistan: the country must stay readable
-        ca = np.clip((cc - 0.38 + 0.55 * (nz - 0.5)) / 0.42, 0, 1) * 0.82 * thin
-        ca = cv2.GaussianBlur(ca, (0, 0), 1.2 * s.sc)
+        ca = np.clip((cc - 0.40 + 0.40 * (nz - 0.5)) / 0.5, 0, 1) * 0.82 * thin
+        ca = cv2.GaussianBlur(ca, (0, 0), 2.0 * s.sc)
         # precipitation: rain blue, snow white-violet (2 m temperature < 0.5 °C); from 0.1 mm/h, full at ~2.5 mm/h
         rr = np.clip(cv2.remap(Rf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0, None) * (0.55 + 0.9 * nz)
         tt = cv2.remap(Tf, fx, fy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
-        pa = np.clip((np.log10(rr + 1e-4) + 1.0) / 1.4, 0, 1)
+        pa = np.clip((np.log10(rr + 1e-4) + 0.7) / 1.2, 0, 1)  # from 0.2 mm/h
         snow = (tt < 0.5).astype(np.float32); snow = cv2.GaussianBlur(snow, (0, 0), 2)
         k = pa
         rain_c = np.stack([250 - 50 * k, 215 - 120 * k, 120 - 80 * k], -1)          # BGR: light cyan-blue → deep blue
