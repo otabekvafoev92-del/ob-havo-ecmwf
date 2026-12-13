@@ -385,9 +385,9 @@ class Globe:
         # clouds: the ECMWF cloud cover
         g = D.g; fx = ((lon - g['lon0']) % 360 / g['d']).astype(np.float32); fy = ((g['lat0'] - lat) / g['d']).astype(np.float32)
         Cf = at(D, D.C, D.ts, hour).astype(np.float32); Tf = at(D, D.T, D.ts, hour).astype(np.float32); Rf = rain_at(D, hour).astype(np.float32)
-        sg = 0.5 / D.g['d']; Cf = cv2.GaussianBlur(Cf, (0, 0), 1.1 * sg); Rf = cv2.GaussianBlur(Rf, (0, 0), 0.6 * sg)  # no 0.5° squares when close
+        sg = 0.5 / D.g['d']; Cf = cv2.GaussianBlur(Cf, (0, 0), 1.6 * sg); Rfd = cv2.GaussianBlur(Rf, (0, 0), 0.9 * sg); Tfd = cv2.GaussianBlur(Tf, (0, 0), 0.8 * sg)  # smooth class edges (a chart, not pixel noise); labels keep the raw values  # no 0.5° squares when close
         cc = cv2.remap(Cf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP) / 100
-        tt = cv2.remap(Tf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
+        tt = cv2.remap(Tfd, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
         inside_ = (r2 < 1)
         def edges(ix):  # the class boundaries (1 px), only on the disc
             e = (ix != np.roll(ix, 1, 0)) | (ix != np.roll(ix, 1, 1)); return e & inside_
@@ -403,7 +403,7 @@ class Globe:
             ca = (np.clip((cc - 0.30) / 0.70, 0, 1) * 0.55)[..., None]
             img = img * (1 - ca) + np.array([168, 151, 138], np.float32) * ca
             # precipitation: the legend's classes, flat inside, a 25 % darker line between classes; rain / snow by the ECMWF type, blended between steps
-            r3 = np.clip(cv2.remap(Rf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0, None) * 3
+            r3 = np.clip(cv2.remap(Rfd, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0, None) * 3
             idx = np.digitize(r3, P_LEV) - 1; ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
             sn = tt < 0.5
             if D.Y is not None:
