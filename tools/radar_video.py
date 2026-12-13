@@ -31,6 +31,8 @@ RES = 0.1                                            # the output grid, degrees 
 ASPECT = 1 / math.cos(math.radians(45.5))            # the world: plain lon/lat (1.0)
 LOFF = 0.28                                          # how far above its dot a city's label sits, degrees
 AREA = 'ca'
+CLOUDS = False                                       # the 7-day radar (--clouds): a soft grey veil of the ECMWF total cloud cover under the precipitation
+REGION = 'world'                                     # world | europe | asia (the 7-day radar, docs/radar7-prompt.md)
 PROJ = None                                          # the world: 'miller' (latitudes spread like on a wall map, the poles not stretched to infinity)
 
 
@@ -94,6 +96,7 @@ def t_classes():
 def rgba(c):
     c = c.lstrip('#'); c = c + 'ff' if len(c) == 6 else c; return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4, 6))
 W_L = np.array([rgba(c) for c in W_C], np.float32); RAIN_L = np.array([rgba(c) for c in RAIN_C]); SNOW_L = np.array([rgba(c) for c in SNOW_C])
+CLOUD_RGB = rgba('#8a97a8')[:3]
 
 
 # ---- data ----
@@ -101,10 +104,17 @@ class Data:
     """fields on the radar grid (EXT at ~0.1°): hourly precipitation rate (mm/h) and temperature, both interpolated in time from the model steps."""
     def __init__(self, run, tsteps, T, psteps, pwin, rate, lon, lat, synthetic=False):
         self.run, self.synthetic = run, synthetic; self.lon, self.lat = lon, lat
-        self.tsteps, self.T, self.psteps, self.pwin, self.rate = tsteps, T, psteps, pwin, rate; self.U = self.V = None
+        self.tsteps, self.T, self.psteps, self.pwin, self.rate = tsteps, T, psteps, pwin, rate; self.U = self.V = None; self.C = None; self.Y = None
 
     def temp(self, h):  # h: hours after the run
         s = self.tsteps; i = int(np.clip(np.searchsorted(s, h, side='right') - 1, 0, len(s) - 2)); w = float(np.clip((h - s[i]) / (s[i + 1] - s[i]), 0, 1)); return self.T[i] * (1 - w) + self.T[i + 1] * w
+
+    def cloud(self, h):  # total cloud cover, %, linear in time
+        s = self.tsteps; i = int(np.clip(np.searchsorted(s, h, side='right') - 1, 0, len(s) - 2)); w = float(np.clip((h - s[i]) / (s[i + 1] - s[i]), 0, 1)); return self.C[i] * (1 - w) + self.C[i + 1] * w
+
+    def snowy(self, h, T):  # where it falls as snow: the ECMWF precipitation type (snow, wet snow, ice pellets) at the nearest step, else 2 m T < 0.5 °C
+        if self.Y is None: return T < 0.5
+        s = np.array(self.tsteps, float); i = int(np.argmin(np.abs(s - h))); y = self.Y[i]; return np.where(y > 0, np.isin(y, (5, 6, 8)), T < 0.5)
 
     def wind(self, h):  # (u, v) at 10 m, m/s, linear in time like the temperature
         s = self.tsteps; i = int(np.clip(np.searchsorted(s, h, side='right') - 1, 0, len(s) - 2)); w = float(np.clip((h - s[i]) / (s[i + 1] - s[i]), 0, 1))
@@ -139,6 +149,8 @@ def load_real(prob_npz, wx_npz):
         return np.stack([map_coordinates(a, [cy, cx], order=order, mode='nearest') for a in arr]).astype(np.float32)
     Tg = sample(T, gw['lon0'], gw['lat0'], gw['d'], a0, b0, 3); Rg = np.clip(sample(rate, g['lon0'], g['lat0'], g['d'], x0, y0, 1), 0, None)
     D = Data(run, ts, Tg, steps, wins, Rg, lon, lat)
+    if CLOUDS and 'C' in X.files: D.C = np.clip(sample(X['C'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1), 0, 100)
+    if 'Y' in X.files: D.Y = sample(X['Y'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 0).astype(np.uint8)
     if 'U' in X.files and 'V' in X.files:
         D.U = sample(X['U'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1); D.V = sample(X['V'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1)
     return D
@@ -155,6 +167,7 @@ def synth(run=None):
         cx = 52 + s * 0.30; band = np.exp(-(((LO - cx) / 3.5) ** 2 + ((LA - (44 + 0.08 * (LO - 60))) / 5.5) ** 2)); cell = np.exp(-(((LO - (cx - 5)) / 2) ** 2 + ((LA - 47) / 2) ** 2)) * 1.5
         R.append(np.clip((band * 1.6 + cell) * (0.5 + base) * 2.0 - 0.15, 0, None).astype(np.float32) / 3)
     D = Data(run, steps, T, psteps, pw, np.stack(R), lon, lat, synthetic=True)
+    if CLOUDS: D.C = np.stack([np.clip(110 * np.exp(-(((LO - (52 + s * 0.3)) / 9) ** 2 + ((LA - 45) / 9) ** 2)) + 60 * base - 20, 0, 100).astype(np.float32) for s in steps])
     D.U = np.stack([(6 + 5 * np.sin((LA - 40) / 3 + s / 12) + 3 * base).astype(np.float32) for s in steps]); D.V = np.stack([(2 * np.cos((LO - 60) / 6 - s / 10)).astype(np.float32) for s in steps])
     return D
 
@@ -412,7 +425,7 @@ class Radar:
         self.mapax = F.add_axes(Y['map']); ax = self.mapax; ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(fy(EXT[2]), fy(EXT[3])); ax.set_aspect(ASPECT, adjustable='box'); ax.axis('off'); ax.set_facecolor('#cfe2ef')
         land, UZ, sea = rings_in_ext()
         if PROJ: P_ = lambda a: np.column_stack([a[:, 0], fy(a[:, 1])]); land = [P_(a) for a in land]; UZ = [P_(a) for a in UZ]; sea = [P_(a) for a in sea]
-        ax.add_patch(plt.Rectangle((EXT[0] - 5, EXT[2] - 5), EXT[1] - EXT[0] + 10, EXT[3] - EXT[2] + 10, fc='#cfe2ef', ec='none', zorder=0))
+        ax.add_patch(plt.Rectangle((EXT[0] - 5, float(fy(EXT[2])) - 5), EXT[1] - EXT[0] + 10, float(fy(EXT[3]) - fy(EXT[2])) + 10, fc='#cfe2ef', ec='none', zorder=0))
         for a in land: ax.add_patch(patch(a, fc='#f6f3ec' if AREA == 'ca' else '#f3f0e8', ec='none', zorder=1))
         for a in sea: ax.add_patch(patch(a, fc='#cfe2ef', ec='none', zorder=2))
         self.im = ax.imshow(np.zeros((2, 2, 4)), extent=(EXT[0], EXT[1], float(fy(EXT[2])), float(fy(EXT[3]))), origin='upper', zorder=3, interpolation='bilinear', aspect=ax.get_aspect())
@@ -538,6 +551,23 @@ class Radar:
             for i, c in enumerate(cols): F.add_artist(Rc((x0 + i * bw + 0.0006, y), bw - 0.0012, h, transform=F.transFigure, fc=c, ec='none', zorder=3))
             for i, v in enumerate(TE): F.text(x0 + (i + 1) * bw, y - 0.008, (f'+{v}' if v > 0 else str(v).replace('-', '−')), fontsize=11, color='#2b3a4d', ha='center', va='top', zorder=3)
             F.text(0.02, 0.06, X['tu'], fontsize=14, fontweight='bold', color='#14233a', va='center', zorder=3); None
+        elif CLOUDS:  # the 7-day radar: precipitation (rain / snow), the cloud veil, the ECMWF chart line — the legend of an ECMWF chart
+            n = len(P_LEV) - 1; x0, w = 0.205, 0.50; bw = w / n
+            F.text(0.02, 0.072, X['pu'], fontsize=14, fontweight='bold', color='#14233a', va='center', zorder=3)
+            F.text(0.02, 0.046, {'ru': 'ECMWF IFS · осадки за 3 часа', 'uz': 'ECMWF IFS · 3 soatlik yog‘in', 'en': 'ECMWF IFS · 3-hour precipitation'}[self.L], fontsize=10.5, color='#5b6b7e', va='center', zorder=3)
+            F.text(x0, 0.087, X['little'], fontsize=10.5, color='#2f7de0', ha='left', va='bottom', zorder=3); F.text(x0 + w, 0.087, X['alot'], fontsize=10.5, color='#d11a6a', ha='right', va='bottom', zorder=3)
+            for r_, (cols, yy, nm) in enumerate(((RAIN_L, 0.060, X['rain']), (SNOW_L, 0.034, X['snow']))):
+                for i in range(n): F.add_artist(Rc((x0 + i * bw + 0.0006, yy), bw - 0.0012, 0.022, transform=F.transFigure, fc=over(cols[min(i, len(cols) - 1)]), ec='none', zorder=3))
+                F.text(x0 - 0.006, yy + 0.011, nm, fontsize=11.5, fontweight='bold', color='#14233a', ha='right', va='center', zorder=3)
+            for i, v in enumerate(P_LEV): F.text(x0 + i * bw, 0.030, f'{v:g}', fontsize=10.5, color='#2b3a4d', ha='center', va='top', zorder=3)
+            cx0, cw = 0.755, 0.225; cl = {'ru': 'Облачность, %', 'uz': 'Bulutlilik, %', 'en': 'Cloud cover, %'}[self.L]
+            F.text(cx0 + cw / 2, 0.087, cl, fontsize=11.5, fontweight='bold', color='#14233a', ha='center', va='bottom', zorder=3)
+            lv = [30, 50, 70, 90, 100]; vc = np.array(CLOUD_RGB)
+            for i in range(len(lv) - 1):
+                a_ = ((lv[i] + lv[i + 1]) / 2 - 30) / 70 * 0.55; c_ = tuple(vc * a_ + land[:3] * (1 - a_))
+                F.add_artist(Rc((cx0 + i * cw / 4 + 0.0006, 0.047), cw / 4 - 0.0012, 0.026, transform=F.transFigure, fc=c_, ec='#14233a22', lw=0.5, zorder=3))
+            for i, v in enumerate(lv): F.text(cx0 + i * cw / 4, 0.043, str(v), fontsize=10.5, color='#2b3a4d', ha='center', va='top', zorder=3)
+            self.ecl = F.text(0.14, 0.925, '', fontsize=10.5, color='#5b6b7e', ha='left', va='center', zorder=21)
         else:
             n = len(P_LEV) - 1; x0, w = 0.27, 0.62; bw = w / n
             for r_, (cols, yy, nm) in enumerate(((RAIN_L, 0.058, X['rain']), (SNOW_L, 0.03, X['snow']))):
@@ -592,8 +622,12 @@ class Radar:
             if AREA == 'world': img = self.tcls[np.digitize(T, TE)].copy(); img[..., 3] = 0.92
             else: img = T_CMAP(np.clip((T - T_MIN) / (T_MAX - T_MIN), 0, 1)); img[..., 3] = 0.90
         else:
-            R = d.prate(hh) * 3.0; idx = np.digitize(R, P_LEV) - 1; snow = T < 0.5; img = np.zeros(R.shape + (4,), np.float32); ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
+            R = d.prate(hh) * 3.0; idx = np.digitize(R, P_LEV) - 1; snow = d.snowy(hh, T); img = np.zeros(R.shape + (4,), np.float32); ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
             img[ok] = np.where(snow[ok][:, None], SNOW_L[ii[ok]], RAIN_L[ii[ok]])
+            if d.C is not None:  # the cloud veil under the precipitation: 0 at 30 %, 0.55 at 100 %, smoothed (no grid squares)
+                va = (np.clip((gaussian_filter(d.cloud(hh), 1.5) - 30) / 70, 0, 1) * 0.55).astype(np.float32); pa = img[..., 3]
+                ao = pa + va * (1 - pa); vc = np.array(CLOUD_RGB, np.float32)
+                img[..., :3] = np.where(ao[..., None] > 0, (img[..., :3] * pa[..., None] + vc * (va * (1 - pa))[..., None]) / np.maximum(ao, 1e-6)[..., None], 0); img[..., 3] = ao
         if PROJ: img = img[self.r0] * (1 - self.rw) + img[self.r1] * self.rw
         self.im.set_data(img)
         w = self.which if self.which in ('temp', 'wind') else 'precip'; ms = {'ru': 'м/с', 'uz': 'm/s', 'en': 'm/s'}[self.L]
@@ -601,6 +635,9 @@ class Radar:
         for k, c in enumerate(CITIES):
             if k in self.lab: self.lab[k].set_text(fmt(c[1 + ['ru', 'uz', 'en'].index(self.L)], self.sample_city(c, hh, w)))
         for t, nm, r in self.rlab: t.set_text(fmt(nm, self.sample_city(('', '', '', '', r[3], r[4]), hh, w)))
+        if getattr(self, 'ecl', None) is not None:  # the ECMWF chart line: base time · valid time · step
+            v = self.hr_dt(hh); b = self.d.run; E = lambda x: f"{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][x.weekday()]} {x.day:02d} {MON['en'][x.month - 1]} {x.year} {x.hour:02d} UTC"
+            self.ecl.set_text(f"Base time: {E(b)}   Valid time: {E(v)}   Step: +{hh:.0f} h   ·   © ECMWF Open Data, IFS HRES 0.25° (CC-BY-4.0)")
         l = self.local(hh); self.when.set_text(f"{WD[self.L][l.weekday()]} {l.day:02d}.{l.month:02d} · {l.hour:02d}:{l.minute:02d}"); self.when2.set_text(f"{self.X['tz']} · +{h:.0f} h")
         if self.lay.get('chart'): self.cur.set_xdata([h, h])
         for k, c in enumerate([c for c in CITIES if c[6]] if self.lay.get('chart') else []): self.dots[k].set_data([h], [self.sample_city(c, hh, self.which if self.which in ('precip', 'wind') else 'temp')])
@@ -624,10 +661,43 @@ def set_world():
     for L, w in (('ru', 'Весь мир'), ('uz', 'Butun dunyo'), ('en', 'Whole world')): TX[L]['area'] = w
 
 
+EU_CITIES = [('lon', 'Лондон', 'London', 'London', -0.13, 51.51, 0), ('par', 'Париж', 'Parij', 'Paris', 2.35, 48.86, 0), ('ber', 'Берлин', 'Berlin', 'Berlin', 13.40, 52.52, 0),
+    ('mad', 'Мадрид', 'Madrid', 'Madrid', -3.70, 40.42, 0), ('rom', 'Рим', 'Rim', 'Rome', 12.50, 41.90, 0), ('mow', 'Москва', 'Moskva', 'Moscow', 37.62, 55.75, 0),
+    ('ist', 'Стамбул', 'Istanbul', 'Istanbul', 28.98, 41.01, 0), ('war', 'Варшава', 'Varshava', 'Warsaw', 21.01, 52.23, 0), ('sto', 'Стокгольм', 'Stokgolm', 'Stockholm', 18.07, 59.33, 0),
+    ('kyi', 'Киев', 'Kiyev', 'Kyiv', 30.52, 50.45, 0), ('ath', 'Афины', 'Afina', 'Athens', 23.73, 37.98, 0), ('osl', 'Осло', 'Oslo', 'Oslo', 10.75, 59.91, 0),
+    ('vie', 'Вена', 'Vena', 'Vienna', 16.37, 48.21, 0), ('dub', 'Дублин', 'Dublin', 'Dublin', -6.26, 53.35, 0), ('lis', 'Лиссабон', 'Lissabon', 'Lisbon', -9.14, 38.72, 0),
+    ('hel', 'Хельсинки', 'Xelsinki', 'Helsinki', 24.94, 60.17, 0), ('buc', 'Бухарест', 'Buxarest', 'Bucharest', 26.10, 44.43, 0), ('ank', 'Анкара', 'Anqara', 'Ankara', 32.85, 39.93, 0),
+    ('mil', 'Милан', 'Milan', 'Milan', 9.19, 45.46, 0), ('kaz', 'Казань', 'Qozon', 'Kazan', 49.11, 55.79, 0)]
+AS_CITIES = [('tas', 'Ташкент', 'Toshkent', 'Tashkent', 69.28, 41.31, 0), ('pek', 'Пекин', 'Pekin', 'Beijing', 116.40, 39.90, 0), ('tyo', 'Токио', 'Tokio', 'Tokyo', 139.69, 35.69, 0),
+    ('del', 'Дели', 'Dehli', 'Delhi', 77.21, 28.61, 0), ('dxb', 'Дубай', 'Dubay', 'Dubai', 55.27, 25.20, 0), ('bkk', 'Бангкок', 'Bangkok', 'Bangkok', 100.50, 13.76, 0),
+    ('sel', 'Сеул', 'Seul', 'Seoul', 126.98, 37.57, 0), ('sha', 'Шанхай', 'Shanxay', 'Shanghai', 121.47, 31.23, 0), ('thr', 'Тегеран', 'Tehron', 'Tehran', 51.39, 35.69, 0),
+    ('alm', 'Алматы', 'Olmaota', 'Almaty', 76.89, 43.24, 0), ('bom', 'Мумбаи', 'Mumbay', 'Mumbai', 72.88, 19.08, 0), ('nsk', 'Новосибирск', 'Novosibirsk', 'Novosibirsk', 82.92, 55.03, 0),
+    ('hkg', 'Гонконг', 'Gonkong', 'Hong Kong', 114.17, 22.32, 0), ('kbl', 'Кабул', 'Kobul', 'Kabul', 69.21, 34.56, 0), ('ula', 'Улан-Батор', 'Ulan-Bator', 'Ulaanbaatar', 106.91, 47.92, 0),
+    ('ruh', 'Эр-Рияд', 'Ar-Riyod', 'Riyadh', 46.68, 24.71, 0), ('kar', 'Карачи', 'Karochi', 'Karachi', 67.01, 24.86, 0), ('dac', 'Дакка', 'Dakka', 'Dhaka', 90.41, 23.81, 0),
+    ('irk', 'Иркутск', 'Irkutsk', 'Irkutsk', 104.28, 52.29, 0), ('ast', 'Астана', 'Ostona', 'Astana', 71.45, 51.17, 0)]
+AREAS7 = {'europe': ((-25.0, 65.5, 35.0, 66.0), EU_CITIES, ('Европа', 'Yevropa', 'Europe')), 'asia': ((35.0, 158.0, 5.0, 55.0), AS_CITIES, ('Азия', 'Osiyo', 'Asia'))}
+
+
+def set_area(name):
+    """Europe / Asia for the 7-day radar: the world's look (full-width map, the legend band, Miller), its own box and cities"""
+    global EXT, CITIES, REGION
+    set_world(); REGION = name
+    if name in AREAS7:
+        EXT, CITIES, nm = AREAS7[name]
+        for L, w in zip(('ru', 'uz', 'en'), nm): TX[L]['area'] = w
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='ru,uz,en'); ap.add_argument('--which', default='precip,temp')
-    ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port']); ap.add_argument('--area', default='ca', choices=['ca', 'world']); a = ap.parse_args()
+    ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
+    global CLOUDS
+    CLOUDS = a.clouds
     if a.area == 'world': set_world()
+    elif a.area in AREAS7: set_area(a.area)
+    if CLOUDS:
+        for L, w in (('ru', 'Осадки и облака'), ('uz', 'Yog‘in va bulutlar'), ('en', 'Precipitation and clouds')): TX[L]['p'] = w
+    if a.hours > 100:  # the 7-day radar: the title says so
+        for L, w in (('ru', '7 дней · шаг 3 часа'), ('uz', '7 kun · har 3 soat'), ('en', '7 days · every 3 h')): TX[L]['h72'] = w
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     now = dt.datetime.fromisoformat(a.now).replace(tzinfo=dt.timezone.utc) if a.now else dt.datetime.now(dt.timezone.utc)
     if a.fixture: data = synth(now.replace(hour=0, minute=0, second=0, microsecond=0))
