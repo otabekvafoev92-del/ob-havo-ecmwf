@@ -1,0 +1,572 @@
+"""🌍 Globe: a TV-style weather tour on a 3D globe — the whole world → America → Europe → Asia → zoom into Uzbekistan → cards of the
+14 Uzbek cities with animated weather icons (5 days). 1920×1080, 25 fps, ~75 s.
+
+Layers (all from the bot's own ECMWF files, nothing else is forecast here):
+  wx.npz   — global 0.5°: T (2 m, °C), C (total cloud, %), K (CAPE) every 3/6 h      (prob/fetch.py --wx)
+  glob.npz — global 0.5°: amt (ensemble-mean precipitation per window, log-coded)     (prob/fetch.py --glob)
+Earth: NASA GIBS «BlueMarble_ShadedRelief_Bathymetry» (public domain), fetched once and cached (--tex DIR); without the network
+a plain texture is drawn from the country polygons (previews only).
+
+Usage: python tools/globe_video.py OUT [glob.npz wx.npz] [--fixture] [--langs uz,ru] [--tex texdir] [--fps 25] [--scale 1] [--stills]
+→ OUT/globe_<lang>.mp4, OUT/globe.json (run, built, start)
+Look rules: docs/map-style.md «Глобус»."""
+import sys, os, json, math, pathlib, argparse, subprocess, datetime as dt
+import numpy as np, cv2
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+import cairocffi as cairo
+
+TZ = 5  # all times in Tashkent time
+W0, H0 = 1920, 1080
+NAVY = (0x14 / 255, 0x23 / 255, 0x3a / 255); AMBER = (1.0, 0.69, 0.125)
+
+# ---------------------------------------------------------------- texts
+TX = {
+    'uz': dict(scene=['Dunyo', 'Amerika', 'Yevropa', 'Osiyo', 'O‘zbekiston'], wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
+               wds=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], cards='O‘zbekiston shaharlari', cards2='5 kunlik prognoz · eng yuqori / eng past °C', tz='Toshkent vaqti',
+               rain='yomg‘ir', snow='qor', cloud='bulut', src='ECMWF IFS · NASA Blue Marble', title='Ob-havo: dunyo va O‘zbekiston'),
+    'ru': dict(scene=['Мир', 'Америка', 'Европа', 'Азия', 'Узбекистан'], wd=['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
+               wds=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], cards='Города Узбекистана', cards2='прогноз на 5 дней · макс / мин °C', tz='время Ташкента',
+               rain='дождь', snow='снег', cloud='облака', src='ECMWF IFS · NASA Blue Marble', title='Погода: мир и Узбекистан'),
+    'en': dict(scene=['World', 'Americas', 'Europe', 'Asia', 'Uzbekistan'], wd=['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+               wds=['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], cards='Cities of Uzbekistan', cards2='5-day forecast · high / low °C', tz='Tashkent time',
+               rain='rain', snow='snow', cloud='cloud', src='ECMWF IFS · NASA Blue Marble', title='Weather: the world and Uzbekistan'),
+}
+# lat, lon, uz, ru, en
+AMERICA = [(40.71, -74.01, 'Nyu-York', 'Нью-Йорк', 'New York'), (34.05, -118.24, 'Los-Anjeles', 'Лос-Анджелес', 'Los Angeles'), (41.88, -87.63, 'Chikago', 'Чикаго', 'Chicago'),
+           (25.76, -80.19, 'Mayami', 'Майами', 'Miami'), (43.65, -79.38, 'Toronto', 'Торонто', 'Toronto'), (19.43, -99.13, 'Mexiko', 'Мехико', 'Mexico City'),
+           (29.76, -95.37, 'Xyuston', 'Хьюстон', 'Houston'), (49.28, -123.12, 'Vankuver', 'Ванкувер', 'Vancouver'), (39.74, -104.99, 'Denver', 'Денвер', 'Denver'),
+           (45.50, -73.57, 'Monreal', 'Монреаль', 'Montreal')]
+EUROPE = [(51.51, -0.13, 'London', 'Лондон', 'London'), (48.86, 2.35, 'Parij', 'Париж', 'Paris'), (52.52, 13.40, 'Berlin', 'Берлин', 'Berlin'), (40.42, -3.70, 'Madrid', 'Мадрид', 'Madrid'),
+          (41.90, 12.50, 'Rim', 'Рим', 'Rome'), (55.76, 37.62, 'Moskva', 'Москва', 'Moscow'), (41.01, 28.98, 'Istanbul', 'Стамбул', 'Istanbul'), (52.23, 21.01, 'Varshava', 'Варшава', 'Warsaw'),
+          (59.33, 18.07, 'Stokgolm', 'Стокгольм', 'Stockholm'), (50.45, 30.52, 'Kiyev', 'Киев', 'Kyiv'), (37.98, 23.73, 'Afina', 'Афины', 'Athens'), (59.91, 10.75, 'Oslo', 'Осло', 'Oslo')]
+ASIA = [(39.90, 116.40, 'Pekin', 'Пекин', 'Beijing'), (35.68, 139.69, 'Tokio', 'Токио', 'Tokyo'), (28.61, 77.21, 'Dehli', 'Дели', 'Delhi'), (25.20, 55.27, 'Dubay', 'Дубай', 'Dubai'),
+        (13.76, 100.50, 'Bangkok', 'Бангкок', 'Bangkok'), (37.57, 126.98, 'Seul', 'Сеул', 'Seoul'), (31.23, 121.47, 'Shanxay', 'Шанхай', 'Shanghai'), (35.69, 51.39, 'Tehron', 'Тегеран', 'Tehran'),
+        (43.24, 76.89, 'Olmaota', 'Алматы', 'Almaty'), (19.08, 72.88, 'Mumbay', 'Мумбаи', 'Mumbai'), (55.03, 82.92, 'Novosibirsk', 'Новосибирск', 'Novosibirsk'), (22.32, 114.17, 'Gonkong', 'Гонконг', 'Hong Kong')]
+UZB = [(41.31, 69.28, 'Toshkent', 'Ташкент', 'Tashkent'), (41.04, 69.36, 'Nurafshon', 'Нурафшан', 'Nurafshon'), (40.49, 68.78, 'Guliston', 'Гулистан', 'Gulistan'),
+       (40.12, 67.84, 'Jizzax', 'Джизак', 'Jizzakh'), (39.65, 66.96, 'Samarqand', 'Самарканд', 'Samarkand'), (40.38, 71.79, 'Farg‘ona', 'Фергана', 'Fergana'),
+       (41.00, 71.67, 'Namangan', 'Наманган', 'Namangan'), (40.78, 72.34, 'Andijon', 'Андижан', 'Andijan'), (38.86, 65.79, 'Qarshi', 'Карши', 'Karshi'),
+       (37.22, 67.28, 'Termiz', 'Термез', 'Termez'), (39.77, 64.42, 'Buxoro', 'Бухара', 'Bukhara'), (40.10, 65.38, 'Navoiy', 'Навои', 'Navoi'),
+       (41.55, 60.63, 'Urganch', 'Ургенч', 'Urgench'), (42.46, 59.61, 'Nukus', 'Нукус', 'Nukus')]
+UZB_MAP = [c for c in UZB if c[2] != 'Nurafshon']  # on the map Nurafshon sits on top of Tashkent; it stays in the cards
+LI = {'uz': 2, 'ru': 3, 'en': 4}
+
+# ---------------------------------------------------------------- timeline (seconds) and the camera
+# (t, lon, lat, zoom): holds are pairs of equal keys; between them an eased flight with a zoom-out arc for long hops
+KEYS = [(0.0, 25, 18, 1.0), (7.0, -45, 22, 1.0), (11.5, -97, 39, 2.15), (19.0, -91, 38, 2.2), (23.5, 12, 49, 2.5), (31.0, 18, 49, 2.55),
+        (35.5, 98, 33, 1.85), (43.0, 104, 33, 1.9), (48.5, 65.2, 40.9, 11.5), (59.0, 65.6, 40.9, 11.8)]
+SCENES = [(0.0, 7.6, 0), (10.8, 19.6, 1), (22.8, 31.6, 2), (34.8, 43.6, 3), (47.6, 59.6, 4)]   # title shown (from, to, index)
+LABELS = [(12.2, 19.2, AMERICA), (24.2, 31.2, EUROPE), (36.2, 43.2, ASIA), (49.2, 59.4, UZB_MAP)]
+T_MAP = 59.6; T_CARDS = 14.5; T_END = T_MAP + T_CARDS
+FC_HOURS = 48  # the map part plays the next 48 hours
+
+
+def ease(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
+
+
+def camera(t):
+    if t <= KEYS[0][0]: return KEYS[0][1:]
+    for (t0, a0, b0, z0), (t1, a1, b1, z1) in zip(KEYS, KEYS[1:]):
+        if t0 <= t <= t1:
+            u = ease((t - t0) / max(1e-6, t1 - t0)); da = ((a1 - a0 + 180) % 360) - 180
+            lon = a0 + da * u; lat = b0 + (b1 - b0) * u
+            # the arc: zoom out in the middle of a long hop
+            ang = math.degrees(math.acos(max(-1, min(1, math.sin(math.radians(b0)) * math.sin(math.radians(b1)) + math.cos(math.radians(b0)) * math.cos(math.radians(b1)) * math.cos(math.radians(da))))))
+            lz = math.log(z0) + (math.log(z1) - math.log(z0)) * u
+            dip = min(math.log(max(z0, z1)), ang / 60) * math.sin(math.pi * u) if ang > 20 else 0
+            return lon, lat, math.exp(lz - dip)
+    return KEYS[-1][1:]
+
+
+# ---------------------------------------------------------------- data
+class Data: pass
+
+
+def load(glob_npz, wx_npz):
+    P = np.load(glob_npz, allow_pickle=True); X = np.load(wx_npz, allow_pickle=True); D = Data()
+    D.run = dt.datetime.strptime(str(X['run']), '%Y-%m-%dT%H:00:00Z').replace(tzinfo=dt.timezone.utc)
+    gw = X['grid'].item(); D.g = gw; D.ts = np.array([int(s) for s in X['steps']])
+    D.T = X['T'].astype(np.float32); D.C = X['C'].astype(np.float32); D.K = X['K'].astype(np.float32) if 'K' in X.files else None
+    for A in (D.T, D.C):
+        for i in range(len(A)):
+            if np.isnan(A[i]).all(): A[i] = A[i - 1] if i else 0
+            else: A[i] = np.where(np.isnan(A[i]), np.nanmean(A[i]), A[i])
+    gp = P['grid'].item(); assert abs(gp['d'] - gw['d']) < 1e-6 and gp['W'] == gw['W'], 'glob.npz and wx.npz grids differ'
+    amt = P['amt'].astype(np.float32); mm = np.where(amt <= 0, 0, np.expm1(amt / 40.0))
+    D.ps = np.array([int(s) for s in P['steps']]); D.pw = np.array([int(w) for w in P['win']]); D.R = (mm / D.pw[:, None, None]).astype(np.float32)  # mm/h in each window
+    return D
+
+
+def fixture():
+    """fields of the same shape for previews: travelling fronts, a cold north, cloud bands"""
+    D = Data(); D.run = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0, hour=0)
+    g = dict(lon0=-180.0, lat0=90.0, d=0.5, W=720, H=361); D.g = g
+    lon = np.arange(g['W']) * 0.5 - 180; lat = 90 - np.arange(g['H']) * 0.5; LO, LA = np.meshgrid(lon, lat)
+    rng = np.random.default_rng(3); base = sum(cv2.resize(rng.random((max(2, 361 // s), max(2, 720 // s))).astype(np.float32), (720, 361), interpolation=cv2.INTER_CUBIC) * w for s, w in ((40, 1), (15, .6), (6, .3)))
+    base = (base - base.min()) / (base.max() - base.min())
+    D.ts = np.arange(0, 241, 3); D.ps = D.ts[1:]; D.pw = np.full(len(D.ps), 3)
+    T, C, R = [], [], []
+    for s in D.ts:
+        T.append((28 - np.abs(LA) * 0.75 - 10 * np.exp(-((LA - 55) / 12) ** 2) + 6 * np.sin(np.radians(LO + s * 15 - 60)) * np.cos(np.radians(LA)) + 4 * (base - .5)).astype(np.float32))
+        fr = np.sin(np.radians(2.2 * (LO - s * 0.9) + 30 * np.sin(np.radians(LA * 3)))) * np.exp(-((np.abs(LA) - 47) / 14) ** 2)
+        itcz = np.exp(-((LA - 6) / 6) ** 2) * (0.5 + 0.5 * np.sin(np.radians(LO * 4 + s * 3)))
+        cl = np.clip(60 * fr + 70 * itcz + 50 * (base - .45), 0, 100); C.append(cl.astype(np.float32))
+        R.append((np.clip(fr - 0.45, 0, None) * 3 + np.clip(itcz - 0.6, 0, None) * 6).astype(np.float32) * (0.4 + base))
+    D.T = np.stack(T); D.C = np.stack(C); D.R = np.stack(R[1:]); D.K = None
+    return D
+
+
+def at(D, A, steps, h):
+    """field at hour h after the run (linear in time)"""
+    i = int(np.searchsorted(steps, h)); i = min(max(i, 1), len(steps) - 1); a, b = steps[i - 1], steps[i]; w = min(1, max(0, (h - a) / max(1, b - a)))
+    return A[i - 1] * (1 - w) + A[i] * w
+
+
+def rain_at(D, h):
+    """precipitation rate (mm/h) of the window that holds hour h"""
+    i = int(np.searchsorted(D.ps, h)); i = min(max(i, 0), len(D.ps) - 1); return D.R[i]
+
+
+def point(D, A, lat, lon):
+    g = D.g; x = ((lon - g['lon0']) % 360) / g['d']; y = (g['lat0'] - lat) / g['d']; x0 = int(x); y0 = int(y); fx, fy = x - x0, y - y0; x1 = (x0 + 1) % g['W']; y1 = min(y0 + 1, g['H'] - 1)
+    return A[..., y0, x0] * (1 - fx) * (1 - fy) + A[..., y0, x1] * fx * (1 - fy) + A[..., y1, x0] * (1 - fx) * fy + A[..., y1, x1] * fx * fy
+
+
+def daily(D, lat, lon, days):
+    """[(date, tmax, tmin, icon)] for Tashkent-time days"""
+    T = point(D, D.T, lat, lon); C = point(D, D.C, lat, lon); R = point(D, D.R, lat, lon) * D.pw; K = point(D, D.K, lat, lon) if D.K is not None else None
+    out = []
+    for d in days:
+        h0 = (dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone(dt.timedelta(hours=TZ))) - D.run).total_seconds() / 3600; h1 = h0 + 24
+        mt = (D.ts >= h0) & (D.ts <= h1); mp = (D.ps > h0) & (D.ps <= h1); md = (D.ts >= h0 + 8) & (D.ts <= h0 + 18)
+        if mt.sum() < 2: continue
+        tx, tn = float(T[mt].max()), float(T[mt].min()); p = float(R[mp].sum()) if mp.any() else 0.0; c = float(C[md].mean() if md.any() else C[mt].mean())
+        cape = float(K[mt].max()) if K is not None else 0
+        snow = (tx + tn) / 2 < 0.8 or tx < 2
+        if p >= 1.0: ic = 'thunder' if (cape > 700 and not snow and p >= 4) else ('snow' if snow else ('rain' if c >= 65 else 'shower'))
+        elif p >= 0.3: ic = 'snow' if snow and c >= 65 else ('rain' if c >= 75 else 'shower')
+        elif c < 25: ic = 'sun'
+        elif c < 65: ic = 'partly'
+        else: ic = 'cloud'
+        out.append((d, tx, tn, ic))
+    return out
+
+
+# ---------------------------------------------------------------- textures
+def tex_from_polygons(W=4096):
+    """a plain Earth from the country polygons (no network): sea by depth-from-coast, land by latitude, ice at the poles"""
+    H = W // 2; G = json.load(open(ROOT / 'prob' / 'geo_world.json'))['countries']
+    land = np.zeros((H, W), np.uint8)
+    for c in G.values():
+        for r in c['rings']:
+            a = np.asarray(r, float); pts = np.c_[(a[:, 0] + 180) / 360 * W, (90 - a[:, 1]) / 180 * H].astype(np.int32); cv2.fillPoly(land, [pts], 255)
+    land[int(H * (90 + 66) / 180):] = 255  # Antarctica
+    lat = 90 - (np.arange(H) + .5) / H * 180; LA = np.repeat(lat[:, None], W, 1).astype(np.float32)
+    rng = np.random.default_rng(1); n = sum(cv2.resize(rng.random((max(2, H // s), max(2, W // s))).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC) * w for s, w in ((64, 1), (16, .5), (4, .25)))
+    n = (n - n.min()) / (n.max() - n.min())
+    dist = cv2.distanceTransform(255 - land, cv2.DIST_L2, 5) / (W / 360)  # degrees from the coast
+    sea = np.stack([0.32 + 0.10 * np.exp(-dist / 2), 0.16 + 0.12 * np.exp(-dist / 2), 0.05 + 0.04 * np.exp(-dist / 2)], -1)  # BGR
+    desert = np.exp(-((np.abs(LA) - 25) / 10) ** 2); boreal = np.exp(-((np.abs(LA) - 58) / 9) ** 2)
+    g = np.stack([0.20 + 0.25 * desert, 0.38 + 0.18 * desert - 0.05 * boreal, 0.30 + 0.38 * desert - 0.1 * boreal], -1) * (0.8 + 0.35 * n[..., None])
+    ice = np.clip((np.abs(LA) - 66) / 6, 0, 1)[..., None]; g = g * (1 - ice) + 0.92 * ice
+    img = np.where(land[..., None] > 0, g, sea)
+    return np.clip(img * 255, 0, 255).astype(np.uint8)
+
+
+def gibs(bbox, W, H, layer='BlueMarble_ShadedRelief_Bathymetry', tile=2048):
+    import requests
+    lon0, lon1, lat0, lat1 = bbox; img = np.zeros((H, W, 3), np.uint8)
+    for ty in range(0, H, tile):
+        for tx in range(0, W, tile):
+            w = min(tile, W - tx); h = min(tile, H - ty)
+            a0 = lon0 + (lon1 - lon0) * tx / W; a1 = lon0 + (lon1 - lon0) * (tx + w) / W; b1 = lat1 - (lat1 - lat0) * ty / H; b0 = lat1 - (lat1 - lat0) * (ty + h) / H
+            for k in range(4):
+                try:
+                    r = requests.get('https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi', params=dict(SERVICE='WMS', REQUEST='GetMap', VERSION='1.3.0', LAYERS=layer, STYLES='', CRS='EPSG:4326',
+                                     BBOX=f'{b0},{a0},{b1},{a1}', WIDTH=w, HEIGHT=h, FORMAT='image/jpeg'), timeout=120)
+                    t = cv2.imdecode(np.frombuffer(r.content, np.uint8), cv2.IMREAD_COLOR)
+                    if t is not None and t.shape[:2] == (h, w): img[ty:ty + h, tx:tx + w] = t; break
+                except Exception as e: print('gibs', e, flush=True)
+            else: raise RuntimeError('gibs tile failed')
+    return img
+
+
+REG = (50.0, 80.0, 33.0, 47.5)  # the sharp Central Asia texture (for the Uzbekistan zoom)
+
+
+def textures(texdir):
+    d = pathlib.Path(texdir) if texdir else None
+    gp, rp = (d / 'earth.jpg', d / 'casia.jpg') if d else (None, None)
+    if d and gp.exists() and rp.exists(): return cv2.imread(str(gp)), cv2.imread(str(rp)), 'gibs'
+    if d:
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+            g = gibs((-180, 180, -90, 90), 10800, 5400); r = gibs(REG, 3600, int(3600 * (REG[3] - REG[2]) / (REG[1] - REG[0])))
+            cv2.imwrite(str(gp), g, [cv2.IMWRITE_JPEG_QUALITY, 92]); cv2.imwrite(str(rp), r, [cv2.IMWRITE_JPEG_QUALITY, 92]); return g, r, 'gibs'
+        except Exception as e: print('texture download failed, plain texture:', e, flush=True)
+    g = tex_from_polygons(); return g, None, 'plain'
+
+
+def noise_tex(W=4096, seed=5):
+    """fractal cloud detail in lon/lat (wraps in longitude)"""
+    H = W // 2; rng = np.random.default_rng(seed); acc = np.zeros((H, W), np.float32)
+    for s, w in ((256, 1.0), (96, .7), (40, .45), (16, .3), (6, .15)):
+        h, ww = max(2, H // s), max(2, W // s); a = rng.random((h, ww)).astype(np.float32); a = np.concatenate([a, a[:, :1]], 1)
+        acc += cv2.resize(a, (W + W // ww, H), interpolation=cv2.INTER_CUBIC)[:, :W] * w
+    acc = (acc - acc.min()) / (acc.max() - acc.min()); return acc
+
+
+# ---------------------------------------------------------------- the globe
+class Globe:
+    def __init__(s, D, earth, casia, scale=1.0):
+        s.D = D; s.W, s.H = int(W0 * scale), int(H0 * scale); s.sc = scale
+        s.earth = earth; s.casia = casia; s.noise = noise_tex(); s.R0 = 0.445 * s.H
+        yy, xx = np.mgrid[0:s.H, 0:s.W].astype(np.float32); s.xx, s.yy = xx, yy
+        # space: the navy radial background
+        r = np.hypot(xx - s.W / 2, yy - s.H / 2) / (0.75 * s.W); bg = np.clip(1 - r, 0, 1)[..., None]
+        top = np.array([0x3a, 0x23, 0x14], np.float32); deep = np.array([0x14, 0x0b, 0x05], np.float32)
+        s.bg = (deep + (top - deep) * bg).astype(np.uint8)
+        G = json.load(open(ROOT / 'prob' / 'geo_world.json'))['countries']
+        s.borders = [np.radians(np.asarray(rr, float)) for c in G.values() for rr in c['rings']]
+        C = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']; s.uz = [np.radians(np.asarray(rr, float)) for rr in C['UZ']['rings']]
+        A = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']; s.adm = [np.radians(np.asarray(rr, float)) for a in A['adm1'] for rr in a['r']]
+
+    def inverse(s, lon0, lat0, zoom):
+        R = s.R0 * zoom; u = (s.xx - s.W / 2) / R; v = (s.H / 2 - s.yy) / R; r2 = u * u + v * v; inside = r2 < 1
+        z = np.sqrt(np.clip(1 - r2, 0, 1)); p0 = math.radians(lat0)
+        lat = np.degrees(np.arcsin(np.clip(z * math.sin(p0) + v * math.cos(p0), -1, 1)))
+        lon = (lon0 + np.degrees(np.arctan2(u, z * math.cos(p0) - v * math.sin(p0))) + 180) % 360 - 180
+        return lon.astype(np.float32), lat.astype(np.float32), inside, z, r2
+
+    def project(s, lonr, latr, lon0, lat0, zoom):
+        """radians arrays → screen x, y and visibility"""
+        R = s.R0 * zoom; p0 = math.radians(lat0); l0 = math.radians(lon0); dl = lonr - l0
+        cosc = math.sin(p0) * np.sin(latr) + math.cos(p0) * np.cos(latr) * np.cos(dl)
+        x = s.W / 2 + R * np.cos(latr) * np.sin(dl); y = s.H / 2 - R * (math.cos(p0) * np.sin(latr) - math.sin(p0) * np.cos(latr) * np.cos(dl))
+        return x, y, cosc > 0.0
+
+    def frame(s, t, hour, lang, ctx_draw):
+        lon0, lat0, zoom = camera(t); D = s.D
+        lon, lat, inside, z, r2 = s.inverse(lon0, lat0, zoom)
+        # earth
+        mx = ((lon + 180) / 360 * s.earth.shape[1] - 0.5).astype(np.float32); my = ((90 - lat) / 180 * s.earth.shape[0] - 0.5).astype(np.float32)
+        img = cv2.remap(s.earth, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        if s.casia is not None and zoom > 3.5:
+            lo0, lo1, la0, la1 = REG; h, w = s.casia.shape[:2]
+            cx = ((lon - lo0) / (lo1 - lo0) * w - 0.5).astype(np.float32); cy = ((la1 - lat) / (la1 - la0) * h - 0.5).astype(np.float32)
+            reg = cv2.remap(s.casia, cx, cy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            m = np.clip(np.minimum.reduce([lon - lo0, lo1 - lon, lat - la0, la1 - lat]) / 1.5, 0, 1) * min(1, (zoom - 3.5) / 2)
+            img = (img * (1 - m[..., None]) + reg * m[..., None]).astype(np.uint8)
+        img = img.astype(np.float32)
+        # clouds: the ECMWF cloud cover, with fractal detail drifting east
+        g = D.g; fx = ((lon - g['lon0']) % 360 / g['d']).astype(np.float32); fy = ((g['lat0'] - lat) / g['d']).astype(np.float32)
+        Cf = at(D, D.C, D.ts, hour).astype(np.float32); Tf = at(D, D.T, D.ts, hour).astype(np.float32); Rf = rain_at(D, hour).astype(np.float32)
+        cc = cv2.remap(Cf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP) / 100
+        nW = s.noise.shape[1]; drift = (hour * 0.35) % 360
+        nx = (((lon - drift + 180) % 360) / 360 * nW).astype(np.float32); ny = ((90 - lat) / 180 * s.noise.shape[0]).astype(np.float32)
+        nz = cv2.remap(s.noise, nx, ny, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        ca = np.clip((cc * (0.35 + 1.3 * nz) - 0.30) / 0.5, 0, 1) ** 1.3 * 0.92
+        # precipitation: rain blue, snow white-violet (2 m temperature < 0.5 °C)
+        rr = np.clip(cv2.remap(Rf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0, None) * (0.45 + 1.1 * nz)
+        tt = cv2.remap(Tf, fx, fy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        pa = np.clip((np.log10(rr + 1e-3) + 1.25) / 1.3, 0, 1)
+        snow = (tt < 0.5).astype(np.float32); snow = cv2.GaussianBlur(snow, (0, 0), 2)
+        k = np.clip(pa, 0, 1)
+        rain_c = np.stack([255 - 60 * k, 200 - 120 * k, 90 - 60 * k], -1)          # BGR: light blue → deep blue
+        snow_c = np.stack([255 - 10 * k, 245 - 70 * k, 245 - 40 * k], -1)          # white → pale violet
+        pc = rain_c * (1 - snow[..., None]) + snow_c * snow[..., None]
+        img = img * (1 - ca[..., None]) + 245 * ca[..., None]
+        pa2 = (pa * 0.88)[..., None]; img = img * (1 - pa2) + pc * pa2
+        # the sphere: limb darkening, the atmosphere glow, space
+        shade = (0.62 + 0.38 * np.sqrt(np.clip(z, 0, 1)))[..., None]; img = img * shade
+        R = s.R0 * zoom; dd = np.sqrt(r2) * R - R  # pixels outside the limb
+        glow = np.exp(-np.clip(dd, 0, None) / (0.035 * s.H))[..., None] * (dd > -1)[..., None]
+        out = s.bg.astype(np.float32) * (1 - 0.85 * glow) + np.array([255, 205, 140], np.float32) * 0.85 * glow
+        rim = np.clip(1 - np.abs(dd) / (0.012 * s.H), 0, 1)[..., None] * 0.35
+        img = img * (1 - rim) + np.array([255, 215, 160], np.float32) * rim
+        aa = np.clip(-dd + 0.5, 0, 1)[..., None]
+        out = img * aa + out * (1 - aa)
+        frame = np.clip(out, 0, 255).astype(np.uint8)
+        return frame, (lon0, lat0, zoom), (Tf,)
+
+
+# ---------------------------------------------------------------- drawing (cairo)
+def rgb(h): h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+T_STOPS = [(-25, '#2b1a6e'), (-15, '#2c3fa8'), (-8, '#2f6fd1'), (-2, '#47a3e6'), (3, '#7cc9e8'), (8, '#9fd7a0'), (13, '#e6dc6a'), (18, '#f5b445'), (24, '#ef7e2e'), (30, '#d9452a'), (38, '#9e1c2c')]
+
+
+def tcol(v):
+    if v <= T_STOPS[0][0]: return rgb(T_STOPS[0][1])
+    for (a, ca), (b, cb) in zip(T_STOPS, T_STOPS[1:]):
+        if v <= b:
+            u = (v - a) / (b - a); A, B = rgb(ca), rgb(cb); return tuple(A[i] + (B[i] - A[i]) * u for i in range(3))
+    return rgb(T_STOPS[-1][1])
+
+
+def rrect(c, x, y, w, h, r):
+    c.new_sub_path(); c.arc(x + w - r, y + r, r, -math.pi / 2, 0); c.arc(x + w - r, y + h - r, r, 0, math.pi / 2); c.arc(x + r, y + h - r, r, math.pi / 2, math.pi); c.arc(x + r, y + r, r, math.pi, 1.5 * math.pi); c.close_path()
+
+
+def font(c, size, bold=True):
+    c.select_font_face('Inter', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL); c.set_font_size(size)
+
+
+def tw(c, s): return c.text_extents(s)[4]
+
+
+def fmt_t(v): v = int(round(v)); return f'{v}' if v >= 0 else f'−{-v}'
+
+
+def mark(c, cx, cy, size, ink=(1, 1, 1)):
+    """the Osmon mark: two open rings and the amber sun"""
+    for r, lw in ((0.22, 0.09), (0.40, 0.09)):
+        c.set_source_rgb(*ink); c.set_line_width(size * lw); c.set_line_cap(cairo.LINE_CAP_ROUND)
+        c.arc(cx, cy, size * r, math.radians(-75 - 300), math.radians(-75)); c.stroke()
+    c.set_source_rgb(*AMBER); c.arc(cx, cy, size * 0.10, 0, 2 * math.pi); c.fill()
+
+
+def city_label(c, x, y, name, temp, sc, a=1.0, side=(1, 0)):
+    """a temperature square on the point and the name in a white tag beside it (the side picked by the layout)"""
+    s = 34 * sc; font(c, 19 * sc); tt = fmt_t(temp); col = tcol(temp)
+    c.save(); c.push_group()
+    font(c, 16 * sc, False); nw = tw(c, name); pad = 8 * sc; h = 26 * sc
+    sd, dy = side; ty = y + dy * sc; bx = x + s / 2 + 3 * sc if sd > 0 else x - s / 2 - 3 * sc - nw - 2 * pad
+    c.set_source_rgba(0, 0, 0, 0.25); rrect(c, bx + 1.5 * sc, ty - h / 2 + 2 * sc, nw + 2 * pad, h, 4 * sc); c.fill()
+    c.set_source_rgba(1, 1, 1, 0.95); rrect(c, bx, ty - h / 2, nw + 2 * pad, h, 4 * sc); c.fill()
+    c.set_source_rgb(0.08, 0.12, 0.2); c.move_to(bx + pad, ty + 6 * sc); c.show_text(name)
+    font(c, 19 * sc)
+    # shadow
+    c.set_source_rgba(0, 0, 0, 0.35); rrect(c, x - s / 2 + 2 * sc, y - s / 2 + 3 * sc, s, s, 6 * sc); c.fill()
+    c.set_source_rgb(*col); rrect(c, x - s / 2, y - s / 2, s, s, 6 * sc); c.fill()
+    light = 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2] > 0.62
+    c.set_source_rgb(*((0.08, 0.12, 0.2) if light else (1, 1, 1))); w = tw(c, tt); c.move_to(x - w / 2, y + 7 * sc); c.show_text(tt)
+    c.pop_group_to_source(); c.paint_with_alpha(a); c.restore()
+
+
+def layout(points, W, H, sc):
+    """each label's tag position (side ±1, vertical shift) so tags and squares do not cover each other; the squares are placed first, then tags west → east"""
+    pos = {}; boxes = [(x - 18 * sc, y - 18 * sc, x + 18 * sc, y + 18 * sc) for x, y, nw in points]
+    for i in sorted(range(len(points)), key=lambda i: points[i][0]):
+        x, y, nw = points[i]; best = None
+        for sd, dy in ((1, 0), (-1, 0), (1, -24), (1, 24), (-1, -24), (-1, 24), (1, -46), (1, 46)):
+            bx0 = x + 20 * sc if sd > 0 else x - 20 * sc - nw - 16 * sc; b = (bx0, y + dy * sc - 14 * sc, bx0 + nw + 16 * sc, y + dy * sc + 14 * sc)
+            hit = sum(1 for j, o in enumerate(boxes) if j != i and not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3])) * 10 + (b[0] < 10 or b[2] > W - 10) * 50 + abs(dy) / 24
+            if best is None or hit < best[0]: best = (hit, (sd, dy), b)
+        pos[i] = best[1]; boxes.append(best[2])
+    return pos
+
+
+def lines(c, G, rings, lon0, lat0, zoom, rgba, lw):
+    c.set_source_rgba(*rgba); c.set_line_width(lw); c.set_line_join(cairo.LINE_JOIN_ROUND)
+    for r in rings:
+        x, y, vis = G.project(r[:, 0], r[:, 1], lon0, lat0, zoom)
+        if not vis.any(): continue
+        if (x.max() < -50 or x.min() > G.W + 50 or y.max() < -50 or y.min() > G.H + 50): continue
+        pen = False
+        for xi, yi, v in zip(x.tolist(), y.tolist(), vis.tolist()):
+            if v:
+                if pen: c.line_to(xi, yi)
+                else: c.move_to(xi, yi); pen = True
+            else: pen = False
+        c.stroke()
+
+
+# ---------------------------------------------------------------- animated icons
+def cloud_path(c, x, y, s):
+    c.new_sub_path(); c.arc(x - 0.32 * s, y + 0.05 * s, 0.22 * s, math.pi * 0.5, math.pi * 1.5); c.arc(x - 0.05 * s, y - 0.12 * s, 0.30 * s, math.pi * 1.05, math.pi * 1.85)
+    c.arc(x + 0.28 * s, y + 0.02 * s, 0.24 * s, math.pi * 1.4, math.pi * 0.5); c.close_path()
+
+
+def sun(c, x, y, s, t, a=1.0):
+    c.save(); c.translate(x, y); c.rotate(t * 0.6)
+    c.set_source_rgba(1.0, 0.72, 0.12, a); c.set_line_width(0.07 * s); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    for k in range(8):
+        ang = k * math.pi / 4; r0 = 0.30 * s; r1 = (0.44 + 0.04 * math.sin(t * 3 + k)) * s
+        c.move_to(r0 * math.cos(ang), r0 * math.sin(ang)); c.line_to(r1 * math.cos(ang), r1 * math.sin(ang)); c.stroke()
+    c.restore()
+    gr = cairo.RadialGradient(x - 0.06 * s, y - 0.06 * s, 0.02 * s, x, y, 0.24 * s); gr.add_color_stop_rgba(0, 1, 0.9, 0.45, a); gr.add_color_stop_rgba(1, 1, 0.65, 0.08, a)
+    c.set_source(gr); c.arc(x, y, 0.22 * s, 0, 2 * math.pi); c.fill()
+
+
+def cloud(c, x, y, s, shade=1.0, a=1.0):
+    c.set_source_rgba(0, 0, 0, 0.18 * a); cloud_path(c, x + 0.03 * s, y + 0.04 * s, s); c.fill()
+    gr = cairo.LinearGradient(x, y - 0.4 * s, x, y + 0.3 * s); gr.add_color_stop_rgba(0, shade, shade, shade, a); gr.add_color_stop_rgba(1, shade * 0.82, shade * 0.86, shade * 0.92, a)
+    c.set_source(gr); cloud_path(c, x, y, s); c.fill()
+
+
+def icon(c, kind, x, y, s, t):
+    """animated: the sun turns, clouds drift, drops and flakes fall, the bolt flashes (t in seconds)"""
+    bob = math.sin(t * 1.6) * 0.03 * s; dx = math.sin(t * 0.9) * 0.05 * s
+    if kind == 'sun': sun(c, x, y, s, t); return
+    if kind == 'partly': sun(c, x + 0.16 * s, y - 0.14 * s, s * 0.8, t); cloud(c, x - 0.06 * s + dx, y + 0.10 * s + bob, s * 0.78); return
+    if kind == 'cloud': cloud(c, x + 0.14 * s - dx, y - 0.12 * s, s * 0.62, 0.78); cloud(c, x - 0.04 * s + dx, y + 0.06 * s + bob, s * 0.82); return
+    if kind == 'shower': sun(c, x + 0.18 * s, y - 0.2 * s, s * 0.7, t)
+    cy = y - 0.08 * s + bob
+    if kind in ('rain', 'shower', 'thunder'):
+        c.set_source_rgba(0.25, 0.6, 0.95, 1); c.set_line_width(0.06 * s); c.set_line_cap(cairo.LINE_CAP_ROUND)
+        for k in range(3):
+            ph = (t * 1.4 + k * 0.37) % 1.0; xx = x + (k - 1) * 0.2 * s - ph * 0.06 * s; yy = cy + 0.22 * s + ph * 0.36 * s
+            c.set_source_rgba(0.25, 0.6, 0.95, 1 - ph ** 2); c.move_to(xx, yy); c.line_to(xx - 0.04 * s, yy + 0.12 * s); c.stroke()
+    if kind == 'snow':
+        for k in range(3):
+            ph = (t * 0.7 + k * 0.33) % 1.0; xx = x + (k - 1) * 0.22 * s + math.sin(t * 2 + k) * 0.04 * s; yy = cy + 0.22 * s + ph * 0.36 * s
+            c.save(); c.translate(xx, yy); c.rotate(t * 1.5 + k); c.set_source_rgba(0.55, 0.75, 1.0, 1 - ph ** 2); c.set_line_width(0.035 * s)
+            for j in range(3): c.rotate(math.pi / 3); c.move_to(-0.07 * s, 0); c.line_to(0.07 * s, 0)
+            c.stroke(); c.restore()
+    if kind == 'thunder':
+        on = (t * 1.3) % 1.6 < 0.22
+        c.set_source_rgba(1, 0.82, 0.1, 1 if on else 0.35); c.move_to(x + 0.02 * s, cy + 0.12 * s); c.line_to(x - 0.10 * s, cy + 0.34 * s); c.line_to(x, cy + 0.32 * s)
+        c.line_to(x - 0.08 * s, cy + 0.52 * s); c.line_to(x + 0.12 * s, cy + 0.26 * s); c.line_to(x + 0.02 * s, cy + 0.28 * s); c.close_path(); c.fill()
+    cloud(c, x + dx * 0.5, cy, s * 0.85, 0.72 if kind in ('rain', 'thunder') else 0.95)
+
+
+# ---------------------------------------------------------------- the frames
+def overlay_map(c, G, t, hour, cam, Tf, lang, start, sc):
+    X = TX[lang]; lon0, lat0, zoom = cam; W, H = G.W, G.H
+    # borders: thin; Uzbekistan bright once we are close
+    lines(c, G, G.borders, lon0, lat0, zoom, (1, 1, 1, 0.22 + 0.1 * min(1, zoom / 3)), max(0.7, 0.6 * sc * min(2.2, zoom ** 0.4)))
+    if zoom > 3:
+        k = min(1, (zoom - 3) / 4)
+        lines(c, G, G.adm, lon0, lat0, zoom, (1, 1, 1, 0.35 * k), 1.0 * sc)
+        lines(c, G, G.uz, lon0, lat0, zoom, (1, 0.83, 0.45, 0.25 * k), 7 * sc); lines(c, G, G.uz, lon0, lat0, zoom, (1, 1, 1, 0.95 * k), 2.4 * sc)
+    # city labels
+    for t0, t1, L in LABELS:
+        if not (t0 - 0.1 <= t <= t1 + 0.1): continue
+        a = min(1, (t - t0) / 0.6, (t1 - t) / 0.5); a = max(0, a)
+        pts = []
+        for (la, lo, *nm) in L:
+            x, y, v = G.project(np.radians(np.array([lo])), np.radians(np.array([la])), lon0, lat0, zoom)
+            font(c, 16 * sc, False); pts.append((float(x[0]), float(y[0]), tw(c, nm[LI[lang] - 2]), bool(v[0]), nm[LI[lang] - 2], la, lo))
+        side = layout([(p[0], p[1], p[2]) for p in pts], W, H, sc)
+        for i, p in enumerate(pts):
+            if not p[3] or not (20 < p[0] < W - 20 and 60 * sc < p[1] < H - 70 * sc): continue
+            ai = max(0, min(1, (t - t0 - 0.06 * i) / 0.5)) * a
+            city_label(c, p[0], p[1], p[4], float(point(G.D, Tf, p[5], p[6])), sc, ai, side[i])
+    # the header: logo, scene name, the time
+    c.set_source_rgba(*NAVY, 0.82); rrect(c, 28 * sc, 26 * sc, 0, 0, 0); c.fill()
+    for t0, t1, k in SCENES:
+        if t0 <= t <= t1:
+            a = max(0, min(1, (t - t0) / 0.5, (t1 - t) / 0.4)); nm = X['scene'][k]
+            font(c, 40 * sc); w = tw(c, nm)
+            c.set_source_rgba(*NAVY, 0.78 * a); rrect(c, 30 * sc, 30 * sc, w + 120 * sc, 72 * sc, 14 * sc); c.fill()
+            mark(c, 70 * sc, 66 * sc, 46 * sc); c.set_source_rgba(1, 1, 1, a); c.move_to(104 * sc, 80 * sc); c.show_text(nm)
+    vt = start + dt.timedelta(hours=hour); lt = vt + dt.timedelta(hours=TZ)
+    s1 = f"{X['wd'][lt.weekday()]} · {lt:%d.%m} · {lt:%H}:00"; font(c, 26 * sc); w1 = tw(c, s1); font(c, 15 * sc, False); s2 = X['tz']; w2 = tw(c, s2)
+    bw = max(w1, w2) + 48 * sc; bx = W / 2 - bw / 2; by = H - 92 * sc
+    c.set_source_rgba(1, 1, 1, 0.95); rrect(c, bx, by, bw, 70 * sc, 12 * sc); c.fill()
+    c.set_source_rgb(*AMBER); rrect(c, bx, by + 64 * sc, bw, 6 * sc, 3 * sc); c.fill()
+    font(c, 26 * sc); c.set_source_rgb(0.08, 0.12, 0.2); c.move_to(W / 2 - w1 / 2, by + 36 * sc); c.show_text(s1)
+    font(c, 15 * sc, False); c.set_source_rgb(0.35, 0.41, 0.48); c.move_to(W / 2 - w2 / 2, by + 57 * sc); c.show_text(s2)
+    # legend + signature
+    lx, ly = 32 * sc, H - 60 * sc
+    font(c, 15 * sc, False); LG = (((0.55, 0.78, 1.0), (0.17, 0.35, 0.85)), X['rain']), (((0.98, 0.97, 1.0), (0.78, 0.66, 0.95)), X['snow']), (((0.96, 0.96, 0.96),), X['cloud'])
+    wl = sum(22 * sc * len(cs) + tw(c, lb) + 30 * sc for cs, lb in LG)
+    c.set_source_rgba(*NAVY, 0.72); rrect(c, lx - 8 * sc, ly - 22 * sc, wl + 8 * sc, 44 * sc, 10 * sc); c.fill()
+    x = lx + 6 * sc
+    for cols, lab in LG:
+        for col in cols: c.set_source_rgb(*col); rrect(c, x, ly - 8 * sc, 20 * sc, 16 * sc, 3 * sc); c.fill(); x += 22 * sc
+        c.set_source_rgb(1, 1, 1); c.move_to(x + 4 * sc, ly + 5 * sc); c.show_text(lab); x += tw(c, lab) + 26 * sc
+    sig = '@osmon_obhavo · @ObHavo_ECMWF_bot'; font(c, 16 * sc); w = tw(c, sig)
+    c.set_source_rgba(0.05, 0.08, 0.14, 0.82); rrect(c, W - w - 70 * sc, H - 80 * sc, w + 44 * sc, 40 * sc, 20 * sc); c.fill()
+    c.set_source_rgb(1, 1, 1); c.move_to(W - w - 48 * sc, H - 54 * sc); c.show_text(sig)
+    font(c, 12 * sc, False); c.set_source_rgba(1, 1, 1, 0.55); src = X['src']; c.move_to(W - tw(c, src) - 30 * sc, H - 20 * sc); c.show_text(src)
+
+
+def overlay_cards(c, G, tc, lang, cards, sc):
+    X = TX[lang]; W, H = G.W, G.H
+    a_in = min(1, tc / 0.6)
+    font(c, 38 * sc); t1 = X['cards']; w1 = tw(c, t1)
+    c.set_source_rgba(*NAVY, 0.85 * a_in); rrect(c, 40 * sc, 28 * sc, w1 + 130 * sc, 74 * sc, 14 * sc); c.fill(); mark(c, 82 * sc, 65 * sc, 46 * sc)
+    c.set_source_rgba(1, 1, 1, a_in); c.move_to(116 * sc, 79 * sc); c.show_text(t1)
+    font(c, 18 * sc, False); c.set_source_rgba(1, 1, 1, 0.85 * a_in); c.move_to(40 * w1 / w1 * sc + w1 + 150 * sc, 72 * sc); c.show_text(X['cards2'])
+    cw, ch, gx, gy, x0, y0 = 900 * sc, 118 * sc, 40 * sc, 10 * sc, 40 * sc, 124 * sc
+    for i, (name, days) in enumerate(cards):
+        col, row = i // 7, i % 7; x = x0 + col * (cw + gx); y = y0 + row * (ch + gy)
+        k = ease((tc - 0.25 - i * 0.07) / 0.55)
+        if k <= 0: continue
+        c.save(); c.translate((1 - k) * 160 * sc * (1 if col else -1), 0); c.push_group()
+        c.set_source_rgba(0, 0, 0, 0.25); rrect(c, x + 3 * sc, y + 4 * sc, cw, ch, 14 * sc); c.fill()
+        c.set_source_rgba(1, 1, 1, 0.95); rrect(c, x, y, cw, ch, 14 * sc); c.fill()
+        c.set_source_rgb(*NAVY); rrect(c, x, y, 230 * sc, ch, 14 * sc); c.fill(); c.rectangle(x + 210 * sc, y, 20 * sc, ch); c.fill()
+        font(c, 25 * sc); c.set_source_rgb(1, 1, 1); c.move_to(x + 22 * sc, y + ch / 2 + 9 * sc); c.show_text(name)
+        c.set_source_rgb(*AMBER); c.rectangle(x + 226 * sc, y + 14 * sc, 4 * sc, ch - 28 * sc); c.fill()
+        dw = (cw - 250 * sc) / 5
+        for j, (d, tx_, tn, ic) in enumerate(days[:5]):
+            cx = x + 250 * sc + dw * j + dw / 2
+            font(c, 15 * sc); c.set_source_rgb(0.35, 0.41, 0.48); s = X['wds'][d.weekday()]; c.move_to(cx - dw / 2 + 10 * sc, y + 27 * sc); c.show_text(s)
+            font(c, 12 * sc, False); s2 = f'{d:%d.%m}'; c.move_to(cx - dw / 2 + 10 * sc, y + 45 * sc); c.show_text(s2)
+            icon(c, ic, cx - dw / 2 + 36 * sc, y + 80 * sc, 52 * sc, tc + i * 0.31 + j * 0.53)
+            font(c, 24 * sc); c.set_source_rgb(*[v * 0.85 for v in tcol(tx_)]); s3 = fmt_t(tx_) + '°'; c.move_to(cx + 6 * sc, y + 78 * sc); c.show_text(s3)
+            font(c, 17 * sc, False); c.set_source_rgb(0.40, 0.46, 0.53); s4 = fmt_t(tn) + '°'; c.move_to(cx + 8 * sc, y + 101 * sc); c.show_text(s4)
+            if j: c.set_source_rgba(0.85, 0.88, 0.92, 1); c.rectangle(cx - dw / 2, y + 16 * sc, 1 * sc, ch - 32 * sc); c.fill()
+        c.pop_group_to_source(); c.paint_with_alpha(k); c.restore()
+    sig = '@osmon_obhavo · @ObHavo_ECMWF_bot'; font(c, 16 * sc); w = tw(c, sig)
+    c.set_source_rgba(0.05, 0.08, 0.14, 0.82); rrect(c, W - w - 70 * sc, 38 * sc, w + 44 * sc, 40 * sc, 20 * sc); c.fill()
+    c.set_source_rgb(1, 1, 1); c.move_to(W - w - 48 * sc, 64 * sc); c.show_text(sig)
+
+
+def to_surface(bgr):
+    h, w = bgr.shape[:2]; buf = np.empty((h, w, 4), np.uint8); buf[..., :3] = bgr; buf[..., 3] = 255
+    surf = cairo.ImageSurface.create_for_data(memoryview(buf.reshape(-1)), cairo.FORMAT_ARGB32, w, h, w * 4); return surf, buf
+
+
+CTX = {}
+
+
+def render(i):
+    G, lang, fps, start, h0, cards, card_bg = CTX['G'], CTX['lang'], CTX['fps'], CTX['start'], CTX['h0'], CTX['cards'], CTX['card_bg']
+    t = i / fps; sc = G.sc
+    if t < T_MAP:
+        hour = FC_HOURS * t / T_MAP; fr, cam, (Tf,) = G.frame(t, h0 + hour, lang, None)
+        surf, buf = to_surface(fr); c = cairo.Context(surf); overlay_map(c, G, t, hour, cam, Tf, lang, start, sc)
+        if t > T_MAP - 0.6:  # the cut into the cards
+            k = (t - (T_MAP - 0.6)) / 0.6; c.set_source_rgba(*NAVY, k * 0.6); c.paint()
+    else:
+        tc = t - T_MAP; z = 1 + 0.03 * tc / T_CARDS; bg = card_bg
+        if z > 1: h, w = bg.shape[:2]; M = cv2.getRotationMatrix2D((w / 2, h / 2), 0, z); bg = cv2.warpAffine(bg, M, (w, h))
+        surf, buf = to_surface(bg); c = cairo.Context(surf); overlay_cards(c, G, tc, lang, cards, sc)
+        if tc > T_CARDS - 0.6: c.set_source_rgba(*NAVY, (tc - (T_CARDS - 0.6)) / 0.6); c.paint()
+    surf.flush(); return buf[..., :3].copy()
+
+
+def seg(args):
+    a, b, path = args
+    p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f"{CTX['G'].W}x{CTX['G'].H}", '-r', str(CTX['fps']), '-i', '-',
+                          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', path], stdin=subprocess.PIPE)
+    for i in range(a, b): p.stdin.write(render(i).tobytes())
+    p.stdin.close(); p.wait(); return path
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='uz,ru')
+    ap.add_argument('--tex', default=''); ap.add_argument('--fps', type=int, default=25); ap.add_argument('--scale', type=float, default=1.0); ap.add_argument('--stills', default='')
+    ap.add_argument('--procs', type=int, default=os.cpu_count() or 2)
+    a = ap.parse_args(); out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    D = fixture() if a.fixture else load(a.npz[0], a.npz[1])
+    earth, casia, src = textures(a.tex); print('texture', src, earth.shape, flush=True)
+    G = Globe(D, earth, casia, a.scale)
+    now = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0); start = max(now, D.run); h0 = (start - D.run).total_seconds() / 3600
+    today = (start + dt.timedelta(hours=TZ)).date(); days = [today + dt.timedelta(days=k) for k in range(6)]
+    # the cards' background: Uzbekistan from the end of the map part, blurred and darker
+    CTX.update(G=G, fps=a.fps, start=start, h0=h0)
+    for lang in a.langs.split(','):
+        cards = [(c[LI[lang]], [d for d in daily(D, c[0], c[1], days) if d[0] >= today][:5]) for c in UZB]
+        bgf, _, _ = G.frame(T_MAP - 0.01, h0 + FC_HOURS, lang, None); bgf = cv2.GaussianBlur(bgf, (0, 0), 9 * a.scale); bgf = (bgf * 0.55 + np.array([0x3a, 0x23, 0x14]) * 0.45).astype(np.uint8)
+        CTX.update(lang=lang, cards=cards, card_bg=bgf)
+        if a.stills:
+            for s in a.stills.split(','):
+                cv2.imwrite(str(out / f'still_{lang}_{float(s):05.1f}.jpg'), render(int(float(s) * a.fps)), [cv2.IMWRITE_JPEG_QUALITY, 88])
+            continue
+        n = int(T_END * a.fps); k = max(1, a.procs); bounds = [(n * j // k, n * (j + 1) // k, str(out / f'_seg_{lang}_{j}.mp4')) for j in range(k)]
+        import multiprocessing as mp
+        with mp.get_context('fork').Pool(k) as pool: parts = pool.map(seg, bounds)
+        lst = out / f'_list_{lang}.txt'; lst.write_text(''.join(f"file '{pathlib.Path(p).name}'\n" for p in parts))
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-c', 'copy', '-movflags', '+faststart', str(out / f'globe_{lang}.mp4')], check=True)
+        for p in parts: os.remove(p)
+        lst.unlink(); print('done', lang, flush=True)
+    (out / 'globe.json').write_text(json.dumps(dict(run=D.run.strftime('%Y-%m-%dT%H:00:00Z'), built=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), start=start.strftime('%Y-%m-%dT%H:00:00Z'), texture=src, seconds=T_END)))
+
+
+if __name__ == '__main__':
+    main()
