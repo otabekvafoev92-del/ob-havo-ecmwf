@@ -624,7 +624,7 @@ def render(i):
 def seg(args):
     a, b, path = args
     p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f"{CTX['G'].W}x{CTX['G'].H}", '-r', str(CTX['fps']), '-i', '-',
-                          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-maxrate', '2000k', '-bufsize', '4000k', '-pix_fmt', 'yuv420p', path], stdin=subprocess.PIPE)
+                          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-maxrate', '1250k', '-bufsize', '2500k', '-pix_fmt', 'yuv420p', path], stdin=subprocess.PIPE)
     for i in range(a, b): p.stdin.write(render(i).tobytes())
     p.stdin.close(); p.wait(); return path
 
