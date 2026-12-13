@@ -28,8 +28,8 @@ def latest_run(now):
 def to_grid(g):
     """GRIB (0…359.75 E, 90…−90 N) → our grid (−180…179.75, 90…−90)"""
     v = np.asarray(g['v'], np.float32).reshape(g['Nj'], g['Ni']) if np.ndim(g['v']) == 1 else np.asarray(g['v'], np.float32)
-    if abs(g['lo1']) < 1e-6 or abs(g['lo1'] - 0) < 1e-6: v = np.roll(v, -int(round(180 / g['di'])), axis=1)
-    elif abs(g['lo1'] + 180) > 1e-6: raise ValueError(f"unexpected first longitude {g['lo1']}")
+    j0 = int(round(((-180 - g['lo1']) % 360) / g['di'])) % g['Ni']  # the column of 180°W (first longitude 0, 180 or −180)
+    if j0: v = np.roll(v, -j0, axis=1)
     if g['la1'] < 0: v = v[::-1]
     return v
 
