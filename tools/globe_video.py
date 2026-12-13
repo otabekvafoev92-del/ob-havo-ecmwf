@@ -524,14 +524,14 @@ def wind(c, G, t, cam, Uf, Vf, fps, sc):
         u = _bil(Uf, G.D.g, lon, lat); v = _bil(Vf, G.D.g, lon, lat); act = k < age
         lon = np.where(act, lon + u * kk / np.maximum(np.cos(np.radians(lat)), 0.2), lon); lat = np.where(act, np.clip(lat + v * kk, -89, 89), lat); Pl[k + 1], Pa[k + 1] = lon, lat
         spd = np.where(act, np.hypot(u, v), spd)
-    c.set_line_cap(cairo.LINE_CAP_ROUND); lw = 1.3 * sc
+    c.set_line_cap(cairo.LINE_CAP_ROUND); lw = 1.8 * sc
     life_a = np.minimum(1, np.minimum(age / 4, (LIFE - age) / 4))
     cls = np.clip(np.digitize(spd, W_LEV) - 1, 0, len(W_RGB) - 1)
     for j in np.nonzero(ok & (age >= 2))[0]:
         a0 = max(0, age[j] - TRAIL); seg_l = Pl[a0:age[j] + 1, j]; seg_a = Pa[a0:age[j] + 1, j]
         x, y, vis = G.project(np.radians(seg_l), np.radians(seg_a), lon0, lat0, zoom)
         if not vis.all(): continue
-        col = W_RGB[cls[j]]; n_ = len(x); base = 0.75 * life_a[j] * min(1, 0.35 + spd[j] / 10)
+        col = W_RGB[cls[j]]; n_ = len(x); base = 0.95 * life_a[j] * min(1, 0.45 + spd[j] / 10)
         for q in range(1, n_):
             c.set_source_rgba(*col, base * q / (n_ - 1)); c.set_line_width(lw); c.move_to(x[q - 1], y[q - 1]); c.line_to(x[q], y[q]); c.stroke()
 
@@ -636,8 +636,8 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
         c.set_source_rgba(0.08, 0.12, 0.2, 0.15); rrect(c, px, py, pw, 4 * sc, 2 * sc); c.fill()
         c.set_source_rgb(*AMBER); rrect(c, px, py, max(4 * sc, pw * u), 4 * sc, 2 * sc); c.fill()
     if g[5] is not None:
-        font(c, 12 * sc, False); s3 = ecmwf_line(start, hour, G.D.run); w3 = tw(c, s3)
-        c.set_source_rgba(*NAVY, 0.7); rrect(c, 30 * sc, 110 * sc, w3 + 24 * sc, 24 * sc, 6 * sc); c.fill()
+        font(c, 13 * sc, False); s3 = ecmwf_line(start, hour, G.D.run); w3 = tw(c, s3)
+        c.set_source_rgba(*NAVY, 0.78); rrect(c, 30 * sc, 110 * sc, w3 + 24 * sc, 24 * sc, 6 * sc); c.fill()
         c.set_source_rgba(1, 1, 1, 0.9); c.move_to(42 * sc, 126.5 * sc); c.show_text(s3)
     legend_ecmwf(c, G, lang, sc)
     sig = '@osmon_obhavo · @ObHavo_ECMWF_bot'; font(c, 16 * sc); w = tw(c, sig)
