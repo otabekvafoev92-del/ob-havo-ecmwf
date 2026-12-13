@@ -42,6 +42,8 @@ EUROPE = [(51.51, -0.13, 'London', 'Лондон', 'London'), (48.86, 2.35, 'Par
 ASIA = [(39.90, 116.40, 'Pekin', 'Пекин', 'Beijing'), (35.68, 139.69, 'Tokio', 'Токио', 'Tokyo'), (28.61, 77.21, 'Dehli', 'Дели', 'Delhi'), (25.20, 55.27, 'Dubay', 'Дубай', 'Dubai'),
         (13.76, 100.50, 'Bangkok', 'Бангкок', 'Bangkok'), (37.57, 126.98, 'Seul', 'Сеул', 'Seoul'), (31.23, 121.47, 'Shanxay', 'Шанхай', 'Shanghai'), (35.69, 51.39, 'Tehron', 'Тегеран', 'Tehran'),
         (43.24, 76.89, 'Olmaota', 'Алматы', 'Almaty'), (19.08, 72.88, 'Mumbay', 'Мумбаи', 'Mumbai'), (55.03, 82.92, 'Novosibirsk', 'Новосибирск', 'Novosibirsk'), (22.32, 114.17, 'Gonkong', 'Гонконг', 'Hong Kong')]
+import capitals as CAP
+AMERICA, EUROPE, ASIA = CAP.AMERICAS, CAP.EUROPE, CAP.ASIA  # 13.12 17:33: every capital of both Americas, Europe and Asia
 UZB = [(41.31, 69.28, 'Toshkent', 'Ташкент', 'Tashkent'), (41.04, 69.36, 'Nurafshon', 'Нурафшан', 'Nurafshon'), (40.49, 68.78, 'Guliston', 'Гулистан', 'Gulistan'),
        (40.12, 67.84, 'Jizzax', 'Джизак', 'Jizzakh'), (39.65, 66.96, 'Samarqand', 'Самарканд', 'Samarkand'), (40.38, 71.79, 'Farg‘ona', 'Фергана', 'Fergana'),
        (41.00, 71.67, 'Namangan', 'Наманган', 'Namangan'), (40.78, 72.34, 'Andijon', 'Андижан', 'Andijan'), (38.86, 65.79, 'Qarshi', 'Карши', 'Karshi'),
@@ -67,22 +69,24 @@ LI = {'uz': 2, 'ru': 3, 'en': 4}
 WEEK = 168
 UZC = (65.4, 40.9, 11.6)   # the camera on Uzbekistan
 # (name, seconds, title index, city labels, camera u→(lon, lat, zoom))
-PARTS = [('world', 15.0, 0, None, lambda u: (75 - 360 * u, 24, 1.0)),
-         ('america', 12.0, 1, AMERICA, lambda u: (-97 + 6 * u, 39 - u, 2.15 + 0.05 * u)),
-         ('europe', 12.0, 2, EUROPE, lambda u: (12 + 6 * u, 49, 2.5 + 0.05 * u)),
-         ('asia', 12.0, 3, ASIA, lambda u: (98 + 6 * u, 33, 1.85 + 0.05 * u)),
-         ('uz', 14.0, 4, UZB_MAP, lambda u: (UZC[0] + 0.4 * u, UZC[1], UZC[2] + 0.3 * u))]
-FLY = 3.2
+def ease(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
+
+
+PARTS = [('world', 20.0, 0, None, lambda u: (75 - 360 * u, 24, 1.0)),          # 13.12 17:33: a little slower; the continents pan over all their capitals
+         ('america', 19.0, 1, AMERICA, lambda u: (-96 + 34 * ease(u), 38 - 54 * ease(u), 1.95)),
+         ('europe', 19.0, 2, EUROPE, lambda u: (-4 + 30 * ease(u), 54 - 6 * ease(u), 3.2)),
+         ('asia', 19.0, 3, ASIA, lambda u: (52 + 62 * ease(u), 32 - 10 * ease(u), 2.0)),
+         ('uz', 18.0, 4, UZB_MAP, lambda u: (UZC[0] + 0.4 * u, UZC[1], UZC[2] + 0.3 * u))]
+FLY = 4.0
 SEGS, KEYS, t = [], [], 0.0
 for i, (nm, dur, ti, lab, cam) in enumerate(PARTS):
     if i:  # the flight from the previous part's last view to this part's first
         a = PARTS[i - 1][4](1.0); b = cam(0.0); KEYS.append(((t, t + FLY), a, b)); SEGS.append((t, t + FLY, 'precip', 0, 0, None, None, None)); t += FLY
     SEGS.append((t, t + dur, 'precip', 0, WEEK, ti, lab, cam)); t += dur
 SCENES, LABELS = [], []
-T_MAP = t; T_CARDS = 16.0; T_END = T_MAP + T_CARDS
+T_MAP = t; T_CARDS = 18.0; T_END = T_MAP + T_CARDS
 
 
-def ease(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
 
 
 def seg_at(t):
@@ -353,9 +357,11 @@ class Globe:
             idx = np.digitize(r3, P_LEV) - 1; ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
             sn = tt < 0.5
             if D.Y is not None:  # the ECMWF precipitation type (snow, wet snow, ice pellets) where it is set
-                Yf = D.Y[int(np.argmin(np.abs(D.ts - hour)))]; yy = cv2.remap(Yf, fx, fy, cv2.INTER_NEAREST, borderMode=cv2.BORDER_WRAP)
-                sn = np.where(yy > 0, np.isin(yy, (5, 6, 8)), sn)
-            snow = cv2.GaussianBlur(sn.astype(np.float32), (0, 0), 1.5)[..., None]
+                i_ = int(np.clip(np.searchsorted(D.ts, hour, side='right') - 1, 0, len(D.ts) - 2)); w_ = float(np.clip((hour - D.ts[i_]) / (D.ts[i_ + 1] - D.ts[i_]), 0, 1))
+                def snowfrac(Yf):  # snow where the type says so, else by temperature; blended between the two steps (no flicker when the step changes)
+                    yy = cv2.remap(Yf, fx, fy, cv2.INTER_NEAREST, borderMode=cv2.BORDER_WRAP); return np.where(yy > 0, np.isin(yy, (5, 6, 8)), tt < 0.5).astype(np.float32)
+                sn = snowfrac(D.Y[i_]) * (1 - w_) + snowfrac(D.Y[i_ + 1]) * w_
+            snow = cv2.GaussianBlur(np.asarray(sn, np.float32), (0, 0), 1.5)[..., None]
             col = RAIN_L[ii] * (1 - snow) + SNOW_L[ii] * snow; col[~ok] = 0
             col = cv2.GaussianBlur(col, (0, 0), 0.8 * s.sc)
             al = (col[..., 3:4] / 255) * 0.95; img = img * (1 - al) + col[..., 2::-1] * al
@@ -428,12 +434,12 @@ def city_label(c, x, y, name, temp, sc, a=1.0, side=(1, 0), text=None, col=None)
     c.pop_group_to_source(); c.paint_with_alpha(a); c.restore()
 
 
-def layout(points, W, H, sc):
+def layout(points, W, H, sc, k=1.0):
     """each label's tag position (side ±1, vertical shift) so tags and squares do not cover each other; the squares are placed first, then tags west → east"""
-    pos = {}; boxes = [(x - 18 * sc, y - 18 * sc, x + 18 * sc, y + 18 * sc) for x, y, nw in points]
+    sc = sc * k; pos = {}; boxes = [(x - 18 * sc, y - 18 * sc, x + 18 * sc, y + 18 * sc) for x, y, nw in points]
     for i in sorted(range(len(points)), key=lambda i: points[i][0]):
         x, y, nw = points[i]; best = None
-        for sd, dy in ((1, 0), (-1, 0), (1, -24), (1, 24), (-1, -24), (-1, 24), (1, -46), (1, 46)):
+        for sd, dy in ((1, 0), (-1, 0), (1, -24), (1, 24), (-1, -24), (-1, 24), (1, -46), (1, 46), (-1, -46), (-1, 46), (1, -68), (1, 68)):
             bx0 = x + 20 * sc if sd > 0 else x - 20 * sc - nw - 16 * sc; b = (bx0, y + dy * sc - 14 * sc, bx0 + nw + 16 * sc, y + dy * sc + 14 * sc)
             hit = sum(1 for j, o in enumerate(boxes) if j != i and not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3])) * 10 + (b[0] < 10 or b[2] > W - 10) * 50 + abs(dy) / 24
             if best is None or hit < best[0]: best = (hit, (sd, dy), b)
@@ -598,6 +604,9 @@ def legend_ecmwf(c, G, lang, sc):
     font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(x0 + 18 * sc, y0 + 184 * sc); c.show_text({'uz': 'shamol — zarrachalar oqimi, rangi tezlik bo‘yicha', 'ru': 'ветер — поток частиц, цвет по скорости', 'en': 'wind — moving particles, coloured by speed'}[lang])
 
 
+LAYOUT = {}
+
+
 def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
     X = TX[lang]; lon0, lat0, zoom = cam; W, H = G.W, G.H
     # borders: thin; Uzbekistan bright once we are close
@@ -613,20 +622,30 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
     for t0, t1, L, kind in groups:
         if not (t0 - 0.1 <= t <= t1 + 0.1): continue
         a = min(1, (t - t0) / 0.6, (t1 - t) / 0.5); a = max(0, a)
-        pts = []
-        for (la, lo, *nm) in L:
-            x, y, v = G.project(np.radians(np.array([lo])), np.radians(np.array([la])), lon0, lat0, zoom)
-            font(c, 16 * sc, False); pts.append((float(x[0]), float(y[0]), tw(c, nm[LI[lang] - 2]), bool(v[0]), nm[LI[lang] - 2], la, lo))
-        side = layout([(p[0], p[1], p[2]) for p in pts], W, H, sc)
+        ls = 1.0 if L is UZB_MAP else 0.82  # the capitals: smaller tags
+        def proj(cam_):
+            out = []
+            for (la, lo, *nm) in L:
+                x, y, v = G.project(np.radians(np.array([lo])), np.radians(np.array([la])), cam_[0], cam_[1], cam_[2])
+                font(c, 16 * sc * ls, False); out.append((float(x[0]), float(y[0]), tw(c, nm[LI[lang] - 2]), bool(v[0]), nm[LI[lang] - 2], la, lo))
+            return out
+        pts = proj(cam); key = (g[0], lang)
+        if key not in LAYOUT:  # the tags' sides are chosen once per part (at its middle view) and kept: no jumping while the camera pans
+            ref = proj(g[7](0.5)); LAYOUT[key] = layout([(p[0], p[1], p[2]) for p in ref], W, H, sc, ls)
+        side = LAYOUT[key]
         for i, p in enumerate(pts):
-            if not p[3] or not (20 < p[0] < W - 20 and 60 * sc < p[1] < H - 70 * sc) or (p[0] < 1060 * sc and p[1] > H - 240 * sc) or (p[0] > W - 380 * sc and p[1] < 130 * sc): continue  # not under the legend or the time box
-            ai = max(0, min(1, (t - t0 - 0.06 * i) / 0.5)) * a
+            if not p[3] or not (-40 < p[0] < W + 40 and -40 < p[1] < H + 40): continue
+            edge = min(1, max(0, min(p[0] - 20, W - 20 - p[0], p[1] - 60 * sc, H - 70 * sc - p[1]) / (60 * sc)))  # fade at the frame's edges
+            if p[0] < 1060 * sc and p[1] > H - 240 * sc: edge *= max(0, min(1, (H - 240 * sc - p[1] + 40 * sc) / (40 * sc)) if p[0] < 1040 * sc else 1)  # under the legend: fade out
+            if p[0] > W - 380 * sc and p[1] < 130 * sc: edge = 0
+            ai = max(0, min(1, (t - t0 - 0.02 * i) / 0.5)) * a * edge
+            if ai <= 0.01: continue
             if kind == 'precip':
                 r3 = float(point(G.D, Rf, p[5], p[6])) * 3; sn = float(point(G.D, Tf, p[5], p[6])) < 0.5; k = int(np.digitize(r3, P_LEV)) - 1
                 if k < 0: txt, col = '–', (0.86, 0.89, 0.93)
                 else: txt = f'{r3:.1f}' if r3 < 10 else f'{r3:.0f}'; cc_ = (SNOW_L if sn else RAIN_L)[min(k, 9)]; col = tuple(cc_[:3] / 255)
                 city_label(c, p[0], p[1], p[4], 0, sc, ai, side[i], text=txt, col=col)
-            else: city_label(c, p[0], p[1], p[4], float(point(G.D, Tf, p[5], p[6])), sc, ai, side[i])
+            else: city_label(c, p[0], p[1], p[4], float(point(G.D, Tf, p[5], p[6])), sc * ls, ai, side[i])
     # the header: logo, the part's name
     heads = [(g[0] + 0.1, g[1], g[5])] if g[5] is not None else []
     for t0, t1, k in heads:
@@ -710,7 +729,7 @@ def render(i):
         hour = hour_of(t); fr, cam, (Tf, Rf, Uf, Vf) = G.frame(t, h0 + hour, lang, None)
         surf, buf = to_surface(fr); c = cairo.Context(surf); overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf, Vf)
         for g in SEGS[1:]:  # a short dip between the parts
-            if abs(t - g[0]) < 0.35: c.set_source_rgba(*NAVY, 0.5 * (1 - abs(t - g[0]) / 0.35)); c.paint()
+            if abs(t - g[0]) < 0.5: c.set_source_rgba(*NAVY, 0.85 * (1 - abs(t - g[0]) / 0.5) ** 1.5); c.paint()
         if t > T_MAP - 0.6:  # the cut into the cards
             k = (t - (T_MAP - 0.6)) / 0.6; c.set_source_rgba(*NAVY, k * 0.6); c.paint()
     else:
@@ -724,7 +743,7 @@ def render(i):
 def seg(args):
     a, b, path = args
     p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f"{CTX['G'].W}x{CTX['G'].H}", '-r', str(CTX['fps']), '-i', '-',
-                          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-maxrate', '1250k', '-bufsize', '2500k', '-pix_fmt', 'yuv420p', path], stdin=subprocess.PIPE)
+                          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-maxrate', '2600k', '-bufsize', '5200k', '-pix_fmt', 'yuv420p', path], stdin=subprocess.PIPE)
     for i in range(a, b): p.stdin.write(render(i).tobytes())
     p.stdin.close(); p.wait(); return path
 

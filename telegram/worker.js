@@ -3627,7 +3627,8 @@ async function dvidSend(env, chat, lang) {  // by URL; if Telegram cannot fetch 
 // 🌍 the globe tour (tools/globe_video.py, branch "globe"): the world → America → Europe → Asia → Uzbekistan → 14 cities with moving icons
 async function sendBranchVideo(env, chat, url, cap, kb, name) {
   let r = await tg(env, 'sendVideo', { chat_id: chat, video: url, supports_streaming: true, width: 1920, height: 1080, caption: cap, parse_mode: 'HTML', nosig: true, ...(kb ? { reply_markup: kb } : {}) });
-  if (!r.ok) { console.log('video url', name, r.description); const f = await fetch(url); if (f.ok) { const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', cap); fd.append('parse_mode', 'HTML'); fd.append('supports_streaming', 'true'); fd.append('width', '1920'); fd.append('height', '1080'); if (kb) fd.append('reply_markup', JSON.stringify(kb)); fd.append('video', new Blob([await f.arrayBuffer()], { type: 'video/mp4' }), name); r = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd })).json(); } }
+  if (!r.ok) { console.log('video url', name, r.description); const f = await fetch(url); if (f.ok) { const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', cap); fd.append('parse_mode', 'HTML'); fd.append('supports_streaming', 'true'); fd.append('width', '1920'); fd.append('height', '1080'); if (kb) fd.append('reply_markup', JSON.stringify(kb)); fd.append('video', new Blob([await f.arrayBuffer()], { type: 'video/mp4' }), name); r = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd })).json(); 
+      const id = r.ok && r.result && (r.result.video || r.result.document || {}).file_id; if (id) await setKv(env, await fidKey(url), `${Date.now()}|${id}`).catch(() => {}); } }  // over 20 MB: uploaded once, then sent by file_id
   return r;
 }
 // 📡 the 7-day radar (docs/radar7-prompt.md, branch "radar7"): ECMWF IFS HRES precipitation + clouds every 3 h — the world, Europe, Asia
@@ -3662,14 +3663,14 @@ async function globeSend(env, chat, lang) {
   return r;
 }
 async function globeAdminOnce(env, mi) {  // the first globe video to the owner once (13.12.2026: «мне нужен погода такого формата»)
-  if (mi < 420 || (await kv(env, 'globe_admin_once4'))) return;  // once2: the week version (13.12 12:33)
+  if (mi < 420 || (await kv(env, 'globe_admin_once5'))) return;  // once2: the week version (13.12 12:33)
   const admin = await kv(env, 'admin'); if (!admin) return;
   const b = await ghApi(env, 'branches/globe').then(r => r.ok ? r.json() : null).catch(() => null); if (!b || !b.commit) return;
   const J = await fetch(`https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/globe.json`).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!J || !J.built || J.built < '2026-12-13T12:40') return;  // the version: every part 7 days, ECMWF IFS HRES (13.12 16:47)
-  await setKv(env, 'globe_admin_once4', 'sending');
+  if (!J || !J.built || J.built < '2026-12-13T13:00') return;  // the version: every part 7 days, ECMWF IFS HRES (13.12 16:47)
+  await setKv(env, 'globe_admin_once5', 'sending');
   const r = await globeSend(env, admin, 'ru').catch(e => ({ ok: false, description: e && e.message }));
-  await setKv(env, 'globe_admin_once4', r && r.ok ? 'done' : '');
+  await setKv(env, 'globe_admin_once5', r && r.ok ? 'done' : '');
 }
 async function chanDvid(env, mi) {  // ONE preview to the owner (10.12.2026), then only on request through the button
   if (mi < 420 || (await kv(env, 'dvid_admin_once2'))) return;  // once2: 10.12 22:19 the first preview did not reach the owner
