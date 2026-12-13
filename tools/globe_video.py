@@ -16,6 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 import cairocffi as cairo
 
 TZ = 5  # all times in Tashkent time
+PRODUCT = 'wx'  # wx: clouds · precipitation · thunderstorms;  tw: temperature · wind (docs/globe2-prompt.md, 14.12.2026)
 W0, H0 = 1920, 1080
 NAVY = (0x14 / 255, 0x23 / 255, 0x3a / 255); AMBER = (1.0, 0.69, 0.125)
 
@@ -285,11 +286,58 @@ def noise_tex(W=4096, seed=5):
     acc = (acc - acc.min()) / (acc.max() - acc.min()); return acc
 
 
+# ---------------------------------------------------------------- the schematic Earth (docs/globe2-prompt.md): flat land and sea, borders baked into the texture
+LAND_BGR = (220, 231, 236); SEA_BGR = (240, 228, 211); BORDER_BGR = (115, 101, 91)
+
+
+def _rings(G, keep=None):
+    for k, c in G.items():
+        if keep is None or k in keep:
+            for r in c['rings']: yield np.asarray(r, float)
+
+
+def schem_tex(W, lw=1, box=None, extra=()):
+    """flat land / sea with the country borders drawn in (anti-aliased); box = (lon0, lon1, lat0, lat1) for a regional texture"""
+    G = json.load(open(ROOT / 'prob' / 'geo_world.json'))['countries']
+    lo0, lo1, la0, la1 = box or (-180.0, 180.0, -90.0, 90.0); H = int(round(W * (la1 - la0) / (lo1 - lo0)))
+    P = lambda a: np.c_[(a[:, 0] - lo0) / (lo1 - lo0) * W, (la1 - a[:, 1]) / (la1 - la0) * H]
+    img = np.empty((H, W, 3), np.uint8); img[:] = SEA_BGR; land = np.zeros((H, W), np.uint8)
+    for a in _rings(G): cv2.fillPoly(land, [np.round(P(a) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
+    if box is None: land[int(H * (90 + 66) / 180):] = 255
+    img[land > 127] = LAND_BGR
+    # the lines are kept apart (alpha masks) and laid over the weather layers, so the fills never hide a border
+    lines_ = [(np.zeros((H, W), np.uint8), BORDER_BGR)]
+    for a in _rings(G): cv2.polylines(lines_[0][0], [np.round(P(a) * 16).astype(np.int32)], True, 255, lw, cv2.LINE_AA, 4)
+    for rings, col, w in extra:
+        m = np.zeros((H, W), np.uint8)
+        for a in rings: cv2.polylines(m, [np.round(P(np.asarray(a, float)) * 16).astype(np.int32)], True, 255, w, cv2.LINE_AA, 4)
+        lines_.append((m, col))
+    return img, lines_
+
+
+CONT = {'america': ('North America', 'South America'), 'europe': ('Europe',), 'asia': ('Asia',)}
+
+
+def cont_masks(W=4096):
+    """per continent: its land (0/255) and its outline glow, in lon / lat (remapped every frame like the Earth)"""
+    G = json.load(open(ROOT / 'prob' / 'geo_world.json'))['countries']; H = W // 2; out = {}
+    P = lambda a: np.c_[(a[:, 0] + 180) / 360 * W, (90 - a[:, 1]) / 180 * H]
+    for k, conts in CONT.items():
+        keep = {i for i, c in G.items() if c.get('cont') in conts} | ({'RU'} if k == 'asia' else set())
+        m = np.zeros((H, W), np.uint8)
+        for a in _rings(G, keep): cv2.fillPoly(m, [np.round(P(a) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
+        e = cv2.morphologyEx(m, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)); e = cv2.GaussianBlur(e, (0, 0), 1.2)
+        out[k] = (m, e)
+    return out
+
+
 # ---------------------------------------------------------------- the globe
 class Globe:
     def __init__(s, D, earth, casia, scale=1.0):
         s.D = D; s.W, s.H = int(W0 * scale), int(H0 * scale); s.sc = scale
-        s.earth = earth; s.casia = casia; s.noise = noise_tex(); s.R0 = 0.445 * s.H
+        s.earth = earth; s.casia = casia; s.noise = None; s.R0 = 0.445 * s.H
+        s.earth4 = cv2.resize(earth, (4096, 2048), interpolation=cv2.INTER_AREA) if earth.shape[1] > 4096 else earth  # far views: the borders stay visible
+        s.cont = cont_masks()
         yy, xx = np.mgrid[0:s.H, 0:s.W].astype(np.float32); s.xx, s.yy = xx, yy
         # space: the navy radial background
         r = np.hypot(xx - s.W / 2, yy - s.H / 2) / (0.75 * s.W); bg = np.clip(1 - r, 0, 1)[..., None]
@@ -318,8 +366,10 @@ class Globe:
         lon0, lat0, zoom = camera(t); D = s.D
         lon, lat, inside, z, r2 = s.inverse(lon0, lat0, zoom)
         # earth
-        mx = ((lon + 180) / 360 * s.earth.shape[1] - 0.5).astype(np.float32); my = ((90 - lat) / 180 * s.earth.shape[0] - 0.5).astype(np.float32)
-        img = cv2.remap(s.earth, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        def samp(T_, interp=cv2.INTER_LINEAR):
+            return cv2.remap(T_, ((lon + 180) / 360 * T_.shape[1] - 0.5).astype(np.float32), ((90 - lat) / 180 * T_.shape[0] - 0.5).astype(np.float32), interp, borderMode=cv2.BORDER_WRAP)
+        kz = min(1, max(0, (zoom - 1.3) / 0.6))
+        img = samp(s.earth4) if kz <= 0 else samp(s.earth) if kz >= 1 else cv2.addWeighted(samp(s.earth4), 1 - kz, samp(s.earth), kz, 0)
         if s.casia is not None and zoom > 3.5:
             lo0, lo1, la0, la1 = REG; h, w = s.casia.shape[:2]
             cx = ((lon - lo0) / (lo1 - lo0) * w - 0.5).astype(np.float32); cy = ((la1 - lat) / (la1 - la0) * h - 0.5).astype(np.float32)
@@ -327,46 +377,56 @@ class Globe:
             m = np.clip(np.minimum.reduce([lon - lo0, lo1 - lon, lat - la0, la1 - lat]) / 1.5, 0, 1) * min(1, (zoom - 3.5) / 2)
             img = (img * (1 - m[..., None]) + reg * m[..., None]).astype(np.uint8)
         img = img.astype(np.float32)
-        # clouds: the ECMWF cloud cover, with fractal detail drifting east
+        g_ = seg_at(t); part = next((p[0] for p in PARTS if p[2] == g_[5]), None) if g_[5] is not None else None
+        if part in s.cont:  # the part's continent: lighter land and a navy outline (fades in and out with the part)
+            u_ = (t - g_[0]) / (g_[1] - g_[0]); k_ = min(1, u_ / 0.08, (1 - u_) / 0.08)
+            m_, e_ = s.cont[part]; mm = samp(m_).astype(np.float32)[..., None] / 255 * k_; ee = samp(e_).astype(np.float32)[..., None] / 255 * k_
+            img = img * (1 - 0.45 * mm) + 252 * 0.45 * mm
+        # clouds: the ECMWF cloud cover
         g = D.g; fx = ((lon - g['lon0']) % 360 / g['d']).astype(np.float32); fy = ((g['lat0'] - lat) / g['d']).astype(np.float32)
         Cf = at(D, D.C, D.ts, hour).astype(np.float32); Tf = at(D, D.T, D.ts, hour).astype(np.float32); Rf = rain_at(D, hour).astype(np.float32)
         sg = 0.5 / D.g['d']; Cf = cv2.GaussianBlur(Cf, (0, 0), 1.1 * sg); Rf = cv2.GaussianBlur(Rf, (0, 0), 0.6 * sg)  # no 0.5° squares when close
         cc = cv2.remap(Cf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP) / 100
-        nW = s.noise.shape[1]; drift = (hour * 0.35) % 360
-        nx = (((lon - drift + 180) % 360) / 360 * nW).astype(np.float32); ny = ((90 - lat) / 180 * s.noise.shape[0]).astype(np.float32)
-        nz = cv2.remap(s.noise, nx, ny, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
-        if zoom > 2.5:  # close up: a finer octave so the cloud edges stay soft and not blocky
-            m = min(1, (zoom - 2.5) / 4); nz2 = cv2.remap(s.noise, (nx * 7) % nW, (ny * 7) % s.noise.shape[0], cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
-            nz = nz * (1 - 0.5 * m) + nz2 * 0.5 * m
-        thin = 1 - 0.35 * min(1, max(0, zoom - 3) / 5)  # thinner clouds near Uzbekistan: the country must stay readable
-        ca = np.clip((cc - 0.40 + 0.40 * (nz - 0.5)) / 0.5, 0, 1) * 0.82 * thin
-        ca = cv2.GaussianBlur(ca, (0, 0), 2.0 * s.sc)
-        mode = seg_at(t)[2]
         tt = cv2.remap(Tf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
-        # 13.12 16:50 (the owner): temperature, precipitation, clouds and wind together — the temperature as a light fill in the radar's 4 °C classes, clouds and
-        # precipitation over it, the wind as particles (drawn in overlay_map)
-        tc = t_rgb(tt, classes=True)[..., ::-1]; img = img * 0.5 + tc * 0.5
-        if mode == 'temp':  # the radar's temperature colours over the Earth (no clouds); the world in 4 °C classes
-            tc = t_rgb(tt, classes=zoom < 3)[..., ::-1]; a_ = 0.86
-            img = img * (1 - a_) + tc * a_
+        inside_ = (r2 < 1)
+        def edges(ix):  # the class boundaries (1 px), only on the disc
+            e = (ix != np.roll(ix, 1, 0)) | (ix != np.roll(ix, 1, 1)); return e & inside_
+        if PRODUCT == 'tw':
+            # temperature: flat 4 °C classes of the radar palette (the legend's cells), thin isotherms between them, 0 °C white and thicker
+            ci = np.floor((tt + 32) / 4).astype(np.int32); tc = t_rgb(ci * 4.0 - 30.0)[..., ::-1]
+            a_ = 0.86; img = img * (1 - a_) + tc * a_
+            e = edges(ci); img[e] = img[e] * 0.72
+            z0 = (tt >= 0).astype(np.uint8); e0 = cv2.dilate(((z0 != np.roll(z0, 1, 0)) | (z0 != np.roll(z0, 1, 1))).astype(np.uint8), np.ones((2, 2), np.uint8)) > 0
+            e0 &= inside_; img[e0] = img[e0] * 0.15 + 255 * 0.85
         else:
-            # clouds (thin in the precipitation weeks: the radar look), then precipitation in the radar's classes (mm / 3 h), snow where 2 m T < 0.5 °C
-            ca = ca * 0.62
-            img = img * (1 - ca[..., None]) + 245 * ca[..., None]
+            # clouds: a plain grey-blue veil (no texture: a chart, not a photo)
+            ca = (np.clip((cc - 0.30) / 0.70, 0, 1) * 0.55)[..., None]
+            img = img * (1 - ca) + np.array([168, 151, 138], np.float32) * ca
+            # precipitation: the legend's classes, flat inside, a 25 % darker line between classes; rain / snow by the ECMWF type, blended between steps
             r3 = np.clip(cv2.remap(Rf, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0, None) * 3
             idx = np.digitize(r3, P_LEV) - 1; ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
             sn = tt < 0.5
-            if D.Y is not None:  # the ECMWF precipitation type (snow, wet snow, ice pellets) where it is set
+            if D.Y is not None:
                 i_ = int(np.clip(np.searchsorted(D.ts, hour, side='right') - 1, 0, len(D.ts) - 2)); w_ = float(np.clip((hour - D.ts[i_]) / (D.ts[i_ + 1] - D.ts[i_]), 0, 1))
-                def snowfrac(Yf):  # snow where the type says so, else by temperature; blended between the two steps (no flicker when the step changes)
+                def snowfrac(Yf):
                     yy = cv2.remap(Yf, fx, fy, cv2.INTER_NEAREST, borderMode=cv2.BORDER_WRAP); return np.where(yy > 0, np.isin(yy, (5, 6, 8)), tt < 0.5).astype(np.float32)
                 sn = snowfrac(D.Y[i_]) * (1 - w_) + snowfrac(D.Y[i_ + 1]) * w_
-            snow = cv2.GaussianBlur(np.asarray(sn, np.float32), (0, 0), 1.5)[..., None]
-            col = RAIN_L[ii] * (1 - snow) + SNOW_L[ii] * snow; col[~ok] = 0
-            col = cv2.GaussianBlur(col, (0, 0), 0.8 * s.sc)
-            al = (col[..., 3:4] / 255) * 0.95; img = img * (1 - al) + col[..., 2::-1] * al
+            snow = (np.asarray(sn, np.float32) >= 0.5)
+            col = np.where(snow[..., None], SNOW_L[ii], RAIN_L[ii]); al = np.where(ok, np.maximum(col[..., 3] / 255, 0.6), 0)[..., None] * 0.95
+            img = img * (1 - al) + col[..., 2::-1] * al
+            e = edges(np.where(ok, idx + 20 * snow, -1)) & (ok | np.roll(ok, 1, 0) | np.roll(ok, 1, 1)); img[e] = img[e] * 0.72
+        # the borders over everything (darker on the temperature fill so they read), the continent's outline, Uzbekistan from the sharp regional texture
+        bl = s.elines4 if kz <= 0.5 else s.elines; reg_m = m[..., None] if (s.casia is not None and zoom > 3.5) else 0
+        lc = (60, 50, 45) if PRODUCT == 'tw' else None
+        for m_, col_ in bl:
+            a_ = samp(m_).astype(np.float32)[..., None] / 255 * (0.9 if PRODUCT == 'tw' else 0.75) * (1 - reg_m); img = img * (1 - a_) + np.array(col_ if PRODUCT == 'wx' else (60, 50, 45), np.float32) * a_
+        if part in s.cont: img = img * (1 - ee) + np.array([90, 50, 25], np.float32) * ee
+        if s.casia is not None and zoom > 3.5:
+            for j_, (m_, col_) in enumerate(s.clines):
+                a_ = cv2.remap(m_, cx, cy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT).astype(np.float32)[..., None] / 255 * m[..., None] * (0.9 if j_ == 0 else 1)
+                img = img * (1 - a_) + np.array(lc if (j_ == 0 and lc) else col_, np.float32) * a_
         # the sphere: limb darkening, the atmosphere glow, space
-        shade = (0.62 + 0.38 * np.sqrt(np.clip(z, 0, 1)))[..., None]; img = img * shade
+        shade = (0.80 + 0.20 * np.sqrt(np.clip(z, 0, 1)))[..., None]; img = img * shade
         R = s.R0 * zoom; dd = np.sqrt(r2) * R - R  # pixels outside the limb
         glow = np.exp(-np.clip(dd, 0, None) / (0.035 * s.H))[..., None] * (dd > -1)[..., None]
         out = s.bg.astype(np.float32) * (1 - 0.85 * glow) + np.array([255, 205, 140], np.float32) * 0.85 * glow
@@ -514,7 +574,7 @@ def icon(c, kind, x, y, s, t):
 # ---------------------------------------------------------------- the frames
 W_LEV = [0, 5, 10, 15, 20, 25]   # 10 m wind (m/s): the particles' colour classes
 W_RGB = [(1.0, 1.0, 1.0), (0.80, 0.95, 1.0), (1.0, 0.92, 0.45), (1.0, 0.62, 0.25), (0.95, 0.30, 0.30), (0.85, 0.25, 0.75)]
-NP, LIFE, TRAIL = 2200, 26, 9
+NP, LIFE, TRAIL, FADE = 1800, 75, 14, 12   # 3 s per particle, 0.5 s fade in / out: nothing pops
 
 
 def _bil(A, g, lon, lat):
@@ -541,16 +601,18 @@ def wind(c, G, t, cam, Uf, Vf, fps, sc):
         u = _bil(Uf, G.D.g, lon, lat); v = _bil(Vf, G.D.g, lon, lat); act = k < age
         lon = np.where(act, lon + u * kk / np.maximum(np.cos(np.radians(lat)), 0.2), lon); lat = np.where(act, np.clip(lat + v * kk, -89, 89), lat); Pl[k + 1], Pa[k + 1] = lon, lat
         spd = np.where(act, np.hypot(u, v), spd)
-    c.set_line_cap(cairo.LINE_CAP_ROUND); lw = 1.8 * sc
-    life_a = np.minimum(1, np.minimum(age / 4, (LIFE - age) / 4))
-    cls = np.clip(np.digitize(spd, W_LEV) - 1, 0, len(W_RGB) - 1)
+    c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND); lw = 1.9 * sc
+    life_a = np.minimum(1, np.minimum(age / FADE, (LIFE - age) / FADE))
     for j in np.nonzero(ok & (age >= 2))[0]:
         a0 = max(0, age[j] - TRAIL); seg_l = Pl[a0:age[j] + 1, j]; seg_a = Pa[a0:age[j] + 1, j]
         x, y, vis = G.project(np.radians(seg_l), np.radians(seg_a), lon0, lat0, zoom)
         if not vis.all(): continue
-        col = W_RGB[cls[j]]; n_ = len(x); base = 0.95 * life_a[j] * min(1, 0.45 + spd[j] / 10)
+        col = (1, 1, 1) if spd[j] < 15 else (1.0, 0.62, 0.25) if spd[j] < 20 else (0.95, 0.25, 0.25); n_ = len(x); base = life_a[j] * min(1, 0.5 + spd[j] / 12)
+        c.set_source_rgba(0.05, 0.08, 0.14, 0.45 * base); c.set_line_width(lw + 2.2 * sc); c.move_to(x[0], y[0])
+        for q in range(1, n_): c.line_to(x[q], y[q])
+        c.stroke()
         for q in range(1, n_):
-            c.set_source_rgba(*col, base * q / (n_ - 1)); c.set_line_width(lw); c.move_to(x[q - 1], y[q - 1]); c.line_to(x[q], y[q]); c.stroke()
+            c.set_source_rgba(*col, base * (0.25 + 0.75 * q / (n_ - 1))); c.set_line_width(lw); c.move_to(x[q - 1], y[q - 1]); c.line_to(x[q], y[q]); c.stroke()
 
 
 def ecmwf_line(start, hour, run):
@@ -604,19 +666,115 @@ def legend_ecmwf(c, G, lang, sc):
     font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(x0 + 18 * sc, y0 + 184 * sc); c.show_text({'uz': 'shamol — zarrachalar oqimi, rangi tezlik bo‘yicha', 'ru': 'ветер — поток частиц, цвет по скорости', 'en': 'wind — moving particles, coloured by speed'}[lang])
 
 
+def thunder(c, G, t, cam, hour, Rf, sc):
+    """a yellow bolt with a dark outline where ECMWF has mucape ≥ 1000 J/kg and ≥ 1 mm in 3 h; on a lon/lat lattice (moves with the globe), softly flashing"""
+    D = G.D
+    if D.K is None: return
+    lon0, lat0, zoom = cam; Kf = at(D, D.K, D.ts, hour)
+    step = max(0.5, 2 ** round(math.log2(70 * sc / (G.R0 * zoom * math.pi / 180))))  # degrees between bolts: ≈70 px, in powers of two (no creeping)
+    la = np.arange(-60, 70, step); lo = np.arange(-180, 180, step); LO, LA = np.meshgrid(lo, la); LO = LO.ravel(); LA = LA.ravel()
+    x, y, v = G.project(np.radians(LO), np.radians(LA), lon0, lat0, zoom); m = v & (x > 0) & (x < G.W) & (y > 0) & (y < G.H)
+    if not m.any(): return
+    LO, LA, x, y = LO[m], LA[m], x[m], y[m]
+    k = _bil(Kf, D.g, LO, LA); r = _bil(Rf, D.g, LO, LA) * 3; hit = (k >= 1000) & (r >= 1)
+    for xi, yi, lo_, la_ in zip(x[hit], y[hit], LO[hit], LA[hit]):
+        ph = (t * 1.1 + (lo_ * 0.37 + la_ * 0.71) % 1.0) % 1.6; a = 1.0 if ph < 0.18 else 0.75
+        s_ = 26 * sc; c.save(); c.translate(xi, yi)
+        c.move_to(0.10 * s_, -0.50 * s_); c.line_to(-0.22 * s_, 0.06 * s_); c.line_to(0.0, 0.06 * s_); c.line_to(-0.12 * s_, 0.52 * s_); c.line_to(0.26 * s_, -0.08 * s_); c.line_to(0.04 * s_, -0.08 * s_); c.line_to(0.20 * s_, -0.50 * s_); c.close_path()
+        c.set_source_rgba(0.1, 0.1, 0.15, 0.85 * a); c.set_line_width(2.4 * sc); c.stroke_preserve(); c.set_source_rgba(1.0, 0.85, 0.1, a); c.fill(); c.restore()
+
+
+def wx_kind(D, Tf, Rf, Cf, Kf, la, lo):
+    r3 = float(point(D, Rf, la, lo)) * 3; tt = float(point(D, Tf, la, lo)); cc = float(point(D, Cf, la, lo)); k = float(point(D, Kf, la, lo)) if Kf is not None else 0
+    if r3 >= 1 and k >= 1000: return 'thunder'
+    if r3 >= 0.3: return 'snow' if tt < 0.5 else 'rain'
+    return 'cloud' if cc >= 70 else 'partly' if cc >= 30 else 'sun'
+
+
+def wx_label(c, x, y, name, kind, sc, a, side, t):
+    """the weather symbol of this hour in a white square on the point, the name in a tag beside it (video 1)"""
+    s = 34 * sc; c.save(); c.push_group()
+    font(c, 16 * sc, False); nw = tw(c, name); pad = 8 * sc; h = 26 * sc
+    sd, dy = side; ty = y + dy * sc; bx = x + s / 2 + 3 * sc if sd > 0 else x - s / 2 - 3 * sc - nw - 2 * pad
+    c.set_source_rgba(0, 0, 0, 0.25); rrect(c, bx + 1.5 * sc, ty - h / 2 + 2 * sc, nw + 2 * pad, h, 4 * sc); c.fill()
+    c.set_source_rgba(1, 1, 1, 0.95); rrect(c, bx, ty - h / 2, nw + 2 * pad, h, 4 * sc); c.fill()
+    c.set_source_rgb(0.08, 0.12, 0.2); c.move_to(bx + pad, ty + 6 * sc); c.show_text(name)
+    c.set_source_rgba(0, 0, 0, 0.3); rrect(c, x - s / 2 + 2 * sc, y - s / 2 + 3 * sc, s, s, 7 * sc); c.fill()
+    c.set_source_rgb(*NAVY); rrect(c, x - s / 2, y - s / 2, s, s, 7 * sc); c.fill()
+    icon(c, kind, x, y + 1 * sc, s * 0.82, t)
+    c.pop_group_to_source(); c.paint_with_alpha(a); c.restore()
+
+
+def legend_card(c, G, sc, wC, hC):
+    x0, y0 = 24 * sc, G.H - hC - 18 * sc
+    c.set_source_rgba(0, 0, 0, 0.25); rrect(c, x0 + 3 * sc, y0 + 4 * sc, wC, hC, 10 * sc); c.fill()
+    c.set_source_rgba(1, 1, 1, 0.96); rrect(c, x0, y0, wC, hC, 10 * sc); c.fill(); return x0, y0
+
+
+def legend_wx(c, G, lang, sc):
+    L = LG[lang]; ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5); x0, y0 = legend_card(c, G, sc, 900 * sc, 150 * sc)
+    xa, wa = x0 + 66 * sc, 520 * sc; n = len(RAIN_C); bw = wa / n
+    font(c, 14 * sc); c.set_source_rgb(*ink); c.move_to(x0 + 18 * sc, y0 + 26 * sc); c.show_text(L[1])
+    font(c, 11.5 * sc, False); c.set_source_rgb(0.18, 0.49, 0.88); s_ = L[6] + ' →'; c.move_to(xa + wa - 200 * sc, y0 + 26 * sc); c.show_text(s_)
+    c.set_source_rgb(0.82, 0.10, 0.42); c.move_to(xa + wa - tw(c, L[7]), y0 + 26 * sc); c.show_text(L[7])
+    for Lc, nm, yy in ((RAIN_L, L[2], y0 + 36 * sc), (SNOW_L, L[3], y0 + 58 * sc)):
+        font(c, 12 * sc); c.set_source_rgb(*ink); c.move_to(x0 + 18 * sc, yy + 13 * sc); c.show_text(nm)
+        for k_ in range(n):
+            col = Lc[k_] / 255; a_ = max(col[3], 0.6) * 0.95
+            bg = np.array(LAND_BGR[::-1]) / 255; cc_ = col[:3] * a_ + bg * (1 - a_)   # the colour exactly as on the map (over the land)
+            c.set_source_rgb(*cc_); c.rectangle(xa + k_ * bw, yy, bw, 18 * sc); c.fill()
+            c.set_source_rgba(*(cc_ * 0.72), 1); c.set_line_width(1 * sc); c.rectangle(xa + k_ * bw, yy, bw, 18 * sc); c.stroke()
+    font(c, 11.5 * sc, False); c.set_source_rgb(*mut)
+    for k_, v in enumerate(P_LEV): s_ = f'{v:g}'; c.move_to(xa + k_ * bw - tw(c, s_) / 2, y0 + 92 * sc); c.show_text(s_)
+    # clouds, thunderstorm
+    xb = x0 + 620 * sc; font(c, 14 * sc); c.set_source_rgb(*ink); c.move_to(xb, y0 + 26 * sc); c.show_text(L[4])
+    for k_, v in enumerate((30, 50, 70, 90)):
+        a_ = ((v + 10 - 30) / 70) * 0.55; bg = np.array(LAND_BGR[::-1]) / 255; cv_ = np.array([138, 151, 168]) / 255; cc_ = cv_ * a_ + bg * (1 - a_)
+        c.set_source_rgb(*cc_); c.rectangle(xb + k_ * 62 * sc, y0 + 36 * sc, 62 * sc, 18 * sc); c.fill()
+    c.set_source_rgba(*mut, 0.6); c.set_line_width(0.8 * sc); c.rectangle(xb, y0 + 36 * sc, 248 * sc, 18 * sc); c.stroke()
+    font(c, 11.5 * sc, False); c.set_source_rgb(*mut)
+    for k_, v in enumerate((30, 50, 70, 90, 100)): s_ = str(v); c.move_to(xb + k_ * 62 * sc - tw(c, s_) / 2, y0 + 70 * sc); c.show_text(s_)
+    s_ = 26 * sc; c.save(); c.translate(xb + 14 * sc, y0 + 100 * sc)
+    c.move_to(0.10 * s_, -0.50 * s_); c.line_to(-0.22 * s_, 0.06 * s_); c.line_to(0.0, 0.06 * s_); c.line_to(-0.12 * s_, 0.52 * s_); c.line_to(0.26 * s_, -0.08 * s_); c.line_to(0.04 * s_, -0.08 * s_); c.line_to(0.20 * s_, -0.50 * s_); c.close_path()
+    c.set_source_rgba(0.1, 0.1, 0.15, 0.85); c.set_line_width(2 * sc); c.stroke_preserve(); c.set_source_rgb(1.0, 0.85, 0.1); c.fill(); c.restore()
+    font(c, 12.5 * sc); c.set_source_rgb(*ink); c.move_to(xb + 34 * sc, y0 + 99 * sc); c.show_text({'uz': 'Momaqaldiroq', 'ru': 'Гроза', 'en': 'Thunderstorm'}[lang])
+    font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(xb + 34 * sc, y0 + 115 * sc); c.show_text('MUCAPE ≥ 1000 J/kg · ≥ 1 mm / 3 h')
+    font(c, 10.5 * sc, False); c.move_to(x0 + 18 * sc, y0 + 138 * sc); c.show_text('© ECMWF Open Data (CC-BY-4.0) · IFS HRES 0.25° · 3 h steps')
+
+
+def legend_tw(c, G, lang, sc):
+    L = LG[lang]; ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5); x0, y0 = legend_card(c, G, sc, 900 * sc, 150 * sc)
+    te = list(range(-32, 45, 4)); xa, wa = x0 + 18 * sc, 560 * sc; n = len(te) - 1; bw = wa / n
+    font(c, 14 * sc); c.set_source_rgb(*ink); c.move_to(xa, y0 + 26 * sc); c.show_text(L[0])
+    for k_ in range(n):
+        v = te[k_] + 2; col = T_LUT[int(np.clip((v + 30) / 72 * 255, 0, 255))] / 255; bg = np.array(LAND_BGR[::-1]) / 255; cc_ = col * 0.86 + bg * 0.14
+        c.set_source_rgb(*cc_); c.rectangle(xa + k_ * bw, y0 + 36 * sc, bw, 20 * sc); c.fill()
+        c.set_source_rgb(*(cc_ * 0.72)); c.set_line_width(1 * sc); c.rectangle(xa + k_ * bw, y0 + 36 * sc, bw, 20 * sc); c.stroke()
+    z = xa + (0 - te[0]) / 4 * bw; c.set_source_rgb(1, 1, 1); c.set_line_width(3 * sc); c.move_to(z, y0 + 33 * sc); c.line_to(z, y0 + 59 * sc); c.stroke()
+    font(c, 11.5 * sc, False); c.set_source_rgb(*mut)
+    for k_, v in enumerate(te):
+        if v % 8 == 0: s_ = fmt_t(v); c.move_to(xa + k_ * bw - tw(c, s_) / 2, y0 + 72 * sc); c.show_text(s_)
+    font(c, 11 * sc, False); c.move_to(xa, y0 + 92 * sc); c.show_text({'uz': 'oq chiziq — 0 °C', 'ru': 'белая линия — 0 °C', 'en': 'white line — 0 °C'}[lang])
+    # wind samples
+    xb = x0 + 620 * sc; font(c, 14 * sc); c.set_source_rgb(*ink); c.move_to(xb, y0 + 26 * sc); c.show_text(L[5])
+    for k_, (lab, col, ln) in enumerate((('< 10', (1, 1, 1), 22), ('10–15', (1, 1, 1), 34), ('15–20', (1.0, 0.62, 0.25), 44), ('≥ 20', (0.95, 0.25, 0.25), 54))):
+        yy = y0 + 46 * sc + k_ * 22 * sc; c.set_source_rgb(0.42, 0.48, 0.56); c.rectangle(xb, yy - 9 * sc, 70 * sc, 18 * sc); c.fill()
+        c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_source_rgba(0.05, 0.08, 0.14, 0.6); c.set_line_width(4 * sc); c.move_to(xb + 8 * sc, yy); c.line_to(xb + 8 * sc + ln * sc, yy); c.stroke()
+        c.set_source_rgb(*col); c.set_line_width(2 * sc); c.move_to(xb + 8 * sc, yy); c.line_to(xb + 8 * sc + ln * sc, yy); c.stroke()
+        font(c, 12 * sc, False); c.set_source_rgb(*ink); c.move_to(xb + 82 * sc, yy + 4.5 * sc); c.show_text(lab + {'uz': ' m/s', 'ru': ' м/с', 'en': ' m/s'}[lang])
+    font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(x0 + 18 * sc, y0 + 138 * sc); c.show_text('© ECMWF Open Data (CC-BY-4.0) · IFS HRES 0.25° · 3 h steps')
+
+
 LAYOUT = {}
 
 
 def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
     X = TX[lang]; lon0, lat0, zoom = cam; W, H = G.W, G.H
-    # borders: thin; Uzbekistan bright once we are close
-    lines(c, G, G.borders, lon0, lat0, zoom, (1, 1, 1, 0.22 + 0.1 * min(1, zoom / 3)), max(0.7, 0.6 * sc * min(2.2, zoom ** 0.4)))
-    if zoom > 3:
-        k = min(1, (zoom - 3) / 4)
-        lines(c, G, G.adm, lon0, lat0, zoom, (0.1, 0.14, 0.22, 0.45 * k), 1.1 * sc)
-        lines(c, G, G.uz, lon0, lat0, zoom, (0.05, 0.09, 0.16, 0.55 * k), 6 * sc); lines(c, G, G.uz, lon0, lat0, zoom, (1, 0.85, 0.5, 0.95 * k), 2.6 * sc)
+    # the borders are in the Earth texture (they turn with the globe, nothing jumps at the limb)
     g = seg_at(t); mode = g[2]
-    if Uf is not None: wind(c, G, t, cam, Uf, Vf, CTX['fps'], sc)
+    if PRODUCT == 'tw' and Uf is not None: wind(c, G, t, cam, Uf, Vf, CTX['fps'], sc)
+    if PRODUCT == 'wx': thunder(c, G, t, cam, CTX['h0'] + hour, Rf, sc)
+    Cf_ = at(G.D, G.D.C, G.D.ts, CTX['h0'] + hour) if PRODUCT == 'wx' else None; Kf_ = at(G.D, G.D.K, G.D.ts, CTX['h0'] + hour) if (PRODUCT == 'wx' and G.D.K is not None) else None
     # city labels: the tour (temperature), Uzbekistan in the weeks (mm / 3 h with the radar colour, or temperature)
     groups = [(g[0] + 0.4, g[1] - 0.1, g[6], 'temp')] if g[6] else []
     for t0, t1, L, kind in groups:
@@ -645,6 +803,7 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
                 if k < 0: txt, col = '–', (0.86, 0.89, 0.93)
                 else: txt = f'{r3:.1f}' if r3 < 10 else f'{r3:.0f}'; cc_ = (SNOW_L if sn else RAIN_L)[min(k, 9)]; col = tuple(cc_[:3] / 255)
                 city_label(c, p[0], p[1], p[4], 0, sc, ai, side[i], text=txt, col=col)
+            elif PRODUCT == 'wx': wx_label(c, p[0], p[1], p[4], wx_kind(G.D, Tf, Rf, Cf_, Kf_, p[5], p[6]), sc * ls, ai, side[i], t + i * 0.37)
             else: city_label(c, p[0], p[1], p[4], float(point(G.D, Tf, p[5], p[6])), sc * ls, ai, side[i])
     # the header: logo, the part's name
     heads = [(g[0] + 0.1, g[1], g[5])] if g[5] is not None else []
@@ -669,7 +828,7 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
         font(c, 13 * sc, False); s3 = ecmwf_line(start, hour, G.D.run); w3 = tw(c, s3)
         c.set_source_rgba(*NAVY, 0.78); rrect(c, 30 * sc, 110 * sc, w3 + 24 * sc, 24 * sc, 6 * sc); c.fill()
         c.set_source_rgba(1, 1, 1, 0.9); c.move_to(42 * sc, 126.5 * sc); c.show_text(s3)
-    legend_ecmwf(c, G, lang, sc)
+    (legend_tw if PRODUCT == 'tw' else legend_wx)(c, G, lang, sc)
     sig = '@osmon_obhavo · @ObHavo_ECMWF_bot'; font(c, 16 * sc); w = tw(c, sig)
     c.set_source_rgba(0.05, 0.08, 0.14, 0.82); rrect(c, W - w - 70 * sc, H - 70 * sc, w + 44 * sc, 40 * sc, 20 * sc); c.fill()
     c.set_source_rgb(1, 1, 1); c.move_to(W - w - 48 * sc, H - 44 * sc); c.show_text(sig)
@@ -752,30 +911,34 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='uz,ru')
     ap.add_argument('--tex', default=''); ap.add_argument('--fps', type=int, default=25); ap.add_argument('--scale', type=float, default=1.0); ap.add_argument('--stills', default='')
     ap.add_argument('--procs', type=int, default=os.cpu_count() or 2)
+    ap.add_argument('--products', default='wx,tw')
     a = ap.parse_args(); out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     D = fixture() if a.fixture else load(a.npz[0], a.npz[1])
-    earth, casia, src = textures(a.tex); print('texture', src, earth.shape, flush=True)
-    G = Globe(D, earth, casia, a.scale)
+    UZR_ = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']; adm = [r for a_ in UZR_['adm1'] for r in a_['r']]; uzr = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']['UZ']['rings']
+    earth, elines = schem_tex(8192); casia, clines = schem_tex(3000, 1, REG, extra=((adm, (118, 108, 98), 1), (uzr, (40, 120, 210), 3))); src = 'schematic'
+    print('texture', src, earth.shape, casia.shape, flush=True)
+    G = Globe(D, earth, casia, a.scale); G.elines = elines; G.elines4 = [(cv2.resize(m, (4096, 2048), interpolation=cv2.INTER_AREA), c_) for m, c_ in elines]; G.clines = clines
     now = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0); start = max(now, D.run); h0 = (start - D.run).total_seconds() / 3600
     today = (start + dt.timedelta(hours=TZ)).date(); days = [today + dt.timedelta(days=k) for k in range(8)]
     # the cards' background: Uzbekistan from the end of the map part, blurred and darker
     CTX.update(G=G, fps=a.fps, start=start, h0=h0)
-    for lang in a.langs.split(','):
+    global PRODUCT
+    for PRODUCT, lang in [(p_, l_) for p_ in a.products.split(',') for l_ in a.langs.split(',')]:
         cards = [((UZR[c[2]][LI[lang] - 2], c[LI[lang]]), [d for d in daily(D, c[0], c[1], days) if d[0] >= today][:7]) for c in UZB]
         bgf, _, _ = G.frame(T_MAP - 0.01, h0 + WEEK, lang, None); bgf = cv2.GaussianBlur(bgf, (0, 0), 9 * a.scale); bgf = (bgf * 0.55 + np.array([0x3a, 0x23, 0x14]) * 0.45).astype(np.uint8)
         CTX.update(lang=lang, cards=cards, card_bg=bgf)
         if a.stills:
             for s in a.stills.split(','):
-                cv2.imwrite(str(out / f'still_{lang}_{float(s):05.1f}.jpg'), render(int(float(s) * a.fps)), [cv2.IMWRITE_JPEG_QUALITY, 88])
+                cv2.imwrite(str(out / f'still_{PRODUCT}_{lang}_{float(s):05.1f}.jpg'), render(int(float(s) * a.fps)), [cv2.IMWRITE_JPEG_QUALITY, 88])
             continue
-        n = int(T_END * a.fps); k = max(1, a.procs); bounds = [(n * j // k, n * (j + 1) // k, str(out / f'_seg_{lang}_{j}.mp4')) for j in range(k)]
+        n = int(T_END * a.fps); k = max(1, a.procs); bounds = [(n * j // k, n * (j + 1) // k, str(out / f'_seg_{PRODUCT}_{lang}_{j}.mp4')) for j in range(k)]
         import multiprocessing as mp
         with mp.get_context('fork').Pool(k) as pool: parts = pool.map(seg, bounds)
-        lst = out / f'_list_{lang}.txt'; lst.write_text(''.join(f"file '{pathlib.Path(p).name}'\n" for p in parts))
-        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-c', 'copy', '-movflags', '+faststart', str(out / f'globe_{lang}.mp4')], check=True)
+        lst = out / f'_list_{PRODUCT}_{lang}.txt'; lst.write_text(''.join(f"file '{pathlib.Path(p).name}'\n" for p in parts))
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-c', 'copy', '-movflags', '+faststart', str(out / f'globe_{PRODUCT}_{lang}.mp4')], check=True)
         for p in parts: os.remove(p)
-        lst.unlink(); print('done', lang, flush=True)
-    (out / 'globe.json').write_text(json.dumps(dict(run=D.run.strftime('%Y-%m-%dT%H:00:00Z'), built=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), start=start.strftime('%Y-%m-%dT%H:00:00Z'), texture=src, seconds=T_END)))
+        lst.unlink(); print('done', PRODUCT, lang, flush=True)
+    (out / f"globe_{a.products.replace(',', '_')}_{a.langs.replace(',', '_')}.json").write_text(json.dumps(dict(run=D.run.strftime('%Y-%m-%dT%H:00:00Z'), built=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), start=start.strftime('%Y-%m-%dT%H:00:00Z'), texture=src, seconds=T_END, products=a.products.split(','))))
 
 
 if __name__ == '__main__':

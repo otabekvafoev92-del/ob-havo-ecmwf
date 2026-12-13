@@ -3651,26 +3651,31 @@ async function r7Send(env, chat, lang, area) {
   if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: none });
   return r;
 }
-async function globeSend(env, chat, lang) {
+async function globeSend(env, chat, lang) {  // docs/globe2-prompt.md: two videos — 1) clouds · precipitation · thunderstorms, 2) temperature · wind
   const L = lang === 'uz' ? 'uz' : 'ru', b = await ghApi(env, 'branches/globe').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
-  const X = { uz: ['🌍 <b>Ob-havo: dunyo → O‘zbekiston</b>', 'Amerika, Yevropa, Osiyo — bulutlar, yomg‘ir va qor; keyin O‘zbekistonning 14 shahri 5 kunga.', 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.'],
-    ru: ['🌍 <b>Погода: мир → Узбекистан</b>', 'Америка, Европа, Азия — облака, дождь и снег; затем 14 городов Узбекистана на 5 дней.', 'Пока не готово — попробуйте чуть позже.'] }[L];
-  if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: X[2] });
-  const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, J = await fetch(raw('globe.json')).then(r => r.ok ? r.json() : null).catch(() => null);
-  const run = J && J.run ? new Date(J.run) : null, rl = run ? `<i>ECMWF IFS · ${String(run.getUTCDate()).padStart(2, '0')}.${String(run.getUTCMonth() + 1).padStart(2, '0')} ${String(run.getUTCHours()).padStart(2, '0')}:00 UTC</i>` : '';
-  const r = await sendBranchVideo(env, chat, raw(`globe_${L}.mp4`), [X[0], X[1], rl].filter(Boolean).join('\n'), { inline_keyboard: [[{ text: L === 'uz' ? '🇷🇺 Русский' : '🇺🇿 O‘zbekcha', callback_data: `GB:${L === 'uz' ? 'ru' : 'uz'}` }]] }, `globe_${L}.mp4`);
-  if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: X[2] });
+  const X = { uz: ['🌍 <b>Ob-havo: dunyo → O‘zbekiston · 7 kun</b>', ['1/2 · ☁️ Bulutlar · 🌧 yog‘in va qor · ⚡ momaqaldiroq', '2/2 · 🌡 Harorat · 💨 shamol'], 'Dunyo, Amerika, Yevropa, Osiyo va O‘zbekiston — har 3 soatda, 7 kun; oxirida 14 viloyat.', 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.'],
+    ru: ['🌍 <b>Погода: мир → Узбекистан · 7 дней</b>', ['1/2 · ☁️ Облака · 🌧 осадки и снег · ⚡ грозы', '2/2 · 🌡 Температура · 💨 ветер'], 'Мир, Америка, Европа, Азия и Узбекистан — каждые 3 часа, 7 дней; в конце 14 регионов.', 'Пока не готово — попробуйте чуть позже.'] }[L];
+  if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: X[3] });
+  const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, J = await fetch(raw('e7.json')).then(r => r.ok ? r.json() : null).catch(() => null);
+  const run = J && J.run ? new Date(J.run) : null, rl = run ? `<i>ECMWF IFS HRES 0.25° · ${String(run.getUTCDate()).padStart(2, '0')}.${String(run.getUTCMonth() + 1).padStart(2, '0')} ${String(run.getUTCHours()).padStart(2, '0')}:00 UTC</i>` : '';
+  let r = { ok: false };
+  for (const [i, p] of ['wx', 'tw'].entries()) {
+    const kb = i === 1 ? { inline_keyboard: [[{ text: L === 'uz' ? '🇷🇺 Русский' : '🇺🇿 O‘zbekcha', callback_data: `GB:${L === 'uz' ? 'ru' : 'uz'}` }]] } : null;
+    const cap = [X[0], `<b>${X[1][i]}</b>`, i === 0 ? X[2] : '', rl].filter(Boolean).join('\n');
+    const r1 = await sendBranchVideo(env, chat, raw(`globe_${p}_${L}.mp4`), cap, kb, `globe_${p}_${L}.mp4`); r = r1.ok ? r1 : r;
+  }
+  if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: X[3] });
   return r;
 }
-async function globeAdminOnce(env, mi) {  // the first globe video to the owner once (13.12.2026: «мне нужен погода такого формата»)
-  if (mi < 420 || (await kv(env, 'globe_admin_once5'))) return;  // once2: the week version (13.12 12:33)
+async function globeAdminOnce(env, mi) {  // the newest globe version to the owner once (14.12.2026: the schematic two-video version)
+  if (mi < 420 || (await kv(env, 'globe_admin_once6'))) return;
   const admin = await kv(env, 'admin'); if (!admin) return;
   const b = await ghApi(env, 'branches/globe').then(r => r.ok ? r.json() : null).catch(() => null); if (!b || !b.commit) return;
-  const J = await fetch(`https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/globe.json`).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!J || !J.built || J.built < '2026-12-13T13:00') return;  // the version: every part 7 days, ECMWF IFS HRES (13.12 16:47)
-  await setKv(env, 'globe_admin_once5', 'sending');
+  const J = await fetch(`https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/e7.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!J || !J.built || J.built < '2026-12-13T20:30') return;
+  await setKv(env, 'globe_admin_once6', 'sending');
   const r = await globeSend(env, admin, 'ru').catch(e => ({ ok: false, description: e && e.message }));
-  await setKv(env, 'globe_admin_once5', r && r.ok ? 'done' : '');
+  await setKv(env, 'globe_admin_once6', r && r.ok ? 'done' : '');
 }
 async function chanDvid(env, mi) {  // ONE preview to the owner (10.12.2026), then only on request through the button
   if (mi < 420 || (await kv(env, 'dvid_admin_once2'))) return;  // once2: 10.12 22:19 the first preview did not reach the owner
