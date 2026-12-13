@@ -1848,7 +1848,7 @@ function replyKb(env, lang, id) {  // 06.12.2026: the main menu is no longer a k
   const M = RKM[lang] || RKM.ru, X = RKS[lang] || RKS.ru, k = (t, key) => [{ text: t, callback_data: `MM:${lang}:${key}` }];
   // inside a continent (Africa, Europe, the Americas) and in the world view: only the forecast videos, the place and the settings
   if (['AF', 'EU', 'NA', 'SA', 'OC', 'world'].includes(id)) return { inline_keyboard: [k(X.video, 'video'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
-  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), [{ text: (FDX[lang] || FDX.ru).btn, callback_data: `FD:${lang}` }, { text: DVBTN[lang] || DVBTN.ru, callback_data: `DV:${lang}` }], k(M.maps, 'maps'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
+  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), [{ text: (FDX[lang] || FDX.ru).btn, callback_data: `FD:${lang}` }, { text: DVBTN[lang] || DVBTN.ru, callback_data: `DQ:${lang}` }], [{ text: GLBTN[lang] || GLBTN.ru, callback_data: `GL:${lang}` }], k(M.maps, 'maps'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
 }
 const SUBM = {  // the small menus behind the big buttons
   ru: { fc: '🌤 <b>Прогноз</b> — что показать?', mtnair: '🏔 <b>Горы и воздух</b>', settings: '⚙️ <b>Настройки</b>', week: '📆 Неделя по дням', photo: '🖼 График на 15 дней (фото)', country: '🌍 Страна и континент', remind: '⏰ Присылать прогноз на 15 дней каждый день' },
@@ -1876,12 +1876,13 @@ async function fdIndex(env, chat) {
 }
 const await_admin_cache = { v: null };
 const fdLabel = (i, L) => `${FD_MON[L][i.month - 1]} ${i.year} · ${i.source === 'seas5' ? 'SEAS5' : 'EC46'} (${i.init})`;
+const GLBTN = { ru: '🌍 Погода: мир → Узбекистан', uz: '🌍 Ob-havo: dunyo → O‘zbekiston', en: '🌍 Weather: world → Uzbekistan' };
 const DVBTN = { ru: '🎬 Видео по декадам', uz: '🎬 O‘n kunliklar videosi', en: '🎬 Decades video' };
 async function fdMenu(env, chat, lang) {
   await_admin_cache.v = await kv(env, 'admin'); const X = FDX[lang] || FDX.ru, N = NAVX[lang] || NAVX.ru, ix = await fdIndex(env, chat);
-  if (!ix) return tg(env, 'sendMessage', { chat_id: chat, text: X.none, reply_markup: { inline_keyboard: [[{ text: DVBTN[lang] || DVBTN.ru, callback_data: `DV:${lang}` }]] } });
+  if (!ix) return tg(env, 'sendMessage', { chat_id: chat, text: X.none, reply_markup: { inline_keyboard: [[{ text: DVBTN[lang] || DVBTN.ru, callback_data: `DQ:${lang}` }]] } });
   const rows = ix.items.sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month) || (a.source === 'ec46' ? -1 : 1)).map(i => [{ text: fdLabel(i, lang), callback_data: `FD:${lang}:${i.key}` }]);
-  rows.unshift([{ text: { ru: '🎬 Видео · 3 декады · температура, осадки, снег', uz: '🎬 Video · 3 dekada · harorat, yog‘in, qor', en: '🎬 Video · 3 decades · temperature, rain, snow' }[lang] || '🎬 Video', callback_data: `DV:${lang}` }]);
+  rows.unshift([{ text: { ru: '🎬 Видео · 3 декады · температура, осадки, снег', uz: '🎬 Video · 3 dekada · harorat, yog‘in, qor', en: '🎬 Video · 3 decades · temperature, rain, snow' }[lang] || '🎬 Video', callback_data: `DQ:${lang}` }]);
   rows.push([{ text: N.back, callback_data: `VM:${lang}:UZ` }, { text: N.home, callback_data: `HM:${lang}` }]);
   return tg(env, 'sendMessage', { chat_id: chat, text: X.t, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows, pairs: 'rd' } });
 }
@@ -3622,6 +3623,33 @@ async function dvidSend(env, chat, lang) {  // by URL; if Telegram cannot fetch 
   if (!r.ok) { console.log('dvid upload', r.description); await tg(env, 'sendMessage', { chat_id: chat, text: (FDX[L] || FDX.ru).none }); }
   return r;
 }
+// 🌍 the globe tour (tools/globe_video.py, branch "globe"): the world → America → Europe → Asia → Uzbekistan → 14 cities with moving icons
+async function sendBranchVideo(env, chat, url, cap, kb, name) {
+  let r = await tg(env, 'sendVideo', { chat_id: chat, video: url, supports_streaming: true, width: 1920, height: 1080, caption: cap, parse_mode: 'HTML', nosig: true, ...(kb ? { reply_markup: kb } : {}) });
+  if (!r.ok) { console.log('video url', name, r.description); const f = await fetch(url); if (f.ok) { const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', cap); fd.append('parse_mode', 'HTML'); fd.append('supports_streaming', 'true'); fd.append('width', '1920'); fd.append('height', '1080'); if (kb) fd.append('reply_markup', JSON.stringify(kb)); fd.append('video', new Blob([await f.arrayBuffer()], { type: 'video/mp4' }), name); r = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd })).json(); } }
+  return r;
+}
+async function globeSend(env, chat, lang) {
+  const L = lang === 'uz' ? 'uz' : 'ru', b = await ghApi(env, 'branches/globe').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+  const X = { uz: ['🌍 <b>Ob-havo: dunyo → O‘zbekiston</b>', 'Amerika, Yevropa, Osiyo — bulutlar, yomg‘ir va qor; keyin O‘zbekistonning 14 shahri 5 kunga.', 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.'],
+    ru: ['🌍 <b>Погода: мир → Узбекистан</b>', 'Америка, Европа, Азия — облака, дождь и снег; затем 14 городов Узбекистана на 5 дней.', 'Пока не готово — попробуйте чуть позже.'] }[L];
+  if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: X[2] });
+  const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, J = await fetch(raw('globe.json')).then(r => r.ok ? r.json() : null).catch(() => null);
+  const run = J && J.run ? new Date(J.run) : null, rl = run ? `<i>ECMWF IFS · ${String(run.getUTCDate()).padStart(2, '0')}.${String(run.getUTCMonth() + 1).padStart(2, '0')} ${String(run.getUTCHours()).padStart(2, '0')}:00 UTC</i>` : '';
+  const r = await sendBranchVideo(env, chat, raw(`globe_${L}.mp4`), [X[0], X[1], rl].filter(Boolean).join('\n'), { inline_keyboard: [[{ text: L === 'uz' ? '🇷🇺 Русский' : '🇺🇿 O‘zbekcha', callback_data: `GL:${L === 'uz' ? 'ru' : 'uz'}` }]] }, `globe_${L}.mp4`);
+  if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: X[2] });
+  return r;
+}
+async function globeAdminOnce(env, mi) {  // the first globe video to the owner once (13.12.2026: «мне нужен погода такого формата»)
+  if (mi < 420 || (await kv(env, 'globe_admin_once'))) return;
+  const admin = await kv(env, 'admin'); if (!admin) return;
+  const b = await ghApi(env, 'branches/globe').then(r => r.ok ? r.json() : null).catch(() => null); if (!b || !b.commit) return;
+  const J = await fetch(`https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/globe.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!J || !J.built || J.built < '2026-12-13T07:00') return;  // the version with the smoothed clouds
+  await setKv(env, 'globe_admin_once', 'sending');
+  const r = await globeSend(env, admin, 'ru').catch(e => ({ ok: false, description: e && e.message }));
+  await setKv(env, 'globe_admin_once', r && r.ok ? 'done' : '');
+}
 async function chanDvid(env, mi) {  // ONE preview to the owner (10.12.2026), then only on request through the button
   if (mi < 420 || (await kv(env, 'dvid_admin_once2'))) return;  // once2: 10.12 22:19 the first preview did not reach the owner
   const admin = await kv(env, 'admin'); if (!admin) return;
@@ -3679,6 +3707,7 @@ async function chanTick(env) {
   const mi = now.getUTCHours() * 60 + now.getUTCMinutes();
   await chanDvid(env, mi).catch(e => console.log('chanDvid', e && e.message));
   await snow15Tick(env, mi, day).catch(e => console.log('snow15', e && e.message));
+  await globeAdminOnce(env, mi).catch(e => console.log('globe', e && e.message));
   await chanMtn(env, mi, day);
   await chanAir(env, mi, day).catch(e => console.log('chanAir', e && e.message));
   await chanSched(env);
@@ -4510,7 +4539,8 @@ async function handle0(up, env) {
   if (kind === 'AX' && ADM.has(id)) { const A = await adminData(env, id); if (A) return tg(env, 'sendPhoto', { chat_id: chat.id, photo: regPhoto(env, A, lang, id, 1), caption: `${FLAG[id]} ${NAMES[id][lang]} · ${(RGX[lang] || RGX.ru).title} · ${(RGX[lang] || RGX.ru).tomorrow}` }); }
   if (kind === 'RX') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id === 'p' || id === 't' ? radarSend(env, chat.id, lang, id) : radarMenu(env, chat.id, lang); }
   if (kind === 'FV') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, k, m] = cb.data.split(':'); return fdMedia(env, chat.id, lang, key, k, m); }
-  if (kind === 'DV') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return dvidSend(env, chat.id, lang); }
+  if (kind === 'DQ') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return dvidSend(env, chat.id, lang); }  // DV is the dynamics videos (weeks/month)
+  if (kind === 'GL') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return globeSend(env, chat.id, lang); }
   if (kind === 'FD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, rid] = cb.data.split(':'); return key ? fdSend(env, chat.id, lang, key, rid) : fdMenu(env, chat.id, lang); }
   if (kind === 'RA') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id && id !== lang ? raSend(env, chat.id, lang, id) : raMenu(env, chat.id, lang); }
   if (kind === 'WQ') return watchAsk(env, chat.id, lang, true);
