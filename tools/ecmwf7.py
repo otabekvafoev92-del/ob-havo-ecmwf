@@ -70,7 +70,7 @@ def main():
     if miss: problems.append(f'missing steps/params: {miss[:10]}')
     if np.isnan(TP).any() or np.isnan(T.astype(np.float32)).any(): problems.append('NaN in tp or 2t')
     dec = np.diff(TP, axis=0); worst = float(np.nanmin(dec)) if dec.size else 0
-    if worst < -0.05: problems.append(f'tp decreases by {worst:.2f} mm')
+    if worst < -0.5: problems.append(f'tp decreases by {worst:.2f} mm')  # up to a few tenths: the GRIB packing (then clipped)
     TP = np.maximum.accumulate(np.nan_to_num(TP), axis=0)
     has_y = bool(Y.any()); print('ptype', 'yes' if has_y else 'no', flush=True)
     # control cities: our arrays vs a fresh read of the GRIB at step 72

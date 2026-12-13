@@ -1848,7 +1848,7 @@ function replyKb(env, lang, id) {  // 06.12.2026: the main menu is no longer a k
   const M = RKM[lang] || RKM.ru, X = RKS[lang] || RKS.ru, k = (t, key) => [{ text: t, callback_data: `MM:${lang}:${key}` }];
   // inside a continent (Africa, Europe, the Americas) and in the world view: only the forecast videos, the place and the settings
   if (['AF', 'EU', 'NA', 'SA', 'OC', 'world'].includes(id)) return { inline_keyboard: [k(X.video, 'video'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
-  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), [{ text: (FDX[lang] || FDX.ru).btn, callback_data: `FD:${lang}` }, { text: DVBTN[lang] || DVBTN.ru, callback_data: `DQ:${lang}` }], [{ text: GLBTN[lang] || GLBTN.ru, callback_data: `GL:${lang}` }], k(M.maps, 'maps'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
+  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), [{ text: (FDX[lang] || FDX.ru).btn, callback_data: `FD:${lang}` }, { text: DVBTN[lang] || DVBTN.ru, callback_data: `DQ:${lang}` }], [{ text: GLBTN[lang] || GLBTN.ru, callback_data: `GB:${lang}` }, { text: R7BTN[lang] || R7BTN.ru, callback_data: `R7:${lang}` }], k(M.maps, 'maps'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
 }
 const SUBM = {  // the small menus behind the big buttons
   ru: { fc: '🌤 <b>Прогноз</b> — что показать?', mtnair: '🏔 <b>Горы и воздух</b>', settings: '⚙️ <b>Настройки</b>', week: '📆 Неделя по дням', photo: '🖼 График на 15 дней (фото)', country: '🌍 Страна и континент', remind: '⏰ Присылать прогноз на 15 дней каждый день' },
@@ -1876,6 +1876,7 @@ async function fdIndex(env, chat) {
 }
 const await_admin_cache = { v: null };
 const fdLabel = (i, L) => `${FD_MON[L][i.month - 1]} ${i.year} · ${i.source === 'seas5' ? 'SEAS5' : 'EC46'} (${i.init})`;
+const R7BTN = { ru: '📡 Радар · 7 дней', uz: '📡 Radar · 7 kun', en: '📡 Radar · 7 days' };
 const GLBTN = { ru: '🌍 Погода: мир → Узбекистан', uz: '🌍 Ob-havo: dunyo → O‘zbekiston', en: '🌍 Weather: world → Uzbekistan' };
 const DVBTN = { ru: '🎬 Видео по декадам', uz: '🎬 O‘n kunliklar videosi', en: '🎬 Decades video' };
 async function fdMenu(env, chat, lang) {
@@ -3629,6 +3630,26 @@ async function sendBranchVideo(env, chat, url, cap, kb, name) {
   if (!r.ok) { console.log('video url', name, r.description); const f = await fetch(url); if (f.ok) { const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', cap); fd.append('parse_mode', 'HTML'); fd.append('supports_streaming', 'true'); fd.append('width', '1920'); fd.append('height', '1080'); if (kb) fd.append('reply_markup', JSON.stringify(kb)); fd.append('video', new Blob([await f.arrayBuffer()], { type: 'video/mp4' }), name); r = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd })).json(); } }
   return r;
 }
+// 📡 the 7-day radar (docs/radar7-prompt.md, branch "radar7"): ECMWF IFS HRES precipitation + clouds every 3 h — the world, Europe, Asia
+const R7A = { world: { ru: '🌍 Весь мир', uz: '🌍 Butun dunyo', en: '🌍 Whole world' }, europe: { ru: '🇪🇺 Европа', uz: '🇪🇺 Yevropa', en: '🇪🇺 Europe' }, asia: { ru: '🌏 Азия', uz: '🌏 Osiyo', en: '🌏 Asia' } };
+function r7Menu(env, chat, lang) {
+  const L = ['uz', 'ru', 'en'].includes(lang) ? lang : 'ru', t = { ru: '📡 <b>Радар · 7 дней</b>\nОсадки и облака каждые 3 часа по ECMWF IFS. Выберите карту:', uz: '📡 <b>Radar · 7 kun</b>\nECMWF IFS bo‘yicha har 3 soatlik yog‘in va bulutlar. Xaritani tanlang:', en: '📡 <b>Radar · 7 days</b>\nECMWF IFS precipitation and clouds every 3 hours. Pick a map:' }[L];
+  return tg(env, 'sendMessage', { chat_id: chat, text: t, parse_mode: 'HTML', reply_markup: { inline_keyboard: [Object.keys(R7A).map(a => ({ text: R7A[a][L], callback_data: `R7:${L}:${a}` }))] } });
+}
+async function r7Send(env, chat, lang, area) {
+  const L = ['uz', 'ru', 'en'].includes(lang) ? lang : 'ru'; if (!R7A[area]) return r7Menu(env, chat, L);
+  const b = await ghApi(env, 'branches/radar7').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+  const none = { ru: 'Пока не готово — попробуйте чуть позже.', uz: 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.', en: 'Not ready yet — try again a bit later.' }[L];
+  if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: none });
+  const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, J = await fetch(raw('e7.json')).then(r => r.ok ? r.json() : null).catch(() => null);
+  const run = J && J.run ? new Date(J.run) : null, rt = run ? `${String(run.getUTCDate()).padStart(2, '0')}.${String(run.getUTCMonth() + 1).padStart(2, '0')} ${String(run.getUTCHours()).padStart(2, '0')}:00 UTC` : '';
+  const head = { ru: 'Осадки и облака · 7 дней · шаг 3 часа', uz: 'Yog‘in va bulutlar · 7 kun · har 3 soat', en: 'Precipitation and clouds · 7 days · every 3 h' }[L];
+  const cap = `📡 <b>${R7A[area][L]} · ${head}</b>\n<i>ECMWF IFS HRES 0.25° · ${rt}</i>`;
+  const kb = { inline_keyboard: [Object.keys(R7A).filter(a => a !== area).map(a => ({ text: R7A[a][L], callback_data: `R7:${L}:${a}` }))] };
+  const r = await sendBranchVideo(env, chat, raw(`${area}/radar_precip_${L}.mp4`), cap, kb, `radar7_${area}_${L}.mp4`);
+  if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: none });
+  return r;
+}
 async function globeSend(env, chat, lang) {
   const L = lang === 'uz' ? 'uz' : 'ru', b = await ghApi(env, 'branches/globe').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
   const X = { uz: ['🌍 <b>Ob-havo: dunyo → O‘zbekiston</b>', 'Amerika, Yevropa, Osiyo — bulutlar, yomg‘ir va qor; keyin O‘zbekistonning 14 shahri 5 kunga.', 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.'],
@@ -3636,7 +3657,7 @@ async function globeSend(env, chat, lang) {
   if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: X[2] });
   const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, J = await fetch(raw('globe.json')).then(r => r.ok ? r.json() : null).catch(() => null);
   const run = J && J.run ? new Date(J.run) : null, rl = run ? `<i>ECMWF IFS · ${String(run.getUTCDate()).padStart(2, '0')}.${String(run.getUTCMonth() + 1).padStart(2, '0')} ${String(run.getUTCHours()).padStart(2, '0')}:00 UTC</i>` : '';
-  const r = await sendBranchVideo(env, chat, raw(`globe_${L}.mp4`), [X[0], X[1], rl].filter(Boolean).join('\n'), { inline_keyboard: [[{ text: L === 'uz' ? '🇷🇺 Русский' : '🇺🇿 O‘zbekcha', callback_data: `GL:${L === 'uz' ? 'ru' : 'uz'}` }]] }, `globe_${L}.mp4`);
+  const r = await sendBranchVideo(env, chat, raw(`globe_${L}.mp4`), [X[0], X[1], rl].filter(Boolean).join('\n'), { inline_keyboard: [[{ text: L === 'uz' ? '🇷🇺 Русский' : '🇺🇿 O‘zbekcha', callback_data: `GB:${L === 'uz' ? 'ru' : 'uz'}` }]] }, `globe_${L}.mp4`);
   if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: X[2] });
   return r;
 }
@@ -4540,7 +4561,8 @@ async function handle0(up, env) {
   if (kind === 'RX') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id === 'p' || id === 't' ? radarSend(env, chat.id, lang, id) : radarMenu(env, chat.id, lang); }
   if (kind === 'FV') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, k, m] = cb.data.split(':'); return fdMedia(env, chat.id, lang, key, k, m); }
   if (kind === 'DQ') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return dvidSend(env, chat.id, lang); }  // DV is the dynamics videos (weeks/month)
-  if (kind === 'GL') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return globeSend(env, chat.id, lang); }
+  if (kind === 'GB') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return globeSend(env, chat.id, lang); }  // GL is the group language setting
+  if (kind === 'R7') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return id ? r7Send(env, chat.id, lang, id) : r7Menu(env, chat.id, lang); }
   if (kind === 'FD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, rid] = cb.data.split(':'); return key ? fdSend(env, chat.id, lang, key, rid) : fdMenu(env, chat.id, lang); }
   if (kind === 'RA') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id && id !== lang ? raSend(env, chat.id, lang, id) : raMenu(env, chat.id, lang); }
   if (kind === 'WQ') return watchAsk(env, chat.id, lang, true);
