@@ -1,25 +1,5 @@
 [
  {
-  "day": "2026-12-06",
-  "lat": 33.9,
-  "lon": -96.9,
-  "src": "ABC News",
-  "uz_t": "AQSh: Texas va Oklaxomada tornado",
-  "uz": "Shanba kuni Texas, Oklaxoma va Luizianada tornadolar: Uichita okrugida 10 ta uy jiddiy zarar ko‘rdi. Oklaxoma-Sitida sel ogohlantirishi.",
-  "ru_t": "США: торнадо в Техасе и Оклахоме",
-  "ru": "В субботу торнадо в Техасе, Оклахоме и Луизиане: в округе Уичито серьёзно повреждены 10 домов. В Оклахома-Сити предупреждение о паводке."
- },
- {
-  "day": "2026-12-06",
-  "lat": 37.75,
-  "lon": -25.55,
-  "src": "Le Figaro / TF1",
-  "uz_t": "Azor orollari: toshqin va sel",
-  "uz": "San-Migelda tungi jala toshqin va sel keltirdi, eng ko‘p Lagoa zarar ko‘rdi. 90 ga yaqin kishi uysiz qoldi, 100 dan ortiq chaqiruv, zarar 2 mln yevrodan ortiq.",
-  "ru_t": "Азорские острова: потоп",
-  "ru": "Ночные ливни вызвали наводнения и сели на Сан-Мигеле, сильнее всего пострадала Лагоа. Около 90 человек без жилья, более 100 вызовов, ущерб свыше 2 млн евро."
- },
- {
   "day": "2026-12-09",
   "lat": 4.5,
   "lon": 79.5,
@@ -128,5 +108,25 @@
   "uz": "25 shtatda 210 mln kishiga bo‘ron xavfi. Luiziana sohilida 127 mm dan ortiq, Floridada 75–150 mm yomg‘ir kutilmoqda; shamol 95 km/soatgacha, tornado ehtimoli bor.",
   "ru_t": "США: шторм и ливни на юго-востоке",
   "ru": "Шторм угрожает 210 млн человек в 25 штатах. На побережье Луизианы более 127 мм дождя, во Флориде 75–150 мм; порывы до 95 км/ч, возможны торнадо."
+ },
+ {
+  "day": "2026-12-14",
+  "lat": 44.7,
+  "lon": 39.1,
+  "src": "AiF Kuban",
+  "uz_t": "Kuban: ho‘l qor va muzlash",
+  "uz": "Ho‘l qor simlarni uzdi, Apsheronsk tumanida elektr yo‘q. 25 ta poyezd 4 soat 20 daqiqagacha kechikdi, Krasnodarda 7 reys kechikdi, 46 ta bog‘ni suv bosdi.",
+  "ru_t": "Кубань: мокрый снег и гололёд",
+  "ru": "Мокрый снег оборвал провода, в Апшеронском районе нет света. 25 поездов задержаны до 4 ч 20 мин, в Краснодаре задержаны 7 рейсов, подтоплены 46 участков."
+ },
+ {
+  "day": "2026-12-14",
+  "lat": 28.6,
+  "lon": -81.9,
+  "src": "ClickOrlando / WUSF",
+  "uz_t": "AQSh: Floridada jala va sel xavfi",
+  "uz": "Floridada sel ogohlantirishi: I-4 yo‘li bo‘ylab 75–150 mm, ayrim joylarda 250 mm gacha yomg‘ir kutilmoqda. Dushanba kechasi tornado, dengizda 2–3,5 m to‘lqin.",
+  "ru_t": "США: ливни и угроза паводков во Флориде",
+  "ru": "Во Флориде предупреждение о паводках: вдоль трассы I-4 ожидается 75–150 мм дождя, местами до 250 мм. В ночь на вторник возможны торнадо, волны в море 2–3,5 м."
  }
 ]
