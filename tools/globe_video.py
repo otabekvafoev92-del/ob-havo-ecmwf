@@ -68,16 +68,17 @@ LI = {'uz': 2, 'ru': 3, 'en': 4}
 # 13.12.2026 16:47 (the owner): every part — the world, America, Europe, Asia, Uzbekistan — plays all 7 days (every 3 h of ECMWF IFS HRES), in the colours
 # of the 72-hour radar; the end: the 14 cities of Uzbekistan for the 7 days. One video, like the first globe.
 WEEK = 168
-UZC = (65.4, 40.9, 11.6)   # the camera on Uzbekistan
+UZC = (64.8, 40.6, 16.0)   # the camera on Uzbekistan (flat map: zoom 1 = the whole world across the frame)
 # (name, seconds, title index, city labels, camera u→(lon, lat, zoom))
 def ease(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
 
 
-PARTS = [('world', 20.0, 0, None, lambda u: (75 - 360 * u, 24, 1.0)),          # 13.12 17:33: a little slower; the continents pan over all their capitals
-         ('america', 19.0, 1, AMERICA, lambda u: (-96 + 34 * ease(u), 38 - 54 * ease(u), 1.95)),
-         ('europe', 19.0, 2, EUROPE, lambda u: (-4 + 30 * ease(u), 54 - 6 * ease(u), 3.2)),
-         ('asia', 19.0, 3, ASIA, lambda u: (52 + 62 * ease(u), 32 - 10 * ease(u), 2.0)),
-         ('uz', 18.0, 4, UZB_MAP, lambda u: (UZC[0] + 0.4 * u, UZC[1], UZC[2] + 0.3 * u))]
+# 14.12.2026 08:08 (the owner): no globe — a real flat world map as on the world radar (Miller), the camera zooms and pans over it
+PARTS = [('world', 20.0, 0, None, lambda u: (10, 12, 1.0 + 0.03 * u)),
+         ('america', 19.0, 1, AMERICA, lambda u: (-95 + 30 * ease(u), 42 - 60 * ease(u), 2.6)),
+         ('europe', 19.0, 2, EUROPE, lambda u: (2 + 20 * ease(u), 53 - 4 * ease(u), 4.6)),
+         ('asia', 19.0, 3, ASIA, lambda u: (68 + 37 * ease(u), 34 - 12 * ease(u), 3.0)),
+         ('uz', 18.0, 4, UZB_MAP, lambda u: (UZC[0] + 0.3 * u, UZC[1], UZC[2] * (1 + 0.03 * u)))]
 FLY = 4.0
 SEGS, KEYS, t = [], [], 0.0
 for i, (nm, dur, ti, lab, cam) in enumerate(PARTS):
@@ -331,6 +332,15 @@ def cont_masks(W=4096):
     return out
 
 
+def mil(lat):
+    """Miller y in 'degrees'"""
+    return np.degrees(1.25 * np.log(np.tan(np.pi / 4 + 0.4 * np.radians(np.clip(lat, -89.5, 89.5)))))
+
+
+def imil(y):
+    return np.degrees((np.arctan(np.exp(np.radians(y) / 1.25)) - np.pi / 4) / 0.4)
+
+
 # ---------------------------------------------------------------- the globe
 class Globe:
     def __init__(s, D, earth, casia, scale=1.0):
@@ -348,7 +358,15 @@ class Globe:
         C = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']; s.uz = [np.radians(np.asarray(rr, float)) for rr in C['UZ']['rings']]
         A = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']; s.adm = [np.radians(np.asarray(rr, float)) for a in A['adm1'] for rr in a['r']]
 
+    def ppd(s, zoom): return zoom * s.W / 360.0  # screen px per degree of longitude
+
     def inverse(s, lon0, lat0, zoom):
+        # the flat Miller map: every pixel is on the Earth (no limb, no glow)
+        k = s.ppd(zoom); lon = ((lon0 + (s.xx - s.W / 2) / k) + 180) % 360 - 180
+        ym = mil(lat0) + (s.H / 2 - s.yy) / k; lat = imil(ym); r2 = np.zeros_like(s.xx); z = np.ones_like(s.xx)
+        return lon.astype(np.float32), lat.astype(np.float32), np.ones(s.xx.shape, bool), z, r2
+
+    def inverse_globe(s, lon0, lat0, zoom):
         R = s.R0 * zoom; u = (s.xx - s.W / 2) / R; v = (s.H / 2 - s.yy) / R; r2 = u * u + v * v; inside = r2 < 1
         z = np.sqrt(np.clip(1 - r2, 0, 1)); p0 = math.radians(lat0)
         lat = np.degrees(np.arcsin(np.clip(z * math.sin(p0) + v * math.cos(p0), -1, 1)))
@@ -356,6 +374,12 @@ class Globe:
         return lon.astype(np.float32), lat.astype(np.float32), inside, z, r2
 
     def project(s, lonr, latr, lon0, lat0, zoom):
+        """radians arrays → screen x, y and visibility (the flat Miller map)"""
+        k = s.ppd(zoom); dl = ((np.degrees(lonr) - lon0 + 180) % 360) - 180
+        x = s.W / 2 + dl * k; y = s.H / 2 - (mil(np.degrees(latr)) - mil(lat0)) * k
+        return x, y, np.abs(np.degrees(latr)) < 85
+
+    def project_globe(s, lonr, latr, lon0, lat0, zoom):
         """radians arrays → screen x, y and visibility"""
         R = s.R0 * zoom; p0 = math.radians(lat0); l0 = math.radians(lon0); dl = lonr - l0
         cosc = math.sin(p0) * np.sin(latr) + math.cos(p0) * np.cos(latr) * np.cos(dl)
@@ -584,6 +608,11 @@ def _bil(A, g, lon, lat):
 
 
 def screen_to_lonlat(G, sx, sy, cam):
+    lon0, lat0, zoom = cam; k = G.ppd(zoom)
+    return lon0 + (sx - G.W / 2) / k, imil(mil(lat0) + (G.H / 2 - sy) / k), np.ones(np.shape(sx), bool)
+
+
+def screen_to_lonlat_globe(G, sx, sy, cam):
     lon0, lat0, zoom = cam; R = G.R0 * zoom; u = (sx - G.W / 2) / R; v = (G.H / 2 - sy) / R; r2 = u * u + v * v; ok = r2 < 0.97
     z = np.sqrt(np.clip(1 - r2, 0, 1)); p0 = math.radians(lat0)
     lat = np.degrees(np.arcsin(np.clip(z * math.sin(p0) + v * math.cos(p0), -1, 1))); lon = lon0 + np.degrees(np.arctan2(u, z * math.cos(p0) - v * math.sin(p0)))
@@ -606,7 +635,7 @@ def wind(c, G, t, cam, Uf, Vf, fps, sc):
     for j in np.nonzero(ok & (age >= 2))[0]:
         a0 = max(0, age[j] - TRAIL); seg_l = Pl[a0:age[j] + 1, j]; seg_a = Pa[a0:age[j] + 1, j]
         x, y, vis = G.project(np.radians(seg_l), np.radians(seg_a), lon0, lat0, zoom)
-        if not vis.all(): continue
+        if not vis.all() or (len(x) > 1 and np.abs(np.diff(x)).max() > G.W / 3): continue  # not across the map's seam
         col = (1, 1, 1) if spd[j] < 15 else (1.0, 0.62, 0.25) if spd[j] < 20 else (0.95, 0.25, 0.25); n_ = len(x); base = life_a[j] * min(1, 0.5 + spd[j] / 12)
         c.set_source_rgba(0.05, 0.08, 0.14, 0.45 * base); c.set_line_width(lw + 2.2 * sc); c.move_to(x[0], y[0])
         for q in range(1, n_): c.line_to(x[q], y[q])
@@ -671,7 +700,7 @@ def thunder(c, G, t, cam, hour, Rf, sc):
     D = G.D
     if D.K is None: return
     lon0, lat0, zoom = cam; Kf = at(D, D.K, D.ts, hour)
-    step = max(0.5, 2 ** round(math.log2(70 * sc / (G.R0 * zoom * math.pi / 180))))  # degrees between bolts: ≈70 px, in powers of two (no creeping)
+    step = max(0.5, 2 ** round(math.log2(70 * sc / G.ppd(zoom))))  # degrees between bolts: ≈70 px, in powers of two (no creeping)
     la = np.arange(-60, 70, step); lo = np.arange(-180, 180, step); LO, LA = np.meshgrid(lo, la); LO = LO.ravel(); LA = LA.ravel()
     x, y, v = G.project(np.radians(LO), np.radians(LA), lon0, lat0, zoom); m = v & (x > 0) & (x < G.W) & (y > 0) & (y < G.H)
     if not m.any(): return
@@ -916,6 +945,16 @@ def main():
     D = fixture() if a.fixture else load(a.npz[0], a.npz[1])
     UZR_ = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']; adm = [r for a_ in UZR_['adm1'] for r in a_['r']]; uzr = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']['UZ']['rings']
     earth, elines = schem_tex(8192); casia, clines = schem_tex(3000, 1, REG, extra=((adm, (118, 108, 98), 1), (uzr, (40, 120, 210), 3))); src = 'schematic'
+    if a.tex:  # 14.12 08:08 «the map must be real»: NASA Blue Marble relief and bathymetry, calmed (less saturation, lighter) so the weather layers read
+        try:
+            re_, rc_, how = textures(a.tex)
+            if how == 'gibs':
+                def calm(img, base):
+                    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV).astype(np.float32); hsv[..., 1] *= 0.72; hsv[..., 2] = np.clip(hsv[..., 2] * 1.08 + 12, 0, 255)
+                    r_ = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR); r_ = cv2.resize(r_, (base.shape[1], base.shape[0]), interpolation=cv2.INTER_AREA)
+                    return cv2.addWeighted(r_, 0.82, base, 0.18, 0)
+                earth = calm(re_, earth); casia = calm(rc_, casia); src = 'nasa-blue-marble'
+        except Exception as e: print('real texture failed, schematic:', e, flush=True)
     print('texture', src, earth.shape, casia.shape, flush=True)
     G = Globe(D, earth, casia, a.scale); G.elines = elines; G.elines4 = [(cv2.resize(m, (4096, 2048), interpolation=cv2.INTER_AREA), c_) for m, c_ in elines]; G.clines = clines
     now = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0); start = max(now, D.run); h0 = (start - D.run).total_seconds() / 3600

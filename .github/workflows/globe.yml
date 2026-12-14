@@ -32,13 +32,15 @@ jobs:
         with: {python-version: '3.12'}
       - uses: actions/download-artifact@v4
         with: {name: e7, path: data}
+      - uses: actions/cache@v4
+        with: {path: tex, key: globe-tex-v1}
       - run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter libcairo2 >/dev/null
-          pip install -q numpy opencv-python-headless cairocffi
+          pip install -q numpy opencv-python-headless cairocffi requests
           S="${{ github.event.inputs.stills }}"
-          if [ -n "$S" ]; then python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --stills "$S" --procs 1
-          else timeout 6600 python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --procs 4
-               python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --stills 10,40,70,90,115 --procs 1; fi
+          if [ -n "$S" ]; then python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --tex tex --stills "$S" --procs 1
+          else timeout 6600 python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --tex tex --procs 4
+               python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --tex tex --stills 10,40,70,90,115 --procs 1; fi
           cp data/e7.json out/
       - uses: actions/upload-artifact@v4
         with: {name: 'globe-${{ matrix.product }}-${{ matrix.lang }}', path: out, retention-days: 2}
