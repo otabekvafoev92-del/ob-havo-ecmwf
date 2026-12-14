@@ -267,5 +267,33 @@
         "Интересно, что самолёты, летящие на восток, с попутным течением прибывают быстрее, а обратный полёт на запад обычно длится дольше."
       ]
     }
+  },
+  {
+    "id": "aral-sea",
+    "day": "2026-12-14",
+    "scene": [
+      "ocean",
+      "heat",
+      "dust",
+      "dust2"
+    ],
+    "uz": {
+      "title": "Orol dengizi nega qurib qoldi?",
+      "slides": [
+        "Orol dengizi bir paytlar dunyodagi to‘rtinchi eng katta ko‘l edi. 1960-yilda uning maydoni qariyb 68 ming km² bo‘lgan.",
+        "1960-yillardan Amudaryo va Sirdaryo suvi paxta dalalarini sug‘orishga olindi. Daryolar dengizga yetmay qoldi va u tez sayozlasha boshladi.",
+        "Qurigan tubida Orolqum cho‘li paydo bo‘ldi. U yerdan ko‘tarilgan tuzli chang bo‘ronlari Qoraqalpog‘iston va Xorazmgacha yetib boradi.",
+        "Bugun Orol tubiga saksovul ekilmoqda: uning ildizlari qumni ushlab, changni kamaytiradi. Orolqum — dunyodagi eng yosh cho‘llardan biri."
+      ]
+    },
+    "ru": {
+      "title": "Почему высохло Аральское море?",
+      "slides": [
+        "Аральское море когда-то было четвёртым по величине озером мира. В 1960 году его площадь составляла около 68 тысяч квадратных километров.",
+        "С 1960-х годов воду Амударьи и Сырдарьи стали забирать на орошение хлопковых полей. Реки перестали доходить до моря, и оно начало быстро мелеть.",
+        "На высохшем дне появилась пустыня Аралкум. Солевые пыльные бури оттуда доходят до Каракалпакстана и Хорезма.",
+        "Сегодня на дне Арала сажают саксаул: его корни держат песок и уменьшают пыль. Аралкум — одна из самых молодых пустынь на Земле."
+      ]
+    }
   }
 ]
