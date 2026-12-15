@@ -295,5 +295,33 @@
         "Сегодня на дне Арала сажают саксаул: его корни держат песок и уменьшают пыль. Аралкум — одна из самых молодых пустынь на Земле."
       ]
     }
+  },
+  {
+    "id": "mountain-snow",
+    "day": "2026-12-15",
+    "scene": [
+      "snowfall",
+      "snowline",
+      "snowline2",
+      "heat"
+    ],
+    "uz": {
+      "title": "Tog‘dagi qor nega shunchalik muhim?",
+      "slides": [
+        "Qishda Tyan-Shan va Pomir tog‘lariga yoqqan qor shunchaki chiroyli manzara emas. Bu butun yoz uchun to‘plangan suv zaxirasi.",
+        "Bahor va yozda qor hamda muzliklar asta-sekin eriydi. Erigan suv Chirchiq, Zarafshon, Amudaryo va Sirdaryoga oqib tushadi.",
+        "Aynan shu suv yozda dalalarga, suv omborlariga va O‘zbekiston shaharlariga boradi. Tog‘da qorli qish — odatda yozda ko‘proq suv.",
+        "Pomirdagi Fedchenko muzligi qutblardan tashqaridagi eng uzun tog‘ muzliklaridan biri. Ammo isish tufayli mintaqa muzliklari qisqarmoqda."
+      ]
+    },
+    "ru": {
+      "title": "Зачем нужен снег в горах?",
+      "slides": [
+        "Снег, который зимой ложится в горах Тянь-Шаня и Памира, это не просто красивый вид. Это запас воды на всё лето.",
+        "Весной и летом снег и ледники тают постепенно. Талая вода стекает в Чирчик, Зарафшан, Амударью и Сырдарью.",
+        "Именно эта вода летом идёт на поля, в водохранилища и в города Узбекистана. Снежная зима в горах обычно означает больше воды летом.",
+        "На Памире лежит ледник Федченко, один из самых длинных горных ледников вне полярных областей. Но из-за потепления ледники региона сокращаются."
+      ]
+    }
   }
 ]
