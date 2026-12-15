@@ -128,5 +128,25 @@
   "uz": "Floridada sel ogohlantirishi: I-4 yo‘li bo‘ylab 75–150 mm, ayrim joylarda 250 mm gacha yomg‘ir kutilmoqda. Dushanba kechasi tornado, dengizda 2–3,5 m to‘lqin.",
   "ru_t": "США: ливни и угроза паводков во Флориде",
   "ru": "Во Флориде предупреждение о паводках: вдоль трассы I-4 ожидается 75–150 мм дождя, местами до 250 мм. В ночь на вторник возможны торнадо, волны в море 2–3,5 м."
+ },
+ {
+  "day": "2026-12-15",
+  "lat": 31.0,
+  "lon": 114.5,
+  "src": "Reuters / SCMP",
+  "uz_t": "Xitoy: qor bo‘roni va muzlash",
+  "uz": "Xubey, Xunan va Anxoyda qor qalinligi 15 sm dan oshishi mumkin. 830 dan ortiq reys bekor qilindi, Uxanda 320 ta; maktablar va temir yo‘llar yopildi.",
+  "ru_t": "Китай: метели и ледяной дождь",
+  "ru": "В Хубэе, Хунани и Аньхое снег глубиной более 15 см. Отменено свыше 830 рейсов, в Ухане — 320; закрыты школы и железные дороги."
+ },
+ {
+  "day": "2026-12-15",
+  "lat": 28.7,
+  "lon": -82.4,
+  "src": "USA Today / NWS",
+  "uz_t": "AQSh: Floridada sel va tornado",
+  "uz": "Tampa yaqinida bir kunda 300 mm gacha yomg‘ir yog‘di. Janubiy Daytonada EF-0 tornado; Vero-Bich va Fort-Pirsda +31°C rekord issiqlik qayd etildi.",
+  "ru_t": "США: ливни и торнадо во Флориде",
+  "ru": "Близ Тампы за сутки выпало до 300 мм дождя. В Саут-Дейтоне торнадо EF-0; в Веро-Бич и Форт-Пирсе рекордные +31°C. Без света более 10 тыс. абонентов."
  }
 ]
