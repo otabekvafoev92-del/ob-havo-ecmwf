@@ -148,5 +148,25 @@
   "uz": "Tampa yaqinida bir kunda 300 mm gacha yomg‘ir yog‘di. Janubiy Daytonada EF-0 tornado; Vero-Bich va Fort-Pirsda +31°C rekord issiqlik qayd etildi.",
   "ru_t": "США: ливни и торнадо во Флориде",
   "ru": "Близ Тампы за сутки выпало до 300 мм дождя. В Саут-Дейтоне торнадо EF-0; в Веро-Бич и Форт-Пирсе рекордные +31°C. Без света более 10 тыс. абонентов."
+ },
+ {
+  "day": "2026-12-16",
+  "lat": -23.55,
+  "lon": -46.63,
+  "src": "Rio Times",
+  "uz_t": "Braziliya: San-Paulu toshqini",
+  "uz": "San-Pauluda kuchli jala sel keltirdi: 2 kishi halok bo‘ldi, 3 kishi jarohatlandi. Ba’zi joylarda 51 mm yog‘in tushdi, ko‘chki ikki uyni vayron qildi.",
+  "ru_t": "Бразилия: паводки в Сан-Паулу",
+  "ru": "Ливни вызвали внезапные паводки в Сан-Паулу: погибли 2 человека, 3 ранены. Местами выпало до 51 мм осадков, оползень разрушил два дома."
+ },
+ {
+  "day": "2026-12-16",
+  "lat": 29.3,
+  "lon": -82.6,
+  "src": "Florida Today",
+  "uz_t": "AQSH: Floridada jala, so‘ng sovuq",
+  "uz": "Homosassa-Springsda 2 sutkada 361 mm yog‘in tushdi. Jaladan so‘ng sovuq keldi: shimoliy Floridaning 10 okrugida −1°C gacha ayoz ogohlantirishi.",
+  "ru_t": "США: во Флориде ливни сменил мороз",
+  "ru": "В Хомосасса-Спрингс за двое суток выпало 361 мм дождя. Затем пришёл холод: в 10 округах севера Флориды предупреждение о заморозках до −1°C."
  }
 ]
