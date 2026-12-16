@@ -323,5 +323,33 @@
         "На Памире лежит ледник Федченко, один из самых длинных горных ледников вне полярных областей. Но из-за потепления ледники региона сокращаются."
       ]
     }
+  },
+  {
+    "id": "lake-ice",
+    "day": "2026-12-16",
+    "scene": [
+      "frost",
+      "highnight",
+      "snowline",
+      "frost2"
+    ],
+    "uz": {
+      "title": "Nega ko‘l yuqoridan muzlaydi?",
+      "slides": [
+        "Qishda ko‘l va hovuzlar tubidan emas, ustidan muzlaydi. Muz suv yuzida qalqib turadi, uning ostida esa suv suyuqligicha qoladi.",
+        "Suv taxminan +4 °C da eng zich va og‘ir bo‘ladi. Sovugan yuza suvi 4 °C dan pastga tushgach, yengillashib tepada qoladi va muzga aylanadi.",
+        "O‘zbekistonda sovuq kechalarda hovuz va ariqlar ustida yupqa muz paydo bo‘ladi. Tog‘ ko‘llari esa qish bo‘yi qalin muz bilan qoplanadi.",
+        "Muz ostida baliqlar qishni +4 °C atrofidagi suvda o‘tkazadi. Lekin yupqa muzga chiqmang: u ko‘rinishidan mustahkam bo‘lsa ham, sinishi mumkin."
+      ]
+    },
+    "ru": {
+      "title": "Почему озеро замерзает сверху?",
+      "slides": [
+        "Зимой озёра и пруды замерзают не со дна, а с поверхности. Лёд плавает сверху, а под ним вода остаётся жидкой.",
+        "Вода тяжелее всего при температуре около +4 °C. Когда верхний слой остывает ниже 4 °C, он становится легче, остаётся наверху и превращается в лёд.",
+        "В Узбекистане в морозные ночи на прудах и арыках появляется тонкая корочка льда. А горные озёра всю зиму покрыты толстым льдом.",
+        "Под коркой льда рыбы зимуют в воде около +4 °C. Но не выходите на тонкий лёд: даже если он кажется прочным, он может проломиться."
+      ]
+    }
   }
 ]
