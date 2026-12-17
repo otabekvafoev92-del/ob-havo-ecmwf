@@ -1026,7 +1026,7 @@ async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one me
   const HZ = { ru: ['⏱ 48 часов · шаг 3 ч', '📅 7 дней · метеограмма', '— 15 дней —'], uz: ['⏱ 48 soat · 3 soatlik', '📅 7 kun · meteogramma', '— 15 kun —'], en: ['⏱ 48 hours · 3-hour steps', '📅 7 days · meteogram', '— 15 days —'] }[lang] || [];
   const rows = rid === 'UZ' ? [[{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [{ text: FXT[lang].mg, callback_data: `MG:${lang}:list` }], [{ text: USB[lang] || USB.ru, callback_data: `US:${lang}:go` }]] : [[{ text: HZ[0], callback_data: `T:${lang}:${rid}` }, ...(rid === 'UZ' ? [{ text: HZ[1], callback_data: `MG:${lang}:list` }] : [])], [{ text: HZ[2], callback_data: `NOOP:${lang}:${rid}` }], [b('prob', 'VP'), b('temp', 'TV')], [b('cloud', 'CV'), ...(rid === 'UZ' ? [b('moist', 'MV')] : [])]];
   rows.push([{ text: ({ ru: '🌫 Туман в ближайшие сутки', uz: '🌫 Keyingi sutkada tuman', en: '🌫 Fog in the next 24 hours' })[lang] || '🌫 Fog', callback_data: `FG:${lang}:${rid}` }]);
-  if (rid === 'UZ') rows.push([{ text: (FDX[lang] || FDX.ru).btn, callback_data: `FD:${lang}` }, b('sat', 'ST')], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
+  if (rid === 'UZ') rows.push([{ text: (FDX[lang] || FDX.ru).btn, callback_data: `FD:${lang}` }], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
   if (pl) rows[rows.length - 1].push({ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place });
   rows.push([{ text: { ru: '📢 Все видео канала @osmon_obhavo', uz: '📢 Kanaldagi barcha videolar · @osmon_obhavo', en: '📢 All the channel’s videos · @osmon_obhavo' }[lang] || '📢 @osmon_obhavo', url: 'https://t.me/osmon_obhavo' }]);
   return tg(env, 'sendMessage', { chat_id: chat, text: X.h.replace('{n}', `${FLAG[rid] || ''} ${NAMES[rid][lang]}`), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: (FXT[lang] || FXT.ru).back, callback_data: `C:${lang}:${rid}` }, { text: (HK[lang] || HK.ru).home, callback_data: `HM:${lang}` }], ...rows.filter(r => r.length)] } });
@@ -1039,7 +1039,7 @@ async function videoHub(env, chat, lang, rid, u) {
   const X = VHX[lang] || VHX.ru, L = lang === 'uz' ? 'uz' : 'ru', url = await vidUrl(rid, L);
   if (!url) return handle({ callback_query: { id: '0', from: { id: chat }, data: `V:${lang}:${rid}`, message: { chat: { id: chat, type: 'private' } } } }, env);
   const pl = u && u.place ? JSON.parse(u.place) : null, rows = [];
-  if (rid === 'UZ') rows.push([{ text: X.moist, callback_data: `MV:${lang}:UZ` }], [{ text: X.weeks, callback_data: `WV:${lang}:UZ` }], [{ text: X.sat, callback_data: `ST:${lang}:UZ` }]);
+  if (rid === 'UZ') rows.push([{ text: X.moist, callback_data: `MV:${lang}:UZ` }], [{ text: X.weeks, callback_data: `WV:${lang}:UZ` }]);  // the satellite is gone (18.12.2026, the owner)
   if (pl) rows.push([{ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place }]);
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
   return tg(env, 'sendVideo', { chat_id: chat, video: `${url}?v=${Math.floor(Date.now() / 1800e3)}`, caption: `🎬 ${FLAG[rid] || ''} <b>${NAMES[rid][lang]}</b> · ${X.cap}`, parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080,
@@ -1776,7 +1776,7 @@ async function sendBrief(env, chat, lang, rid) {
     out.push('', `━━━━━━━━━━━━━━━`, `➡️ <b>${TT.tom}</b> · ${dl(new Date(d0.getTime() + 864e5))}`, `<blockquote>${tl.join('\n')}</blockquote>`);
   }
   out.push('', `<i>${X.src}</i>`);
-  const kb = [[{ text: X.hourly, callback_data: `MA:${lang}:hourly` }, ...(TRJ.has(rid) ? [{ text: X.sat, callback_data: `SV:${lang}:${rid}:clouds` }] : [])], ...(rid === 'UZ' ? [[{ text: X.dyn, callback_data: `MA:${lang}:dyn` }]] : [])];
+  const kb = [[{ text: X.hourly, callback_data: `MA:${lang}:hourly` }, ], ...(rid === 'UZ' ? [[{ text: X.dyn, callback_data: `MA:${lang}:dyn` }]] : [])];
   return tg(env, 'sendMessage', { chat_id: chat, text: out.join('\n'), parse_mode: 'HTML', reply_markup: { inline_keyboard: kb } });
 }
 
@@ -3739,8 +3739,7 @@ async function chanTick(env) {
   await chanAir(env, mi, day).catch(e => console.log('chanAir', e && e.message));
   await chanSched(env);
   await chanPreview1209b(env).catch(e => console.log('prev', e && e.message));
-  await chanSat6(env, mi, day);
-  await chanSat(env, now, day);
+  // the satellite posts (chanSat6, chanSat) are off: 18.12.2026, the owner «спутника убери и с канала тоже»
   // ustoryOwner (the story videos for the owner) is off: not needed (09.12.2026)
   await chanUstory(env, now, day);
   await chanRadar(env, now, day).catch(e => console.log('chanRadar', e && e.message));
@@ -4489,7 +4488,10 @@ async function handle0(up, env) {
       reply_markup: { inline_keyboard: [[{ text: L === 'uz' ? '📈 Boshqa shahar' : '📈 Другой город', callback_data: `MG:${L}:list` }]] } });
   }
   if (kind === 'XV' && XVN_ALL.includes(id)) return sendExtra(env, chat.id, lang, id);
-  if (kind === 'ST') {  // the satellite in true colour: the latest clear pass as a picture, the last two days' passes as a video (tools/sat_true.py)
+  if (kind === 'ST' || kind === 'SV') {  // the satellite was removed (18.12.2026): old buttons say so
+    await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: { ru: 'Раздел «Спутник» убран.', uz: '«Sun’iy yo‘ldosh» bo‘limi olib tashlandi.', en: 'The satellite section was removed.' }[lang] || 'Removed', show_alert: true }).catch(() => {}); return;
+  }
+  if (kind === 'ST_OLD') {  // the satellite in true colour: the latest clear pass as a picture, the last two days' passes as a video (tools/sat_true.py)
     const L = lang === 'uz' ? 'uz' : 'ru', v = Math.floor(Date.now() / 600e3), cap = `🛰 ${FLAG.UZ} <b>${NAMES.UZ[lang]}</b> · ${(VHX[lang] || VHX.ru).sat}`;
     const sb = await ghApi(env, 'branches/sattrue').then(r => r.ok ? r.json() : null).catch(() => null), ssha = sb && sb.commit && sb.commit.sha;  // the newest video, not a cached one
     await tg(env, 'sendChatAction', { chat_id: chat.id, action: 'upload_photo' });

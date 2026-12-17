@@ -3,8 +3,7 @@ name: Satellite in true colour
 # (tools/sat_true.py); kept on the "sattrue" branch. GitHub's schedule skips runs when it is busy, so one job keeps going for ~5.8 hours
 # and makes a new video every 40 minutes itself; the schedule only starts the next such job (a new one replaces the old one).
 on:
-  schedule:
-    - cron: '11 */6 * * *'
+  # schedule off: the satellite was removed from the bot and the channel (18.12.2026, the owner)
   workflow_dispatch: {}
 permissions: {contents: write}
 concurrency: {group: sattrue, cancel-in-progress: true}
