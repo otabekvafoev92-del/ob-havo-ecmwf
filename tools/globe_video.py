@@ -86,7 +86,7 @@ for i, (nm, dur, ti, lab, cam) in enumerate(PARTS):
         a = PARTS[i - 1][4](1.0); b = cam(0.0); KEYS.append(((t, t + FLY), a, b)); SEGS.append((t, t + FLY, 'precip', 0, 0, None, None, None)); t += FLY
     SEGS.append((t, t + dur, 'precip', 0, WEEK, ti, lab, cam)); t += dur
 SCENES, LABELS = [], []
-T_MAP = t; T_CARDS = 18.0; T_END = T_MAP + T_CARDS
+T_MAP = t; T_SUM = 8.0; T_CARDS = 18.0; T_END = T_MAP + T_SUM + T_CARDS   # v3: «the week's main points» (8 s) before the cards
 
 
 
@@ -97,8 +97,32 @@ def seg_at(t):
     return SEGS[-1]
 
 
+MAJOR = {'Washington', 'Ottawa', 'Mexico City', 'Havana', 'Panama City', 'Bogotá', 'Caracas', 'Lima', 'Quito', 'La Paz', 'Santiago', 'Buenos Aires', 'Brasília', 'Montevideo', 'Guatemala City',
+         'Reykjavík', 'Dublin', 'London', 'Lisbon', 'Madrid', 'Paris', 'Rome', 'Berlin', 'Oslo', 'Stockholm', 'Helsinki', 'Warsaw', 'Vienna', 'Kyiv', 'Minsk', 'Moscow', 'Athens', 'Bucharest',
+         'Ankara', 'Riyadh', 'Tehran', 'Baghdad', 'Kabul', 'Islamabad', 'New Delhi', 'Dhaka', 'Bangkok', 'Jakarta', 'Manila', 'Beijing', 'Seoul', 'Tokyo', 'Ulaanbaatar', 'Astana', 'Tashkent', 'Abu Dhabi'}
+# v3 (docs/globe3-prompt.md): about 15 capitals per continent with a name, the rest as dots
+
+NOON_PAUSE = 0.8   # seconds held at 12:00 Tashkent time of every day (v3)
+_WARP = {}
+
+
+def warp(g):
+    """the week's time curve for a part: even, but slowing to a ~0.8 s stop at every local noon (smooth in and out)"""
+    key = (g[0], CTX.get('start'))
+    if key in _WARP: return _WARP[key]
+    T = g[1] - g[0]; hs = np.linspace(0, g[4], 4001); st = CTX.get('start')
+    sh = (st.hour + TZ) if st else 0
+    noons = [h for h in range(int(g[4]) + 1) if (sh + h) % 24 == 12]
+    b = (T - NOON_PAUSE * len(noons)) / max(g[4], 1); sig = 1.1; A = NOON_PAUSE / (sig * math.sqrt(math.pi) * b)
+    w = 1 + sum(A * np.exp(-((hs - n) / sig) ** 2) for n in noons) if noons else np.ones_like(hs)
+    tau = np.concatenate([[0], np.cumsum((w[1:] + w[:-1]) / 2 * np.diff(hs) * b)]); tau *= T / tau[-1]
+    _WARP[key] = (tau, hs); return _WARP[key]
+
+
 def hour_of(t):
-    g = seg_at(t); u = (t - g[0]) / (g[1] - g[0]); return g[3] + (g[4] - g[3]) * min(1, max(0, u))
+    g = seg_at(t); u = (t - g[0]) / (g[1] - g[0])
+    if g[4] - g[3] > 100: tau, hs = warp(g); return float(np.interp(t - g[0], tau, hs))
+    return g[3] + (g[4] - g[3]) * min(1, max(0, u))
 
 
 def camera(t):
@@ -155,7 +179,7 @@ def load(glob_npz, wx_npz):
     D.run = dt.datetime.strptime(str(X['run']), '%Y-%m-%dT%H:00:00Z').replace(tzinfo=dt.timezone.utc)
     gw = X['grid'].item(); D.g = gw; D.ts = np.array([int(s) for s in X['steps']])
     D.T = X['T'].astype(np.float32); D.C = X['C'].astype(np.float32); D.K = X['K'].astype(np.float32) if 'K' in X.files else None; D.Y = X['Y'] if 'Y' in X.files else None
-    D.U = X['U'].astype(np.float32) if 'U' in X.files else None; D.V = X['V'].astype(np.float32) if 'V' in X.files else None
+    D.U = X['U'].astype(np.float32) if 'U' in X.files else None; D.P = X['P'].astype(np.float32) if 'P' in X.files else None; D.V = X['V'].astype(np.float32) if 'V' in X.files else None
     for A in (D.T, D.C):
         for i in range(len(A)):
             if np.isnan(A[i]).all(): A[i] = A[i - 1] if i else 0
@@ -182,6 +206,7 @@ def fixture():
         cl = np.clip(60 * fr + 70 * itcz + 50 * (base - .45), 0, 100); C.append(cl.astype(np.float32))
         R.append((np.clip(fr - 0.45, 0, None) * 3 + np.clip(itcz - 0.6, 0, None) * 6).astype(np.float32) * (0.4 + base))
     D.T = np.stack(T); D.C = np.stack(C); D.R = np.stack(R[1:]); D.K = None; D.Y = None
+    D.P = np.stack([(1013 + 14 * np.sin(np.radians(LO * 2 - s * 4)) * np.cos(np.radians(LA * 2)) - 10 * np.exp(-((LA - 55) / 10) ** 2)).astype(np.float32) for s in D.ts])
     D.U = np.stack([(8 * np.cos(np.radians(LA * 3)) + 4 * np.sin(np.radians(LO * 2 + s * 4))).astype(np.float32) for s in D.ts]); D.V = np.stack([(4 * np.sin(np.radians(LO * 3 - s * 5))).astype(np.float32) for s in D.ts])
     return D
 
@@ -206,6 +231,7 @@ def point(D, A, lat, lon):
 def daily(D, lat, lon, days):
     """[(date, tmax, tmin, icon)] for Tashkent-time days"""
     T = point(D, D.T, lat, lon); C = point(D, D.C, lat, lon); R = point(D, D.R, lat, lon) * D.pw; K = point(D, D.K, lat, lon) if D.K is not None else None
+    WS = np.hypot(point(D, D.U, lat, lon), point(D, D.V, lat, lon)) if getattr(D, 'U', None) is not None else None
     out = []
     for d in days:
         h0 = (dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone(dt.timedelta(hours=TZ))) - D.run).total_seconds() / 3600; h1 = h0 + 24
@@ -219,7 +245,7 @@ def daily(D, lat, lon, days):
         elif c < 25: ic = 'sun'
         elif c < 65: ic = 'partly'
         else: ic = 'cloud'
-        out.append((d, tx, tn, ic))
+        out.append((d, tx, tn, ic, p, float(WS[mt].max()) if WS is not None else 0.0))
     return out
 
 
@@ -428,7 +454,7 @@ class Globe:
             img = img * (1 - ca) + np.array([168, 151, 138], np.float32) * ca
             # precipitation: the legend's classes, flat inside, a 25 % darker line between classes; rain / snow by the ECMWF type, blended between steps
             r3 = np.clip(cv2.remap(Rfd, fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0, None) * 3
-            idx = np.digitize(r3, P_LEV) - 1; ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
+            idx = np.digitize(r3, P_LEV) - 1; ok = idx >= 1; ii = np.clip(idx, 0, len(RAIN_L) - 1)  # v3: from 0.3 mm (the 0.1–0.3 drizzle filled half the oceans)
             sn = tt < 0.5
             if D.Y is not None:
                 i_ = int(np.clip(np.searchsorted(D.ts, hour, side='right') - 1, 0, len(D.ts) - 2)); w_ = float(np.clip((hour - D.ts[i_]) / (D.ts[i_ + 1] - D.ts[i_]), 0, 1))
@@ -713,6 +739,56 @@ def thunder(c, G, t, cam, hour, Rf, sc):
         c.set_source_rgba(0.1, 0.1, 0.15, 0.85 * a); c.set_line_width(2.4 * sc); c.stroke_preserve(); c.set_source_rgba(1.0, 0.85, 0.1, a); c.fill(); c.restore()
 
 
+HL = {'uz': ('L', 'H'), 'ru': ('Н', 'В'), 'en': ('L', 'H')}
+
+
+def pressure(c, G, t, cam, hour, sc, lang):
+    """v3, like BBC: isobars every 4 hPa (white with a dark edge; 1012 and 1028 a little thicker) and the centres L / H of ECMWF mean sea-level pressure.
+    Worked on a 1° grid in lon / lat and projected, so they move with the map; a centre's letter fades in and out with its depth (no popping)."""
+    D = G.D
+    if getattr(D, 'P', None) is None: return
+    from skimage import measure
+    lon0, lat0, zoom = cam; Pf = at(D, D.P, D.ts, hour).astype(np.float32); g = D.g; f = max(1, int(round(1.0 / g['d'])))
+    Pc = cv2.resize(Pf, (Pf.shape[1] // f, Pf.shape[0] // f), interpolation=cv2.INTER_AREA); Pc = cv2.GaussianBlur(Pc, (0, 0), 1.6)
+    d1 = 360 / Pc.shape[1]; lat_of = lambda r: 90 - r * (180 / (Pc.shape[0] - 1)) if False else g['lat0'] - (r + 0.5) * d1; lon_of = lambda q: g['lon0'] + (q + 0.5) * d1
+    c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    lo_, hi_ = int(np.nanmin(Pc) // 4 * 4), int(np.nanmax(Pc) // 4 * 4 + 4)
+    for lev in range(lo_, hi_ + 1, 4):
+        for cs in measure.find_contours(Pc, lev):
+            if len(cs) < 6: continue
+            la = lat_of(cs[:, 0]); lo = lon_of(cs[:, 1]); m = np.abs(la) < 80
+            x, y, v = G.project(np.radians(lo), np.radians(la), lon0, lat0, zoom)
+            ok = v & m & (x > -50) & (x < G.W + 50) & (y > -50) & (y < G.H + 50)
+            if ok.sum() < 3: continue
+            brk = np.r_[True, (np.abs(np.diff(x)) > G.W / 3) | ~ok[1:] | ~ok[:-1]]
+            for wdt, col in ((3.6, (0.05, 0.08, 0.14, 0.35)), (1.9 if lev in (1012, 1028) else 1.2, (1, 1, 1, 0.85))):
+                c.set_line_width(wdt * sc); c.set_source_rgba(*col)
+                for i in range(len(x)):
+                    if not ok[i]: continue
+                    if brk[i]: c.move_to(x[i], y[i])
+                    else: c.line_to(x[i], y[i])
+                c.stroke()
+    # the centres
+    k9 = np.ones((9, 9), np.uint8); k15 = np.ones((15, 15), np.uint8)
+    mn = cv2.erode(Pc, k9); mx = cv2.dilate(Pc, k9); depL = cv2.dilate(Pc, k15) - Pc; depH = Pc - cv2.erode(Pc, k15)
+    cand = [('L', r, q, depL[r, q]) for r, q in zip(*np.nonzero((Pc <= mn + 1e-3) & (depL >= 3)))] + [('H', r, q, depH[r, q]) for r, q in zip(*np.nonzero((Pc >= mx - 1e-3) & (depH >= 3)))]
+    cand.sort(key=lambda z: -z[3]); kept = []
+    for kd, r, q, dep in cand:
+        la, lo = lat_of(r), lon_of(q)
+        if abs(la) > 75 or any(abs(la - a) < 25 and abs(((lo - b + 180) % 360) - 180) < 25 for _, a, b, _ in kept): continue
+        kept.append((kd, la, lo, dep))
+    for kd, la, lo, dep in kept:
+        x, y, v = G.project(np.radians(np.array([lo])), np.radians(np.array([la])), lon0, lat0, zoom); x, y = float(x[0]), float(y[0])
+        if not v[0] or not (30 < x < G.W - 30 and 120 * sc < y < G.H - 30) or (x < 1060 * sc and y > G.H - 240 * sc): continue
+        a = float(np.clip((dep - 3) / 4, 0, 1))
+        if a <= 0.02: continue
+        ch = HL[lang][0 if kd == 'L' else 1]; col = (0.86, 0.16, 0.16) if kd == 'L' else (0.12, 0.33, 0.85)
+        font(c, 40 * sc); w = tw(c, ch); c.move_to(x - w / 2, y + 14 * sc); c.text_path(ch)
+        c.set_source_rgba(1, 1, 1, 0.9 * a); c.set_line_width(5 * sc); c.stroke_preserve(); c.set_source_rgba(*col, a); c.fill()
+        s_ = f'{_bil(Pf, g, np.array([lo]), np.array([la]))[0]:.0f}'; font(c, 13 * sc); w = tw(c, s_); c.move_to(x - w / 2, y + 32 * sc); c.text_path(s_)
+        c.set_source_rgba(1, 1, 1, 0.9 * a); c.set_line_width(3 * sc); c.stroke_preserve(); c.set_source_rgba(0.08, 0.12, 0.2, a); c.fill()
+
+
 def wx_kind(D, Tf, Rf, Cf, Kf, la, lo):
     r3 = float(point(D, Rf, la, lo)) * 3; tt = float(point(D, Tf, la, lo)); cc = float(point(D, Cf, la, lo)); k = float(point(D, Kf, la, lo)) if Kf is not None else 0
     if r3 >= 1 and k >= 1000: return 'thunder'
@@ -741,20 +817,24 @@ def legend_card(c, G, sc, wC, hC):
 
 
 def legend_wx(c, G, lang, sc):
-    L = LG[lang]; ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5); x0, y0 = legend_card(c, G, sc, 900 * sc, 150 * sc)
-    xa, wa = x0 + 66 * sc, 520 * sc; n = len(RAIN_C); bw = wa / n
+    L = LG[lang]; ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5); x0, y0 = legend_card(c, G, sc, 900 * sc, 172 * sc)
+    hl = HL[lang]; pl = {'uz': f'{hl[0]} — siklon (past bosim) · {hl[1]} — antisiklon (yuqori bosim) · oq chiziqlar — izobaralar, har 4 gPa',
+                         'ru': f'{hl[0]} — циклон (низкое давление) · {hl[1]} — антициклон (высокое) · белые линии — изобары через 4 гПа',
+                         'en': f'{hl[0]} — low pressure · {hl[1]} — high pressure · white lines — isobars every 4 hPa'}[lang]
+    font(c, 12 * sc); c.set_source_rgb(0.86, 0.16, 0.16); c.move_to(x0 + 18 * sc, y0 + 140 * sc); c.show_text(pl)
+    xa, wa = x0 + 66 * sc, 520 * sc; n = len(RAIN_C) - 1; bw = wa / n  # v3: from 0.3 mm
     font(c, 14 * sc); c.set_source_rgb(*ink); c.move_to(x0 + 18 * sc, y0 + 26 * sc); c.show_text(L[1])
     font(c, 11.5 * sc, False); c.set_source_rgb(0.18, 0.49, 0.88); s_ = L[6] + ' →'; c.move_to(xa + wa - 200 * sc, y0 + 26 * sc); c.show_text(s_)
     c.set_source_rgb(0.82, 0.10, 0.42); c.move_to(xa + wa - tw(c, L[7]), y0 + 26 * sc); c.show_text(L[7])
     for Lc, nm, yy in ((RAIN_L, L[2], y0 + 36 * sc), (SNOW_L, L[3], y0 + 58 * sc)):
         font(c, 12 * sc); c.set_source_rgb(*ink); c.move_to(x0 + 18 * sc, yy + 13 * sc); c.show_text(nm)
         for k_ in range(n):
-            col = Lc[k_] / 255; a_ = max(col[3], 0.6) * 0.95
+            col = Lc[k_ + 1] / 255; a_ = max(col[3], 0.6) * 0.95
             bg = np.array(LAND_BGR[::-1]) / 255; cc_ = col[:3] * a_ + bg * (1 - a_)   # the colour exactly as on the map (over the land)
             c.set_source_rgb(*cc_); c.rectangle(xa + k_ * bw, yy, bw, 18 * sc); c.fill()
             c.set_source_rgba(*(cc_ * 0.72), 1); c.set_line_width(1 * sc); c.rectangle(xa + k_ * bw, yy, bw, 18 * sc); c.stroke()
     font(c, 11.5 * sc, False); c.set_source_rgb(*mut)
-    for k_, v in enumerate(P_LEV): s_ = f'{v:g}'; c.move_to(xa + k_ * bw - tw(c, s_) / 2, y0 + 92 * sc); c.show_text(s_)
+    for k_, v in enumerate(P_LEV[1:]): s_ = f'{v:g}'; c.move_to(xa + k_ * bw - tw(c, s_) / 2, y0 + 92 * sc); c.show_text(s_)
     # clouds, thunderstorm
     xb = x0 + 620 * sc; font(c, 14 * sc); c.set_source_rgb(*ink); c.move_to(xb, y0 + 26 * sc); c.show_text(L[4])
     for k_, v in enumerate((30, 50, 70, 90)):
@@ -768,7 +848,7 @@ def legend_wx(c, G, lang, sc):
     c.set_source_rgba(0.1, 0.1, 0.15, 0.85); c.set_line_width(2 * sc); c.stroke_preserve(); c.set_source_rgb(1.0, 0.85, 0.1); c.fill(); c.restore()
     font(c, 12.5 * sc); c.set_source_rgb(*ink); c.move_to(xb + 34 * sc, y0 + 99 * sc); c.show_text({'uz': 'Momaqaldiroq', 'ru': 'Гроза', 'en': 'Thunderstorm'}[lang])
     font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(xb + 34 * sc, y0 + 115 * sc); c.show_text('MUCAPE ≥ 1000 J/kg · ≥ 1 mm / 3 h')
-    font(c, 10.5 * sc, False); c.move_to(x0 + 18 * sc, y0 + 138 * sc); c.show_text('© ECMWF Open Data (CC-BY-4.0) · IFS HRES 0.25° · 3 h steps')
+    font(c, 10.5 * sc, False); c.move_to(x0 + 18 * sc, y0 + 160 * sc); c.show_text('© ECMWF Open Data (CC-BY-4.0) · IFS HRES 0.25° · 3 h steps')
 
 
 def legend_tw(c, G, lang, sc):
@@ -802,7 +882,7 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
     # the borders are in the Earth texture (they turn with the globe, nothing jumps at the limb)
     g = seg_at(t); mode = g[2]
     if PRODUCT == 'tw' and Uf is not None: wind(c, G, t, cam, Uf, Vf, CTX['fps'], sc)
-    if PRODUCT == 'wx': thunder(c, G, t, cam, CTX['h0'] + hour, Rf, sc)
+    if PRODUCT == 'wx': pressure(c, G, t, cam, CTX['h0'] + hour, sc, lang); thunder(c, G, t, cam, CTX['h0'] + hour, Rf, sc)
     Cf_ = at(G.D, G.D.C, G.D.ts, CTX['h0'] + hour) if PRODUCT == 'wx' else None; Kf_ = at(G.D, G.D.K, G.D.ts, CTX['h0'] + hour) if (PRODUCT == 'wx' and G.D.K is not None) else None
     # city labels: the tour (temperature), Uzbekistan in the weeks (mm / 3 h with the radar colour, or temperature)
     groups = [(g[0] + 0.4, g[1] - 0.1, g[6], 'temp')] if g[6] else []
@@ -810,13 +890,21 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
         if not (t0 - 0.1 <= t <= t1 + 0.1): continue
         a = min(1, (t - t0) / 0.6, (t1 - t) / 0.5); a = max(0, a)
         ls = 1.0 if L is UZB_MAP else 0.82  # the capitals: smaller tags
+        if L is not UZB_MAP:  # v3: the minor capitals as dots (under the named ones)
+            for (la, lo, *nm) in L:
+                if nm[2] in MAJOR: continue
+                x, y, v = G.project(np.radians(np.array([lo])), np.radians(np.array([la])), lon0, lat0, zoom)
+                if v[0] and 0 < x[0] < W and 0 < y[0] < H and not (x[0] < 1060 * sc and y[0] > H - 240 * sc):
+                    c.set_source_rgba(0.05, 0.08, 0.14, 0.7 * a); c.arc(float(x[0]), float(y[0]), 5 * sc, 0, 2 * math.pi); c.fill()
+                    c.set_source_rgba(1, 1, 1, 0.95 * a); c.arc(float(x[0]), float(y[0]), 3.4 * sc, 0, 2 * math.pi); c.fill()
+            L = [r for r in L if r[4] in MAJOR]; ls = 0.95
         def proj(cam_):
             out = []
             for (la, lo, *nm) in L:
                 x, y, v = G.project(np.radians(np.array([lo])), np.radians(np.array([la])), cam_[0], cam_[1], cam_[2])
                 font(c, 16 * sc * ls, False); out.append((float(x[0]), float(y[0]), tw(c, nm[LI[lang] - 2]), bool(v[0]), nm[LI[lang] - 2], la, lo))
             return out
-        pts = proj(cam); key = (g[0], lang)
+        pts = proj(cam); key = (g[0], lang, len(L))
         if key not in LAYOUT:  # the tags' sides are chosen once per part (at its middle view) and kept: no jumping while the camera pans
             ref = proj(g[7](0.5)); LAYOUT[key] = layout([(p[0], p[1], p[2]) for p in ref], W, H, sc, ls)
         side = LAYOUT[key]
@@ -847,6 +935,8 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
     s1 = f"{X['wd'][lt.weekday()]} {lt:%d.%m} · {lt:%H}:00"; font(c, 26 * sc); w1 = tw(c, s1); font(c, 14 * sc, False); s2 = X['tz'] + ' · UTC+5'; w2 = tw(c, s2)
     bw = max(w1, w2, 300 * sc) + 40 * sc; bx = W - bw - 30 * sc; by = 30 * sc
     c.set_source_rgba(1, 1, 1, 0.95); rrect(c, bx, by, bw, 72 * sc, 12 * sc); c.fill()
+    nh = max(0.0, 1 - abs((lt.hour + lt.minute / 60) - 12) / 1.2) if g[4] - g[3] > 100 else 0  # around noon: the day glows (the pause)
+    if nh > 0: c.set_source_rgba(*AMBER, 0.28 * nh); rrect(c, bx + 6 * sc, by + 6 * sc, bw - 12 * sc, 36 * sc, 8 * sc); c.fill()
     font(c, 26 * sc); c.set_source_rgb(0.85, 0.33, 0.12); c.move_to(bx + bw - 20 * sc - w1, by + 34 * sc); c.show_text(s1)
     font(c, 14 * sc, False); c.set_source_rgb(0.35, 0.41, 0.48); c.move_to(bx + bw - 20 * sc - w2, by + 56 * sc); c.show_text(s2)
     if g[4] - g[3] > 100:
@@ -861,6 +951,88 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
     sig = '@osmon_obhavo · @ObHavo_ECMWF_bot'; font(c, 16 * sc); w = tw(c, sig)
     c.set_source_rgba(0.05, 0.08, 0.14, 0.82); rrect(c, W - w - 70 * sc, H - 70 * sc, w + 44 * sc, 40 * sc, 20 * sc); c.fill()
     c.set_source_rgb(1, 1, 1); c.move_to(W - w - 48 * sc, H - 44 * sc); c.show_text(sig)
+
+
+MON_G = {'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+         'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+         'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']}
+
+
+def dlab(d, lang):
+    return f'{d.day}-{MON_G["uz"][d.month - 1]}' if lang == 'uz' else f'{d.day} {MON_G[lang][d.month - 1]}'
+
+
+def drange(a, b, lang):
+    if a == b: return dlab(a, lang)
+    if a.month == b.month: return (f'{a.day}–{b.day}-{MON_G["uz"][a.month - 1]}' if lang == 'uz' else f'{a.day}–{b.day} {MON_G[lang][a.month - 1]}')
+    return f'{dlab(a, lang)} – {dlab(b, lang)}'
+
+
+def summary(cards, lang):
+    """v3: «the week's main points» for Uzbekistan from the same ECMWF numbers as the cards: precipitation blocks, the coldest night, the warmest day,
+    a strong wind, thunder; at most 4 lines → [(icon, text)]"""
+    T = {'uz': dict(snow='Qor', rain='Yomg‘ir', upto='{v} mm gacha', cold='Eng sovuq tun', warm='Eng iliq kun', wind='Kuchli shamol', wupto='{v} m/s gacha', storm='Momaqaldiroq', dry='Hafta yog‘insiz o‘tadi', head='Haftaning asosiysi · O‘zbekiston'),
+         'ru': dict(snow='Снег', rain='Дождь', upto='до {v} мм', cold='Самая холодная ночь', warm='Самый тёплый день', wind='Сильный ветер', wupto='до {v} м/с', storm='Гроза', dry='Неделя без осадков', head='Главное за неделю · Узбекистан'),
+         'en': dict(snow='Snow', rain='Rain', upto='up to {v} mm', cold='Coldest night', warm='Warmest day', wind='Strong wind', wupto='up to {v} m/s', storm='Thunderstorm', dry='A dry week', head='The week ahead · Uzbekistan')}[lang]
+    out = []; by_day = {}
+    for (reg, city), days in cards:
+        for (d, tx, tn, ic, p, wmx) in days: by_day.setdefault(d, []).append((city, p, ic, tx, tn, wmx))
+    ev = [d for d in sorted(by_day) if sum(1 for z in by_day[d] if z[1] >= 1) >= 2 or any(z[1] >= 3 for z in by_day[d])]
+    blocks = []
+    for d in ev:
+        if blocks and (d - blocks[-1][-1]).days == 1: blocks[-1].append(d)
+        else: blocks.append([d])
+    for b in blocks[:2]:
+        rows = [z for d in b for z in by_day[d] if z[1] >= 1]; snow = sum(1 for z in rows if z[2] == 'snow') * 2 >= len(rows)
+        best = {}
+        for z in rows: best[z[0]] = max(best.get(z[0], 0), z[1])
+        top = sorted(best, key=lambda k: -best[k])[:3]; v = max(best.values())
+        out.append(('snow' if snow else 'rain', f"{T['snow'] if snow else T['rain']} {drange(b[0], b[-1], lang)}: {', '.join(top)} — {T['upto'].format(v=f'{v:.0f}' if v >= 2 else f'{v:.1f}')}"))
+    if not blocks: out.append(('sun', T['dry']))
+    alls = [(d, z) for d in by_day for z in by_day[d]]
+    if alls:
+        d, z = min(alls, key=lambda q: q[1][4]); out.append(('cold', f"{T['cold']}: {z[0]}, {dlab(d, lang)} — {fmt_t(z[4])}°"))
+        d, z = max(alls, key=lambda q: q[1][3]); out.append(('warm', f"{T['warm']}: {z[0]}, {dlab(d, lang)} — {'+' if round(z[3]) > 0 else ''}{fmt_t(z[3])}°"))
+        d, z = max(alls, key=lambda q: q[1][5])
+        if z[5] >= 12: out.append(('wind', f"{T['wind']}: {z[0]}, {dlab(d, lang)} — {T['wupto'].format(v=f'{z[5]:.0f}')}"))
+        th = [(d, z) for d, z in alls if z[2] == 'thunder']
+        if th: d, z = th[0]; out.append(('thunder', f"{T['storm']}: {z[0]}, {dlab(d, lang)}"))
+    return T['head'], out[:4] if len(out) <= 4 else (out[:2] + [q for q in out[2:] if q[0] in ('cold', 'warm')])[:4]
+
+
+def wind_icon(c, x, y, s, t):
+    c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_source_rgb(0.55, 0.75, 1.0); c.set_line_width(0.07 * s)
+    for k, (yy, ln) in enumerate(((-0.18, 0.62), (0.0, 0.78), (0.18, 0.5))):
+        ph = math.sin(t * 2.2 + k) * 0.06 * s; c.move_to(x - 0.4 * s + ph, y + yy * s); c.line_to(x - 0.4 * s + ln * s + ph, y + yy * s); c.stroke()
+
+
+def overlay_summary(c, G, ts, lang, head, lines, sc):
+    """the slide before the cards: the title and up to 4 lines on white cards, each with a moving icon; they slide in one after another"""
+    W, H = G.W, G.H; a_in = min(1, ts / 0.5)
+    font(c, 40 * sc); w1 = tw(c, head)
+    c.set_source_rgba(*NAVY, 0.85 * a_in); rrect(c, W / 2 - w1 / 2 - 80 * sc, 120 * sc, w1 + 160 * sc, 84 * sc, 16 * sc); c.fill(); mark(c, W / 2 - w1 / 2 - 40 * sc, 162 * sc, 50 * sc)
+    c.set_source_rgba(1, 1, 1, a_in); c.move_to(W / 2 - w1 / 2 + 6 * sc, 176 * sc); c.show_text(head)
+    cw, ch = 1240 * sc, 118 * sc; x0 = W / 2 - cw / 2
+    for i, (kind, txt) in enumerate(lines):
+        k = ease((ts - 0.5 - i * 0.35) / 0.6)
+        if k <= 0: continue
+        y = 250 * sc + i * (ch + 22 * sc); c.save(); c.translate((1 - k) * 220 * sc, 0); c.push_group()
+        c.set_source_rgba(0, 0, 0, 0.25); rrect(c, x0 + 4 * sc, y + 5 * sc, cw, ch, 16 * sc); c.fill()
+        c.set_source_rgba(1, 1, 1, 0.97); rrect(c, x0, y, cw, ch, 16 * sc); c.fill()
+        c.set_source_rgb(*NAVY); rrect(c, x0, y, 130 * sc, ch, 16 * sc); c.fill(); c.rectangle(x0 + 110 * sc, y, 20 * sc, ch); c.fill()
+        c.set_source_rgb(*AMBER); c.rectangle(x0 + 126 * sc, y + 16 * sc, 4 * sc, ch - 32 * sc); c.fill()
+        cx, cy = x0 + 64 * sc, y + ch / 2
+        if kind == 'wind': wind_icon(c, cx, cy, 70 * sc, ts)
+        elif kind == 'cold': icon(c, 'snow', cx, cy, 70 * sc, ts)
+        elif kind == 'warm': icon(c, 'sun', cx, cy, 70 * sc, ts)
+        else: icon(c, kind, cx, cy, 70 * sc, ts)
+        fs = 32 * sc
+        while True:
+            font(c, fs)
+            if tw(c, txt) <= cw - 190 * sc or fs <= 20 * sc: break
+            fs -= 1 * sc
+        c.set_source_rgb(0.08, 0.12, 0.2); c.move_to(x0 + 160 * sc, cy + fs * 0.36); c.show_text(txt)
+        c.pop_group_to_source(); c.paint_with_alpha(k); c.restore()
 
 
 def overlay_cards(c, G, tc, lang, cards, sc):
@@ -888,7 +1060,7 @@ def overlay_cards(c, G, tc, lang, cards, sc):
         if city and city != reg: font(c, 14 * sc, False); c.set_source_rgba(1, 1, 1, 0.75); c.move_to(x + 18 * sc, y + ch / 2 + 24 * sc); c.show_text(city)
         c.set_source_rgb(*AMBER); c.rectangle(x + 218 * sc, y + 14 * sc, 4 * sc, ch - 28 * sc); c.fill()
         dw = (cw - 240 * sc) / 7
-        for j, (d, tx_, tn, ic) in enumerate(days[:7]):
+        for j, (d, tx_, tn, ic, *_) in enumerate(days[:7]):
             cx = x + 240 * sc + dw * j + dw / 2
             font(c, 14 * sc); c.set_source_rgb(0.35, 0.41, 0.48); s = X['wds'][d.weekday()] + f' {d.day}'; c.move_to(cx - tw(c, s) / 2, y + 22 * sc); c.show_text(s)
             icon(c, ic, cx, y + 56 * sc, 42 * sc, tc + i * 0.31 + j * 0.53)
@@ -920,8 +1092,13 @@ def render(i):
             if abs(t - g[0]) < 0.5: c.set_source_rgba(*NAVY, 0.85 * (1 - abs(t - g[0]) / 0.5) ** 1.5); c.paint()
         if t > T_MAP - 0.6:  # the cut into the cards
             k = (t - (T_MAP - 0.6)) / 0.6; c.set_source_rgba(*NAVY, k * 0.6); c.paint()
+    elif t < T_MAP + T_SUM:
+        ts = t - T_MAP; z = 1 + 0.02 * ts / T_SUM; bg = card_bg
+        if z > 1: h, w = bg.shape[:2]; M = cv2.getRotationMatrix2D((w / 2, h / 2), 0, z); bg = cv2.warpAffine(bg, M, (w, h))
+        surf, buf = to_surface(bg); c = cairo.Context(surf); overlay_summary(c, G, ts, lang, *CTX['summary'], sc)
+        if ts > T_SUM - 0.5: c.set_source_rgba(*NAVY, 0.6 * (ts - (T_SUM - 0.5)) / 0.5); c.paint()
     else:
-        tc = t - T_MAP; z = 1 + 0.03 * tc / T_CARDS; bg = card_bg
+        tc = t - T_MAP - T_SUM; z = 1 + 0.03 * tc / T_CARDS; bg = card_bg
         if z > 1: h, w = bg.shape[:2]; M = cv2.getRotationMatrix2D((w / 2, h / 2), 0, z); bg = cv2.warpAffine(bg, M, (w, h))
         surf, buf = to_surface(bg); c = cairo.Context(surf); overlay_cards(c, G, tc, lang, cards, sc)
         if tc > T_CARDS - 0.6: c.set_source_rgba(*NAVY, (tc - (T_CARDS - 0.6)) / 0.6); c.paint()
@@ -965,7 +1142,7 @@ def main():
     for PRODUCT, lang in [(p_, l_) for p_ in a.products.split(',') for l_ in a.langs.split(',')]:
         cards = [((UZR[c[2]][LI[lang] - 2], c[LI[lang]]), [d for d in daily(D, c[0], c[1], days) if d[0] >= today][:7]) for c in UZB]
         bgf, _, _ = G.frame(T_MAP - 0.01, h0 + WEEK, lang, None); bgf = cv2.GaussianBlur(bgf, (0, 0), 9 * a.scale); bgf = (bgf * 0.55 + np.array([0x3a, 0x23, 0x14]) * 0.45).astype(np.uint8)
-        CTX.update(lang=lang, cards=cards, card_bg=bgf)
+        CTX.update(lang=lang, cards=cards, card_bg=bgf, summary=summary(cards, lang)); print('summary', CTX['summary'], flush=True)
         if a.stills:
             for s in a.stills.split(','):
                 cv2.imwrite(str(out / f'still_{PRODUCT}_{lang}_{float(s):05.1f}.jpg'), render(int(float(s) * a.fps)), [cv2.IMWRITE_JPEG_QUALITY, 88])
@@ -974,7 +1151,14 @@ def main():
         import multiprocessing as mp
         with mp.get_context('fork').Pool(k) as pool: parts = pool.map(seg, bounds)
         lst = out / f'_list_{PRODUCT}_{lang}.txt'; lst.write_text(''.join(f"file '{pathlib.Path(p).name}'\n" for p in parts))
-        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-c', 'copy', '-movflags', '+faststart', str(out / f'globe_{PRODUCT}_{lang}.mp4')], check=True)
+        silent = out / f'_v_{PRODUCT}_{lang}.mp4'
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-c', 'copy', str(silent)], check=True)
+        # v3: a calm track made from scratch (tools/music.py), a soft bell where each part starts
+        sys.path.insert(0, str(ROOT / 'tools')); import music
+        wav = out / f'_m_{PRODUCT}_{lang}.wav'; music.make(str(wav), T_END, bells=[g[0] for g in SEGS if g[5] is not None] + [T_MAP, T_MAP + T_SUM])
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', str(silent), '-i', str(wav), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '96k', '-shortest', '-movflags', '+faststart',
+                        str(out / f'globe_{PRODUCT}_{lang}.mp4')], check=True)
+        silent.unlink(); wav.unlink()
         for p in parts: os.remove(p)
         lst.unlink(); print('done', PRODUCT, lang, flush=True)
     (out / f"globe_{a.products.replace(',', '_')}_{a.langs.replace(',', '_')}.json").write_text(json.dumps(dict(run=D.run.strftime('%Y-%m-%dT%H:00:00Z'), built=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), start=start.strftime('%Y-%m-%dT%H:00:00Z'), texture=src, seconds=T_END, products=a.products.split(','))))

@@ -36,7 +36,7 @@ jobs:
         with: {path: tex, key: globe-tex-v1}
       - run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter libcairo2 >/dev/null
-          pip install -q numpy opencv-python-headless cairocffi requests
+          pip install -q numpy opencv-python-headless cairocffi requests scikit-image
           S="${{ github.event.inputs.stills }}"
           if [ -n "$S" ]; then python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --tex tex --stills "$S" --procs 1
           else timeout 6600 python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --tex tex --procs 4

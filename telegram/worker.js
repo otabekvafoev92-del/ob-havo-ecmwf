@@ -3668,14 +3668,14 @@ async function globeSend(env, chat, lang) {  // docs/globe2-prompt.md: two video
   return r;
 }
 async function globeAdminOnce(env, mi) {  // the newest globe version to the owner once (14.12.2026: the schematic two-video version)
-  if (mi < 420 || (await kv(env, 'globe_admin_once7'))) return;
+  if (mi < 420 || (await kv(env, 'globe_admin_once8'))) return;
   const admin = await kv(env, 'admin'); if (!admin) return;
   const b = await ghApi(env, 'branches/globe').then(r => r.ok ? r.json() : null).catch(() => null); if (!b || !b.commit) return;
   const J = await fetch(`https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/e7.json`).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!J || !J.built || J.built < '2026-12-14T03:15') return;
-  await setKv(env, 'globe_admin_once7', 'sending');
+  if (!J || !J.built || J.built < '2026-12-17T20:00') return;
+  await setKv(env, 'globe_admin_once8', 'sending');
   const r = await globeSend(env, admin, 'ru').catch(e => ({ ok: false, description: e && e.message }));
-  await setKv(env, 'globe_admin_once7', r && r.ok ? 'done' : '');
+  await setKv(env, 'globe_admin_once8', r && r.ok ? 'done' : '');
 }
 async function chanDvid(env, mi) {  // ONE preview to the owner (10.12.2026), then only on request through the button
   if (mi < 420 || (await kv(env, 'dvid_admin_once2'))) return;  // once2: 10.12 22:19 the first preview did not reach the owner
