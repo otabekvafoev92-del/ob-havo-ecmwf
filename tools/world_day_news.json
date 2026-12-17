@@ -1,25 +1,5 @@
 [
  {
-  "day": "2026-12-09",
-  "lat": 4.5,
-  "lon": 79.5,
-  "src": "IMD / Maldives Independent",
-  "uz_t": "Hind okeani: «Kaani» sikloni",
-  "uz": "Shri-Lanka janubida «Kaani» sikloni paydo bo‘ldi, shamol 70–80 km/soat. Juma kuni Maldiv orollaridan o‘tadi, butun mamlakatda ogohlantirish e’lon qilindi.",
-  "ru_t": "Индийский океан: циклон «Каани»",
-  "ru": "К югу от Шри-Ланки сформировался циклон «Каани», ветер 70–80 км/ч. В пятницу он пройдёт через Мальдивы, по всей стране объявлено предупреждение."
- },
- {
-  "day": "2026-12-09",
-  "lat": -1.8,
-  "lon": -79.8,
-  "src": "El Universo / SNGR",
-  "uz_t": "Ekvador: El Nino yomg‘irlari",
-  "uz": "Kuchli yomg‘irlar va ko‘chkilardan 47 kishi halok bo‘ldi, 184 mingdan ortiq odam zarar ko‘rdi. 52 mingdan ortiq uy shikastlandi, 24 viloyatning barchasi ta’sirlangan.",
-  "ru_t": "Эквадор: ливни Эль-Ниньо",
-  "ru": "От ливней и оползней погибли 47 человек, пострадали более 184 тысяч. Повреждено свыше 52 тысяч домов, затронуты все 24 провинции страны."
- },
- {
   "day": "2026-12-10",
   "lat": -25.3,
   "lon": -57.6,
@@ -168,5 +148,25 @@
   "uz": "Homosassa-Springsda 2 sutkada 361 mm yog‘in tushdi. Jaladan so‘ng sovuq keldi: shimoliy Floridaning 10 okrugida −1°C gacha ayoz ogohlantirishi.",
   "ru_t": "США: во Флориде ливни сменил мороз",
   "ru": "В Хомосасса-Спрингс за двое суток выпало 361 мм дождя. Затем пришёл холод: в 10 округах севера Флориды предупреждение о заморозках до −1°C."
+ },
+ {
+  "day": "2026-12-17",
+  "lat": -11.6,
+  "lon": -165.4,
+  "src": "1News / wetter.net",
+  "uz_t": "Kuk orollari: «Yani» sikloni",
+  "uz": "«Yani» 2-toifaga zaiflashdi, ammo Pukapuka va Nassauda shamol 155 km/soatgacha. Uylar va binolar shikastlandi, favqulodda holat davom etmoqda; yaradorlar yo‘q.",
+  "ru_t": "Острова Кука: циклон «Яни»",
+  "ru": "«Яни» ослаб до 2-й категории, но на Пукапуке и Нассау порывы до 155 км/ч. Повреждены дома и здания, режим ЧС сохраняется; пострадавших нет."
+ },
+ {
+  "day": "2026-12-17",
+  "lat": 31.5,
+  "lon": -82.0,
+  "src": "NWS WPC / Voz",
+  "uz_t": "AQSh: janubda sovuq, g‘arbda yomg‘ir",
+  "uz": "Karolinalarda mavsumning eng past harorati, Jorjiya va Floridada 0°C gacha sovuq. Janubiy Floridada 76 mm gacha yomg‘ir, Vashington va Oregonga «atmosfera daryosi».",
+  "ru_t": "США: холод на юге, ливни на западе",
+  "ru": "В Каролинах самый сильный холод сезона, на юго-востоке Джорджии и севере Флориды до 0°C. На юге Флориды до 76 мм дождя, к Вашингтону и Орегону идёт «атмосферная река»."
  }
 ]
