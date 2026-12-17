@@ -351,5 +351,33 @@
         "Под коркой льда рыбы зимуют в воде около +4 °C. Но не выходите на тонкий лёд: даже если он кажется прочным, он может проломиться."
       ]
     }
+  },
+  {
+    "id": "clouds-form",
+    "day": "2026-12-17",
+    "scene": [
+      "city",
+      "front",
+      "snowline",
+      "rain"
+    ],
+    "uz": {
+      "title": "Bulutlar qanday paydo bo‘ladi?",
+      "slides": [
+        "Bulut – havoda muallaq turgan milliardlab mayda suv tomchilari yoki muz kristallari. Har bir tomchi soch tolasidan ancha ingichka.",
+        "Iliq nam havo yuqoriga ko‘tarilib, har 100 metrda taxminan 1 °C ga soviydi. Shudring nuqtasiga yetganda bug‘ chang zarralarida tomchiga aylanadi.",
+        "Qishda g‘arbdan kelgan nam havo Chotqol va Tyan-Shan tog‘lariga urilib, yuqoriga ko‘tariladi. Shuning uchun tog‘ etaklarida yog‘in cho‘lga qaraganda ko‘p.",
+        "Bir kub kilometrli to‘p-to‘p bulutda yuzlab tonna suv bor. U tushib ketmaydi: tomchilar juda mayda, ularni ko‘tariluvchi havo oqimlari ushlab turadi."
+      ]
+    },
+    "ru": {
+      "title": "Как образуются облака?",
+      "slides": [
+        "Облако — это миллиарды крошечных капелек воды или кристалликов льда, парящих в воздухе. Каждая капелька намного тоньше человеческого волоса.",
+        "Тёплый влажный воздух поднимается и остывает примерно на 1 °C каждые 100 метров. У точки росы пар оседает на пылинках и превращается в капельки.",
+        "Зимой влажный воздух с запада упирается в Чаткальские горы и Тянь-Шань и поднимается вверх. Поэтому в предгорьях осадков больше, чем в пустыне.",
+        "В кучевом облаке объёмом один кубический километр сотни тонн воды. Оно не падает, потому что капельки очень малы и их держат восходящие потоки."
+      ]
+    }
   }
 ]
