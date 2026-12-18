@@ -1024,12 +1024,11 @@ async function chanUstory(env, now, day) {
 async function videoMenu(env, chat, lang, rid, u) {  // all the videos as one menu: two big buttons a row
   const X = VMX[lang] || VMX.ru, b = (t, k) => ({ text: X[t], callback_data: `${k}:${lang}:${rid}` }), pl = u && u.place ? JSON.parse(u.place) : null;
   const HZ = { ru: ['⏱ 48 часов · шаг 3 ч', '📅 7 дней · метеограмма', '— 15 дней —'], uz: ['⏱ 48 soat · 3 soatlik', '📅 7 kun · meteogramma', '— 15 kun —'], en: ['⏱ 48 hours · 3-hour steps', '📅 7 days · meteogram', '— 15 days —'] }[lang] || [];
-  const rows = rid === 'UZ' ? [[{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [{ text: FXT[lang].mg, callback_data: `MG:${lang}:list` }], [{ text: USB[lang] || USB.ru, callback_data: `US:${lang}:go` }]] : [[{ text: HZ[0], callback_data: `T:${lang}:${rid}` }, ...(rid === 'UZ' ? [{ text: HZ[1], callback_data: `MG:${lang}:list` }] : [])], [{ text: HZ[2], callback_data: `NOOP:${lang}:${rid}` }], [b('prob', 'VP'), b('temp', 'TV')], [b('cloud', 'CV'), ...(rid === 'UZ' ? [b('moist', 'MV')] : [])]];
-  rows.push([{ text: ({ ru: '🌫 Туман в ближайшие сутки', uz: '🌫 Keyingi sutkada tuman', en: '🌫 Fog in the next 24 hours' })[lang] || '🌫 Fog', callback_data: `FG:${lang}:${rid}` }]);
-  if (rid === 'UZ') rows.push([{ text: (FDX[lang] || FDX.ru).btn, callback_data: `FD:${lang}` }], [b('risk', 'RV'), b('air', 'AQV')], ...(XVN.length ? [[{ text: (XVX[lang] || XVX.ru).menu, callback_data: `XM:${lang}:UZ` }]] : []), [{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);
+  const rows = rid === 'UZ' ? [[{ text: FXT[lang].v, callback_data: `FX:${lang}:v` }, { text: FXT[lang].p, callback_data: `FX:${lang}:p` }], [{ text: FXT[lang].mg, callback_data: `MG:${lang}:list` }, { text: USB[lang] || USB.ru, callback_data: `US:${lang}:go` }]] : [[{ text: HZ[0], callback_data: `T:${lang}:${rid}` }, ...(rid === 'UZ' ? [{ text: HZ[1], callback_data: `MG:${lang}:list` }] : [])], [{ text: HZ[2], callback_data: `NOOP:${lang}:${rid}` }], [b('prob', 'VP'), b('temp', 'TV')], [b('cloud', 'CV'), ...(rid === 'UZ' ? [b('moist', 'MV')] : [])]];
+  rows.push([{ text: ({ ru: '🌫 Туман · сутки', uz: '🌫 Tuman · sutka', en: '🌫 Fog · 24 h' })[lang] || '🌫 Fog', callback_data: `FG:${lang}:${rid}` }]);  // 18.12.2026: the risk, air, extra-videos and webcam buttons are gone (nobody used them)
   if (pl) rows[rows.length - 1].push({ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place });
   rows.push([{ text: { ru: '📢 Все видео канала @osmon_obhavo', uz: '📢 Kanaldagi barcha videolar · @osmon_obhavo', en: '📢 All the channel’s videos · @osmon_obhavo' }[lang] || '📢 @osmon_obhavo', url: 'https://t.me/osmon_obhavo' }]);
-  return tg(env, 'sendMessage', { chat_id: chat, text: X.h.replace('{n}', `${FLAG[rid] || ''} ${NAMES[rid][lang]}`), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: (FXT[lang] || FXT.ru).back, callback_data: `C:${lang}:${rid}` }, { text: (HK[lang] || HK.ru).home, callback_data: `HM:${lang}` }], ...rows.filter(r => r.length)] } });
+  return tg(env, 'sendMessage', { chat_id: chat, text: X.h.replace('{n}', `${FLAG[rid] || ''} ${NAMES[rid][lang]}`), parse_mode: 'HTML', reply_markup: { inline_keyboard: [...rows.filter(r => r.length), [{ text: (FXT[lang] || FXT.ru).back, callback_data: `C:${lang}:${rid}` }, { text: (HK[lang] || HK.ru).home, callback_data: `HM:${lang}` }]] } });
 }
 async function newVids(id, lang) {  // the 15-day videos in the new look that exist for the place: chance of precipitation, temperature, clouds
   const L = lang === 'uz' ? 'uz' : 'ru', urls = await Promise.all(['', '_t', '_c'].map(t => vidUrl(id, L, t)));
@@ -1741,7 +1740,7 @@ async function chanBriefTexts(env) {  // 07:10 Tashkent today and tomorrow, in u
 async function chanBrief(env, to = CHAN, edit = 0) {  // the channel: the Uzbek text; Russian and English behind the buttons
   const T = await chanBriefTexts(env); if (!T) return { ok: false, description: 'no forecast' };
   if (to === CHAN) { await langKeep(env, 'brief', 'ru', T.ru); await langKeep(env, 'brief', 'en', T.en); }
-  return tg(env, edit ? 'editMessageText' : 'sendMessage', { chat_id: to, ...(edit ? { message_id: edit } : {}), text: T.uz, parse_mode: 'HTML', nosig: true, disable_web_page_preview: true, reply_markup: chanKb('brief') });
+  return tg(env, edit ? 'editMessageText' : 'sendMessage', { chat_id: to, ...(edit ? { message_id: edit } : {}), text: T.uz, parse_mode: 'HTML', nosig: true, disable_web_page_preview: true, reply_markup: BRIEF_KB });
 }
 async function sendBrief(env, chat, lang, rid) {
   if (chat === CHAN) return chanBrief(env);
@@ -1848,7 +1847,12 @@ function replyKb(env, lang, id) {  // 06.12.2026: the main menu is no longer a k
   const M = RKM[lang] || RKM.ru, X = RKS[lang] || RKS.ru, k = (t, key) => [{ text: t, callback_data: `MM:${lang}:${key}` }];
   // inside a continent (Africa, Europe, the Americas) and in the world view: only the forecast videos, the place and the settings
   if (['AF', 'EU', 'NA', 'SA', 'OC', 'world'].includes(id)) return { inline_keyboard: [k(X.video, 'video'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
-  return { inline_keyboard: [k(M.now, 'now'), k(M.today, 'today'), k(M.tomorrow, 'tomorrow'), k(M.hourly, 'hourly'), k(M.days, 'days'), [{ text: (FDX[lang] || FDX.ru).btn, callback_data: `FD:${lang}` }, { text: DVBTN[lang] || DVBTN.ru, callback_data: `DQ:${lang}` }], [{ text: GLBTN[lang] || GLBTN.ru, callback_data: `GB:${lang}` }, { text: R7BTN[lang] || R7BTN.ru, callback_data: `R7:${lang}` }], k(M.maps, 'maps'), k(M.alerts, 'alerts'), k(M.loc, 'loc'), k(M.settings, 'settings')] };
+  // 18.12.2026 (the owner): two buttons a row, in the order of time (now → 15 days), then by use; «My city · Settings» always last (ISO 9241-14: grouping and sequencing)
+  const p = (a, b) => [...k(...a), ...k(...b)];
+  return { inline_keyboard: [k(M.now, 'now'), p([M.today, 'today'], [M.tomorrow, 'tomorrow']), p([M.hourly, 'hourly'], [M.days, 'days']),
+    [{ text: R72BTN[lang] || R72BTN.ru, callback_data: `MM:${lang}:radar` }, { text: R7BTN[lang] || R7BTN.ru, callback_data: `R7:${lang}` }],
+    [{ text: GLBTN[lang] || GLBTN.ru, callback_data: `GB:${lang}` }, ...k(M.maps, 'maps')],
+    [{ text: FDBTN[lang] || FDBTN.ru, callback_data: `FD:${lang}` }], k(M.alerts, 'alerts'), p([M.loc, 'loc'], [M.settings, 'settings'])] };
 }
 const SUBM = {  // the small menus behind the big buttons
   ru: { fc: '🌤 <b>Прогноз</b> — что показать?', mtnair: '🏔 <b>Горы и воздух</b>', settings: '⚙️ <b>Настройки</b>', week: '📆 Неделя по дням', photo: '🖼 График на 15 дней (фото)', country: '🌍 Страна и континент', remind: '⏰ Присылать прогноз на 15 дней каждый день' },
@@ -1876,8 +1880,10 @@ async function fdIndex(env, chat) {
 }
 const await_admin_cache = { v: null };
 const fdLabel = (i, L) => `${FD_MON[L][i.month - 1]} ${i.year} · ${i.source === 'seas5' ? 'SEAS5' : 'EC46'} (${i.init})`;
+const R72BTN = { ru: '📡 Радар · 72 ч', uz: '📡 Radar · 72 soat', en: '📡 Radar · 72 h' };
+const FDBTN = { ru: '📅 По декадам · карты и видео', uz: '📅 O‘n kunliklar · xarita va video', en: '📅 By decades · maps and video' };
 const R7BTN = { ru: '📡 Радар · 7 дней', uz: '📡 Radar · 7 kun', en: '📡 Radar · 7 days' };
-const GLBTN = { ru: '🌍 Погода: мир → Узбекистан', uz: '🌍 Ob-havo: dunyo → O‘zbekiston', en: '🌍 Weather: world → Uzbekistan' };
+const GLBTN = { ru: '🌍 Мир → Узбекистан', uz: '🌍 Dunyo → O‘zbekiston', en: '🌍 World → Uzbekistan' };
 const DVBTN = { ru: '🎬 Видео по декадам', uz: '🎬 O‘n kunliklar videosi', en: '🎬 Decades video' };
 async function fdMenu(env, chat, lang) {
   await_admin_cache.v = await kv(env, 'admin'); const X = FDX[lang] || FDX.ru, N = NAVX[lang] || NAVX.ru, ix = await fdIndex(env, chat);
@@ -2046,6 +2052,8 @@ async function sendLangPost(env, chat, o) {  // «Русский» / «English»
 }  // the English version of a channel post (and its English video, when there is one)
 const EN_BTN = k => ({ text: '🌐 English', url: `https://t.me/ObHavo_ECMWF_bot?start=en_${k}` }), RU_BTN = k => ({ text: '🌐 Русский', url: `https://t.me/ObHavo_ECMWF_bot?start=ru_${k}` });
 const BOT_BTN = { text: '🤖 Botda ochish · Открыть в боте', url: 'https://t.me/ObHavo_ECMWF_bot?start=map_uz' };
+const BRIEF_KB = { inline_keyboard: [[{ text: '📍 Mening shahrim · Мой город', url: 'https://t.me/ObHavo_ECMWF_bot?start=now_uz' }],  // 18.12.2026: the 07:30 air and mountain posts live here as buttons
+  [{ text: '🌫 Havo sifati', url: 'https://t.me/ObHavo_ECMWF_bot?start=air_uz' }, { text: '🏔 Tog‘lar', url: 'https://t.me/ObHavo_ECMWF_bot?start=mtn_uz' }], [{ text: '🌐 Русский', url: 'https://t.me/ObHavo_ECMWF_bot?start=ru_brief' }]] };
 const chanKb = (k, rows = []) => ({ inline_keyboard: [...rows, [RU_BTN(k), EN_BTN(k)], [BOT_BTN]] });  // under every channel post: Russian and English (text + video), the bot
 const UZMN = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
   RUMN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
@@ -2149,7 +2157,7 @@ async function restoreNotif(env) {
 }
 async function mapsMenu(env, chat, lang, rid) {
   const M = MAPSX[lang] || MAPSX.ru, K = RKS[lang] || RKS.ru, R = RKL[lang] || RKL.ru, uz = ADM.has(rid) ? rid : 'UZ';
-  const rows = [[{ text: K.uzb, callback_data: `MA:${lang}:uzb` }], [{ text: K.world, callback_data: `MA:${lang}:world` }], [{ text: R.regions, callback_data: `MA:${lang}:regions` }], [{ text: M.tmr, callback_data: `AX:${lang}:${uz}` }], [{ text: M.tmp, callback_data: `AT:${lang}:${uz}` }], [{ text: K.mtnair, callback_data: `MA:${lang}:mtnair` }], [{ text: (NAVX[lang] || NAVX.ru).home, callback_data: `HM:${lang}` }]];
+  const rows = [[{ text: K.uzb, callback_data: `MA:${lang}:uzb` }, { text: K.world, callback_data: `MA:${lang}:world` }], [{ text: R.regions, callback_data: `MA:${lang}:regions` }, { text: K.mtnair, callback_data: `MA:${lang}:mtnair` }], [{ text: M.tmr, callback_data: `AX:${lang}:${uz}` }, { text: M.tmp, callback_data: `AT:${lang}:${uz}` }], [{ text: (NAVX[lang] || NAVX.ru).home, callback_data: `HM:${lang}` }]];
   return tg(env, 'sendMessage', { chat_id: chat, text: M.t, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } });
 }
 async function subMenu(env, chat, lang, rid, which, u) {
@@ -3735,8 +3743,7 @@ async function chanTick(env) {
   await chanDvid(env, mi).catch(e => console.log('chanDvid', e && e.message));
   await snow15Tick(env, mi, day).catch(e => console.log('snow15', e && e.message));
   await globeAdminOnce(env, mi).catch(e => console.log('globe', e && e.message));
-  await chanMtn(env, mi, day);
-  await chanAir(env, mi, day).catch(e => console.log('chanAir', e && e.message));
+  // 18.12.2026 (the owner): no separate 07:30 air and mountain posts; they are buttons under the 07:10 morning post (BRIEF_KB)
   await chanSched(env);
   await chanPreview1209b(env).catch(e => console.log('prev', e && e.message));
   // the satellite posts (chanSat6, chanSat) are off: 18.12.2026, the owner «спутника убери и с канала тоже»
@@ -4708,6 +4715,9 @@ async function privateMsg(msg, env) {
       if (!o && L === 'en') { const t = await kv(env, `en_post_${k}`), vm = t && t.match(/^VID:(\S+)\n/); if (t) o = { t: vm ? t.slice(vm[0].length) : t, v: vm ? [vm[1]] : [] }; }
       if (!o) return tg(env, 'sendMessage', { chat_id: chat.id, text: L === 'ru' ? 'Русская версия этого поста пока недоступна.' : 'The English version of this post is not available yet.' });
       return sendLangPost(env, chat.id, o); } }
+  { const dl = text.trim().match(/^\/start(?:@\w+)?\s+(now|air|mtn)_(uz|ru|en)$/);  // the morning post's buttons: my city's weather, air quality, the mountains
+    if (dl) { const L = u && T[u.lang] ? u.lang : dl[2], label = dl[1] === 'now' ? (RKM[L] || RKM.ru).now : (RKL[L] || RKL.ru)[dl[1]];
+      return handle0({ message: { ...msg, text: label } }, env); } }
   { const dl = text.trim().match(/^\/start(?:@\w+)?\s+(p15|mg)_(uz|ru|en)$/);  // the buttons under the channel's radar: the 15-day video / the regions' 7-day meteogram
     if (dl) {
       const L = dl[2] === 'ru' ? 'ru' : 'uz', isP = dl[1] === 'p15', b = await ghApi(env, `branches/${isP ? 'p15' : 'mgram'}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
