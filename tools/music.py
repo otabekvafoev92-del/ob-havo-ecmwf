@@ -44,5 +44,9 @@ def make(path, seconds, bells=()):
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((y * 32767).astype('<i2').tobytes())
 
 
+# Earlier API (make_calm / make_bright / write), still used by world_day, enso_video, explain_video, meteogram_cities
+from music_legacy import make_calm, make_bright, write  # noqa: E402
+
+
 if __name__ == '__main__':
     make(sys.argv[1], float(sys.argv[2]))
