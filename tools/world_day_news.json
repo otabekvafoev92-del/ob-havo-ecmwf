@@ -1,35 +1,5 @@
 [
  {
-  "day": "2026-12-10",
-  "lat": -25.3,
-  "lon": -57.6,
-  "src": "AP",
-  "uz_t": "Paragvay: halokatli bo‘ron",
-  "uz": "Asunsonda shamol 100 km/soatgacha: 11 kishi halok bo‘ldi, 200 dan ortiq daraxt qulagan. Poytaxtning 80% i elektrsiz, 800 ming kishi suvsiz qoldi.",
-  "ru_t": "Парагвай: смертоносная буря",
-  "ru": "В Асунсьоне порывы до 100 км/ч: погибли 11 человек, повалено более 200 деревьев. 80% столицы без света, 800 тыс. человек без воды."
- },
- {
-  "day": "2026-12-10",
-  "lat": 1.5,
-  "lon": 75.5,
-  "src": "IMD / Reuters",
-  "uz_t": "Maldiv: «Kaani» sikloni yaqin",
-  "uz": "Siklon Maledan 510 km janubi-sharqda, shamol 110–120 km/soat, 130 gacha. Juma kuni janubiy atollardan o‘tadi; Shri-Lankada 23 mingdan ortiq kishi zarar ko‘rdi.",
-  "ru_t": "Мальдивы: приближается «Каани»",
-  "ru": "Циклон в 510 км к юго-востоку от Мале, ветер 110–120 км/ч, порывы до 130. В пятницу пройдёт южные атоллы; на Шри-Ланке пострадали более 23 тыс. человек."
- },
- {
-  "day": "2026-12-10",
-  "lat": 30.2,
-  "lon": 67.0,
-  "src": "The Nation (PK)",
-  "uz_t": "Pokiston: yomg‘ir va qor",
-  "uz": "G‘arbiy to‘lqin yomg‘ir va qor olib keldi: Kvettada ko‘chalarni suv bosdi, Kalamda −6°C. Kashmir dovonlarida qor yog‘di, yana 2 kun yog‘in kutilmoqda.",
-  "ru_t": "Пакистан: дожди и снег",
-  "ru": "Западный циклон принёс дожди и снег: в Кветте затоплены улицы, в Каламе −6°C. На перевалах Кашмира снегопад, осадки ожидаются ещё 2 дня."
- },
- {
   "day": "2026-12-11",
   "lat": 2.0,
   "lon": 73.4,
@@ -168,5 +138,15 @@
   "uz": "Karolinalarda mavsumning eng past harorati, Jorjiya va Floridada 0°C gacha sovuq. Janubiy Floridada 76 mm gacha yomg‘ir, Vashington va Oregonga «atmosfera daryosi».",
   "ru_t": "США: холод на юге, ливни на западе",
   "ru": "В Каролинах самый сильный холод сезона, на юго-востоке Джорджии и севере Флориды до 0°C. На юге Флориды до 76 мм дождя, к Вашингтону и Орегону идёт «атмосферная река»."
+ },
+ {
+  "day": "2026-12-18",
+  "lat": 46.5,
+  "lon": -123.0,
+  "src": "The Watchers / NWS",
+  "uz_t": "AQSh: shimoli-g‘arbda kuchli yomg‘ir",
+  "uz": "18–20-dekabr Oregon va Vashingtonda 51–165 mm yomg‘ir, Kaskad dovonlarida 46–76 sm qor kutilmoqda. Sohilda to‘lqinlar 9–11 m, Skokomish daryosi toshishi mumkin.",
+  "ru_t": "США: атмосферная река на северо-западе",
+  "ru": "18–20 декабря в Орегоне и Вашингтоне ожидается 51–165 мм дождя, на перевалах Каскадных гор 46–76 см снега. Волны у побережья до 9–11 м, река Скокомиш может разлиться."
  }
 ]
