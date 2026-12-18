@@ -379,5 +379,33 @@
         "В кучевом облаке объёмом один кубический километр сотни тонн воды. Оно не падает, потому что капельки очень малы и их держат восходящие потоки."
       ]
     }
+  },
+  {
+    "id": "road-salt",
+    "day": "2026-12-18",
+    "scene": [
+      "snowfall",
+      "frost",
+      "city",
+      "frost2"
+    ],
+    "uz": {
+      "title": "Nega tuz muzni eritadi?",
+      "slides": [
+        "Qishda yo‘l va piyodalar yo‘lagiga tuz sepiladi. Tuz muzni isitmaydi, lekin toza suv muzlab qoladigan sovuqda ham uni eritadi.",
+        "Tuz muz ustidagi yupqa suv qatlamida eriydi. Sho‘r suv pastroq haroratda muzlaydi, shuning uchun atrofdagi muz asta-sekin sho‘r suvga aylanadi.",
+        "Toshkentdagidek yengil sovuqda tuz yaxshi ishlaydi. Ammo taxminan −10 °C dan past haroratda u deyarli foydasiz, unda qum yoki shag‘al yaxshiroq.",
+        "Tuz mashina kuzovini zanglatadi, daraxt va poyabzalga zarar yetkazadi. Qishda mashinani tez-tez yuving, daraxt tagiga tuz sepmang."
+      ]
+    },
+    "ru": {
+      "title": "Почему соль растапливает лёд?",
+      "slides": [
+        "Зимой дороги и тротуары посыпают солью. Соль не греет лёд, но заставляет его таять даже в мороз, когда чистая вода давно бы замёрзла.",
+        "Соль растворяется в тонкой плёнке воды на льду. Солёная вода замерзает при более низкой температуре, поэтому лёд вокруг постепенно превращается в рассол.",
+        "При слабом морозе, как обычно в Ташкенте, соль работает хорошо. Но ниже примерно минус 10 °C она почти бесполезна, тогда лучше песок или щебень.",
+        "Соль разъедает кузов машины, вредит деревьям и обуви. Зимой чаще мойте автомобиль и не сыпьте соль у корней деревьев во дворе."
+      ]
+    }
   }
 ]
