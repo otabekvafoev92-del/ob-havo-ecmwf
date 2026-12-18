@@ -79,10 +79,10 @@ def video(job):
     with sync_playwright() as pw:
         br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 1920, 'height': 1080})
         pg.goto((ROOT / 'tools' / 'mgram_h.html').as_uri()); pg.wait_for_timeout(1500)
-        n = pg.evaluate('d => window.init(d)', data)
-        for k in range(n):
-            pg.evaluate(f'window.frame({k})'); pg.screenshot(path=str(fr / f'{k:05d}.jpg'), type='jpeg', quality=90)
-        br.close()
+        n = pg.evaluate('d => window.init(d)', data); slow = float(__import__('os').environ.get('MG_SLOW', '1'))   # MG_SLOW=2: half speed (19.12.2026 versions)
+        for k in range(int(n * slow)):
+            pg.evaluate(f'window.frame({k / slow})'); pg.screenshot(path=str(fr / f'{k:05d}.jpg'), type='jpeg', quality=90)
+        n = int(n * slow); br.close()
     secs = n / 25; music.write(tmp / 'm.wav', music.make_calm(secs) * 0.8)
     dst = pathlib.Path(out) / f'mg_{cid}_{L}.mp4'; part = dst.with_name('.' + dst.name + '.part.mp4')
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '25', '-i', str(fr / '%05d.jpg'), '-i', str(tmp / 'm.wav'), '-map', '0:v', '-map', '1:a',

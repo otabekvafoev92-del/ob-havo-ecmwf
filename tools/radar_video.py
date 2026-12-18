@@ -689,15 +689,19 @@ def set_area(name):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='ru,uz,en'); ap.add_argument('--which', default='precip,temp')
-    ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
+    ap.add_argument('--step3', action='store_true'); ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
     global CLOUDS
     CLOUDS = a.clouds
     if a.area == 'world': set_world()
     elif a.area in AREAS7: set_area(a.area)
     if CLOUDS:
         for L, w in (('ru', 'Осадки и облака'), ('uz', 'Yog‘in va bulutlar'), ('en', 'Precipitation and clouds')): TX[L]['p'] = w
-    if a.hours > 100:  # the 7-day radar: the title says so
+    if a.hours > 200:  # 15 days (19.12.2026 versions)
+        for L, w in (('ru', '15 дней · шаг 3 часа'), ('uz', '15 kun · har 3 soat'), ('en', '15 days · every 3 h')): TX[L]['h72'] = w
+    elif a.hours > 100:  # the 7-day radar: the title says so
         for L, w in (('ru', '7 дней · шаг 3 часа'), ('uz', '7 kun · har 3 soat'), ('en', '7 days · every 3 h')): TX[L]['h72'] = w
+    elif a.step3:
+        for L, w in (('ru', '72 часа · шаг 3 часа'), ('uz', '72 soat · har 3 soat'), ('en', '72 hours · every 3 h')): TX[L]['h72'] = w
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     now = dt.datetime.fromisoformat(a.now).replace(tzinfo=dt.timezone.utc) if a.now else dt.datetime.now(dt.timezone.utc)
     if a.fixture: data = synth(now.replace(hour=0, minute=0, second=0, microsecond=0))
@@ -718,8 +722,17 @@ def main():
         for which in a.which.split(','):
             if which == 'wind' and data.U is None: print('no wind fields: skipped'); continue
             R = Radar(data, which, L, start, n, run_txt=run_txt, upd_txt=upd_txt, layout=a.layout)
+            def hmap(i):  # --step3: each 3-hour step stands still for 70 % of its time, then moves on smoothly to the next (19.12.2026, the owner)
+                x = i / a.sub
+                if not a.step3: return x
+                k = math.floor(x / 3); f = (x - 3 * k) / 3; m = 0.0 if f < 0.7 else (lambda u: u * u * (3 - 2 * u))((f - 0.7) / 0.3)
+                return min(float(n), 3 * k + 3 * m)
             def gen():
-                for i in range(n * a.sub + 1): yield R.frame(i / a.sub)
+                last = None
+                for i in range(n * a.sub + 1):
+                    h = hmap(i)
+                    if last is None or h != last[0]: last = (h, R.frame(h).copy())
+                    yield last[1]
                 for _ in range(int(a.fps)): yield R.frame(n)          # a second on the last frame
             f = out / f'radar_{which}_{L}.mp4'; encode(gen(), f, a.fps, LAY[a.layout]['size']); plt.close(R.fig); meta['files'][f'{which}_{L}'] = f.name; print('done', f.name, f.stat().st_size, flush=True)
     meta['duration'] = round((n * a.sub + 1 + int(a.fps)) / a.fps, 1); json.dump(meta, open(out / 'radar.json', 'w'), indent=1)
