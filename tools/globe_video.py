@@ -211,16 +211,57 @@ def fixture():
     return D
 
 
+# 18.12.2026 (the owner: «change the animation»): the clouds, the rain and the temperature MOVE between the 3-hour steps instead of fading
+# one into the next. The motion between two steps is measured once (optical flow, OpenCV Farneback) on the model grid; an in-between
+# frame takes the earlier field pushed forward and the later one pulled back along that motion, and blends them (motion-compensated).
+MOTION = True
+_FLOW = {}
+
+
+def _feat(A, kind):
+    if kind == 'R': x = np.log1p(np.maximum(A, 0) * 3.0) / math.log(31.0)
+    elif kind == 'C': x = A / 100.0
+    else: x = (A + 40.0) / 80.0
+    return np.clip(x * 255, 0, 255).astype(np.uint8)
+
+
+def _flow(A, i, kind):
+    key = (kind, id(A), i)
+    if key not in _FLOW:
+        f0, f1 = _feat(A[i], kind), _feat(A[i + 1], kind); pad = 64   # wrap the map's seam so the motion is continuous across 180°
+        f0 = np.concatenate([f0[:, -pad:], f0, f0[:, :pad]], 1); f1 = np.concatenate([f1[:, -pad:], f1, f1[:, :pad]], 1)
+        F = cv2.calcOpticalFlowFarneback(f0, f1, None, 0.5, 4, 21, 3, 7, 1.5, cv2.OPTFLOW_FARNEBACK_GAUSSIAN)[:, pad:-pad]
+        F = cv2.GaussianBlur(F, (0, 0), 2.0); m = np.hypot(F[..., 0], F[..., 1]); lim = 24.0   # no wild vectors (≤ 24 grid cells per step)
+        F *= np.minimum(1, lim / np.maximum(m, 1e-6))[..., None]; _FLOW[key] = F.astype(np.float32)
+    return _FLOW[key]
+
+
+def _mix(A, i, w, kind):
+    a, b = A[i], A[i + 1]
+    if not MOTION or w <= 0 or w >= 1: return a * (1 - w) + b * w
+    F = _flow(A, i, kind); H, W = a.shape; gx, gy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32)); w = np.float32(w); v = np.float32(1) - w
+    aw = cv2.remap(a.astype(np.float32), gx - w * F[..., 0], gy - w * F[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    bw = cv2.remap(b.astype(np.float32), gx + v * F[..., 0], gy + v * F[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    return aw * v + bw * w
+
+
 def at(D, A, steps, h):
-    """field at hour h after the run (linear in time)"""
+    """field at hour h after the run: moved along the measured motion between the two steps (clouds, temperature), linear for the rest"""
     i = int(np.searchsorted(steps, h)); i = min(max(i, 1), len(steps) - 1); a, b = steps[i - 1], steps[i]; w = min(1, max(0, (h - a) / max(1, b - a)))
-    return A[i - 1] * (1 - w) + A[i] * w
+    kind = 'C' if A is D.C else 'T' if A is D.T else None
+    return _mix(A, i - 1, w, kind) if kind else A[i - 1] * (1 - w) + A[i] * w
 
 
 def rain_at(D, h):
-    """precipitation rate (mm/h): linear between the centres of the windows (as the 72-hour radar), so the rain moves smoothly"""
+    """precipitation rate (mm/h) between the centres of the windows (as the 72-hour radar), moved along the rain's own motion"""
     c = D.ps.astype(float) - D.pw.astype(float) / 2; i = int(np.clip(np.searchsorted(c, h, side='right') - 1, 0, len(c) - 2)); w = float(np.clip((h - c[i]) / (c[i + 1] - c[i]), 0, 1))
-    return D.R[i] * (1 - w) + D.R[i + 1] * w
+    return _mix(D.R, i, w, 'R')
+
+
+def warm_flows(D):
+    """measure every step's motion once, before the render forks into workers (they share it)"""
+    for i in range(len(D.R) - 1): _flow(D.R, i, 'R')
+    for i in range(len(D.C) - 1): _flow(D.C, i, 'C'); _flow(D.T, i, 'T')
 
 
 def point(D, A, lat, lon):
@@ -1118,8 +1159,11 @@ def main():
     ap.add_argument('--tex', default=''); ap.add_argument('--fps', type=int, default=25); ap.add_argument('--scale', type=float, default=1.0); ap.add_argument('--stills', default='')
     ap.add_argument('--procs', type=int, default=os.cpu_count() or 2)
     ap.add_argument('--products', default='wx,tw')
+    ap.add_argument('--no-motion', action='store_true'); ap.add_argument('--clip', default='')   # --clip 30,36: only those seconds (a preview)
     a = ap.parse_args(); out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     D = fixture() if a.fixture else load(a.npz[0], a.npz[1])
+    global MOTION; MOTION = not a.no_motion
+    if MOTION: import time as _t; t0_ = _t.time(); warm_flows(D); print(f'motion measured in {_t.time() - t0_:.0f} s', flush=True)
     UZR_ = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']; adm = [r for a_ in UZR_['adm1'] for r in a_['r']]; uzr = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']['UZ']['rings']
     earth, elines = schem_tex(8192); casia, clines = schem_tex(3000, 1, REG, extra=((adm, (118, 108, 98), 1), (uzr, (40, 120, 210), 3))); src = 'schematic'
     if a.tex:  # 14.12 08:08 «the map must be real»: NASA Blue Marble relief and bathymetry, calmed (less saturation, lighter) so the weather layers read
@@ -1148,6 +1192,14 @@ def main():
                 cv2.imwrite(str(out / f'still_{PRODUCT}_{lang}_{float(s):05.1f}.jpg'), render(int(float(s) * a.fps)), [cv2.IMWRITE_JPEG_QUALITY, 88])
             continue
         n = int(T_END * a.fps); k = max(1, a.procs); bounds = [(n * j // k, n * (j + 1) // k, str(out / f'_seg_{PRODUCT}_{lang}_{j}.mp4')) for j in range(k)]
+        if a.clip:  # a short preview: those seconds only, no music
+            c0, c1 = (float(x) for x in a.clip.split(',')); f0, f1 = int(c0 * a.fps), int(c1 * a.fps); bounds = [(f0 + (f1 - f0) * j // k, f0 + (f1 - f0) * (j + 1) // k, str(out / f'_seg_{PRODUCT}_{lang}_{j}.mp4')) for j in range(k)]
+            import multiprocessing as mp
+            with mp.get_context('fork').Pool(k) as pool: parts = pool.map(seg, bounds)
+            lst = out / f'_list_{PRODUCT}_{lang}.txt'; lst.write_text(''.join(f"file '{pathlib.Path(p).name}'\n" for p in parts))
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-c', 'copy', '-movflags', '+faststart', str(out / f'clip_{PRODUCT}_{lang}.mp4')], check=True)
+            for p in parts: os.remove(p)
+            lst.unlink(); continue
         import multiprocessing as mp
         with mp.get_context('fork').Pool(k) as pool: parts = pool.map(seg, bounds)
         lst = out / f'_list_{PRODUCT}_{lang}.txt'; lst.write_text(''.join(f"file '{pathlib.Path(p).name}'\n" for p in parts))
