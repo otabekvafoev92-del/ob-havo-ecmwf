@@ -199,7 +199,7 @@ def tag(c, x, y, s, size=17, a=1.0):
 
 
 def moon(c, x, y, s, a=1.0):
-    c.save(); c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.arc(x, y, 0.24 * s, 0, 2 * math.pi); c.arc(x + 0.12 * s, y - 0.08 * s, 0.2 * s, 0, 2 * math.pi)
+    c.save(); c.new_path(); c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.arc(x, y, 0.24 * s, 0, 2 * math.pi); c.new_sub_path(); c.arc(x + 0.12 * s, y - 0.08 * s, 0.2 * s, 0, 2 * math.pi)
     c.set_source_rgba(1.0, 0.9, 0.55, a); c.fill(); c.restore()
 
 
