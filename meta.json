@@ -1,0 +1,1 @@
+{"made": "2026-12-19T15:57Z", "ok": ["pass_uz", "pass_ru", "frost_uz", "frost_ru", "dust_uz", "dust_ru", "models_uz", "models_ru", "week_uz", "week_ru", "snow_uz", "snow_ru", "sky_uz", "sky_ru"], "fail": {"short_uz": "make() missing 1 required positional argument: 'seconds'", "short_ru": "make() missing 1 required positional argument: 'seconds'"}}
