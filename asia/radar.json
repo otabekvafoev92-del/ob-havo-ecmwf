@@ -1,0 +1,45 @@
+{
+ "layout": "land",
+ "width": 1920,
+ "height": 1080,
+ "run": "2026-12-19T00:00:00Z",
+ "built": "2026-12-19T13:28:06Z",
+ "start": "2026-12-19T00:00:00Z",
+ "hours": 168,
+ "tz": "Asia/Tashkent",
+ "model": "ECMWF IFS",
+ "extent": [
+  35.0,
+  158.0,
+  5.0,
+  55.0
+ ],
+ "synthetic": false,
+ "files": {
+  "precip_uz": "radar_precip_uz.mp4",
+  "precip_ru": "radar_precip_ru.mp4",
+  "precip_en": "radar_precip_en.mp4"
+ },
+ "analysis": {
+  "ru": {
+   "p": "\u0411\u043e\u043b\u044c\u0448\u0435 \u0432\u0441\u0435\u0433\u043e \u043e\u0441\u0430\u0434\u043a\u043e\u0432 \u0437\u0430 72 \u0447: \u0422\u043e\u043a\u0438\u043e 52 \u043c\u043c, \u0428\u0430\u043d\u0445\u0430\u0439 29 \u043c\u043c, \u041a\u0430\u0431\u0443\u043b 17 \u043c\u043c.\n\u0421\u043d\u0435\u0433: \u041a\u0430\u0431\u0443\u043b, \u041d\u043e\u0432\u043e\u0441\u0438\u0431\u0438\u0440\u0441\u043a, \u0410\u043b\u043c\u0430\u0442\u044b.",
+   "t": "\u0416\u0430\u0440\u0447\u0435 \u0432\u0441\u0435\u0433\u043e: \u0411\u0430\u043d\u0433\u043a\u043e\u043a (\u0434\u043e +35\u00b0).\n\u0425\u043e\u043b\u043e\u0434\u043d\u0435\u0435 \u0432\u0441\u0435\u0433\u043e: \u041d\u043e\u0432\u043e\u0441\u0438\u0431\u0438\u0440\u0441\u043a (\u0434\u043e -33\u00b0).\n\u0422\u0430\u0448\u043a\u0435\u043d\u0442: \u043e\u0442 -9\u00b0 \u0434\u043e +5\u00b0.",
+   "c": "\ud83c\udf00 \u0426\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u0421\u0435\u0432\u0435\u0440\u043d\u043e\u0439 \u0410\u0442\u043b\u0430\u043d\u0442\u0438\u043a\u043e\u0439 \u0441\u043c\u0435\u0449\u0430\u0435\u0442\u0441\u044f \u043d\u0430 \u0432\u043e\u0441\u0442\u043e\u043a, \u043a \u0415\u0432\u0440\u043e\u043f\u0435, \u043f\u0440\u043e\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044f \u0434\u043e 21.12 08:00, \u0437\u0430\u0442\u0435\u043c \u0440\u0430\u0437\u0440\u0443\u0448\u0430\u0435\u0442\u0441\u044f. \u0414\u0430\u0432\u043b\u0435\u043d\u0438\u0435 \u0432 \u0446\u0435\u043d\u0442\u0440\u0435 \u043f\u043e\u0432\u044b\u0448\u0430\u0435\u0442\u0441\u044f \u0441 960 \u0434\u043e 1000 \u0433\u041f\u0430 (\u043d\u0430 21.12 08:00).\n\n\ud83c\udf00 \u0426\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u0441\u0435\u0432\u0435\u0440\u043d\u043e\u0439 \u0447\u0430\u0441\u0442\u044c\u044e \u0422\u0438\u0445\u043e\u0433\u043e \u043e\u043a\u0435\u0430\u043d\u0430 \u0441\u043c\u0435\u0449\u0430\u0435\u0442\u0441\u044f \u043d\u0430 \u0441\u0435\u0432\u0435\u0440\u043e-\u0432\u043e\u0441\u0442\u043e\u043a, \u043f\u0440\u043e\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044f \u0434\u043e 21.12 14:00, \u0437\u0430\u0442\u0435\u043c \u0440\u0430\u0437\u0440\u0443\u0448\u0430\u0435\u0442\u0441\u044f. \u0414\u0430\u0432\u043b\u0435\u043d\u0438\u0435 \u0432 \u0446\u0435\u043d\u0442\u0440\u0435 \u043f\u043e\u0432\u044b\u0448\u0430\u0435\u0442\u0441\u044f \u0441 967 \u0434\u043e 979 \u0433\u041f\u0430 (\u043d\u0430 21.12 14:00).\n\n\ud83d\udd35 \u0410\u043d\u0442\u0438\u0446\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u0421\u0438\u0431\u0438\u0440\u044c\u044e \u0441\u043c\u0435\u0449\u0430\u0435\u0442\u0441\u044f \u043d\u0430 \u044e\u0433\u043e-\u0437\u0430\u043f\u0430\u0434, \u043a \u0426\u0435\u043d\u0442\u0440\u0430\u043b\u044c\u043d\u043e\u0439 \u0410\u0437\u0438\u0438 \u0438 \u043e\u0441\u043b\u0430\u0431\u0435\u0432\u0430\u0435\u0442. \u0414\u0430\u0432\u043b\u0435\u043d\u0438\u0435 \u0432 \u0446\u0435\u043d\u0442\u0440\u0435 \u043f\u043e\u043d\u0438\u0436\u0430\u0435\u0442\u0441\u044f \u0441 1050 \u0434\u043e 1048 \u0433\u041f\u0430.\n\n\ud83d\udd35 \u0410\u043d\u0442\u0438\u0446\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u041c\u043e\u043d\u0433\u043e\u043b\u0438\u0435\u0439 \u0438 \u041a\u0438\u0442\u0430\u0435\u043c \u043f\u0440\u043e\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044f \u0434\u043e 22.12 23:00, \u0437\u0430\u0442\u0435\u043c \u0440\u0430\u0437\u0440\u0443\u0448\u0430\u0435\u0442\u0441\u044f. \u0414\u0430\u0432\u043b\u0435\u043d\u0438\u0435 \u0432 \u0446\u0435\u043d\u0442\u0440\u0435 \u043f\u043e\u043d\u0438\u0436\u0430\u0435\u0442\u0441\u044f \u0441 1048 \u0434\u043e 1033 \u0433\u041f\u0430 (\u043d\u0430 22.12 23:00).",
+   "cs": "\ud83c\udf00 \u0426\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u0421\u0435\u0432\u0435\u0440\u043d\u043e\u0439 \u0410\u0442\u043b\u0430\u043d\u0442\u0438\u043a\u043e\u0439: \u043d\u0430 \u0432\u043e\u0441\u0442\u043e\u043a, \u0434\u043e 21.12 08:00, \u0437\u0430\u0442\u0435\u043c \u0440\u0430\u0437\u0440\u0443\u0448\u0430\u0435\u0442\u0441\u044f\n\ud83c\udf00 \u0426\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u0441\u0435\u0432\u0435\u0440\u043d\u043e\u0439 \u0447\u0430\u0441\u0442\u044c\u044e \u0422\u0438\u0445\u043e\u0433\u043e \u043e\u043a\u0435\u0430\u043d\u0430: \u043d\u0430 \u0441\u0435\u0432\u0435\u0440\u043e-\u0432\u043e\u0441\u0442\u043e\u043a, \u0434\u043e 21.12 14:00, \u0437\u0430\u0442\u0435\u043c \u0440\u0430\u0437\u0440\u0443\u0448\u0430\u0435\u0442\u0441\u044f\n\ud83d\udd35 \u0410\u043d\u0442\u0438\u0446\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u0421\u0438\u0431\u0438\u0440\u044c\u044e: \u043d\u0430 \u044e\u0433\u043e-\u0437\u0430\u043f\u0430\u0434, \u043e\u0441\u043b\u0430\u0431\u0435\u0432\u0430\u0435\u0442 (1050\u21921048 \u0433\u041f\u0430)\n\ud83d\udd35 \u0410\u043d\u0442\u0438\u0446\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u041c\u043e\u043d\u0433\u043e\u043b\u0438\u0435\u0439 \u0438 \u041a\u0438\u0442\u0430\u0435\u043c: \u043d\u0430 \u043c\u0435\u0441\u0442\u0435, \u0434\u043e 22.12 23:00, \u0437\u0430\u0442\u0435\u043c \u0440\u0430\u0437\u0440\u0443\u0448\u0430\u0435\u0442\u0441\u044f"
+  },
+  "uz": {
+   "p": "72 soatda eng ko\u02bbp yog\u02bbin: Tokio 52 mm, Shanxay 29 mm, Kobul 17 mm.\nQor: Kobul, Novosibirsk, Olmaota.",
+   "t": "Eng issiq: Bangkok (+35\u00b0 gacha).\nEng sovuq: Novosibirsk (-33\u00b0 gacha).\nToshkent: -9\u00b0 dan +5\u00b0 gacha.",
+   "c": "\ud83c\udf00 Shimoliy Atlantikadagi siklon sharqqa, Yevropa tomon siljib, 21.12 08:00 gacha kuzatiladi, so\u2018ng yemiriladi. Markaziy bosim 960 gPa dan 1000 gPa gacha ko\u2018tariladi (21.12 08:00 holatiga ko\u2018ra).\n\n\ud83c\udf00 Tinch okeanining shimoliy qismidagi siklon shimoli-sharqqa siljib, 21.12 14:00 gacha kuzatiladi, so\u2018ng yemiriladi. Markaziy bosim 967 gPa dan 979 gPa gacha ko\u2018tariladi (21.12 14:00 holatiga ko\u2018ra).\n\n\ud83d\udd35 Sibir ustidagi antisiklon janubi-g\u2018arbga, Markaziy Osiyo tomon siljib, zaiflashadi. Markaziy bosim 1050 gPa dan 1048 gPa gacha pasayadi.\n\n\ud83d\udd35 Mo\u2018g\u2018uliston va Xitoy ustidagi antisiklon 22.12 23:00 gacha kuzatiladi, so\u2018ng yemiriladi. Markaziy bosim 1048 gPa dan 1033 gPa gacha pasayadi (22.12 23:00 holatiga ko\u2018ra).",
+   "cs": "\ud83c\udf00 Shimoliy Atlantikadagi siklon: sharqqa, 21.12 08:00 gacha, so\u2018ng yemiriladi\n\ud83c\udf00 Tinch okeanining shimoliy qismidagi siklon: shimoli-sharqqa, 21.12 14:00 gacha, so\u2018ng yemiriladi\n\ud83d\udd35 Sibir ustidagi antisiklon: janubi-g\u2018arbga, zaiflashadi (1050\u21921048 gPa)\n\ud83d\udd35 Mo\u2018g\u2018uliston va Xitoy ustidagi antisiklon: joyida, 22.12 23:00 gacha, so\u2018ng yemiriladi"
+  },
+  "en": {
+   "p": "Most precipitation over 72 h: Tokyo 52 mm, Shanghai 29 mm, Kabul 17 mm.\nSnow: Kabul, Novosibirsk, Almaty.",
+   "t": "Hottest: Bangkok (up to +35\u00b0).\nColdest: Novosibirsk (down to -33\u00b0).\nTashkent: -9\u00b0 to +5\u00b0.",
+   "c": "\ud83c\udf00 The cyclone over the North Atlantic moves east, towards Europe, is traced until 21.12 08:00, then breaks up. Central pressure rises from 960 to 1000 hPa.\n\n\ud83c\udf00 The cyclone over the North Pacific moves north-east, is traced until 21.12 14:00, then breaks up. Central pressure rises from 967 to 979 hPa.\n\n\ud83d\udd35 The anticyclone over Siberia moves south-west, towards Central Asia and weakens. Central pressure falls from 1050 to 1048 hPa.\n\n\ud83d\udd35 The anticyclone over Mongolia and China is traced until 22.12 23:00, then breaks up. Central pressure falls from 1048 to 1033 hPa.",
+   "cs": "\ud83c\udf00 Cyclone over the North Atlantic: moves east, until 21.12 08:00, then breaks up\n\ud83c\udf00 Cyclone over the North Pacific: moves north-east, until 21.12 14:00, then breaks up\n\ud83d\udd35 Anticyclone over Siberia: moves south-west, weakens (1050\u21921048 hPa)\n\ud83d\udd35 Anticyclone over Mongolia and China: stationary, until 22.12 23:00, then breaks up"
+  }
+ },
+ "area": "world",
+ "duration": 43.1
+}
