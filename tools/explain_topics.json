@@ -407,5 +407,33 @@
         "Соль разъедает кузов машины, вредит деревьям и обуви. Зимой чаще мойте автомобиль и не сыпьте соль у корней деревьев во дворе."
       ]
     }
+  },
+  {
+    "id": "sun-halo",
+    "day": "2026-12-19",
+    "scene": [
+      "high",
+      "front",
+      "front2",
+      "frost"
+    ],
+    "uz": {
+      "title": "Nega Quyosh atrofida halqa paydo bo‘ladi?",
+      "slides": [
+        "Ba’zan Quyosh yoki Oy atrofida yorug‘ halqa ko‘rinadi. Bu galo deyiladi. U osmonni yupqa, baland bulut pardasi qoplaganda paydo bo‘ladi.",
+        "6–10 km balandlikdagi bu bulutlar olti qirrali muz kristallaridan iborat. Yorug‘lik ularda prizmadagidek sinadi va 22° ga og‘adi.",
+        "Bunday parda ko‘pincha iliq front oldidan keladi. Shuning uchun qishda Toshkent osmonida galo ko‘rinsa, bir kunda bulut, qor yoki yomg‘ir kelishi mumkin.",
+        "Halqa radiusi doim 22°, bu cho‘zilgan qo‘ldagi yoyilgan kaftga teng. Galoni Quyoshni qo‘l bilan to‘sib kuzating: Quyoshga tik qarash ko‘zga xavfli."
+      ]
+    },
+    "ru": {
+      "title": "Почему вокруг Солнца бывает кольцо?",
+      "slides": [
+        "Иногда вокруг Солнца или Луны видно светлое кольцо. Это гало. Оно появляется, когда небо затянуто тонкой высокой облачной дымкой.",
+        "На высоте от 6 до 10 км такие облака состоят из шестигранных кристалликов льда. Свет преломляется в них, как в призме, и отклоняется на 22°.",
+        "Такая дымка часто идёт впереди тёплого фронта. Поэтому если зимой над Ташкентом видно гало, через сутки нередко приходят облака, снег или дождь.",
+        "Радиус кольца всегда 22°, это примерно растопыренная ладонь на вытянутой руке. Смотрите на гало, закрыв Солнце рукой: прямо на Солнце смотреть опасно."
+      ]
+    }
   }
 ]
