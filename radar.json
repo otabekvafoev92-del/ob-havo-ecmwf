@@ -1,0 +1,48 @@
+{
+ "layout": "land",
+ "width": 1920,
+ "height": 1080,
+ "run": "2026-12-19T00:00:00Z",
+ "built": "2026-12-19T18:33:06Z",
+ "start": "2026-12-19T19:00:00Z",
+ "hours": 72,
+ "tz": "Asia/Tashkent",
+ "model": "ECMWF IFS",
+ "extent": [
+  -180.0,
+  180.0,
+  -56.0,
+  78.0
+ ],
+ "synthetic": false,
+ "files": {
+  "precip_ru": "radar_precip_ru.mp4",
+  "temp_ru": "radar_temp_ru.mp4",
+  "precip_uz": "radar_precip_uz.mp4",
+  "temp_uz": "radar_temp_uz.mp4",
+  "precip_en": "radar_precip_en.mp4",
+  "temp_en": "radar_temp_en.mp4"
+ },
+ "analysis": {
+  "ru": {
+   "p": "\u0411\u043e\u043b\u044c\u0448\u0435 \u0432\u0441\u0435\u0433\u043e \u043e\u0441\u0430\u0434\u043a\u043e\u0432 \u0437\u0430 72 \u0447: \u0414\u0436\u0430\u043a\u0430\u0440\u0442\u0430 48 \u043c\u043c, \u0422\u043e\u043a\u0438\u043e 29 \u043c\u043c, \u0411\u0443\u044d\u043d\u043e\u0441-\u0410\u0439\u0440\u0435\u0441 16 \u043c\u043c.\n\u0421\u043d\u0435\u0433: \u0410\u043d\u043a\u043e\u0440\u0438\u0434\u0436, \u041c\u043e\u0441\u043a\u0432\u0430, \u0422\u0430\u0448\u043a\u0435\u043d\u0442.",
+   "t": "\u0416\u0430\u0440\u0447\u0435 \u0432\u0441\u0435\u0433\u043e: \u0419\u043e\u0445\u0430\u043d\u043d\u0435\u0441\u0431\u0443\u0440\u0433 (\u0434\u043e +33\u00b0).\n\u0425\u043e\u043b\u043e\u0434\u043d\u0435\u0435 \u0432\u0441\u0435\u0433\u043e: \u042f\u043a\u0443\u0442\u0441\u043a (\u0434\u043e -51\u00b0).\n\u0422\u0430\u0448\u043a\u0435\u043d\u0442: \u043e\u0442 -7\u00b0 \u0434\u043e +5\u00b0.",
+   "c": "\ud83c\udf00 \u0426\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u0441\u0435\u0432\u0435\u0440\u043d\u043e\u0439 \u0447\u0430\u0441\u0442\u044c\u044e \u0422\u0438\u0445\u043e\u0433\u043e \u043e\u043a\u0435\u0430\u043d\u0430 \u0441\u043c\u0435\u0449\u0430\u0435\u0442\u0441\u044f \u043d\u0430 \u0432\u043e\u0441\u0442\u043e\u043a, \u043f\u0440\u043e\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044f \u0434\u043e 21.12 14:00, \u0437\u0430\u0442\u0435\u043c \u0440\u0430\u0437\u0440\u0443\u0448\u0430\u0435\u0442\u0441\u044f. \u0414\u0430\u0432\u043b\u0435\u043d\u0438\u0435 \u0432 \u0446\u0435\u043d\u0442\u0440\u0435 \u043f\u043e\u0432\u044b\u0448\u0430\u0435\u0442\u0441\u044f \u0441 965 \u0434\u043e 979 \u0433\u041f\u0430 (\u043d\u0430 21.12 14:00).\n\n\ud83c\udf00 \u0426\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u0415\u0432\u0440\u043e\u043f\u043e\u0439 \u0441\u043c\u0435\u0449\u0430\u0435\u0442\u0441\u044f \u043d\u0430 \u0441\u0435\u0432\u0435\u0440\u043e-\u0432\u043e\u0441\u0442\u043e\u043a, \u043f\u0440\u043e\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044f \u0434\u043e 21.12 08:00, \u0437\u0430\u0442\u0435\u043c \u0440\u0430\u0437\u0440\u0443\u0448\u0430\u0435\u0442\u0441\u044f. \u0414\u0430\u0432\u043b\u0435\u043d\u0438\u0435 \u0432 \u0446\u0435\u043d\u0442\u0440\u0435 \u043f\u043e\u0432\u044b\u0448\u0430\u0435\u0442\u0441\u044f \u0441 977 \u0434\u043e 1000 \u0433\u041f\u0430 (\u043d\u0430 21.12 08:00).\n\n\ud83d\udd35 \u0410\u043d\u0442\u0438\u0446\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u041c\u043e\u043d\u0433\u043e\u043b\u0438\u0435\u0439 \u0438 \u041a\u0438\u0442\u0430\u0435\u043c \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f \u043f\u043e\u0447\u0442\u0438 \u043d\u0430 \u043c\u0435\u0441\u0442\u0435 \u0438 \u043e\u0441\u043b\u0430\u0431\u0435\u0432\u0430\u0435\u0442. \u0414\u0430\u0432\u043b\u0435\u043d\u0438\u0435 \u0432 \u0446\u0435\u043d\u0442\u0440\u0435 \u043f\u043e\u043d\u0438\u0436\u0430\u0435\u0442\u0441\u044f \u0441 1041 \u0434\u043e 1033 \u0433\u041f\u0430.\n\n\ud83d\udd35 \u0410\u043d\u0442\u0438\u0446\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u0421\u0438\u0431\u0438\u0440\u044c\u044e \u0441\u043c\u0435\u0449\u0430\u0435\u0442\u0441\u044f \u043d\u0430 \u0441\u0435\u0432\u0435\u0440\u043e-\u0432\u043e\u0441\u0442\u043e\u043a \u0438 \u0443\u0441\u0438\u043b\u0438\u0432\u0430\u0435\u0442\u0441\u044f. \u0414\u0430\u0432\u043b\u0435\u043d\u0438\u0435 \u0432 \u0446\u0435\u043d\u0442\u0440\u0435 \u043f\u043e\u0432\u044b\u0448\u0430\u0435\u0442\u0441\u044f \u0441 1041 \u0434\u043e 1044 \u0433\u041f\u0430.",
+   "cs": "\ud83c\udf00 \u0426\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u0441\u0435\u0432\u0435\u0440\u043d\u043e\u0439 \u0447\u0430\u0441\u0442\u044c\u044e \u0422\u0438\u0445\u043e\u0433\u043e \u043e\u043a\u0435\u0430\u043d\u0430: \u043d\u0430 \u0432\u043e\u0441\u0442\u043e\u043a, \u0434\u043e 21.12 14:00, \u0437\u0430\u0442\u0435\u043c \u0440\u0430\u0437\u0440\u0443\u0448\u0430\u0435\u0442\u0441\u044f\n\ud83c\udf00 \u0426\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u0415\u0432\u0440\u043e\u043f\u043e\u0439: \u043d\u0430 \u0441\u0435\u0432\u0435\u0440\u043e-\u0432\u043e\u0441\u0442\u043e\u043a, \u0434\u043e 21.12 08:00, \u0437\u0430\u0442\u0435\u043c \u0440\u0430\u0437\u0440\u0443\u0448\u0430\u0435\u0442\u0441\u044f\n\ud83d\udd35 \u0410\u043d\u0442\u0438\u0446\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u041c\u043e\u043d\u0433\u043e\u043b\u0438\u0435\u0439 \u0438 \u041a\u0438\u0442\u0430\u0435\u043c: \u043d\u0430 \u043c\u0435\u0441\u0442\u0435, \u043e\u0441\u043b\u0430\u0431\u0435\u0432\u0430\u0435\u0442 (1041\u21921033 \u0433\u041f\u0430)\n\ud83d\udd35 \u0410\u043d\u0442\u0438\u0446\u0438\u043a\u043b\u043e\u043d \u043d\u0430\u0434 \u0421\u0438\u0431\u0438\u0440\u044c\u044e: \u043d\u0430 \u0441\u0435\u0432\u0435\u0440\u043e-\u0432\u043e\u0441\u0442\u043e\u043a, \u0443\u0441\u0438\u043b\u0438\u0432\u0430\u0435\u0442\u0441\u044f (1041\u21921044 \u0433\u041f\u0430)"
+  },
+  "uz": {
+   "p": "72 soatda eng ko\u02bbp yog\u02bbin: Jakarta 48 mm, Tokio 29 mm, Buenos-Ayres 16 mm.\nQor: Ankorij, Moskva, Toshkent.",
+   "t": "Eng issiq: Yoxannesburg (+33\u00b0 gacha).\nEng sovuq: Yakutsk (-51\u00b0 gacha).\nToshkent: -7\u00b0 dan +5\u00b0 gacha.",
+   "c": "\ud83c\udf00 Tinch okeanining shimoliy qismidagi siklon sharqqa siljib, 21.12 14:00 gacha kuzatiladi, so\u2018ng yemiriladi. Markaziy bosim 965 gPa dan 979 gPa gacha ko\u2018tariladi (21.12 14:00 holatiga ko\u2018ra).\n\n\ud83c\udf00 Yevropa ustidagi siklon shimoli-sharqqa siljib, 21.12 08:00 gacha kuzatiladi, so\u2018ng yemiriladi. Markaziy bosim 977 gPa dan 1000 gPa gacha ko\u2018tariladi (21.12 08:00 holatiga ko\u2018ra).\n\n\ud83d\udd35 Mo\u2018g\u2018uliston va Xitoy ustidagi antisiklon deyarli joyida qolib, zaiflashadi. Markaziy bosim 1041 gPa dan 1033 gPa gacha pasayadi.\n\n\ud83d\udd35 Sibir ustidagi antisiklon shimoli-sharqqa siljib, kuchayadi. Markaziy bosim 1041 gPa dan 1044 gPa gacha ko\u2018tariladi.",
+   "cs": "\ud83c\udf00 Tinch okeanining shimoliy qismidagi siklon: sharqqa, 21.12 14:00 gacha, so\u2018ng yemiriladi\n\ud83c\udf00 Yevropa ustidagi siklon: shimoli-sharqqa, 21.12 08:00 gacha, so\u2018ng yemiriladi\n\ud83d\udd35 Mo\u2018g\u2018uliston va Xitoy ustidagi antisiklon: joyida, zaiflashadi (1041\u21921033 gPa)\n\ud83d\udd35 Sibir ustidagi antisiklon: shimoli-sharqqa, kuchayadi (1041\u21921044 gPa)"
+  },
+  "en": {
+   "p": "Most precipitation over 72 h: Jakarta 48 mm, Tokyo 29 mm, Buenos Aires 16 mm.\nSnow: Anchorage, Moscow, Tashkent.",
+   "t": "Hottest: Johannesburg (up to +33\u00b0).\nColdest: Yakutsk (down to -51\u00b0).\nTashkent: -7\u00b0 to +5\u00b0.",
+   "c": "\ud83c\udf00 The cyclone over the North Pacific moves east, is traced until 21.12 14:00, then breaks up. Central pressure rises from 965 to 979 hPa.\n\n\ud83c\udf00 The cyclone over Europe moves north-east, is traced until 21.12 08:00, then breaks up. Central pressure rises from 977 to 1000 hPa.\n\n\ud83d\udd35 The anticyclone over Mongolia and China stays nearly in place and weakens. Central pressure falls from 1041 to 1033 hPa.\n\n\ud83d\udd35 The anticyclone over Siberia moves north-east and strengthens. Central pressure rises from 1041 to 1044 hPa.",
+   "cs": "\ud83c\udf00 Cyclone over the North Pacific: moves east, until 21.12 14:00, then breaks up\n\ud83c\udf00 Cyclone over Europe: moves north-east, until 21.12 08:00, then breaks up\n\ud83d\udd35 Anticyclone over Mongolia and China: stationary, weakens (1041\u21921033 hPa)\n\ud83d\udd35 Anticyclone over Siberia: moves north-east, strengthens (1041\u21921044 hPa)"
+  }
+ },
+ "area": "world",
+ "duration": 19.1
+}
