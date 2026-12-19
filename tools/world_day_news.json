@@ -1,25 +1,5 @@
 [
  {
-  "day": "2026-12-11",
-  "lat": 2.0,
-  "lon": 73.4,
-  "src": "AP / Sun Online",
-  "uz_t": "Maldiv: «Kaani» sikloni zarbasi",
-  "uz": "1878 yildan beri ilk bor siklon Maldivga yetib keldi. Milliy ofat holati e’lon qilindi, 5600 dan ortiq kishi evakuatsiya qilindi, 5 orolni suv bosdi.",
-  "ru_t": "Мальдивы: удар циклона «Каани»",
-  "ru": "Впервые с 1878 года циклон обрушился на Мальдивы. Объявлено национальное бедствие, эвакуированы более 5600 человек, 5 островов полностью затоплены."
- },
- {
-  "day": "2026-12-11",
-  "lat": 31.5,
-  "lon": 34.45,
-  "src": "Reuters",
-  "uz_t": "G‘azo: bo‘ronda 4 kishi halok",
-  "uz": "Yomg‘ir va shamol tufayli devor va bino qulab, 4 kishi halok bo‘ldi. 120 mingdan ortiq chodirni suv bosdi yoki buzdi, 220 mingdan ortiq kishi zarar ko‘rdi.",
-  "ru_t": "Газа: 4 погибших из-за бури",
-  "ru": "Из-за ливней и ветра обрушились стена и часть здания, погибли 4 человека. Затоплены или повреждены более 120 тыс. палаток, пострадали свыше 220 тыс. человек."
- },
- {
   "day": "2026-12-12",
   "lat": 55.75,
   "lon": 37.62,
@@ -148,5 +128,25 @@
   "uz": "18–20-dekabr Oregon va Vashingtonda 51–165 mm yomg‘ir, Kaskad dovonlarida 46–76 sm qor kutilmoqda. Sohilda to‘lqinlar 9–11 m, Skokomish daryosi toshishi mumkin.",
   "ru_t": "США: атмосферная река на северо-западе",
   "ru": "18–20 декабря в Орегоне и Вашингтоне ожидается 51–165 мм дождя, на перевалах Каскадных гор 46–76 см снега. Волны у побережья до 9–11 м, река Скокомиш может разлиться."
+ },
+ {
+  "day": "2026-12-19",
+  "lat": -6.8,
+  "lon": 39.28,
+  "src": "Citizen Digital / Kenya Today",
+  "uz_t": "Tanzaniya: Dor-es-Salomda toshqin",
+  "uz": "Kuchli jala Dor-es-Salom va Qirg‘oq viloyatini suv bosdi: 8 kishi halok bo‘ldi. Ruvu ko‘prigida harakat to‘xtatildi, yangi jala kutilmoqda.",
+  "ru_t": "Танзания: наводнение в Дар-эс-Саламе",
+  "ru": "Ливни затопили Дар-эс-Салам и Прибрежный регион: погибли 8 человек. Движение по мосту через Руву остановлено, ожидаются новые ливни."
+ },
+ {
+  "day": "2026-12-19",
+  "lat": -25.3,
+  "lon": -57.6,
+  "src": "AFP",
+  "uz_t": "Paragvay: daryolar toshdi",
+  "uz": "Pilkomayo va Paragvay daryolari toshdi. 32 830 oila uyini tashlab ketdi, Nanava qishlog‘i deyarli to‘liq evakuatsiya qilindi; 30 kunlik favqulodda holat.",
+  "ru_t": "Парагвай: разлив рек",
+  "ru": "Разлились реки Пилькомайо и Парагвай. Из домов ушли 32 830 семей, деревня Нанава почти полностью эвакуирована; введён 30-дневный режим ЧС."
  }
 ]
