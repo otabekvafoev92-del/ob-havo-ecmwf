@@ -1,6 +1,9 @@
 name: TV videos (preview)
 # 📺 tools/tv_video.py (20.12.2026, the owner: «as on TV, map + a city's chart, by days, vertical 9:16»): four formats in ru and uz from fresh ECMWF IFS HRES → branch tv-test (nothing to the channel)
 on:
+  schedule:
+    - cron: '15 2 * * *'    # 07:15 Tashkent: Uzbekistan · 3 days (dyn) on the 00 UTC run → branch uzdyn
+    - cron: '15 14 * * *'   # 19:15 Tashkent: on the 12 UTC run
   workflow_dispatch:
     inputs:
       stills: {description: 'only stills (seconds, comma-separated)', default: ''}
@@ -50,6 +53,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {pattern: 'tv-*', path: parts, merge-multiple: true}
       - run: |
-          cd parts && rm -f _* && ls -la && git init -q && git checkout -q -b tv-test && git add -A
+          B=tv-test; [ "${{ github.event_name }}" = schedule ] && B=uzdyn
+          cd parts && rm -f _* && ls -la && git init -q && git checkout -q -b $B && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "tv $(date -u +%F' '%H:%M)"
-          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tv-test
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B

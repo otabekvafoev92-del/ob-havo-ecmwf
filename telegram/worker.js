@@ -1876,8 +1876,8 @@ function replyKb(env, lang, id) {  // 06.12.2026: the main menu is no longer a k
   const p = (a, b) => [...k(...a), ...k(...b)];
   return { inline_keyboard: [k(M.now, 'now'), p([M.today, 'today'], [M.tomorrow, 'tomorrow']), p([M.hourly, 'hourly'], [M.days, 'days']),
     [{ text: R72BTN[lang] || R72BTN.ru, callback_data: `MM:${lang}:radar` }, { text: R7BTN[lang] || R7BTN.ru, callback_data: `R7:${lang}` }],
-    [{ text: GLBTN[lang] || GLBTN.ru, callback_data: `GB:${lang}` }, ...k(M.maps, 'maps')],
-    [{ text: FDBTN[lang] || FDBTN.ru, callback_data: `FD:${lang}` }], k(M.alerts, 'alerts'), p([M.loc, 'loc'], [M.settings, 'settings'])] };
+    [{ text: GLBTN[lang] || GLBTN.ru, callback_data: `GB:${lang}` }, { text: UDBTN[lang] || UDBTN.ru, callback_data: `UD:${lang}` }],
+    [...k(M.maps, 'maps'), { text: FDBTN[lang] || FDBTN.ru, callback_data: `FD:${lang}` }], k(M.alerts, 'alerts'), p([M.loc, 'loc'], [M.settings, 'settings'])] };
 }
 const SUBM = {  // the small menus behind the big buttons
   ru: { fc: '🌤 <b>Прогноз</b> — что показать?', mtnair: '🏔 <b>Горы и воздух</b>', settings: '⚙️ <b>Настройки</b>', week: '📆 Неделя по дням', photo: '🖼 График на 15 дней (фото)', country: '🌍 Страна и континент', remind: '⏰ Присылать прогноз на 15 дней каждый день' },
@@ -1908,7 +1908,8 @@ const fdLabel = (i, L) => `${FD_MON[L][i.month - 1]} ${i.year} · ${i.source ===
 const R72BTN = { ru: '📡 Радар · 72 ч', uz: '📡 Radar · 72 soat', en: '📡 Radar · 72 h' };
 const FDBTN = { ru: '📅 По декадам · карты и видео', uz: '📅 O‘n kunliklar · xarita va video', en: '📅 By decades · maps and video' };
 const R7BTN = { ru: '📡 Радар · 7 дней', uz: '📡 Radar · 7 kun', en: '📡 Radar · 7 days' };
-const GLBTN = { ru: '🌍 Мир → Узбекистан', uz: '🌍 Dunyo → O‘zbekiston', en: '🌍 World → Uzbekistan' };
+const GLBTN = { ru: '🌍 Мир · 7 дней', uz: '🌍 Dunyo · 7 kun', en: '🌍 World · 7 days' };
+const UDBTN = { ru: '🇺🇿 Узбекистан · 3 дня', uz: '🇺🇿 O‘zbekiston · 3 kun', en: '🇺🇿 Uzbekistan · 3 days' };
 const DVBTN = { ru: '🎬 Видео по декадам', uz: '🎬 O‘n kunliklar videosi', en: '🎬 Decades video' };
 async function fdMenu(env, chat, lang) {
   await_admin_cache.v = await kv(env, 'admin'); const X = FDX[lang] || FDX.ru, N = NAVX[lang] || NAVX.ru, ix = await fdIndex(env, chat);
@@ -3193,18 +3194,21 @@ async function specTick(env) {
   // «Dunyoda ob-havo»: every day, once the day's build of the "world" branch is there (from 17:00 Tashkent)
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10), MO = { en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'] };
   const dd = now.getUTCDate(), mm = now.getUTCMonth();
-  const daily = now.getUTCHours() * 60 + now.getUTCMinutes() >= 1190 ? [{ id: 'world_' + day, branch: 'world', file: 'world_{L}.mp4', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: {
-    uz: `🌍 <b>Dunyoda ob-havo · ${dd} ${MO.uz[mm]}</b>\nEng issiq va eng sovuq joy, eng ko‘p yog‘in va qor, eng kuchli shamol — va kun voqealari.`,
-    ru: `🌍 <b>Погода в мире · ${dd} ${MO.ru[mm]}</b>\nСамое жаркое и самое холодное место, больше всего осадков и снега, самый сильный ветер — и события дня.`,
-    en: `🌍 <b>Weather around the world · ${dd} ${MO.en[mm]}</b>\nThe hottest and the coldest place, the most rain and snow, the strongest wind — and the events of the day.` } }] : [];
+  const daily = now.getUTCHours() * 60 + now.getUTCMinutes() >= 1190 ? [{ id: 'world7_' + day, branch: 'world7', file: 'world_wx_{L}.mp4', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: {
+    uz: `🌍 <b>Dunyo · 7 kun · ${dd} ${MO.uz[mm]}</b>\nSiklonlar va antisiklonlar, yog‘in va qor, momaqaldiroq — har 3 soatda. ECMWF IFS.`,
+    ru: `🌍 <b>Мир · 7 дней · ${dd} ${MO.ru[mm]}</b>\nЦиклоны и антициклоны, осадки и снег, грозы — каждые 3 часа. ECMWF IFS.`,
+    en: `🌍 <b>The world · 7 days · ${dd} ${MO.en[mm]}</b>\nCyclones and anticyclones, rain and snow, thunderstorms — every 3 hours. ECMWF IFS.` } }] : [];
   const all = [];
-  if (now.getUTCHours() * 60 + now.getUTCMinutes() >= 1215) daily.push({ id: 'expl_' + day, branch: 'explain', file: 'explain_{L}.mp4', vert: true, both: true, after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
+  if (now.getUTCHours() * 60 + now.getUTCMinutes() >= 1215 && [1, 3, 5].includes(now.getUTCDay())) daily.push({ id: 'expl_' + day,   // 20.12.2026: Mon, Wed, Fri
+    branch: 'explain', file: 'explain_{L}.mp4', vert: true, both: true, after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
     capJson: 'explain.json', cap: J => ({ uz: `💡 <b>${J.uz}</b>\n30 soniyada tushuntiramiz — ovozli.`, ru: `💡 <b>${J.ru}</b>\nОбъясняем за 30 секунд — с озвучкой.`, en: `💡 <b>${J.en || J.ru}</b>\nExplained in 30 seconds — the video is voiced in Uzbek.` }) });
   { // the vertical short by provinces, hour by hour: in the morning today's daytime (07:30), in the evening tonight (18:30) — the channel and everyone with notifications on
     const mi = now.getUTCHours() * 60 + now.getUTCMinutes(), t00 = Date.parse(day + 'T00:00:00Z') - TZ * 3600e3;
     const sc = (uz, ru, en) => ({ en: `🎬 <b>${en}</b>\nHour-by-hour temperature and precipitation — for every region.`, uz: `🎬 <b>${uz}</b>\nSoatma-soat harorat va yog‘in — har bir viloyat uchun.`, ru: `🎬 <b>${ru}</b>\nТемпература и осадки по часам — для каждой области.` });
-    if (mi >= 660 && mi < 900) daily.push({ id: 'short_m_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00).toISOString(), cap: sc('Bugun kunduzi 14 viloyatda', 'Сегодня днём в 14 областях', 'Today by day in 14 regions') });
-    if (false) daily.push({ id: 'short_e_' + day, branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00 + 12 * 3600e3).toISOString(), cap: sc('Bugun kechasi 14 viloyatda', 'Сегодня ночью в 14 областях', 'Tonight in 14 regions') });
+    if (mi >= 460 && mi < 720) daily.push({ id: 'short_m_' + day,   // 20.12.2026: 07:40
+    branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00).toISOString(), cap: sc('Bugun kunduzi 14 viloyatda', 'Сегодня днём в 14 областях', 'Today by day in 14 regions') });
+    if (mi >= 1120 && mi < 1320) daily.push({ id: 'short_e_' + day,   // 20.12.2026: 18:40, tonight
+    branch: 'extra', file: 'short_{L}.mp4', vert: true, audience: 'notif', after: new Date(t00 + 12 * 3600e3).toISOString(), cap: sc('Bugun kechasi 14 viloyatda', 'Сегодня ночью в 14 областях', 'Tonight in 14 regions') });
   }
   if (false) daily.push({ id: 'uz7_' + day, branch: 'uz7', file: 'uz7_{L}.mp4', vert: false, both: true, audience: 'notif', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
     cap: { uz: '🟢 <b>Yog‘ingarchilik ehtimoli va harorat · 7 kun</b>\nButun O‘zbekiston bo‘yicha: yomg‘ir, qor, harorat va shamol — 5 ta model, 198 ta prognoz varianti.', ru: '🟢 <b>Вероятность осадков и температура · 7 дней</b>\nПо всему Узбекистану: дождь, снег, температура и ветер — 5 моделей, 198 вариантов прогноза.' } });
@@ -3363,7 +3367,7 @@ async function blastTick(env) {
 }
 // GitHub's own schedules start late (often by hours) or not at all: the bot (Cloudflare's cron is on time) starts the daily builds itself,
 // each once a day at its time, so the videos are ready before they are due
-const STARTS = [['chan72.yml', 6 * 60 + 2], ['hazard.yml', 17 * 60 + 20], ['ustory.yml', 17 * 60 + 35], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10], ['fog.yml', 5 * 60 + 20, 'am'], ['fog.yml', 12 * 60 + 20, 'noon'], ['fog.yml', 20 * 60 + 15, 'eve']];  // fog: GitHub's own 3-hour schedule runs ~3 times a day only — the bot starts it before the 21:10 post itself
+const STARTS = [['chan72.yml', 6 * 60 + 2], ['hazard.yml', 17 * 60 + 20], ['ustory.yml', 17 * 60 + 35], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['fog.yml', 5 * 60 + 20, 'am'], ['fog.yml', 12 * 60 + 20, 'noon'], ['fog.yml', 20 * 60 + 15, 'eve']];  // fog: GitHub's own 3-hour schedule runs ~3 times a day only — the bot starts it before the 21:10 post itself
 async function startTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), mi = now.getUTCHours() * 60 + now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
   { const dd = now.getUTCDate(), ym = day.slice(0, 7), rk = `start_rean_${ym}`;  // the month's reanalysis: GitHub's own schedule (the 7th, 08:17) is sometimes skipped — the bot starts it itself on the 7th–9th, once a month
@@ -3686,10 +3690,18 @@ async function r7Send(env, chat, lang, area) {
   if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: none });
   return r;
 }
+async function udSend(env, chat, lang) {  // 20.12.2026: Uzbekistan · 3 days with the camera moving (tools/tv_dyn.py, branch uzdyn)
+  const L = lang === 'uz' ? 'uz' : 'ru', b = await ghApi(env, 'branches/uzdyn').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+  const X = { uz: ['🇺🇿 <b>O‘zbekiston · 3 kun</b>\nG‘arb, markaz, Toshkent va vodiy: kunduz va tun, asosiy voqea, 3 kunlik xulosa. ECMWF IFS, har 3 soat.', 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.'],
+    ru: ['🇺🇿 <b>Узбекистан · 3 дня</b>\nЗапад, центр, Ташкент и долина: день и ночь, главное событие, итог на 3 дня. ECMWF IFS, шаг 3 часа.', 'Пока не готово — попробуйте чуть позже.'] }[L];
+  if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: X[1] });
+  const r = await sendBranchVideo(env, chat, `https://raw.githubusercontent.com/${REPO}/${sha}/dyn_${L}.mp4`, X[0], { inline_keyboard: [[{ text: GLBTN[lang] || GLBTN.ru, callback_data: `GB:${lang}` }]] }, `uzdyn_${L}.mp4`);
+  if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: X[1] }); return r;
+}
 async function globeSend(env, chat, lang) {  // docs/globe2-prompt.md: two videos — 1) clouds · precipitation · thunderstorms, 2) temperature · wind
-  const L = lang === 'uz' ? 'uz' : 'ru', b = await ghApi(env, 'branches/globe').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
-  const X = { uz: ['🌍 <b>Ob-havo: dunyo → O‘zbekiston · 7 kun</b>', ['1/2 · ☁️ Bulutlar · 🌧 yog‘in va qor · ⚡ momaqaldiroq', '2/2 · 🌡 Harorat · 💨 shamol'], 'Dunyo, Amerika, Yevropa, Osiyo va O‘zbekiston — har 3 soatda, 7 kun; oxirida 14 viloyat.', 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.'],
-    ru: ['🌍 <b>Погода: мир → Узбекистан · 7 дней</b>', ['1/2 · ☁️ Облака · 🌧 осадки и снег · ⚡ грозы', '2/2 · 🌡 Температура · 💨 ветер'], 'Мир, Америка, Европа, Азия и Узбекистан — каждые 3 часа, 7 дней; в конце 14 регионов.', 'Пока не готово — попробуйте чуть позже.'] }[L];
+  const L = lang === 'uz' ? 'uz' : 'ru', b = await ghApi(env, 'branches/world7').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+  const X = { uz: ['🌍 <b>Dunyo · 7 kun</b>', ['1/2 · ☁️ Bulutlar · 🌧 yog‘in va qor · ⚡ momaqaldiroq', '2/2 · 🌡 Harorat · 💨 shamol'], 'Dunyo, Amerika, Yevropa va Osiyo — har 3 soatda, 7 kun: siklon va antisiklonlar, yog‘in, harorat.', 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.'],
+    ru: ['🌍 <b>Мир · 7 дней</b>', ['1/2 · ☁️ Облака · 🌧 осадки и снег · ⚡ грозы', '2/2 · 🌡 Температура · 💨 ветер'], 'Мир, Америка, Европа и Азия — каждые 3 часа, 7 дней: циклоны и антициклоны, осадки, температура.', 'Пока не готово — попробуйте чуть позже.'] }[L];
   if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: X[3] });
   const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, J = await fetch(raw('e7.json')).then(r => r.ok ? r.json() : null).catch(() => null);
   const run = J && J.run ? new Date(J.run) : null, rl = run ? `<i>ECMWF IFS HRES 0.25° · ${String(run.getUTCDate()).padStart(2, '0')}.${String(run.getUTCMonth() + 1).padStart(2, '0')} ${String(run.getUTCHours()).padStart(2, '0')}:00 UTC</i>` : '';
@@ -3697,7 +3709,7 @@ async function globeSend(env, chat, lang) {  // docs/globe2-prompt.md: two video
   for (const [i, p] of ['wx', 'tw'].entries()) {
     const kb = i === 1 ? { inline_keyboard: [[{ text: L === 'uz' ? '🇷🇺 Русский' : '🇺🇿 O‘zbekcha', callback_data: `GB:${L === 'uz' ? 'ru' : 'uz'}` }]] } : null;
     const cap = [X[0], `<b>${X[1][i]}</b>`, i === 0 ? X[2] : '', rl].filter(Boolean).join('\n');
-    const r1 = await sendBranchVideo(env, chat, raw(`globe_${p}_${L}.mp4`), cap, kb, `globe_${p}_${L}.mp4`); r = r1.ok ? r1 : r;
+    const r1 = await sendBranchVideo(env, chat, raw(`world_${p}_${L}.mp4`), cap, kb, `world7_${p}_${L}.mp4`); r = r1.ok ? r1 : r;
   }
   if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: X[3] });
   return r;
@@ -3777,7 +3789,6 @@ async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7) return;
   const mi = now.getUTCHours() * 60 + now.getUTCMinutes();
   await chanDvid(env, mi).catch(e => console.log('chanDvid', e && e.message));
-  await chanShort2(env, mi, day).catch(e => console.log('chanShort2', e && e.message));
   await snow15Tick(env, mi, day).catch(e => console.log('snow15', e && e.message));
   await globeAdminOnce(env, mi).catch(e => console.log('globe', e && e.message));
   // 18.12.2026 (the owner): no separate 07:30 air and mountain posts; they are buttons under the 07:10 morning post (BRIEF_KB)
@@ -3787,7 +3798,7 @@ async function chanTick(env) {
   // ustoryOwner (the story videos for the owner) is off: not needed (09.12.2026)
   await ustoryDel(env);  // 20.12.2026 (the owner): the districts video is no longer posted to the channel; the last one is removed
   await chanRadar(env, now, day).catch(e => console.log('chanRadar', e && e.message));
-  await chanRadarW(env, mi, day).catch(e => console.log('chanRadarW', e && e.message));
+  // 20.12.2026: no 15:00 world radar — the world goes once, at 19:50, as «The world · 7 days»
   if (now.getUTCDay() === 0 && mi >= 770) await chanPost72(env, day, '15');  // Sunday 12:50: Uzbekistan · 15 days, 3-hour step (no other day)
 }
 // every evening: the day's satellite film (Meteosat IODC, visible light over the daylight hours) — one post, one video, three languages (tools/sat_fox.py, branch satfox)
@@ -4614,6 +4625,7 @@ async function handle0(up, env) {
   if (kind === 'FV') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, k, m] = cb.data.split(':'); return fdMedia(env, chat.id, lang, key, k, m); }
   if (kind === 'DQ') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return dvidSend(env, chat.id, lang); }  // DV is the dynamics videos (weeks/month)
   if (kind === 'GB') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return globeSend(env, chat.id, lang); }  // GL is the group language setting
+  if (kind === 'UD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return udSend(env, chat.id, lang); }
   if (kind === 'R7') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return id && id !== 'menu' ? r7Send(env, chat.id, lang, id) : r7Menu(env, chat.id, lang); }
   if (kind === 'FD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, rid] = cb.data.split(':'); return key ? fdSend(env, chat.id, lang, key, rid) : fdMenu(env, chat.id, lang); }
   if (kind === 'RA') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id && id !== lang ? raSend(env, chat.id, lang, id) : raMenu(env, chat.id, lang); }

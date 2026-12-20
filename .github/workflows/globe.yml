@@ -6,7 +6,7 @@ on:
     inputs:
       stills: {description: 'only these stills (seconds, comma-separated) to the globe-test branch', default: ''}
       clip: {description: 'a preview: seconds from,to — the old and the new motion one above the other, to globe-test', default: ''}
-      set: {description: 'world = the world alone (world → America → Europe → Asia → world), empty = with Uzbekistan', default: ''}
+      set: {description: 'world (default) = the world alone → branch world7; all = with Uzbekistan → branch globe', default: 'world'}
 permissions: {contents: write, actions: read}
 concurrency: {group: globe, cancel-in-progress: true}
 jobs:
@@ -37,7 +37,7 @@ jobs:
         with: {name: e7, path: data}
       - uses: actions/cache@v4
         with: {path: tex, key: globe-tex-v1}
-      - env: {GLOBE_SET: '${{ github.event.inputs.set }}'}
+      - env: {GLOBE_SET: "${{ github.event.inputs.set || 'world' }}"}
         run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter libcairo2 >/dev/null
           pip install -q numpy opencv-python-headless cairocffi requests scikit-image
@@ -60,7 +60,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {pattern: 'globe-*', path: parts, merge-multiple: true}
       - run: |
-          ls -la parts; B=globe; [ -n "${{ github.event.inputs.stills }}${{ github.event.inputs.clip }}" ] && B=globe-test; [ "${{ github.event.inputs.set }}" = world ] && [ "$B" = globe ] && B=world
+          ls -la parts; B=globe; [ -n "${{ github.event.inputs.stills }}${{ github.event.inputs.clip }}" ] && B=globe-test; [ "${{ github.event.inputs.set || 'world' }}" = world ] && [ "$B" = globe ] && B=world7
           ls parts/*.mp4 >/dev/null 2>&1 || [ "$B" = globe-test ] || { echo 'no videos'; exit 1; }
           cd parts && git init -q && git checkout -q -b $B && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "globe $(date -u +%F' '%H:%M)"
