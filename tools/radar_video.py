@@ -113,6 +113,41 @@ def t_classes():
     return np.array([T_CMAP(float(min(max(x, 0.0), 1.0))) for x in c], np.float32)
 
 
+def _p_cmap():
+    from matplotlib.colors import LinearSegmentedColormap
+    return LinearSegmentedColormap.from_list('p', [(0, '#a3243a'), (0.25, '#f08a7e'), (0.47, '#f6efe9'), (0.5, '#f4f4f2'), (0.55, '#e3ecf8'), (0.78, '#7fa7e6'), (1, '#203f9c')])
+
+
+P_CMAP = _p_cmap()
+
+
+def pressure_tracks(d, h0, n):
+    """the centres of the cyclones (≤ 1008 hPa) and anticyclones (≥ 1025 hPa) every 3 h, linked into paths by the nearest next centre"""
+    from scipy.ndimage import minimum_filter, maximum_filter
+    pts = []
+    for h in np.arange(0, n + 0.01, 3.0):
+        P = gaussian_filter(d.pres(h0 + h), 1.8); w = int(round(8 / RES)) | 1; out = []
+        for kind, f, ok in (('L', minimum_filter, lambda v: v <= 1008), ('H', maximum_filter, lambda v: v >= 1025)):
+            e = (P == f(P, size=w, mode='nearest')); ys, xs = np.nonzero(e)
+            for y, x in zip(ys, xs):
+                if 2 < y < P.shape[0] - 3 and 2 < x < P.shape[1] - 3 and ok(P[y, x]): out.append((kind, float(P[y, x]), float(d.lon[x]), float(d.lat[y])))
+        out.sort(key=lambda c: -abs(c[1] - 1013)); keep = []   # one centre per 12° (the strongest)
+        for c in out:
+            if all(k[0] != c[0] or math.hypot((c[2] - k[2]) * math.cos(math.radians(c[3])), c[3] - k[3]) > 12 for k in keep): keep.append(c)
+        pts.append((h, keep))
+    tracks = []
+    for h, out in pts:
+        used = set()
+        for tr in tracks:
+            if tr['end'] != h - 3: continue
+            k0, p0, lo0, la0 = tr['pts'][-1][1:]
+            best = min(((math.hypot((c[2] - lo0) * math.cos(math.radians(la0)), c[3] - la0), i) for i, c in enumerate(out) if c[0] == k0 and i not in used), default=None)
+            if best and best[0] <= 6.0: i = best[1]; used.add(i); tr['pts'].append((h,) + out[i]); tr['end'] = h
+        for i, c in enumerate(out):
+            if i not in used: tracks.append(dict(end=h, pts=[(h,) + c]))
+    return [t for t in tracks if len(t['pts']) >= 4]
+
+
 def t_steps_cmap():  # the legend of 4 °C classes as one bar: the very same steps as on the map
     from matplotlib.colors import ListedColormap
     C = t_classes(); v = np.linspace(T_MIN, T_MAX, 288); return ListedColormap([tuple(C[np.digitize(x, TE)][:3]) for x in v])
@@ -145,6 +180,12 @@ class Data:
         s = self.tsteps; i = int(np.clip(np.searchsorted(s, h, side='right') - 1, 0, len(s) - 2)); w = float(np.clip((h - s[i]) / (s[i + 1] - s[i]), 0, 1))
         return self.U[i] * (1 - w) + self.U[i + 1] * w, self.V[i] * (1 - w) + self.V[i + 1] * w
 
+    def pres(self, h):  # mean sea-level pressure, hPa, linear in time (20.12.2026: the cyclones and anticyclones video)
+        P = getattr(self, 'P', None)
+        if P is None: return None
+        i = int(np.clip(np.searchsorted(self.tsteps, h) - 1, 0, len(self.tsteps) - 2)); a, b = self.tsteps[i], self.tsteps[i + 1]; w = float(np.clip((h - a) / max(1, b - a), 0, 1))
+        return P[i] * (1 - w) + P[i + 1] * w
+
     def prate(self, h):  # mm/h: linear between the centres of the windows
         c = np.array(self.psteps, float) - np.array(self.pwin, float) / 2; i = int(np.clip(np.searchsorted(c, h, side='right') - 1, 0, len(c) - 2)); w = float(np.clip((h - c[i]) / (c[i + 1] - c[i]), 0, 1))
         return self.rate[i] * (1 - w) + self.rate[i + 1] * w
@@ -176,6 +217,7 @@ def load_real(prob_npz, wx_npz):
     D = Data(run, ts, Tg, steps, wins, Rg, lon, lat)
     if CLOUDS and 'C' in X.files: D.C = np.clip(sample(X['C'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1), 0, 100)
     if 'Y' in X.files: D.Y = sample(X['Y'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 0).astype(np.uint8)
+    if 'P' in X.files: D.P = sample(X['P'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1)
     if 'U' in X.files and 'V' in X.files:
         D.U = sample(X['U'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1); D.V = sample(X['V'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1)
     return D
@@ -192,6 +234,8 @@ def synth(run=None):
         cx = 52 + s * 0.30; band = np.exp(-(((LO - cx) / 3.5) ** 2 + ((LA - (44 + 0.08 * (LO - 60))) / 5.5) ** 2)); cell = np.exp(-(((LO - (cx - 5)) / 2) ** 2 + ((LA - 47) / 2) ** 2)) * 1.5
         R.append(np.clip((band * 1.6 + cell) * (0.5 + base) * 2.0 - 0.15, 0, None).astype(np.float32) / 3)
     D = Data(run, steps, T, psteps, pw, np.stack(R), lon, lat, synthetic=True)
+    LO, LA = np.meshgrid(lon, lat)   # a test pressure: a high drifting east-south-east, a low drifting north-east
+    D.P = np.stack([(1013 + 34 * np.exp(-(((LO - 55 - s_ * 0.12) / 14) ** 2 + ((LA - 50 + s_ * 0.03) / 9) ** 2)) - 26 * np.exp(-(((LO - 20 - s_ * 0.2) / 10) ** 2 + ((LA - 58 - s_ * 0.02) / 7) ** 2))).astype(np.float32) for s_ in steps])
     if CLOUDS: D.C = np.stack([np.clip(110 * np.exp(-(((LO - (52 + s * 0.3)) / 9) ** 2 + ((LA - 45) / 9) ** 2)) + 60 * base - 20, 0, 100).astype(np.float32) for s in steps])
     D.U = np.stack([(6 + 5 * np.sin((LA - 40) / 3 + s / 12) + 3 * base).astype(np.float32) for s in steps]); D.V = np.stack([(2 * np.cos((LO - 60) / 6 - s / 10)).astype(np.float32) for s in steps])
     return D
@@ -493,13 +537,14 @@ class Radar:
         F.add_artist(plt.Rectangle((0, 1 - Y['head']), 1, Y['head'], transform=F.transFigure, fc='white', ec='none', zorder=1)); F.add_artist(plt.Rectangle((0, 1 - Y['head'] - 0.002), 1, 0.002, transform=F.transFigure, fc='#d9531e', ec='none', zorder=2))
         mark(F, Y['logo'][0], Y['logo'][1], Y['logo'][2], ink='#14233a', zorder=5); F.text(Y['osmon'][0], Y['osmon'][1], 'osmon', fontsize=26, fontweight='bold', color='#14233a', va='center')
         self.when = F.text(Y['when'][0], Y['when'][1], '', fontsize=21, fontweight='bold', color='#d9531e', ha='right', va='center'); self.when2 = F.text(Y['when'][0], Y['when'][2], '', fontsize=13, color='#5b6b7e', ha='right', va='center')
-        title = f"{self.X['p'] if which == 'precip' else self.X['w'] if which == 'wind' else self.X['t']} · {self.X['h72']}"
+        title = f"{self.X['p'] if which == 'precip' else self.X['w'] if which == 'wind' else {'ru': 'Циклоны и антициклоны', 'uz': 'Siklonlar va antisiklonlar', 'en': 'Cyclones and anticyclones'}[self.L] if which == 'pressure' else self.X['t']} · {self.X['h72']}"
         if Y.get('only'): title = {'ru': 'Метеограмма', 'uz': 'Meteogramma', 'en': 'Meteogram'}[self.L] + ' · ' + self.X['h72']; self.X = dict(self.X, area={'ru': 'Ташкент', 'uz': 'Toshkent', 'en': 'Tashkent'}[self.L])
         if layout in ('port', 'portm', 'mgv', 'vert'): F.text(Y['title'][0], Y['title'][1], f"{title} · {self.X['area']}", fontsize=Y['title'][2], fontweight='bold', color='white', ha='center', va='center', bbox=dict(boxstyle='round,pad=0.5', fc='#14233a', ec='none', alpha=0.85), zorder=20)
         else: F.text(0.14, 0.958, f"{title} · {self.X['area']}", fontsize=21, fontweight='bold', color='#14233a', ha='left', va='center', zorder=20)
         # legend
         self.tcls = t_classes()
-        self.legend_pro() if AREA == 'world' and layout == 'land' else self.legend()
+        if which == 'pressure': self.tracks = pressure_tracks(data, self.h0, self.n)
+        self.legend_pro() if AREA == 'world' and layout == 'land' and which != 'pressure' else self.legend()
         # chart
         if Y.get('meteo'): self.meteo_setup(); self.footer()
         elif Y.get('chart'): self.chart_setup(); self.footer()
@@ -530,6 +575,19 @@ class Radar:
         F, X = self.fig, self.X; Y = self.lay
         if Y.get('legbox') and self.which not in ('wind', 'temp', 'precip'): bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.93, zorder=2))
         ax = F.add_axes(Y['leg']); ax.set_zorder(4); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
+        if self.which == 'pressure':   # the pressure: blue = high (anticyclone), red = low (cyclone); the isobars every 4 hPa
+            ax.remove(); from matplotlib.patches import Rectangle as Rc
+            F.add_artist(Rc((0, 0), 1, 0.1, transform=F.transFigure, fc='white', ec='none', zorder=1))
+            vt = self.lay is LAY.get('vert'); x0, w = (0.04, 0.92) if vt else (0.02, 0.40); yb = 0.012 if vt else 0.018; s_ = 1.25 if vt else 1.0
+            lax = F.add_axes([x0, yb + 0.014, w, 0.014]); lax.set_zorder(4); lax.imshow(np.linspace(0, 1, 512)[None, :], cmap=P_CMAP, aspect='auto', extent=(980, 1050, 0, 1)); lax.axis('off')
+            for v in range(980, 1051, 10): F.text(x0 + w * (v - 980) / 70, yb + 0.004, str(v) + (' гПа' if v == 1050 and self.L == 'ru' else ' gPa' if v == 1050 and self.L == 'uz' else ' hPa' if v == 1050 else ''), fontsize=10 * s_, color='#2b3a4d', ha='center' if v < 1050 else 'right', va='center')
+            HL = {'ru': ('Н', 'В', 'циклон', 'антициклон', 'путь центра'), 'uz': ('P', 'Y', 'siklon', 'antisiklon', 'markaz yo‘li'), 'en': ('L', 'H', 'cyclone', 'anticyclone', 'path')}[self.L]
+            ky = yb + 0.052
+            for k, (ch, col, txt) in enumerate(((HL[0], '#d23a3a', HL[2]), (HL[1], '#2f62d9', HL[3]))):
+                x = x0 + 0.012 + k * w * 0.36; F.text(x, ky, ch, fontsize=14 * s_, fontweight='bold', color='white', ha='center', va='center', bbox=dict(boxstyle='circle,pad=0.22', fc=col, ec='white', lw=1.6))
+                F.text(x + 0.016 * (1.6 if vt else 1), ky, txt, fontsize=12 * s_, color='#2b3a4d', va='center')
+            xp = x0 + w * 0.74; F.add_artist(plt.Line2D([xp, xp + 0.03 * (1.6 if vt else 1)], [ky, ky], transform=F.transFigure, color='#555', lw=2.4)); F.text(xp + 0.036 * (1.6 if vt else 1), ky, HL[4], fontsize=12 * s_, color='#2b3a4d', va='center')
+            return
         if self.which == 'wind':
             ax.remove(); from matplotlib.patches import Rectangle as Rc
             bx = (0.014, 0.018, 0.40, 0.15); F.add_artist(Rc(bx[:2], bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.95, zorder=2))
@@ -729,12 +787,33 @@ class Radar:
         d = self.d; x = (c[4] - d.lon[0]) / RES; y = (d.lat[0] - c[5]) / RES
         if which == 'temp': a = d.temp(h)
         elif which == 'wind': u, v = d.wind(h); a = np.hypot(u, v)
+        elif which == 'pressure': a = d.pres(h)
         else: a = d.prate(h) * 3.0
         return float(map_coordinates(a, [[y], [x]], order=1, mode='nearest')[0])
 
     def frame(self, h):  # h: hours after self.h0 (float)
         d = self.d; hh = self.h0 + h; ax = self.mapax; T = d.temp(hh)
-        if self.which == 'wind':
+        if self.which == 'pressure':
+            Pf = gaussian_filter(d.pres(hh), 1.2); img = P_CMAP(np.clip((Pf - 980) / 70, 0, 1)).astype(np.float32); img[..., 3] = 0.62
+            for c_ in getattr(self, '_pc', []): c_.remove()
+            self._pc = []; L = np.arange(960, 1080, 4)
+            cs = ax.contour(d.lon, d.lat, Pf, levels=L, colors='#1d2b44', linewidths=[1.6 if v % 20 == 0 else 0.8 for v in L], alpha=0.55, zorder=4)
+            self._pc.append(cs)
+            for a_ in getattr(self, '_pa', []): a_.remove()
+            self._pa = []; HL = {'ru': ('Н', 'В'), 'uz': ('P', 'Y'), 'en': ('L', 'H')}[self.L]
+            for tr in self.tracks:   # the paths so far and the centre now (the depth of the colour by how deep it is)
+                P_ = [p for p in tr['pts'] if p[0] <= h + 1e-6]
+                if not P_ or tr['pts'][0][0] > h or tr['end'] < h - 3: continue
+                kind = P_[-1][1]; col = '#d23a3a' if kind == 'L' else '#2f62d9'
+                xs = [p[3] for p in P_]; ys = [p[4] for p in P_]
+                if len(P_) > 1: self._pa += ax.plot(xs, ys, '-', color=col, lw=2.6, alpha=0.75, zorder=6, solid_capstyle='round'); self._pa += ax.plot(xs[::4], ys[::4], 'o', color=col, ms=4, alpha=0.8, zorder=6)
+                k = int(np.searchsorted([p[0] for p in tr['pts']], h)); k = min(k, len(tr['pts']) - 1); p1 = tr['pts'][k]; p0 = tr['pts'][max(0, k - 1)]
+                w_ = 0 if p1[0] == p0[0] else (h - p0[0]) / (p1[0] - p0[0]); lo = p0[3] + (p1[3] - p0[3]) * w_; la = p0[4] + (p1[4] - p0[4]) * w_; pv = p0[2] + (p1[2] - p0[2]) * w_
+                strong = pv <= 990 or pv >= 1040
+                self._pa.append(ax.text(lo, la, HL[0] if kind == 'L' else HL[1], fontsize=24 if strong else 19, fontweight='bold', color='white', ha='center', va='center', zorder=8,
+                                        bbox=dict(boxstyle='circle,pad=0.28', fc=col, ec='white', lw=2.4)))
+                self._pa.append(ax.text(lo, la - 2.1, f"{pv:.0f}", fontsize=12, fontweight='bold', color='#14233a', ha='center', va='top', zorder=8, bbox=dict(boxstyle='round,pad=0.2', fc='white', ec='none', alpha=0.9)))
+        elif self.which == 'wind':
             u, v = d.wind(hh); S = gaussian_filter(np.hypot(u, v), 1.2); img = W_L[np.clip(np.digitize(S, W_LEV) - 1, 0, len(W_L) - 1)].copy(); img[..., 3] = 0.9   # classes, as in the legend
             self._flow(u, v, S)
         elif self.which == 'temp':
@@ -752,8 +831,8 @@ class Radar:
         if PROJ: img = img[self.r0] * (1 - self.rw) + img[self.r1] * self.rw
         self.im.set_data(img)
         if STEP3: hh = round(hh / 3) * 3; h = hh - self.h0   # the label, the numbers and the cursor: the nearest 3-hour step
-        w = self.which if self.which in ('temp', 'wind') else 'precip'; ms = {'ru': 'м/с', 'uz': 'm/s', 'en': 'm/s'}[self.L]
-        fmt = lambda nm, v: (f"{nm} {v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°') if w == 'temp' else f"{nm} {v:.0f} {ms}" if w == 'wind' else (f"{nm} {v:.1f}" if v >= 0.1 else f"{nm} –"))
+        w = self.which if self.which in ('temp', 'wind', 'pressure') else 'precip'; ms = {'ru': 'м/с', 'uz': 'm/s', 'en': 'm/s'}[self.L]
+        fmt = lambda nm, v: (f"{nm} {v:.0f}" if w == 'pressure' else f"{nm} {v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°') if w == 'temp' else f"{nm} {v:.0f} {ms}" if w == 'wind' else (f"{nm} {v:.1f}" if v >= 0.1 else f"{nm} –"))
         for k, c in enumerate(CITIES):
             if k in self.lab: self.lab[k].set_text(fmt(c[1 + ['ru', 'uz', 'en'].index(self.L)], self.sample_city(c, hh, w)))
         for t, nm, r in self.rlab: t.set_text(fmt(nm, self.sample_city(('', '', '', '', r[3], r[4]), hh, w)))
@@ -761,7 +840,8 @@ class Radar:
             v = self.hr_dt(hh); b = self.d.run; E = lambda x: f"{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][x.weekday()]} {x.day:02d} {MON['en'][x.month - 1]} {x.year} {x.hour:02d} UTC"
             self.ecl.set_text(f"Base time: {E(b)}   Valid time: {E(v)}   Step: +{hh:.0f} h   ·   © ECMWF Open Data, IFS HRES 0.25° (CC-BY-4.0)")
         l = self.local(hh); self.when.set_text(f"{WD[self.L][l.weekday()]}, {l.day} {MONF[self.L][l.month - 1]} · {l.hour:02d}:{l.minute:02d}" if self.L != 'uz' else f"{WD[self.L][l.weekday()]}, {l.day}-{MONF['uz'][l.month - 1]} · {l.hour:02d}:{l.minute:02d}")   # the weekday and the month in full (20.12.2026)
-        if getattr(self, 'dstrip', None): self.days_update(h); self.when2.set_text(f"{self.X['tz']} · +{h:.0f} h")
+        self.when2.set_text(f"{self.X['tz']} · +{h:.0f} h")
+        if getattr(self, 'dstrip', None): self.days_update(h)
         if self.lay.get('meteo'):
             self.cur.set_xdata([h, h]); [x.set_xdata([h, h]) for x in self.cur2]; self.tdot.set_data([h], [float(np.interp(h, *self.mT))])
         elif self.lay.get('chart'): self.cur.set_xdata([h, h])
@@ -800,7 +880,7 @@ AS_CITIES = [('tas', 'Ташкент', 'Toshkent', 'Tashkent', 69.28, 41.31, 0),
     ('hkg', 'Гонконг', 'Gonkong', 'Hong Kong', 114.17, 22.32, 0), ('kbl', 'Кабул', 'Kobul', 'Kabul', 69.21, 34.56, 0), ('ula', 'Улан-Батор', 'Ulan-Bator', 'Ulaanbaatar', 106.91, 47.92, 0),
     ('ruh', 'Эр-Рияд', 'Ar-Riyod', 'Riyadh', 46.68, 24.71, 0), ('kar', 'Карачи', 'Karochi', 'Karachi', 67.01, 24.86, 0), ('dac', 'Дакка', 'Dakka', 'Dhaka', 90.41, 23.81, 0),
     ('irk', 'Иркутск', 'Irkutsk', 'Irkutsk', 104.28, 52.29, 0), ('ast', 'Астана', 'Ostona', 'Astana', 71.45, 51.17, 0)]
-AREAS7 = {'europe': ((-25.0, 65.5, 35.0, 66.0), EU_CITIES, ('Европа', 'Yevropa', 'Europe')), 'asia': ((35.0, 158.0, 5.0, 55.0), AS_CITIES, ('Азия', 'Osiyo', 'Asia'))}
+AREAS7 = {'eurasia': ((-12.0, 150.0, 12.0, 76.0), None, ('Евразия', 'Yevrosiyo', 'Eurasia')), 'europe': ((-25.0, 65.5, 35.0, 66.0), EU_CITIES, ('Европа', 'Yevropa', 'Europe')), 'asia': ((35.0, 158.0, 5.0, 55.0), AS_CITIES, ('Азия', 'Osiyo', 'Asia'))}
 
 
 def set_area(name):
@@ -809,19 +889,22 @@ def set_area(name):
     set_world(); REGION = name
     if name in AREAS7:
         EXT, CITIES, nm = AREAS7[name]
+        if CITIES is None: CITIES = [c for c in EU_CITIES if c[0] in ('lon', 'mos', 'ist', 'par', 'ber')] + AS_CITIES   # Eurasia: a few of Europe's and Asia's
         for L, w in zip(('ru', 'uz', 'en'), nm): TX[L]['area'] = w
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='ru,uz,en'); ap.add_argument('--which', default='precip,temp')
-    ap.add_argument('--step3', action='store_true'); ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port', 'portm', 'landm', 'mgh', 'mgv', 'vert']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
+    ap.add_argument('--step3', action='store_true'); ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port', 'portm', 'landm', 'mgh', 'mgv', 'vert']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia', 'eurasia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
     global CLOUDS, STEP3, EXT
     CLOUDS = a.clouds; STEP3 = a.step3
     if a.layout in ('portm', 'port') and a.area in (None, '', 'ca'): EXT = (54.0, 77.0, 33.0, 48.5)
     if a.layout == 'vert' and a.area in (None, '', 'ca'): EXT = (54.0, 76.5, 28.6, 54.0)   # the radar alone, vertical: a tall map
     if a.layout == 'landm' and a.area in (None, '', 'ca'): EXT = (40.0, 90.0, 35.0, 47.6)   # landscape: the wide strip of Central Asia   # portrait: Uzbekistan and its neighbours fill the square map
     if a.area == 'world': set_world()
-    elif a.area in AREAS7: set_area(a.area)
+    elif a.area in AREAS7:
+        set_area(a.area)
+        if a.area == 'eurasia' and a.layout == 'vert': EXT = (40.0, 96.0, 12.0, 74.0)   # vertical: the Siberian high's road to Central Asia
     if CLOUDS:
         for L, w in (('ru', 'Осадки и облака'), ('uz', 'Yog‘in va bulutlar'), ('en', 'Precipitation and clouds')): TX[L]['p'] = w
     if a.hours > 200:  # 15 days (19.12.2026 versions)

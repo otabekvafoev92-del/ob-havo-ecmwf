@@ -26,6 +26,10 @@ jobs:
           done; wait; tail -n 4 log_*.txt
           R="python -u -W ignore tools/radar_video.py"; A="e7/e7p.npz e7/e7w.npz --clouds --step3 --hours 168 --sub 2 --fps 12 --which precip --langs ru,uz"   # 20.12.2026: the radar and the meteogram apart
           (timeout 3600 $R out/v7 $A --layout vert) > log_v.txt 2>&1 & (timeout 2400 $R out/m7_mgh $A --layout mgh; timeout 2400 $R out/m7_mgv $A --layout mgv) > log_m.txt 2>&1 & wait; tail -n 3 log_v.txt log_m.txt
+          # 20.12.2026: cyclones and anticyclones apart (ECMWF msl, the centres' paths), landscape and vertical; + the card of the colour scales
+          PA="e7/e7p.npz e7/e7w.npz --step3 --hours 168 --sub 2 --fps 12 --which pressure --area eurasia --langs ru,uz"
+          (timeout 3600 $R out/pres $PA --layout land) > log_p.txt 2>&1 & (timeout 3600 $R out/pres_v $PA --layout vert) > log_pv.txt 2>&1 & wait; tail -n 3 log_p.txt log_pv.txt
+          for L in ru uz en; do python -W ignore tools/scales.py out/scales_$L.png --lang $L || true; done
           for A in ca world europe asia; do for W in precip temp; do f=out/$A/radar_${W}_ru.mp4; [ -f $f ] && ffmpeg -v error -y -ss 20 -i $f -frames:v 1 -q:v 3 out/$A/still_${W}_ru.jpg || true; done; done
           cd out && git init -q && git checkout -q -b radar7 && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar7 $(date -u +%F' '%H:%M)"
