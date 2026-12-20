@@ -3749,10 +3749,20 @@ async function snow15Tick(env, mi, day) {
   const r = await chanSnow15(env).catch(e => ({ ok: false, description: e && e.message }));
   if (!r || !r.ok) { console.log('snow15', r && r.description); const a = await kv(env, 'admin'); if (a) await tg(env, 'sendMessage', { chat_id: a, text: `❄️ snow15: ${r && r.description}` }); }
 }
+async function chanShort2(env, mi, day) {  // 20.12.2026 (the owner): «Bugun viloyatlarda» (9:16, extra_videos.py short) twice a day: 07:40 the day, 18:40 the night
+  const slot = mi >= 1120 ? 'pm' : mi >= 460 ? 'am' : null; if (!slot || (slot === 'am' && mi > 700)) return;
+  const key = `chan_short2_${day}_${slot}`; if (await kv(env, key)) return;
+  const b = await ghApi(env, 'branches/extra').then(r => r.ok ? r.json() : null).catch(() => null); if (!b) return;
+  const built = new Date(Date.parse(b.commit.commit.committer.date) + TZ * 3600e3), bh = built.getUTCHours();   // a fresh build of this half of the day
+  if (built.toISOString().slice(0, 10) !== day || (slot === 'pm' ? bh < 16 : bh >= 12)) { if (mi > (slot === 'pm' ? 1260 : 660)) await setKv(env, key, 'stale'); return; }
+  await setKv(env, key, '1'); const r = await sendExtra(env, CHAN, 'uz', 'short', true);
+  if (!r || !r.ok) { console.log('chanShort2', r && r.description); await setKv(env, key, ''); }
+}
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7) return;
   const mi = now.getUTCHours() * 60 + now.getUTCMinutes();
   await chanDvid(env, mi).catch(e => console.log('chanDvid', e && e.message));
+  await chanShort2(env, mi, day).catch(e => console.log('chanShort2', e && e.message));
   await snow15Tick(env, mi, day).catch(e => console.log('snow15', e && e.message));
   await globeAdminOnce(env, mi).catch(e => console.log('globe', e && e.message));
   // 18.12.2026 (the owner): no separate 07:30 air and mountain posts; they are buttons under the 07:10 morning post (BRIEF_KB)
