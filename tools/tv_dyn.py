@@ -75,7 +75,7 @@ class Dyn:
         hs = [x[0] for x in s.sl[:5]]; P = [s.pts(h) for h in hs]
         tot = [sum(p[j][2] for p in P) for j in range(len(CITY))]; j = int(np.argmax(tot))
         if tot[j] >= 1.0:
-            snow = min(p[j][0] for p in P) < 0.5
+            snow = max(P, key=lambda p: p[j][2])[j][0] < 0.5   # snow or rain by the temperature when it falls hardest
             return j, (s.E['snowin'] if snow else s.E['rainin']) + f' · {nm(s.L, j)}', f"{tot[j]:.0f} {s.E['mm']}".replace('0 ', '<1 ') if tot[j] >= 1 else '', 'snow' if snow else 'rain'
         tn = [min(p[j][0] for p in P) for j in range(len(CITY))]; j = int(np.argmin(tn))
         if tn[j] <= -5: return j, f"{s.E['frost']} {round(tn[j])}° · {nm(s.L, j)}".replace('-', '−'), '', 'frost'
@@ -101,7 +101,7 @@ class Dyn:
         D = s.D; R = cv2.remap(G.rain_at(D, h).astype(np.float32), s.mx, s.my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP) * 3
         T = cv2.remap(G.at(D, D.T, D.ts, h).astype(np.float32), s.mx, s.my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
         C = cv2.remap(G.at(D, D.C, D.ts, h).astype(np.float32), s.mx, s.my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
-        R, T, C = (cv2.GaussianBlur(x, (0, 0), 1.0) for x in (R, T, C))
+        R, T, C = (cv2.GaussianBlur(x, (0, 0), 2.6) for x in (R, T, C))   # no blocky 0.25° cells
         ca = np.clip((C - 45) / 55, 0, 1) * 0.32; ra = np.clip(np.log1p(np.maximum(R - 0.1, 0)) / math.log1p(6), 0, 1) ** 0.7 * 0.8
         snow = (T < 0.5)[..., None]; rc = np.where(snow, np.array([0.98, 0.96, 1.0]), np.array([0.2, 0.47, 0.92])); rc = np.where(snow & (ra[..., None] > 0.45), np.array([0.8, 0.76, 1.0]), rc)
         a = ra + ca * (1 - ra); col = (rc * ra[..., None] + (ca * (1 - ra))[..., None]) / np.maximum(a, 1e-6)[..., None]
