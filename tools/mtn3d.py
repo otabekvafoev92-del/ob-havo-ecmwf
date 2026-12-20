@@ -244,7 +244,7 @@ class Film:
         cold = (T - (s.R.z - 0) * 0.0) < 0.5   # T is at the model's ground; on the high ground it is colder still: snow where it is cold
         cold = cold | (s.R.z > 2400)
         inten = np.clip(np.log1p(np.maximum(R3 - 0.1, 0)) / math.log1p(6), 0, 1)
-        k0 = int(key); fz = np.nanmean([x['top']['fz'][min(k0, len(x['top']['fz']) - 1)] or 3000 for x in s.spots]); snowline = max(1200.0, min(4200.0, fz - 300))
+        k0 = int(key); fz = np.nanmean([x['top']['fz'][min(k0, len(x['top']['fz']) - 1)] or 3000 for x in s.spots]); snowline = max(1900.0, min(4000.0, fz + 500))   # the lasting snow cover: high ground only; fresh snow is drawn apart
         col = s.R.colours(snowline, inten * cold, inten * ~cold, np.clip((C - 50) / 50, 0, 1) * 0.8)
         if len(s.col_cache) > 6: s.col_cache.clear()
         s.col_cache[key] = col; return col
@@ -332,11 +332,12 @@ class Film:
         text(c, S['names'][LI[s.lang]], x0 + 28, y0 + 52, 38, WHITE, True, 'l', a); text(c, X['country'][S['flag']], x0 + w - 28, y0 + 52, 22, (0.8, 0.87, 1.0), True, 'r', a)
         tt = dt.datetime.fromisoformat(S['times'][ki]); night = tt.hour < 6 or tt.hour >= 18
         for r, (lv, el) in enumerate((('top', S['top_m']), ('base', S['base_m']))):
-            V = S[lv]; yy = y0 + 150 + r * 112; kd = kind(V['code'][ki]); GV.icon(c, kd if not (night and kd in ('sun', 'partly')) else 'cloud' if kd == 'partly' else kd, x0 + 70, yy, 74, t)
+            V = S[lv]; yy = y0 + 150 + r * 112; kd = kind(V['code'][ki]); kd = 'snow' if kd == 'rain' and V['t'][ki] < 0.5 else kd; GV.icon(c, kd if not (night and kd in ('sun', 'partly')) else 'cloud' if kd == 'partly' else kd, x0 + 70, yy, 74, t)
             text(c, f"{X['top'] if lv == 'top' else X['base']} · {el} {X['m']}", x0 + 130, yy - 18, 22, MUT, True, 'l', a)
             tv = V['t'][ki]; bg = GV.tbox_rgb(tv); rrect(c, x0 + 130, yy - 6, 104, 54, 12); c.set_source_rgba(*bg[0], a); c.fill()
             text(c, f"{round(tv):+d}°".replace('-', '−').replace('+0', '0'), x0 + 182, yy + 34, 34, bg[1], True, 'c', a)
             sn = V['snow'][ki] or 0; pr = V['prec'][ki] or 0; gs = (V['gust'][ki] or 0) / 3.6
+            cold = tv < 0.5; sn = max(sn, pr * 1.0) if cold else sn   # below freezing it falls as snow (≈ 1 cm per mm)
             info = f"{X['wind']} {gs:.0f} {X['ms']} · " + (f"{X['snow']} {sn:.1f} {X['cm']}" if sn >= 0.1 else f"{X['rainw']} {pr:.1f} mm" if pr >= 0.1 else X['none'])
             text(c, info, x0 + 252, yy + 30, 22, INK, True, 'l', a)
         fz = S['top']['fz'][ki]

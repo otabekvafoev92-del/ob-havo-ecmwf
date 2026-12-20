@@ -60,6 +60,16 @@ def main():
                           wind=g('wind_speed_10m'), gust=g('wind_gusts_10m'), code=g('weather_code'), t850=g('temperature_850hPa'), t700=g('temperature_700hPa'),
                           t500=g('temperature_500hPa'), w700=g('wind_speed_700hPa'), w500=g('wind_speed_500hPa'), fz=[round(x) if x is not None else None for x in fz])
             times = [H['time'][i] for i in ix]
+            if nm == 'top':   # the summit is in the free air: its temperature from 850 / 700 / 500 hPa at its own height (the 2 m value of the model's smooth ground is kept as t2m)
+                fa = []
+                for a8, a7, a5, z8, z7, z5, t2 in zip(lv['top']['t850'], lv['top']['t700'], lv['top']['t500'], g('geopotential_height_850hPa'), g('geopotential_height_700hPa'), g('geopotential_height_500hPa'), lv['top']['t']):
+                    pts = [(z, t) for z, t in ((z8, a8), (z7, a7), (z5, a5)) if z is not None and t is not None]
+                    v = t2
+                    for (za, ta), (zb, tb) in zip(pts, pts[1:]):
+                        if za <= el <= zb: v = ta + (tb - ta) * (el - za) / (zb - za)
+                    if pts and el < pts[0][0]: v = pts[0][1] + (pts[0][0] - el) * 0.0065
+                    fa.append(round(v, 1))
+                lv['top']['t2m'] = lv['top']['t']; lv['top']['t'] = fa
         res.append(dict(id=sid, flag=flag, names=names, lat=la, lon=lo, base_m=base, top_m=top, peak=peak, times=times, **lv))
         print(sid, 'top t', lv['top']['t'][:8], 'snow', lv['top']['snow'][:8], 'fz', lv['top']['fz'][:4], flush=True)
     (out / 'mtn3d.json').write_text(json.dumps(dict(made=dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), model='ECMWF IFS 0.25° (Open-Meteo)',
