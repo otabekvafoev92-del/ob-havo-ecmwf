@@ -625,7 +625,8 @@ class Radar:
         at.add_collection(LineCollection(seg, colors='white', linewidths=8.5, capstyle='round', zorder=2))
         days = {}
         for k in range(len(hs)): days.setdefault(self.local(hh[k]).date(), []).append(k)
-        for dd, ks in days.items():   # the day's high and low on the line
+        for di, (dd, ks) in enumerate(days.items()):   # the day's high and low on the line (15 days: every other day)
+            if self.n > 200 and di % 2: continue
             kx = max(ks, key=lambda k: T[k]); kn = min(ks, key=lambda k: T[k])
             for kk, va, off in ((kx, 'bottom', 0.9), (kn, 'top', -0.9)):
                 if 0 < hs[kk] < self.n: at.text(hs[kk], T[kk] + off, (f"{round(T[kk]):+d}°".replace('+0', '0').replace('-0°', '0°').replace('-', '−')), fontsize=12, fontweight='bold', color='#14233a', ha='center', va=va, zorder=4,
@@ -633,9 +634,9 @@ class Radar:
         pm = max(2.0, P.max() * 1.25); ap.set_ylim(0, pm)
         for k in range(len(hs)):
             if P[k] >= 0.05: ap.add_patch(plt.Rectangle((hs[k] - 1.2, 0), 2.4, P[k], color='#7d53d9' if SN[k] else '#2f7de0', lw=0, zorder=3))
-            if P[k] >= 0.5: ap.text(hs[k], P[k] + pm * 0.04, f"{P[k]:.1f}".replace('.', ',' if self.L == 'ru' else '.'), fontsize=9.5, color='#14233a', ha='center', va='bottom')
+            if P[k] >= 0.5 and self.n <= 200: ap.text(hs[k], P[k] + pm * 0.04, f"{P[k]:.1f}".replace('.', ',' if self.L == 'ru' else '.'), fontsize=9.5, color='#14233a', ha='center', va='bottom')
         ap.axhline(0, color='#14233a', alpha=0.3, lw=1); ap.text(-0.5, pm * 0.5, {'ru': 'мм/3ч', 'uz': 'mm/3s', 'en': 'mm/3h'}[self.L], fontsize=10, color='#5b6b7e', ha='right', va='center')
-        aw.set_ylim(0, 1); S = np.hypot(U, V); step = 2 if self.n <= 80 else 4
+        aw.set_ylim(0, 1); S = np.hypot(U, V); step = 2 if self.n <= 80 else 4 if self.n <= 200 else 8
         for k in range(0, len(hs), step):   # the wind: an arrow where it blows to, the speed under it, coloured by its class
             col = W_L[int(np.clip(np.digitize(S[k], W_LEV) - 1, 0, len(W_L) - 1))]; col = tuple(col[:3] * 0.75)
             aw.annotate('', xy=(hs[k] + U[k] / max(S[k], 0.1) * 0.9 * step / 2, 0.62 + V[k] / max(S[k], 0.1) * 0.22), xytext=(hs[k] - U[k] / max(S[k], 0.1) * 0.9 * step / 2, 0.62 - V[k] / max(S[k], 0.1) * 0.22),

@@ -23,6 +23,8 @@ jobs:
           timeout 3300 python -u -W ignore tools/radar_video.py radar npz/prob.npz npz/wx.npz --langs ru,uz,en --which precip,temp,wind --step3 --sub 4
           timeout 2400 python -u -W ignore tools/radar_video.py radar/meteo npz/prob.npz npz/wx.npz --langs ru,uz --which precip --step3 --sub 4 --layout portm || echo 'meteogram radar failed'   # 20.12.2026: 72 h with the Tashkent meteogram
           timeout 2400 python -u -W ignore tools/radar_video.py radar/meteoh npz/prob.npz npz/wx.npz --langs ru,uz --which precip --step3 --sub 4 --layout landm || echo 'meteogram radar (landscape) failed'
+          for Lo in portm landm; do D=meteo15; [ $Lo = landm ] && D=meteo15h   # 15 days (20.12.2026): days 8–15 are the ECMWF ensemble mean
+            timeout 3000 python -u -W ignore tools/radar_video.py radar/$D npz/prob.npz npz/wx.npz --langs ru,uz --which precip --step3 --hours 360 --sub 1 --fps 12 --layout $Lo || echo "15-day $Lo failed"; done
           cd radar && git init -q && git checkout -q -b radar && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar $(date -u +%F' '%H:%M)"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar
