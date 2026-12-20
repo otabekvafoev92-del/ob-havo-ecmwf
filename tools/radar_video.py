@@ -41,7 +41,7 @@ LAY = {
     'vert': dict(size=(1080, 1920), head=0.056, map=[0, 0.12, 1, 0.78], strip=[0.04, 0.035, 0.92, 0.045], vleg=[0.02, 0.36, 0.2, 0.40], logo=(0.042, 0.972, 48), osmon=(0.086, 0.972), when=(0.968, 0.979, 0.958), title=(0.5, 0.918, 18),
                  leg=[0.04, 0.068, 0.92, 0.014], leg_lab=0.055, leg_cap=(0.04, 0.085), leg_right=(0.965, 0.085), footer=(0.5, 0.0085, 'center', 10.5, False), wm=(0.5, 0.5)),
     'board': dict(size=(1920, 1080), head=0.062, map=[0.0, 0.0, 0.775, 0.938], logo=(0.022, 0.969, 44), osmon=(0.043, 0.969), when=(0.985, 0.979, 0.951), title=(0.5, 0.895, 17),
-                  legbox=True, legw=0.315, strip=[0.02, 0.03, 0.74, 0.06], board=True, vleg=[0.008, 0.25, 0.082, 0.56], px=0.775, wm=(0.35, 0.46), chart=None, leg=[3, 3, 0.1, 0.01], leg_lab=3, leg_cap=(3, 3), leg_right=(3, 3)),   # 21.12.2026: the «board» — the map on the left, the regions on the right (as the fog film)
+                  legbox=True, legw=0.315, strip=[0.012, 0.03, 0.755, 0.06], board=True, px=0.775, wm=(0.35, 0.46), chart=None, leg=[3, 3, 0.1, 0.01], leg_lab=3, leg_cap=(3, 3), leg_right=(3, 3)),   # 21.12.2026: the «board» — the map on the left, the regions on the right (as the fog film)
     'land': dict(size=(1920, 1080), head=0.068, map=[0, 0, 1, 0.932], logo=(0.024, 0.966, 46), osmon=(0.046, 0.966), when=(0.985, 0.976, 0.948), title=(0.5, 0.895, 17),
                  leg=[0.03, 0.062, 0.24, 0.022], leg_lab=0.04, leg_cap=(0.03, 0.098), leg_right=(0.27, 0.098), chart=None, wm=(0.5, 0.46), vleg=[0.008, 0.25, 0.075, 0.56], legbox=(0.014, 0.018, 0.272, 0.118), strip=[0.02, 0.03, 0.96, 0.06]),
 }
@@ -514,7 +514,7 @@ class Radar:
         self.lay = Y = (dict(LAY[layout], map=[0, 0.1, 1, 0.815], legbox=None) if AREA == 'world' and layout == 'land' else LAY[layout])
         if hours > 80 and layout in ('land', 'vert', 'board') and EXT[0] < TAS[0] < EXT[1] and EXT[2] < TAS[1] < EXT[3]:   # 7 and 15 days: Tashkent's chart under the map (20.12.2026, the owner)
             pw = which == 'pressure'
-            if layout == 'board': self.lay = Y = dict(Y, strip=None, tchart=[0.035, 0.05, 0.725, 0.12])
+            if layout == 'board': self.lay = Y = dict(Y, strip=None, tchart=[0.03, 0.062, 0.735, 0.11])
             elif layout == 'land': self.lay = Y = dict(Y, strip=None, tchart=[0.035, 0.05, 0.945, 0.12])
             else: self.lay = Y = dict(Y, strip=None, map=[0, 0.25, 1, 0.65], tchart=[0.075, 0.055, 0.89, 0.15])
         self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
@@ -616,6 +616,54 @@ class Radar:
     def hr_dt(self, h): return self.d.run + dt.timedelta(hours=float(h))
 
     def local(self, h): return self.hr_dt(h) + dt.timedelta(hours=TZ)
+
+    def legend_panel(self):
+        """The board's legend in the regions panel, under the list (21.12.2026, the owner: «легенду перевести направо»): the title and unit, the class
+        cells in a row (rain and snow for the precipitation), the values at the edges, the plain words, the thunderstorm"""
+        from matplotlib.patches import FancyBboxPatch as FB, Polygon as PG
+        F, L, Y = self.fig, self.L, self.lay; PX = Y.get('px', 0.70); INK, MUT = '#14233a', '#5b6b7e'
+        px = lambda v: v / self.W; py = lambda v: v / self.H
+        x0, x1, top = PX + 0.014, 0.988, 0.345
+        F.add_artist(plt.Rectangle((PX + 0.008, 0.372), 0.988 - PX - 0.008, 0.0012, transform=F.transFigure, fc='#dfe5ec', ec='none', zorder=11))
+        title = {'precip': {'ru': 'Осадки', 'uz': 'Yog‘in', 'en': 'Precipitation'}, 'temp': {'ru': 'Температура', 'uz': 'Harorat', 'en': 'Temperature'}, 'wind': {'ru': 'Ветер', 'uz': 'Shamol', 'en': 'Wind'}}[self.which][L]
+        unit = {'precip': {'ru': 'мм за 3 часа', 'uz': 'mm, 3 soatda', 'en': 'mm per 3 h'}, 'temp': {'ru': '°C', 'uz': '°C', 'en': '°C'}, 'wind': {'ru': 'м/с', 'uz': 'm/s', 'en': 'm/s'}}[self.which][L]
+        F.text(x0, top, title, fontsize=13.5, fontweight='bold', color=INK, va='center', zorder=12)
+        F.text(x1, top, unit, fontsize=10.5, fontweight='bold', color='#e0642a', ha='right', va='center', zorder=12, bbox=dict(boxstyle='round,pad=0.3,rounding_size=0.7', fc='#fff1e8', ec='none'))
+        land = np.array(matplotlib.colors.to_rgb('#f3f0e8'))
+        over = lambda c: tuple(np.array(c[:3]) * c[3] + land * (1 - c[3])) if len(c) == 4 else matplotlib.colors.to_rgb(c)
+        def row(xa, y, h, cols, edges=None, fm=str, every=1):
+            n = len(cols); g = px(2); cw = (x1 - xa - g * (n - 1)) / n
+            for i, c in enumerate(cols): F.add_artist(FB((xa + i * (cw + g), y), cw, h, boxstyle=f'round,pad=0,rounding_size={px(3)}', transform=F.transFigure, fc=c, ec='none', zorder=11))
+            if edges is not None:
+                for i, v in enumerate(edges):
+                    if i % every == 0: F.text(xa + i * (cw + g) - (g / 2 if i else 0), y - py(5), fm(v), fontsize=9, color=INK, ha='center', va='top', zorder=12, fontweight='bold' if v == 0 and self.which == 'temp' else 'normal')
+            return lambda i: xa + i * (cw + g)
+        def words(edge, y, G):
+            for a_, b_, nm in G:
+                xa, xb = edge(a_) + px(3), edge(b_) - px(5); F.add_artist(plt.Line2D([xa, xa, xb, xb], [y + py(5), y, y, y + py(5)], transform=F.transFigure, color='#b9c3cf', lw=1.1, zorder=11))
+                F.text((xa + xb) / 2, y - py(3), nm, fontsize=9, color=MUT, ha='center', va='top', zorder=12)
+        fmm = lambda v: f'{v:g}'.replace('.', ',')
+        if self.which == 'precip':
+            n = len(P_LEV) - 1; xa = x0 + px(64); h = py(20); y1_, y2_ = top - py(36), top - py(36) - py(26)
+            row(xa, y1_, h, [over(RAIN_L[min(i, len(RAIN_L) - 1)]) for i in range(n)])
+            e = row(xa, y2_, h, [over(SNOW_L[min(i, len(SNOW_L) - 1)]) for i in range(n)], P_LEV, fmm)
+            for yy, nm, col in ((y1_, {'ru': 'дождь', 'uz': 'yomg‘ir', 'en': 'rain'}[L], '#2f7de0'), (y2_, {'ru': 'снег', 'uz': 'qor', 'en': 'snow'}[L], '#7b4fd6')):
+                F.text(x0, yy + h / 2, nm, fontsize=10.5, fontweight='bold', color=col, va='center', zorder=12)
+            G = {'ru': ['слабый', 'умер.', 'сильн.', 'оч. сильн.'], 'uz': ['kuchsiz', 'o‘rtacha', 'kuchli', 'juda kuchli'], 'en': ['light', 'moder.', 'heavy', 'very heavy']}[L]
+            words(e, y2_ - py(26), [(0, 3, G[0]), (3, 6, G[1]), (6, 8, G[2]), (8, 10, G[3])])
+            by = y2_ - py(66); la_ = F.add_axes([x0, by - py(10), px(20), py(20)]); la_.set_xlim(-1, 1); la_.set_ylim(-1.1, 1.1); la_.axis('off'); la_.set_zorder(13)
+            la_.scatter([0], [0], marker=BOLT, s=190, c='#ffc21a', edgecolors='#5c3d00', linewidths=1.0)
+            F.text(x0 + px(24), by, {'ru': 'гроза (ECMWF: энергия неустойчивости)', 'uz': 'momaqaldiroq (ECMWF)', 'en': 'thunderstorm (ECMWF CAPE)'}[L], fontsize=9.5, color=MUT, va='center', zorder=12)
+        elif self.which == 'temp':
+            cols = [over(tuple(list(c[:3]) + [0.92])) for c in self.tcls[1:-1]]; h = py(22); y_ = top - py(40)
+            e = row(x0, y_, h, cols, TE[:len(cols) + 1], lambda v: (f'+{v}' if v > 0 else str(v).replace('-', '−')), every=2)
+            G = {'ru': ['мороз', 'холодно', 'прохладно', 'тепло', 'жарко'], 'uz': ['qattiq sovuq', 'sovuq', 'salqin', 'iliq', 'issiq'], 'en': ['frost', 'cold', 'cool', 'warm', 'hot']}[L]
+            ix = lambda v: TE.index(v); words(e, y_ - py(30), [(0, ix(-16), G[0]), (ix(-16), ix(0), G[1]), (ix(0), ix(12), G[2]), (ix(12), ix(24), G[3]), (ix(24), len(cols), G[4])])
+        else:
+            n = len(W_LEV) - 1; h = py(22); y_ = top - py(40)
+            e = row(x0, y_, h, [W_C[i] for i in range(n)], W_LEV, str)
+            G = {'ru': ['слабый', 'умер.', 'сильный', 'оч. сильн.', 'шторм'], 'uz': ['kuchsiz', 'mo‘tadil', 'kuchli', 'j. kuchli', 'bo‘ron'], 'en': ['light', 'moder.', 'strong', 'v. strong', 'storm']}[L]
+            iw = lambda v: W_LEV.index(v); words(e, y_ - py(30), [(0, iw(6), G[0]), (iw(6), iw(10), G[1]), (iw(10), iw(15), G[2]), (iw(15), iw(22), G[3]), (iw(22), n, G[4])])
 
     def legend_vert(self):
         """The legend standing up at the left edge of the map, in every film (21.12.2026, the owner: «легенду ставь вертикально во всех видео, чтобы
@@ -780,7 +828,7 @@ class Radar:
                'wind': {'ru': 'м/с, на 10 м · каждые 3 часа', 'uz': 'm/s, 10 m · har 3 soatda', 'en': 'm/s at 10 m · every 3 h'}}.get(self.which, {}).get(L, '')
         F.text(PX + 0.014, 0.895, ttl, fontsize=15, fontweight='bold', color=INK, va='center', zorder=12); F.text(PX + 0.014, 0.866, sub, fontsize=10.5, color=MUT, va='center', zorder=12)
         order = [k for k, r in enumerate(REGIONS) if 'Ташкент' not in r[0]] + [k for k, r in enumerate(REGIONS) if 'Ташкент' in r[0]]
-        n = len(order); y0, y1 = 0.80, 0.075; dy = (y0 - y1) / n; self.bd_rows = []
+        n = len(order); y0, y1 = 0.80, 0.385; dy = (y0 - y1) / n; self.bd_rows = []
         for j, k in enumerate(order):
             r = REGIONS[k]; y = y0 - (j + 0.5) * dy; city = r[0] == 'г. Ташкент'
             if city: F.add_artist(FB((PX + 0.006, y - dy * 0.45), 0.988 - PX - 0.006, dy * 0.9, boxstyle='round,pad=0,rounding_size=0.005', transform=F.transFigure, fc='#fff1e8', ec='none', zorder=11))
@@ -789,8 +837,8 @@ class Radar:
             bar = plt.Rectangle((PX + 0.094, y - 0.006), 0.001, 0.012, transform=F.transFigure, fc='#9aa5b1', ec='none', zorder=13); F.add_artist(bar)
             v = F.text(0.99, y, '', fontsize=11.5, fontweight='bold', color=INK, ha='right', va='center', zorder=13)
             self.bd_rows.append((k, bar, v))
-        F.text(PX + 0.014, 0.052, 'ECMWF IFS · open data', fontsize=10, color=MUT, va='center', zorder=12)
-        F.text(PX + 0.014, 0.026, '@osmon_obhavo · @ObHavo_ECMWF_bot', fontsize=9.5, fontweight='bold', color=INK, va='center', zorder=12)
+        F.text(PX + 0.014, 0.046, 'ECMWF IFS · open data', fontsize=10, color=MUT, va='center', zorder=12)
+        F.text(PX + 0.014, 0.022, '@osmon_obhavo · @ObHavo_ECMWF_bot', fontsize=9.5, fontweight='bold', color=INK, va='center', zorder=12)
         self.bd = True
 
     def board_update(self, hh):
@@ -823,7 +871,7 @@ class Radar:
         if Y.get('legbox') and self.which not in ('wind', 'temp', 'precip'): bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.93, zorder=2))
         ax = F.add_axes(Y['leg']); ax.set_zorder(4); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
         if self.which in ('precip', 'temp', 'wind', 'pressure') and (Y.get('legbox') or Y.get('strip') or Y.get('tchart') or Y.get('board')) and not CLOUDS and Y.get('chart') is None:
-            ax.remove(); (self.legend_vert() if Y.get('vleg') else self.legend_world()); return
+            ax.remove(); (self.legend_panel() if Y.get('board') else self.legend_vert() if Y.get('vleg') else self.legend_world()); return
         if self.which == 'pressure':   # the pressure: blue = high (anticyclone), red = low (cyclone); the isobars every 4 hPa
             ax.remove(); from matplotlib.patches import Rectangle as Rc
             F.add_artist(Rc((0, 0), 1, 0.1, transform=F.transFigure, fc='white', ec='none', zorder=1))
