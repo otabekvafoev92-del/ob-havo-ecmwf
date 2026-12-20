@@ -1876,8 +1876,8 @@ function replyKb(env, lang, id) {  // 06.12.2026: the main menu is no longer a k
   const p = (a, b) => [...k(...a), ...k(...b)];
   return { inline_keyboard: [k(M.now, 'now'), p([M.today, 'today'], [M.tomorrow, 'tomorrow']), p([M.hourly, 'hourly'], [M.days, 'days']),
     [{ text: R72BTN[lang] || R72BTN.ru, callback_data: `MM:${lang}:radar` }, { text: R7BTN[lang] || R7BTN.ru, callback_data: `R7:${lang}` }],
-    [{ text: GLBTN[lang] || GLBTN.ru, callback_data: `GB:${lang}` }, { text: UDBTN[lang] || UDBTN.ru, callback_data: `UD:${lang}` }],
-    [...k(M.maps, 'maps'), { text: FDBTN[lang] || FDBTN.ru, callback_data: `FD:${lang}` }], k(M.alerts, 'alerts'), p([M.loc, 'loc'], [M.settings, 'settings'])] };
+    [{ text: GLBTN[lang] || GLBTN.ru, callback_data: `GB:${lang}` }, ...k(M.maps, 'maps')],   // 20.12.2026 (the owner): «Uzbekistan · 3 days» removed
+    [{ text: FDBTN[lang] || FDBTN.ru, callback_data: `FD:${lang}` }], k(M.alerts, 'alerts'), p([M.loc, 'loc'], [M.settings, 'settings'])] };
 }
 const SUBM = {  // the small menus behind the big buttons
   ru: { fc: '🌤 <b>Прогноз</b> — что показать?', mtnair: '🏔 <b>Горы и воздух</b>', settings: '⚙️ <b>Настройки</b>', week: '📆 Неделя по дням', photo: '🖼 График на 15 дней (фото)', country: '🌍 Страна и континент', remind: '⏰ Присылать прогноз на 15 дней каждый день' },
@@ -3695,7 +3695,7 @@ async function udSend(env, chat, lang) {  // 20.12.2026: Uzbekistan · 3 days wi
   const X = { uz: ['🇺🇿 <b>O‘zbekiston · 3 kun</b>\nG‘arb, markaz, Toshkent va vodiy: kunduz va tun, asosiy voqea, 3 kunlik xulosa. ECMWF IFS, har 3 soat.', 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.'],
     ru: ['🇺🇿 <b>Узбекистан · 3 дня</b>\nЗапад, центр, Ташкент и долина: день и ночь, главное событие, итог на 3 дня. ECMWF IFS, шаг 3 часа.', 'Пока не готово — попробуйте чуть позже.'] }[L];
   if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: X[1] });
-  const r = await sendBranchVideo(env, chat, `https://raw.githubusercontent.com/${REPO}/${sha}/dyn_${L}.mp4`, X[0], { inline_keyboard: [[{ text: GLBTN[lang] || GLBTN.ru, callback_data: `GB:${lang}` }]] }, `uzdyn_${L}.mp4`);
+  const r = await sendBranchVideo(env, chat, `https://raw.githubusercontent.com/${REPO}/${sha}/dyn_${L}.mp4`, X[0], { inline_keyboard: [] }, `uzdyn_${L}.mp4`);
   if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: X[1] }); return r;
 }
 async function globeSend(env, chat, lang) {  // docs/globe2-prompt.md: two videos — 1) clouds · precipitation · thunderstorms, 2) temperature · wind
@@ -4638,7 +4638,7 @@ async function handle0(up, env) {
   if (kind === 'FV') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, k, m] = cb.data.split(':'); return fdMedia(env, chat.id, lang, key, k, m); }
   if (kind === 'DQ') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return dvidSend(env, chat.id, lang); }  // DV is the dynamics videos (weeks/month)
   if (kind === 'GB') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return globeSend(env, chat.id, lang); }  // GL is the group language setting
-  if (kind === 'UD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return udSend(env, chat.id, lang); }
+  if (kind === 'UD') return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: lang === 'uz' ? 'Bu bo‘lim olib tashlandi.' : 'Этот раздел убран.', show_alert: true }).catch(() => {});
   if (kind === 'R7') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return id && id !== 'menu' ? r7Send(env, chat.id, lang, id) : r7Menu(env, chat.id, lang); }
   if (kind === 'FD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, rid] = cb.data.split(':'); return key ? fdSend(env, chat.id, lang, key, rid) : fdMenu(env, chat.id, lang); }
   if (kind === 'RA') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id && id !== lang ? raSend(env, chat.id, lang, id) : raMenu(env, chat.id, lang); }
