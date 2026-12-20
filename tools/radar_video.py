@@ -642,7 +642,8 @@ class Radar:
         for dd, ks in days.items():   # the days along the bottom, the midnights as lines
             k0 = ks[0]; xm = np.mean([hs[k] for k in ks])
             if hs[k0] > 0: [a.axvline(hs[k0] - 1.5, color='#14233a', alpha=0.25, lw=1, zorder=1) for a in (at, ap, aw)]
-            if 0 <= xm <= self.n: F.text(x0 + w * xm / self.n, Y['day_y'], f"{WD[self.L][dd.weekday()]} {dd.day:02d}.{dd.month:02d}", fontsize=12.5, fontweight='bold', color='#14233a', ha='center', va='center')
+            lab = f"{WD[self.L][dd.weekday()]} {dd.day:02d}.{dd.month:02d}" if self.n <= 80 else f"{WD[self.L][dd.weekday()][:2]} {dd.day}"   # 7 days: short names
+            if 0 <= xm <= self.n and len(ks) >= (3 if self.n <= 80 else 5): F.text(x0 + w * xm / self.n, Y['day_y'], lab, fontsize=12.5, fontweight='bold', color='#14233a', ha='center', va='center')
         nm = c[1 + ['ru', 'uz', 'en'].index(self.L)]
         F.text(x0, y0 + h + 0.012, f"{nm} · " + {'ru': 'метеограмма: облака, температура, осадки, ветер', 'uz': 'meteogramma: bulut, harorat, yog‘in, shamol', 'en': 'meteogram: clouds, temperature, precipitation, wind'}[self.L],
                fontsize=14, fontweight='bold', color='#14233a', va='bottom')
