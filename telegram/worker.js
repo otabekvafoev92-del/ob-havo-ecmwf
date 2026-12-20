@@ -1009,6 +1009,18 @@ async function ustoryOwner(env, now, day) {
   const r = await tg(env, 'sendMediaGroup', { chat_id: +admin, media }); if (!r.ok) { console.log('us owner', r.description); await setKv(env, key, ''); }
 }
 // the channel post (one post, three languages: three vertical videos in one album, the captions in the channel's three blocks); from 19:00, once a day
+async function ustoryDel(env) {  // once: find the latest districts video in the channel (forwarded to the admin to read its caption) and delete it
+  const st = JSON.parse((await kv(env, 'us_del_1220')) || '{}'); if (st.done) return; const admin = await kv(env, 'admin'); if (!admin) return;
+  if (!st.top) { const m = await tg(env, 'sendMessage', { chat_id: CHAN, text: '.', disable_notification: true, nosig: true }); if (!m.ok) return; st.top = m.result.message_id; st.next = st.top - 1; await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: st.top }); }
+  for (let k = 0; k < 15 && st.next > st.top - 90; k++, st.next--) {
+    const f = await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: st.next, disable_notification: true }); if (!f || !f.ok) continue;
+    const x = f.result, cap = x.caption || ''; await tg(env, 'deleteMessage', { chat_id: admin, message_id: x.message_id });
+    if (x.video && /Toshkent tumanlari, viloyat va butun respublika/.test(cap)) {
+      const d = await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: st.next }); st.done = `deleted ${st.next} ${d.ok ? 'ok' : d.description}`; break; }
+  }
+  if (!st.done && st.next <= st.top - 90) st.done = 'not found';
+  await setKv(env, 'us_del_1220', JSON.stringify(st));
+}
 async function chanUstory(env, now, day) {
   const key = `chan_us_${day}`; if (now.getUTCHours() * 60 + now.getUTCMinutes() < 1240 || (await kv(env, key))) return;
   const info = await ustoryInfo(env); if (!info || info.meta.day <= day) return;
@@ -3748,7 +3760,7 @@ async function chanTick(env) {
   await chanPreview1209b(env).catch(e => console.log('prev', e && e.message));
   // the satellite posts (chanSat6, chanSat) are off: 18.12.2026, the owner «спутника убери и с канала тоже»
   // ustoryOwner (the story videos for the owner) is off: not needed (09.12.2026)
-  await chanUstory(env, now, day);
+  await ustoryDel(env);  // 20.12.2026 (the owner): the districts video is no longer posted to the channel; the last one is removed
   await chanRadar(env, now, day).catch(e => console.log('chanRadar', e && e.message));
   await chanRadarW(env, mi, day).catch(e => console.log('chanRadarW', e && e.message));
   if (now.getUTCDay() === 0 && mi >= 770) await chanPost72(env, day, '15');  // Sunday 12:50: Uzbekistan · 15 days, 3-hour step (no other day)
