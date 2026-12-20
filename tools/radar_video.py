@@ -21,26 +21,28 @@ W_, H_, DPI = 1080, 1920, 100
 
 TAS = (69.24, 41.31)   # Tashkent (lon, lat) for the chart under the 7 and 15-day maps
 LAY = {
-    'port': dict(size=(1080, 1920), head=0.0695, map=[0, 0.3355, 1, 0.5677], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
+    'port': dict(size=(1080, 1920), head=0.056, map=[0, 0.3355, 1, 0.5677], logo=(0.042, 0.972, 48), osmon=(0.086, 0.972), when=(0.968, 0.979, 0.958), title=(0.5, 0.918, 18),
                  leg=[0.04, 0.2925, 0.92, 0.014], leg_lab=0.279, leg_cap=(0.04, 0.309), leg_right=(0.965, 0.309), chart=[0.075, 0.115, 0.89, 0.14], chart_cap=(0.075, 0.262), day_y=0.098,
                  key=(0.075, 0.0555, 0.0105), footer=(0.5, 0.0085, 'center', 10.5, False), wm=(0.5, 0.62)),
     # 20.12.2026 (the owner): the radar with a meteogram of one city under it — temperature in its classes, rain / snow, clouds, wind, day and night
-    'portm': dict(size=(1080, 1920), head=0.0695, map=[0, 0.3355, 1, 0.5677], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
+    'portm': dict(size=(1080, 1920), head=0.056, map=[0, 0.3355, 1, 0.5677], logo=(0.042, 0.972, 48), osmon=(0.086, 0.972), when=(0.968, 0.979, 0.958), title=(0.5, 0.918, 18),
                   leg=[0.04, 0.2925, 0.92, 0.014], leg_lab=0.279, leg_cap=(0.04, 0.309), leg_right=(0.965, 0.309), chart=[0.085, 0.05, 0.88, 0.18], chart_cap=(0.075, 0.262), day_y=0.034,
                   meteo=True, footer=(0.5, 0.0085, 'center', 10.5, False), wm=(0.5, 0.62)),
-    'landm': dict(size=(1920, 1080), head=0.085, map=[0, 0.355, 1, 0.56], logo=(0.026, 0.958, 54), osmon=(0.0525, 0.958), when=(0.985, 0.968, 0.934), title=(0.5, 0.875, 17),
+    'landm': dict(size=(1920, 1080), head=0.068, map=[0, 0.355, 1, 0.56], logo=(0.024, 0.966, 46), osmon=(0.046, 0.966), when=(0.985, 0.976, 0.948), title=(0.5, 0.895, 17),
                   leg=[0.60, 0.322, 0.37, 0.013], leg_lab=0.31, leg_cap=(0.60, 0.338), leg_right=(0.97, 0.338), chart=[0.075, 0.042, 0.9, 0.215], chart_cap=(0.075, 0.262), day_y=0.022,
                   meteo=True, footer=(0.5, 0.004, 'center', 9.5, False), wm=(0.5, 0.62)),
     # 20.12.2026 (the owner): the meteogram on its own (the map is drawn off the frame), landscape and vertical
-    'mgh': dict(size=(1920, 1080), head=0.085, map=[3, 3, 0.1, 0.1], logo=(0.026, 0.958, 54), osmon=(0.0525, 0.958), when=(0.985, 0.968, 0.934), title=(0.5, 0.875, 17),
+    'mgh': dict(size=(1920, 1080), head=0.068, map=[3, 3, 0.1, 0.1], logo=(0.024, 0.966, 46), osmon=(0.046, 0.966), when=(0.985, 0.976, 0.948), title=(0.5, 0.895, 17),
                 leg=[3, 3, 0.1, 0.01], leg_lab=3, leg_cap=(3, 3), leg_right=(3, 3), chart=[0.085, 0.1, 0.885, 0.74], day_y=0.06, meteo=True, only=True, mfs=1.6,
                 footer=(0.5, 0.012, 'center', 11, False), wm=(0.5, 0.5)),
-    'mgv': dict(size=(1080, 1920), head=0.0695, map=[3, 3, 0.1, 0.1], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
+    'mgv': dict(size=(1080, 1920), head=0.056, map=[3, 3, 0.1, 0.1], logo=(0.042, 0.972, 48), osmon=(0.086, 0.972), when=(0.968, 0.979, 0.958), title=(0.5, 0.918, 18),
                 leg=[3, 3, 0.1, 0.01], leg_lab=3, leg_cap=(3, 3), leg_right=(3, 3), chart=[0.13, 0.08, 0.83, 0.74], day_y=0.05, meteo=True, only=True, mfs=1.7,
                 footer=(0.5, 0.0085, 'center', 10.5, False), wm=(0.5, 0.5)),
-    'vert': dict(size=(1080, 1920), head=0.0695, map=[0, 0.16, 1, 0.74], strip=[0.04, 0.108, 0.92, 0.036], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
+    'vert': dict(size=(1080, 1920), head=0.056, map=[0, 0.16, 1, 0.74], strip=[0.04, 0.108, 0.92, 0.036], logo=(0.042, 0.972, 48), osmon=(0.086, 0.972), when=(0.968, 0.979, 0.958), title=(0.5, 0.918, 18),
                  leg=[0.04, 0.068, 0.92, 0.014], leg_lab=0.055, leg_cap=(0.04, 0.085), leg_right=(0.965, 0.085), footer=(0.5, 0.0085, 'center', 10.5, False), wm=(0.5, 0.5)),
-    'land': dict(size=(1920, 1080), head=0.085, map=[0, 0, 1, 0.915], logo=(0.026, 0.958, 54), osmon=(0.0525, 0.958), when=(0.985, 0.968, 0.934), title=(0.5, 0.875, 17),
+    'board': dict(size=(1920, 1080), head=0.062, map=[0.0, 0.0, 0.70, 0.938], logo=(0.022, 0.969, 44), osmon=(0.043, 0.969), when=(0.676, 0.884, 0.846), title=(0.5, 0.895, 17),
+                  legbox=True, legw=0.315, strip=[0.338, 0.03, 0.35, 0.06], board=True, wm=(0.35, 0.46), chart=None, leg=[3, 3, 0.1, 0.01], leg_lab=3, leg_cap=(3, 3), leg_right=(3, 3)),   # 21.12.2026: the «board» — the map on the left, the regions on the right (as the fog film)
+    'land': dict(size=(1920, 1080), head=0.068, map=[0, 0, 1, 0.932], logo=(0.024, 0.966, 46), osmon=(0.046, 0.966), when=(0.985, 0.976, 0.948), title=(0.5, 0.895, 17),
                  leg=[0.03, 0.062, 0.24, 0.022], leg_lab=0.04, leg_cap=(0.03, 0.098), leg_right=(0.27, 0.098), chart=None, wm=(0.5, 0.46), legbox=(0.014, 0.018, 0.272, 0.118), strip=[0.445, 0.03, 0.535, 0.06]),
 }
 EXT = (40.0, 90.0, 33.5, 52.0)                       # lon0, lon1, lat0, lat1 — Central Asia (Turkmenistan … Kyrgyzstan, Kazakhstan to Astana)
@@ -149,6 +151,10 @@ def pressure_tracks(d, h0, n):
     return [t for t in tracks if len(t['pts']) >= 4]
 
 
+from matplotlib.path import Path as _MP
+BOLT = _MP([(0.2, 1.0), (-0.55, -0.05), (-0.05, -0.05), (-0.35, -1.0), (0.6, 0.2), (0.08, 0.2), (0.55, 1.0), (0.2, 1.0)], closed=True)  # ⚡ (as in prob15_video)
+
+
 def mm_cells(F, x0, w, y, h, cols, fs=8.5, z=12):
     """the millimetres written inside every class cell of a rain or snow bar (21.12.2026, the owner: «в легенде пропиши миллиметры дождя и снега»)"""
     n = len(P_LEV) - 1; bw = w / n; f = lambda v: f'{v:g}'.replace('.', ',')
@@ -190,6 +196,11 @@ class Data:
         s = self.tsteps; i = int(np.clip(np.searchsorted(s, h, side='right') - 1, 0, len(s) - 2)); w = float(np.clip((h - s[i]) / (s[i + 1] - s[i]), 0, 1))
         return self.U[i] * (1 - w) + self.U[i + 1] * w, self.V[i] * (1 - w) + self.V[i + 1] * w
 
+    def cape(self, h):  # the convective energy (ECMWF MUCAPE, J/kg) at the nearest step — the thunderstorms
+        K = getattr(self, 'K', None)
+        if K is None: return None
+        return K[int(np.clip(np.abs(np.asarray(self.tsteps) - h).argmin(), 0, len(K) - 1))]
+
     def pres(self, h):  # mean sea-level pressure, hPa, linear in time (20.12.2026: the cyclones and anticyclones video)
         P = getattr(self, 'P', None)
         if P is None: return None
@@ -228,6 +239,7 @@ def load_real(prob_npz, wx_npz):
     if CLOUDS and 'C' in X.files: D.C = np.clip(sample(X['C'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1), 0, 100)
     if 'Y' in X.files: D.Y = sample(X['Y'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 0).astype(np.uint8)
     if 'P' in X.files: D.P = sample(X['P'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1)
+    if 'K' in X.files: D.K = sample(X['K'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1)
     if 'U' in X.files and 'V' in X.files:
         D.U = sample(X['U'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1); D.V = sample(X['V'][:, b0:b1, a0:a1].astype(np.float32), gw['lon0'], gw['lat0'], gw['d'], a0, b0, 1)
     return D
@@ -500,9 +512,10 @@ def analyse(data, start, n):
 class Radar:
     def __init__(self, data, which, lang, start_h, hours=72, tstamp='', run_txt='', upd_txt='', layout='port'):
         self.lay = Y = (dict(LAY[layout], map=[0, 0.1, 1, 0.815], legbox=None) if AREA == 'world' and layout == 'land' else LAY[layout])
-        if hours > 80 and layout in ('land', 'vert') and EXT[0] < TAS[0] < EXT[1] and EXT[2] < TAS[1] < EXT[3]:   # 7 and 15 days: Tashkent's chart under the map (20.12.2026, the owner)
+        if hours > 80 and layout in ('land', 'vert', 'board') and EXT[0] < TAS[0] < EXT[1] and EXT[2] < TAS[1] < EXT[3]:   # 7 and 15 days: Tashkent's chart under the map (20.12.2026, the owner)
             pw = which == 'pressure'
-            if layout == 'land': self.lay = Y = dict(Y, strip=None, tchart=[0.425, 0.05, 0.56, 0.085])
+            if layout == 'board': self.lay = Y = dict(Y, strip=None, tchart=[0.345, 0.05, 0.34, 0.085])
+            elif layout == 'land': self.lay = Y = dict(Y, strip=None, tchart=[0.425, 0.05, 0.56, 0.085])
             else: self.lay = Y = dict(Y, strip=None, map=[0, 0.265, 1, 0.635], tchart=[0.075, 0.14, 0.89, 0.08])
         self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
         self.fig = plt.figure(figsize=(self.W / DPI, self.H / DPI), dpi=DPI, facecolor='#eef2f6'); F = self.fig
@@ -517,6 +530,18 @@ class Radar:
             ny = int(len(data.lat) * 1.35); yy = np.linspace(float(fy(EXT[3])), float(fy(EXT[2])), ny); fr_ = (data.lat[0] - fy_inv(yy)) / RES
             self.r0 = np.clip(np.floor(fr_).astype(int), 0, len(data.lat) - 1); self.r1 = np.clip(self.r0 + 1, 0, len(data.lat) - 1); self.rw = np.clip(fr_ - self.r0, 0, 1)[:, None, None]
         for a in land: ax.plot(a[:, 0], a[:, 1], color='#7f8d9d' if AREA == 'ca' else '#3d4a5a', lw=0.9 if AREA == 'ca' else 0.6, alpha=0.85, zorder=5)
+        if not PROJ:  # the coordinates, as in every Osmon map (tools/geoframe.py): a faint graticule; °E along the top edge, °N on both sides (21.12.2026)
+            import geoframe as GF
+            from matplotlib import patheffects as PE
+            sx, sy = GF._step(EXT[1] - EXT[0]), GF._step(EXT[3] - EXT[2]); halo = [PE.withStroke(linewidth=3, foreground='#ffffffd0')]
+            top_pad = 0.06 if layout == 'vert' else 0.012
+            for v in GF._ticks(EXT[0], EXT[1], sx):
+                ax.plot([v, v], [EXT[2], EXT[3]], color='#5b6b86', lw=0.5, alpha=0.22, zorder=4.6, ls=(0, (4, 4)))
+                ax.text(v, 1 - top_pad, GF._lab(v, 'E', 'W'), transform=ax.get_xaxis_transform(), fontsize=10.5, fontweight='bold', color='#5b6b86', ha='center', va='top', zorder=4.7, path_effects=halo)
+            for v in GF._ticks(EXT[2], EXT[3], sy):
+                ax.plot([EXT[0], EXT[1]], [v, v], color='#5b6b86', lw=0.5, alpha=0.22, zorder=4.6, ls=(0, (4, 4)))
+                for xx, ha in ((0.006, 'left'), (0.994, 'right')):
+                    ax.text(xx, v, GF._lab(v, 'N', 'S'), transform=ax.get_yaxis_transform(), fontsize=10.5, fontweight='bold', color='#5b6b86', ha=ha, va='bottom', zorder=4.7, path_effects=halo)
         if AREA == 'world':  # the graticule over the colours, faint; latitudes written at the left edge
             for lo_ in range(-150, 181, 30): ax.plot([lo_, lo_], [fy(EXT[2]), fy(EXT[3])], color='white', lw=0.6, alpha=0.35, zorder=4.6)
             for la_ in (-30, 0, 30, 60):
@@ -549,17 +574,20 @@ class Radar:
                             bbox=dict(boxstyle='round,pad=0.36,rounding_size=0.8', fc='#ffffffe8', ec='#e07a4f99', lw=1.0), arrowprops=dict(arrowstyle='-', color='#e07a4fb0', lw=1.0, shrinkA=0, shrinkB=4))
             self.rlab.append((t, r[li], r))
         # header
-        F.add_artist(plt.Rectangle((0, 1 - Y['head']), 1, Y['head'], transform=F.transFigure, fc='white', ec='none', zorder=1)); F.add_artist(plt.Rectangle((0, 1 - Y['head'] - 0.002), 1, 0.002, transform=F.transFigure, fc='#d9531e', ec='none', zorder=2))
-        mark(F, Y['logo'][0], Y['logo'][1], Y['logo'][2], ink='#14233a', zorder=5); seal(F, 1 - 70 / self.W, Y['map'][1] + Y['map'][3] - 120 / self.H if self.W < self.H else 1 - Y['head'] - 80 / self.H, 120 if self.W < self.H else 116, zorder=22); F.text(Y['osmon'][0], Y['osmon'][1], 'osmon', fontsize=26, fontweight='bold', color='#14233a', va='center')
-        self.when = F.text(Y['when'][0], Y['when'][1], '', fontsize=21, fontweight='bold', color='#d9531e', ha='right', va='center'); self.when2 = F.text(Y['when'][0], Y['when'][2], '', fontsize=13, color='#5b6b7e', ha='right', va='center')
+        BD = bool(Y.get('board'))
+        F.add_artist(plt.Rectangle((0, 1 - Y['head']), 1, Y['head'], transform=F.transFigure, fc='#14233a' if BD else 'white', ec='none', zorder=1)); F.add_artist(plt.Rectangle((0, 1 - Y['head'] - 0.002), 1, 0.002, transform=F.transFigure, fc='#d9531e', ec='none', zorder=2))
+        mark(F, Y['logo'][0], Y['logo'][1], Y['logo'][2], ink='#14233a', zorder=5); seal(F, 1 - 70 / self.W, Y['map'][1] + Y['map'][3] - 120 / self.H if self.W < self.H else 1 - Y['head'] - 80 / self.H, 120 if self.W < self.H else 116, zorder=22); F.text(Y['osmon'][0], Y['osmon'][1], 'osmon', fontsize=22, fontweight='bold', color='white' if Y.get('board') else '#14233a', va='center')
+        self.when = F.text(Y['when'][0], Y['when'][1], '', fontsize=19 if self.W > self.H else 20, fontweight='bold', color='#d9531e', ha='right', va='center'); self.when2 = F.text(Y['when'][0], Y['when'][2], '', fontsize=13, color='#5b6b7e', ha='right', va='center')
         title = f"{self.X['p'] if which == 'precip' else self.X['w'] if which == 'wind' else {'ru': 'Циклоны и антициклоны', 'uz': 'Siklonlar va antisiklonlar', 'en': 'Cyclones and anticyclones'}[self.L] if which == 'pressure' else self.X['t']} · {self.X['h72']}"
         if Y.get('only'): title = {'ru': 'Метеограмма', 'uz': 'Meteogramma', 'en': 'Meteogram'}[self.L] + ' · ' + self.X['h72']; self.X = dict(self.X, area={'ru': 'Ташкент', 'uz': 'Toshkent', 'en': 'Tashkent'}[self.L])
         if layout in ('port', 'portm', 'mgv', 'vert'): F.text(Y['title'][0], Y['title'][1], f"{title} · {self.X['area']}", fontsize=Y['title'][2], fontweight='bold', color='white', ha='center', va='center', bbox=dict(boxstyle='round,pad=0.5', fc='#14233a', ec='none', alpha=0.85), zorder=20)
-        else: F.text(0.14, 0.958, f"{title} · {self.X['area']}", fontsize=21, fontweight='bold', color='#14233a', ha='left', va='center', zorder=20)
+        elif BD: F.text(0.115, 0.969, f"{title} · { {'ru': 'Узбекистан', 'uz': 'O‘zbekiston', 'en': 'Uzbekistan'}[self.L]}", fontsize=19, fontweight='bold', color='white', ha='left', va='center', zorder=20)
+        else: F.text(0.125, 0.966, f"{title} · {self.X['area']}", fontsize=19, fontweight='bold', color='#14233a', ha='left', va='center', zorder=20)
         # legend
         self.tcls = t_classes()
         if which == 'pressure': self.tracks = pressure_tracks(data, self.h0, self.n)
         self.legend_pro() if AREA == 'world' and layout == 'land' and which != 'pressure' else self.legend()
+        if Y.get('board'): self.board_setup()
         # chart
         if Y.get('meteo'): self.meteo_setup(); self.footer()
         elif Y.get('chart'): self.chart_setup(); self.footer()
@@ -593,7 +621,7 @@ class Radar:
         inside; icons for rain and snow; the plain words for the intensity under brackets."""
         from matplotlib.patches import FancyBboxPatch as FB, Polygon as PG
         F, X, L = self.fig, self.X, self.L; vt = self.W < self.H
-        hh_ = {'precip': (0.088, 0.152), 'temp': (0.078, 0.128), 'wind': (0.07, 0.112), 'pressure': (0.088, 0.152)}[self.which]; bx = (0.03, 0.012, 0.94, hh_[0]) if vt else (0.014, 0.018, 0.40, hh_[1])
+        hh_ = {'precip': (0.088, 0.152), 'temp': (0.078, 0.128), 'wind': (0.07, 0.112), 'pressure': (0.088, 0.152)}[self.which]; bx = (0.03, 0.012, 0.94, hh_[0]) if vt else (0.014, 0.018, self.lay.get('legw', 0.40), hh_[1])
         px = lambda v: v / self.W; py = lambda v: v / self.H      # pixels → figure fractions
         INK, MUT = '#14233a', '#5b6b7e'
         F.add_artist(FB((bx[0] + px(3), bx[1] - py(4)), bx[2], bx[3], boxstyle=f'round,pad=0,rounding_size={px(14)}', transform=F.transFigure, fc='#14233a', ec='none', alpha=0.08, zorder=9))
@@ -637,6 +665,10 @@ class Radar:
                         F.add_artist(plt.Line2D([cx - px(10) * np.cos(a_), cx + px(10) * np.cos(a_)], [cy - py(10) * np.sin(a_), cy + py(10) * np.sin(a_)], transform=F.transFigure, color='#7b4fd6', lw=2.2, solid_capstyle='round', zorder=12))
                 F.text(x0 + px(26), y + h / 2, nm, fontsize=11.5 * fs, fontweight='bold', color=INK, va='center', zorder=12)
             G = {'ru': ['слабый', 'умеренный', 'сильный', 'очень сильный'], 'uz': ['kuchsiz', 'o‘rtacha', 'kuchli', 'juda kuchli'], 'en': ['light', 'moderate', 'heavy', 'very heavy']}[L]
+            tw_ = {'ru': 'гроза', 'uz': 'momaqaldiroq', 'en': 'thunderstorm'}[L]; tx_ = x0 + px(150 if vt else 120)
+            la_ = F.add_axes([tx_ - px(30), top - py(12), px(24), py(24)]); la_.set_xlim(-1, 1); la_.set_ylim(-1.1, 1.1); la_.axis('off'); la_.set_zorder(13)
+            la_.scatter([0], [0], marker=BOLT, s=260 * fs, c='#ffc21a', edgecolors='#5c3d00', linewidths=1.1)
+            F.text(tx_ - px(2), top, tw_, fontsize=10.5 * fs, color=MUT, va='center', zorder=12)
             groups(edge, ys[1] - py(9), [(0, 3, G[0]), (3, 6, G[1]), (6, 8, G[2]), (8, 10, G[3])])
         elif self.which == 'temp':
             cols = [matplotlib.colors.to_hex(c[:3]) for c in self.tcls[1:-1]] if hasattr(self, 'tcls') else [matplotlib.colors.to_hex(c[:3]) for c in t_classes()[1:-1]]
@@ -667,11 +699,80 @@ class Radar:
             iw = lambda v: W_LEV.index(v)
             groups(edge, y - py(9), [(0, iw(6), G[0]), (iw(6), iw(10), G[1]), (iw(10), iw(15), G[2]), (iw(15), iw(22), G[3]), (iw(22), n, G[4])])
 
+    def board_setup(self):
+        """The «board» (21.12.2026, the owner: «возьми этот пример» — the fog film): a navy header; the map of Uzbekistan on the left with a circle in every
+        region (its colour: the class on the map, inside: the temperature or the wind); a note and the date card on the map; on the right the regions
+        as rows with a bar and the value, Tashkent city marked"""
+        from matplotlib.patches import FancyBboxPatch as FB
+        F, X, L, Y, ax = self.fig, self.X, self.L, self.lay, self.mapax; li = ['ru', 'uz', 'en'].index(L); INK, MUT = '#14233a', '#5b6b7e'
+        for t, _, _ in self.rlab: t.set_visible(False)
+        for t in self.lab.values(): t.set_visible(False)
+        self.when.set_visible(False); self.when2.set_visible(False)
+        F.add_artist(plt.Rectangle((0.70, 0), 0.30, 1 - Y['head'], transform=F.transFigure, fc='white', ec='none', zorder=10))
+        F.add_artist(plt.Rectangle((0.70, 0), 0.0012, 1 - Y['head'], transform=F.transFigure, fc='#dfe5ec', ec='none', zorder=11))
+        # the date card and the note
+        F.add_artist(FB((0.47, 0.818), 0.22, 0.092, boxstyle='round,pad=0,rounding_size=0.008', transform=F.transFigure, fc='white', ec='#14233a1a', lw=1, zorder=20))
+        self.bd_when = F.text(0.58, 0.878, '', fontsize=18, fontweight='bold', color='#d9531e', ha='center', va='center', zorder=21)
+        self.bd_day = F.text(0.58, 0.838, '', fontsize=12, color=MUT, ha='center', va='center', zorder=21)
+        note = {'precip': {'ru': 'Осадки — сумма за 3 часа, мм.\nВ кружке — температура воздуха.', 'uz': 'Yog‘in — 3 soatlik miqdor, mm.\nDoirada — havo harorati.', 'en': 'Precipitation: 3-hour total, mm.\nIn the circle: air temperature.'},
+                'temp': {'ru': 'Температура воздуха на 2 м.\nВ кружке — значение в регионе.', 'uz': 'Havo harorati, 2 m.\nDoirada — viloyatdagi qiymat.', 'en': 'Air temperature at 2 m.\nIn the circle: the region’s value.'},
+                'wind': {'ru': 'Ветер на высоте 10 м, м/с.\nВ кружке — скорость в регионе.', 'uz': 'Shamol 10 m balandlikda, m/s.\nDoirada — viloyatdagi tezlik.', 'en': 'Wind at 10 m, m/s.\nIn the circle: the region’s speed.'}}.get(self.which, {}).get(L)
+        if note: F.text(0.236, 0.866, note, fontsize=12.5, color=INK, ha='left', va='center', zorder=21, linespacing=1.5, bbox=dict(boxstyle='round,pad=0.7,rounding_size=0.6', fc='white', ec='#14233a1a', lw=1))
+        # the circles
+        self.bd_c = []
+        for r in REGIONS:
+            c = ax.text(r[3], r[4], '', fontsize=10.5, fontweight='bold', color='white', ha='center', va='center', zorder=10, bbox=dict(boxstyle='circle,pad=0.32', fc='#9aa5b1', ec='white', lw=1.6))
+            n_ = ax.text(r[3], r[4] + 0.42, r[li], fontsize=10.5, fontweight='semibold', color=INK, ha='center', va='bottom', zorder=10, bbox=dict(boxstyle='round,pad=0.18', fc='#ffffffcc', ec='none'))
+            self.bd_c.append(c)
+        # the panel
+        ttl = {'precip': {'ru': 'Регионы · осадки', 'uz': 'Viloyatlar · yog‘in', 'en': 'Regions · precipitation'}, 'temp': {'ru': 'Регионы · температура', 'uz': 'Viloyatlar · harorat', 'en': 'Regions · temperature'},
+               'wind': {'ru': 'Регионы · ветер', 'uz': 'Viloyatlar · shamol', 'en': 'Regions · wind'}}.get(self.which, {}).get(L, '')
+        sub = {'precip': {'ru': 'мм за 3 часа · температура', 'uz': 'mm, 3 soatda · harorat', 'en': 'mm per 3 h · temperature'}, 'temp': {'ru': '°C, на 2 м · каждые 3 часа', 'uz': '°C, 2 m · har 3 soatda', 'en': '°C at 2 m · every 3 h'},
+               'wind': {'ru': 'м/с, на 10 м · каждые 3 часа', 'uz': 'm/s, 10 m · har 3 soatda', 'en': 'm/s at 10 m · every 3 h'}}.get(self.which, {}).get(L, '')
+        F.text(0.718, 0.895, ttl, fontsize=17, fontweight='bold', color=INK, va='center', zorder=12); F.text(0.718, 0.866, sub, fontsize=11.5, color=MUT, va='center', zorder=12)
+        order = [k for k, r in enumerate(REGIONS) if 'Ташкент' not in r[0]] + [k for k, r in enumerate(REGIONS) if 'Ташкент' in r[0]]
+        n = len(order); y0, y1 = 0.83, 0.085; dy = (y0 - y1) / n; self.bd_rows = []
+        for j, k in enumerate(order):
+            r = REGIONS[k]; y = y0 - (j + 0.5) * dy; city = r[0] == 'г. Ташкент'
+            if city: F.add_artist(FB((0.712, y - dy * 0.45), 0.278, dy * 0.9, boxstyle='round,pad=0,rounding_size=0.005', transform=F.transFigure, fc='#fff1e8', ec='none', zorder=11))
+            F.text(0.72, y, r[li], fontsize=12.5, fontweight='bold' if city else 'semibold', color=INK, va='center', zorder=12)
+            F.add_artist(plt.Rectangle((0.818, y - 0.008), 0.105, 0.016, transform=F.transFigure, fc='#eef2f6', ec='none', zorder=12))
+            bar = plt.Rectangle((0.818, y - 0.008), 0.001, 0.016, transform=F.transFigure, fc='#9aa5b1', ec='none', zorder=13); F.add_artist(bar)
+            v = F.text(0.986, y, '', fontsize=12.5, fontweight='bold', color=INK, ha='right', va='center', zorder=13)
+            self.bd_rows.append((k, bar, v))
+        F.text(0.718, 0.052, 'ECMWF IFS · open data', fontsize=10, color=MUT, va='center', zorder=12)
+        F.text(0.718, 0.026, '@osmon_obhavo · @ObHavo_ECMWF_bot', fontsize=11, fontweight='bold', color=INK, va='center', zorder=12)
+        self.bd = True
+
+    def board_update(self, hh):
+        d = self.d; ms = {'ru': 'мм', 'uz': 'mm', 'en': 'mm'}[self.L]; ws = {'ru': 'м/с', 'uz': 'm/s', 'en': 'm/s'}[self.L]
+        land = np.array(matplotlib.colors.to_rgb('#f3f0e8'))
+        def pcol(v, t):
+            if v < 0.1: return '#9aa5b1'
+            Lc = SNOW_L if t <= 0.5 else RAIN_L; c = Lc[int(np.clip(np.searchsorted(P_LEV, v, side='right') - 1, 0, len(Lc) - 1))]
+            return tuple(np.array(c[:3]) * max(c[3], 0.85) + land * (1 - max(c[3], 0.85)))
+        tf = lambda t: f"{t:+.0f}°".replace('+0°', '0°').replace('-0°', '0°').replace('-', '−')
+        for k, r in enumerate(REGIONS):
+            c = ('', '', '', '', r[3], r[4]); t = self.sample_city(c, hh, 'temp')
+            if self.which == 'precip': v = self.sample_city(c, hh, 'precip'); col = pcol(v, t); txt = tf(t)
+            elif self.which == 'temp': v = t; col = self.tcls[int(np.clip(np.searchsorted(TE, t), 0, len(self.tcls) - 1))][:3]; txt = tf(t)
+            else: v = self.sample_city(c, hh, 'wind'); col = W_C[int(np.clip(np.searchsorted(W_LEV, v, side='right') - 1, 0, len(W_C) - 1))]; txt = f"{v:.0f}"
+            rgb = np.array(matplotlib.colors.to_rgb(col)); ink = 'white' if (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 0.62 else '#14233a'
+            self.bd_c[k].set_text(txt); self.bd_c[k].set_color(ink); self.bd_c[k].get_bbox_patch().set_facecolor(rgb)
+            for k2, bar, vt in self.bd_rows:
+                if k2 != k: continue
+                if self.which == 'precip': fr = min(1.0, v / 5.0); vt.set_text((f"{v:.1f}".replace('.', ',') + f" {ms}" if v >= 0.1 else '—') + f"  {tf(t)}")
+                elif self.which == 'temp': fr = float(np.clip((t + 20) / 50, 0.02, 1)); vt.set_text(tf(t))
+                else: fr = min(1.0, v / 20.0); vt.set_text(f"{v:.0f} {ws}")
+                bar.set_width(0.105 * max(fr, 0.01)); bar.set_facecolor(rgb)
+        x = self.local(hh); self.bd_when.set_text(f"{WD[self.L][x.weekday()]}, {x.day:02d}.{x.month:02d} · {x.hour:02d}:00")
+        self.bd_day.set_text({'ru': 'ташкентское время', 'uz': 'Toshkent vaqti', 'en': 'Tashkent time'}[self.L] + f" · +{hh - self.h0:.0f} ч" if self.L == 'ru' else {'ru': '', 'uz': 'Toshkent vaqti', 'en': 'Tashkent time'}[self.L] + f" · +{hh - self.h0:.0f} h")
+
     def legend(self):
         F, X = self.fig, self.X; Y = self.lay
         if Y.get('legbox') and self.which not in ('wind', 'temp', 'precip'): bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.93, zorder=2))
         ax = F.add_axes(Y['leg']); ax.set_zorder(4); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
-        if self.which in ('precip', 'temp', 'wind', 'pressure') and (Y.get('legbox') or Y.get('strip') or Y.get('tchart')) and not CLOUDS and Y.get('chart') is None:
+        if self.which in ('precip', 'temp', 'wind', 'pressure') and (Y.get('legbox') or Y.get('strip') or Y.get('tchart') or Y.get('board')) and not CLOUDS and Y.get('chart') is None:
             ax.remove(); self.legend_world(); return
         if self.which == 'pressure':   # the pressure: blue = high (anticyclone), red = low (cyclone); the isobars every 4 hPa
             ax.remove(); from matplotlib.patches import Rectangle as Rc
@@ -946,8 +1047,23 @@ class Radar:
         else: a = d.prate(h) * 3.0
         return float(map_coordinates(a, [[y], [x]], order=1, mode='nearest')[0])
 
+    def storms(self, hh):
+        """the lightning bolts (21.12.2026, the standard of the Osmon maps): where ≥ 1 mm falls in 3 h, the air holds ≥ 400 J/kg (ECMWF MUCAPE) and it is warmer
+        than +2 °C; the strongest place in every 4° square, at most 12"""
+        for a_ in getattr(self, '_tb', []): a_.remove()
+        self._tb = []; d = self.d; K = d.cape(hh)
+        if K is None: return
+        R = d.prate(hh) * 3.0; T = d.temp(hh); S = np.where((R >= 1.0) & (K >= 400) & (T > 2.0), K * np.minimum(R, 10), 0)
+        if not S.any(): return
+        from scipy.ndimage import maximum_filter
+        w = max(3, int(round(4 / RES))); pk = (S == maximum_filter(S, size=w)) & (S > 0); ys, xs = np.nonzero(pk)
+        o = np.argsort(-S[ys, xs])[:12]
+        for y, x in zip(ys[o], xs[o]):
+            self._tb.append(self.mapax.scatter([d.lon[x]], [d.lat[y] if not PROJ else fy(d.lat[y])], marker=BOLT, s=520, c='#ffc21a', edgecolors='#5c3d00', linewidths=1.4, zorder=8.5))
+
     def frame(self, h):  # h: hours after self.h0 (float)
         d = self.d; hh = self.h0 + h; ax = self.mapax; T = d.temp(hh)
+        if self.which == 'precip': self.storms(hh)
         if self.which == 'pressure':
             Pf = gaussian_filter(d.pres(hh), 1.2); img = P_CMAP(np.clip((Pf - 980) / 70, 0, 1)).astype(np.float32); img[..., 3] = 0.62
             for c_ in getattr(self, '_pc', []): c_.remove()
@@ -991,6 +1107,7 @@ class Radar:
         for k, c in enumerate(CITIES):
             if k in self.lab: self.lab[k].set_text(fmt(c[1 + ['ru', 'uz', 'en'].index(self.L)], self.sample_city(c, hh, w)))
         for t, nm, r in self.rlab: t.set_text(fmt(nm, self.sample_city(('', '', '', '', r[3], r[4]), hh, w)))
+        if getattr(self, 'bd', None): self.board_update(hh)
         if getattr(self, 'ecl', None) is not None:  # the ECMWF chart line: base time · valid time · step
             v = self.hr_dt(hh); b = self.d.run; E = lambda x: f"{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][x.weekday()]} {x.day:02d} {MON['en'][x.month - 1]} {x.year} {x.hour:02d} UTC"
             self.ecl.set_text(f"Base time: {E(b)}   Valid time: {E(v)}   Step: +{hh:.0f} h   ·   © ECMWF Open Data, IFS HRES 0.25° (CC-BY-4.0)")
@@ -1003,6 +1120,23 @@ class Radar:
         elif self.lay.get('chart'): self.cur.set_xdata([h, h])
         for k, c in enumerate([c for c in CITIES if c[6]] if (self.lay.get('chart') and not self.lay.get('meteo')) else []): self.dots[k].set_data([h], [self.sample_city(c, hh, self.which if self.which in ('precip', 'wind') else 'temp')])
         self.fig.canvas.draw(); return np.asarray(self.fig.canvas.buffer_rgba())[..., :3]
+
+
+def add_sound(R, hs, f, which, fps):
+    """The weather's sound (prob/sound.py, 21.12.2026, the owner: «добавь на видео звук дождя и снега и ветра»): the rain, the snow, the thunder and the
+    wind of Tashkent as the film runs; the temperature film a calm pad with a little wind, the pressure film the wind"""
+    try:
+        sys.path.insert(0, str(ROOT / 'prob')); import sound
+        c = ('', '', '', '', 69.28, 41.31); lv = []
+        for h in hs:
+            hh = R.h0 + h; mm = R.sample_city(c, hh, 'precip'); t = R.sample_city(c, hh, 'temp')
+            w = R.sample_city(c, hh, 'wind') if R.d.U is not None else 2.0
+            K = R.d.cape(hh); k = 0.0
+            if K is not None: k = float(map_coordinates(K, [[(R.d.lat[0] - c[5]) / RES], [(c[4] - R.d.lon[0]) / RES]], order=1, mode='nearest')[0])
+            lv.append({'rain': float(np.clip((mm - 0.05) / 2.5, 0, 1)), 'snow': t <= 0.5, 'wind': float(np.clip((w - 1) / 13, 0, 1)), 'storm': 1.0 if (k >= 400 and mm >= 1 and t > 2) else 0.0})
+        mode = {'precip': 'radar', 'wind': 'wind', 'pressure': 'wind', 'temp': 'temp'}.get(which, 'radar')
+        wav = str(f) + '.wav'; sound.track(lv, 1.0 / fps, wav, mode=mode); sound.mux(f, wav)
+    except Exception as e: print('sound', repr(e), flush=True)
 
 
 def encode(frames_iter, out, fps_in, size=(W_, H_)):
@@ -1051,10 +1185,11 @@ def set_area(name):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='ru,uz,en'); ap.add_argument('--which', default='precip,temp')
-    ap.add_argument('--step3', action='store_true'); ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port', 'portm', 'landm', 'mgh', 'mgv', 'vert']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia', 'eurasia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
+    ap.add_argument('--step3', action='store_true'); ap.add_argument('--mute', action='store_true'); ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port', 'portm', 'landm', 'mgh', 'mgv', 'vert', 'board']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia', 'eurasia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
     global CLOUDS, STEP3, EXT, CITIES
     CLOUDS = a.clouds; STEP3 = a.step3
     if a.layout in ('portm', 'port') and a.area in (None, '', 'ca'): EXT = (54.0, 77.0, 33.0, 48.5)
+    if a.layout == 'board' and a.area in (None, '', 'ca'): EXT = (55.2, 74.6, 36.4, 46.4)   # Uzbekistan close
     if a.layout == 'vert' and a.area in (None, '', 'ca'): EXT = (54.0, 76.5, 28.6, 54.0) if a.hours <= 100 else (50.5, 80.0, 29.5, 53.5)   # 7/15 days: a lower map over Tashkent's chart   # the radar alone, vertical: a tall map
     if a.layout == 'landm' and a.area in (None, '', 'ca'): EXT = (40.0, 90.0, 35.0, 47.6)   # landscape: the wide strip of Central Asia   # portrait: Uzbekistan and its neighbours fill the square map
     if a.area == 'world': set_world()
@@ -1095,14 +1230,17 @@ def main():
                 if not a.step3: return x
                 k = math.floor(x / 3); f = (x - 3 * k) / 3; m = 0.0 if f < 0.7 else (lambda u: u * u * (3 - 2 * u))((f - 0.7) / 0.3)
                 return min(float(n), 3 * k + 3 * m)
+            HS = []
             def gen():
                 last = None
                 for i in range(n * a.sub + 1):
-                    h = hmap(i)
+                    h = hmap(i); HS.append(h)
                     if last is None or h != last[0]: last = (h, R.frame(h).copy())
                     yield last[1]
                 for _ in range(int(a.fps)): yield R.frame(n)          # a second on the last frame
-            f = out / f'radar_{which}_{L}.mp4'; encode(gen(), f, a.fps, LAY[a.layout]['size']); plt.close(R.fig); meta['files'][f'{which}_{L}'] = f.name; print('done', f.name, f.stat().st_size, flush=True)
+            f = out / f'radar_{which}_{L}.mp4'; encode(gen(), f, a.fps, LAY[a.layout]['size']); plt.close(R.fig)
+            if not a.mute: add_sound(R, HS + [n] * int(a.fps), f, which, a.fps)
+            meta['files'][f'{which}_{L}'] = f.name; print('done', f.name, f.stat().st_size, flush=True)
     meta['duration'] = round((n * a.sub + 1 + int(a.fps)) / a.fps, 1); json.dump(meta, open(out / 'radar.json', 'w'), indent=1)
 
 

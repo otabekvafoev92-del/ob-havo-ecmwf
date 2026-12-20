@@ -142,7 +142,7 @@ TX = {'ru': dict(title='Вероятность осадков и темпера�
                  leg='Davr ichida yog‘ingarchilik (0,2 mm dan ko‘p) ehtimoli, %', models='Modellar: ECMWF IFS va AIFS · {n} ta prognoz varianti',
                  chart='Toshkent: davrlar bo‘yicha yog‘in ehtimoli (ustunlar) va harorat (chiziq)', wd=['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
                  intro1='Yog‘ingarchilik va harorat', intro2='butun O‘zbekiston bo‘yicha 15 kunga', end1='Tumaningiz va qishlog‘ingiz ob-havosi', end2='Telegram-botda: @ObHavo_ECMWF_bot')}
-MAP = (0.0, 0.205, 1.0, 0.701)  # the map: the full width, between the header and the legend
+MAP = (0.0, 0.205, 1.0, 0.727)  # the map: the full width, between the header and the legend
 LAT0, LAT1 = 36.95, 45.95
 COSL = np.cos(np.radians(41.4))
 CTX = {}
@@ -411,15 +411,15 @@ def draw(job):
     brand(ax, 0.995, 0.01, 'Bot - @ObHavo_ECMWF_bot · Kanal - @osmon_obhavo', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color=FAINT, zorder=9)
     for lb_, lo_, la_ in C.get('names', []): ax.text(lo_, la_, lb_, fontsize=10, color='#6d7f99' if NIGHT else '#9a8c6e' if RELIEF else '#8a96a3', ha='center', va='center', zorder=3.6, style='italic')
     # header
-    fig.patches.append(Rectangle((0, 0.906), 1, 0.094, transform=fig.transFigure, fc=NAVY, ec='none', zorder=-1))
-    from brand import mark; mark(fig, 0.016 + 22 / W, 0.953, 44, ink='#ffffff', rings=(20, 32, 44))  # the channel's logo
-    fig.text(0.016 + 50 / W, 0.953, 'osmon', fontsize=22, fontweight='bold', color='#ffffff', va='center')
-    fig.text(0.12, 0.953, (C['title'][lang] if C.get('title') else X['title']).replace(X['title'], X['title_t'] if TM else X['title_c'] if CM else X['title']), fontsize=22, fontweight='bold', color='white', va='center')
-    fig.text(0.984, 0.968, fr['when'], fontsize=24, fontweight='bold', color='#ffd29c', ha='right', va='center')
-    fig.text(0.984, 0.928, (C['tzl'][lang] if C.get('tzl') else X['tz']) + ' · ' + fr['day'], fontsize=14, color='#a9bdd6', ha='right', va='center')
+    fig.patches.append(Rectangle((0, 0.938), 1, 0.062, transform=fig.transFigure, fc=NAVY, ec='none', zorder=-1))
+    from brand import mark; mark(fig, 0.016 + 20 / W, 0.969, 38, ink='#ffffff', rings=(20, 32, 44))  # the channel's logo
+    fig.text(0.016 + 46 / W, 0.969, 'osmon', fontsize=19, fontweight='bold', color='#ffffff', va='center')
+    fig.text(0.11, 0.969, (C['title'][lang] if C.get('title') else X['title']).replace(X['title'], X['title_t'] if TM else X['title_c'] if CM else X['title']), fontsize=19, fontweight='bold', color='white', va='center')
+    fig.text(0.984, 0.979, fr['when'], fontsize=19, fontweight='bold', color='#ffd29c', ha='right', va='center')
+    fig.text(0.984, 0.951, (C['tzl'][lang] if C.get('tzl') else X['tz']) + ' · ' + fr['day'], fontsize=11.5, color='#a9bdd6', ha='right', va='center')
     # progress over the 15 days
-    fig.patches.append(Rectangle((0, 0.903), 1, 0.004, transform=fig.transFigure, fc='#2c3e57', ec='none', zorder=0))
-    fig.patches.append(Rectangle((0, 0.903), fr['prog'], 0.004, transform=fig.transFigure, fc=ORANGE, ec='none', zorder=0.1))
+    fig.patches.append(Rectangle((0, 0.935), 1, 0.004, transform=fig.transFigure, fc='#2c3e57', ec='none', zorder=0))
+    fig.patches.append(Rectangle((0, 0.935), fr['prog'], 0.004, transform=fig.transFigure, fc=ORANGE, ec='none', zorder=0.1))
     # legend: a panel to the right of the map (light/night styles) or the old row under it
     PANEL = (RELIEF or NIGHT) and bool(C.get('panel')) and not TM and not CM
     if PANEL: legend_panel(fig, X, fr, MAPc, lang, C)

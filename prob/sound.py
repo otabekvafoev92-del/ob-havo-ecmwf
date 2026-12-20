@@ -90,7 +90,8 @@ def from_series(P, T, W, K=None):
 # temperature video a calm pad; 'all' (the hourly and city videos) everything together
 MODES = {'all': dict(precip=1, wind=1, pad=1, cloud=0), 'precip': dict(precip=1, wind=0, pad=0, cloud=0),
          'wind': dict(precip=0, wind=1.35, pad=0, cloud=0), 'cloud': dict(precip=0, wind=0, pad=0, cloud=1),
-         'temp': dict(precip=0, wind=0.35, pad=1.8, cloud=0)}
+         'temp': dict(precip=0, wind=0.35, pad=1.8, cloud=0),
+         'radar': dict(precip=1, wind=1, pad=0, cloud=0)}   # the radar films: rain, snow, thunder and wind (21.12.2026)
 
 
 def track(levels, frame_sec, path, intro_sec=0.0, seed=7, mode='all'):

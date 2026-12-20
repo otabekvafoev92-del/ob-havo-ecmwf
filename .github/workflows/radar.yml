@@ -29,7 +29,9 @@ jobs:
           # 21.12.2026: the temperature and the wind for 15 days too, landscape and vertical (the one standard legend)
           B="npz/prob.npz npz/wx.npz --langs ru,uz --which temp,wind --step3 --fps 12 --hours 360 --sub 1"
           (timeout 3300 $R radar/r15 $B; timeout 3300 $R radar/v15 $B --layout vert) > log_t.txt 2>&1 &
-          wait; tail -n 3 log_r.txt log_m.txt log_t.txt
+          # 21.12.2026: the «board» (the map of Uzbekistan + the regions on the right, as the fog film), 72 h and 15 days
+          (timeout 3000 $R radar/b72 npz/prob.npz npz/wx.npz --langs ru,uz --which precip,temp,wind --step3 --fps 12 --sub 4 --layout board; timeout 3000 $R radar/b15 $A --hours 360 --sub 1 --layout board) > log_b.txt 2>&1 &
+          wait; tail -n 3 log_r.txt log_m.txt log_t.txt log_b.txt
           cd radar && git init -q && git checkout -q -b radar && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar $(date -u +%F' '%H:%M)"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar
