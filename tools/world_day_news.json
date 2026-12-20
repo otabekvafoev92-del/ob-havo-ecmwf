@@ -1,25 +1,5 @@
 [
  {
-  "day": "2026-12-12",
-  "lat": 55.75,
-  "lon": 37.62,
-  "src": "TASS",
-  "uz_t": "Moskva: kuchli qor va bo‘ron",
-  "uz": "Gidrometmarkaz: 13-dekabrgacha qor va bo‘ron, shamol 15 m/s gacha, 15–20 mm yog‘in. «Fobos»: qor qalinligi 37–42 sm gacha, normadan 2,5–3 baravar ko‘p.",
-  "ru_t": "Москва: сильный снегопад",
-  "ru": "Гидрометцентр: снег и метель до 13 декабря, ветер до 15 м/с, осадков до 15–20 мм. «Фобос»: сугробы до 37–42 см, в 2,5–3 раза выше нормы."
- },
- {
-  "day": "2026-12-12",
-  "lat": 1.86,
-  "lon": 73.52,
-  "src": "Maldives Independent",
-  "uz_t": "Maldiv: «Kaani» oqibatlari",
-  "uz": "Kadhdhooda bir kunda 205,8 mm yog‘in tushdi. Boshpanalarda 5754 kishi bo‘ldi, 11 reys bekor qilindi. Qurbonlar yo‘q; siklon zaiflashib uzoqlashdi.",
-  "ru_t": "Мальдивы: последствия «Каани»",
-  "ru": "В Каддху выпало 205,8 мм осадков за сутки. В убежищах было 5754 человека, отменено 11 рейсов. Жертв нет; циклон ослаб и ушёл."
- },
- {
   "day": "2026-12-13",
   "lat": -33.0,
   "lon": 145.0,
@@ -148,5 +128,25 @@
   "uz": "Pilkomayo va Paragvay daryolari toshdi. 32 830 oila uyini tashlab ketdi, Nanava qishlog‘i deyarli to‘liq evakuatsiya qilindi; 30 kunlik favqulodda holat.",
   "ru_t": "Парагвай: разлив рек",
   "ru": "Разлились реки Пилькомайо и Парагвай. Из домов ушли 32 830 семей, деревня Нанава почти полностью эвакуирована; введён 30-дневный режим ЧС."
+ },
+ {
+  "day": "2026-12-20",
+  "lat": -0.6,
+  "lon": -80.4,
+  "src": "Al Jazeera",
+  "uz_t": "Ekvador: halokatli toshqin",
+  "uz": "Manabi provinsiyasidagi San-Visente va Manta shaharlarida toshqin kamida 11 kishini halok qildi, 12 kishi bedarak. El-Nino sababli avgustdan beri 74 kishi o‘lgan.",
+  "ru_t": "Эквадор: смертоносные паводки",
+  "ru": "В Сан-Висенте и Манте (провинция Манаби) паводки унесли не менее 11 жизней, 12 человек пропали. С конца августа из-за Эль-Ниньо погибли 74 человека."
+ },
+ {
+  "day": "2026-12-20",
+  "lat": 42.0,
+  "lon": -120.0,
+  "src": "AP",
+  "uz_t": "AQSH: g‘arbda kuchli qor",
+  "uz": "Oregon, Kaliforniya, Nevada va Aydaxo tog‘larida 30–90 sm qor kutilmoqda. 1,2 mln kishi uchun qor bo‘roni ogohlantirishi e’lon qilingan.",
+  "ru_t": "США: снежный шторм на западе",
+  "ru": "В горах Орегона, Калифорнии, Невады и Айдахо ожидается 30–90 см снега. Предупреждение о зимнем шторме действует для 1,2 млн человек."
  }
 ]
