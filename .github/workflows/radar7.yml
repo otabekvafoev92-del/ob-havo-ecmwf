@@ -19,10 +19,12 @@ jobs:
           set +e; python -u tools/ecmwf7.py e7; rc=$?; set -e
           echo "data check exit $rc"; [ -f e7/e7w.npz ] || exit 1
           mkdir -p out; cp e7/e7.json out/
-          for A in world europe asia; do
-            (timeout 5400 python -u -W ignore tools/radar_video.py out/$A e7/e7p.npz e7/e7w.npz --area $A --clouds --hours 168 --sub 3 --fps 12 --which precip --langs uz,ru,en > log_$A.txt 2>&1; echo "$A exit $?" >> log_$A.txt) &
+          # 20.12.2026: + Central Asia (ca), + a 7-day temperature video for each map (4 °C classes); the time label in 3-hour steps
+          for A in ca world europe asia; do
+            X="--area $A"; [ $A = ca ] && X=""
+            (for W in precip temp; do C=""; [ $W = precip ] && C="--clouds"; timeout 5400 python -u -W ignore tools/radar_video.py out/$A e7/e7p.npz e7/e7w.npz $X $C --step3 --hours 168 --sub 3 --fps 12 --which $W --langs uz,ru,en; done > log_$A.txt 2>&1; echo "$A exit $?" >> log_$A.txt) &
           done; wait; tail -n 4 log_*.txt
-          for A in world europe asia; do for L in uz ru en; do f=out/$A/radar_precip_$L.mp4; [ -f $f ] && ffmpeg -v error -y -ss 20 -i $f -frames:v 1 -q:v 3 out/$A/still_$L.jpg || true; done; done
+          for A in ca world europe asia; do for W in precip temp; do f=out/$A/radar_${W}_ru.mp4; [ -f $f ] && ffmpeg -v error -y -ss 20 -i $f -frames:v 1 -q:v 3 out/$A/still_${W}_ru.jpg || true; done; done
           cd out && git init -q && git checkout -q -b radar7 && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar7 $(date -u +%F' '%H:%M)"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar7

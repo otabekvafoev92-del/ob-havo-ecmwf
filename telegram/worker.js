@@ -3665,22 +3665,26 @@ async function sendBranchVideo(env, chat, url, cap, kb, name) {
   return r;
 }
 // 📡 the 7-day radar (docs/radar7-prompt.md, branch "radar7"): ECMWF IFS HRES precipitation + clouds every 3 h — the world, Europe, Asia
-const R7A = { world: { ru: '🌍 Весь мир', uz: '🌍 Butun dunyo', en: '🌍 Whole world' }, europe: { ru: '🇪🇺 Европа', uz: '🇪🇺 Yevropa', en: '🇪🇺 Europe' }, asia: { ru: '🌏 Азия', uz: '🌏 Osiyo', en: '🌏 Asia' } };
+const R7A = { ca: { ru: '🇺🇿 Центральная Азия', uz: '🇺🇿 Markaziy Osiyo', en: '🇺🇿 Central Asia' }, world: { ru: '🌍 Весь мир', uz: '🌍 Butun dunyo', en: '🌍 Whole world' }, europe: { ru: '🇪🇺 Европа', uz: '🇪🇺 Yevropa', en: '🇪🇺 Europe' }, asia: { ru: '🌏 Азия', uz: '🌏 Osiyo', en: '🌏 Asia' } };
 function r7Menu(env, chat, lang) {
-  const L = ['uz', 'ru', 'en'].includes(lang) ? lang : 'ru', t = { ru: '📡 <b>Радар · 7 дней</b>\nОсадки и облака каждые 3 часа по ECMWF IFS. Выберите карту:', uz: '📡 <b>Radar · 7 kun</b>\nECMWF IFS bo‘yicha har 3 soatlik yog‘in va bulutlar. Xaritani tanlang:', en: '📡 <b>Radar · 7 days</b>\nECMWF IFS precipitation and clouds every 3 hours. Pick a map:' }[L];
-  return tg(env, 'sendMessage', { chat_id: chat, text: t, parse_mode: 'HTML', reply_markup: { inline_keyboard: [Object.keys(R7A).map(a => ({ text: R7A[a][L], callback_data: `R7:${L}:${a}` }))] } });
+  const L = ['uz', 'ru', 'en'].includes(lang) ? lang : 'ru', t = { ru: '📡 <b>Радар · 7 дней</b>\n7 дней с шагом 3 часа по ECMWF IFS.
+🌧 — осадки и облака, 🌡 — температура. Выберите карту:', uz: '📡 <b>Radar · 7 kun</b>\nECMWF IFS bo‘yicha 7 kun, har 3 soat.
+🌧 — yog‘in va bulutlar, 🌡 — harorat. Xaritani tanlang:', en: '📡 <b>Radar · 7 days</b>\nECMWF IFS precipitation and clouds every 3 hours. Pick a map:' }[L];
+  const T7 = { ru: '🌡 Температура', uz: '🌡 Harorat', en: '🌡 Temperature' }[L], P7 = { ru: '🌧 Осадки', uz: '🌧 Yog‘in', en: '🌧 Precipitation' }[L];   // 20.12.2026: a 7-day temperature video for each map too
+  const row = (pre, lab) => Object.keys(R7A).map(a => ({ text: `${lab.split(' ')[0]} ${R7A[a][L].replace(/^\S+ /, '')}`, callback_data: `R7:${L}:${pre}${a}` }));
+  return tg(env, 'sendMessage', { chat_id: chat, text: t, parse_mode: 'HTML', reply_markup: { inline_keyboard: [row('', P7).slice(0, 2), row('', P7).slice(2), row('t_', T7).slice(0, 2), row('t_', T7).slice(2)] } });
 }
 async function r7Send(env, chat, lang, area) {
-  const L = ['uz', 'ru', 'en'].includes(lang) ? lang : 'ru'; if (!R7A[area]) return r7Menu(env, chat, L);
+  const L = ['uz', 'ru', 'en'].includes(lang) ? lang : 'ru', tmp = String(area).startsWith('t_'); area = String(area).replace(/^t_/, ''); if (!R7A[area]) return r7Menu(env, chat, L);
   const b = await ghApi(env, 'branches/radar7').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
   const none = { ru: 'Пока не готово — попробуйте чуть позже.', uz: 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.', en: 'Not ready yet — try again a bit later.' }[L];
   if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: none });
   const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, J = await fetch(raw('e7.json')).then(r => r.ok ? r.json() : null).catch(() => null);
   const run = J && J.run ? new Date(J.run) : null, rt = run ? `${String(run.getUTCDate()).padStart(2, '0')}.${String(run.getUTCMonth() + 1).padStart(2, '0')} ${String(run.getUTCHours()).padStart(2, '0')}:00 UTC` : '';
-  const head = { ru: 'Осадки и облака · 7 дней · шаг 3 часа', uz: 'Yog‘in va bulutlar · 7 kun · har 3 soat', en: 'Precipitation and clouds · 7 days · every 3 h' }[L];
+  const head = tmp ? { ru: 'Температура · 7 дней · шаг 3 часа', uz: 'Harorat · 7 kun · har 3 soat', en: 'Temperature · 7 days · every 3 h' }[L] : { ru: 'Осадки и облака · 7 дней · шаг 3 часа', uz: 'Yog‘in va bulutlar · 7 kun · har 3 soat', en: 'Precipitation and clouds · 7 days · every 3 h' }[L];
   const cap = `📡 <b>${R7A[area][L]} · ${head}</b>\n<i>ECMWF IFS HRES 0.25° · ${rt}</i>`;
-  const kb = { inline_keyboard: [Object.keys(R7A).filter(a => a !== area).map(a => ({ text: R7A[a][L], callback_data: `R7:${L}:${a}` }))] };
-  const r = await sendBranchVideo(env, chat, raw(`${area}/radar_precip_${L}.mp4`), cap, kb, `radar7_${area}_${L}.mp4`);
+  const kb = { inline_keyboard: [[{ text: { ru: '📡 Другие карты', uz: '📡 Boshqa xaritalar', en: '📡 Other maps' }[L], callback_data: `R7:${L}:menu` }]] };
+  const r = await sendBranchVideo(env, chat, raw(`${area}/radar_${tmp ? 'temp' : 'precip'}_${L}.mp4`), cap, kb, `radar7_${tmp ? 't' : 'p'}_${area}_${L}.mp4`);
   if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: none });
   return r;
 }
@@ -4612,7 +4616,7 @@ async function handle0(up, env) {
   if (kind === 'FV') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, k, m] = cb.data.split(':'); return fdMedia(env, chat.id, lang, key, k, m); }
   if (kind === 'DQ') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return dvidSend(env, chat.id, lang); }  // DV is the dynamics videos (weeks/month)
   if (kind === 'GB') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return globeSend(env, chat.id, lang); }  // GL is the group language setting
-  if (kind === 'R7') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return id ? r7Send(env, chat.id, lang, id) : r7Menu(env, chat.id, lang); }
+  if (kind === 'R7') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return id && id !== 'menu' ? r7Send(env, chat.id, lang, id) : r7Menu(env, chat.id, lang); }
   if (kind === 'FD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, rid] = cb.data.split(':'); return key ? fdSend(env, chat.id, lang, key, rid) : fdMenu(env, chat.id, lang); }
   if (kind === 'RA') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id && id !== lang ? raSend(env, chat.id, lang, id) : raMenu(env, chat.id, lang); }
   if (kind === 'WQ') return watchAsk(env, chat.id, lang, true);

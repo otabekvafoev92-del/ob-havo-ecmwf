@@ -31,6 +31,7 @@ RES = 0.1                                            # the output grid, degrees 
 ASPECT = 1 / math.cos(math.radians(45.5))            # the world: plain lon/lat (1.0)
 LOFF = 0.28                                          # how far above its dot a city's label sits, degrees
 AREA = 'ca'
+STEP3 = False   # 20.12.2026 (the owner): every forecast in 3-hour steps — the time label and the numbers jump by 3 h, the map moves smoothly between
 CLOUDS = False                                       # the 7-day radar (--clouds): a soft grey veil of the ECMWF total cloud cover under the precipitation
 REGION = 'world'                                     # world | europe | asia (the 7-day radar, docs/radar7-prompt.md)
 PROJ = None                                          # the world: 'miller' (latitudes spread like on a wall map, the poles not stretched to infinity)
@@ -91,6 +92,11 @@ TE = list(range(-32, 45, 4))                         # the world: temperature cl
 def t_classes():
     c = [(-34 - T_MIN) / (T_MAX - T_MIN)] + [((a + b) / 2 - T_MIN) / (T_MAX - T_MIN) for a, b in zip(TE[:-1], TE[1:])] + [(46 - T_MIN) / (T_MAX - T_MIN)]
     return np.array([T_CMAP(float(min(max(x, 0.0), 1.0))) for x in c], np.float32)
+
+
+def t_steps_cmap():  # the legend of 4 °C classes as one bar: the very same steps as on the map
+    from matplotlib.colors import ListedColormap
+    C = t_classes(); v = np.linspace(T_MIN, T_MAX, 288); return ListedColormap([tuple(C[np.digitize(x, TE)][:3]) for x in v])
 
 
 def rgba(c):
@@ -519,10 +525,10 @@ class Radar:
             F.text(x0 + w, y + h + 0.012, {'ru': 'линии — границы классов', 'uz': 'chiziqlar — sinf chegaralari', 'en': 'lines: class boundaries'}[self.L], fontsize=10.5, color='#5b6b7e', ha='right', va='bottom', zorder=3)
         elif self.which == 'temp' and Y.get('legbox'):  # the one legend of the project (tools/legend_bar.py): cold ◄ the temperature ► hot, the map's own gradient
             ax.remove(); import legend_bar as LB
-            LB.bar(F, 0.026, 0.05, 0.376, 0.022, cmap=T_CMAP, vmin=T_MIN, vmax=T_MAX, ticks=[-30, -20, -10, 0, 10, 20, 30, 40], lo=X['cold'], mid=X['tu'].replace(', °C', ' (°C)'), hi=X['hot'],
+            LB.bar(F, 0.026, 0.05, 0.376, 0.022, cmap=t_steps_cmap(), vmin=T_MIN, vmax=T_MAX, ticks=[-30, -20, -10, 0, 10, 20, 30, 40], lo=X['cold'], mid=X['tu'].replace(', °C', ' (°C)'), hi=X['hot'],
                    fmt=lambda v: (f'+{v}' if v > 0 else str(v).replace('-', '−')), card=(0.014, 0.018, 0.40, 0.11), z=10)
         elif self.which == 'temp':
-            ax.imshow(np.linspace(0, 1, 256)[None, :], cmap=T_CMAP, aspect='auto', extent=(T_MIN, T_MAX, 0, 1)); ax.set_xlim(T_MIN, T_MAX)
+            ax.imshow(np.linspace(0, 1, 256)[None, :], cmap=t_steps_cmap(), aspect='auto', extent=(T_MIN, T_MAX, 0, 1)); ax.set_xlim(T_MIN, T_MAX)
             for v in range(-30, 43, 10):
                 F.text(Y['leg'][0] + Y['leg'][2] * (v - T_MIN) / (T_MAX - T_MIN), Y['leg_lab'], f'{v:+d}'.replace('+0', '0') if v else '0', fontsize=11.5, color='#2b3a4d', ha='center', va='center')
             F.text(Y['leg_cap'][0], Y['leg_cap'][1], X['tu'], fontsize=12.5, color='#2b3a4d', va='bottom')
@@ -616,11 +622,11 @@ class Radar:
     def frame(self, h):  # h: hours after self.h0 (float)
         d = self.d; hh = self.h0 + h; ax = self.mapax; T = d.temp(hh)
         if self.which == 'wind':
-            u, v = d.wind(hh); S = gaussian_filter(np.hypot(u, v), 1.2); img = W_CMAP(np.clip(S / W_MAX, 0, 1)).astype(np.float32); img[..., 3] = 0.9
+            u, v = d.wind(hh); S = gaussian_filter(np.hypot(u, v), 1.2); img = W_L[np.clip(np.digitize(S, W_LEV) - 1, 0, len(W_L) - 1)].copy(); img[..., 3] = 0.9   # classes, as in the legend
             self._flow(u, v, S)
         elif self.which == 'temp':
             if AREA == 'world': img = self.tcls[np.digitize(T, TE)].copy(); img[..., 3] = 0.92
-            else: img = T_CMAP(np.clip((T - T_MIN) / (T_MAX - T_MIN), 0, 1)); img[..., 3] = 0.90
+            else: img = self.tcls[np.digitize(T, TE)].copy(); img[..., 3] = 0.90   # 4 °C classes everywhere (20.12.2026)
         else:
             R = d.prate(hh) * 3.0; idx = np.digitize(R, P_LEV) - 1; snow = d.snowy(hh, T); img = np.zeros(R.shape + (4,), np.float32); ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
             img[ok] = np.where(snow[ok][:, None], SNOW_L[ii[ok]], RAIN_L[ii[ok]])
@@ -630,6 +636,7 @@ class Radar:
                 img[..., :3] = np.where(ao[..., None] > 0, (img[..., :3] * pa[..., None] + vc * (va * (1 - pa))[..., None]) / np.maximum(ao, 1e-6)[..., None], 0); img[..., 3] = ao
         if PROJ: img = img[self.r0] * (1 - self.rw) + img[self.r1] * self.rw
         self.im.set_data(img)
+        if STEP3: hh = round(hh / 3) * 3; h = hh - self.h0   # the label, the numbers and the cursor: the nearest 3-hour step
         w = self.which if self.which in ('temp', 'wind') else 'precip'; ms = {'ru': 'м/с', 'uz': 'm/s', 'en': 'm/s'}[self.L]
         fmt = lambda nm, v: (f"{nm} {v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°') if w == 'temp' else f"{nm} {v:.0f} {ms}" if w == 'wind' else (f"{nm} {v:.1f}" if v >= 0.1 else f"{nm} –"))
         for k, c in enumerate(CITIES):
@@ -690,8 +697,8 @@ def set_area(name):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='ru,uz,en'); ap.add_argument('--which', default='precip,temp')
     ap.add_argument('--step3', action='store_true'); ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
-    global CLOUDS
-    CLOUDS = a.clouds
+    global CLOUDS, STEP3
+    CLOUDS = a.clouds; STEP3 = a.step3
     if a.area == 'world': set_world()
     elif a.area in AREAS7: set_area(a.area)
     if CLOUDS:
