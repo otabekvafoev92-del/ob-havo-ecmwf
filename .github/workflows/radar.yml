@@ -22,6 +22,7 @@ jobs:
           timeout 600 gh run download $id -n npz -D npz && ls -la npz && date
           timeout 3300 python -u -W ignore tools/radar_video.py radar npz/prob.npz npz/wx.npz --langs ru,uz,en --which precip,temp,wind --step3 --sub 4
           timeout 2400 python -u -W ignore tools/radar_video.py radar/meteo npz/prob.npz npz/wx.npz --langs ru,uz --which precip --step3 --sub 4 --layout portm || echo 'meteogram radar failed'   # 20.12.2026: 72 h with the Tashkent meteogram
+          timeout 2400 python -u -W ignore tools/radar_video.py radar/meteoh npz/prob.npz npz/wx.npz --langs ru,uz --which precip --step3 --sub 4 --layout landm || echo 'meteogram radar (landscape) failed'
           cd radar && git init -q && git checkout -q -b radar && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar $(date -u +%F' '%H:%M)"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar

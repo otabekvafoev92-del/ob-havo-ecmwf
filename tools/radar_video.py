@@ -27,6 +27,9 @@ LAY = {
     'portm': dict(size=(1080, 1920), head=0.0695, map=[0, 0.3355, 1, 0.5677], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
                   leg=[0.04, 0.2925, 0.92, 0.014], leg_lab=0.279, leg_cap=(0.04, 0.309), leg_right=(0.965, 0.309), chart=[0.085, 0.05, 0.88, 0.18], chart_cap=(0.075, 0.262), day_y=0.034,
                   meteo=True, footer=(0.5, 0.0085, 'center', 10.5, False), wm=(0.5, 0.62)),
+    'landm': dict(size=(1920, 1080), head=0.085, map=[0, 0.355, 1, 0.56], logo=(0.026, 0.958, 54), osmon=(0.0525, 0.958), when=(0.985, 0.968, 0.934), title=(0.5, 0.875, 17),
+                  leg=[0.60, 0.322, 0.37, 0.013], leg_lab=0.31, leg_cap=(0.60, 0.338), leg_right=(0.97, 0.338), chart=[0.075, 0.042, 0.9, 0.215], chart_cap=(0.075, 0.262), day_y=0.022,
+                  meteo=True, footer=(0.5, 0.004, 'center', 9.5, False), wm=(0.5, 0.62)),
     'land': dict(size=(1920, 1080), head=0.085, map=[0, 0, 1, 0.915], logo=(0.026, 0.958, 54), osmon=(0.0525, 0.958), when=(0.985, 0.968, 0.934), title=(0.5, 0.875, 17),
                  leg=[0.03, 0.062, 0.24, 0.022], leg_lab=0.04, leg_cap=(0.03, 0.098), leg_right=(0.27, 0.098), chart=None, wm=(0.5, 0.46), legbox=(0.014, 0.018, 0.272, 0.118)),
 }
@@ -768,10 +771,11 @@ def set_area(name):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='ru,uz,en'); ap.add_argument('--which', default='precip,temp')
-    ap.add_argument('--step3', action='store_true'); ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port', 'portm']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
+    ap.add_argument('--step3', action='store_true'); ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port', 'portm', 'landm']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
     global CLOUDS, STEP3, EXT
     CLOUDS = a.clouds; STEP3 = a.step3
-    if a.layout == 'portm' and a.area in (None, '', 'ca'): EXT = (54.0, 77.0, 33.0, 48.5)   # portrait: Uzbekistan and its neighbours fill the square map
+    if a.layout == 'portm' and a.area in (None, '', 'ca'): EXT = (54.0, 77.0, 33.0, 48.5)
+    if a.layout == 'landm' and a.area in (None, '', 'ca'): EXT = (40.0, 90.0, 35.0, 47.6)   # landscape: the wide strip of Central Asia   # portrait: Uzbekistan and its neighbours fill the square map
     if a.area == 'world': set_world()
     elif a.area in AREAS7: set_area(a.area)
     if CLOUDS:
