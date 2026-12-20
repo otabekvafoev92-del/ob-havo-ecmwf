@@ -53,7 +53,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {pattern: 'tv-*', path: parts, merge-multiple: true}
       - run: |
-          B=tv-test; [ "${{ github.event_name }}" = schedule ] && B=uzdyn; [ -z "${{ github.event.inputs.stills }}" ] && [ "${{ github.event.inputs.formats || '["dyn"]' }}" = '["dyn"]' ] && B=uzdyn
+          B=tv-test; F='${{ github.event.inputs.formats }}'; S='${{ github.event.inputs.stills }}'; { [ -z "$F" ] || [ "$F" = '["dyn"]' ]; } && [ -z "$S" ] && B=uzdyn
           cd parts && rm -f _* && ls -la && git init -q && git checkout -q -b $B && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "tv $(date -u +%F' '%H:%M)"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B
