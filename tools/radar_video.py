@@ -37,10 +37,10 @@ LAY = {
     'mgv': dict(size=(1080, 1920), head=0.0695, map=[3, 3, 0.1, 0.1], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
                 leg=[3, 3, 0.1, 0.01], leg_lab=3, leg_cap=(3, 3), leg_right=(3, 3), chart=[0.13, 0.08, 0.83, 0.74], day_y=0.05, meteo=True, only=True, mfs=1.7,
                 footer=(0.5, 0.0085, 'center', 10.5, False), wm=(0.5, 0.5)),
-    'vert': dict(size=(1080, 1920), head=0.0695, map=[0, 0.11, 1, 0.79], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
+    'vert': dict(size=(1080, 1920), head=0.0695, map=[0, 0.16, 1, 0.74], strip=[0.04, 0.108, 0.92, 0.036], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
                  leg=[0.04, 0.068, 0.92, 0.014], leg_lab=0.055, leg_cap=(0.04, 0.085), leg_right=(0.965, 0.085), footer=(0.5, 0.0085, 'center', 10.5, False), wm=(0.5, 0.5)),
     'land': dict(size=(1920, 1080), head=0.085, map=[0, 0, 1, 0.915], logo=(0.026, 0.958, 54), osmon=(0.0525, 0.958), when=(0.985, 0.968, 0.934), title=(0.5, 0.875, 17),
-                 leg=[0.03, 0.062, 0.24, 0.022], leg_lab=0.04, leg_cap=(0.03, 0.098), leg_right=(0.27, 0.098), chart=None, wm=(0.5, 0.46), legbox=(0.014, 0.018, 0.272, 0.118)),
+                 leg=[0.03, 0.062, 0.24, 0.022], leg_lab=0.04, leg_cap=(0.03, 0.098), leg_right=(0.27, 0.098), chart=None, wm=(0.5, 0.46), legbox=(0.014, 0.018, 0.272, 0.118), strip=[0.445, 0.03, 0.535, 0.06]),
 }
 EXT = (40.0, 90.0, 33.5, 52.0)                       # lon0, lon1, lat0, lat1 — Central Asia (Turkmenistan … Kyrgyzstan, Kazakhstan to Astana)
 RES = 0.1                                            # the output grid, degrees (the world: 0.25)
@@ -87,6 +87,9 @@ REGIONS = [  # the label sits close to its region (a short line), clear of the n
     ('Кашкадарья', 'Qashqadaryo', 'Kashkadarya', 66.0, 38.9, 63.6, 37.55), ('Самарканд', 'Samarqand', 'Samarkand', 66.9, 39.7, 65.0, 38.45), ('Сурхандарья', 'Surxondaryo', 'Surkhandarya', 67.4, 37.9, 68.6, 36.85)]
 CCOL = ['#ffd166', '#06d6a0', '#ef476f', '#8ecae6', '#c77dff', '#f4a261']
 WD = {'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], 'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], 'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']}
+MONF = {'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+        'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+        'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']}
 MON = {'ru': ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'], 'uz': ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'], 'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']}
 TX = {
     'ru': dict(cold='холодно', hot='жарко', little='слабые', alot='сильные', w='Ветер', wu='Скорость ветра на 10 м, м/с', chart_w='Ветер, м/с', p='Осадки', t='Температура', area='Центральная Азия', h72='72 часа', pu='Сумма за 3 часа, мм', tu='Температура воздуха на 2 м, °C', rain='дождь', snow='снег', model='Прогноз', run='запуск', upd='Обновлено', tz='Asia/Tashkent', now='сейчас', chart_p='Осадки за 3 часа, мм', chart_t='Температура, °C', test='ТЕСТОВЫЕ ДАННЫЕ'),
@@ -500,6 +503,7 @@ class Radar:
         # chart
         if Y.get('meteo'): self.meteo_setup(); self.footer()
         elif Y.get('chart'): self.chart_setup(); self.footer()
+        if Y.get('strip'): self.days_setup()
         if data.synthetic: F.text(Y['wm'][0], Y['wm'][1], self.X['test'], fontsize=54, fontweight='bold', color='#ff5a5f', alpha=0.28, ha='center', va='center', rotation=18, zorder=40)
 
     def _spawn(self, n):  # new particles, anywhere on the map
@@ -691,6 +695,31 @@ class Radar:
             nm = c[1 + ['ru', 'uz', 'en'].index(self.L)]
             F.text(x, Y['key'][1], '●', fontsize=13, color=CCOL[k], va='center'); F.text(x + 0.02 * sc, Y['key'][1], nm, fontsize=12, color='#dfe7f0', va='center'); x += 0.02 * sc + kw * (len(nm) + 3)
 
+    def days_setup(self):
+        """the days along the bottom (20.12.2026, the owner: «the dynamics below by days»): a cell per day with its name, the passing day fills with orange as the film runs"""
+        F, Y = self.fig, self.lay; x0, y0, w, h = Y['strip']; from matplotlib.patches import FancyBboxPatch as FB
+        days = []; k = 0.0
+        while k <= self.n:
+            dd = self.local(self.h0 + k).date()
+            if not days or days[-1][0] != dd: days.append([dd, k, k])
+            days[-1][2] = min(self.n, k + 1); k += 1
+        n = len(days); cw = w / n; self.dstrip = []
+        F.add_artist(FB((x0 - 0.006, y0 - 0.008), w + 0.012, h + 0.016, boxstyle='round,pad=0,rounding_size=0.008', transform=F.transFigure, fc='#ffffffee', ec='#14233a22', zorder=30))
+        full = cw * self.W > 150
+        for i, (dd, a, b) in enumerate(days):
+            bg = FB((x0 + i * cw + 0.002, y0), cw - 0.004, h, boxstyle='round,pad=0,rounding_size=0.005', transform=F.transFigure, fc='#eef1f5', ec='none', zorder=31); F.add_artist(bg)
+            fill = plt.Rectangle((x0 + i * cw + 0.002, y0), 0, h, transform=F.transFigure, fc='#ff8a3d', ec='none', alpha=0.9, zorder=32); F.add_artist(fill)
+            nm = WD[self.L][dd.weekday()] if full else {'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], 'uz': ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], 'en': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}[self.L][dd.weekday()]
+            t1 = F.text(x0 + (i + 0.5) * cw, y0 + h * 0.64, nm, fontsize=12.5 if full else 11, fontweight='bold', color='#14233a', ha='center', va='center', zorder=33)
+            t2 = F.text(x0 + (i + 0.5) * cw, y0 + h * 0.27, f"{dd.day:02d}.{dd.month:02d}", fontsize=10.5, color='#5b6b7e', ha='center', va='center', zorder=33)
+            self.dstrip.append((a, b, bg, fill, t1, t2, x0 + i * cw + 0.002, cw - 0.004))
+
+    def days_update(self, h):
+        for a, b, bg, fill, t1, t2, x, w in self.dstrip:
+            f = 0 if h <= a else 1 if h >= b else (h - a) / max(1e-6, b - a); cur = a <= h < b or (h >= self.n and b >= self.n)
+            fill.set_width(w * f); fill.set_alpha(0.95 if cur else 0.35); bg.set_facecolor('#ffe2cc' if cur else '#eef1f5')
+            t1.set_color('#14233a'); t2.set_color('#14233a' if cur else '#5b6b7e')
+
     def footer(self):
         F, X, Y = self.fig, self.X, self.lay; fx, fy, ha, fs, ml = Y['footer']
         a = f"{X['model']}: {SRC} · {X['run']} {self.run_txt}"; b = f"{X['upd']} {self.upd_txt} ({X['tz']})"; c = '@osmon_obhavo · @ObHavo_ECMWF_bot'
@@ -731,7 +760,8 @@ class Radar:
         if getattr(self, 'ecl', None) is not None:  # the ECMWF chart line: base time · valid time · step
             v = self.hr_dt(hh); b = self.d.run; E = lambda x: f"{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][x.weekday()]} {x.day:02d} {MON['en'][x.month - 1]} {x.year} {x.hour:02d} UTC"
             self.ecl.set_text(f"Base time: {E(b)}   Valid time: {E(v)}   Step: +{hh:.0f} h   ·   © ECMWF Open Data, IFS HRES 0.25° (CC-BY-4.0)")
-        l = self.local(hh); self.when.set_text(f"{WD[self.L][l.weekday()]} {l.day:02d}.{l.month:02d} · {l.hour:02d}:{l.minute:02d}"); self.when2.set_text(f"{self.X['tz']} · +{h:.0f} h")
+        l = self.local(hh); self.when.set_text(f"{WD[self.L][l.weekday()]}, {l.day} {MONF[self.L][l.month - 1]} · {l.hour:02d}:{l.minute:02d}" if self.L != 'uz' else f"{WD[self.L][l.weekday()]}, {l.day}-{MONF['uz'][l.month - 1]} · {l.hour:02d}:{l.minute:02d}")   # the weekday and the month in full (20.12.2026)
+        if getattr(self, 'dstrip', None): self.days_update(h); self.when2.set_text(f"{self.X['tz']} · +{h:.0f} h")
         if self.lay.get('meteo'):
             self.cur.set_xdata([h, h]); [x.set_xdata([h, h]) for x in self.cur2]; self.tdot.set_data([h], [float(np.interp(h, *self.mT))])
         elif self.lay.get('chart'): self.cur.set_xdata([h, h])
