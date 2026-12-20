@@ -25,11 +25,36 @@ def brand(target, x, y, s, **kw):
     return t
 
 
+_ASSETS = {}
+
+
+def _asset(name):
+    """a picture from assets/brand (cached); None when it is missing"""
+    if name not in _ASSETS:
+        import os
+        try:
+            import matplotlib.image as mi; _ASSETS[name] = mi.imread(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'brand', name))
+        except Exception: _ASSETS[name] = None
+    return _ASSETS[name]
+
+
+def seal(fig, cx, cy, size, zorder=40, alpha=0.96):
+    """the Osmon seal (round stamp «OSMON · OB-HAVO / ECMWF · @osmon_obhavo»), centred at figure coordinates, `size` px across"""
+    img = _asset('seal.png')
+    if img is None: return None
+    W, H = fig.bbox.width, fig.bbox.height
+    a = fig.add_axes([cx - size / 2 / W, cy - size / 2 / H, size / W, size / H]); a.axis('off'); a.set_zorder(zorder); a.patch.set_alpha(0)
+    a.imshow(img, extent=(0, 1, 0, 1), interpolation='lanczos', alpha=alpha); return a
+
+
 def mark(fig, cx, cy, size, ink='#ffffff', rings=(22, 40), zorder=30):
     """The Osmon mark centred at figure coordinates (cx, cy), `size` pixels across: open rings in `ink`, the amber sun in the middle."""
     W, H = fig.bbox.width, fig.bbox.height
     a = fig.add_axes([cx - size / 2 / W, cy - size / 2 / H, size / W, size / H]); a.set_xlim(0, 100); a.set_ylim(0, 100); a.axis('off')
     a.set_zorder(zorder); a.patch.set_alpha(0)
+    img = _asset('mark.png')
+    if img is not None:   # 21.12.2026: the new Osmon mark «Halqa» — a ring from dawn to night with the sun (assets/brand/mark.png)
+        a.imshow(img, extent=(0, 100, 0, 100), interpolation='lanczos'); return a
     lw = size * (0.09 if len(rings) == 2 else 0.07) * 72 / fig.dpi
     for r in rings:
         a.add_patch(mp.Arc((50, 50), 2 * r, 2 * r, theta1=75, theta2=375, lw=lw, color=ink, capstyle='round'))

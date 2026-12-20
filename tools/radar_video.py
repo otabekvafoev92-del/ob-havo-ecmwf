@@ -13,7 +13,7 @@ from matplotlib.patches import PathPatch
 from matplotlib.path import Path as MPath
 from scipy.ndimage import zoom, map_coordinates, gaussian_filter
 import video_config as VC
-from prob.brand import mark
+from prob.brand import mark, seal
 BC = VC.BRAND_COLORS
 plt.rcParams['font.family'] = [VC.FONT_FAMILY, 'DejaVu Sans']
 
@@ -502,7 +502,7 @@ class Radar:
         self.lay = Y = (dict(LAY[layout], map=[0, 0.1, 1, 0.815], legbox=None) if AREA == 'world' and layout == 'land' else LAY[layout])
         if hours > 80 and layout in ('land', 'vert') and EXT[0] < TAS[0] < EXT[1] and EXT[2] < TAS[1] < EXT[3]:   # 7 and 15 days: Tashkent's chart under the map (20.12.2026, the owner)
             pw = which == 'pressure'
-            if layout == 'land': self.lay = Y = dict(Y, strip=None, tchart=[0.455, 0.05, 0.53, 0.085] if pw else [0.425, 0.05, 0.56, 0.085])
+            if layout == 'land': self.lay = Y = dict(Y, strip=None, tchart=[0.425, 0.05, 0.56, 0.085])
             else: self.lay = Y = dict(Y, strip=None, map=[0, 0.265, 1, 0.635], tchart=[0.075, 0.14, 0.89, 0.08])
         self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
         self.fig = plt.figure(figsize=(self.W / DPI, self.H / DPI), dpi=DPI, facecolor='#eef2f6'); F = self.fig
@@ -550,7 +550,7 @@ class Radar:
             self.rlab.append((t, r[li], r))
         # header
         F.add_artist(plt.Rectangle((0, 1 - Y['head']), 1, Y['head'], transform=F.transFigure, fc='white', ec='none', zorder=1)); F.add_artist(plt.Rectangle((0, 1 - Y['head'] - 0.002), 1, 0.002, transform=F.transFigure, fc='#d9531e', ec='none', zorder=2))
-        mark(F, Y['logo'][0], Y['logo'][1], Y['logo'][2], ink='#14233a', zorder=5); F.text(Y['osmon'][0], Y['osmon'][1], 'osmon', fontsize=26, fontweight='bold', color='#14233a', va='center')
+        mark(F, Y['logo'][0], Y['logo'][1], Y['logo'][2], ink='#14233a', zorder=5); seal(F, 1 - 70 / self.W, Y['map'][1] + Y['map'][3] - 120 / self.H if self.W < self.H else 1 - Y['head'] - 80 / self.H, 120 if self.W < self.H else 116, zorder=22); F.text(Y['osmon'][0], Y['osmon'][1], 'osmon', fontsize=26, fontweight='bold', color='#14233a', va='center')
         self.when = F.text(Y['when'][0], Y['when'][1], '', fontsize=21, fontweight='bold', color='#d9531e', ha='right', va='center'); self.when2 = F.text(Y['when'][0], Y['when'][2], '', fontsize=13, color='#5b6b7e', ha='right', va='center')
         title = f"{self.X['p'] if which == 'precip' else self.X['w'] if which == 'wind' else {'ru': 'Циклоны и антициклоны', 'uz': 'Siklonlar va antisiklonlar', 'en': 'Cyclones and anticyclones'}[self.L] if which == 'pressure' else self.X['t']} · {self.X['h72']}"
         if Y.get('only'): title = {'ru': 'Метеограмма', 'uz': 'Meteogramma', 'en': 'Meteogram'}[self.L] + ' · ' + self.X['h72']; self.X = dict(self.X, area={'ru': 'Ташкент', 'uz': 'Toshkent', 'en': 'Tashkent'}[self.L])
@@ -593,15 +593,16 @@ class Radar:
         inside; icons for rain and snow; the plain words for the intensity under brackets."""
         from matplotlib.patches import FancyBboxPatch as FB, Polygon as PG
         F, X, L = self.fig, self.X, self.L; vt = self.W < self.H
-        hh_ = {'precip': (0.088, 0.152), 'temp': (0.078, 0.128), 'wind': (0.07, 0.112)}[self.which]; bx = (0.03, 0.012, 0.94, hh_[0]) if vt else (0.014, 0.018, 0.40, hh_[1])
+        hh_ = {'precip': (0.088, 0.152), 'temp': (0.078, 0.128), 'wind': (0.07, 0.112), 'pressure': (0.088, 0.152)}[self.which]; bx = (0.03, 0.012, 0.94, hh_[0]) if vt else (0.014, 0.018, 0.40, hh_[1])
         px = lambda v: v / self.W; py = lambda v: v / self.H      # pixels → figure fractions
         INK, MUT = '#14233a', '#5b6b7e'
         F.add_artist(FB((bx[0] + px(3), bx[1] - py(4)), bx[2], bx[3], boxstyle=f'round,pad=0,rounding_size={px(14)}', transform=F.transFigure, fc='#14233a', ec='none', alpha=0.08, zorder=9))
         F.add_artist(FB(bx[:2], bx[2], bx[3], boxstyle=f'round,pad=0,rounding_size={px(14)}', transform=F.transFigure, fc='white', ec='#14233a1a', lw=1, zorder=10))
         x0 = bx[0] + px(20); x1 = bx[0] + bx[2] - px(20); top = bx[1] + bx[3] - py(24)
-        unit = {'precip': {'ru': 'мм за 3 часа', 'uz': 'mm, 3 soatda', 'en': 'mm per 3 h'}, 'temp': {'ru': '°C', 'uz': '°C', 'en': '°C'}, 'wind': {'ru': 'м/с', 'uz': 'm/s', 'en': 'm/s'}}[self.which][L]
+        unit = {'precip': {'ru': 'мм за 3 часа', 'uz': 'mm, 3 soatda', 'en': 'mm per 3 h'}, 'temp': {'ru': '°C', 'uz': '°C', 'en': '°C'}, 'wind': {'ru': 'м/с', 'uz': 'm/s', 'en': 'm/s'}, 'pressure': {'ru': 'гПа', 'uz': 'gPa', 'en': 'hPa'}}[self.which][L]
         title = {'precip': {'ru': 'Осадки', 'uz': 'Yog‘in', 'en': 'Precipitation'}, 'temp': {'ru': 'Температура воздуха', 'uz': 'Havo harorati', 'en': 'Air temperature'},
-                 'wind': {'ru': 'Ветер на высоте 10 м', 'uz': 'Shamol, 10 m balandlikda', 'en': 'Wind at 10 m'}}[self.which][L]
+                 'wind': {'ru': 'Ветер на высоте 10 м', 'uz': 'Shamol, 10 m balandlikda', 'en': 'Wind at 10 m'},
+                 'pressure': {'ru': 'Давление на уровне моря', 'uz': 'Dengiz sathidagi bosim', 'en': 'Sea-level pressure'}}[self.which][L]
         fs = 1.2 if vt else 1.0
         F.text(x0, top, title, fontsize=14.5 * fs, fontweight='bold', color=INK, va='center', zorder=12)
         F.text(x1, top, unit, fontsize=11 * fs, fontweight='bold', color='#e0642a', ha='right', va='center', zorder=12,
@@ -646,6 +647,18 @@ class Radar:
             G = {'ru': ['сильный мороз', 'мороз', 'прохладно', 'тепло', 'жарко'], 'uz': ['qattiq sovuq', 'sovuq', 'salqin', 'iliq', 'issiq'], 'en': ['severe frost', 'frost', 'cool', 'warm', 'hot']}[L]
             ix = lambda v: TE.index(v)
             groups(edge, y - py(30), [(0, ix(-16), G[0]), (ix(-16), ix(0), G[1]), (ix(0), ix(12), G[2]), (ix(12), ix(24), G[3]), (ix(24), len(cols), G[4])])
+        elif self.which == 'pressure':
+            lv = list(range(980, 1051, 10)); n = len(lv) - 1; h = py(26 if vt else 24); y = top - py(50 if vt else 46)
+            cols = [P_CMAP(((lv[i] + lv[i + 1]) / 2 - 980) / 70) for i in range(n)]
+            edge = cells(x0, x1, y, h, [c[:3] for c in cols], [f'{lv[i]}–{lv[i + 1]}' for i in range(n)], f=8.6 if not vt else 9.2)
+            G = {'ru': ['циклон', 'норма', 'антициклон'], 'uz': ['siklon', 'me’yor', 'antisiklon'], 'en': ['cyclone', 'normal', 'anticyclone']}[L]
+            groups(edge, y - py(9), [(0, 3, G[0]), (3, 4, G[1]), (4, n, G[2])])
+            HL = {'ru': ('Н', 'В', 'центр циклона', 'центр антициклона', 'путь центра'), 'uz': ('P', 'Y', 'siklon markazi', 'antisiklon markazi', 'markaz yo‘li'), 'en': ('L', 'H', 'cyclone centre', 'anticyclone centre', 'path of the centre')}[L]
+            ky = y - py(52 if vt else 50); xs = [x0, x0 + (x1 - x0) * 0.33, x0 + (x1 - x0) * 0.72]
+            for xk, (ch, col, txt) in zip(xs[:2], ((HL[0], '#d23a3a', HL[2]), (HL[1], '#2f62d9', HL[3]))):
+                F.text(xk + px(11), ky, ch, fontsize=11 * fs, fontweight='bold', color='white', ha='center', va='center', zorder=12, bbox=dict(boxstyle='circle,pad=0.25', fc=col, ec='white', lw=1.4))
+                F.text(xk + px(28), ky, txt, fontsize=10.5 * fs, color=INK, va='center', zorder=12)
+            F.add_artist(plt.Line2D([xs[2], xs[2] + px(30)], [ky, ky], transform=F.transFigure, color='#2f62d9', lw=2.6, solid_capstyle='round', zorder=12)); F.text(xs[2] + px(38), ky, HL[4], fontsize=10.5 * fs, color=INK, va='center', zorder=12)
         else:
             n = len(W_LEV) - 1; h = py(26 if vt else 24); y = top - py(50 if vt else 46)
             cols = [W_C[i] for i in range(n)]
@@ -658,7 +671,7 @@ class Radar:
         F, X = self.fig, self.X; Y = self.lay
         if Y.get('legbox') and self.which not in ('wind', 'temp', 'precip'): bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.93, zorder=2))
         ax = F.add_axes(Y['leg']); ax.set_zorder(4); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
-        if self.which in ('precip', 'temp', 'wind') and (Y.get('legbox') or Y.get('strip') or Y.get('tchart')) and not CLOUDS and Y.get('chart') is None:
+        if self.which in ('precip', 'temp', 'wind', 'pressure') and (Y.get('legbox') or Y.get('strip') or Y.get('tchart')) and not CLOUDS and Y.get('chart') is None:
             ax.remove(); self.legend_world(); return
         if self.which == 'pressure':   # the pressure: blue = high (anticyclone), red = low (cyclone); the isobars every 4 hPa
             ax.remove(); from matplotlib.patches import Rectangle as Rc
