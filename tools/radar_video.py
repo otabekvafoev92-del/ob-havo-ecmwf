@@ -810,7 +810,7 @@ class Radar:
             dd = self.local(self.h0 + k).date()
             if not days or days[-1][0] != dd: days.append([dd, k, k])
             days[-1][2] = min(self.n, k + 1); k += 1
-        cw = w * self.W / max(1, len(days)); full = cw > 78; fs = 11 if cw > 120 else 9.5 if cw > 95 else 8.5
+        cw = w * self.W / max(1, len(days)); full = cw > 58; fs = 11 if cw > 120 else 9.5 if cw > 95 else 8.5 if cw > 75 else 7.5   # the weekday in full, as the owner asked, smaller on 15 days
         short = {'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], 'uz': ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], 'en': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}[self.L]
         for dd, a, b in days:
             if a > 0: ax.axvline(a, color='#d5dce5', lw=0.9, zorder=0)
