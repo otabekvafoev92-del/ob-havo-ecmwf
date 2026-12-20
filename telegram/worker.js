@@ -260,12 +260,13 @@ export default {
       await run('pv', () => pvTick(env));
       await run('subsweep', () => subSweepTick(env));
       await run('cpurge', () => cityPurgeTick(env));
+      await run('satpurge', () => satPurge(env));  // 20.12.2026: the satellite posts still in the channel are removed
       await run('changes', () => changesTick(env));
       await run('sdesc', () => subsDesc(env));
       const r = await broadcast(env).catch(e => { console.log('broadcast', e && e.stack); return null; });
       if (!r || !r.due) for (const [n, f] of [['alert', alertTick], ['mtn', mtnTick], ['notif', notifTick], ['stats', statsTick], ['backup', backupTick]]) await run(n, () => f(env));
       else await run('notif', () => notifTick(env, true));
-      await run('sat', () => satTick(env));  // the morning auto-send is going: the notifications still go, fewer a run
+      // the satellite is gone (18.12.2026): no more satTick  // the morning auto-send is going: the notifications still go, fewer a run
     })());
   },
 };
@@ -922,6 +923,18 @@ async function sendExtra(env, chat, lang, name, sched = false) {
 // the live city animations are gone (the load): the sections are deleted and the old posts are removed from the channel — the bot looks at the channel's posts
 // backwards (10 per run, a copy of each goes to the admin and is deleted at once) and deletes the ones with the animation's caption
 const CITY_CAP = /shahar ob-havosi jonli|погода в городе вживую/i;
+const SAT_CAP = /Sun’iy yo‘ldosh|yo‘ldoshdan|Meteosat|EUMETSAT|Спутник ·|Спутник онлайн|Видео со спутника|Satellite ·/;  // not 🛰: it is in every post's promo line
+async function satPurge(env) {  // once: look back through the channel's last 300 posts (8 a run; a copy goes to the admin to read the caption and is deleted at once) and delete the satellite ones
+  const st = JSON.parse((await kv(env, 'satpurge') || '{}')); if (st.done) return; const admin = await kv(env, 'admin'); if (!admin) return;
+  if (!st.top) { const m = await tg(env, 'sendMessage', { chat_id: CHAN, text: '.', disable_notification: true, nosig: true }); if (!m.ok) return; st.top = m.result.message_id; st.next = st.top - 1; st.del = []; await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: st.top }); }
+  for (let k = 0; k < 8 && st.next > st.top - 300; k++, st.next--) {
+    const f = await tg(env, 'forwardMessage', { chat_id: admin, from_chat_id: CHAN, message_id: st.next, disable_notification: true }); if (!f || !f.ok) continue;
+    const x = f.result, cap = x.caption || x.text || ''; await tg(env, 'deleteMessage', { chat_id: admin, message_id: x.message_id });
+    if ((x.video || x.animation || x.photo) && SAT_CAP.test(cap)) { const d = await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: st.next }); st.del.push(`${st.next}${d.ok ? '' : '!'}`); }
+  }
+  if (st.next <= st.top - 300) st.done = new Date().toISOString();
+  await setKv(env, 'satpurge', JSON.stringify(st));
+}
 async function cityPurgeTick(env) {
   const admin = await kv(env, 'admin'); if (!admin) return;
   await db(env);
@@ -1050,7 +1063,7 @@ async function videoHub(env, chat, lang, rid, u) {
   const X = VHX[lang] || VHX.ru, L = lang === 'uz' ? 'uz' : 'ru', url = await vidUrl(rid, L);
   if (!url) return handle({ callback_query: { id: '0', from: { id: chat }, data: `V:${lang}:${rid}`, message: { chat: { id: chat, type: 'private' } } } }, env);
   const pl = u && u.place ? JSON.parse(u.place) : null, rows = [];
-  if (rid === 'UZ') rows.push([{ text: X.moist, callback_data: `MV:${lang}:UZ` }], [{ text: X.weeks, callback_data: `WV:${lang}:UZ` }]);  // the satellite is gone (18.12.2026, the owner)
+  // 20.12.2026 (the owner's plan): the moisture and «weeks» videos are out of the menu (duplicates of the 15 days)  // the satellite is gone (18.12.2026, the owner)
   if (pl) rows.push([{ ...pvBtn(lang, +pl[0], +pl[1]), text: X.place }]);
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
   return tg(env, 'sendVideo', { chat_id: chat, video: `${url}?v=${Math.floor(Date.now() / 1800e3)}`, caption: `🎬 ${FLAG[rid] || ''} <b>${NAMES[rid][lang]}</b> · ${X.cap}`, parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080,
@@ -3350,7 +3363,7 @@ async function blastTick(env) {
 }
 // GitHub's own schedules start late (often by hours) or not at all: the bot (Cloudflare's cron is on time) starts the daily builds itself,
 // each once a day at its time, so the videos are ready before they are due
-const STARTS = [['chan72.yml', 6 * 60 + 2], ['satfox.yml', 16 * 60 + 50], ['hazard.yml', 17 * 60 + 20], ['ustory.yml', 17 * 60 + 35], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10], ['fog.yml', 5 * 60 + 20, 'am'], ['fog.yml', 12 * 60 + 20, 'noon'], ['fog.yml', 20 * 60 + 15, 'eve']];  // fog: GitHub's own 3-hour schedule runs ~3 times a day only — the bot starts it before the 21:10 post itself
+const STARTS = [['chan72.yml', 6 * 60 + 2], ['hazard.yml', 17 * 60 + 20], ['ustory.yml', 17 * 60 + 35], ['extra.yml', 5 * 60 + 5], ['climate.yml', 8 * 60 + 5], ['meteogram.yml', 10 * 60 + 40], ['extra.yml', 16 * 60 + 5, 'pm'], ['explain.yml', 17 * 60 + 5], ['world-day.yml', 18 * 60 + 10], ['fog.yml', 5 * 60 + 20, 'am'], ['fog.yml', 12 * 60 + 20, 'noon'], ['fog.yml', 20 * 60 + 15, 'eve']];  // fog: GitHub's own 3-hour schedule runs ~3 times a day only — the bot starts it before the 21:10 post itself
 async function startTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), mi = now.getUTCHours() * 60 + now.getUTCMinutes(), day = now.toISOString().slice(0, 10);
   { const dd = now.getUTCDate(), ym = day.slice(0, 7), rk = `start_rean_${ym}`;  // the month's reanalysis: GitHub's own schedule (the 7th, 08:17) is sometimes skipped — the bot starts it itself on the 7th–9th, once a month
@@ -3975,7 +3988,7 @@ async function newRunReady(env, model) {
 // at 00:00, 06:00, 12:00 and 18:00 Tashkent a short technical briefing is sent even when all is well
 const HEALTH = [  // [key, name, branch (or 'site' / 'run:<job>'), max age in hours, the workflow that rebuilds it]
   ['site', 'Основной прогноз ECMWF (сайт, бот)', 'site', 14, 'update.yml'], ['radar', 'Радар · Центральная Азия (08:30)', 'radar', 26, 'radar.yml'], ['radarw', 'Радар · весь мир (15:00)', 'radarw', 26, 'radar.yml'],
-  ['fog', 'Туман (21:10)', 'fog', 9, 'fog.yml'], ['sat', 'Спутник (08:00, 20:00)', 'sat', 3, 'sat.yml'], ['cam', 'Камера Амирсой (10:00)', 'cam', 8, 'cam.yml'], ['mtn', 'Горы (07:30)', 'mtn', 26, 'mtn.yml'],
+  ['fog', 'Туман (21:10)', 'fog', 9, 'fog.yml'], ['cam', 'Камера Амирсой (10:00)', 'cam', 8, 'cam.yml'], ['mtn', 'Горы (07:30)', 'mtn', 26, 'mtn.yml'],
   ['ustory', 'Погода на завтра (20:40)', 'ustory', 26, 'ustory.yml'], ['explain', 'Познавательное видео (20:15)', 'explain', 30, 'explain.yml'], ['extra', 'Утренние и вечерние картинки', 'extra', 14, 'extra.yml'],
   ['mgram', 'Метеограммы областей', 'mgram', 26, 'meteogram.yml'], ['chan', 'Выпуск постов канала (бот)', 'run:chan', 1, null], ['notif', 'Утренний брифинг и туман (бот)', 'run:chanNotif', 1, null]];
 async function healthTick(env) {
