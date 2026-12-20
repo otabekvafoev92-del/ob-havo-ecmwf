@@ -3785,11 +3785,24 @@ async function chanShort2(env, mi, day) {  // 20.12.2026 (the owner): «Bugun vi
   await setKv(env, key, '1'); const r = await sendExtra(env, CHAN, 'uz', 'short', true);
   if (!r || !r.ok) { console.log('chanShort2', r && r.description); await setKv(env, key, ''); }
 }
+async function chanMtn3d(env, mi, day) {  // 20.12.2026 (the owner): every day at 09:30 the mountains in 3D (tools/mtn3d.py, branch mtn3d) and the text for skiers and walkers
+  const key = `chan_mtn3d_${day}`; if (mi < 570 || mi > 900 || (await kv(env, key))) return;
+  const b = await ghApi(env, 'branches/mtn3d').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; if (!sha) return;
+  const made = new Date(Date.parse(b.commit.commit.committer.date) + TZ * 3600e3).toISOString().slice(0, 10); if (made !== day) { if (mi > 840) await setKv(env, key, 'stale'); return; }
+  const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, txt = await fetch(raw('mtn3d_uz.txt')).then(r => r.ok ? r.text() : '').catch(() => ''); if (!txt) return;
+  await setKv(env, key, '1');
+  const cap = `🏔 <b>Tog‘larda ob-havo · 3 kun</b>\nO‘zbekiston, Qirg‘iziston va Qozog‘iston tog‘lari 3D ko‘rinishda: pastki va yuqori stansiyalarda harorat, qor, shamol — har 3 soatda (ECMWF).\nKim uchun qaysi kun qulay — pastda 👇`;
+  const r = await sendBranchVideo(env, CHAN, raw('mtn3d_uz.mp4'), cap, { inline_keyboard: [[{ text: '🤖 Joyingiz uchun prognoz · @ObHavo_ECMWF_bot', url: 'https://t.me/ObHavo_ECMWF_bot' }]] }, `mtn3d_${day}_uz.mp4`);
+  if (!r || !r.ok) { await setKv(env, key, ''); return; }
+  const parts = []; let cur = ''; for (const ln of txt.split('\n')) { if ((cur + ln).length > 3800) { parts.push(cur); cur = ''; } cur += ln + '\n'; } if (cur.trim()) parts.push(cur);
+  for (const p of parts) await tg(env, 'sendMessage', { chat_id: CHAN, text: p, parse_mode: 'HTML', disable_web_page_preview: true, reply_to_message_id: r.result && r.result.message_id });
+}
 async function chanTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10); if (now.getUTCHours() < 7) return;
   const mi = now.getUTCHours() * 60 + now.getUTCMinutes();
   await chanDvid(env, mi).catch(e => console.log('chanDvid', e && e.message));
   await snow15Tick(env, mi, day).catch(e => console.log('snow15', e && e.message));
+  await chanMtn3d(env, mi, day).catch(e => console.log('mtn3d', e && e.message));
   await globeAdminOnce(env, mi).catch(e => console.log('globe', e && e.message));
   // 18.12.2026 (the owner): no separate 07:30 air and mountain posts; they are buttons under the 07:10 morning post (BRIEF_KB)
   await chanSched(env);
