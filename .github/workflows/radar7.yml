@@ -24,6 +24,7 @@ jobs:
             X="--area $A"; [ $A = ca ] && X=""
             (for W in precip temp; do C=""; [ $W = precip ] && C="--clouds"; timeout 5400 python -u -W ignore tools/radar_video.py out/$A e7/e7p.npz e7/e7w.npz $X $C --step3 --hours 168 --sub 3 --fps 12 --which $W --langs uz,ru,en; done > log_$A.txt 2>&1; echo "$A exit $?" >> log_$A.txt) &
           done; wait; tail -n 4 log_*.txt
+          timeout 3600 python -u -W ignore tools/radar_video.py out/meteo e7/e7p.npz e7/e7w.npz --clouds --step3 --hours 168 --sub 2 --fps 12 --which precip --langs ru,uz --layout portm || echo 'meteogram radar failed'   # 7 days with the Tashkent meteogram
           for A in ca world europe asia; do for W in precip temp; do f=out/$A/radar_${W}_ru.mp4; [ -f $f ] && ffmpeg -v error -y -ss 20 -i $f -frames:v 1 -q:v 3 out/$A/still_${W}_ru.jpg || true; done; done
           cd out && git init -q && git checkout -q -b radar7 && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar7 $(date -u +%F' '%H:%M)"

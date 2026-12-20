@@ -23,6 +23,10 @@ LAY = {
     'port': dict(size=(1080, 1920), head=0.0695, map=[0, 0.3355, 1, 0.5677], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
                  leg=[0.04, 0.2925, 0.92, 0.014], leg_lab=0.279, leg_cap=(0.04, 0.309), leg_right=(0.965, 0.309), chart=[0.075, 0.115, 0.89, 0.14], chart_cap=(0.075, 0.262), day_y=0.098,
                  key=(0.075, 0.0555, 0.0105), footer=(0.5, 0.0085, 'center', 10.5, False), wm=(0.5, 0.62)),
+    # 20.12.2026 (the owner): the radar with a meteogram of one city under it — temperature in its classes, rain / snow, clouds, wind, day and night
+    'portm': dict(size=(1080, 1920), head=0.0695, map=[0, 0.3355, 1, 0.5677], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
+                  leg=[0.04, 0.2925, 0.92, 0.014], leg_lab=0.279, leg_cap=(0.04, 0.309), leg_right=(0.965, 0.309), chart=[0.085, 0.05, 0.88, 0.18], chart_cap=(0.075, 0.262), day_y=0.034,
+                  meteo=True, footer=(0.5, 0.0085, 'center', 10.5, False), wm=(0.5, 0.62)),
     'land': dict(size=(1920, 1080), head=0.085, map=[0, 0, 1, 0.915], logo=(0.026, 0.958, 54), osmon=(0.0525, 0.958), when=(0.985, 0.968, 0.934), title=(0.5, 0.875, 17),
                  leg=[0.03, 0.062, 0.24, 0.022], leg_lab=0.04, leg_cap=(0.03, 0.098), leg_right=(0.27, 0.098), chart=None, wm=(0.5, 0.46), legbox=(0.014, 0.018, 0.272, 0.118)),
 }
@@ -475,13 +479,14 @@ class Radar:
         mark(F, Y['logo'][0], Y['logo'][1], Y['logo'][2], ink='#14233a', zorder=5); F.text(Y['osmon'][0], Y['osmon'][1], 'osmon', fontsize=26, fontweight='bold', color='#14233a', va='center')
         self.when = F.text(Y['when'][0], Y['when'][1], '', fontsize=21, fontweight='bold', color='#d9531e', ha='right', va='center'); self.when2 = F.text(Y['when'][0], Y['when'][2], '', fontsize=13, color='#5b6b7e', ha='right', va='center')
         title = f"{self.X['p'] if which == 'precip' else self.X['w'] if which == 'wind' else self.X['t']} · {self.X['h72']}"
-        if layout == 'port': F.text(Y['title'][0], Y['title'][1], f"{title} · {self.X['area']}", fontsize=Y['title'][2], fontweight='bold', color='white', ha='center', va='center', bbox=dict(boxstyle='round,pad=0.5', fc='#14233a', ec='none', alpha=0.85), zorder=20)
+        if layout in ('port', 'portm'): F.text(Y['title'][0], Y['title'][1], f"{title} · {self.X['area']}", fontsize=Y['title'][2], fontweight='bold', color='white', ha='center', va='center', bbox=dict(boxstyle='round,pad=0.5', fc='#14233a', ec='none', alpha=0.85), zorder=20)
         else: F.text(0.14, 0.958, f"{title} · {self.X['area']}", fontsize=21, fontweight='bold', color='#14233a', ha='left', va='center', zorder=20)
         # legend
         self.tcls = t_classes()
         self.legend_pro() if AREA == 'world' and layout == 'land' else self.legend()
         # chart
-        if Y.get('chart'): self.chart_setup(); self.footer()
+        if Y.get('meteo'): self.meteo_setup(); self.footer()
+        elif Y.get('chart'): self.chart_setup(); self.footer()
         if data.synthetic: F.text(Y['wm'][0], Y['wm'][1], self.X['test'], fontsize=54, fontweight='bold', color='#ff5a5f', alpha=0.28, ha='center', va='center', rotation=18, zorder=40)
 
     def _spawn(self, n):  # new particles, anywhere on the map
@@ -582,6 +587,68 @@ class Radar:
             for i, v in enumerate(P_LEV): F.text(x0 + i * bw, 0.022, f'{v:g}', fontsize=11, color='#2b3a4d', ha='center', va='top', zorder=3)
             F.text(0.02, 0.06, X['pu'], fontsize=14, fontweight='bold', color='#14233a', va='center', zorder=3); F.text(x0 + w + 0.008, 0.01, 'mm', fontsize=11, color='#5b6b7e', va='bottom', zorder=3) if False else None
 
+    def meteo_setup(self, city='tas'):
+        """a BBC-style meteogram of one city for the whole film, 3-hour steps: on top the clouds as a grey band, the temperature as a thick line in the
+        map's own 4 °C class colours with the day's highs and lows, under it rain (blue) and snow (violet) bars, at the bottom the wind as arrows with its speed;
+        the nights shaded; a white cursor walks with the map"""
+        from matplotlib.collections import LineCollection
+        F, X, Y = self.fig, self.X, self.lay; c = next(x for x in CITIES if x[0] == city); d = self.d
+        x0, y0, w, h = Y['chart']; F.add_artist(plt.Rectangle((x0 - 0.07, y0 - 0.03), w + 0.095, h + 0.07, transform=F.transFigure, fc='white', ec='#14233a22', zorder=1))
+        hs = np.arange(0, self.n + 0.01, 3.0); hh = self.h0 + hs
+        T = np.array([self.sample_city(c, t, 'temp') for t in hh]); P = np.array([self.sample_city(c, t, 'precip') for t in hh])
+        xg = (c[4] - d.lon[0]) / RES; yg = (d.lat[0] - c[5]) / RES
+        UV = [d.wind(t) for t in hh]; U = np.array([float(map_coordinates(u, [[yg], [xg]], order=1, mode='nearest')[0]) for u, _ in UV]); V = np.array([float(map_coordinates(v, [[yg], [xg]], order=1, mode='nearest')[0]) for _, v in UV])
+        C = np.array([float(map_coordinates(d.cloud(t), [[yg], [xg]], order=1, mode='nearest')[0]) for t in hh]) if getattr(d, 'C', None) is not None else None
+        SN = np.array([bool(map_coordinates(d.snowy(t, d.temp(t)).astype(np.float32), [[yg], [xg]], order=0, mode='nearest')[0] > 0.5) for t in hh])
+        self.mT = (hs, T)
+        # the panels: clouds (8 %), temperature (52 %), precipitation (22 %), wind (18 %)
+        def axs(b, hgt):
+            a = F.add_axes([x0, y0 + h * b, w, h * hgt]); a.set_xlim(0, self.n); a.set_facecolor('none'); [s_.set_visible(False) for s_ in a.spines.values()]; a.set_xticks([]); a.set_yticks([]); a.set_zorder(3); return a
+        ac, at, ap, aw = axs(0.90, 0.10), axs(0.36, 0.52), axs(0.17, 0.18), axs(0.0, 0.15)
+        for k in range(len(hs)):   # the nights: 18–06 local
+            l = self.local(hh[k]).hour
+            if l >= 18 or l < 6:
+                for a in (at, ap): a.axvspan(hs[k] - 1.5, hs[k] + 1.5, color='#14233a', alpha=0.05, lw=0, zorder=0)
+        if C is not None:
+            ac.set_ylim(0, 1)
+            for k in range(len(hs)): ac.add_patch(plt.Rectangle((hs[k] - 1.5, 0.1), 3, 0.8, color=(0.45, 0.5, 0.58, float(np.clip(C[k] / 100, 0, 1)) * 0.85), lw=0))
+            ac.text(-0.5, 0.5, {'ru': 'облака', 'uz': 'bulut', 'en': 'clouds'}[self.L], fontsize=10, color='#5b6b7e', ha='right', va='center')
+        lo, hi = np.floor(T.min() / 2) * 2 - 3, np.ceil(T.max() / 2) * 2 + 3; at.set_ylim(lo, hi)
+        for v in range(int(lo), int(hi) + 1):
+            if v % 4 == 0: at.axhline(v, color='#14233a', alpha=0.10 if v else 0.35, lw=0.8 if v else 1.4, zorder=1); at.text(-0.5, v, f"{v:+d}°".replace('+0', '0').replace('-', '−'), fontsize=10.5, color='#5b6b7e', ha='right', va='center')
+        xs = np.linspace(0, self.n, 400); ts = np.interp(xs, hs, T); seg = np.stack([np.c_[xs[:-1], ts[:-1]], np.c_[xs[1:], ts[1:]]], 1)
+        cols = self.tcls[np.digitize((ts[:-1] + ts[1:]) / 2, TE)]; cols[:, 3] = 1
+        at.add_collection(LineCollection(seg, colors=cols, linewidths=5.5, capstyle='round', zorder=3))
+        at.add_collection(LineCollection(seg, colors='white', linewidths=8.5, capstyle='round', zorder=2))
+        days = {}
+        for k in range(len(hs)): days.setdefault(self.local(hh[k]).date(), []).append(k)
+        for dd, ks in days.items():   # the day's high and low on the line
+            kx = max(ks, key=lambda k: T[k]); kn = min(ks, key=lambda k: T[k])
+            for kk, va, off in ((kx, 'bottom', 0.9), (kn, 'top', -0.9)):
+                if 0 < hs[kk] < self.n: at.text(hs[kk], T[kk] + off, (f"{round(T[kk]):+d}°".replace('+0', '0').replace('-0°', '0°').replace('-', '−')), fontsize=12, fontweight='bold', color='#14233a', ha='center', va=va, zorder=4,
+                                                bbox=dict(boxstyle='round,pad=0.18', fc='white', ec='none', alpha=0.85))
+        pm = max(2.0, P.max() * 1.25); ap.set_ylim(0, pm)
+        for k in range(len(hs)):
+            if P[k] >= 0.05: ap.add_patch(plt.Rectangle((hs[k] - 1.2, 0), 2.4, P[k], color='#7d53d9' if SN[k] else '#2f7de0', lw=0, zorder=3))
+            if P[k] >= 0.5: ap.text(hs[k], P[k] + pm * 0.04, f"{P[k]:.1f}".replace('.', ',' if self.L == 'ru' else '.'), fontsize=9.5, color='#14233a', ha='center', va='bottom')
+        ap.axhline(0, color='#14233a', alpha=0.3, lw=1); ap.text(-0.5, pm * 0.5, {'ru': 'мм/3ч', 'uz': 'mm/3s', 'en': 'mm/3h'}[self.L], fontsize=10, color='#5b6b7e', ha='right', va='center')
+        aw.set_ylim(0, 1); S = np.hypot(U, V); step = 2 if self.n <= 80 else 4
+        for k in range(0, len(hs), step):   # the wind: an arrow where it blows to, the speed under it, coloured by its class
+            col = W_L[int(np.clip(np.digitize(S[k], W_LEV) - 1, 0, len(W_L) - 1))]; col = tuple(col[:3] * 0.75)
+            aw.annotate('', xy=(hs[k] + U[k] / max(S[k], 0.1) * 0.9 * step / 2, 0.62 + V[k] / max(S[k], 0.1) * 0.22), xytext=(hs[k] - U[k] / max(S[k], 0.1) * 0.9 * step / 2, 0.62 - V[k] / max(S[k], 0.1) * 0.22),
+                        arrowprops=dict(arrowstyle='-|>', color=col, lw=2.2, mutation_scale=12), zorder=3)
+            aw.text(hs[k], 0.12, f"{S[k]:.0f}", fontsize=9.5, color='#14233a', ha='center', va='center')
+        aw.text(-0.5, 0.4, {'ru': 'ветер, м/с', 'uz': 'shamol, m/s', 'en': 'wind, m/s'}[self.L], fontsize=10, color='#5b6b7e', ha='right', va='center')
+        for dd, ks in days.items():   # the days along the bottom, the midnights as lines
+            k0 = ks[0]; xm = np.mean([hs[k] for k in ks])
+            if hs[k0] > 0: [a.axvline(hs[k0] - 1.5, color='#14233a', alpha=0.25, lw=1, zorder=1) for a in (at, ap, aw)]
+            if 0 <= xm <= self.n: F.text(x0 + w * xm / self.n, Y['day_y'], f"{WD[self.L][dd.weekday()]} {dd.day:02d}.{dd.month:02d}", fontsize=12.5, fontweight='bold', color='#14233a', ha='center', va='center')
+        nm = c[1 + ['ru', 'uz', 'en'].index(self.L)]
+        F.text(x0, y0 + h + 0.012, f"{nm} · " + {'ru': 'метеограмма: облака, температура, осадки, ветер', 'uz': 'meteogramma: bulut, harorat, yog‘in, shamol', 'en': 'meteogram: clouds, temperature, precipitation, wind'}[self.L],
+               fontsize=14, fontweight='bold', color='#14233a', va='bottom')
+        self.cur = at.axvline(0, color='#ff7a1a', lw=2.6, zorder=5); self.cur2 = [a.axvline(0, color='#ff7a1a', lw=2.0, alpha=0.6, zorder=5) for a in (ap, aw, ac)]
+        self.tdot = at.plot([0], [T[0]], 'o', ms=11, color='white', mec='#ff7a1a', mew=3, zorder=6)[0]
+
     def chart_setup(self):
         F, X = self.fig, self.X; Y = self.lay; ax = self.cax = F.add_axes(Y['chart']); ax.set_facecolor('#0e1620'); [s.set_visible(False) for s in ax.spines.values()]
         hrs = np.arange(0, self.n + 1); self.hrs = hrs; self.series = {}
@@ -648,8 +715,10 @@ class Radar:
             v = self.hr_dt(hh); b = self.d.run; E = lambda x: f"{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][x.weekday()]} {x.day:02d} {MON['en'][x.month - 1]} {x.year} {x.hour:02d} UTC"
             self.ecl.set_text(f"Base time: {E(b)}   Valid time: {E(v)}   Step: +{hh:.0f} h   ·   © ECMWF Open Data, IFS HRES 0.25° (CC-BY-4.0)")
         l = self.local(hh); self.when.set_text(f"{WD[self.L][l.weekday()]} {l.day:02d}.{l.month:02d} · {l.hour:02d}:{l.minute:02d}"); self.when2.set_text(f"{self.X['tz']} · +{h:.0f} h")
-        if self.lay.get('chart'): self.cur.set_xdata([h, h])
-        for k, c in enumerate([c for c in CITIES if c[6]] if self.lay.get('chart') else []): self.dots[k].set_data([h], [self.sample_city(c, hh, self.which if self.which in ('precip', 'wind') else 'temp')])
+        if self.lay.get('meteo'):
+            self.cur.set_xdata([h, h]); [x.set_xdata([h, h]) for x in self.cur2]; self.tdot.set_data([h], [float(np.interp(h, *self.mT))])
+        elif self.lay.get('chart'): self.cur.set_xdata([h, h])
+        for k, c in enumerate([c for c in CITIES if c[6]] if (self.lay.get('chart') and not self.lay.get('meteo')) else []): self.dots[k].set_data([h], [self.sample_city(c, hh, self.which if self.which in ('precip', 'wind') else 'temp')])
         self.fig.canvas.draw(); return np.asarray(self.fig.canvas.buffer_rgba())[..., :3]
 
 
@@ -698,9 +767,10 @@ def set_area(name):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='ru,uz,en'); ap.add_argument('--which', default='precip,temp')
-    ap.add_argument('--step3', action='store_true'); ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
-    global CLOUDS, STEP3
+    ap.add_argument('--step3', action='store_true'); ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port', 'portm']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
+    global CLOUDS, STEP3, EXT
     CLOUDS = a.clouds; STEP3 = a.step3
+    if a.layout == 'portm' and a.area in (None, '', 'ca'): EXT = (54.0, 77.0, 33.0, 48.5)   # portrait: Uzbekistan and its neighbours fill the square map
     if a.area == 'world': set_world()
     elif a.area in AREAS7: set_area(a.area)
     if CLOUDS:
