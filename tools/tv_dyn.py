@@ -61,7 +61,7 @@ class Dyn:
         T.append((t, t + 4.2, 'main', dict(cam=mc))); t += 4.2
         T.append((t, t + 1.3, 'fly', dict(c0=mc, c1=whole))); t += 1.3
         T.append((t, t + 4.5, 'over', dict(cam=whole, slot=s.tmr, title=s.E['tmr']))); t += 4.5
-        T.append((t, t + 6.0, 'summary', dict(cam=whole))); t += 6.0
+        T.append((t, t + 3.0, 'outro', dict(cam=whole))); t += 3.0   # 20.12.2026 (the owner): no 3-day table at the end (it read as a meteogram)
         s.TL, s.T = T, t
         s.h0, s.h1 = s.today[0] - 3, s.tmr[0] + 3
 
@@ -208,6 +208,10 @@ class Dyn:
             text(c, big, x, y + 38, 52, WHITE, True, 'c', k * ease((u - 0.3) / 0.3))
         if small: tg = f"{small}"; rrect(c, p[0] + 30, p[1] - 70, 190, 64, 16); c.set_source_rgba(1, 1, 1, 0.95 * k); c.fill(); text(c, tg, p[0] + 125, p[1] - 26, 38, NAVY, True, 'c', k)
 
+    def d_outro(s, c, cam, u, du, a, t):
+        k = ease(u / 0.6); c.set_source_rgba(*NAVY, 0.55 * k); c.paint()
+        text(c, 'osmon', W / 2, H / 2 - 10, 96, WHITE, True, 'c', k); text(c, '@osmon_obhavo · @ObHavo_ECMWF_bot', W / 2, H / 2 + 60, 36, (1.0, 0.8, 0.5), True, 'c', k)
+
     def d_summary(s, c, cam, u, du, a, t):
         k = ease(u / 0.5); c.set_source_rgba(0.96, 0.97, 0.99, 0.95 * k); c.paint()
         now = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=TZ); days = [(now + dt.timedelta(days=i)).date() for i in range(3)]
@@ -268,7 +272,7 @@ def main():
         n = int(F.T * FPS); k = max(1, a.procs); bounds = [(n * j // k, n * (j + 1) // k, str(out / f'_s_{L}_{j}.mp4')) for j in range(k)]; _J['F'] = F
         with mp.get_context('fork').Pool(k) as pool: parts = pool.map(_seg, bounds)
         lst = out / f'_l_{L}.txt'; lst.write_text(''.join(f"file '{pathlib.Path(p).name}'\n" for p in parts)); wav = out / f'_m_{L}.wav'
-        music_with_beat(wav, F.T, [x[0] for x in F.TL if x[2] in ('over', 'region', 'main', 'summary')])
+        music_with_beat(wav, F.T, [x[0] for x in F.TL if x[2] in ('over', 'region', 'main', 'outro')])
         dst = out / f'dyn_{L}.mp4'
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-i', str(wav), '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k',
                         '-af', f'afade=t=out:st={F.T - 1.5:.2f}:d=1.5', '-shortest', '-movflags', '+faststart', str(dst)], check=True)
