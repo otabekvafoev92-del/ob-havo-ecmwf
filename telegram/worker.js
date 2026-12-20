@@ -3667,9 +3667,7 @@ async function sendBranchVideo(env, chat, url, cap, kb, name) {
 // 📡 the 7-day radar (docs/radar7-prompt.md, branch "radar7"): ECMWF IFS HRES precipitation + clouds every 3 h — the world, Europe, Asia
 const R7A = { ca: { ru: '🇺🇿 Центральная Азия', uz: '🇺🇿 Markaziy Osiyo', en: '🇺🇿 Central Asia' }, world: { ru: '🌍 Весь мир', uz: '🌍 Butun dunyo', en: '🌍 Whole world' }, europe: { ru: '🇪🇺 Европа', uz: '🇪🇺 Yevropa', en: '🇪🇺 Europe' }, asia: { ru: '🌏 Азия', uz: '🌏 Osiyo', en: '🌏 Asia' } };
 function r7Menu(env, chat, lang) {
-  const L = ['uz', 'ru', 'en'].includes(lang) ? lang : 'ru', t = { ru: '📡 <b>Радар · 7 дней</b>\n7 дней с шагом 3 часа по ECMWF IFS.
-🌧 — осадки и облака, 🌡 — температура. Выберите карту:', uz: '📡 <b>Radar · 7 kun</b>\nECMWF IFS bo‘yicha 7 kun, har 3 soat.
-🌧 — yog‘in va bulutlar, 🌡 — harorat. Xaritani tanlang:', en: '📡 <b>Radar · 7 days</b>\nECMWF IFS precipitation and clouds every 3 hours. Pick a map:' }[L];
+  const L = ['uz', 'ru', 'en'].includes(lang) ? lang : 'ru', t = { ru: '📡 <b>Радар · 7 дней</b>\n7 дней с шагом 3 часа по ECMWF IFS.\n🌧 — осадки и облака, 🌡 — температура. Выберите карту:', uz: '📡 <b>Radar · 7 kun</b>\nECMWF IFS bo‘yicha 7 kun, har 3 soat.\n🌧 — yog‘in va bulutlar, 🌡 — harorat. Xaritani tanlang:', en: '📡 <b>Radar · 7 days</b>\nECMWF IFS precipitation and clouds every 3 hours. Pick a map:' }[L];
   const T7 = { ru: '🌡 Температура', uz: '🌡 Harorat', en: '🌡 Temperature' }[L], P7 = { ru: '🌧 Осадки', uz: '🌧 Yog‘in', en: '🌧 Precipitation' }[L];   // 20.12.2026: a 7-day temperature video for each map too
   const row = (pre, lab) => Object.keys(R7A).map(a => ({ text: `${lab.split(' ')[0]} ${R7A[a][L].replace(/^\S+ /, '')}`, callback_data: `R7:${L}:${pre}${a}` }));
   return tg(env, 'sendMessage', { chat_id: chat, text: t, parse_mode: 'HTML', reply_markup: { inline_keyboard: [row('', P7).slice(0, 2), row('', P7).slice(2), row('t_', T7).slice(0, 2), row('t_', T7).slice(2)] } });
