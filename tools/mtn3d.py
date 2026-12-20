@@ -331,7 +331,7 @@ class Film:
         pk = S0.get('peak')
         if pk: p = project(s.R, cam, pk[2], pk[1], pk[3]); p and s.label(c, p, pk[0][LI[s.lang]], pk[3], a, True)
         for S in G[:1]:   # the resort: its top and its base as tags on the slope, the temperature in a coloured square
-            for lv, el in (('top', S['top_m']), ('base', S['base_m'])):
+            for lv, el in ((('top', S['top_m']),) if S.get('kind') == 'pass' else (('top', S['top_m']), ('base', S['base_m']))):
                 p = project(s.R, cam, S['lon'], S['lat'], el)
                 if not p: continue
                 tv = S[lv]['t'][min(ki, s.nsteps - 1)]; x, y = p[0], p[1]
@@ -348,7 +348,10 @@ class Film:
         X = s.X; ki = min(s.nsteps - 1, int(round(kf))); x0, y0, w, h = W - 640, 130, 600, 520; x0 += 700 * (1 - ease(a * 1.2))
         rrect(c, x0, y0, w, h, 24); c.set_source_rgba(1, 1, 1, 0.94 * a); c.fill()
         rrect(c, x0, y0, w, 92, 24); c.set_source_rgba(*NAVY, a); c.fill(); c.rectangle(x0, y0 + 60, w, 32); c.fill()
-        text(c, S['names'][LI[s.lang]], x0 + 28, y0 + 52, 38, WHITE, True, 'l', a); text(c, X['country'][S['flag']], x0 + w - 28, y0 + 52, 22, (0.8, 0.87, 1.0), True, 'r', a)
+        cw = text(c, X['country'][S['flag']], x0 + w - 28, y0 + 52, 22, (0.8, 0.87, 1.0), True, 'r', a); nm = S['names'][LI[s.lang]]; fs = 38
+        font(c, fs); 
+        while fs > 22 and c.text_extents(nm)[4] > w - 80 - cw: fs -= 2; font(c, fs)
+        text(c, nm, x0 + 28, y0 + 52, fs, WHITE, True, 'l', a)
         tt = dt.datetime.fromisoformat(S['times'][ki]); night = tt.hour < 6 or tt.hour >= 18
         for r, (lv, el) in enumerate((('top', S['top_m']), ('base', S['base_m']))):
             V = S[lv]; yy = y0 + 150 + r * 112; kd = kind(V['code'][ki]); kd = 'snow' if kd == 'rain' and V['t'][ki] < 0.5 else kd; GV.icon(c, kd if not (night and kd in ('sun', 'partly')) else 'cloud' if kd == 'partly' else kd, x0 + 70, yy, 74, t)
