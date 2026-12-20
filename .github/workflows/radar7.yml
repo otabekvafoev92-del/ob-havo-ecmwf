@@ -15,7 +15,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter >/dev/null
-          pip install -q eccodes numpy requests scipy matplotlib pillow
+          pip install -q eccodes numpy requests scipy matplotlib pillow opencv-python-headless
           set +e; python -u tools/ecmwf7.py e7; rc=$?; set -e
           echo "data check exit $rc"; [ -f e7/e7w.npz ] || exit 1
           mkdir -p out; cp e7/e7.json out/

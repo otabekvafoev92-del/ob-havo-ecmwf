@@ -626,7 +626,9 @@ class Radar:
             self._flow(u, v, S)
         elif self.which == 'temp':
             if AREA == 'world': img = self.tcls[np.digitize(T, TE)].copy(); img[..., 3] = 0.92
-            else: img = self.tcls[np.digitize(T, TE)].copy(); img[..., 3] = 0.90   # 4 °C classes everywhere (20.12.2026)
+            else:   # 4 °C classes everywhere (20.12.2026); the 0.25° grid upsampled ×4 first, so the class edges are smooth lines, not squares
+                import cv2; Tu = cv2.resize(T.astype(np.float32), (T.shape[1] * 4, T.shape[0] * 4), interpolation=cv2.INTER_CUBIC)
+                img = self.tcls[np.digitize(Tu, TE)].copy(); img[..., 3] = 0.90
         else:
             R = d.prate(hh) * 3.0; idx = np.digitize(R, P_LEV) - 1; snow = d.snowy(hh, T); img = np.zeros(R.shape + (4,), np.float32); ok = idx >= 0; ii = np.clip(idx, 0, len(RAIN_L) - 1)
             img[ok] = np.where(snow[ok][:, None], SNOW_L[ii[ok]], RAIN_L[ii[ok]])
