@@ -40,13 +40,13 @@ jobs:
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter libcairo2 >/dev/null
           pip install -q numpy opencv-python-headless cairocffi requests scikit-image
           S="${{ github.event.inputs.stills }}"; C="${{ github.event.inputs.clip }}"
-          if [ -n "$C" ]; then G="python -u -W ignore tools/globe_video.py"; A="data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --tex tex --clip $C --procs 4"
+          if [ -n "$C" ]; then G="python -u -W ignore tools/globe_video.py"; A="data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --clip $C --procs 4"
                $G o1 $A --no-motion; $G o2 $A; mkdir -p out; P=${{ matrix.product }}_${{ matrix.lang }}
                ffmpeg -loglevel error -y -i o1/clip_$P.mp4 -i o2/clip_$P.mp4 -filter_complex "[0]scale=960:-2,drawtext=text='OLD':fontcolor=white:fontsize=30:box=1:boxcolor=black@0.6:x=12:y=h-50[a];[1]scale=960:-2,drawtext=text='NEW':fontcolor=white:fontsize=30:box=1:boxcolor=black@0.6:x=12:y=h-50[b];[a][b]vstack" -c:v libx264 -crf 21 -preset veryfast -pix_fmt yuv420p -movflags +faststart out/compare_$P.mp4
                cp o2/clip_$P.mp4 out/clip_new_$P.mp4
-          elif [ -n "$S" ]; then python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --tex tex --stills "$S" --procs 1
-          else timeout 6600 python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --tex tex --procs 4
-               python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --tex tex --stills 10,40,70,90,115 --procs 1; fi
+          elif [ -n "$S" ]; then python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --stills "$S" --procs 1
+          else timeout 6600 python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --procs 4
+               python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --stills 10,40,70,90,115 --procs 1; fi
           cp data/e7.json out/
       - uses: actions/upload-artifact@v4
         with: {name: 'globe-${{ matrix.product }}-${{ matrix.lang }}', path: out, retention-days: 2}

@@ -135,7 +135,7 @@ def camera(t):
             ang = math.degrees(math.acos(max(-1, min(1, math.sin(math.radians(b0)) * math.sin(math.radians(b1)) + math.cos(math.radians(b0)) * math.cos(math.radians(b1)) * math.cos(math.radians(da))))))
             lz = math.log(z0) + (math.log(z1) - math.log(z0)) * u
             dip = min(math.log(max(z0, z1)), ang / 60) * math.sin(math.pi * u) if ang > 20 else 0
-            return lon, lat, math.exp(lz - dip)
+            return lon, lat, max(1.0, math.exp(lz - dip))   # 20.12.2026 (the owner): never wider than one world — zoomed out further the map repeated («doubled»)
     return PARTS[-1][4](1.0)
 
 
@@ -837,14 +837,30 @@ def wx_kind(D, Tf, Rf, Cf, Kf, la, lo):
     return 'cloud' if cc >= 70 else 'partly' if cc >= 30 else 'sun'
 
 
-def wx_label(c, x, y, name, kind, sc, a, side, t):
-    """the weather symbol of this hour in a white square on the point, the name in a tag beside it (video 1)"""
+def tbox_rgb(v):  # the temperature square as on BBC: blue below 0, green to 10, yellow to 20, orange above (text dark on light)
+    if v <= -10: return (0.16, 0.3, 0.72), (1, 1, 1)
+    if v <= 0: return (0.3, 0.55, 0.92), (1, 1, 1)
+    if v <= 10: return (0.55, 0.8, 0.42), (0.08, 0.12, 0.2)
+    if v <= 20: return (0.98, 0.83, 0.25), (0.08, 0.12, 0.2)
+    return (0.97, 0.55, 0.18), (0.08, 0.12, 0.2)
+
+
+def wx_label(c, x, y, name, kind, sc, a, side, t, temp=None):
+    """the weather symbol of this hour in a square on the point, the temperature in a coloured square and the name in a tag beside it (BBC style)"""
     s = 34 * sc; c.save(); c.push_group()
     font(c, 16 * sc, False); nw = tw(c, name); pad = 8 * sc; h = 26 * sc
-    sd, dy = side; ty = y + dy * sc; bx = x + s / 2 + 3 * sc if sd > 0 else x - s / 2 - 3 * sc - nw - 2 * pad
+    if temp is not None:
+        tv = f"{round(temp):d}".replace('-', '−'); font(c, 17 * sc, True); tw_ = max(h, tw(c, tv) + 10 * sc); font(c, 16 * sc, False)
+    else: tw_ = 0
+    sd, dy = side; ty = y + dy * sc; bx = x + s / 2 + 3 * sc + tw_ if sd > 0 else x - s / 2 - 3 * sc - nw - 2 * pad - tw_
     c.set_source_rgba(0, 0, 0, 0.25); rrect(c, bx + 1.5 * sc, ty - h / 2 + 2 * sc, nw + 2 * pad, h, 4 * sc); c.fill()
     c.set_source_rgba(1, 1, 1, 0.95); rrect(c, bx, ty - h / 2, nw + 2 * pad, h, 4 * sc); c.fill()
     c.set_source_rgb(0.08, 0.12, 0.2); c.move_to(bx + pad, ty + 6 * sc); c.show_text(name)
+    if temp is not None:
+        qx = x + s / 2 + 2 * sc if sd > 0 else x - s / 2 - 2 * sc - tw_; bg, fg = tbox_rgb(temp)
+        c.set_source_rgba(0, 0, 0, 0.25); rrect(c, qx + 1.5 * sc, ty - h / 2 + 2 * sc, tw_, h, 4 * sc); c.fill()
+        c.set_source_rgb(*bg); rrect(c, qx, ty - h / 2, tw_, h, 4 * sc); c.fill()
+        font(c, 17 * sc, True); c.set_source_rgb(*fg); c.move_to(qx + (tw_ - tw(c, tv)) / 2, ty + 6 * sc); c.show_text(tv); font(c, 16 * sc, False)
     c.set_source_rgba(0, 0, 0, 0.3); rrect(c, x - s / 2 + 2 * sc, y - s / 2 + 3 * sc, s, s, 7 * sc); c.fill()
     c.set_source_rgb(*NAVY); rrect(c, x - s / 2, y - s / 2, s, s, 7 * sc); c.fill()
     icon(c, kind, x, y + 1 * sc, s * 0.82, t)
@@ -961,7 +977,7 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
                 if k < 0: txt, col = '–', (0.86, 0.89, 0.93)
                 else: txt = f'{r3:.1f}' if r3 < 10 else f'{r3:.0f}'; cc_ = (SNOW_L if sn else RAIN_L)[min(k, 9)]; col = tuple(cc_[:3] / 255)
                 city_label(c, p[0], p[1], p[4], 0, sc, ai, side[i], text=txt, col=col)
-            elif PRODUCT == 'wx': wx_label(c, p[0], p[1], p[4], wx_kind(G.D, Tf, Rf, Cf_, Kf_, p[5], p[6]), sc * ls, ai, side[i], t + i * 0.37)
+            elif PRODUCT == 'wx': wx_label(c, p[0], p[1], p[4], wx_kind(G.D, Tf, Rf, Cf_, Kf_, p[5], p[6]), sc * ls, ai, side[i], t + i * 0.37, float(point(G.D, Tf, p[5], p[6])))
             else: city_label(c, p[0], p[1], p[4], float(point(G.D, Tf, p[5], p[6])), sc * ls, ai, side[i])
     # the header: logo, the part's name
     heads = [(g[0] + 0.1, g[1], g[5])] if g[5] is not None else []
