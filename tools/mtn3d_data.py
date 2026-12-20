@@ -15,7 +15,12 @@ SPOTS = [
     ('kashkasuu', '🇰🇬', ('Kashka-Suu', 'Кашка-Суу', 'Kashka-Suu'), 42.640, 74.500, 2000, 2800, (('Semyonov-Tyan-Shanskiy', 'пик Семёнова-Тян-Шанского', 'Semyonov-Tyan-Shansky'), 42.52, 74.48, 4895)),
     ('karakol', '🇰🇬', ('Qoraqo‘l', 'Каракол', 'Karakol'), 42.430, 78.530, 2300, 3040, (('Qorako‘l cho‘qqisi', 'пик Каракол', 'Karakol Peak'), 42.33, 78.45, 5280)),
     ('shymbulak', '🇰🇿', ('Shimbuloq', 'Шымбулак', 'Shymbulak'), 43.128, 77.080, 2260, 3200, (('Talg‘ar', 'пик Талгар', 'Talgar'), 43.10, 77.33, 4979)),
+    # the passes (20.12.2026, the owner): the road's weather at the top of the pass and on the way up
+    ('kamchik', '🇺🇿', ('Qamchiq dovoni', 'Перевал Камчик', 'Kamchik Pass'), 41.083, 70.517, 1850, 2267, None),
+    ('takhta', '🇺🇿', ('Taxtaqoracha dovoni', 'Перевал Тахтакарача', 'Takhtakaracha Pass'), 39.280, 66.920, 1300, 1675, None),
+    ('tooashuu', '🇰🇬', ('To‘o-Ashuu dovoni', 'Перевал Тоо-Ашуу', 'Too-Ashuu Pass'), 42.330, 73.820, 2800, 3586, None),
 ]
+PASSES = {'kamchik', 'takhta', 'tooashuu'}
 PEAKS = [(('Lenin cho‘qqisi', 'пик Ленина', 'Lenin Peak'), 39.34, 72.88, 7134), (('Xon Tangri', 'Хан-Тенгри', 'Khan Tengri'), 42.21, 80.17, 7010),
          (('G‘alaba cho‘qqisi', 'пик Победы', 'Jengish Chokusu'), 42.04, 80.13, 7439), (('Hazrati Sulton', 'Хазрет-Султан', 'Hazrat Sulton'), 38.92, 68.49, 4643),
          (('Adelung cho‘qqisi', 'пик Аделунга', 'Adelung Peak'), 42.08, 70.85, 4301)]
@@ -70,7 +75,7 @@ def main():
                     if pts and el < pts[0][0]: v = pts[0][1] + (pts[0][0] - el) * 0.0065
                     fa.append(round(v, 1))
                 lv['top']['t2m'] = lv['top']['t']; lv['top']['t'] = fa
-        res.append(dict(id=sid, flag=flag, names=names, lat=la, lon=lo, base_m=base, top_m=top, peak=peak, times=times, **lv))
+        res.append(dict(id=sid, kind='pass' if sid in PASSES else 'resort', flag=flag, names=names, lat=la, lon=lo, base_m=base, top_m=top, peak=peak, times=times, **lv))
         print(sid, 'top t', lv['top']['t'][:8], 'snow', lv['top']['snow'][:8], 'fz', lv['top']['fz'][:4], flush=True)
     (out / 'mtn3d.json').write_text(json.dumps(dict(made=dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), model='ECMWF IFS 0.25° (Open-Meteo)',
                                                     spots=res, peaks=PEAKS), ensure_ascii=False))
