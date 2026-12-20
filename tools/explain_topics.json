@@ -435,5 +435,33 @@
         "Радиус кольца всегда 22°, это примерно растопыренная ладонь на вытянутой руке. Смотрите на гало, закрыв Солнце рукой: прямо на Солнце смотреть опасно."
       ]
     }
+  },
+  {
+    "id": "frozen-pipes",
+    "day": "2026-12-20",
+    "scene": [
+      "frost",
+      "frost2",
+      "city",
+      "snowfall"
+    ],
+    "uz": {
+      "title": "Nega qishda suv quvurlari yorilib ketadi?",
+      "slides": [
+        "Suv muzlaganda kengayadi: muzning hajmi suvnikidan taxminan 9% katta. Shuning uchun muz suvda cho‘kmaydi, balki yuzada suzib yuradi.",
+        "Yopiq quvurda muzga joy yo‘q. Kengayayotgan muz ichkaridagi suvni siqadi, bosim keskin oshadi va hatto metall quvur ham yorilib ketadi.",
+        "O‘zbekistonda yanvar tunlari ayozli bo‘ladi. Isitilmaydigan dala hovli, hovlidagi kran va avtomobil radiatorida suv muzlab, quvurni yorishi mumkin.",
+        "Tashqi quvurlarni o‘rang, dala hovlida suvni to‘kib qo‘ying, mashinaga antifriz quying. Qattiq sovuqda kranni sekin tomchilatib qo‘yish ham yordam beradi."
+      ]
+    },
+    "ru": {
+      "title": "Почему зимой лопаются водопроводные трубы?",
+      "slides": [
+        "Вода при замерзании расширяется: лёд занимает примерно на 9% больше места, чем вода. Поэтому лёд не тонет, а плавает на поверхности.",
+        "В закрытой трубе льду некуда деться. Растущий лёд сжимает оставшуюся воду, давление резко растёт, и лопается даже металлическая труба.",
+        "В Узбекистане январские ночи бывают морозными. На неотапливаемой даче, в уличном кране или в радиаторе машины вода может замёрзнуть и разорвать трубу.",
+        "Утеплите уличные трубы, слейте воду на даче, залейте в машину антифриз. В сильный мороз помогает и кран, из которого вода понемногу капает."
+      ]
+    }
   }
 ]
