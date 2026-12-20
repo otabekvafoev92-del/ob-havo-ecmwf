@@ -585,7 +585,7 @@ class Radar:
         if self.which == 'pressure':   # the pressure: blue = high (anticyclone), red = low (cyclone); the isobars every 4 hPa
             ax.remove(); from matplotlib.patches import Rectangle as Rc
             F.add_artist(Rc((0, 0), 1, 0.1, transform=F.transFigure, fc='white', ec='none', zorder=1))
-            vt = self.lay is LAY.get('vert'); x0, w = (0.04, 0.92) if vt else (0.02, 0.40); yb = 0.012 if vt else 0.018; s_ = 1.25 if vt else 1.0
+            vt = self.W < self.H; x0, w = (0.04, 0.92) if vt else (0.02, 0.40); yb = 0.012 if vt else 0.018; s_ = 1.25 if vt else 1.0
             lax = F.add_axes([x0, yb + 0.014, w, 0.014]); lax.set_zorder(4); lax.imshow(np.linspace(0, 1, 512)[None, :], cmap=P_CMAP, aspect='auto', extent=(980, 1050, 0, 1)); lax.axis('off')
             for v in range(980, 1051, 10): F.text(x0 + w * (v - 980) / 70, yb + 0.004, str(v) + (' гПа' if v == 1050 and self.L == 'ru' else ' gPa' if v == 1050 and self.L == 'uz' else ' hPa' if v == 1050 else ''), fontsize=10 * s_, color='#2b3a4d', ha='center' if v < 1050 else 'right', va='center')
             HL = {'ru': ('Н', 'В', 'циклон', 'антициклон', 'путь центра'), 'uz': ('P', 'Y', 'siklon', 'antisiklon', 'markaz yo‘li'), 'en': ('L', 'H', 'cyclone', 'anticyclone', 'path')}[self.L]
@@ -956,7 +956,7 @@ def set_area(name):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('npz', nargs='*'); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--langs', default='ru,uz,en'); ap.add_argument('--which', default='precip,temp')
     ap.add_argument('--step3', action='store_true'); ap.add_argument('--hours', type=int, default=72); ap.add_argument('--sub', type=int, default=3); ap.add_argument('--fps', type=float, default=12); ap.add_argument('--now'); ap.add_argument('--layout', default='land', choices=['land', 'port', 'portm', 'landm', 'mgh', 'mgv', 'vert']); ap.add_argument('--area', default='ca', choices=['ca', 'world', 'europe', 'asia', 'eurasia']); ap.add_argument('--clouds', action='store_true'); a = ap.parse_args()
-    global CLOUDS, STEP3, EXT
+    global CLOUDS, STEP3, EXT, CITIES
     CLOUDS = a.clouds; STEP3 = a.step3
     if a.layout in ('portm', 'port') and a.area in (None, '', 'ca'): EXT = (54.0, 77.0, 33.0, 48.5)
     if a.layout == 'vert' and a.area in (None, '', 'ca'): EXT = (54.0, 76.5, 28.6, 54.0) if a.hours <= 100 else (50.5, 80.0, 29.5, 53.5)   # 7/15 days: a lower map over Tashkent's chart   # the radar alone, vertical: a tall map
@@ -964,7 +964,8 @@ def main():
     if a.area == 'world': set_world()
     elif a.area in AREAS7:
         set_area(a.area)
-        if a.area == 'eurasia' and a.layout == 'vert': EXT = (40.0, 96.0, 12.0, 74.0)   # vertical: the Siberian high's road to Central Asia
+        if a.area == 'eurasia' and a.layout == 'vert': EXT = (40.0, 96.0, 12.0, 74.0) if a.hours <= 80 else (36.0, 100.0, 18.0, 70.0)
+        CITIES = [c for c in CITIES if EXT[0] + 1 < c[4] < EXT[1] - 1 and EXT[2] + 1 < c[5] < EXT[3] - 1]   # no labels hanging off the map   # vertical: the Siberian high's road to Central Asia
     if CLOUDS:
         for L, w in (('ru', 'Осадки и облака'), ('uz', 'Yog‘in va bulutlar'), ('en', 'Precipitation and clouds')): TX[L]['p'] = w
     if a.hours > 200:  # 15 days (19.12.2026 versions)
