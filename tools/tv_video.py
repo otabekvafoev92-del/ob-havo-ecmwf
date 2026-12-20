@@ -86,7 +86,7 @@ class Map:
     def _base(s):
         surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, s.W, s.H); c = cairo.Context(surf); x, y, w, h = s.rect
         c.rectangle(x, y, w, h); c.clip()
-        c.set_source_rgb(0.62, 0.78, 0.9); c.paint()  # the sea / outside: a calm blue
+        c.set_source_rgb(0.86, 0.85, 0.79); c.paint()  # outside the countries drawn: land (the real seas and lakes are drawn blue below)
         Cn = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']
         for iso, cc in Cn.items():
             if iso == 'UZ': continue
