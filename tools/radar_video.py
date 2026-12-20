@@ -19,6 +19,7 @@ plt.rcParams['font.family'] = [VC.FONT_FAMILY, 'DejaVu Sans']
 
 W_, H_, DPI = 1080, 1920, 100
 
+TAS = (69.24, 41.31)   # Tashkent (lon, lat) for the chart under the 7 and 15-day maps
 LAY = {
     'port': dict(size=(1080, 1920), head=0.0695, map=[0, 0.3355, 1, 0.5677], logo=(0.045, 0.965, 56), osmon=(0.095, 0.965), when=(0.968, 0.972, 0.947), title=(0.5, 0.905, 18),
                  leg=[0.04, 0.2925, 0.92, 0.014], leg_lab=0.279, leg_cap=(0.04, 0.309), leg_right=(0.965, 0.309), chart=[0.075, 0.115, 0.89, 0.14], chart_cap=(0.075, 0.262), day_y=0.098,
@@ -489,7 +490,12 @@ def analyse(data, start, n):
 # ---- the figure ----
 class Radar:
     def __init__(self, data, which, lang, start_h, hours=72, tstamp='', run_txt='', upd_txt='', layout='port'):
-        self.lay = Y = (dict(LAY[layout], map=[0, 0.1, 1, 0.815], legbox=None) if AREA == 'world' and layout == 'land' else LAY[layout]); self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
+        self.lay = Y = (dict(LAY[layout], map=[0, 0.1, 1, 0.815], legbox=None) if AREA == 'world' and layout == 'land' else LAY[layout])
+        if hours > 80 and layout in ('land', 'vert') and EXT[0] < TAS[0] < EXT[1] and EXT[2] < TAS[1] < EXT[3]:   # 7 and 15 days: Tashkent's chart under the map (20.12.2026, the owner)
+            pw = which == 'pressure'
+            if layout == 'land': self.lay = Y = dict(Y, strip=None, tchart=[0.455, 0.05, 0.53, 0.085] if pw else [0.425, 0.05, 0.56, 0.085])
+            else: self.lay = Y = dict(Y, strip=None, map=[0, 0.265, 1, 0.635], tchart=[0.075, 0.14, 0.89, 0.08])
+        self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
         self.fig = plt.figure(figsize=(self.W / DPI, self.H / DPI), dpi=DPI, facecolor='#eef2f6'); F = self.fig
         self.mapax = F.add_axes(Y['map']); ax = self.mapax; ax.set_xlim(EXT[0], EXT[1]); ax.set_ylim(fy(EXT[2]), fy(EXT[3])); ax.set_aspect(ASPECT, adjustable='box'); ax.axis('off'); ax.set_facecolor('#cfe2ef')
         land, UZ, sea = rings_in_ext()
@@ -548,7 +554,8 @@ class Radar:
         # chart
         if Y.get('meteo'): self.meteo_setup(); self.footer()
         elif Y.get('chart'): self.chart_setup(); self.footer()
-        if Y.get('strip'): self.days_setup()
+        if Y.get('tchart'): self.tchart_setup()
+        elif Y.get('strip'): self.days_setup()
         if data.synthetic: F.text(Y['wm'][0], Y['wm'][1], self.X['test'], fontsize=54, fontweight='bold', color='#ff5a5f', alpha=0.28, ha='center', va='center', rotation=18, zorder=40)
 
     def _spawn(self, n):  # new particles, anywhere on the map
@@ -772,6 +779,58 @@ class Radar:
             t2 = F.text(x0 + (i + 0.5) * cw, y0 + h * 0.27, f"{dd.day:02d}.{dd.month:02d}", fontsize=10.5, color='#5b6b7e', ha='center', va='center', zorder=33)
             self.dstrip.append((a, b, bg, fill, t1, t2, x0 + i * cw + 0.002, cw - 0.004))
 
+    def tchart_setup(self):
+        """Tashkent under the map for 7 and 15 days: bars every 3 h (precipitation in mm, or the pressure for the cyclones video) and the temperature line,
+        the full weekday and the date under each day, an orange frame on the current 3 hours (20.12.2026, the owner: «такая штука внизу»)"""
+        F, Y = self.fig, self.lay; x0, y0, w, h = Y['tchart']; from matplotlib.patches import FancyBboxPatch as FB
+        pw = self.which == 'pressure'; d = self.d
+        F.add_artist(FB((x0 - 0.012, y0 - 0.034), w + 0.022, h + 0.064, boxstyle='round,pad=0,rounding_size=0.008', transform=F.transFigure, fc='#ffffffee', ec='#14233a22', zorder=30))
+        cap = ({'ru': 'Ташкент: давление (столбики, гПа) и температура (линия)', 'uz': 'Toshkent: bosim (ustunlar, gPa) va harorat (chiziq)', 'en': 'Tashkent: pressure (bars, hPa) and temperature (line)'} if pw else
+               {'ru': 'Ташкент: осадки за 3 часа (столбики, мм) и температура (линия)', 'uz': 'Toshkent: 3 soatlik yog‘in (ustunlar, mm) va harorat (chiziq)', 'en': 'Tashkent: precipitation per 3 h (bars, mm) and temperature (line)'})[self.L]
+        F.text(x0, y0 + h + 0.016, cap, fontsize=12.5, fontweight='bold', color='#14233a', va='center', zorder=33)
+        ax = F.add_axes([x0 + 0.022, y0, w - 0.022, h]); ax.set_zorder(33); ax.set_facecolor('none')
+        x = (TAS[0] - d.lon[0]) / RES; y = (d.lat[0] - TAS[1]) / RES
+        at = lambda a: float(map_coordinates(a, [[y], [x]], order=1, mode='nearest')[0])
+        ks = np.arange(0, self.n + 0.01, 3.0); T = np.array([at(d.temp(self.h0 + k)) for k in ks])
+        if pw:
+            V = np.array([at(d.pres(self.h0 + k)) for k in ks]); lo = min(1000, np.floor(V.min() / 5) * 5 - 5); hi = max(lo + 20, np.ceil(V.max() / 5) * 5 + 3)
+            cols = [P_CMAP(float(np.clip((v - 980) / 70, 0, 1))) for v in V]; ax.bar(ks + 1.5, V - lo, bottom=lo, width=2.6, color=cols, zorder=2); ax.set_ylim(lo, hi)
+            tk = [lo, (lo + hi) // 10 * 5 if False else None]; tk = list(np.linspace(lo, hi, 3).round()); ax.set_yticks(tk); ax.set_yticklabels([f"{v:.0f}" for v in tk], fontsize=9.5, color='#8091a4')
+        else:
+            V = np.array([max(0.0, at(d.prate(self.h0 + k + 1.5)) * 3.0) for k in ks]); top = max(2.0, float(np.ceil(V.max())))
+            def col(v, t):
+                L = SNOW_C if t <= 0.5 else RAIN_C; i = int(np.clip(np.searchsorted(P_LEV, v, side='right') - 1, 0, len(L) - 1)); return L[i][:7]
+            cols = [col(v, t) if v >= 0.1 else '#e8edf3' for v, t in zip(V, T)]
+            ax.bar(ks + 1.5, np.maximum(V, top * 0.015), width=2.6, color=cols, zorder=2); ax.set_ylim(0, top * 1.05)
+            ax.set_yticks([0, top]); ax.set_yticklabels(['0', f"{top:g}"], fontsize=9.5, color='#8091a4')
+        ax.set_xlim(0, self.n); ax.tick_params(length=0, pad=2); [sp.set_visible(False) for sp in ax.spines.values()]
+        # the days: a line at midnight, the full name and the date under the middle of the day
+        k = 0.0; days = []
+        while k <= self.n:
+            dd = self.local(self.h0 + k).date()
+            if not days or days[-1][0] != dd: days.append([dd, k, k])
+            days[-1][2] = min(self.n, k + 1); k += 1
+        cw = w * self.W / max(1, len(days)); full = cw > 78; fs = 11 if cw > 120 else 9.5 if cw > 95 else 8.5
+        short = {'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], 'uz': ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], 'en': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}[self.L]
+        for dd, a, b in days:
+            if a > 0: ax.axvline(a, color='#d5dce5', lw=0.9, zorder=0)
+            if b - a >= 6: ax.text((a + b) / 2, -0.1, f"{(WD[self.L] if full else short)[dd.weekday()]}\n{dd.day:02d}.{dd.month:02d}", transform=ax.get_xaxis_transform(), fontsize=fs, color='#5b6b7e', ha='center', va='top', linespacing=1.1)
+        ax.set_xticks([])
+        tx = ax.twinx(); tx.set_zorder(34); tlo, thi = T.min(), T.max(); pad = max(2, (thi - tlo) * 0.25)
+        tx.plot(ks, T, color='#e0642a', lw=2.2, zorder=6, solid_capstyle='round'); tx.set_ylim(tlo - pad, thi + pad); tx.set_xlim(0, self.n)
+        tx.set_yticks([]); [sp.set_visible(False) for sp in tx.spines.values()]
+        self.tc = dict(ks=ks, T=T, cur=ax.axvspan(0, 3, color='#ff8a3d', alpha=0.25, lw=0, zorder=1),
+                       fr=ax.add_patch(plt.Rectangle((0, ax.get_ylim()[0]), 3, ax.get_ylim()[1] - ax.get_ylim()[0], fill=False, ec='#ff8a3d', lw=2, zorder=5)),
+                       dot=tx.plot([0], [T[0]], 'o', ms=8, color='#e0642a', mec='white', mew=2, zorder=8)[0],
+                       lab=tx.text(0, T[0], '', fontsize=13, fontweight='bold', color='#e0642a', ha='left', va='bottom', zorder=9))
+
+    def tchart_update(self, h):
+        c = self.tc; k0 = min(self.n - 3, np.floor(h / 3) * 3); t = float(np.interp(h, c['ks'], c['T']))
+        c['cur'].set_x(k0) if hasattr(c['cur'], 'set_x') else None
+        try: c['cur'].set_xy([[k0, 0], [k0, 1], [k0 + 3, 1], [k0 + 3, 0], [k0, 0]])
+        except Exception: pass
+        c['fr'].set_x(k0); c['dot'].set_data([h], [t]); c['lab'].set_position((h + self.n * 0.006, t)); c['lab'].set_text(f"{t:+.0f}°".replace('+0°', '0°').replace('-0°', '0°'))
+
     def days_update(self, h):
         for a, b, bg, fill, t1, t2, x, w in self.dstrip:
             f = 0 if h <= a else 1 if h >= b else (h - a) / max(1e-6, b - a); cur = a <= h < b or (h >= self.n and b >= self.n)
@@ -842,6 +901,7 @@ class Radar:
         l = self.local(hh); self.when.set_text(f"{WD[self.L][l.weekday()]}, {l.day} {MONF[self.L][l.month - 1]} · {l.hour:02d}:{l.minute:02d}" if self.L != 'uz' else f"{WD[self.L][l.weekday()]}, {l.day}-{MONF['uz'][l.month - 1]} · {l.hour:02d}:{l.minute:02d}")   # the weekday and the month in full (20.12.2026)
         self.when2.set_text(f"{self.X['tz']} · +{h:.0f} h")
         if getattr(self, 'dstrip', None): self.days_update(h)
+        if getattr(self, 'tc', None): self.tchart_update(h)
         if self.lay.get('meteo'):
             self.cur.set_xdata([h, h]); [x.set_xdata([h, h]) for x in self.cur2]; self.tdot.set_data([h], [float(np.interp(h, *self.mT))])
         elif self.lay.get('chart'): self.cur.set_xdata([h, h])
@@ -899,7 +959,7 @@ def main():
     global CLOUDS, STEP3, EXT
     CLOUDS = a.clouds; STEP3 = a.step3
     if a.layout in ('portm', 'port') and a.area in (None, '', 'ca'): EXT = (54.0, 77.0, 33.0, 48.5)
-    if a.layout == 'vert' and a.area in (None, '', 'ca'): EXT = (54.0, 76.5, 28.6, 54.0)   # the radar alone, vertical: a tall map
+    if a.layout == 'vert' and a.area in (None, '', 'ca'): EXT = (54.0, 76.5, 28.6, 54.0) if a.hours <= 100 else (50.5, 80.0, 29.5, 53.5)   # 7/15 days: a lower map over Tashkent's chart   # the radar alone, vertical: a tall map
     if a.layout == 'landm' and a.area in (None, '', 'ca'): EXT = (40.0, 90.0, 35.0, 47.6)   # landscape: the wide strip of Central Asia   # portrait: Uzbekistan and its neighbours fill the square map
     if a.area == 'world': set_world()
     elif a.area in AREAS7:
