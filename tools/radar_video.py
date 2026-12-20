@@ -149,6 +149,15 @@ def pressure_tracks(d, h0, n):
     return [t for t in tracks if len(t['pts']) >= 4]
 
 
+def mm_cells(F, x0, w, y, h, cols, fs=8.5, z=12):
+    """the millimetres written inside every class cell of a rain or snow bar (21.12.2026, the owner: «в легенде пропиши миллиметры дождя и снега»)"""
+    n = len(P_LEV) - 1; bw = w / n; f = lambda v: f'{v:g}'.replace('.', ',')
+    for i in range(n):
+        c = np.array(matplotlib.colors.to_rgb(cols[min(i, len(cols) - 1)][:3] if not isinstance(cols[0], str) else cols[min(i, len(cols) - 1)][:7]))
+        ink = '#ffffff' if (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) < 0.55 else '#14233a'
+        F.text(x0 + (i + 0.5) * bw, y + h / 2, f"{f(P_LEV[i])}–{f(P_LEV[i + 1])}", fontsize=fs, color=ink, ha='center', va='center', zorder=z, fontweight='bold')
+
+
 def t_steps_cmap():  # the legend of 4 °C classes as one bar: the very same steps as on the map
     from matplotlib.colors import ListedColormap
     C = t_classes(); v = np.linspace(T_MIN, T_MAX, 288); return ListedColormap([tuple(C[np.digitize(x, TE)][:3]) for x in v])
@@ -578,10 +587,79 @@ class Radar:
 
     def local(self, h): return self.hr_dt(h) + dt.timedelta(hours=TZ)
 
+    def legend_world(self):
+        """The legend of the precipitation, temperature and wind maps, one design for the landscape and the vertical films (21.12.2026, the owner: «легенду
+        сделай на мировом уровне»): a white card; a bold title with the unit chip; rounded class cells in the map's own colours with the values written
+        inside; icons for rain and snow; the plain words for the intensity under brackets."""
+        from matplotlib.patches import FancyBboxPatch as FB, Polygon as PG
+        F, X, L = self.fig, self.X, self.L; vt = self.W < self.H
+        hh_ = {'precip': (0.088, 0.152), 'temp': (0.078, 0.128), 'wind': (0.07, 0.112)}[self.which]; bx = (0.03, 0.012, 0.94, hh_[0]) if vt else (0.014, 0.018, 0.40, hh_[1])
+        px = lambda v: v / self.W; py = lambda v: v / self.H      # pixels → figure fractions
+        INK, MUT = '#14233a', '#5b6b7e'
+        F.add_artist(FB((bx[0] + px(3), bx[1] - py(4)), bx[2], bx[3], boxstyle=f'round,pad=0,rounding_size={px(14)}', transform=F.transFigure, fc='#14233a', ec='none', alpha=0.08, zorder=9))
+        F.add_artist(FB(bx[:2], bx[2], bx[3], boxstyle=f'round,pad=0,rounding_size={px(14)}', transform=F.transFigure, fc='white', ec='#14233a1a', lw=1, zorder=10))
+        x0 = bx[0] + px(20); x1 = bx[0] + bx[2] - px(20); top = bx[1] + bx[3] - py(24)
+        unit = {'precip': {'ru': 'мм за 3 часа', 'uz': 'mm, 3 soatda', 'en': 'mm per 3 h'}, 'temp': {'ru': '°C', 'uz': '°C', 'en': '°C'}, 'wind': {'ru': 'м/с', 'uz': 'm/s', 'en': 'm/s'}}[self.which][L]
+        title = {'precip': {'ru': 'Осадки', 'uz': 'Yog‘in', 'en': 'Precipitation'}, 'temp': {'ru': 'Температура воздуха', 'uz': 'Havo harorati', 'en': 'Air temperature'},
+                 'wind': {'ru': 'Ветер на высоте 10 м', 'uz': 'Shamol, 10 m balandlikda', 'en': 'Wind at 10 m'}}[self.which][L]
+        fs = 1.2 if vt else 1.0
+        F.text(x0, top, title, fontsize=14.5 * fs, fontweight='bold', color=INK, va='center', zorder=12)
+        F.text(x1, top, unit, fontsize=11 * fs, fontweight='bold', color='#e0642a', ha='right', va='center', zorder=12,
+               bbox=dict(boxstyle='round,pad=0.35,rounding_size=0.8', fc='#fff1e8', ec='none'))
+        def cells(xa, xb, y, h, cols, labels, f=8.5):
+            n = len(cols); g = px(3); cw = (xb - xa - g * (n - 1)) / n
+            for i, (c, t) in enumerate(zip(cols, labels)):
+                rgb = np.array(matplotlib.colors.to_rgb(c)); F.add_artist(FB((xa + i * (cw + g), y), cw, h, boxstyle=f'round,pad=0,rounding_size={px(5)}', transform=F.transFigure, fc=rgb, ec='none', zorder=11))
+                if t: F.text(xa + i * (cw + g) + cw / 2, y + h / 2, t, fontsize=f * fs, fontweight='bold', color='white' if (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 0.58 else INK, ha='center', va='center', zorder=12)
+            return lambda i: xa + i * (cw + g) - (g / 2 if 0 < i < n else 0)     # the x of the edge before cell i
+        def groups(edge, y, G, f=10):
+            for a_, b_, nm in G:
+                xa, xb = edge(a_) + px(4), edge(b_) - px(4); F.add_artist(plt.Line2D([xa, xa, xb, xb], [y + py(6), y, y, y + py(6)], transform=F.transFigure, color='#b9c3cf', lw=1.2, zorder=11))
+                F.text((xa + xb) / 2, y - py(4), nm, fontsize=f * fs, color=MUT, ha='center', va='top', zorder=12)
+        fm = lambda v: f'{v:g}'.replace('.', ',')
+        land = np.array(matplotlib.colors.to_rgb('#f3f0e8'))
+        over = lambda c: tuple(np.array(c[:3]) * c[3] + land * (1 - c[3])) if len(c) == 4 else c
+        if self.which == 'precip':
+            lab_w = px(118 if vt else 92); xa = x0 + lab_w; h = py(26 if vt else 22); n = len(P_LEV) - 1
+            rows = ((RAIN_L, {'ru': 'дождь', 'uz': 'yomg‘ir', 'en': 'rain'}[L], 'drop'), (SNOW_L, {'ru': 'снег', 'uz': 'qor', 'en': 'snow'}[L], 'flake'))
+            ys = (top - py(48 if vt else 44), top - py(48 if vt else 44) - h - py(8))
+            for (cols, nm, ic), y in zip(rows, ys):
+                edge = cells(xa, x1, y, h, [over(cols[min(i, len(cols) - 1)]) for i in range(n)], [f'{fm(P_LEV[i])}–{fm(P_LEV[i + 1])}' for i in range(n)], f=8.2 if not vt else 8.8)
+                cx, cy, r = x0 + px(10), y + h / 2, py(9)
+                if ic == 'drop':
+                    t_ = np.linspace(0, 2 * np.pi, 40); xs = cx + px(9) * 0.75 * np.sin(t_) * np.where(np.cos(t_) < 0, 1, 1 - 0.0 * np.cos(t_)); pts = []
+                    for a_ in np.linspace(-np.pi / 2, 3 * np.pi / 2, 40): pts.append((cx + px(8) * np.cos(a_), cy - py(2) + py(8) * np.sin(a_)))
+                    pts = [(cx + px(7.5) * np.cos(a_), cy - py(3) + py(7.5) * np.sin(a_)) for a_ in np.linspace(0.5 * np.pi + 0.28 * np.pi, 2.5 * np.pi - 0.28 * np.pi, 30)] + [(cx, cy + py(12))]
+                    F.add_artist(PG(pts, closed=True, transform=F.transFigure, fc='#2f7de0', ec='none', zorder=12))
+                else:
+                    for a_ in (0, np.pi / 3, 2 * np.pi / 3):
+                        F.add_artist(plt.Line2D([cx - px(10) * np.cos(a_), cx + px(10) * np.cos(a_)], [cy - py(10) * np.sin(a_), cy + py(10) * np.sin(a_)], transform=F.transFigure, color='#7b4fd6', lw=2.2, solid_capstyle='round', zorder=12))
+                F.text(x0 + px(26), y + h / 2, nm, fontsize=11.5 * fs, fontweight='bold', color=INK, va='center', zorder=12)
+            G = {'ru': ['слабый', 'умеренный', 'сильный', 'очень сильный'], 'uz': ['kuchsiz', 'o‘rtacha', 'kuchli', 'juda kuchli'], 'en': ['light', 'moderate', 'heavy', 'very heavy']}[L]
+            groups(edge, ys[1] - py(9), [(0, 3, G[0]), (3, 6, G[1]), (6, 8, G[2]), (8, 10, G[3])])
+        elif self.which == 'temp':
+            cols = [matplotlib.colors.to_hex(c[:3]) for c in self.tcls[1:-1]] if hasattr(self, 'tcls') else [matplotlib.colors.to_hex(c[:3]) for c in t_classes()[1:-1]]
+            h = py(26 if vt else 24); y = top - py(50 if vt else 46)
+            edge = cells(x0, x1, y, h, [over(np.array(list(matplotlib.colors.to_rgb(c)) + [0.92])) for c in cols], [''] * len(cols))
+            for i, v in enumerate(TE[1:], start=1):
+                if v % 8 == 0: F.text(edge(i), y - py(5), (f'+{v}' if v > 0 else str(v).replace('-', '−')), fontsize=10 * fs, color=INK, ha='center', va='top', zorder=12, fontweight='bold' if v == 0 else 'normal')
+            G = {'ru': ['сильный мороз', 'мороз', 'прохладно', 'тепло', 'жарко'], 'uz': ['qattiq sovuq', 'sovuq', 'salqin', 'iliq', 'issiq'], 'en': ['severe frost', 'frost', 'cool', 'warm', 'hot']}[L]
+            ix = lambda v: TE.index(v)
+            groups(edge, y - py(30), [(0, ix(-16), G[0]), (ix(-16), ix(0), G[1]), (ix(0), ix(12), G[2]), (ix(12), ix(24), G[3]), (ix(24), len(cols), G[4])])
+        else:
+            n = len(W_LEV) - 1; h = py(26 if vt else 24); y = top - py(50 if vt else 46)
+            cols = [W_C[i] for i in range(n)]
+            edge = cells(x0, x1, y, h, cols, [f'{W_LEV[i]}–{W_LEV[i + 1]}' for i in range(n)], f=8.6 if not vt else 9.2)
+            G = {'ru': ['слабый', 'умеренный', 'сильный', 'очень сильный', 'шторм'], 'uz': ['kuchsiz', 'mo‘tadil', 'kuchli', 'juda kuchli', 'bo‘ron'], 'en': ['light', 'moderate', 'strong', 'very strong', 'storm']}[L]
+            iw = lambda v: W_LEV.index(v)
+            groups(edge, y - py(9), [(0, iw(6), G[0]), (iw(6), iw(10), G[1]), (iw(10), iw(15), G[2]), (iw(15), iw(22), G[3]), (iw(22), n, G[4])])
+
     def legend(self):
         F, X = self.fig, self.X; Y = self.lay
         if Y.get('legbox') and self.which not in ('wind', 'temp', 'precip'): bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.93, zorder=2))
         ax = F.add_axes(Y['leg']); ax.set_zorder(4); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
+        if self.which in ('precip', 'temp', 'wind') and (Y.get('legbox') or Y.get('strip') or Y.get('tchart')) and not CLOUDS and Y.get('chart') is None:
+            ax.remove(); self.legend_world(); return
         if self.which == 'pressure':   # the pressure: blue = high (anticyclone), red = low (cyclone); the isobars every 4 hPa
             ax.remove(); from matplotlib.patches import Rectangle as Rc
             F.add_artist(Rc((0, 0), 1, 0.1, transform=F.transFigure, fc='white', ec='none', zorder=1))
@@ -624,14 +702,19 @@ class Radar:
             F.patches.append(matplotlib.patches.FancyBboxPatch((0.014, 0.018), 0.40, 0.15, boxstyle='round,pad=0,rounding_size=0.006', transform=F.transFigure, fc='#ffffffee', ec='#14233a1f', lw=1, zorder=10))
             rc = [matplotlib.colors.to_hex(c[:3]) for c in RAIN_L]; sc = [matplotlib.colors.to_hex(c[:3]) for c in SNOW_L]
             LB.bar(F, 0.026 + 0.05, 0.098, 0.326, 0.018, colors=rc, ticks=[], lo=X['little'], mid=X['pu'], hi=X['alot'], arrows=False, z=10, fs=10)
-            LB.bar(F, 0.026 + 0.05, 0.05, 0.326, 0.018, colors=sc, ticks=P_LEV[1:], arrows=False, z=10, fs=10, fmt=lambda v: f'{v:g}'.replace('.', ','))
+            LB.bar(F, 0.026 + 0.05, 0.05, 0.326, 0.018, colors=sc, ticks=[], arrows=False, z=10, fs=10, fmt=lambda v: f'{v:g}'.replace('.', ','))
             F.text(0.026, 0.107, X['rain'], fontsize=11.5, fontweight='bold', color='#14233a', va='center', zorder=12); F.text(0.026, 0.059, X['snow'], fontsize=11.5, fontweight='bold', color='#14233a', va='center', zorder=12)
+            mm_cells(F, 0.076, 0.326, 0.098, 0.018, RAIN_L, fs=7); mm_cells(F, 0.076, 0.326, 0.05, 0.018, SNOW_L, fs=7); F.text(0.402, 0.034, {'ru': 'в мм за 3 часа', 'uz': '3 soatda, mm', 'en': 'mm per 3 h'}[self.L], fontsize=10, color='#5b6b7e', ha='right', va='center', zorder=12)
         else:
             n = len(P_LEV) - 1; ax.set_xlim(0, n); ax.set_ylim(0, 2)
             for i in range(n):
                 ax.add_patch(plt.Rectangle((i, 1.05), 1, 0.95, fc=RAIN_L[min(i, len(RAIN_L) - 1)][:3], ec='none', alpha=1)); ax.add_patch(plt.Rectangle((i, 0), 1, 0.95, fc=SNOW_L[min(i, len(SNOW_L) - 1)][:3], ec='none', alpha=1))
             for i, v in enumerate(P_LEV): F.text(Y['leg'][0] + Y['leg'][2] * i / n, Y['leg_lab'], f'{v:g}', fontsize=11.5, color='#2b3a4d', ha='center', va='center')
             F.text(Y['leg_cap'][0], Y['leg_cap'][1], X['pu'], fontsize=12.5, color='#2b3a4d', va='bottom'); F.text(Y['leg_right'][0], Y['leg_right'][1], f"{X['rain']} ▲  {X['snow']} ▼", fontsize=11.5, color='#5b6b7e', ha='right', va='bottom')
+            for i in range(n):   # the millimetres inside both rows
+                for yy, L_ in ((1.525, RAIN_L), (0.475, SNOW_L)):
+                    c = np.array(L_[min(i, len(L_) - 1)][:3]); ink = '#ffffff' if (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) < 0.55 else '#14233a'
+                    ax.text(i + 0.5, yy, f"{P_LEV[i]:g}–{P_LEV[i + 1]:g}".replace('.', ','), fontsize=8.5, color=ink, ha='center', va='center', fontweight='bold')
 
     def legend_pro(self):
         """the world: a legend band under the map — equal boxes in the map's own colours (drawn over the land colour, as on the map), the class edges under the joints"""
@@ -651,7 +734,7 @@ class Radar:
             F.text(x0, 0.087, X['little'], fontsize=10.5, color='#2f7de0', ha='left', va='bottom', zorder=3); F.text(x0 + w, 0.087, X['alot'], fontsize=10.5, color='#d11a6a', ha='right', va='bottom', zorder=3)
             for r_, (cols, yy, nm) in enumerate(((RAIN_L, 0.060, X['rain']), (SNOW_L, 0.034, X['snow']))):
                 for i in range(n): F.add_artist(Rc((x0 + i * bw + 0.0006, yy), bw - 0.0012, 0.022, transform=F.transFigure, fc=over(cols[min(i, len(cols) - 1)]), ec='none', zorder=3))
-                F.text(x0 - 0.006, yy + 0.011, nm, fontsize=11.5, fontweight='bold', color='#14233a', ha='right', va='center', zorder=3)
+                F.text(x0 - 0.006, yy + 0.011, nm + ', ' + {'ru': 'мм', 'uz': 'mm', 'en': 'mm'}[self.L], fontsize=11.5, fontweight='bold', color='#14233a', ha='right', va='center', zorder=3); mm_cells(F, x0, w, yy, 0.022, [over(c) for c in cols], fs=8.5, z=4)
             for i, v in enumerate(P_LEV): F.text(x0 + i * bw, 0.030, f'{v:g}', fontsize=10.5, color='#2b3a4d', ha='center', va='top', zorder=3)
             cx0, cw = 0.755, 0.225; cl = {'ru': 'Облачность, %', 'uz': 'Bulutlilik, %', 'en': 'Cloud cover, %'}[self.L]
             F.text(cx0 + cw / 2, 0.087, cl, fontsize=11.5, fontweight='bold', color='#14233a', ha='center', va='bottom', zorder=3)
@@ -665,7 +748,7 @@ class Radar:
             n = len(P_LEV) - 1; x0, w = 0.27, 0.62; bw = w / n
             for r_, (cols, yy, nm) in enumerate(((RAIN_L, 0.058, X['rain']), (SNOW_L, 0.03, X['snow']))):
                 for i in range(n): F.add_artist(Rc((x0 + i * bw + 0.0006, yy), bw - 0.0012, 0.024, transform=F.transFigure, fc=over(cols[min(i, len(cols) - 1)]), ec='none', zorder=3))
-                F.text(x0 - 0.008, yy + 0.012, nm, fontsize=12, fontweight='bold', color='#14233a', ha='right', va='center', zorder=3)
+                F.text(x0 - 0.008, yy + 0.012, nm + ', ' + {'ru': 'мм', 'uz': 'mm', 'en': 'mm'}[self.L], fontsize=12, fontweight='bold', color='#14233a', ha='right', va='center', zorder=3); mm_cells(F, x0, w, yy, 0.024, [over(c) for c in cols], fs=9, z=4)
             for i, v in enumerate(P_LEV): F.text(x0 + i * bw, 0.022, f'{v:g}', fontsize=11, color='#2b3a4d', ha='center', va='top', zorder=3)
             F.text(0.02, 0.06, X['pu'], fontsize=14, fontweight='bold', color='#14233a', va='center', zorder=3); F.text(x0 + w + 0.008, 0.01, 'mm', fontsize=11, color='#5b6b7e', va='bottom', zorder=3) if False else None
 

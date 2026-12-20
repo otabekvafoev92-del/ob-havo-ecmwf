@@ -26,7 +26,10 @@ jobs:
           R="python -u -W ignore tools/radar_video.py"; A="npz/prob.npz npz/wx.npz --langs ru,uz --which precip --step3 --fps 12"
           (timeout 2400 $R radar/v72 $A --sub 4 --layout vert; timeout 3000 $R radar/r15 $A --hours 360 --sub 1; timeout 3000 $R radar/v15 $A --hours 360 --sub 1 --layout vert) > log_r.txt 2>&1 &
           (for Lo in mgh mgv; do timeout 1800 $R radar/m72_$Lo $A --sub 4 --layout $Lo; timeout 1800 $R radar/m15_$Lo $A --hours 360 --sub 1 --layout $Lo; done) > log_m.txt 2>&1 &
-          wait; tail -n 3 log_r.txt log_m.txt
+          # 21.12.2026: the temperature and the wind for 15 days too, landscape and vertical (the one standard legend)
+          B="npz/prob.npz npz/wx.npz --langs ru,uz --which temp,wind --step3 --fps 12 --hours 360 --sub 1"
+          (timeout 3300 $R radar/r15 $B; timeout 3300 $R radar/v15 $B --layout vert) > log_t.txt 2>&1 &
+          wait; tail -n 3 log_r.txt log_m.txt log_t.txt
           cd radar && git init -q && git checkout -q -b radar && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar $(date -u +%F' '%H:%M)"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar
