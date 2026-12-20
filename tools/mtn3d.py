@@ -264,7 +264,7 @@ class Film:
         cold = cold | (s.R.z > 2400)
         inten = np.clip(np.log1p(np.maximum(R3 - 0.1, 0)) / math.log1p(6), 0, 1)
         k0 = int(key); fz = np.nanmean([x['top']['fz'][min(k0, len(x['top']['fz']) - 1)] or 3000 for x in s.spots]); snowline = max(1900.0, min(4000.0, fz + 500))   # the lasting snow cover: high ground only; fresh snow is drawn apart
-        col = s.R.colours(snowline, inten * cold, inten * ~cold, np.clip((C - 50) / 50, 0, 1) * 0.8)
+        col = s.R.colours(snowline, inten * cold, inten * ~cold, np.clip((C - 60) / 40, 0, 1) * 0.45)
         if len(s.col_cache) > 6: s.col_cache.clear()
         s.col_cache[key] = col; return col
 
