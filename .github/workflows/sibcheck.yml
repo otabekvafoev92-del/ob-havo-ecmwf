@@ -1,0 +1,17 @@
+name: Siberian high check
+# tools/sib_check.py: the Siberian anticyclone in ECMWF IFS HRES 0–240 h → branch sib-check (sib.json, sib.png)
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install -q numpy requests eccodes matplotlib opencv-python-headless
+          python -u tools/sib_check.py out
+          cd out && git init -q && git checkout -q -b sib-check && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "sib check"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" sib-check
