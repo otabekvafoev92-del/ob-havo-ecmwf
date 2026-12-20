@@ -20,11 +20,11 @@ jobs:
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter libcairo2 >/dev/null
           pip install -q numpy requests eccodes opencv-python-headless cairocffi scikit-image
           set +e; python -u tools/ecmwf7.py data; echo "data check exit $?"; set -e; [ -f data/e7w.npz ]
-          git fetch -q origin dem && git show origin/dem:dem.npz > data/dem.npz
+          git fetch -q origin dem && git show origin/dem:dem_hi.npz > data/dem.npz && git show origin/dem:tex_hi.jpg > data/tex.jpg
           python -u tools/mtn3d_data.py data
           gcc -O3 -march=native -ffast-math -shared -fPIC -o /tmp/voxel.so tools/voxel.c
           S="${{ github.event.inputs.stills }}"; X=""; [ -n "$S" ] && X="--stills $S"
-          python -u -W ignore tools/mtn3d.py data/dem.npz data/mtn3d.json out --e7 data/e7p.npz data/e7w.npz --langs uz,ru --procs 4 $X
+          python -u -W ignore tools/mtn3d.py data/dem.npz data/mtn3d.json out --tex data/tex.jpg --e7 data/e7p.npz data/e7w.npz --langs uz,ru --procs 4 $X
           cp data/mtn3d.json out/; ls -la out
           B=mtn3d; [ -n "$S" ] && B=mtn3d-test
           cd out && git init -q && git checkout -q -b $B && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "mtn3d $(date -u +%F' '%H:%M)"

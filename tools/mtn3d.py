@@ -28,8 +28,9 @@ HYPS = [(-100, (88, 140, 190)), (0, (126, 156, 96)), (400, (146, 170, 104)), (90
 
 
 class Relief:
-    def __init__(s, path):
-        d = np.load(path); z = d['z'].astype(np.float32); s.lon0, s.lat0, s.d = float(d['lon0']), float(d['lat0']), float(d['d'])
+    def __init__(s, path, tex=None):
+        global KM
+        d = np.load(path); z = d['z'].astype(np.float32); s.lon0, s.lat0, s.d = float(d['lon0']), float(d['lat0']), float(d['d']); KM = s.d * 111.0
         s.kx = math.cos(math.radians(41.0)); w = int(round(z.shape[1] * s.kx)); s.z = cv2.resize(z, (w, z.shape[0]), interpolation=cv2.INTER_AREA)
         s.z = cv2.GaussianBlur(s.z, (0, 0), 0.6); s.H, s.W = s.z.shape
         s.water = s._water(); s.border = s._borders()
@@ -40,6 +41,10 @@ class Relief:
         s.shade = np.clip(0.35 + 0.85 * s.shade, 0.35, 1.25).astype(np.float32)
         lv = np.array([h for h, _ in HYPS], np.float32); cs = np.array([c for _, c in HYPS], np.float32)
         s.tint = np.stack([np.interp(s.z, lv, cs[:, k]) for k in range(3)], -1).astype(np.float32)
+        if tex is not None and pathlib.Path(tex).exists():   # the real Earth (NASA Blue Marble NG): its colours, a little brighter, our own shading on top
+            T = cv2.imread(str(tex))[..., ::-1].astype(np.float32); T = cv2.resize(T, (s.W, s.H), interpolation=cv2.INTER_AREA)
+            s.tint = np.clip(T * 1.12 + 6, 0, 255); s.real = True
+        else: s.real = False
 
     def xy(s, lon, lat): return (lon - s.lon0) / s.d * s.kx, (s.lat0 - lat) / s.d
 
@@ -109,7 +114,7 @@ def _render(L, R, col, cam, sky, W, H):
     depth = np.full((H, W), 1e9, np.float32); z = np.ascontiguousarray(R.z); col = np.ascontiguousarray(col)
     scale = (W / 2) / math.tan(cam.fov / 2)
     L.render(z.ctypes.data, col.ctypes.data, R.W, R.H, img.ctypes.data, depth.ctypes.data, W, H, cam.x, cam.y, cam.h, cam.yaw, hor, scale,
-             VEX / (KM * 1000), 900.0, cam.fov, 206.0, 226.0, 242.0, 0.0)
+             VEX / (KM * 1000), 520.0 / KM, cam.fov, 206.0, 226.0, 242.0, 0.0)
     return img, depth
 
 
@@ -142,11 +147,11 @@ def ease(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
 # ---------------------------------------------------------------- the forecast: words, symbols, verdicts
 TX = {
     'ru': dict(title='Погода в горах', sub='Узбекистан · Кыргызстан · Казахстан · 3 дня', base='База', top='Вершина', m='м', snow='снег', rainw='дождь', cm='см', wind='ветер', ms='м/с',
-               fz='Нулевая изотерма', days=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], ski='Лыжи и сноуборд', walk='Прогулка', best='Для кого какой день',
+               fz='Нулевая изотерма', pss='Перевал', appr='Подъезд', road='Дорога', rv=['свободно', 'осторожно', 'сложно', 'опасно'], days=['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], ski='Лыжи и сноуборд', walk='Прогулка', best='Для кого какой день',
                v=['отлично', 'хорошо', 'так себе', 'не советуем'], src='Прогноз ECMWF IFS · шаг 3 часа', fresh='свежий снег', none='без осадков',
                country={'🇺🇿': 'Узбекистан', '🇰🇬': 'Кыргызстан', '🇰🇿': 'Казахстан'}),
     'uz': dict(title='Tog‘larda ob-havo', sub='O‘zbekiston · Qirg‘iziston · Qozog‘iston · 3 kun', base='Pastki', top='Yuqori', m='m', snow='qor', rainw='yomg‘ir', cm='sm', wind='shamol', ms='m/s',
-               fz='Nol izotermasi', days=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], ski='Chang‘i va snoubord', walk='Sayr', best='Kimga qaysi kun',
+               fz='Nol izotermasi', pss='Dovon', appr='Yo‘lda', road='Yo‘l', rv=['ochiq', 'ehtiyot bo‘ling', 'qiyin', 'xavfli'], days=['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], ski='Chang‘i va snoubord', walk='Sayr', best='Kimga qaysi kun',
                v=['a’lo', 'yaxshi', 'o‘rtacha', 'tavsiya etmaymiz'], src='ECMWF IFS prognozi · har 3 soat', fresh='yangi qor', none='yog‘insiz',
                country={'🇺🇿': 'O‘zbekiston', '🇰🇬': 'Qirg‘iziston', '🇰🇿': 'Qozog‘iston'}),
 }
@@ -178,6 +183,17 @@ def day_verdicts(S, k0, k1):
     return ski, walk
 
 
+def road(S, k0, k1):
+    """the road over a pass for steps k0..k1: 0 open … 3 dangerous (snow, ice on a wet road below freezing, storm wind)"""
+    T = S['top']; rng = range(k0, min(k1, len(T['t'])))
+    if not rng: return 3
+    sn = sum((T['snow'][k] or 0) for k in rng); pr = sum((T['prec'][k] or 0) for k in rng); g = max((T['gust'][k] or 0) for k in rng) / 3.6; tm = min(T['t'][k] for k in rng)
+    if sn >= 10 or g >= 22 or (pr >= 3 and tm < 0): return 3
+    if sn >= 3 or g >= 16 or (pr >= 0.5 and tm < 0.5): return 2
+    if sn > 0.2 or pr > 0.2 or tm < -12 or g >= 11: return 1
+    return 0
+
+
 def days_of(S):
     """the steps of each day: [(date, first daytime step, last+1)] for the next 3 days (daytime 08–17)"""
     out = {}
@@ -196,6 +212,9 @@ def post_text(J, L):
         out.append(f"{S['flag']} <b>{nm}</b> · {S['base_m']}–{S['top_m']} {X['m']}")
         for d, k0, k1 in days_of(S):
             ski, walk = day_verdicts(S, k0, k1); D = dt.date.fromisoformat(d)
+            if S.get('kind') == 'pass':
+                rv = road(S, max(0, k0 - 2), k1 + 2); sn = sum((S['top']['snow'][k] or 0) for k in range(k0, k1)); tt = [S['top']['t'][k] for k in range(k0, k1)]
+                out.append((f"  {X['days'][D.weekday()]} {D.day}: {min(tt):+.0f}…{max(tt):+.0f}°" + (f" · ❄️ {sn:.0f} {X['cm']}" if sn >= 1 else '') + f" — 🚗 {mark[rv]} {X['rv'][rv]}").replace('-', '−')); continue
             sn = sum((T['snow'][k] or 0) for k in range(k0, k1)); tt = [T['t'][k] for k in range(k0, k1)]; bt = [B['t'][k] for k in range(k0, k1)]
             gust = max((T['gust'][k] or 0) for k in range(k0, k1)) / 3.6
             extra = f" · ❄️ {sn:.0f} {X['cm']}" if sn >= 1 else ''
@@ -213,15 +232,15 @@ class Film:
         s.R, s.L, s.J, s.D, s.lang, s.X = R, L, J, D, lang, TX[lang]
         S = J['spots']; s.spots = S; s.t0 = dt.datetime.fromisoformat(S[0]['times'][0])
         # the stops: Chimgan–Amirsoy–Beldersay as one, then Zaamin, Kashka-Suu, Karakol, Shymbulak
-        grp = [['amirsoy', 'chimgan', 'beldersay'], ['zomin'], ['kashkasuu'], ['karakol'], ['shymbulak']]
+        grp = [['amirsoy', 'chimgan', 'beldersay'], ['kamchik'], ['takhta'], ['zomin'], ['tooashuu'], ['kashkasuu'], ['karakol'], ['shymbulak']]
         by = {x['id']: x for x in S}; s.stops = [[by[i] for i in g if i in by] for g in grp]; s.stops = [g for g in s.stops if g]
-        yaws = [60, 40, 150, 200, 170]
+        yaws = [60, 120, 30, 40, 200, 150, 200, 170]
         s.cams = [Cam.look(R, g[0]['lon'], g[0]['lat'], 95, yaws[k % len(yaws)], 9000, 0.34) for k, g in enumerate(s.stops)]
         s.wide0 = Cam.look(R, 72.5, 41.8, 520, 62, 42000, 0.30); s.wide1 = Cam.look(R, 72.5, 41.8, 380, 72, 30000, 0.31)
         s.TL = []; t = 0.0
         s.TL.append(('intro', t, t + 6.0)); t += 6.0
         for k in range(len(s.stops)):
-            s.TL.append(('fly', t, t + 2.2, k)); t += 2.2; s.TL.append(('stop', t, t + 10.0, k)); t += 10.0
+            s.TL.append(('fly', t, t + 2.2, k)); t += 2.2; s.TL.append(('stop', t, t + 9.0, k)); t += 9.0
         s.TL.append(('fly_out', t, t + 2.0)); t += 2.0; s.TL.append(('summary', t, t + 8.0)); t += 8.0
         s.T = t; s.nsteps = len(S[0]['times'])
         # the weather grid → the relief grid
@@ -333,7 +352,7 @@ class Film:
         tt = dt.datetime.fromisoformat(S['times'][ki]); night = tt.hour < 6 or tt.hour >= 18
         for r, (lv, el) in enumerate((('top', S['top_m']), ('base', S['base_m']))):
             V = S[lv]; yy = y0 + 150 + r * 112; kd = kind(V['code'][ki]); kd = 'snow' if kd == 'rain' and V['t'][ki] < 0.5 else kd; GV.icon(c, kd if not (night and kd in ('sun', 'partly')) else 'cloud' if kd == 'partly' else kd, x0 + 70, yy, 74, t)
-            text(c, f"{X['top'] if lv == 'top' else X['base']} · {el} {X['m']}", x0 + 130, yy - 18, 22, MUT, True, 'l', a)
+            isp = S.get('kind') == 'pass'; text(c, f"{(X['pss'] if isp else X['top']) if lv == 'top' else (X['appr'] if isp else X['base'])} · {el} {X['m']}", x0 + 130, yy - 18, 22, MUT, True, 'l', a)
             tv = V['t'][ki]; bg = GV.tbox_rgb(tv); rrect(c, x0 + 130, yy - 6, 104, 54, 12); c.set_source_rgba(*bg[0], a); c.fill()
             text(c, f"{round(tv):+d}°".replace('-', '−').replace('+0', '0'), x0 + 182, yy + 34, 34, bg[1], True, 'c', a)
             sn = V['snow'][ki] or 0; pr = V['prec'][ki] or 0; gs = (V['gust'][ki] or 0) / 3.6
@@ -342,6 +361,9 @@ class Film:
             text(c, info, x0 + 252, yy + 30, 22, INK, True, 'l', a)
         fz = S['top']['fz'][ki]
         if fz is not None: text(c, f"{X['fz']}: {fz:.0f} {X['m']}", x0 + 28, y0 + 380, 22, (0.2, 0.4, 0.75), True, 'l', a)
+        if S.get('kind') == 'pass':   # the road now (this step ± 3 h)
+            rv = road(S, max(0, ki - 1), ki + 2); RC = [(0.2, 0.65, 0.3), (0.85, 0.7, 0.1), (0.95, 0.5, 0.15), (0.85, 0.2, 0.2)]
+            rrect(c, x0 + w - 250, y0 + 352, 222, 40, 12); c.set_source_rgba(*RC[rv], a); c.fill(); text(c, f"{X['road']}: {X['rv'][rv]}", x0 + w - 139, y0 + 379, 20, WHITE, True, 'c', a)
         # the 3-day strip: the top's temperature as coloured columns, fresh snow as violet bars, the cursor
         sx0, sy0, sw, sh = x0 + 28, y0 + 400, w - 56, 96; n = s.nsteps; bw = sw / n; T = S['top']['t']; SN = S['top']['snow']
         for k in range(n):
@@ -359,22 +381,25 @@ class Film:
             Dd = dt.date.fromisoformat(d); text(c, f"{X['days'][Dd.weekday()]} {Dd.day}", 900 + i * 330, 150, 30, MUT, True, 'c', a)
         text(c, f"{X['ski']} · {X['walk']}", W - 80, 196, 22, MUT, True, 'r', a)
         for r, S in enumerate(s.spots):
-            y = 210 + r * 104; ar = ease((u - 0.1 - r * 0.05) / 0.2) * a
-            rrect(c, 60, y, W - 120, 92, 18); c.set_source_rgba(1, 1, 1, ar); c.fill()
-            text(c, f"{S['names'][LI[s.lang]]}", 90, y + 56, 34, INK, True, 'l', ar); text(c, X['country'][S['flag']], 520, y + 56, 22, MUT, True, 'l', ar)
+            y = 200 + r * 82; ar = ease((u - 0.1 - r * 0.04) / 0.2) * a
+            rrect(c, 60, y, W - 120, 74, 16); c.set_source_rgba(1, 1, 1, ar); c.fill()
+            text(c, f"{S['names'][LI[s.lang]]}", 90, y + 49, 32, INK, True, 'l', ar); text(c, X['country'][S['flag']], 560, y + 47, 22, MUT, True, 'l', ar)
             for i, (d, k0, k1) in enumerate(days_of(S)):
                 ski, walk = day_verdicts(S, k0, k1); xx = 900 + i * 330
+                if S.get('kind') == 'pass':
+                    rv = road(S, max(0, k0 - 2), k1 + 2); rrect(c, xx - 140, y + 9, 280, 56, 14); c.set_source_rgba(*mark[rv], ar); c.fill()
+                    text(c, f"{X['road']}: {X['rv'][rv]}", xx, y + 45, 19, WHITE, True, 'c', ar); continue
                 for j, (v, lab) in enumerate(((ski, X['ski']), (walk, X['walk']))):
-                    rrect(c, xx - 140 + j * 145, y + 18, 135, 56, 14); c.set_source_rgba(*mark[v], ar); c.fill()
-                    text(c, X['v'][v], xx - 72 + j * 145, y + 54, 19, WHITE, True, 'c', ar)
+                    rrect(c, xx - 140 + j * 145, y + 9, 135, 56, 14); c.set_source_rgba(*mark[v], ar); c.fill()
+                    text(c, X['v'][v], xx - 72 + j * 145, y + 45, 19, WHITE, True, 'c', ar)
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('dem'); ap.add_argument('data'); ap.add_argument('out'); ap.add_argument('--e7', nargs=2); ap.add_argument('--fixture', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('dem'); ap.add_argument('data'); ap.add_argument('out'); ap.add_argument('--e7', nargs=2); ap.add_argument('--fixture', action='store_true'); ap.add_argument('--tex', default='')
     ap.add_argument('--langs', default='uz,ru'); ap.add_argument('--stills', default=''); ap.add_argument('--procs', type=int, default=2)
     a = ap.parse_args(); out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(HERE)); import globe_video as G
-    D = G.fixture() if a.fixture else G.load(a.e7[0], a.e7[1]); R = Relief(a.dem); J = json.load(open(a.data)); L = lib()
+    D = G.fixture() if a.fixture else G.load(a.e7[0], a.e7[1]); R = Relief(a.dem, a.tex or None); J = json.load(open(a.data)); L = lib()
     for lang in a.langs.split(','):
         F = Film(R, L, J, D, lang); (out / f'mtn3d_{lang}.txt').write_text(post_text(J, lang)); print(lang, f'{F.T:.1f} s', flush=True)
         if a.stills:
