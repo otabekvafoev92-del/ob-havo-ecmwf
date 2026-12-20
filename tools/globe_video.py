@@ -1232,7 +1232,7 @@ def main():
         CTX.update(lang=lang, cards=cards, card_bg=bgf, summary=summary(cards, lang)); print('summary', CTX['summary'], flush=True)
         if a.stills:
             for s in a.stills.split(','):
-                cv2.imwrite(str(out / f'still_{PRODUCT}_{lang}_{float(s):05.1f}.jpg'), render(int(float(s) * a.fps)), [cv2.IMWRITE_JPEG_QUALITY, 88])
+                cv2.imwrite(str(out / f'still_{PRODUCT}_{lang}_{float(s):05.1f}.jpg'), render(int(min(float(s), T_END - 0.1) * a.fps)), [cv2.IMWRITE_JPEG_QUALITY, 88])
             continue
         n = int(T_END * a.fps); k = max(1, a.procs); bounds = [(n * j // k, n * (j + 1) // k, str(out / f'_seg_{PRODUCT}_{lang}_{j}.mp4')) for j in range(k)]
         if a.clip:  # a short preview: those seconds only, no music
