@@ -80,13 +80,18 @@ PARTS = [('world', 20.0, 0, None, lambda u: (10, 12, 1.0 + 0.03 * u)),
          ('asia', 19.0, 3, ASIA, lambda u: (68 + 37 * ease(u), 34 - 12 * ease(u), 3.0)),
          ('uz', 18.0, 4, UZB_MAP, lambda u: (UZC[0] + 0.3 * u, UZC[1], UZC[2] * (1 + 0.03 * u)))]
 FLY = 4.0
+# 20.12.2026 (the owner): the world on its own (GLOBE_SET=world: world → America → Europe → Asia → back to the world, no cards);
+# Uzbekistan is a video of its own (tools/tv_dyn.py)
+WORLD_ONLY = os.environ.get('GLOBE_SET') == 'world'
+if WORLD_ONLY: PARTS = PARTS[:4] + [('world2', 14.0, 0, None, lambda u: (60, 15, 1.0 + 0.04 * u))]
+OUT_PREFIX = 'world' if WORLD_ONLY else 'globe'
 SEGS, KEYS, t = [], [], 0.0
 for i, (nm, dur, ti, lab, cam) in enumerate(PARTS):
     if i:  # the flight from the previous part's last view to this part's first
         a = PARTS[i - 1][4](1.0); b = cam(0.0); KEYS.append(((t, t + FLY), a, b)); SEGS.append((t, t + FLY, 'precip', 0, 0, None, None, None)); t += FLY
     SEGS.append((t, t + dur, 'precip', 0, WEEK, ti, lab, cam)); t += dur
 SCENES, LABELS = [], []
-T_MAP = t; T_SUM = 8.0; T_CARDS = 18.0; T_END = T_MAP + T_SUM + T_CARDS   # v3: «the week's main points» (8 s) before the cards
+T_MAP = t; T_SUM = 0.0 if WORLD_ONLY else 8.0; T_CARDS = 0.0 if WORLD_ONLY else 18.0; T_END = T_MAP + T_SUM + T_CARDS   # v3: «the week's main points» (8 s) before the cards
 
 
 
@@ -794,7 +799,9 @@ def pressure(c, G, t, cam, hour, sc, lang):
     d1 = 360 / Pc.shape[1]; lat_of = lambda r: 90 - r * (180 / (Pc.shape[0] - 1)) if False else g['lat0'] - (r + 0.5) * d1; lon_of = lambda q: g['lon0'] + (q + 0.5) * d1
     c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_cap(cairo.LINE_CAP_ROUND)
     lo_, hi_ = int(np.nanmin(Pc) // 4 * 4), int(np.nanmax(Pc) // 4 * 4 + 4)
-    for lev in range(lo_, hi_ + 1, 4):
+    step = 8 if zoom < 2.0 else 4    # 20.12.2026: on the whole world every 8 hPa, so the map stays clean
+    lo_ = lo_ // step * step
+    for lev in range(lo_, hi_ + 1, step):
         for cs in measure.find_contours(Pc, lev):
             if len(cs) < 6: continue
             la = lat_of(cs[:, 0]); lo = lon_of(cs[:, 1]); m = np.abs(la) < 80
@@ -802,7 +809,7 @@ def pressure(c, G, t, cam, hour, sc, lang):
             ok = v & m & (x > -50) & (x < G.W + 50) & (y > -50) & (y < G.H + 50)
             if ok.sum() < 3: continue
             brk = np.r_[True, (np.abs(np.diff(x)) > G.W / 3) | ~ok[1:] | ~ok[:-1]]
-            for wdt, col in ((3.6, (0.05, 0.08, 0.14, 0.35)), (1.9 if lev in (1012, 1028) else 1.2, (1, 1, 1, 0.85))):
+            for wdt, col in ((2.4, (0.05, 0.08, 0.14, 0.16)), (1.5 if lev in (1012, 1028) else 1.0, (1, 1, 1, 0.55))):
                 c.set_line_width(wdt * sc); c.set_source_rgba(*col)
                 for i in range(len(x)):
                     if not ok[i]: continue
@@ -816,18 +823,38 @@ def pressure(c, G, t, cam, hour, sc, lang):
     cand.sort(key=lambda z: -z[3]); kept = []
     for kd, r, q, dep in cand:
         la, lo = lat_of(r), lon_of(q)
-        if abs(la) > 75 or any(abs(la - a) < 25 and abs(((lo - b + 180) % 360) - 180) < 25 for _, a, b, _ in kept): continue
+        nms = max(14.0, 38.0 / max(1.0, zoom) ** 0.5)
+        if abs(la) > 72 or (kd == 'L' and abs(la) < 18) or dep < 5 or any(abs(la - a) < nms and abs(((lo - b + 180) % 360) - 180) < nms * 1.4 for _, a, b, _ in kept): continue
         kept.append((kd, la, lo, dep))
+        if len(kept) >= 9: break
     for kd, la, lo, dep in kept:
         x, y, v = G.project(np.radians(np.array([lo])), np.radians(np.array([la])), lon0, lat0, zoom); x, y = float(x[0]), float(y[0])
         if not v[0] or not (30 < x < G.W - 30 and 120 * sc < y < G.H - 30) or (x < 1060 * sc and y > G.H - 240 * sc): continue
-        a = float(np.clip((dep - 3) / 4, 0, 1))
+        a = float(np.clip((dep - 5) / 4, 0, 1))
         if a <= 0.02: continue
-        ch = HL[lang][0 if kd == 'L' else 1]; col = (0.86, 0.16, 0.16) if kd == 'L' else (0.12, 0.33, 0.85)
-        font(c, 40 * sc); w = tw(c, ch); c.move_to(x - w / 2, y + 14 * sc); c.text_path(ch)
-        c.set_source_rgba(1, 1, 1, 0.9 * a); c.set_line_width(5 * sc); c.stroke_preserve(); c.set_source_rgba(*col, a); c.fill()
-        s_ = f'{_bil(Pf, g, np.array([lo]), np.array([la]))[0]:.0f}'; font(c, 13 * sc); w = tw(c, s_); c.move_to(x - w / 2, y + 32 * sc); c.text_path(s_)
-        c.set_source_rgba(1, 1, 1, 0.9 * a); c.set_line_width(3 * sc); c.stroke_preserve(); c.set_source_rgba(0.08, 0.12, 0.2, a); c.fill()
+        cyclone(c, x, y, kd, HL[lang][0 if kd == 'L' else 1], f'{_bil(Pf, g, np.array([lo]), np.array([la]))[0]:.0f}', dep, la, t, sc, a)
+
+
+def cyclone(c, x, y, kd, ch, ptxt, dep, la, t, sc, a):
+    """a cyclone (L) as a red badge with spiral arms turning the way the wind turns (anticlockwise in the north), an anticyclone (H) as a calm blue badge;
+    the pressure in a small pill below. The deeper the centre, the bigger and the more arms."""
+    L = kd == 'L'; col = (0.85, 0.18, 0.2) if L else (0.16, 0.38, 0.86); r = (22 + min(10, dep * 0.6)) * sc
+    c.save()
+    if L:  # the spiral arms: 3 arcs around the centre, turning slowly
+        sgn = 1 if la >= 0 else -1; rot = -sgn * t * 0.9
+        for k in range(3):
+            c.new_path(); a0 = rot + k * 2 * math.pi / 3
+            for i in range(26):
+                th = a0 + sgn * i * 0.09; rr = r * 1.15 + i * 1.7 * sc; px, py = x + rr * math.cos(th), y - rr * math.sin(th)
+                (c.move_to if i == 0 else c.line_to)(px, py)
+            c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(4.5 * sc); c.set_source_rgba(*col, 0.55 * a); c.stroke()
+    else:  # a soft halo
+        c.new_path(); c.arc(x, y, r * 1.55, 0, 2 * math.pi); c.set_source_rgba(*col, 0.12 * a); c.fill()
+    c.new_path(); c.arc(x + 1.5 * sc, y + 2.5 * sc, r, 0, 2 * math.pi); c.set_source_rgba(0, 0, 0, 0.25 * a); c.fill()
+    c.new_path(); c.arc(x, y, r, 0, 2 * math.pi); c.set_source_rgba(*col, 0.95 * a); c.fill_preserve(); c.set_source_rgba(1, 1, 1, 0.95 * a); c.set_line_width(2.5 * sc); c.stroke()
+    font(c, r * 1.15); w = tw(c, ch); c.move_to(x - w / 2, y + r * 0.42); c.set_source_rgba(1, 1, 1, a); c.show_text(ch)
+    font(c, 13 * sc); w = tw(c, ptxt) + 12 * sc; rrect(c, x - w / 2, y + r + 4 * sc, w, 20 * sc, 10 * sc); c.set_source_rgba(1, 1, 1, 0.9 * a); c.fill()
+    c.set_source_rgba(0.08, 0.12, 0.2, a); c.move_to(x - w / 2 + 6 * sc, y + r + 19 * sc); c.show_text(ptxt); c.restore()
 
 
 def wx_kind(D, Tf, Rf, Cf, Kf, la, lo):
@@ -1223,13 +1250,13 @@ def main():
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-c', 'copy', str(silent)], check=True)
         # v3: a calm track made from scratch (tools/music.py), a soft bell where each part starts
         sys.path.insert(0, str(ROOT / 'tools')); import music
-        wav = out / f'_m_{PRODUCT}_{lang}.wav'; music.make(str(wav), T_END, bells=[g[0] for g in SEGS if g[5] is not None] + [T_MAP, T_MAP + T_SUM])
+        wav = out / f'_m_{PRODUCT}_{lang}.wav'; music.make(str(wav), T_END, bells=[g[0] for g in SEGS if g[5] is not None] + ([] if WORLD_ONLY else [T_MAP, T_MAP + T_SUM]))
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', str(silent), '-i', str(wav), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '96k', '-shortest', '-movflags', '+faststart',
-                        str(out / f'globe_{PRODUCT}_{lang}.mp4')], check=True)
+                        str(out / f'{OUT_PREFIX}_{PRODUCT}_{lang}.mp4')], check=True)
         silent.unlink(); wav.unlink()
         for p in parts: os.remove(p)
         lst.unlink(); print('done', PRODUCT, lang, flush=True)
-    (out / f"globe_{a.products.replace(',', '_')}_{a.langs.replace(',', '_')}.json").write_text(json.dumps(dict(run=D.run.strftime('%Y-%m-%dT%H:00:00Z'), built=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), start=start.strftime('%Y-%m-%dT%H:00:00Z'), texture=src, seconds=T_END, products=a.products.split(','))))
+    (out / f"{OUT_PREFIX}_{a.products.replace(',', '_')}_{a.langs.replace(',', '_')}.json").write_text(json.dumps(dict(run=D.run.strftime('%Y-%m-%dT%H:00:00Z'), built=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), start=start.strftime('%Y-%m-%dT%H:00:00Z'), texture=src, seconds=T_END, products=a.products.split(','))))
 
 
 if __name__ == '__main__':
