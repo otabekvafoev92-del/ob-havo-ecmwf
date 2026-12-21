@@ -511,11 +511,8 @@ class Globe:
         elif PRODUCT == 'pr':
             # 21.12.2026 14:50 (the owner: «нужна заливка циклонов как у температуры»): the cyclones film coloured as the temperature film —
             # the same 4 °C classes over the whole map (a little lighter, so the isobars and the letters read), the 0 °C line white
-            ci = np.floor((tt + 32) / 4).astype(np.int32); tc = t_rgb(ci * 4.0 - 30.0)[..., ::-1]
-            a_ = 0.72; img = img * (1 - a_) + tc * a_
-            e = edges(ci); img[e] = img[e] * 0.85
-            z0 = (tt >= 0).astype(np.uint8); e0 = cv2.dilate(((z0 != np.roll(z0, 1, 0)) | (z0 != np.roll(z0, 1, 1))).astype(np.uint8), np.ones((2, 2), np.uint8)) > 0
-            e0 &= inside_; img[e0] = img[e0] * 0.2 + 255 * 0.8
+            # 14:58 (the owner's example — a synoptic chart on TV): a smooth air-mass colour, cold deep blue → cool blue → cyan near 0 → green mild → yellow-orange warm
+            a_ = 0.78; img = img * (1 - a_) + syn_bgr(tt) * a_
         else:
             # clouds: a plain grey-blue veil (no texture: a chart, not a photo)
             ca = (np.clip((cc - 0.30) / 0.70, 0, 1) * 0.55)[..., None]
@@ -840,6 +837,13 @@ def pressure(c, G, t, cam, hour, sc, lang):
             if ok.sum() < 3: continue
             brk = np.r_[True, (np.abs(np.diff(x)) > G.W / 3) | ~ok[1:] | ~ok[:-1]]
             if PRODUCT == 'pr':   # the weather-office chart: thin dark isobars, every 20 hPa a little bolder, the value written on the line
+                if lev >= 1028 and lev % 8 == 4 or lev <= 996 and lev % 8 == 4:   # the TV chart: the high's (and the deep low's) body outlined with a thick soft line
+                    c.set_line_width(7 * sc); c.set_source_rgba(*((0.18, 0.42, 0.95) if lev >= 1028 else (0.9, 0.25, 0.25)), 0.75)
+                    for i in range(len(x)):
+                        if not ok[i]: continue
+                        if brk[i]: c.move_to(x[i], y[i])
+                        else: c.line_to(x[i], y[i])
+                    c.stroke()
                 c.set_line_width((1.9 if lev % 20 == 0 else 1.1) * sc); c.set_source_rgba(0.12, 0.17, 0.27, 0.78 if lev % 20 == 0 else 0.55)
                 for i in range(len(x)):
                     if not ok[i]: continue
@@ -934,6 +938,15 @@ def tbox_rgb(v):  # the temperature square as on BBC: blue below 0, green to 10,
 
 DEPMIN = float(os.environ.get('GLOBE_DEPMIN', '8'))   # the depth (hPa) a centre needs to be drawn in the cyclones film
 TP_STOPS = [(-30, (110, 30, 60)), (-20, (150, 50, 40)), (-10, (215, 110, 50)), (0, (240, 200, 150)), (8, (120, 205, 120)), (16, (60, 210, 235)), (24, (40, 150, 245)), (32, (40, 70, 220))]   # BGR
+
+
+SYN = [(-35, (150, 60, 40)), (-22, (200, 95, 45)), (-10, (225, 150, 70)), (0, (230, 205, 95)), (8, (175, 215, 120)), (16, (110, 205, 140)), (24, (80, 200, 225)), (32, (60, 140, 235))]   # BGR
+
+
+def syn_bgr(tt):
+    xs = np.array([a for a, _ in SYN], np.float32); out = np.empty(tt.shape + (3,), np.float32)
+    for k in range(3): out[..., k] = np.interp(tt, xs, np.array([c[k] for _, c in SYN], np.float32))
+    return out
 
 
 def temp_bgr(tt):
@@ -1093,6 +1106,22 @@ def trails(c, G, cam, hour, sc):
                 for i in range(1, len(x2)): c.line_to(x2[i], y2[i])
                 c.stroke(); ang = math.atan2(y2[-1] - y2[-2], x2[-1] - x2[-2]); hl_ = 13 * sc
                 c.move_to(x2[-1] + 3 * sc * math.cos(ang), y2[-1] + 3 * sc * math.sin(ang)); c.line_to(x2[-1] - hl_ * math.cos(ang - 0.45), y2[-1] - hl_ * math.sin(ang - 0.45)); c.line_to(x2[-1] - hl_ * math.cos(ang + 0.45), y2[-1] - hl_ * math.sin(ang + 0.45)); c.close_path(); c.fill()
+
+
+_UZR = []
+
+
+def uz_outline(c, G, cam, sc):
+    """Uzbekistan's border in bold red, as on the TV chart"""
+    if not _UZR: _UZR.extend(np.asarray(r, float) for r in json.load(open(ROOT / 'prob' / 'geo_world.json'))['countries']['UZ']['rings'])
+    lon0, lat0, zoom = cam
+    for a in _UZR:
+        x, y, v = G.project(np.radians(a[:, 0]), np.radians(a[:, 1]), lon0, lat0, zoom)
+        if not v.all() or np.abs(np.diff(x)).max() > G.W / 3: continue
+        for wdt, col in ((5.5, (1, 1, 1, 0.8)), (3.0, (0.86, 0.12, 0.12, 0.95))):
+            c.set_line_width(wdt * sc); c.set_source_rgba(*col); c.move_to(x[0], y[0])
+            for i in range(1, len(x)): c.line_to(x[i], y[i])
+            c.close_path(); c.stroke()
 
 
 COMMENTS = {}
@@ -1303,18 +1332,17 @@ def legend_pr(c, G, lang, sc):
     yy = y0 + 94 * sc; c.set_dash([2 * sc, 7 * sc]); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(3.2 * sc); c.set_source_rgb(0.16, 0.38, 0.86); c.move_to(xb + 2 * sc, yy); c.line_to(xb + 30 * sc, yy); c.stroke(); c.set_dash([])
     font(c, 13 * sc, False); c.set_source_rgb(*ink); c.move_to(xb + 40 * sc, yy + 5 * sc); c.show_text(T[6])
     # 21.12.2026 (the owner: «легенду, чтобы знать, где действует холод и тепло»): the colour inside the centres — the air's temperature
-    TT = {'uz': ('Rang — havo harorati, °C (oq chiziq — 0°)', 'sovuq', 'iliq', 'kvadratlar — markaz chetidagi eng sovuq va iliq havo'),
-          'ru': ('Цвет — температура воздуха, °C (белая линия — 0°)', 'холод', 'тепло', 'квадратики — самый холодный и тёплый воздух у центра'),
-          'en': ('Colour — the air temperature, °C (white line — 0°)', 'cold', 'warm', 'squares — the coldest and warmest air by the centre')}[lang]
+    TT = {'uz': ('Rang — havo massalari harorati, °C', 'sovuq', 'iliq', 'qalin chiziqlar: ko‘k — antisiklon, qizil — siklon'),
+          'ru': ('Цвет — температура воздушных масс, °C', 'холод', 'тепло', 'толстые линии: синие — антициклон, красные — циклон'),
+          'en': ('Colour — the air masses’ temperature, °C', 'cold', 'warm', 'thick lines: blue — the high, red — the low')}[lang]
     font(c, 13 * sc); c.set_source_rgb(*ink); c.move_to(x0 + 18 * sc, y0 + 120 * sc); c.show_text(TT[0])
-    xr, wr = x0 + 18 * sc, 440 * sc; nC = 18
-    for k_ in range(nC):
-        cc_ = np.asarray(t_rgb(np.array([k_ * 4.0 - 30.0])))[0] / 255; c.set_source_rgb(*cc_[:3]); c.rectangle(xr + k_ * wr / nC + 0.5, y0 + 128 * sc, wr / nC - 1, 16 * sc); c.fill()
+    xr, wr = x0 + 18 * sc, 440 * sc; vv = np.linspace(-35, 32, 134); cols = syn_bgr(vv)
+    for k_, cc_ in enumerate(cols): c.set_source_rgb(cc_[2] / 255, cc_[1] / 255, cc_[0] / 255); c.rectangle(xr + k_ * wr / len(vv), y0 + 128 * sc, wr / len(vv) + 0.6, 16 * sc); c.fill()
     font(c, 11 * sc, False); c.set_source_rgb(*mut)
-    for k_ in range(0, nC, 2): v = k_ * 4 - 32; s_ = (f'+{v}' if v > 0 else str(v).replace('-', '−')); c.move_to(xr + k_ * wr / nC - tw(c, s_) / 2, y0 + 160 * sc); c.show_text(s_)
+    for v in (-30, -20, -10, 0, 10, 20, 30): s_ = (f'+{v}' if v > 0 else str(v).replace('-', '−')); c.move_to(xr + (v + 35) / 67 * wr - tw(c, s_) / 2, y0 + 160 * sc); c.show_text(s_)
     font(c, 12 * sc); c.set_source_rgb(0.16, 0.3, 0.72); c.move_to(xr + wr + 14 * sc, y0 + 141 * sc); c.show_text('◀ ' + TT[1]); c.set_source_rgb(0.85, 0.35, 0.1); c.move_to(xr + wr + 90 * sc, y0 + 141 * sc); c.show_text(TT[2] + ' ▶')
     font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(xr + wr + 14 * sc, y0 + 160 * sc); c.show_text(TT[3])
-    c.move_to(x0 + 700 * sc, y0 + 120 * sc); c.show_text('© ECMWF Open Data · IFS HRES')
+    c.move_to(x0 + 700 * sc, y0 + 104 * sc); c.show_text('© ECMWF Open Data · IFS HRES')
 
 
 def legend_card(c, G, sc, wC, hC):
@@ -1390,7 +1418,7 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
     g = seg_at(t); mode = g[2]
     if PRODUCT == 'tw' and Uf is not None: wind(c, G, t, cam, Uf, Vf, CTX['fps'], sc)
     if PRODUCT == 'wx': pressure(c, G, t, cam, CTX['h0'] + hour, sc, lang); thunder(c, G, t, cam, CTX['h0'] + hour, Rf, sc)
-    if PRODUCT == 'pr': trails(c, G, cam, CTX['h0'] + hour, sc); pressure(c, G, t, cam, CTX['h0'] + hour, sc, lang)
+    if PRODUCT == 'pr': uz_outline(c, G, cam, sc); trails(c, G, cam, CTX['h0'] + hour, sc); pressure(c, G, t, cam, CTX['h0'] + hour, sc, lang)
     Cf_ = at(G.D, G.D.C, G.D.ts, CTX['h0'] + hour) if PRODUCT == 'wx' else None; Kf_ = at(G.D, G.D.K, G.D.ts, CTX['h0'] + hour) if (PRODUCT == 'wx' and G.D.K is not None) else None
     # city labels: the tour (temperature), Uzbekistan in the weeks (mm / 3 h with the radar colour, or temperature)
     groups = [(g[0] + 0.4, g[1] - 0.1, g[6], 'temp')] if (g[6] and PRODUCT != 'pr') else []
