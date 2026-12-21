@@ -412,7 +412,7 @@ def main():
         import multiprocessing as mp
         def seg(b):
             n0, n1, path = b
-            p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-maxrate', '3200k', '-bufsize', '6400k', '-pix_fmt', 'yuv420p', path]   # ≤ 45 MB: under Telegram's 50 MB, stdin=subprocess.PIPE)
+            p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-maxrate', '3200k', '-bufsize', '6400k', '-pix_fmt', 'yuv420p', path], stdin=subprocess.PIPE)   # ≤ 45 MB: under Telegram's 50 MB
             for i in range(n0, n1): p.stdin.write(np.ascontiguousarray(F.frame(i / FPS)).tobytes())
             p.stdin.close(); p.wait(); return path
         bounds = [(n * j // k, n * (j + 1) // k, str(out / f'_s_{lang}_{j}.mp4')) for j in range(k)]
