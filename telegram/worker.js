@@ -3264,6 +3264,13 @@ async function specTick(env) {
     if (mid && cu) { const r = await tg(env, 'editMessageCaption', { chat_id: CHAN, message_id: mid, caption: cu.includes('@osmon_obhavo') ? cu : cu + LINKS_UZ, parse_mode: 'HTML', reply_markup: chanKb('world7pr') }); budget--;
       if (r.ok || /not modified/.test(r.description || '')) await setKv(env, 'links_pr_1221', '1'); }
   }
+  // 21.12.2026 17:58 (the owner: «видео циклонов поменяешь?»): today's Uzbek cyclones post is deleted from the channel and posted again in Russian (S.chanRu)
+  if ((await kv(env, 'repost_pr_1221')) && !(await kv(env, 'repost_pr_ru_1221'))) {
+    const old = JSON.parse((await kv(env, 'spec_world7pr_2026-12-21')) || '{}'), mid = old.mid && (old.mid.uz || old.mid.ru);
+    if (mid) await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: mid }).catch(() => {});
+    await setKv(env, 'spec_world7pr_2026-12-21', '{}'); await setKv(env, 'repost_pr_ru_1221', new Date().toISOString()); budget--;
+    const admin = await kv(env, 'admin'); if (admin) await tg(env, 'sendMessage', { chat_id: admin, text: `🔁 «Циклоны и антициклоны»: узбекский пост ${mid ? 'удалён из канала' : 'не найден'}, сейчас уходит русская версия.` }).catch(() => {});
+  }
   if (!(await kv(env, 'repost_pr_1221'))) {
     const b = await ghApi(env, 'branches/world7').then(r => r.ok ? r.json() : null).catch(() => null); budget--;
     if (b && b.commit && Date.parse(b.commit.commit.committer.date) > Date.parse('2026-12-21T10:50:00Z')) {
