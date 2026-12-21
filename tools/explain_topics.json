@@ -463,5 +463,33 @@
         "Утеплите уличные трубы, слейте воду на даче, залейте в машину антифриз. В сильный мороз помогает и кран, из которого вода понемногу капает."
       ]
     }
+  },
+ {
+  "id": "breath-steam",
+  "day": "2026-12-21",
+  "scene": [
+   "frost",
+   "fog",
+   "city",
+   "snowfall"
+  ],
+  "uz": {
+   "title": "Nega qishda og‘izdan bug‘ chiqadi?",
+   "slides": [
+    "Sovuqda nafas chiqarsak, oq bulutcha paydo bo‘ladi. Bu aslida bug‘ emas: suv bug‘i ko‘rinmaydi. Biz mayda suv tomchilarini, kichkina tumanni ko‘ramiz.",
+    "Nafasimiz iliq va juda nam, harorati 30° dan yuqori. Sovuq havo bilan aralashib, u tez soviydi va ortiqcha bug‘ tomchilarga aylanadi.",
+    "Toshkentda qish tongida havo sovuq va nam bo‘ladi, shuning uchun bug‘ yaxshi ko‘rinadi. Yozgi jaziramada havo issiq va quruq, bug‘ ko‘rinmaydi.",
+    "Samolyot ortidagi oq iz ham shunga o‘xshash paydo bo‘ladi. Ayozda burun orqali nafas oling: u havoni o‘pkaga yetguncha isitadi va namlaydi."
+   ]
+  },
+  "ru": {
+   "title": "Почему зимой изо рта идёт пар?",
+   "slides": [
+    "На холоде мы выдыхаем белое облачко. На самом деле это не пар: водяной пар невидим. Мы видим мельчайшие капли воды, то есть маленький туман.",
+    "Наше дыхание тёплое и очень влажное, его температура выше 30°. Смешиваясь с холодным воздухом, оно быстро остывает, и лишний пар превращается в капли.",
+    "Зимним утром в Ташкенте воздух холодный и влажный, поэтому облачко хорошо заметно. В летнюю жару воздух горячий и сухой, и его не видно.",
+    "Похожим образом появляется белый след за самолётом. В мороз дышите носом: он согревает и увлажняет воздух, прежде чем тот попадёт в лёгкие."
+   ]
   }
+ }
 ]
