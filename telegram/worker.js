@@ -2140,7 +2140,18 @@ async function radarMenu(env, chat, lang) {
   const WH = { uz: ['🌧 Yog‘in', '🌡 Harorat', '💨 Shamol'], ru: ['🌧 Осадки', '🌡 Температура', '💨 Ветер'], en: ['🌧 Precip.', '🌡 Temp.', '💨 Wind'] }[L];
   const rows = ['uz', 'world', 'europe', 'asia'].map((a, i) => ['precip', 'temp', 'wind'].map((w, j) => ({ text: `${AR[i].split(' ')[0]} ${WH[j]}`, callback_data: `RW:${L}:${a}:${w}` })));
   const hd = { uz: '📡 <b>Radar · 72 soat</b>\nHudud va qatlamni tanlang:', ru: '📡 <b>Радар · 72 часа</b>\nВыберите область и слой:', en: '📡 <b>Radar · 72 hours</b>\nChoose the area and the layer:' }[L];
-  return tg(env, 'sendMessage', { chat_id: chat, text: hd + '\n' + AR.join(' · '), parse_mode: 'HTML', reply_markup: { inline_keyboard: [...rows, [{ text: N.back, callback_data: `FX:${lang}:p` }, { text: N.home, callback_data: `HM:${lang}` }]], pairs: 'rd' } });
+  const TT = { uz: '🌍→🇺🇿 ', ru: '🌍→🇺🇿 ', en: '🌍→🇺🇿 ' }[L], tour = ['wx', 'tw', 'wd'].map((p, j) => ({ text: TT + WH[j].split(' ')[1], callback_data: `TU:${L}:${p}` }));   // 21.12.2026 17:50: the 7-day tour films
+  return tg(env, 'sendMessage', { chat_id: chat, text: hd + '\n' + AR.join(' · ') + { uz: '\n🌍→🇺🇿 — dunyo → Yevropa → Osiyo → O‘zbekiston, 7 kun', ru: '\n🌍→🇺🇿 — мир → Европа → Азия → Узбекистан, 7 дней', en: '\n🌍→🇺🇿 — world → Europe → Asia → Uzbekistan, 7 days' }[L], parse_mode: 'HTML', reply_markup: { inline_keyboard: [...rows, tour, [{ text: N.back, callback_data: `FX:${lang}:p` }, { text: N.home, callback_data: `HM:${lang}` }]], pairs: 'rd' } });
+}
+async function tourSend(env, chat, lang, p) {   // 21.12.2026 (the owner): one film per layer — the world, then Europe, Asia and Uzbekistan in detail (branch tour)
+  const L = ['ru', 'uz'].includes(lang) ? lang : 'ru'; if (!['wx', 'tw', 'wd'].includes(p)) p = 'wx';
+  const b = await ghApi(env, 'branches/tour').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+  if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: L === 'uz' ? 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.' : 'Пока не готово — попробуйте чуть позже.' });
+  const N = { uz: { wx: '🌧 Yog‘in va bulutlar', tw: '🌡 Harorat', wd: '💨 Shamol' }, ru: { wx: '🌧 Осадки и облака', tw: '🌡 Температура', wd: '💨 Ветер' } }[L];
+  const cap = `<b>${N[p]} · 7 ${L === 'uz' ? 'kun' : 'дней'}</b>\n${L === 'uz' ? 'Dunyo → Yevropa → Osiyo → O‘zbekiston' : 'Мир → Европа → Азия → Узбекистан'}\n<i>ECMWF IFS HRES 0.25°</i>`;
+  const kb = { inline_keyboard: [['wx', 'tw', 'wd'].filter(q => q !== p).map(q => ({ text: N[q], callback_data: `TU:${L}:${q}` }))] };
+  await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+  return sendBranchVideo(env, chat, `https://raw.githubusercontent.com/${REPO}/${sha}/tour_${p}_${L}.mp4`, cap, kb, `tour_${p}_${L}_${sha.slice(0, 7)}.mp4`);
 }
 async function radar72Send(env, chat, lang, area, which) {   // the 72-h radar of an area: Uzbekistan = the regions board (branch radar, b72/), the world / Europe / Asia (branch radar72w)
   const L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', uzb = area === 'uz', br = uzb ? 'radar' : 'radar72w';
@@ -4692,6 +4703,7 @@ async function handle0(up, env) {
   if (kind === 'RX') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id === 'p' || id === 't' ? radarSend(env, chat.id, lang, id) : radarMenu(env, chat.id, lang); }
   if (kind === 'FV') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, k, m] = cb.data.split(':'); return fdMedia(env, chat.id, lang, key, k, m); }
   if (kind === 'DQ') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return dvidSend(env, chat.id, lang); }  // DV is the dynamics videos (weeks/month)
+  if (kind === 'TU') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return tourSend(env, chat.id, lang, cb.data.split(':')[2]); }
   if (kind === 'RW') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , ar, wh] = cb.data.split(':'); return radar72Send(env, chat.id, lang, ar, wh); }
   if (kind === 'GB') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return globeSend(env, chat.id, lang, cb.data.split(':')[2] === 'v'); }  // GL is the group language setting
   if (kind === 'UD') return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: lang === 'uz' ? 'Bu bo‘lim olib tashlandi.' : 'Этот раздел убран.', show_alert: true }).catch(() => {});

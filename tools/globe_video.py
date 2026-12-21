@@ -91,7 +91,10 @@ WORLD_ONLY = os.environ.get('GLOBE_SET') == 'world'
 if WORLD_ONLY: PARTS = PARTS[:4] + ([('uzpr', 24.0, 4, None, lambda u: (55 + 3 * ease(u), 37, 4.0))] if os.environ.get('GLOBE_UZPART') == '1' else []) + [('world2', 14.0, 0, None, lambda u: (60, 15, 1.0 + 0.04 * u))]
 # 21.12.2026 (the owner: «комментарии про циклон и антициклон в Узбекистане — как себя будет вести, сколько дней, откуда придёт»): the cyclones film flies to Central Asia
 # (GLOBE_UZPART=1) and tells Uzbekistan's story there
-OUT_PREFIX = ('world' if WORLD_ONLY else 'globe') + ('_v' if VERT else '')
+# 21.12.2026 17:50 (the owner): «весь мир плавно переходит на Европу, потом на Азию, после — Узбекистан детально»; precipitation, temperature and wind each a film of its own
+TOUR = os.environ.get('GLOBE_SET') == 'tour'
+if TOUR: PARTS = [PARTS[0], PARTS[2], PARTS[3], ('uz', 26.0, 4, UZB_MAP, lambda u: (UZC[0] + 0.3 * u, UZC[1], UZC[2] * (1 + 0.04 * u)))]; WORLD_ONLY = True
+OUT_PREFIX = ('tour' if TOUR else 'world' if WORLD_ONLY else 'globe') + ('_v' if VERT else '')
 SEGS, KEYS, t = [], [], 0.0
 for i, (nm, dur, ti, lab, cam) in enumerate(PARTS):
     if i:  # the flight from the previous part's last view to this part's first
@@ -508,6 +511,12 @@ class Globe:
             e = edges(ci); img[e] = img[e] * 0.72
             z0 = (tt >= 0).astype(np.uint8); e0 = cv2.dilate(((z0 != np.roll(z0, 1, 0)) | (z0 != np.roll(z0, 1, 1))).astype(np.uint8), np.ones((2, 2), np.uint8)) > 0
             e0 &= inside_; img[e0] = img[e0] * 0.15 + 255 * 0.85
+        elif PRODUCT == 'wd':
+            # 21.12.2026 (the owner): the wind film — the radar's wind-speed classes (tools/radar_video W_LEV / W_C), particles over them
+            Uq = cv2.remap(cv2.GaussianBlur(at(D, D.U, D.ts, hour).astype(np.float32), (0, 0), 0.8 * sg), fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
+            Vq = cv2.remap(cv2.GaussianBlur(at(D, D.V, D.ts, hour).astype(np.float32), (0, 0), 0.8 * sg), fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
+            ci = np.clip(np.digitize(np.hypot(Uq, Vq), WF_LEV) - 1, 0, len(WF_BGR) - 1); a_ = 0.84; img = img * (1 - a_) + WF_BGR[ci] * a_
+            e = edges(ci); img[e] = img[e] * 0.75
         elif PRODUCT == 'pr':
             # 21.12.2026 14:50 (the owner: «нужна заливка циклонов как у температуры»): the cyclones film coloured as the temperature film —
             # the same 4 °C classes over the whole map (a little lighter, so the isobars and the letters read), the 0 °C line white
@@ -532,9 +541,9 @@ class Globe:
             e = edges(np.where(ok, idx + 20 * snow, -1)) & (ok | np.roll(ok, 1, 0) | np.roll(ok, 1, 1)); img[e] = img[e] * 0.72
         # the borders over everything (darker on the temperature fill so they read), the continent's outline, Uzbekistan from the sharp regional texture
         bl = s.elines4 if kz <= 0.5 else s.elines; reg_m = m[..., None] if (s.casia is not None and zoom > 3.5) else 0
-        lc = (60, 50, 45) if PRODUCT == 'tw' else None
+        lc = (60, 50, 45) if PRODUCT in ('tw', 'wd') else None
         for m_, col_ in bl:
-            a_ = samp(m_).astype(np.float32)[..., None] / 255 * (0.9 if PRODUCT == 'tw' else 0.75) * (1 - reg_m); img = img * (1 - a_) + np.array(col_ if PRODUCT in ('wx', 'pr') else (60, 50, 45), np.float32) * a_
+            a_ = samp(m_).astype(np.float32)[..., None] / 255 * (0.9 if PRODUCT in ('tw', 'wd') else 0.75) * (1 - reg_m); img = img * (1 - a_) + np.array(col_ if PRODUCT in ('wx', 'pr') else (60, 50, 45), np.float32) * a_
         if part in s.cont: img = img * (1 - ee) + np.array([90, 50, 25], np.float32) * ee
         if s.casia is not None and zoom > 3.5:
             for j_, (m_, col_) in enumerate(s.clines):
@@ -688,6 +697,9 @@ def icon(c, kind, x, y, s, t):
 
 # ---------------------------------------------------------------- the frames
 W_LEV = [0, 5, 10, 15, 20, 25]   # 10 m wind (m/s): the particles' colour classes
+WF_LEV = [0, 2, 4, 6, 8, 10, 12, 15, 18, 22, 26]   # the wind film's fill: the radar's classes and colours (tools/radar_video.py)
+WF_C = ['#eef3f8', '#cfe8f7', '#9ed3ef', '#63b7e2', '#3fa08f', '#8cc63f', '#f2d23f', '#f5933a', '#e0463b', '#a8235c', '#5e1a6e']
+WF_BGR = np.array([[int(h[5:7], 16), int(h[3:5], 16), int(h[1:3], 16)] for h in WF_C], np.float32)
 W_RGB = [(1.0, 1.0, 1.0), (0.80, 0.95, 1.0), (1.0, 0.92, 0.45), (1.0, 0.62, 0.25), (0.95, 0.30, 0.30), (0.85, 0.25, 0.75)]
 NP, LIFE, TRAIL, FADE = 1800, 75, 14, 12   # 3 s per particle, 0.5 s fade in / out: nothing pops
 
@@ -710,7 +722,7 @@ def screen_to_lonlat_globe(G, sx, sy, cam):
     return lon, lat, ok
 
 
-def wind(c, G, t, cam, Uf, Vf, fps, sc):
+def wind(c, G, t, cam, Uf, Vf, fps, sc, mono=False):
     """the 10 m wind as particles with fading tails (no arrows); stateless: each particle is reborn every LIFE frames at a fixed random screen spot,
     so the video can be rendered in parallel pieces without a seam. Colour by speed (W_LEV)."""
     lon0, lat0, zoom = cam; f = int(round(t * fps)); i = np.arange(NP); off = (i * 7919) % LIFE; age = (f + off) % LIFE; cyc = (f + off) // LIFE
@@ -727,7 +739,7 @@ def wind(c, G, t, cam, Uf, Vf, fps, sc):
         a0 = max(0, age[j] - TRAIL); seg_l = Pl[a0:age[j] + 1, j]; seg_a = Pa[a0:age[j] + 1, j]
         x, y, vis = G.project(np.radians(seg_l), np.radians(seg_a), lon0, lat0, zoom)
         if not vis.all() or (len(x) > 1 and np.abs(np.diff(x)).max() > G.W / 3): continue  # not across the map's seam
-        col = (1, 1, 1) if spd[j] < 15 else (1.0, 0.62, 0.25) if spd[j] < 20 else (0.95, 0.25, 0.25); n_ = len(x); base = life_a[j] * min(1, 0.5 + spd[j] / 12)
+        col = (1, 1, 1) if (mono or spd[j] < 15) else (1.0, 0.62, 0.25) if spd[j] < 20 else (0.95, 0.25, 0.25); n_ = len(x); base = life_a[j] * min(1, 0.5 + spd[j] / 12)
         c.set_source_rgba(0.05, 0.08, 0.14, 0.45 * base); c.set_line_width(lw + 2.2 * sc); c.move_to(x[0], y[0])
         for q in range(1, n_): c.line_to(x[q], y[q])
         c.stroke()
@@ -1193,6 +1205,11 @@ def comment_text(G, t, cam, lang, Tf, Rf):
             cs = [c_ for c_ in centres(D, h) if inview(c_[1], c_[2])]
             if cs:
                 c_ = max(cs, key=lambda z: z[4]); lines.append((c_[0], f"{R[c_[0]]} · {place(c_[1], c_[2], lang)} — {c_[3]:.0f} {R['hpa']}"))
+        elif PRODUCT == 'wd' and D.U is not None:
+            Wh = np.hypot(at(D, D.U, D.ts, h), at(D, D.V, D.ts, h))[::f, ::f]; Wm = np.where(m, Wh, -1); i = np.unravel_index(np.argmax(Wm), Wm.shape)
+            lines.append(('L', f"{ {'uz': 'Eng kuchli shamol', 'ru': 'Самый сильный ветер', 'en': 'Strongest wind'}[lang]}: {place(LAs[i], LOs[i], lang)} — {Wm[i]:.0f} {'м/с' if lang == 'ru' else 'm/s'}"))
+            Wn = np.where(m & (np.abs(LAs) < 60), Wh, 99); j = np.unravel_index(np.argmin(Wn), Wn.shape)
+            lines.append(('H', f"{ {'uz': 'Shamolsiz', 'ru': 'Штиль', 'en': 'Calm'}[lang]}: {place(LAs[j], LOs[j], lang)} — {Wn[j]:.0f} {'м/с' if lang == 'ru' else 'm/s'}"))
         else:
             Tm = np.where(m, Th, 99); i = np.unravel_index(np.argmin(Tm), Tm.shape); Tx = np.where(m, Th, -99); j = np.unravel_index(np.argmax(Tx), Tx.shape)
             fm = lambda v_: f"{v_:+.0f}°".replace('-', '−')
@@ -1404,7 +1421,8 @@ def legend_tw(c, G, lang, sc):
     for k_, v in enumerate(te):
         if v % 8 == 0: s_ = fmt_t(v); c.move_to(xa + k_ * bw - tw(c, s_) / 2, y0 + 72 * sc); c.show_text(s_)
     font(c, 11 * sc, False); c.move_to(xa, y0 + 92 * sc); c.show_text({'uz': 'oq chiziq — 0 °C', 'ru': 'белая линия — 0 °C', 'en': 'white line — 0 °C'}[lang])
-    # wind samples
+    # wind samples (not in the tour's temperature film: temperature alone there)
+    if TOUR: return
     xb = x0 + 620 * sc; font(c, 14 * sc); c.set_source_rgb(*ink); c.move_to(xb, y0 + 26 * sc); c.show_text(L[5])
     for k_, (lab, col, ln) in enumerate((('< 10', (1, 1, 1), 22), ('10–15', (1, 1, 1), 34), ('15–20', (1.0, 0.62, 0.25), 44), ('≥ 20', (0.95, 0.25, 0.25), 54))):
         yy = y0 + 46 * sc + k_ * 22 * sc; c.set_source_rgb(0.42, 0.48, 0.56); c.rectangle(xb, yy - 9 * sc, 70 * sc, 18 * sc); c.fill()
@@ -1414,6 +1432,25 @@ def legend_tw(c, G, lang, sc):
     font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(x0 + 18 * sc, y0 + 138 * sc); c.show_text('© ECMWF Open Data (CC-BY-4.0) · IFS HRES 0.25° · 3 h steps')
 
 
+def legend_wd(c, G, lang, sc):
+    L = LG[lang]; ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5); x0, y0 = legend_card(c, G, sc, 900 * sc, 150 * sc)
+    xa, wa = x0 + 18 * sc, 700 * sc; n = len(WF_C); bw = wa / n
+    font(c, 14 * sc); c.set_source_rgb(*ink); c.move_to(xa, y0 + 26 * sc); c.show_text(L[5])
+    for k_ in range(n):
+        cc_ = WF_BGR[k_][::-1] / 255; c.set_source_rgb(*cc_); c.rectangle(xa + k_ * bw, y0 + 36 * sc, bw, 22 * sc); c.fill()
+        c.set_source_rgb(*(cc_ * 0.75)); c.set_line_width(1 * sc); c.rectangle(xa + k_ * bw, y0 + 36 * sc, bw, 22 * sc); c.stroke()
+    font(c, 11.5 * sc, False); c.set_source_rgb(*mut)
+    for k_, v in enumerate(WF_LEV[:n]):
+        s_ = str(v); c.move_to(xa + k_ * bw - tw(c, s_) / 2, y0 + 74 * sc); c.show_text(s_)
+    s_ = str(WF_LEV[-1]) + '+'; c.move_to(xa + n * bw - tw(c, s_) / 2, y0 + 74 * sc); c.show_text(s_)
+    words = {'uz': ('tinch', 'kuchsiz', 'mo‘tadil', 'kuchli', 'bo‘ron'), 'ru': ('штиль', 'слабый', 'умеренный', 'сильный', 'шторм'), 'en': ('calm', 'light', 'moderate', 'strong', 'gale')}[lang]
+    for (a_, b_), w_ in zip(((0, 1), (1, 4), (4, 7), (7, 9), (9, 11)), words):
+        xm = xa + (a_ + b_) / 2 * bw; font(c, 11 * sc, False); c.move_to(xm - tw(c, w_) / 2, y0 + 94 * sc); c.show_text(w_)
+    font(c, 11 * sc, False); c.set_source_rgb(*mut); c.move_to(xa, y0 + 116 * sc)
+    c.show_text({'uz': 'oq izlar — shamol yo‘nalishi', 'ru': 'белые следы — направление ветра', 'en': 'white trails — wind direction'}[lang])
+    font(c, 10.5 * sc, False); c.move_to(x0 + 18 * sc, y0 + 138 * sc); c.show_text('© ECMWF Open Data (CC-BY-4.0) · IFS HRES 0.25° · 3 h steps')
+
+
 LAYOUT = {}
 
 
@@ -1421,7 +1458,7 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
     X = TX[lang]; lon0, lat0, zoom = cam; W, H = G.W, G.H
     # the borders are in the Earth texture (they turn with the globe, nothing jumps at the limb)
     g = seg_at(t); mode = g[2]
-    if PRODUCT == 'tw' and Uf is not None: wind(c, G, t, cam, Uf, Vf, CTX['fps'], sc)
+    if ((PRODUCT == 'tw' and not TOUR) or PRODUCT == 'wd') and Uf is not None: wind(c, G, t, cam, Uf, Vf, CTX['fps'], sc, mono=PRODUCT == 'wd')   # the tour's temperature film is temperature alone
     if PRODUCT == 'wx': pressure(c, G, t, cam, CTX['h0'] + hour, sc, lang); thunder(c, G, t, cam, CTX['h0'] + hour, Rf, sc)
     if PRODUCT == 'pr': uz_outline(c, G, cam, sc); trails(c, G, cam, CTX['h0'] + hour, sc); pressure(c, G, t, cam, CTX['h0'] + hour, sc, lang)
     Cf_ = at(G.D, G.D.C, G.D.ts, CTX['h0'] + hour) if PRODUCT == 'wx' else None; Kf_ = at(G.D, G.D.K, G.D.ts, CTX['h0'] + hour) if (PRODUCT == 'wx' and G.D.K is not None) else None
@@ -1462,6 +1499,9 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
                 else: txt = f'{r3:.1f}' if r3 < 10 else f'{r3:.0f}'; cc_ = (SNOW_L if sn else RAIN_L)[min(k, 9)]; col = tuple(cc_[:3] / 255)
                 city_label(c, p[0], p[1], p[4], 0, sc, ai, side[i], text=txt, col=col)
             elif PRODUCT == 'wx': wx_label(c, p[0], p[1], p[4], wx_kind(G.D, Tf, Rf, Cf_, Kf_, p[5], p[6]), sc * ls, ai, side[i], t + i * 0.37, float(point(G.D, Tf, p[5], p[6])))
+            elif PRODUCT == 'wd' and Uf is not None:
+                ws = float(np.hypot(point(G.D, Uf, p[5], p[6]), point(G.D, Vf, p[5], p[6]))); k_ = int(np.clip(np.digitize(ws, WF_LEV) - 1, 0, len(WF_C) - 1))
+                city_label(c, p[0], p[1], p[4], 0, sc * ls, ai, side[i], text=f'{ws:.0f}', col=tuple(WF_BGR[k_][::-1] / 255))
             else: city_label(c, p[0], p[1], p[4], float(point(G.D, Tf, p[5], p[6])), sc * ls, ai, side[i])
     # the header: logo, the part's name
     heads = [(g[0] + 0.1, g[1], g[5])] if g[5] is not None else []
@@ -1488,7 +1528,7 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
         font(c, 13 * sc, False); s3 = ecmwf_line(start, hour, G.D.run); w3 = tw(c, s3)
         c.set_source_rgba(*NAVY, 0.78); rrect(c, 30 * sc, 110 * sc, w3 + 24 * sc, 24 * sc, 6 * sc); c.fill()
         c.set_source_rgba(1, 1, 1, 0.9); c.move_to(42 * sc, 126.5 * sc); c.show_text(s3)
-    (legend_tw if PRODUCT == 'tw' else legend_pr if PRODUCT == 'pr' else legend_wx)(c, G, lang, sc)
+    (legend_wd if PRODUCT == 'wd' else legend_tw if PRODUCT == 'tw' else legend_pr if PRODUCT == 'pr' else legend_wx)(c, G, lang, sc)
     comment(c, G, t, cam, lang, sc, Tf, Rf)
     if PRODUCT == 'pr': explainer(c, G, t, lang, sc)
     sig = '@osmon_obhavo · @ObHavo_ECMWF_bot'; font(c, 16 * sc); w = tw(c, sig)
