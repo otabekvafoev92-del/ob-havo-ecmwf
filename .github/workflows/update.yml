@@ -187,71 +187,10 @@ jobs:
           path: out
           retention-days: 1
 
-  moistfetch:  # the fields of the moisture videos (ECMWF HRES 10 days + ENS to 15, 850/700 hPa, winds), downloaded once for all of them
-    needs: fetch
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          name: npz
-      - run: |
-          pip install numpy scipy matplotlib pyproj pillow requests eccodes metpy >/dev/null
-          python prob/moisture.py prob.npz out --save moistf.npz
-      - uses: actions/upload-artifact@v4
-        with:
-          name: moistf
-          path: moistf.npz
-          retention-days: 1
-
-  moist:
-    needs: moistfetch
-    runs-on: ubuntu-latest
-    timeout-minutes: 70
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { part: hr-moist-uz, args: '--regions UZ --days 3' }  # 3 days + how much falls + the interactive map's data: one job per country (29 min in one job)
-          - { part: hr-moist-kz-ru, args: '--regions KZ --days 3 --langs ru' }
-          - { part: hr-moist-kz-uz, args: '--regions KZ --days 3 --langs uz' }
-          - { part: hr-moist-kg, args: '--regions KG --days 3' }
-          - { part: hr-moist2-uz, args: '--regions UZ --days 2' }  # 2 days with a window on every region (the bot's ⏱ button)
-          - { part: hr-moist2-kz-ru, args: '--regions KZ --days 2 --langs ru' }  # Kazakhstan: 25 min in one job, one job per language now
-          - { part: hr-moist2-kz-uz, args: '--regions KZ --days 2 --langs uz' }
-          - { part: hr-moist2-kg, args: '--regions KG --days 2' }
-          - { part: hr-moist15-uz, args: '--regions UZ --days 15' }
-          - { part: hr-moist15-kz-ru, args: '--regions KZ --days 15 --langs ru' }
-          - { part: hr-moist15-kz-uz, args: '--regions KZ --days 15 --langs uz' }
-          - { part: hr-moist15-kg, args: '--regions KG --days 15' }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          name: npz
-      - uses: actions/download-artifact@v4
-        with:
-          name: moistf
-      - name: Moisture video ${{ matrix.part }}
-        run: |
-          (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg >/dev/null
-          pip install numpy scipy matplotlib pyproj pillow requests eccodes metpy >/dev/null
-          timeout 60m python prob/moisture.py prob.npz out --langs ru,uz --fields moistf.npz --winds moistf.npz ${{ matrix.args }} || echo 'moisture video failed'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: prob-${{ matrix.part }}
-          path: out
-          retention-days: 1
+  # 21.12.2026 (the owner: «удалить полностью»): the moisture videos («where the rain comes from») and their 13 build jobs are removed
 
   assemble:
-    needs: [charts, render, moist]
+    needs: [charts, render]
     if: always() && needs.charts.result == 'success' && needs.render.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 30
