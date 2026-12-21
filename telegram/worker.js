@@ -3216,6 +3216,17 @@ async function specTick(env) {
   }
   if (false) daily.push({ id: 'uz7_' + day, branch: 'uz7', file: 'uz7_{L}.mp4', vert: false, both: true, audience: 'notif', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
     cap: { uz: '🟢 <b>Yog‘ingarchilik ehtimoli va harorat · 7 kun</b>\nButun O‘zbekiston bo‘yicha: yomg‘ir, qor, harorat va shamol — 5 ta model, 198 ta prognoz varianti.', ru: '🟢 <b>Вероятность осадков и температура · 7 дней</b>\nПо всему Узбекистану: дождь, снег, температура и ветер — 5 моделей, 198 вариантов прогноза.' } });
+  // 21.12.2026 15:45 (the owner: «после того как будет готово видео, его нужно заменить в канале, а старую версию удалить отовсюду»): once the fixed cyclones film is built,
+  // today's first post is deleted from the channel and posted again from the new build (the bot's buttons read the branch, so they get the new film by themselves)
+  if (!(await kv(env, 'repost_pr_1221'))) {
+    const b = await ghApi(env, 'branches/world7').then(r => r.ok ? r.json() : null).catch(() => null); budget--;
+    if (b && b.commit && Date.parse(b.commit.commit.committer.date) > Date.parse('2026-12-21T10:50:00Z')) {
+      const old = JSON.parse((await kv(env, 'spec_world7pr_2026-12-21')) || '{}'), mid = old.mid && old.mid.uz;
+      if (mid) await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: mid }).catch(() => {});
+      await setKv(env, 'spec_world7pr_2026-12-21', '{}'); await setKv(env, 'repost_pr_1221', new Date().toISOString());
+      const admin = await kv(env, 'admin'); if (admin) await tg(env, 'sendMessage', { chat_id: admin, text: `🔁 Видео «Циклоны и антициклоны» пересобрано: старый пост ${mid ? 'удалён из канала' : 'в канал не попадал'}, новый уходит сейчас.` }).catch(() => {});
+    }
+  }
   for (const S of [...SPECIALS, ...daily]) { const st0 = JSON.parse((await kv(env, 'spec_' + S.id)) || '{}'); if (!st0.done) all.push([S, st0]); }
   all.sort((a, b) => (a[1].fid ? 1 : 0) - (b[1].fid ? 1 : 0));  // a new video reaches the channel first, before the users' batches of an older one
   for (const [S, st] of all) {
