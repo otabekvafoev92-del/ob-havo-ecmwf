@@ -1,7 +1,6 @@
 name: Mountains video
 # the mountains of Uzbekistan day by day on the map (tools/mtn_video.py) after each site run; kept on the "mtn" branch
-on:
-  workflow_run: {workflows: ['Update ECMWF forecast'], types: [completed]}
+on:   # 21.12.2026 (the owner): the old map film is retired — the 3D mountains film (mtn3d.yml) replaces it; kept only by hand
   workflow_dispatch: {}
 permissions: {contents: write, actions: read}
 concurrency: {group: mtn, cancel-in-progress: true}

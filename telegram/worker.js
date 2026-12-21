@@ -1616,22 +1616,20 @@ async function sendMountains(env, chat, lang) {
   const X = MTX[lang] || MTX.ru, M = await mountainsData(env);
   if (!M || !M.spots) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   // the picture (10 days for every place) with the places as buttons under it
-  if (chat === CHAN) {  // the channel: only the short video on the map (07:30), a button into the bot
-    await keepMtn(env, M);
-    const v = await tg(env, 'sendVideo', { chat_id: chat, video: `${EVRAW}/mtn/mtn_uz.mp4?v=${Math.floor(Date.now() / 3600e3)}`, caption: mtnCap(M), parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080, nosig: true,
-      reply_markup: chanKb('mtn') });
-    if (v.ok) return v;
-  }
+  if (chat === CHAN) return null;  // 21.12.2026 (the owner: «я просил же удалить это»): the old 10-day map film never goes to the channel; the 3D mountains film does (chanMtn3d, 09:30)
   if (chat < 0) {  // a group or channel: the picture and every place as text, no buttons
     await tg(env, 'sendPhoto', { chat_id: chat, photo: `${base(env)}/prob/mountains_${lang === 'uz' ? 'uz' : 'ru'}.png?v=${fresh()}`, caption: X.title, parse_mode: 'HTML' });
     return sendMountainText(env, chat, lang, null);
   }
   const kb = await mountainsKb(env, chat, lang, M), cap = `${X.title}\n${(MTA[lang] || MTA.ru).pick}`;
   if (kb && kb.inline_keyboard) kb.inline_keyboard.unshift([{ text: CAMB[lang] || CAMB.ru, callback_data: `CAM:${lang}:UZ` }]);  // the Amirsoy webcams, live
-  // the video on the map first (tools/mtn_video.py, the "mtn" branch), the picture if it is not there
+  // 21.12.2026 (the owner): the old 10-day map film is gone — the 3D mountains film (real relief, resorts and passes, 3 days) instead; the picture if it is not there
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
-  const rv = await tg(env, 'sendVideo', { chat_id: chat, video: `${EVRAW}/mtn/mtn_${lang === 'uz' ? 'uz' : 'ru'}.mp4?v=${Math.floor(Date.now() / 3600e3)}`, caption: cap, parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080, reply_markup: kb });
-  if (rv.ok) return rv;
+  const b3 = await ghApi(env, 'branches/mtn3d').then(r => r.ok ? r.json() : null).catch(() => null), s3 = b3 && b3.commit && b3.commit.sha, L3 = lang === 'uz' ? 'uz' : 'ru';
+  if (s3) {
+    const rv = await sendBranchVideo(env, chat, `https://raw.githubusercontent.com/${REPO}/${s3}/mtn3d_${L3}.mp4`, cap, kb, `mtn3d_${s3.slice(0, 7)}_${L3}.mp4`);
+    if (rv && rv.ok) return rv;
+  }
   const r = await tg(env, 'sendPhoto', { chat_id: chat, photo: `${base(env)}/prob/mountains_${lang === 'uz' ? 'uz' : 'ru'}.png?v=${fresh()}`, caption: cap, parse_mode: 'HTML', reply_markup: kb });
   return r.ok ? r : tg(env, 'sendMessage', { chat_id: chat, text: cap, parse_mode: 'HTML', reply_markup: kb });
 }
@@ -4021,7 +4019,7 @@ async function newRunReady(env, model) {
 // at 00:00, 06:00, 12:00 and 18:00 Tashkent a short technical briefing is sent even when all is well
 const HEALTH = [  // [key, name, branch (or 'site' / 'run:<job>'), max age in hours, the workflow that rebuilds it]
   ['site', 'Основной прогноз ECMWF (сайт, бот)', 'site', 14, 'update.yml'], ['radar', 'Радар · Центральная Азия (08:30)', 'radar', 26, 'radar.yml'], ['radarw', 'Радар · весь мир (15:00)', 'radarw', 26, 'radar.yml'],
-  ['fog', 'Туман (21:10)', 'fog', 9, 'fog.yml'], ['cam', 'Камера Амирсой (10:00)', 'cam', 8, 'cam.yml'], ['mtn', 'Горы (07:30)', 'mtn', 26, 'mtn.yml'],
+  ['fog', 'Туман (21:10)', 'fog', 9, 'fog.yml'], ['cam', 'Камера Амирсой (10:00)', 'cam', 8, 'cam.yml'],
   ['ustory', 'Погода на завтра (20:40)', 'ustory', 26, 'ustory.yml'], ['explain', 'Познавательное видео (20:15)', 'explain', 30, 'explain.yml'], ['extra', 'Утренние и вечерние картинки', 'extra', 14, 'extra.yml'],
   ['mgram', 'Метеограммы областей', 'mgram', 26, 'meteogram.yml'], ['chan', 'Выпуск постов канала (бот)', 'run:chan', 1, null], ['notif', 'Утренний брифинг и туман (бот)', 'run:chanNotif', 1, null]];
 async function healthTick(env) {
