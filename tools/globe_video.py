@@ -866,15 +866,20 @@ def pressure(c, G, t, cam, hour, sc, lang):
     for kd, r, q, dep in cand:
         rf, qf = sub(r, q); la, lo = lat_of(rf), lon_of(qf)
         nms = max(14.0, 38.0 / max(1.0, zoom) ** 0.5)
-        if abs(la) > 72 or (kd == 'L' and abs(la) < 18) or dep < 5 or any(abs(la - a) < nms and abs(((lo - b + 180) % 360) - 180) < nms * 1.4 for _, a, b, _ in kept): continue
+        if abs(la) > 72 or (kd == 'L' and abs(la) < 18) or dep < (8 if PRODUCT == 'pr' else 5) or any(abs(la - a) < nms and abs(((lo - b + 180) % 360) - 180) < nms * 1.4 for _, a, b, _ in kept): continue
         kept.append((kd, la, lo, dep))
-        if len(kept) >= (12 if PRODUCT == 'pr' else 9): break
+        if len(kept) >= (8 if PRODUCT == 'pr' else 9): break   # 21.12.2026: fewer, only the strong ones — easy to read
     for kd, la, lo, dep in kept:
         x, y, v = G.project(np.radians(np.array([lo])), np.radians(np.array([la])), lon0, lat0, zoom); x, y = float(x[0]), float(y[0])
         if not v[0] or not (30 < x < G.W - 30 and 120 * sc < y < G.H - 30) or (x < 1060 * sc and y > G.H - LEG_H * sc): continue
         a = float(np.clip((dep - 5) / 4, 0, 1))
         if a <= 0.02: continue
         cyclone(c, x, y, kd, HL[lang][0 if kd == 'L' else 1], f'{_bil(Pf, g, np.array([lo]), np.array([la]))[0]:.0f}', dep, la, t, sc, a)
+        if PRODUCT == 'pr':   # the name next to the letter: «Антициклон · Сибирь»
+            nm_ = {'ru': ('Циклон', 'Антициклон'), 'uz': ('Siklon', 'Antisiklon'), 'en': ('Low', 'High')}[lang][0 if kd == 'L' else 1] + ' · ' + place(la, lo, lang)
+            font(c, 15 * sc); w_ = tw(c, nm_); xx = x + 34 * sc if x + 34 * sc + w_ < G.W - 20 * sc else x - 34 * sc - w_ - 12 * sc
+            c.set_source_rgba(1, 1, 1, 0.88 * a); rrect(c, xx, y - 26 * sc, w_ + 12 * sc, 22 * sc, 6 * sc); c.fill()
+            c.set_source_rgba(*((0.75, 0.12, 0.15) if kd == 'L' else (0.12, 0.3, 0.75)), a); c.move_to(xx + 6 * sc, y - 10 * sc); c.show_text(nm_)
 
 
 def cyclone(c, x, y, kd, ch, ptxt, dep, la, t, sc, a):
@@ -1174,6 +1179,32 @@ def uz_story(D, lang):
     UZ_STORY[lang] = out[:5]; print('uz story', lang, out, flush=True); return UZ_STORY[lang]
 
 
+def explainer(c, G, t, lang, sc):
+    """the first seconds of the cyclones film: how to read the map, in four plain lines (21.12.2026, the owner: «сделай понятнее»)"""
+    a = max(0.0, min(1.0, (t - 0.6) / 0.5, (7.5 - t) / 0.6))
+    if a <= 0.01: return
+    T = {'ru': ('Как читать карту', [('L', 'Н — циклон: низкое давление — тучи, дождь или снег, ветер'), ('H', 'В — антициклон: высокое давление — ясно и сухо, зимой мороз и туман'),
+                                     ('I', 'Линии — изобары: чем ближе они друг к другу, тем сильнее ветер'), ('A', 'Стрелка — куда центр сместится за сутки')]),
+         'uz': ('Xaritani qanday o‘qish kerak', [('L', 'P — siklon: past bosim — bulut, yomg‘ir yoki qor, shamol'), ('H', 'Y — antisiklon: yuqori bosim — ochiq va quruq, qishda sovuq va tuman'),
+                                                ('I', 'Chiziqlar — izobaralar: bir-biriga qancha yaqin bo‘lsa, shamol shuncha kuchli'), ('A', 'Strelka — markaz bir kunda qayerga siljiydi')]),
+         'en': ('How to read the map', [('L', 'L — a low: clouds, rain or snow, wind'), ('H', 'H — a high: clear and dry, frost and fog in winter'),
+                                        ('I', 'Lines — isobars: the closer they are, the stronger the wind'), ('A', 'Arrow — where the centre moves in a day')])}[lang]
+    hl = HL[lang]; W, H = G.W, G.H; w = 860 * sc; h = 250 * sc; x0 = (W - w) / 2; y0 = (H - h) / 2
+    c.set_source_rgba(*NAVY, 0.9 * a); rrect(c, x0, y0, w, h, 18 * sc); c.fill(); c.set_source_rgba(*AMBER, a); rrect(c, x0, y0, w, 6 * sc, 3 * sc); c.fill()
+    font(c, 26 * sc); c.set_source_rgba(1, 1, 1, a); c.move_to(x0 + 30 * sc, y0 + 50 * sc); c.show_text(T[0])
+    for k, (kd, txt) in enumerate(T[1]):
+        yy = y0 + (92 + 42 * k) * sc; ix = x0 + 46 * sc
+        if kd in ('L', 'H'):
+            font(c, 30 * sc); ch = hl[0 if kd == 'L' else 1]; c.set_source_rgba(*((0.95, 0.35, 0.35) if kd == 'L' else (0.45, 0.65, 1.0)), a); c.move_to(ix - tw(c, ch) / 2, yy + 11 * sc); c.show_text(ch)
+        elif kd == 'I':
+            c.set_source_rgba(1, 1, 1, 0.8 * a); c.set_line_width(1.6 * sc)
+            for d_ in (-7, 0, 7): c.move_to(ix - 16 * sc, yy + d_ * sc); c.curve_to(ix - 5 * sc, yy + (d_ - 6) * sc, ix + 5 * sc, yy + (d_ + 6) * sc, ix + 16 * sc, yy + d_ * sc); c.stroke()
+        else:
+            c.set_source_rgba(*AMBER, a); c.set_line_width(3 * sc); c.move_to(ix - 16 * sc, yy); c.line_to(ix + 10 * sc, yy); c.stroke()
+            c.move_to(ix + 18 * sc, yy); c.line_to(ix + 6 * sc, yy - 7 * sc); c.line_to(ix + 6 * sc, yy + 7 * sc); c.close_path(); c.fill()
+        font(c, 19 * sc, False); c.set_source_rgba(1, 1, 1, a); c.move_to(x0 + 84 * sc, yy + 7 * sc); c.show_text(txt)
+
+
 def comment(c, G, t, cam, lang, sc, Tf, Rf):
     """the comment card above the legend: two lines with a coloured dot, fading in and out with each half of a part"""
     g = seg_at(t)
@@ -1181,6 +1212,7 @@ def comment(c, G, t, cam, lang, sc, Tf, Rf):
     u = (t - g[0]) / max(1e-6, g[1] - g[0]); uz_ = PRODUCT == 'pr' and g[5] == 4 and getattr(G.D, 'P', None) is not None
     uh = u if uz_ else (u * 2) % 1; a = max(0.0, min(1.0, uh / (0.04 if uz_ else 0.08), (1 - uh) / (0.04 if uz_ else 0.08)))
     if a <= 0.01: return
+    if PRODUCT == 'pr' and t < 8.0: return
     lines = uz_story(G.D, lang) if uz_ else comment_text(G, t, cam, lang, Tf, Rf)
     if not lines: return
     font(c, 21 * sc); w = max(tw(c, s_) for _, s_ in lines) + 70 * sc; h = (24 + 34 * len(lines)) * sc
@@ -1197,9 +1229,9 @@ def comment(c, G, t, cam, lang, sc, Tf, Rf):
 def legend_pr(c, G, lang, sc):
     """the cyclones film's legend: the pressure wash, the isobars, the centres and their paths"""
     ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5); x0, y0 = legend_card(c, G, sc, 900 * sc, 110 * sc); hl = HL[lang]
-    T = {'uz': ('Dengiz sathidagi bosim, gPa', 'past', 'yuqori', 'oq chiziqlar — izobaralar, har 4 gPa', 'siklon', 'antisiklon', 'markazning yo‘li'),
-         'ru': ('Давление на уровне моря, гПа', 'низкое', 'высокое', 'белые линии — изобары через 4 гПа', 'циклон', 'антициклон', 'путь центра'),
-         'en': ('Sea-level pressure, hPa', 'low', 'high', 'white lines — isobars every 4 hPa', 'low', 'high', 'the centre’s path')}[lang]
+    T = {'uz': ('Dengiz sathidagi bosim, gPa', 'past', 'yuqori', 'chiziqlar — izobaralar, har 4 gPa', 'siklon', 'antisiklon', 'markazning yo‘li'),
+         'ru': ('Давление на уровне моря, гПа', 'низкое', 'высокое', 'линии — изобары через 4 гПа', 'циклон', 'антициклон', 'путь центра · стрелка — куда идёт'),
+         'en': ('Sea-level pressure, hPa', 'low', 'high', 'lines — isobars every 4 hPa', 'low', 'high', 'the path · arrow: where it goes')}[lang]
     font(c, 14 * sc); c.set_source_rgb(*ink); c.move_to(x0 + 18 * sc, y0 + 26 * sc); c.show_text(T[0])
     xa, wa = x0 + 18 * sc, 420 * sc
     for k_ in range(70):
@@ -1358,6 +1390,7 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
         c.set_source_rgba(1, 1, 1, 0.9); c.move_to(42 * sc, 126.5 * sc); c.show_text(s3)
     (legend_tw if PRODUCT == 'tw' else legend_pr if PRODUCT == 'pr' else legend_wx)(c, G, lang, sc)
     comment(c, G, t, cam, lang, sc, Tf, Rf)
+    if PRODUCT == 'pr': explainer(c, G, t, lang, sc)
     sig = '@osmon_obhavo · @ObHavo_ECMWF_bot'; font(c, 16 * sc); w = tw(c, sig)
     sx_, sy_ = (30 * sc, 150 * sc) if VERT else (W - w - 70 * sc, H - 70 * sc)
     c.set_source_rgba(0.05, 0.08, 0.14, 0.82); rrect(c, sx_, sy_, w + 44 * sc, 40 * sc, 20 * sc); c.fill()
