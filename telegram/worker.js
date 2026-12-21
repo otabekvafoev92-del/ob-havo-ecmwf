@@ -3338,7 +3338,7 @@ async function specTick(env) {
         let r_ = r; if (!r_.ok && /HTTP URL content|too big|file is too/i.test(r_.description || '')) {   // 21.12.2026: Telegram fetches only ≤ 20 MB by link — a bigger film is uploaded (≤ 50 MB)
           r_ = await sendBranchVideo(env, L === CL ? CHAN : await kv(env, 'admin'), url, L === CL ? capL(CL) : (CL === 'ru' ? capL('uz') : cp.ru), L === CL ? chanKb(ek) : null, `${S.id}_${L}.mp4`); budget -= 2; }  // the channel: ONE video; the Russian one goes to the owner (its file id serves the users)
         const v = r_.ok && (r_.result.video || r_.result.document); if (v) { st.fid[L] = v.file_id; if (L === CL) (st.mid = st.mid || {}).uz = r_.result.message_id;
-          } else { console.log('spec', S.id, L, r_.description); await specNote(env, S.id + '_' + L + '_err', `⚠️ Пост «${S.id}» (${L}) не отправлен в канал: ${r_.description || 'нет ответа Telegram'}.`); await setKv(env, 'spec_err_' + S.id, `${L}: ${r.description || 'no answer'} @${new Date().toISOString().slice(11, 16)}Z`); }
+          } else { console.log('spec', S.id, L, r_.description); await specNote(env, S.id + '_' + L + '_err', `⚠️ Пост «${S.id}» (${L}) не отправлен ${L === CL ? 'в канал' : 'вам (копия на втором языке)'}: ${r_.description || 'нет ответа Telegram'}${/HTTP URL content/.test(r_.description || '') ? ' — видео нет в сборке или оно больше 50 МБ' : ''}.`); await setKv(env, 'spec_err_' + S.id, `${L}: ${r.description || 'no answer'} @${new Date().toISOString().slice(11, 16)}Z`); }
       }
       if (!st.fid[CL]) { delete st.fid; continue; }
       st.after = 0; if (S.chanOnly) st.done = 1; await setKv(env, 'spec_' + S.id, JSON.stringify(st));
