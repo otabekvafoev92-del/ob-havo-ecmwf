@@ -512,10 +512,10 @@ def analyse(data, start, n):
 class Radar:
     def __init__(self, data, which, lang, start_h, hours=72, tstamp='', run_txt='', upd_txt='', layout='port'):
         self.lay = Y = (dict(LAY[layout], map=[0, 0.1, 1, 0.815], legbox=None) if AREA == 'world' and layout == 'land' else LAY[layout])
-        if hours > 80 and layout in ('land', 'vert', 'board') and EXT[0] < TAS[0] < EXT[1] and EXT[2] < TAS[1] < EXT[3]:   # 7 and 15 days: Tashkent's chart under the map (20.12.2026, the owner)
+        if hours > 40 and layout in ('land', 'vert', 'board') and EXT[0] < TAS[0] < EXT[1] and EXT[2] < TAS[1] < EXT[3]:   # 7 and 15 days: Tashkent's chart under the map (20.12.2026, the owner)
             pw = which == 'pressure'
             if layout == 'board': self.lay = Y = dict(Y, strip=None, tchart=[0.03, 0.062, 0.735, 0.11])
-            elif layout == 'land': self.lay = Y = dict(Y, strip=None, tchart=[0.035, 0.05, 0.945, 0.12])
+            elif layout == 'land': self.lay = Y = dict(Y, strip=None, map=[0, 0.205, 1, 0.727], tchart=[0.035, 0.06, 0.945, 0.1])
             else: self.lay = Y = dict(Y, strip=None, map=[0, 0.25, 1, 0.65], tchart=[0.075, 0.055, 0.89, 0.15])
         self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
         self.fig = plt.figure(figsize=(self.W / DPI, self.H / DPI), dpi=DPI, facecolor='#eef2f6'); F = self.fig
@@ -870,7 +870,7 @@ class Radar:
         F, X = self.fig, self.X; Y = self.lay
         if Y.get('legbox') and self.which not in ('wind', 'temp', 'precip'): bx = Y['legbox']; F.add_artist(plt.Rectangle((bx[0], bx[1]), bx[2], bx[3], transform=F.transFigure, fc='white', ec='#14233a22', alpha=0.93, zorder=2))
         ax = F.add_axes(Y['leg']); ax.set_zorder(4); ax.set_xticks([]); ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]
-        if self.which in ('precip', 'temp', 'wind', 'pressure') and (Y.get('legbox') or Y.get('strip') or Y.get('tchart') or Y.get('board')) and not CLOUDS and Y.get('chart') is None:
+        if self.which in ('precip', 'temp', 'wind', 'pressure') and (Y.get('legbox') or Y.get('strip') or Y.get('tchart') or Y.get('board')) and (Y.get('vleg') or not CLOUDS) and Y.get('chart') is None:
             ax.remove(); (self.legend_panel() if Y.get('board') else self.legend_vert() if Y.get('vleg') else self.legend_world()); return
         if self.which == 'pressure':   # the pressure: blue = high (anticyclone), red = low (cyclone); the isobars every 4 hPa
             ax.remove(); from matplotlib.patches import Rectangle as Rc
@@ -1228,7 +1228,8 @@ class Radar:
         self.im.set_data(img)
         if STEP3: hh = round(hh / 3) * 3; h = hh - self.h0   # the label, the numbers and the cursor: the nearest 3-hour step
         w = self.which if self.which in ('temp', 'wind', 'pressure') else 'precip'; ms = {'ru': 'м/с', 'uz': 'm/s', 'en': 'm/s'}[self.L]
-        fmt = lambda nm, v: (f"{nm} {v:.0f}" if w == 'pressure' else f"{nm} {v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°') if w == 'temp' else f"{nm} {v:.0f} {ms}" if w == 'wind' else (f"{nm} {v:.1f}" if v >= 0.1 else f"{nm} –"))
+        mm_ = {'ru': 'мм', 'uz': 'mm', 'en': 'mm'}[self.L]
+        fmt = lambda nm, v: (f"{nm} {v:.0f}" if w == 'pressure' else f"{nm} {v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°') if w == 'temp' else f"{nm} {v:.0f} {ms}" if w == 'wind' else (f"{nm} {v:.1f}".replace('.', ',') + f" {mm_}" if v >= 0.1 else nm))   # 21.12.2026: no dash where it is dry — only the name
         for k, c in enumerate(CITIES):
             if k in self.lab: self.lab[k].set_text(fmt(c[1 + ['ru', 'uz', 'en'].index(self.L)], self.sample_city(c, hh, w)))
         for t, nm, r in self.rlab: t.set_text(fmt(nm, self.sample_city(('', '', '', '', r[3], r[4]), hh, w)))
@@ -1318,6 +1319,7 @@ def main():
     global CLOUDS, STEP3, EXT, CITIES
     CLOUDS = a.clouds; STEP3 = a.step3
     if a.layout in ('portm', 'port') and a.area in (None, '', 'ca'): EXT = (54.0, 77.0, 33.0, 48.5)
+    if a.layout == 'land' and a.area in (None, '', 'ca') and a.hours > 40 and a.which != 'pressure': EXT = (41.5, 89.5, 34.8, 49.6)   # the map over Tashkent's chart: the frame filled
     if a.layout == 'board' and a.area in (None, '', 'ca'): EXT = (55.2, 74.6, 36.4, 46.4)   # Uzbekistan close
     if a.layout == 'vert' and a.area in (None, '', 'ca'): EXT = (54.0, 76.5, 28.6, 54.0) if a.hours <= 100 else (50.5, 80.0, 29.5, 53.5)   # 7/15 days: a lower map over Tashkent's chart   # the radar alone, vertical: a tall map
     if a.layout == 'landm' and a.area in (None, '', 'ca'): EXT = (40.0, 90.0, 35.0, 47.6)   # landscape: the wide strip of Central Asia   # portrait: Uzbekistan and its neighbours fill the square map
