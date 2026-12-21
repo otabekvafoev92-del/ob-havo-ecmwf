@@ -2175,16 +2175,16 @@ async function chanRadar(env, now, day) {
     // 21.12.2026 16:34 (the owner: «это надо убрать … текст анализа в виде комментария под постом и какая температура будет в течение текущего дня»):
     // ONE video — Uzbekistan's regions board (72 h, precipitation) — with a short caption, and the analysis as a reply right under it:
     // the precipitation comment, then today's temperature in the morning / day / evening for the 14 regions
-    const m = info.meta, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString(), an = (m.analysis || {}).uz || {};
-    const vid = `https://raw.githubusercontent.com/${REPO}/${info.sha}/b72/radar_precip_uz.mp4`;
-    const cap = `📡 <b>Radar · 72 soat · O‘zbekiston</b>\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}\n\n👇 Tahlil va bugungi harorat — post ostida` + LINKS_UZ;
+    const m = info.meta, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString(), an = (m.analysis || {}).ru || {};   // 17:46 (the owner): in Russian
+    const vid = `https://raw.githubusercontent.com/${REPO}/${info.sha}/b72/radar_precip_ru.mp4`;
+    const cap = `📡 <b>Радар · 72 часа · Узбекистан</b>\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}\n\n👇 Анализ и температура на сегодня — под постом` + LINKS_RU;
     let r = await tg(env, 'sendVideo', { chat_id: CHAN, video: vid, caption: cap, parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080, nosig: true, reply_markup: chanKb('radar') });
     if (!r.ok && /HTTP URL content|too big/i.test(r.description || '')) r = await sendBranchVideo(env, CHAN, vid, cap, chanKb('radar'), `radar_b72_${day}.mp4`);
     if (!r.ok) { console.log('chan radar', r.description); await specNote(env, `radar_${day}`, `📡 Радар не ушёл в канал: ${r.description}`).catch(() => {}); await setKv(env, key, ''); return; }
     const T = m.today && m.today.regions || [], f = v => (v > 0 ? '+' : '') + String(v).replace('-', '−') + '°';
-    const tl = T.map(x => `• ${esc(x.uz)}: ${f(x.t[0])} · ${f(x.t[1])} · ${f(x.t[2])}`).join('\n');
-    const txt = [`💬 <b>Tahlil · 72 soat</b>`, an.p ? `🌧 ${esc(an.p)}` : '', an.t ? `🌡 ${esc(an.t)}` : '',
-      tl ? `🌡 <b>Bugun kun davomida harorat</b> (ertalab 08 · kunduzi 14 · kechqurun 20):\n${tl}` : ''].filter(Boolean).join('\n\n');
+    const tl = T.map(x => `• ${esc(x.ru)}: ${f(x.t[0])} · ${f(x.t[1])} · ${f(x.t[2])}`).join('\n');
+    const txt = [`💬 <b>Анализ · 72 часа</b>`, an.p ? `🌧 ${esc(an.p)}` : '', an.t ? `🌡 ${esc(an.t)}` : '',
+      tl ? `🌡 <b>Температура сегодня в течение дня</b> (утром 08 · днём 14 · вечером 20):\n${tl}` : ''].filter(Boolean).join('\n\n');
     await tg(env, 'sendMessage', { chat_id: CHAN, text: txt.slice(0, 4000), parse_mode: 'HTML', nosig: true, disable_notification: true, disable_web_page_preview: true,
       reply_parameters: { message_id: r.result.message_id } });
   }
@@ -3203,7 +3203,7 @@ async function regionsOnce(env) {
 const prettyCap = c => { const f = (t, L) => { if (!t || /<blockquote>/.test(t)) return t; const m = t.match(/^([^\n]*<\/b>[^\n]*)\n([\s\S]+)$/); if (!m) return t;
   return `${m[1]}\n<blockquote>${m[2].trim()}</blockquote>\n🤖 @ObHavo_ECMWF_bot · 📢 @osmon_obhavo`; }; return Object.fromEntries(Object.entries(c || {}).map(([L, t]) => [L, f(t, L)])); };
 // 21.12.2026 16:30 (the owner: «под постом надо ставить линк канала и бота»)
-const LINKS_UZ = '\n\n📣 Kanal: @osmon_obhavo\n🤖 Bot: @ObHavo_ECMWF_bot';
+const LINKS_UZ = '\n\n📣 Kanal: @osmon_obhavo\n🤖 Bot: @ObHavo_ECMWF_bot', LINKS_RU = '\n\n📣 Канал: @osmon_obhavo\n🤖 Бот: @ObHavo_ECMWF_bot';
 const SPECIALS_ON = true;  // each video below goes once its build (after its `after`) is checked
 const SPECIALS = [
   { id: 'smog_voiced', branch: 'explain', after: '2026-11-28T22:05:00Z', file: 'explain_{L}.mp4', vert: true, both: true, capJson: 'explain.json',
@@ -3229,9 +3229,9 @@ async function specTick(env) {
   // 21.12.2026 (the owner): «весь мир циклон и антициклон, как в BBC, с комментариями» — the cyclones film goes first, at 19:30; the world, Europe and Asia 15-day films no longer go
   // 21.12.2026 13:52 (the owner: «поставь на ежедневную основу отправку в канал про циклоны короткими комментариями … отправь сегодняшнюю»): every day at 19:30,
   // the channel only, the caption with the film's short Uzbekistan comments (world_pr_cap_uz.json); today at once
-  if (now.getUTCHours() * 60 + now.getUTCMinutes() >= (day === '2026-12-21' ? 840 : 1170)) daily.unshift({ id: 'world7pr_' + day, branch: 'world7', file: 'world_pr_{L}.mp4', chanOnly: true, capJson: 'world_pr_cap_uz.json', capRu: 'world_pr_cap_ru.json', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: J => { const ln = (J && J.lines || []).map(x => '• ' + x).join('\n');
-    return { uz: `🌀 <b>Siklonlar va antisiklonlar · ${dd} ${MO.uz[mm]}</b>` + (ln ? `\n\n<b>O‘zbekiston:</b>\n${ln}` : '') + `\n\nDunyo bo‘ylab bosim markazlari va O‘zbekistondagi hafta — video ichida izohlar bilan. ECMWF IFS.` + LINKS_UZ,
-      ru: `🌀 <b>Циклоны и антициклоны · ${dd} ${MO.ru[mm]}</b>\nЦентры давления по миру и неделя в Узбекистане — с комментариями в видео. ECMWF IFS.` }; } });
+  if (now.getUTCHours() * 60 + now.getUTCMinutes() >= (day === '2026-12-21' ? 840 : 1170)) daily.unshift({ id: 'world7pr_' + day, branch: 'world7', file: 'world_pr_{L}.mp4', chanOnly: true, chanRu: true, capJson: 'world_pr_cap_ru.json', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: J => { const ln = (J && J.lines || []).map(x => '• ' + x).join('\n');
+    return { uz: `🌀 <b>Siklonlar va antisiklonlar · ${dd} ${MO.uz[mm]}</b>\nDunyo bo‘ylab bosim markazlari va O‘zbekistondagi hafta — video ichida izohlar bilan. ECMWF IFS.` + LINKS_UZ,
+      ru: `🌀 <b>Циклоны и антициклоны · ${dd} ${MO.ru[mm]}</b>` + (ln ? `\n\n<b>Узбекистан:</b>\n${ln}` : '') + `\n\nЦентры давления по миру и неделя в Узбекистане — с комментариями в видео. ECMWF IFS.` + LINKS_RU }; } });
   const all = [];
   if (now.getUTCHours() * 60 + now.getUTCMinutes() >= 1215 && [1, 3, 5].includes(now.getUTCDay())) daily.push({ id: 'expl_' + day,   // 20.12.2026: Mon, Wed, Fri
     branch: 'explain', file: 'explain_{L}.mp4', vert: true, both: true, after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
@@ -3278,17 +3278,18 @@ async function specTick(env) {
       }
       const capL = L => [(c0 || {})[L] || '', sgx ? sgx[L] : ''].filter(Boolean).join('\n\n');
       await langKeep(env, ek, 'ru', capL('ru'), [`https://raw.githubusercontent.com/${REPO}/${sha}/${S.file.replace('{L}', 'ru')}`]); if (c0 && c0.en) await langKeep(env, ek, 'en', capL('en'));
+      const CL = S.chanRu ? 'ru' : 'uz';   // 21.12.2026 17:46 (the owner: «на русском языке писать надо»): the cyclones post goes to the channel in Russian
       for (const L of ['uz', 'ru']) {
         const url = `https://raw.githubusercontent.com/${REPO}/${sha}/${S.file.replace('{L}', L)}`;
         const cp = prettyCap(st.cap || S.cap), wh = S.vert ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
-        const r = await tg(env, 'sendVideo', L === 'uz' ? { chat_id: CHAN, video: url, supports_streaming: true, ...wh, caption: capL('uz'), parse_mode: 'HTML', nosig: true, reply_markup: chanKb(ek) }
-          : { chat_id: await kv(env, 'admin'), video: url, supports_streaming: true, ...wh, caption: cp.ru, parse_mode: 'HTML', disable_notification: true }); budget--;
+        const r = await tg(env, 'sendVideo', L === CL ? { chat_id: CHAN, video: url, supports_streaming: true, ...wh, caption: capL(CL), parse_mode: 'HTML', nosig: true, reply_markup: chanKb(ek) }
+          : { chat_id: await kv(env, 'admin'), video: url, supports_streaming: true, ...wh, caption: CL === 'ru' ? capL('uz') : cp.ru, parse_mode: 'HTML', disable_notification: true }); budget--;
         let r_ = r; if (!r_.ok && /HTTP URL content|too big|file is too/i.test(r_.description || '')) {   // 21.12.2026: Telegram fetches only ≤ 20 MB by link — a bigger film is uploaded (≤ 50 MB)
-          r_ = await sendBranchVideo(env, L === 'uz' ? CHAN : await kv(env, 'admin'), url, L === 'uz' ? capL('uz') : cp.ru, L === 'uz' ? chanKb(ek) : null, `${S.id}_${L}.mp4`); budget -= 2; }  // the channel: ONE video; the Russian one goes to the owner (its file id serves the users)
-        const v = r_.ok && (r_.result.video || r_.result.document); if (v) { st.fid[L] = v.file_id; if (L === 'uz') (st.mid = st.mid || {})[L] = r_.result.message_id;
+          r_ = await sendBranchVideo(env, L === CL ? CHAN : await kv(env, 'admin'), url, L === CL ? capL(CL) : (CL === 'ru' ? capL('uz') : cp.ru), L === CL ? chanKb(ek) : null, `${S.id}_${L}.mp4`); budget -= 2; }  // the channel: ONE video; the Russian one goes to the owner (its file id serves the users)
+        const v = r_.ok && (r_.result.video || r_.result.document); if (v) { st.fid[L] = v.file_id; if (L === CL) (st.mid = st.mid || {}).uz = r_.result.message_id;
           } else { console.log('spec', S.id, L, r_.description); await specNote(env, S.id + '_' + L + '_err', `⚠️ Пост «${S.id}» (${L}) не отправлен в канал: ${r_.description || 'нет ответа Telegram'}.`); await setKv(env, 'spec_err_' + S.id, `${L}: ${r.description || 'no answer'} @${new Date().toISOString().slice(11, 16)}Z`); }
       }
-      if (!st.fid.uz) { delete st.fid; continue; }
+      if (!st.fid[CL]) { delete st.fid; continue; }
       st.after = 0; if (S.chanOnly) st.done = 1; await setKv(env, 'spec_' + S.id, JSON.stringify(st));
       if (S.chanOnly) continue;
     }
