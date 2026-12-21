@@ -40,7 +40,7 @@ jobs:
       - env: {GLOBE_SET: "${{ github.event.inputs.set || 'world' }}", GLOBE_VERT: "${{ matrix.orient == 'v' && '1' || '0' }}", GLOBE_UZPART: "${{ matrix.product == 'pr' && '1' || '0' }}"}
         run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter libcairo2 >/dev/null
-          pip install -q numpy opencv-python-headless cairocffi requests scikit-image
+          pip install -q numpy opencv-python-headless cairocffi requests scikit-image matplotlib
           S="${{ github.event.inputs.stills }}"; C="${{ github.event.inputs.clip }}"
           if [ -n "$C" ]; then G="python -u -W ignore tools/globe_video.py"; A="data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --clip $C --procs 4"
                $G o1 $A --no-motion; $G o2 $A; mkdir -p out; P=${{ matrix.product }}_${{ matrix.lang }}

@@ -35,7 +35,7 @@ jobs:
         with: {name: e7tv, path: data}
       - run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter libcairo2 >/dev/null
-          pip install -q numpy opencv-python-headless cairocffi requests scikit-image
+          pip install -q numpy opencv-python-headless cairocffi requests scikit-image matplotlib
           S="${{ github.event.inputs.stills }}"; X=""; [ -n "$S" ] && X="--stills $S"
           if [ "${{ matrix.format }}" = dyn ]; then python -u -W ignore tools/tv_dyn.py out data/e7p.npz data/e7w.npz --langs ru,uz --procs 4 $X
           else python -u -W ignore tools/tv_video.py out data/e7p.npz data/e7w.npz --formats ${{ matrix.format }} --langs ru,uz --procs 4 $X; fi

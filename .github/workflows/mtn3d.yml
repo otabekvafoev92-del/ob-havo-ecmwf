@@ -18,7 +18,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter libcairo2 >/dev/null
-          pip install -q numpy requests eccodes opencv-python-headless cairocffi scikit-image
+          pip install -q numpy requests eccodes opencv-python-headless cairocffi scikit-image matplotlib
           set +e; python -u tools/ecmwf7.py data; echo "data check exit $?"; set -e; [ -f data/e7w.npz ]
           git fetch -q origin dem && git show origin/dem:dem_hi.npz > data/dem.npz && git show origin/dem:tex_hi.jpg > data/tex.jpg
           python -u tools/mtn3d_data.py data
