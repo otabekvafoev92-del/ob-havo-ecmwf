@@ -235,6 +235,7 @@ _FLOW = {}
 def _feat(A, kind):
     if kind == 'R': x = np.log1p(np.maximum(A, 0) * 3.0) / math.log(31.0)
     elif kind == 'C': x = A / 100.0
+    elif kind == 'P': x = (A - 960.0) / 100.0   # 21.12.2026: the pressure moves too (the cyclones film: smooth isobars and centres)
     else: x = (A + 40.0) / 80.0
     return np.clip(x * 255, 0, 255).astype(np.uint8)
 
@@ -262,7 +263,7 @@ def _mix(A, i, w, kind):
 def at(D, A, steps, h):
     """field at hour h after the run: moved along the measured motion between the two steps (clouds, temperature), linear for the rest"""
     i = int(np.searchsorted(steps, h)); i = min(max(i, 1), len(steps) - 1); a, b = steps[i - 1], steps[i]; w = min(1, max(0, (h - a) / max(1, b - a)))
-    kind = 'C' if A is D.C else 'T' if A is D.T else None
+    kind = 'C' if A is D.C else 'T' if A is D.T else 'P' if (A is getattr(D, 'P', None) and PRODUCT == 'pr') else None
     return _mix(A, i - 1, w, kind) if kind else A[i - 1] * (1 - w) + A[i] * w
 
 
@@ -276,6 +277,8 @@ def warm_flows(D):
     """measure every step's motion once, before the render forks into workers (they share it)"""
     for i in range(len(D.R) - 1): _flow(D.R, i, 'R')
     for i in range(len(D.C) - 1): _flow(D.C, i, 'C'); _flow(D.T, i, 'T')
+    if PRODUCT == 'pr' and getattr(D, 'P', None) is not None:
+        for i in range(len(D.P) - 1): _flow(D.P, i, 'P')
 
 
 def point(D, A, lat, lon):
@@ -837,8 +840,12 @@ def pressure(c, G, t, cam, hour, sc, lang):
     mn = cv2.erode(Pc, k9); mx = cv2.dilate(Pc, k9); depL = cv2.dilate(Pc, k15) - Pc; depH = Pc - cv2.erode(Pc, k15)
     cand = [('L', r, q, depL[r, q]) for r, q in zip(*np.nonzero((Pc <= mn + 1e-3) & (depL >= 3)))] + [('H', r, q, depH[r, q]) for r, q in zip(*np.nonzero((Pc >= mx - 1e-3) & (depH >= 3)))]
     cand.sort(key=lambda z: -z[3]); kept = []
+    def sub(r, q):   # the centre between the grid points (a parabola through the neighbours): the badges glide instead of jumping by 1°
+        if 0 < r < Pc.shape[0] - 1: a_, b_, c_ = Pc[r - 1, q], Pc[r, q], Pc[r + 1, q]; d_ = a_ - 2 * b_ + c_; r = r + (float(np.clip(0.5 * (a_ - c_) / d_, -0.5, 0.5)) if abs(d_) > 1e-6 else 0)
+        q0 = int(q); qa, qc = (q0 - 1) % Pc.shape[1], (q0 + 1) % Pc.shape[1]; a_, b_, c_ = Pc[int(round(r)), qa], Pc[int(round(r)), q0], Pc[int(round(r)), qc]; d_ = a_ - 2 * b_ + c_
+        return r, q + (float(np.clip(0.5 * (a_ - c_) / d_, -0.5, 0.5)) if abs(d_) > 1e-6 else 0)
     for kd, r, q, dep in cand:
-        la, lo = lat_of(r), lon_of(q)
+        rf, qf = sub(r, q); la, lo = lat_of(rf), lon_of(qf)
         nms = max(14.0, 38.0 / max(1.0, zoom) ** 0.5)
         if abs(la) > 72 or (kd == 'L' and abs(la) < 18) or dep < 5 or any(abs(la - a) < nms and abs(((lo - b + 180) % 360) - 180) < nms * 1.4 for _, a, b, _ in kept): continue
         kept.append((kd, la, lo, dep))

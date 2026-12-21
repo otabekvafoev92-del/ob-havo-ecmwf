@@ -1271,7 +1271,7 @@ def add_sound(R, hs, f, which, fps):
 def encode(frames_iter, out, fps_in, size=(W_, H_)):
     out = pathlib.Path(out); tmp = out.with_name('.' + out.name + '.part.mp4'); T = VC.TELEGRAM_EXPORT_SETTINGS; Q = VC.VIDEO_BITRATE
     cmd = ['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{size[0]}x{size[1]}', '-framerate', str(fps_in), '-i', '-', '-f', 'lavfi', '-i', T['silent_audio'], '-map', '0:v', '-map', '1:a',
-           '-vf', f"fps={T['fps']},format={T['pix_fmt']}", '-c:v', VC.VIDEO_CODEC, '-crf', str(Q['crf']), '-maxrate', '3500k', '-bufsize', '7000k', '-preset', os.environ.get('RADAR_PRESET', 'veryfast'), '-tune', T['tune'],
+           '-vf', f"framerate=fps={T['fps']}:interp_start=0:interp_end=255:scene=100,format={T['pix_fmt']}",   # 21.12.2026: the frames in between are blended, so the films run smooth '-c:v', VC.VIDEO_CODEC, '-crf', str(Q['crf']), '-maxrate', '3500k', '-bufsize', '7000k', '-preset', os.environ.get('RADAR_PRESET', 'veryfast'), '-tune', T['tune'],
            '-c:a', T['audio'], '-b:a', T['audio_bitrate'], '-shortest', '-movflags', T['movflags'], str(tmp)]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for fr in frames_iter: p.stdin.write(fr.tobytes())
@@ -1357,7 +1357,7 @@ def main():
             def hmap(i):  # --step3: each 3-hour step stands still for 70 % of its time, then moves on smoothly to the next (19.12.2026, the owner)
                 x = i / a.sub
                 if not a.step3: return x
-                k = math.floor(x / 3); f = (x - 3 * k) / 3; m = 0.0 if f < 0.7 else (lambda u: u * u * (3 - 2 * u))((f - 0.7) / 0.3)
+                k = math.floor(x / 3); f = (x - 3 * k) / 3; m = 0.0 if f < 0.35 else (lambda u: u * u * u * (u * (6 * u - 15) + 10))((f - 0.35) / 0.65)   # 21.12.2026 (the owner: «плавной анимацией»): a short stop, a long soft glide
                 return min(float(n), 3 * k + 3 * m)
             HS = []
             def gen():

@@ -3711,8 +3711,7 @@ async function globeSend(env, chat, lang, vert = false) {   // 21.12.2026: three
   let r = { ok: false };
   const V = vert ? 'world_v' : 'world', PR = ['pr', 'wx', 'tw'];
   for (const [i, p] of PR.entries()) {
-    const kb = i === PR.length - 1 ? { inline_keyboard: [[{ text: vert ? (L === 'uz' ? '🖥 Gorizontal' : '🖥 Горизонтально') : (L === 'uz' ? '📱 Vertikal' : '📱 Вертикально'), callback_data: `GB:${L}${vert ? '' : ':v'}` },
-      { text: L === 'uz' ? '🇷🇺 Русский' : '🇺🇿 O‘zbekcha', callback_data: `GB:${L === 'uz' ? 'ru' : 'uz'}${vert ? ':v' : ''}` }]] } : null;
+    const kb = i === PR.length - 1 ? { inline_keyboard: [[{ text: L === 'uz' ? '🇷🇺 Русский' : '🇺🇿 O‘zbekcha', callback_data: `GB:${L === 'uz' ? 'ru' : 'uz'}` }]] } : null;   // 21.12.2026: one horizontal film
     const cap = [X[0], `<b>${X[1][i]}</b>`, i === 0 ? X[2] : '', rl].filter(Boolean).join('\n');
     const r1 = await sendBranchVideo(env, chat, raw(`${V}_${p}_${L}.mp4`), cap, kb, `world7_${vert ? 'v_' : ''}${p}_${L}.mp4`); r = r1.ok ? r1 : r;
   }
