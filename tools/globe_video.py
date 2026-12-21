@@ -94,7 +94,7 @@ if WORLD_ONLY: PARTS = PARTS[:4] + ([('uzpr', 24.0, 4, None, lambda u: (55 + 3 *
 # (GLOBE_UZPART=1) and tells Uzbekistan's story there
 # 21.12.2026 17:50 (the owner): «весь мир плавно переходит на Европу, потом на Азию, после — Узбекистан детально»; precipitation, temperature and wind each a film of its own
 TOUR = os.environ.get('GLOBE_SET') == 'tour'
-if TOUR: PARTS = [PARTS[0], PARTS[2], PARTS[3], ('uz', 26.0, 4, UZB_MAP, lambda u: (UZC[0] + 0.3 * u, UZC[1], UZC[2] * (1 + 0.04 * u)))]; WORLD_ONLY = True
+if TOUR: PARTS = [PARTS[0], PARTS[2], PARTS[3], ('uz', 26.0, 4, UZB_MAP, lambda u: (UZC[0] + 0.3 * u, UZC[1] - 0.9, UZC[2] * 0.9 * (1 + 0.03 * u)))]; WORLD_ONLY = True   # 18:33: the country above the chart at the bottom
 OUT_PREFIX = ('tour' if TOUR else 'world' if WORLD_ONLY else 'globe') + ('_v' if VERT else '')
 SEGS, KEYS, t = [], [], 0.0
 for i, (nm, dur, ti, lab, cam) in enumerate(PARTS):
@@ -1036,6 +1036,15 @@ def wx_label(c, x, y, name, kind, sc, a, side, t, temp=None):
 
 
 LEG_H = 240   # the room the legend and the comment keep at the bottom (px at scale 1)
+CHART_H = 196   # 21.12.2026 18:33 (the owner: «когда остановится в Узбекистане, внизу нужна динамика»): the tour's Tashkent chart; the legend and the comment rise above it
+
+
+def lift(t):
+    """px (scale 1) the bottom cards rise by: the chart's height while the tour stays over Uzbekistan, eased in and out"""
+    if not TOUR: return 0.0
+    g = seg_at(t)
+    if g[5] != 4: return 0.0
+    return CHART_H * ease(min(1, (t - g[0]) / 0.7, (g[1] - t) / 0.5))
 
 # ---------------------------------------------------------------- 21.12.2026: the cyclones and anticyclones film (BBC) — the centres' paths and the comments
 PLACES = [  # (lat, lon, uz, ru, en): where a centre or an event is, in words
@@ -1203,8 +1212,8 @@ def comment_text(G, t, cam, lang, Tf, Rf):
             if Rm[i] >= 1:
                 sn = Th[i] < 0.5; st = D.K is not None and at(D, D.K, D.ts, h)[::f, ::f][i] >= 1000
                 lines.append(('S' if sn else 'R', f"{R['snow'] if sn else R['rain']}: {place(LAs[i], LOs[i], lang)} — {Rm[i]:.0f} {R['mm']}" + (f" ({R['storm']})" if st and not sn else '')))
-            # the strongest pressure centre too
-            cs = [c_ for c_ in centres(D, h) if inview(c_[1], c_[2])]
+            # the strongest pressure centre too (not in the tour: the cyclones have their own film)
+            cs = []   # 18:35: no pressure centres in the precipitation films
             if cs:
                 c_ = max(cs, key=lambda z: z[4]); lines.append((c_[0], f"{R[c_[0]]} · {place(c_[1], c_[2], lang)} — {c_[3]:.0f} {R['hpa']}"))
         elif PRODUCT == 'wd' and D.U is not None:
@@ -1325,7 +1334,7 @@ def comment(c, G, t, cam, lang, sc, Tf, Rf):
     lines = uz_story(G.D, lang) if uz_ else comment_text(G, t, cam, lang, Tf, Rf)
     if not lines: return
     font(c, 21 * sc); w = max(tw(c, s_) for _, s_ in lines) + 70 * sc; h = (24 + 34 * len(lines)) * sc
-    w = min(w, G.W - 48 * sc); x0 = 24 * sc; y0 = G.H - (LEG_H - 30) * sc - h
+    w = min(w, G.W - 48 * sc); x0 = 24 * sc; y0 = G.H - (LEG_H - 30 + CTX.get('lift', 0)) * sc - h
     c.set_source_rgba(*NAVY, 0.8 * a); rrect(c, x0, y0, w, h, 14 * sc); c.fill()
     c.set_source_rgba(*AMBER, a); rrect(c, x0, y0, 6 * sc, h, 3 * sc); c.fill()
     COL = {'H': (0.30, 0.52, 0.98), 'L': (0.95, 0.30, 0.30), 'R': (0.30, 0.62, 1.0), 'S': (0.72, 0.58, 1.0), 'C': (0.45, 0.65, 1.0), 'W': (1.0, 0.55, 0.25), '': (0.8, 0.8, 0.8)}
@@ -1370,7 +1379,7 @@ def legend_pr(c, G, lang, sc):
 
 
 def legend_card(c, G, sc, wC, hC):
-    x0, y0 = 24 * sc, G.H - hC - 18 * sc
+    x0, y0 = 24 * sc, G.H - hC - 18 * sc - CTX.get('lift', 0) * sc
     c.set_source_rgba(0, 0, 0, 0.25); rrect(c, x0 + 3 * sc, y0 + 4 * sc, wC, hC, 10 * sc); c.fill()
     c.set_source_rgba(1, 1, 1, 0.96); rrect(c, x0, y0, wC, hC, 10 * sc); c.fill(); return x0, y0
 
@@ -1380,7 +1389,7 @@ def legend_wx(c, G, lang, sc):
     hl = HL[lang]; pl = {'uz': f'{hl[0]} — siklon (past bosim) · {hl[1]} — antisiklon (yuqori bosim) · oq chiziqlar — izobaralar, har 4 gPa',
                          'ru': f'{hl[0]} — циклон (низкое давление) · {hl[1]} — антициклон (высокое) · белые линии — изобары через 4 гПа',
                          'en': f'{hl[0]} — low pressure · {hl[1]} — high pressure · white lines — isobars every 4 hPa'}[lang]
-    font(c, 12 * sc); c.set_source_rgb(0.86, 0.16, 0.16); c.move_to(x0 + 18 * sc, y0 + 140 * sc); c.show_text(pl)
+    pass   # 18:35 (the owner): no cyclone isobars in any precipitation film
     xa, wa = x0 + 66 * sc, 520 * sc; n = len(RAIN_C) - 1; bw = wa / n  # v3: from 0.3 mm
     font(c, 14 * sc); c.set_source_rgb(*ink); c.move_to(x0 + 18 * sc, y0 + 26 * sc); c.show_text(L[1])
     font(c, 11.5 * sc, False); c.set_source_rgb(0.18, 0.49, 0.88); s_ = L[6] + ' →'; c.move_to(xa + wa - 200 * sc, y0 + 26 * sc); c.show_text(s_)
@@ -1453,6 +1462,78 @@ def legend_wd(c, G, lang, sc):
     font(c, 10.5 * sc, False); c.move_to(x0 + 18 * sc, y0 + 138 * sc); c.show_text('© ECMWF Open Data (CC-BY-4.0) · IFS HRES 0.25° · 3 h steps')
 
 
+TAS_LL = (41.31, 69.24)
+_SER = {}
+DAYW = {'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], 'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
+        'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']}
+
+
+def tour_series(D):
+    """Tashkent every 3 h over the week: (hours since the run, the value, the colour) — mm / 3 h, °C or m/s by the film"""
+    if PRODUCT in _SER: return _SER[PRODUCT]
+    h0 = CTX['h0']; hs = [float(h) for h in D.ts if h0 - 0.1 <= h <= h0 + WEEK + 0.1]; out = []
+    for h in hs:
+        T_ = float(point(D, at(D, D.T, D.ts, h), *TAS_LL))
+        if PRODUCT == 'wx':
+            v = max(0.0, float(point(D, rain_at(D, h), *TAS_LL)) * 3); k = int(np.digitize(v, P_LEV)) - 1
+            col = (0.86, 0.89, 0.93) if k < 0 else tuple((SNOW_L if T_ < 0.5 else RAIN_L)[min(k, 9)][:3] / 255)
+        elif PRODUCT == 'wd':
+            v = float(np.hypot(point(D, at(D, D.U, D.ts, h), *TAS_LL), point(D, at(D, D.V, D.ts, h), *TAS_LL))); k = int(np.clip(np.digitize(v, WF_LEV) - 1, 0, len(WF_C) - 1)); col = tuple(WF_BGR[k][::-1] / 255)
+        else: v = T_; col = tcol(T_)
+        out.append((h, v, col))
+    _SER[PRODUCT] = out; return out
+
+
+def tour_chart(c, G, h, h_abs, lang, sc, a):
+    """the Tashkent chart at the bottom while the tour stays over Uzbekistan: the week in 3-hour bars, the days named in full, a cursor on the current hour"""
+    S = tour_series(G.D)
+    if len(S) < 3: return
+    W, H = G.W, G.H; x0, w, hh = 24 * sc, W - 48 * sc, (CHART_H - 26) * sc; y0 = H - (CHART_H - 8) * sc + (1 - a) * 40 * sc
+    c.save(); c.push_group()
+    c.set_source_rgba(0, 0, 0, 0.22); rrect(c, x0 + 3 * sc, y0 + 4 * sc, w, hh, 12 * sc); c.fill()
+    c.set_source_rgba(1, 1, 1, 0.96); rrect(c, x0, y0, w, hh, 12 * sc); c.fill()
+    ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5)
+    ttl = {'wx': {'uz': 'Toshkent: 3 soatlik yog‘in, mm', 'ru': 'Ташкент: осадки за 3 часа, мм', 'en': 'Tashkent: 3-hour precipitation, mm'},
+           'tw': {'uz': 'Toshkent: havo harorati, °C', 'ru': 'Ташкент: температура воздуха, °C', 'en': 'Tashkent: air temperature, °C'},
+           'wd': {'uz': 'Toshkent: shamol tezligi, m/s', 'ru': 'Ташкент: скорость ветра, м/с', 'en': 'Tashkent: wind speed, m/s'}}.get(PRODUCT, {}).get(lang, '')
+    font(c, 15 * sc); c.set_source_rgb(*ink); c.move_to(x0 + 18 * sc, y0 + 24 * sc); c.show_text(ttl)
+    px0, px1, py0, py1 = x0 + 54 * sc, x0 + w - 22 * sc, y0 + 38 * sc, y0 + hh - 34 * sc
+    ha, hb = S[0][0], S[-1][0]; X_ = lambda q: px0 + (q - ha) / max(hb - ha, 1) * (px1 - px0)
+    vs = [v for _, v, _ in S]
+    if PRODUCT == 'tw': lo, hi = math.floor(min(vs) / 5) * 5 - 2, math.ceil(max(vs) / 5) * 5 + 2
+    else: lo, hi = 0.0, max(2.0 if PRODUCT == 'wx' else 8.0, max(vs) * 1.15)
+    Y_ = lambda v: py1 - (v - lo) / max(hi - lo, 1e-6) * (py1 - py0)
+    # the days: a thin line at midnight, the full weekday under the middle of each day
+    run = G.D.run; loc0 = run + dt.timedelta(hours=ha + TZ); d0 = dt.datetime(loc0.year, loc0.month, loc0.day, tzinfo=loc0.tzinfo)
+    for k in range(9):
+        dd = d0 + dt.timedelta(days=k); hm = (dd - run).total_seconds() / 3600 - TZ
+        if ha < hm < hb: c.set_source_rgba(*mut, 0.35); c.set_line_width(1 * sc); c.move_to(X_(hm), py0 - 4 * sc); c.line_to(X_(hm), py1 + 4 * sc); c.stroke()
+        mid = hm + 12
+        if ha + 3 < mid < hb - 3:
+            lab = f"{DAYW[lang][dd.weekday()]} {dd.day:02d}.{dd.month:02d}"; font(c, 12 * sc, False); c.set_source_rgb(*mut); c.move_to(X_(mid) - tw(c, lab) / 2, py1 + 22 * sc); c.show_text(lab)
+    # the scale
+    font(c, 11 * sc, False)
+    for v in ([lo + 2, 0, hi - 2] if PRODUCT == 'tw' else [0, hi / 2, hi]):
+        if lo <= v <= hi: s_ = fmt_t(v) if PRODUCT == 'tw' else f'{v:.0f}'; c.set_source_rgb(*mut); c.move_to(px0 - 10 * sc - tw(c, s_), Y_(v) + 4 * sc); c.show_text(s_)
+    if PRODUCT == 'tw' and lo < 0 < hi: c.set_source_rgba(*ink, 0.5); c.set_line_width(1.2 * sc); c.move_to(px0, Y_(0)); c.line_to(px1, Y_(0)); c.stroke()
+    bw = (px1 - px0) / max(len(S), 1) * 0.78
+    base = Y_(0) if PRODUCT == 'tw' and lo < 0 < hi else py1
+    for q, v, col in S:
+        if PRODUCT != 'tw' and v <= 0.05: continue
+        yv = Y_(v); c.set_source_rgba(*col, 0.95 if q <= h_abs + 0.01 else 0.55); c.rectangle(X_(q) - bw / 2, min(yv, base), bw, abs(base - yv)); c.fill()
+    if PRODUCT == 'tw':   # the line over the bars
+        c.set_source_rgb(0.85, 0.36, 0.12); c.set_line_width(2.4 * sc)
+        for i, (q, v, _) in enumerate(S): (c.move_to if i == 0 else c.line_to)(X_(q), Y_(v))
+        c.stroke()
+    # the cursor and the current value
+    hc = min(max(h_abs, ha), hb); vc = float(np.interp(hc, [q for q, _, _ in S], vs)); xc = X_(hc)
+    c.set_source_rgba(*AMBER, 0.9); c.set_line_width(2.2 * sc); c.move_to(xc, py0 - 6 * sc); c.line_to(xc, py1 + 4 * sc); c.stroke()
+    s_ = (fmt_t(vc) + '°') if PRODUCT == 'tw' else (f'{vc:.1f}' if PRODUCT == 'wx' else f'{vc:.0f}') + (' мм' if lang == 'ru' and PRODUCT == 'wx' else ' mm' if PRODUCT == 'wx' else ' м/с' if lang == 'ru' else ' m/s')
+    font(c, 14 * sc); tw_ = tw(c, s_) + 16 * sc; bx = min(max(xc - tw_ / 2, px0), px1 - tw_)
+    c.set_source_rgba(*NAVY, 0.92); rrect(c, bx, py0 - 30 * sc, tw_, 24 * sc, 8 * sc); c.fill(); c.set_source_rgb(1, 1, 1); c.move_to(bx + 8 * sc, py0 - 12 * sc); c.show_text(s_)
+    c.pop_group_to_source(); c.paint_with_alpha(a); c.restore()
+
+
 LAYOUT = {}
 
 
@@ -1461,7 +1542,8 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
     # the borders are in the Earth texture (they turn with the globe, nothing jumps at the limb)
     g = seg_at(t); mode = g[2]
     if ((PRODUCT == 'tw' and not TOUR) or PRODUCT == 'wd') and Uf is not None: wind(c, G, t, cam, Uf, Vf, CTX['fps'], sc, mono=PRODUCT == 'wd')   # the tour's temperature film is temperature alone
-    if PRODUCT == 'wx': pressure(c, G, t, cam, CTX['h0'] + hour, sc, lang); thunder(c, G, t, cam, CTX['h0'] + hour, Rf, sc)
+    CTX['lift'] = lift(t)
+    if PRODUCT == 'wx': thunder(c, G, t, cam, CTX['h0'] + hour, Rf, sc)   # 18:33 (the owner): no cyclones in the tour's precipitation film — they have their own film
     if PRODUCT == 'pr': uz_outline(c, G, cam, sc); trails(c, G, cam, CTX['h0'] + hour, sc); pressure(c, G, t, cam, CTX['h0'] + hour, sc, lang)
     Cf_ = at(G.D, G.D.C, G.D.ts, CTX['h0'] + hour) if PRODUCT == 'wx' else None; Kf_ = at(G.D, G.D.K, G.D.ts, CTX['h0'] + hour) if (PRODUCT == 'wx' and G.D.K is not None) else None
     # city labels: the tour (temperature), Uzbekistan in the weeks (mm / 3 h with the radar colour, or temperature)
@@ -1490,8 +1572,8 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
         side = LAYOUT[key]
         for i, p in enumerate(pts):
             if not p[3] or not (-40 < p[0] < W + 40 and -40 < p[1] < H + 40): continue
-            edge = min(1, max(0, min(p[0] - 20, W - 20 - p[0], p[1] - 60 * sc, H - 70 * sc - p[1]) / (60 * sc)))  # fade at the frame's edges
-            if p[0] < 1060 * sc and p[1] > H - 240 * sc: edge *= max(0, min(1, (H - 240 * sc - p[1] + 40 * sc) / (40 * sc)) if p[0] < 1040 * sc else 1)  # under the legend: fade out
+            edge = min(1, max(0, min(p[0] - 20, W - 20 - p[0], p[1] - 60 * sc, H - (70 + CTX.get('lift', 0)) * sc - p[1]) / (60 * sc)))  # fade at the frame's edges
+            if p[0] < 1060 * sc and p[1] > H - (240 + CTX.get('lift', 0)) * sc: edge *= max(0, min(1, (H - (240 + CTX.get('lift', 0)) * sc - p[1] + 40 * sc) / (40 * sc)) if p[0] < 1040 * sc else 1)  # under the legend: fade out
             if p[0] > W - 380 * sc and p[1] < 130 * sc: edge = 0
             ai = max(0, min(1, (t - t0 - 0.02 * i) / 0.5)) * a * edge
             if ai <= 0.01: continue
@@ -1532,12 +1614,13 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
         c.set_source_rgba(1, 1, 1, 0.9); c.move_to(42 * sc, 126.5 * sc); c.show_text(s3)
     (legend_wd if PRODUCT == 'wd' else legend_tw if PRODUCT == 'tw' else legend_pr if PRODUCT == 'pr' else legend_wx)(c, G, lang, sc)
     comment(c, G, t, cam, lang, sc, Tf, Rf)
+    if CTX.get('lift', 0) > 0.5: tour_chart(c, G, t, CTX['h0'] + hour, lang, sc, CTX['lift'] / CHART_H)
     if PRODUCT == 'pr': explainer(c, G, t, lang, sc)
     sig = '@osmon_obhavo · @ObHavo_ECMWF_bot'; font(c, 16 * sc); w = tw(c, sig)
-    sx_, sy_ = (30 * sc, 150 * sc) if VERT else (W - w - 70 * sc, H - 70 * sc)
+    sx_, sy_ = (30 * sc, 150 * sc) if VERT else (W - w - 70 * sc, H - (70 + CTX.get('lift', 0)) * sc)
     c.set_source_rgba(0.05, 0.08, 0.14, 0.82); rrect(c, sx_, sy_, w + 44 * sc, 40 * sc, 20 * sc); c.fill()
     c.set_source_rgb(1, 1, 1); c.move_to(sx_ + 22 * sc, sy_ + 26 * sc); c.show_text(sig)
-    if not VERT: BR_.cairo_png(c, cairo, 'seal.png', W - 110 * sc, H - 165 * sc, 130 * sc, 0.95)   # 21.12.2026: the seal above the signature
+    if not VERT: BR_.cairo_png(c, cairo, 'seal.png', W - 110 * sc, H - (165 + CTX.get('lift', 0)) * sc, 130 * sc, 0.95)   # 21.12.2026: the seal above the signature
 
 
 MON_G = {'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
