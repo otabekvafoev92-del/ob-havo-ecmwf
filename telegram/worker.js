@@ -3174,6 +3174,8 @@ async function regionsOnce(env) {
 // a channel video's caption in one structure: the bold title, the details as a quote, the links of the bot and the channel at the end
 const prettyCap = c => { const f = (t, L) => { if (!t || /<blockquote>/.test(t)) return t; const m = t.match(/^([^\n]*<\/b>[^\n]*)\n([\s\S]+)$/); if (!m) return t;
   return `${m[1]}\n<blockquote>${m[2].trim()}</blockquote>\n🤖 @ObHavo_ECMWF_bot · 📢 @osmon_obhavo`; }; return Object.fromEntries(Object.entries(c || {}).map(([L, t]) => [L, f(t, L)])); };
+// 21.12.2026 16:30 (the owner: «под постом надо ставить линк канала и бота»)
+const LINKS_UZ = '\n\n📣 Kanal: @osmon_obhavo\n🤖 Bot: @ObHavo_ECMWF_bot';
 const SPECIALS_ON = true;  // each video below goes once its build (after its `after`) is checked
 const SPECIALS = [
   { id: 'smog_voiced', branch: 'explain', after: '2026-11-28T22:05:00Z', file: 'explain_{L}.mp4', vert: true, both: true, capJson: 'explain.json',
@@ -3193,14 +3195,14 @@ async function specTick(env) {
   const now = new Date(Date.now() + TZ * 3600e3), day = now.toISOString().slice(0, 10), MO = { en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'] };
   const dd = now.getUTCDate(), mm = now.getUTCMonth();
   const daily = now.getUTCHours() * 60 + now.getUTCMinutes() >= 1190 ? [{ id: 'world7_' + day, branch: 'world7', file: 'world_wx_{L}.mp4', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: {
-    uz: `🌍 <b>Dunyo · 7 kun · ${dd} ${MO.uz[mm]}</b>\nSiklonlar va antisiklonlar, yog‘in va qor, momaqaldiroq — har 3 soatda. ECMWF IFS.`,
+    uz: `🌍 <b>Dunyo · 7 kun · ${dd} ${MO.uz[mm]}</b>\nSiklonlar va antisiklonlar, yog‘in va qor, momaqaldiroq — har 3 soatda. ECMWF IFS.` + LINKS_UZ,
     ru: `🌍 <b>Мир · 7 дней · ${dd} ${MO.ru[mm]}</b>\nЦиклоны и антициклоны, осадки и снег, грозы — каждые 3 часа. ECMWF IFS.`,
     en: `🌍 <b>The world · 7 days · ${dd} ${MO.en[mm]}</b>\nCyclones and anticyclones, rain and snow, thunderstorms — every 3 hours. ECMWF IFS.` } }] : [];
   // 21.12.2026 (the owner): «весь мир циклон и антициклон, как в BBC, с комментариями» — the cyclones film goes first, at 19:30; the world, Europe and Asia 15-day films no longer go
   // 21.12.2026 13:52 (the owner: «поставь на ежедневную основу отправку в канал про циклоны короткими комментариями … отправь сегодняшнюю»): every day at 19:30,
   // the channel only, the caption with the film's short Uzbekistan comments (world_pr_cap_uz.json); today at once
   if (now.getUTCHours() * 60 + now.getUTCMinutes() >= (day === '2026-12-21' ? 840 : 1170)) daily.unshift({ id: 'world7pr_' + day, branch: 'world7', file: 'world_pr_{L}.mp4', chanOnly: true, capJson: 'world_pr_cap_uz.json', capRu: 'world_pr_cap_ru.json', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: J => { const ln = (J && J.lines || []).map(x => '• ' + x).join('\n');
-    return { uz: `🌀 <b>Siklonlar va antisiklonlar · ${dd} ${MO.uz[mm]}</b>` + (ln ? `\n\n<b>O‘zbekiston:</b>\n${ln}` : '') + `\n\nDunyo bo‘ylab bosim markazlari va O‘zbekistondagi hafta — video ichida izohlar bilan. ECMWF IFS.`,
+    return { uz: `🌀 <b>Siklonlar va antisiklonlar · ${dd} ${MO.uz[mm]}</b>` + (ln ? `\n\n<b>O‘zbekiston:</b>\n${ln}` : '') + `\n\nDunyo bo‘ylab bosim markazlari va O‘zbekistondagi hafta — video ichida izohlar bilan. ECMWF IFS.` + LINKS_UZ,
       ru: `🌀 <b>Циклоны и антициклоны · ${dd} ${MO.ru[mm]}</b>\nЦентры давления по миру и неделя в Узбекистане — с комментариями в видео. ECMWF IFS.` }; } });
   const all = [];
   if (now.getUTCHours() * 60 + now.getUTCMinutes() >= 1215 && [1, 3, 5].includes(now.getUTCDay())) daily.push({ id: 'expl_' + day,   // 20.12.2026: Mon, Wed, Fri
@@ -3218,6 +3220,11 @@ async function specTick(env) {
     cap: { uz: '🟢 <b>Yog‘ingarchilik ehtimoli va harorat · 7 kun</b>\nButun O‘zbekiston bo‘yicha: yomg‘ir, qor, harorat va shamol — 5 ta model, 198 ta prognoz varianti.', ru: '🟢 <b>Вероятность осадков и температура · 7 дней</b>\nПо всему Узбекистану: дождь, снег, температура и ветер — 5 моделей, 198 вариантов прогноза.' } });
   // 21.12.2026 15:45 (the owner: «после того как будет готово видео, его нужно заменить в канале, а старую версию удалить отовсюду»): once the fixed cyclones film is built,
   // today's first post is deleted from the channel and posted again from the new build (the bot's buttons read the branch, so they get the new film by themselves)
+  if (!(await kv(env, 'links_pr_1221')) && (await kv(env, 'repost_pr_1221'))) {   // today's cyclones post: the links put under it
+    const st_ = JSON.parse((await kv(env, 'spec_world7pr_2026-12-21')) || '{}'), mid = st_.mid && st_.mid.uz, cu = st_.cap && st_.cap.uz;
+    if (mid && cu) { const r = await tg(env, 'editMessageCaption', { chat_id: CHAN, message_id: mid, caption: cu.includes('@osmon_obhavo') ? cu : cu + LINKS_UZ, parse_mode: 'HTML', reply_markup: chanKb('world7pr') }); budget--;
+      if (r.ok || /not modified/.test(r.description || '')) await setKv(env, 'links_pr_1221', '1'); }
+  }
   if (!(await kv(env, 'repost_pr_1221'))) {
     const b = await ghApi(env, 'branches/world7').then(r => r.ok ? r.json() : null).catch(() => null); budget--;
     if (b && b.commit && Date.parse(b.commit.commit.committer.date) > Date.parse('2026-12-21T10:50:00Z')) {
