@@ -2180,6 +2180,25 @@ async function radarSend(env, chat, lang, which) {
   return r;
 }
 // the channel: one album per language (precipitation + temperature), uz first, then ru; once a day from RADAR_CHAN_HOUR, when the day's build is there
+async function radarUzPost(env, info, chat, day, keep) {   // the radar post (Uzbek video + caption, the analysis as a reply); the channel's one keeps the Russian / English versions for the buttons
+  // 18:01 (the owner): the video and the text in Uzbek; «Русский» / «English» under the post give the same post in that language (its video, caption, analysis and today's temperatures)
+  const m = info.meta, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString(), f = v => (v > 0 ? '+' : '') + String(v).replace('-', '−') + '°';
+  const Q = { uz: ['📡 <b>Radar · 72 soat · O‘zbekiston</b>', '👇 Tahlil va bugungi harorat — post ostida', '💬 <b>Tahlil · 72 soat</b>', '🌡 <b>Bugun kun davomida harorat</b> (ertalab 08 · kunduzi 14 · kechqurun 20):', LINKS_UZ],
+    ru: ['📡 <b>Радар · 72 часа · Узбекистан</b>', '👇 Анализ и температура на сегодня — под постом', '💬 <b>Анализ · 72 часа</b>', '🌡 <b>Температура сегодня в течение дня</b> (утром 08 · днём 14 · вечером 20):', LINKS_RU],
+    en: ['📡 <b>Radar · 72 hours · Uzbekistan</b>', '', '💬 <b>Analysis · 72 hours</b>', '🌡 <b>Temperature today</b> (morning 08 · day 14 · evening 20):', '\n\n📣 Channel: @osmon_obhavo\n🤖 Bot: @ObHavo_ECMWF_bot'] };
+  const cap = L => [Q[L][0] + `\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}`, Q[L][1]].filter(Boolean).join('\n\n') + Q[L][4];
+  const body = L => { const an = (m.analysis || {})[L] || (m.analysis || {}).ru || {}, T = m.today && m.today.regions || [];
+    const tl = T.map(x => `• ${esc(x[L] || x.ru)}: ${f(x.t[0])} · ${f(x.t[1])} · ${f(x.t[2])}`).join('\n');
+    return [Q[L][2], an.p ? `🌧 ${esc(an.p)}` : '', an.t ? `🌡 ${esc(an.t)}` : '', tl ? `${Q[L][3]}\n${tl}` : ''].filter(Boolean).join('\n\n'); };
+  const vid = L => `https://raw.githubusercontent.com/${REPO}/${info.sha}/b72/radar_precip_${L}.mp4`;
+  if (keep) for (const L of ['ru', 'en']) await langKeep(env, 'radar', L, cap(L).replace(/\n\n👇[^\n]*/, '') + '\n\n' + body(L), [vid(L)]);
+  let r = await tg(env, 'sendVideo', { chat_id: chat, video: vid('uz'), caption: cap('uz'), parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080, nosig: true, reply_markup: chanKb('radar') });
+  if (!r.ok && /HTTP URL content|too big/i.test(r.description || '')) r = await sendBranchVideo(env, chat, vid('uz'), cap('uz'), chanKb('radar'), `radar_b72_${info.sha.slice(0, 7)}.mp4`);
+  if (!r.ok) return r;
+  await tg(env, 'sendMessage', { chat_id: chat, text: body('uz').slice(0, 4000), parse_mode: 'HTML', nosig: true, disable_notification: true, disable_web_page_preview: true,
+    reply_parameters: { message_id: r.result.message_id } });
+  return r;
+}
 async function chanRadar(env, now, day) {
   const key = `chan_radar2_${day}`; if (now.getUTCHours() * 60 + now.getUTCMinutes() < RADAR_CHAN_MIN) return;
   const info = await radarInfo(env, true); if (!info || !info.meta.analysis || Date.parse(info.at) < Date.parse(day + 'T00:00:00Z') - TZ * 3600e3) return;   // only the video with its analysis, built today
@@ -2188,22 +2207,8 @@ async function chanRadar(env, now, day) {
     // 21.12.2026 16:34 (the owner: «это надо убрать … текст анализа в виде комментария под постом и какая температура будет в течение текущего дня»):
     // ONE video — Uzbekistan's regions board (72 h, precipitation) — with a short caption, and the analysis as a reply right under it:
     // the precipitation comment, then today's temperature in the morning / day / evening for the 14 regions
-    // 18:01 (the owner): the video and the text in Uzbek; «Русский» / «English» under the post give the same post in that language (its video, caption, analysis and today's temperatures)
-    const m = info.meta, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString(), f = v => (v > 0 ? '+' : '') + String(v).replace('-', '−') + '°';
-    const Q = { uz: ['📡 <b>Radar · 72 soat · O‘zbekiston</b>', '👇 Tahlil va bugungi harorat — post ostida', '💬 <b>Tahlil · 72 soat</b>', '🌡 <b>Bugun kun davomida harorat</b> (ertalab 08 · kunduzi 14 · kechqurun 20):', LINKS_UZ],
-      ru: ['📡 <b>Радар · 72 часа · Узбекистан</b>', '👇 Анализ и температура на сегодня — под постом', '💬 <b>Анализ · 72 часа</b>', '🌡 <b>Температура сегодня в течение дня</b> (утром 08 · днём 14 · вечером 20):', LINKS_RU],
-      en: ['📡 <b>Radar · 72 hours · Uzbekistan</b>', '', '💬 <b>Analysis · 72 hours</b>', '🌡 <b>Temperature today</b> (morning 08 · day 14 · evening 20):', '\n\n📣 Channel: @osmon_obhavo\n🤖 Bot: @ObHavo_ECMWF_bot'] };
-    const cap = L => [Q[L][0] + `\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}`, Q[L][1]].filter(Boolean).join('\n\n') + Q[L][4];
-    const body = L => { const an = (m.analysis || {})[L] || (m.analysis || {}).ru || {}, T = m.today && m.today.regions || [];
-      const tl = T.map(x => `• ${esc(x[L] || x.ru)}: ${f(x.t[0])} · ${f(x.t[1])} · ${f(x.t[2])}`).join('\n');
-      return [Q[L][2], an.p ? `🌧 ${esc(an.p)}` : '', an.t ? `🌡 ${esc(an.t)}` : '', tl ? `${Q[L][3]}\n${tl}` : ''].filter(Boolean).join('\n\n'); };
-    const vid = L => `https://raw.githubusercontent.com/${REPO}/${info.sha}/b72/radar_precip_${L}.mp4`;
-    for (const L of ['ru', 'en']) await langKeep(env, 'radar', L, cap(L).replace(/\n\n👇[^\n]*/, '') + '\n\n' + body(L), [vid(L)]);
-    let r = await tg(env, 'sendVideo', { chat_id: CHAN, video: vid('uz'), caption: cap('uz'), parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080, nosig: true, reply_markup: chanKb('radar') });
-    if (!r.ok && /HTTP URL content|too big/i.test(r.description || '')) r = await sendBranchVideo(env, CHAN, vid('uz'), cap('uz'), chanKb('radar'), `radar_b72_${day}.mp4`);
+    const r = await radarUzPost(env, info, CHAN, day, true);
     if (!r.ok) { console.log('chan radar', r.description); await specNote(env, `radar_${day}`, `📡 Радар не ушёл в канал: ${r.description}`).catch(() => {}); await setKv(env, key, ''); return; }
-    await tg(env, 'sendMessage', { chat_id: CHAN, text: body('uz').slice(0, 4000), parse_mode: 'HTML', nosig: true, disable_notification: true, disable_web_page_preview: true,
-      reply_parameters: { message_id: r.result.message_id } });
   }
   // the groups of the bot: the same album in the group's language, a few groups per tick
   const gk = `radar_g_${day}`, cur = +(await kv(env, gk) || -1e15); if (cur === 1e15) return;
@@ -3271,6 +3276,17 @@ async function specTick(env) {
     if (mid && cu) { const r = await tg(env, 'editMessageCaption', { chat_id: CHAN, message_id: mid, caption: cu.includes('@osmon_obhavo') ? cu : cu + LINKS_UZ, parse_mode: 'HTML', reply_markup: chanKb('world7pr') }); budget--;
       if (r.ok || /not modified/.test(r.description || '')) await setKv(env, 'links_pr_1221', '1'); }
   }
+  // 21.12.2026 18:07 (the owner: «через бот отправь новую версию мне»): each new film to the owner once its build is out — one per tick (the subrequest budget)
+  { const adm_ = await kv(env, 'admin'), PV = [['prev_radar_1221', 'radar', '2026-12-21T13:10:00Z'], ['prev_tour_wx_1221', 'tour', '2026-12-21T12:55:00Z'], ['prev_tour_tw_1221', 'tour', '2026-12-21T12:55:00Z'], ['prev_tour_wd_1221', 'tour', '2026-12-21T12:55:00Z']];
+    for (const [k_, br_, af_] of adm_ ? PV : []) {
+      if (await kv(env, k_)) continue;
+      const b_ = await ghApi(env, `branches/${br_}`).then(r => r.ok ? r.json() : null).catch(() => null); budget--;
+      if (!b_ || !b_.commit || Date.parse(b_.commit.commit.committer.date) < Date.parse(af_)) continue;
+      await setKv(env, k_, 'sending'); let r_ = { ok: false };
+      if (br_ === 'radar') { const info = await radarInfo(env, true); if (info && info.meta.analysis) { await tg(env, 'sendMessage', { chat_id: adm_, text: '🆕 Новая версия поста «Радар» (как он будет выглядеть в канале, кнопки «Русский» / «English» работают):' }); r_ = await radarUzPost(env, info, adm_, day, true); } }
+      else { const p_ = k_.split('_')[2]; if (p_ === 'wx') await tg(env, 'sendMessage', { chat_id: adm_, text: '🆕 Новые видео «Мир → Европа → Азия → Узбекистан · 7 дней»: осадки, температура, ветер.' }); r_ = await tourSend(env, adm_, 'uz', p_); }
+      await setKv(env, k_, r_ && r_.ok ? 'done' : ''); budget -= 4; break;
+    } }
   // 21.12.2026 18:01 (the owner: «мне нужно видео на узбекском и снизу кнопки на русский и английский»): if today's post went out in Russian, it is posted again in Uzbek
   if (!(await kv(env, 'repost_pr_ru_1221'))) await setKv(env, 'repost_pr_ru_1221', 'skipped');   // the Russian repost is cancelled
   if (!(await kv(env, 'repost_pr_uz_1221'))) {   // once the film is built with its English version: the post again, Uzbek, with «Русский» / «English» (text + video)
