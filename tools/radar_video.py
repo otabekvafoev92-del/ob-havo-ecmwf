@@ -1078,16 +1078,35 @@ class Radar:
         """Tashkent under the map for 7 and 15 days: bars every 3 h (precipitation in mm, or the pressure for the cyclones video) and the temperature line,
         the full weekday and the date under each day, an orange frame on the current 3 hours (20.12.2026, the owner: «такая штука внизу»)"""
         F, Y = self.fig, self.lay; x0, y0, w, h = Y['tchart']; from matplotlib.patches import FancyBboxPatch as FB
-        pw = self.which == 'pressure'; d = self.d
+        pw = self.which == 'pressure'; tw = self.which == 'temp'; ww = self.which == 'wind'; d = self.d
         F.add_artist(FB((x0 - 0.012, y0 - 0.034), w + 0.022, h + 0.064, boxstyle='round,pad=0,rounding_size=0.008', transform=F.transFigure, fc='#ffffffee', ec='#14233a22', zorder=30))
         cap = ({'ru': 'Ташкент: давление (столбики, гПа) и температура (линия)', 'uz': 'Toshkent: bosim (ustunlar, gPa) va harorat (chiziq)', 'en': 'Tashkent: pressure (bars, hPa) and temperature (line)'} if pw else
+               {'ru': 'Ташкент: температура воздуха каждые 3 часа, °C · максимум и минимум дня', 'uz': 'Toshkent: har 3 soatdagi havo harorati, °C · kun maksimumi va minimumi', 'en': 'Tashkent: air temperature every 3 h, °C · daily high and low'} if tw else
+               {'ru': 'Ташкент: ветер каждые 3 часа, м/с (столбики) и куда дует (стрелки)', 'uz': 'Toshkent: har 3 soatdagi shamol, m/s (ustunlar) va yo‘nalishi (strelkalar)', 'en': 'Tashkent: wind every 3 h, m/s (bars) and direction (arrows)'} if ww else
                {'ru': 'Ташкент: осадки за 3 часа (столбики, мм) и температура (линия)', 'uz': 'Toshkent: 3 soatlik yog‘in (ustunlar, mm) va harorat (chiziq)', 'en': 'Tashkent: precipitation per 3 h (bars, mm) and temperature (line)'})[self.L]
         F.text(x0, y0 + h + 0.016, cap, fontsize=12.5, fontweight='bold', color='#14233a', va='center', zorder=33)
         ax = F.add_axes([x0 + 0.022, y0, w - 0.022, h]); ax.set_zorder(33); ax.set_facecolor('none')
         x = (TAS[0] - d.lon[0]) / RES; y = (d.lat[0] - TAS[1]) / RES
         at = lambda a: float(map_coordinates(a, [[y], [x]], order=1, mode='nearest')[0])
         ks = np.arange(0, self.n + 0.01, 3.0); T = np.array([at(d.temp(self.h0 + k)) for k in ks])
-        if pw:
+        S = T   # the series the line, the dot and the label follow
+        if tw:   # 21.12.2026, the owner: «в динамике температуры снизу должна быть динамика температуры, а не осадков»
+            tlo_, thi_ = np.floor(T.min() / 2) * 2 - 2, np.ceil(T.max() / 2) * 2 + 3
+            cols = [self.tcls[int(np.clip(np.searchsorted(TE, t), 0, len(self.tcls) - 1))][:3] for t in T]
+            ax.bar(ks + 1.5, T - tlo_, bottom=tlo_, width=2.6, color=cols, alpha=0.9, zorder=2); ax.set_ylim(tlo_, thi_)
+            if tlo_ < 0 < thi_: ax.axhline(0, color='#14233a', lw=0.9, alpha=0.45, zorder=3)
+            tk = sorted({int(tlo_ + 2), 0 if tlo_ < 0 < thi_ else int(tlo_ + 2), int(thi_ - 3)}); ax.set_yticks(tk); ax.set_yticklabels([f"{v:+d}°".replace('+0°', '0°').replace('-', '−') for v in tk], fontsize=9.5, color='#8091a4')
+        elif ww:   # the wind: the speed in its class colour, the arrows where it blows to
+            U_ = np.array([at(d.wind(self.h0 + k)[0]) for k in ks]); V_ = np.array([at(d.wind(self.h0 + k)[1]) for k in ks]); S = np.hypot(U_, V_)
+            top = max(8.0, float(np.ceil(S.max() / 2) * 2 + 3))
+            cols = [W_C[int(np.clip(np.searchsorted(W_LEV, v, side='right') - 1, 0, len(W_C) - 1))] for v in S]
+            ax.bar(ks + 1.5, np.maximum(S, top * 0.015), width=2.6, color=cols, zorder=2); ax.set_ylim(0, top)
+            st = max(2, int(round(len(ks) / 28)))
+            for i in range(0, len(ks), st):
+                sp_ = max(S[i], 0.1); ax.annotate('', xy=(ks[i] + 1.5 + U_[i] / sp_ * self.n * 0.006, top * 0.9 + V_[i] / sp_ * top * 0.06), xytext=(ks[i] + 1.5 - U_[i] / sp_ * self.n * 0.006, top * 0.9 - V_[i] / sp_ * top * 0.06),
+                            arrowprops=dict(arrowstyle='-|>', color='#14233a', lw=1.3, mutation_scale=9), zorder=4)
+            ax.set_yticks([0, top // 2, top]); ax.set_yticklabels(['0', f"{top // 2:g}", f"{top:g}"], fontsize=9.5, color='#8091a4')
+        elif pw:
             V = np.array([at(d.pres(self.h0 + k)) for k in ks]); lo = min(1000, np.floor(V.min() / 5) * 5 - 5); hi = max(lo + 20, np.ceil(V.max() / 5) * 5 + 3)
             cols = [P_CMAP(float(np.clip((v - 980) / 70, 0, 1))) for v in V]; ax.bar(ks + 1.5, V - lo, bottom=lo, width=2.6, color=cols, zorder=2); ax.set_ylim(lo, hi)
             tk = [lo, (lo + hi) // 10 * 5 if False else None]; tk = list(np.linspace(lo, hi, 3).round()); ax.set_yticks(tk); ax.set_yticklabels([f"{v:.0f}" for v in tk], fontsize=9.5, color='#8091a4')
@@ -1111,10 +1130,18 @@ class Radar:
             if a > 0: ax.axvline(a, color='#d5dce5', lw=0.9, zorder=0)
             if b - a >= 6: ax.text((a + b) / 2, -0.1, f"{(WD[self.L] if full else short)[dd.weekday()]}\n{dd.day:02d}.{dd.month:02d}", transform=ax.get_xaxis_transform(), fontsize=fs, color='#5b6b7e', ha='center', va='top', linespacing=1.1)
         ax.set_xticks([])
-        tx = ax.twinx(); tx.set_zorder(34); tlo, thi = T.min(), T.max(); pad = max(2, (thi - tlo) * 0.25)
-        tx.plot(ks, T, color='#e0642a', lw=2.2, zorder=6, solid_capstyle='round'); tx.set_ylim(tlo - pad, thi + pad); tx.set_xlim(0, self.n)
+        tx = ax.twinx(); tx.set_zorder(34); tlo, thi = S.min(), S.max(); pad = max(2, (thi - tlo) * 0.25)
+        tx.plot(ks, S, color='#e0642a' if not ww else '#14233a', lw=2.2 if not ww else 1.4, alpha=1 if not ww else 0.0, zorder=6, solid_capstyle='round'); tx.set_xlim(0, self.n)
+        tx.set_ylim(*(ax.get_ylim() if (tw or ww) else (tlo - pad, thi + pad)))
         tx.set_yticks([]); [sp.set_visible(False) for sp in tx.spines.values()]
-        self.tc = dict(ks=ks, T=T, cur=ax.axvspan(0, 3, color='#ff8a3d', alpha=0.25, lw=0, zorder=1),
+        if tw:   # the high and the low of every day
+            for dd, a, b in days:
+                m_ = (ks >= a) & (ks < b)
+                if m_.sum() < 3: continue
+                i1 = np.where(m_)[0][np.argmax(T[m_])]; i0 = np.where(m_)[0][np.argmin(T[m_])]; f_ = lambda v: f"{v:+.0f}°".replace('+0°', '0°').replace('-0°', '0°').replace('-', '−')
+                tx.text(ks[i1], T[i1] + (thi_ - tlo_) * 0.05, f_(T[i1]), fontsize=9.5, fontweight='bold', color='#c0392b', ha='center', va='bottom', zorder=7)
+                tx.text(ks[i0], tlo_ + (thi_ - tlo_) * 0.03, f_(T[i0]), fontsize=9, fontweight='bold', color='#2f62d9', ha='center', va='bottom', zorder=7)
+        self.tc = dict(ks=ks, T=S, unit=('wind' if ww else 'deg'), cur=ax.axvspan(0, 3, color='#ff8a3d', alpha=0.25, lw=0, zorder=1),
                        fr=ax.add_patch(plt.Rectangle((0, ax.get_ylim()[0]), 3, ax.get_ylim()[1] - ax.get_ylim()[0], fill=False, ec='#ff8a3d', lw=2, zorder=5)),
                        dot=tx.plot([0], [T[0]], 'o', ms=8, color='#e0642a', mec='white', mew=2, zorder=8)[0],
                        lab=tx.text(0, T[0], '', fontsize=13, fontweight='bold', color='#e0642a', ha='left', va='bottom', zorder=9))
@@ -1124,7 +1151,7 @@ class Radar:
         c['cur'].set_x(k0) if hasattr(c['cur'], 'set_x') else None
         try: c['cur'].set_xy([[k0, 0], [k0, 1], [k0 + 3, 1], [k0 + 3, 0], [k0, 0]])
         except Exception: pass
-        c['fr'].set_x(k0); c['dot'].set_data([h], [t]); c['lab'].set_position((h + self.n * 0.006, t)); c['lab'].set_text(f"{t:+.0f}°".replace('+0°', '0°').replace('-0°', '0°'))
+        c['fr'].set_x(k0); c['dot'].set_data([h], [t]); c['lab'].set_position((h + self.n * 0.006, t)); c['lab'].set_text(f"{t:.0f} {({'ru': 'м/с', 'uz': 'm/s', 'en': 'm/s'})[self.L]}" if c.get('unit') == 'wind' else f"{t:+.0f}°".replace('+0°', '0°').replace('-0°', '0°'))
 
     def days_update(self, h):
         for a, b, bg, fill, t1, t2, x, w in self.dstrip:
