@@ -509,20 +509,13 @@ class Globe:
             z0 = (tt >= 0).astype(np.uint8); e0 = cv2.dilate(((z0 != np.roll(z0, 1, 0)) | (z0 != np.roll(z0, 1, 1))).astype(np.uint8), np.ones((2, 2), np.uint8)) > 0
             e0 &= inside_; img[e0] = img[e0] * 0.15 + 255 * 0.85
         elif PRODUCT == 'pr':
-            # 21.12.2026: the cyclones and anticyclones film (BBC): the sea-level pressure as a soft wash — red where it is low, blue where it is high
-            if D.P is not None:
-                pp = cv2.remap(cv2.GaussianBlur(at(D, D.P, D.ts, hour).astype(np.float32), (0, 0), 1.2 * sg), fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
-                lo_ = np.clip((1012 - pp) / 32, 0, 1)[..., None]; hi_ = np.clip((pp - 1016) / 36, 0, 1)[..., None]
-                img = img * (1 - 0.16 * lo_) + np.array([70, 70, 215], np.float32) * 0.16 * lo_   # 21.12.2026 (the owner: «не профессионально»): a whisper of colour, the isobars carry the chart
-                img = img * (1 - 0.16 * hi_) + np.array([200, 110, 40], np.float32) * 0.16 * hi_
-            # 21.12.2026 14:40 (the owner: «заливку внутри циклонов по температуре»): inside every cyclone and anticyclone the air's temperature as a colour,
-            # fading out at its edge — so it shows which centre brings the cold and which the warmth
-            if TRACKS:
-                M = cyc_mask(D, hour)
-                if M is not None:
-                    Tg = cv2.GaussianBlur(at(D, D.T, D.ts, hour).astype(np.float32), (0, 0), 1.5 * sg)
-                    tt = cv2.remap(Tg, fx, fy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP); mm = cv2.remap(M, fx, fy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)[..., None]
-                    img = img * (1 - 0.5 * mm) + temp_bgr(tt) * 0.5 * mm
+            # 21.12.2026 14:50 (the owner: «нужна заливка циклонов как у температуры»): the cyclones film coloured as the temperature film —
+            # the same 4 °C classes over the whole map (a little lighter, so the isobars and the letters read), the 0 °C line white
+            ci = np.floor((tt + 32) / 4).astype(np.int32); tc = t_rgb(ci * 4.0 - 30.0)[..., ::-1]
+            a_ = 0.72; img = img * (1 - a_) + tc * a_
+            e = edges(ci); img[e] = img[e] * 0.85
+            z0 = (tt >= 0).astype(np.uint8); e0 = cv2.dilate(((z0 != np.roll(z0, 1, 0)) | (z0 != np.roll(z0, 1, 1))).astype(np.uint8), np.ones((2, 2), np.uint8)) > 0
+            e0 &= inside_; img[e0] = img[e0] * 0.2 + 255 * 0.8
         else:
             # clouds: a plain grey-blue veil (no texture: a chart, not a photo)
             ca = (np.clip((cc - 0.30) / 0.70, 0, 1) * 0.55)[..., None]
@@ -1292,17 +1285,16 @@ def comment(c, G, t, cam, lang, sc, Tf, Rf):
 def legend_pr(c, G, lang, sc):
     """the cyclones film's legend: the pressure wash, the isobars, the centres and their paths"""
     ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5); x0, y0 = legend_card(c, G, sc, 900 * sc, 172 * sc); hl = HL[lang]
-    T = {'uz': ('Dengiz sathidagi bosim, gPa', 'past', 'yuqori', 'chiziqlar — izobaralar, har 4 gPa', 'siklon', 'antisiklon', 'markazning yo‘li'),
-         'ru': ('Давление на уровне моря, гПа', 'низкое', 'высокое', 'линии — изобары через 4 гПа', 'циклон', 'антициклон', 'путь центра · стрелка — куда идёт'),
-         'en': ('Sea-level pressure, hPa', 'low', 'high', 'lines — isobars every 4 hPa', 'low', 'high', 'the path · arrow: where it goes')}[lang]
+    T = {'uz': ('Dengiz sathidagi bosim, gPa', 'past', 'yuqori', 'chiziqlar — izobaralar, har 4 gPa; qanchalik zich bo‘lsa, shamol kuchli', 'siklon', 'antisiklon', 'markazning yo‘li'),
+         'ru': ('Давление на уровне моря, гПа', 'низкое', 'высокое', 'линии — изобары через 4 гПа, цифры — давление; чем гуще, тем сильнее ветер', 'циклон', 'антициклон', 'путь центра · стрелка — куда идёт'),
+         'en': ('Sea-level pressure, hPa', 'low', 'high', 'lines — isobars every 4 hPa; the closer, the stronger the wind', 'low', 'high', 'the path · arrow: where it goes')}[lang]
     font(c, 14 * sc); c.set_source_rgb(*ink); c.move_to(x0 + 18 * sc, y0 + 26 * sc); c.show_text(T[0])
     xa, wa = x0 + 18 * sc, 420 * sc
-    for k_ in range(70):
-        v = 980 + k_; lo_ = min(1, max(0, (1012 - v) / 32)); hi_ = min(1, max(0, (v - 1016) / 36)); bg = np.array([0.95, 0.94, 0.91])
-        cc_ = bg * (1 - 0.62 * lo_) + np.array([0.84, 0.27, 0.27]) * 0.62 * lo_; cc_ = cc_ * (1 - 0.62 * hi_) + np.array([0.16, 0.43, 0.78]) * 0.62 * hi_
-        c.set_source_rgb(*cc_); c.rectangle(xa + k_ * wa / 70, y0 + 36 * sc, wa / 70 + 0.6, 18 * sc); c.fill()
+    c.set_source_rgba(0.12, 0.17, 0.27, 0.8); c.set_line_width(1.6 * sc)
+    for d_ in (0, 12):   # two isobars with a value, as on the map
+        c.move_to(xa, y0 + (52 + d_) * sc); c.curve_to(xa + 60 * sc, y0 + (40 + d_) * sc, xa + 120 * sc, y0 + (64 + d_) * sc, xa + 180 * sc, y0 + (52 + d_) * sc); c.stroke()
+    font(c, 11 * sc); c.set_source_rgb(0.98, 0.98, 0.97); rrect(c, xa + 70 * sc, y0 + 45 * sc, 34 * sc, 15 * sc, 3 * sc); c.fill(); c.set_source_rgb(0.12, 0.17, 0.27); c.move_to(xa + 74 * sc, y0 + 56 * sc); c.show_text('1024')
     font(c, 11.5 * sc, False); c.set_source_rgb(*mut)
-    for v in range(980, 1051, 10): s_ = str(v); c.move_to(xa + (v - 980) / 70 * wa - tw(c, s_) / 2, y0 + 70 * sc); c.show_text(s_)
     c.move_to(xa, y0 + 88 * sc); c.show_text(T[3])
     xb = x0 + 480 * sc
     for k_, (ch, col, nm) in enumerate(((hl[0], (0.85, 0.18, 0.2), T[4]), (hl[1], (0.16, 0.38, 0.86), T[5]))):
@@ -1311,14 +1303,15 @@ def legend_pr(c, G, lang, sc):
     yy = y0 + 94 * sc; c.set_dash([2 * sc, 7 * sc]); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(3.2 * sc); c.set_source_rgb(0.16, 0.38, 0.86); c.move_to(xb + 2 * sc, yy); c.line_to(xb + 30 * sc, yy); c.stroke(); c.set_dash([])
     font(c, 13 * sc, False); c.set_source_rgb(*ink); c.move_to(xb + 40 * sc, yy + 5 * sc); c.show_text(T[6])
     # 21.12.2026 (the owner: «легенду, чтобы знать, где действует холод и тепло»): the colour inside the centres — the air's temperature
-    TT = {'uz': ('Markazlar ichidagi rang — havo harorati, °C', 'sovuq', 'iliq', 'kvadratlar — chetidagi eng sovuq va iliq havo'),
-          'ru': ('Цвет внутри центров — температура воздуха, °C', 'холод', 'тепло', 'квадратики — самый холодный и тёплый воздух на краю'),
-          'en': ('The colour inside the centres — the air temperature, °C', 'cold', 'warm', 'squares — the coldest and warmest air at the edge')}[lang]
+    TT = {'uz': ('Rang — havo harorati, °C (oq chiziq — 0°)', 'sovuq', 'iliq', 'kvadratlar — markaz chetidagi eng sovuq va iliq havo'),
+          'ru': ('Цвет — температура воздуха, °C (белая линия — 0°)', 'холод', 'тепло', 'квадратики — самый холодный и тёплый воздух у центра'),
+          'en': ('Colour — the air temperature, °C (white line — 0°)', 'cold', 'warm', 'squares — the coldest and warmest air by the centre')}[lang]
     font(c, 13 * sc); c.set_source_rgb(*ink); c.move_to(x0 + 18 * sc, y0 + 120 * sc); c.show_text(TT[0])
-    xr, wr = x0 + 18 * sc, 440 * sc; vv = np.linspace(-30, 32, 124); cols = temp_bgr(vv)
-    for k_, cc_ in enumerate(cols): c.set_source_rgb(cc_[2] / 255, cc_[1] / 255, cc_[0] / 255); c.rectangle(xr + k_ * wr / len(vv), y0 + 128 * sc, wr / len(vv) + 0.6, 16 * sc); c.fill()
+    xr, wr = x0 + 18 * sc, 440 * sc; nC = 18
+    for k_ in range(nC):
+        cc_ = np.asarray(t_rgb(np.array([k_ * 4.0 - 30.0])))[0] / 255; c.set_source_rgb(*cc_[:3]); c.rectangle(xr + k_ * wr / nC + 0.5, y0 + 128 * sc, wr / nC - 1, 16 * sc); c.fill()
     font(c, 11 * sc, False); c.set_source_rgb(*mut)
-    for v in (-30, -20, -10, 0, 10, 20, 30): s_ = (f'+{v}' if v > 0 else str(v).replace('-', '−')); c.move_to(xr + (v + 30) / 62 * wr - tw(c, s_) / 2, y0 + 160 * sc); c.show_text(s_)
+    for k_ in range(0, nC, 2): v = k_ * 4 - 32; s_ = (f'+{v}' if v > 0 else str(v).replace('-', '−')); c.move_to(xr + k_ * wr / nC - tw(c, s_) / 2, y0 + 160 * sc); c.show_text(s_)
     font(c, 12 * sc); c.set_source_rgb(0.16, 0.3, 0.72); c.move_to(xr + wr + 14 * sc, y0 + 141 * sc); c.show_text('◀ ' + TT[1]); c.set_source_rgb(0.85, 0.35, 0.1); c.move_to(xr + wr + 90 * sc, y0 + 141 * sc); c.show_text(TT[2] + ' ▶')
     font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(xr + wr + 14 * sc, y0 + 160 * sc); c.show_text(TT[3])
     c.move_to(x0 + 700 * sc, y0 + 120 * sc); c.show_text('© ECMWF Open Data · IFS HRES')
