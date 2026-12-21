@@ -1228,7 +1228,7 @@ def comment(c, G, t, cam, lang, sc, Tf, Rf):
 
 def legend_pr(c, G, lang, sc):
     """the cyclones film's legend: the pressure wash, the isobars, the centres and their paths"""
-    ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5); x0, y0 = legend_card(c, G, sc, 900 * sc, 110 * sc); hl = HL[lang]
+    ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5); x0, y0 = legend_card(c, G, sc, 900 * sc, 116 * sc); hl = HL[lang]
     T = {'uz': ('Dengiz sathidagi bosim, gPa', 'past', 'yuqori', 'chiziqlar — izobaralar, har 4 gPa', 'siklon', 'antisiklon', 'markazning yo‘li'),
          'ru': ('Давление на уровне моря, гПа', 'низкое', 'высокое', 'линии — изобары через 4 гПа', 'циклон', 'антициклон', 'путь центра · стрелка — куда идёт'),
          'en': ('Sea-level pressure, hPa', 'low', 'high', 'lines — isobars every 4 hPa', 'low', 'high', 'the path · arrow: where it goes')}[lang]
@@ -1240,14 +1240,14 @@ def legend_pr(c, G, lang, sc):
         c.set_source_rgb(*cc_); c.rectangle(xa + k_ * wa / 70, y0 + 36 * sc, wa / 70 + 0.6, 18 * sc); c.fill()
     font(c, 11.5 * sc, False); c.set_source_rgb(*mut)
     for v in range(980, 1051, 10): s_ = str(v); c.move_to(xa + (v - 980) / 70 * wa - tw(c, s_) / 2, y0 + 70 * sc); c.show_text(s_)
-    c.move_to(xa, y0 + 92 * sc); c.show_text(T[3])
+    c.move_to(xa, y0 + 88 * sc); c.show_text(T[3])
     xb = x0 + 480 * sc
     for k_, (ch, col, nm) in enumerate(((hl[0], (0.85, 0.18, 0.2), T[4]), (hl[1], (0.16, 0.38, 0.86), T[5]))):
         yy = y0 + (34 + 30 * k_) * sc; font(c, 24 * sc); c.set_source_rgb(*col); c.move_to(xb + 14 * sc - tw(c, ch) / 2, yy + 8 * sc); c.show_text(ch)   # the letters as on the map
         font(c, 13 * sc, False); c.set_source_rgb(*ink); c.move_to(xb + 34 * sc, yy + 5 * sc); c.show_text(nm)
     yy = y0 + 94 * sc; c.set_dash([2 * sc, 7 * sc]); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(3.2 * sc); c.set_source_rgb(0.16, 0.38, 0.86); c.move_to(xb + 2 * sc, yy); c.line_to(xb + 30 * sc, yy); c.stroke(); c.set_dash([])
     font(c, 13 * sc, False); c.set_source_rgb(*ink); c.move_to(xb + 40 * sc, yy + 5 * sc); c.show_text(T[6])
-    font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(xb + 220 * sc, y0 + 99 * sc); c.show_text('© ECMWF Open Data · IFS HRES')
+    font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(xa, y0 + 104 * sc); c.show_text('© ECMWF Open Data · IFS HRES')
 
 
 def legend_card(c, G, sc, wC, hC):
