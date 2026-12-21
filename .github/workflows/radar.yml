@@ -30,7 +30,7 @@ jobs:
           B="npz/prob.npz npz/wx.npz --langs ru,uz --which temp,wind --step3 --fps 12 --hours 360 --sub 1"
           (timeout 3300 $R radar/r15 $B) > log_t.txt 2>&1 &
           # 21.12.2026: the «board» (the map of Uzbekistan + the regions on the right, as the fog film), 72 h and 15 days
-          (timeout 3000 $R radar/b72 npz/prob.npz npz/wx.npz --langs ru,uz --which precip,temp,wind --step3 --fps 12 --sub 4 --layout board; timeout 3000 $R radar/b15 $A --hours 360 --sub 1 --layout board) > log_b.txt 2>&1 &
+          (timeout 3000 $R radar/b72 npz/prob.npz npz/wx.npz --langs ru,uz --which precip,temp,wind --step3 --fps 12 --sub 4 --layout board; timeout 1500 $R radar/b72en npz/prob.npz npz/wx.npz --langs en --which precip --step3 --fps 12 --sub 4 --layout board && cp radar/b72en/radar_precip_en.mp4 radar/b72/ && rm -rf radar/b72en; timeout 3000 $R radar/b15 $A --hours 360 --sub 1 --layout board) > log_b.txt 2>&1 &
           wait; tail -n 3 log_r.txt log_m.txt log_t.txt log_b.txt
           cd radar && git init -q && git checkout -q -b radar && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar $(date -u +%F' '%H:%M)"

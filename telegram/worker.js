@@ -2072,7 +2072,9 @@ async function enKeep(env, key, text, video) { await langKeep(env, key, 'en', te
 async function sendLangPost(env, chat, o) {  // «Русский» / «English» under a channel post: the videos of that language with the text, as one post
   const t = o.t || '', fit = t.replace(/<[^>]+>/g, '').length <= 1024, v = (o.v || []).filter(Boolean);
   if (v.length > 1) { const r = await tg(env, 'sendMediaGroup', { chat_id: chat, nosig: true, media: v.slice(0, 10).map((u, i) => ({ type: 'video', media: u, supports_streaming: true, ...(i === 0 && fit && t ? { caption: t, parse_mode: 'HTML' } : {}) })) }); if (r.ok && (fit || !t)) return r; }
-  else if (v.length === 1) { const r = await tg(env, 'sendVideo', { chat_id: chat, video: v[0], supports_streaming: true, nosig: true, ...(fit && t ? { caption: t, parse_mode: 'HTML' } : {}) }); if (r.ok && (fit || !t)) return r; }
+  else if (v.length === 1) { let r = await tg(env, 'sendVideo', { chat_id: chat, video: v[0], supports_streaming: true, nosig: true, ...(fit && t ? { caption: t, parse_mode: 'HTML' } : {}) });
+    if (!r.ok && /HTTP URL content|too big|file is too/i.test(r.description || '')) r = await sendBranchVideo(env, chat, v[0], fit ? t : '', null, 'lp_' + v[0].replace(/[^a-z0-9]+/gi, '_').slice(-60));   // 21.12.2026: a film over 20 MB is uploaded
+    if (r.ok && (fit || !t)) return r; }
   return tg(env, 'sendMessage', { chat_id: chat, text: t || '—', parse_mode: 'HTML', nosig: true, disable_web_page_preview: true });
 }  // the English version of a channel post (and its English video, when there is one)
 const EN_BTN = k => ({ text: '🌐 English', url: `https://t.me/ObHavo_ECMWF_bot?start=en_${k}` }), RU_BTN = k => ({ text: '🌐 Русский', url: `https://t.me/ObHavo_ECMWF_bot?start=ru_${k}` });
@@ -2186,17 +2188,21 @@ async function chanRadar(env, now, day) {
     // 21.12.2026 16:34 (the owner: «это надо убрать … текст анализа в виде комментария под постом и какая температура будет в течение текущего дня»):
     // ONE video — Uzbekistan's regions board (72 h, precipitation) — with a short caption, and the analysis as a reply right under it:
     // the precipitation comment, then today's temperature in the morning / day / evening for the 14 regions
-    const m = info.meta, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString(), an = (m.analysis || {}).ru || {};   // 17:46 (the owner): in Russian
-    const vid = `https://raw.githubusercontent.com/${REPO}/${info.sha}/b72/radar_precip_ru.mp4`;
-    const cap = `📡 <b>Радар · 72 часа · Узбекистан</b>\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}\n\n👇 Анализ и температура на сегодня — под постом` + LINKS_RU;
-    let r = await tg(env, 'sendVideo', { chat_id: CHAN, video: vid, caption: cap, parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080, nosig: true, reply_markup: chanKb('radar') });
-    if (!r.ok && /HTTP URL content|too big/i.test(r.description || '')) r = await sendBranchVideo(env, CHAN, vid, cap, chanKb('radar'), `radar_b72_${day}.mp4`);
+    // 18:01 (the owner): the video and the text in Uzbek; «Русский» / «English» under the post give the same post in that language (its video, caption, analysis and today's temperatures)
+    const m = info.meta, end = new Date(Date.parse(m.start) + m.hours * 3600e3).toISOString(), f = v => (v > 0 ? '+' : '') + String(v).replace('-', '−') + '°';
+    const Q = { uz: ['📡 <b>Radar · 72 soat · O‘zbekiston</b>', '👇 Tahlil va bugungi harorat — post ostida', '💬 <b>Tahlil · 72 soat</b>', '🌡 <b>Bugun kun davomida harorat</b> (ertalab 08 · kunduzi 14 · kechqurun 20):', LINKS_UZ],
+      ru: ['📡 <b>Радар · 72 часа · Узбекистан</b>', '👇 Анализ и температура на сегодня — под постом', '💬 <b>Анализ · 72 часа</b>', '🌡 <b>Температура сегодня в течение дня</b> (утром 08 · днём 14 · вечером 20):', LINKS_RU],
+      en: ['📡 <b>Radar · 72 hours · Uzbekistan</b>', '', '💬 <b>Analysis · 72 hours</b>', '🌡 <b>Temperature today</b> (morning 08 · day 14 · evening 20):', '\n\n📣 Channel: @osmon_obhavo\n🤖 Bot: @ObHavo_ECMWF_bot'] };
+    const cap = L => [Q[L][0] + `\n🗓 ${fmtTk(m.start)} → ${fmtTk(end)}`, Q[L][1]].filter(Boolean).join('\n\n') + Q[L][4];
+    const body = L => { const an = (m.analysis || {})[L] || (m.analysis || {}).ru || {}, T = m.today && m.today.regions || [];
+      const tl = T.map(x => `• ${esc(x[L] || x.ru)}: ${f(x.t[0])} · ${f(x.t[1])} · ${f(x.t[2])}`).join('\n');
+      return [Q[L][2], an.p ? `🌧 ${esc(an.p)}` : '', an.t ? `🌡 ${esc(an.t)}` : '', tl ? `${Q[L][3]}\n${tl}` : ''].filter(Boolean).join('\n\n'); };
+    const vid = L => `https://raw.githubusercontent.com/${REPO}/${info.sha}/b72/radar_precip_${L}.mp4`;
+    for (const L of ['ru', 'en']) await langKeep(env, 'radar', L, cap(L).replace(/\n\n👇[^\n]*/, '') + '\n\n' + body(L), [vid(L)]);
+    let r = await tg(env, 'sendVideo', { chat_id: CHAN, video: vid('uz'), caption: cap('uz'), parse_mode: 'HTML', supports_streaming: true, width: 1920, height: 1080, nosig: true, reply_markup: chanKb('radar') });
+    if (!r.ok && /HTTP URL content|too big/i.test(r.description || '')) r = await sendBranchVideo(env, CHAN, vid('uz'), cap('uz'), chanKb('radar'), `radar_b72_${day}.mp4`);
     if (!r.ok) { console.log('chan radar', r.description); await specNote(env, `radar_${day}`, `📡 Радар не ушёл в канал: ${r.description}`).catch(() => {}); await setKv(env, key, ''); return; }
-    const T = m.today && m.today.regions || [], f = v => (v > 0 ? '+' : '') + String(v).replace('-', '−') + '°';
-    const tl = T.map(x => `• ${esc(x.ru)}: ${f(x.t[0])} · ${f(x.t[1])} · ${f(x.t[2])}`).join('\n');
-    const txt = [`💬 <b>Анализ · 72 часа</b>`, an.p ? `🌧 ${esc(an.p)}` : '', an.t ? `🌡 ${esc(an.t)}` : '',
-      tl ? `🌡 <b>Температура сегодня в течение дня</b> (утром 08 · днём 14 · вечером 20):\n${tl}` : ''].filter(Boolean).join('\n\n');
-    await tg(env, 'sendMessage', { chat_id: CHAN, text: txt.slice(0, 4000), parse_mode: 'HTML', nosig: true, disable_notification: true, disable_web_page_preview: true,
+    await tg(env, 'sendMessage', { chat_id: CHAN, text: body('uz').slice(0, 4000), parse_mode: 'HTML', nosig: true, disable_notification: true, disable_web_page_preview: true,
       reply_parameters: { message_id: r.result.message_id } });
   }
   // the groups of the bot: the same album in the group's language, a few groups per tick
@@ -3240,8 +3246,9 @@ async function specTick(env) {
   // 21.12.2026 (the owner): «весь мир циклон и антициклон, как в BBC, с комментариями» — the cyclones film goes first, at 19:30; the world, Europe and Asia 15-day films no longer go
   // 21.12.2026 13:52 (the owner: «поставь на ежедневную основу отправку в канал про циклоны короткими комментариями … отправь сегодняшнюю»): every day at 19:30,
   // the channel only, the caption with the film's short Uzbekistan comments (world_pr_cap_uz.json); today at once
-  if (now.getUTCHours() * 60 + now.getUTCMinutes() >= (day === '2026-12-21' ? 840 : 1170)) daily.unshift({ id: 'world7pr_' + day, branch: 'world7', file: 'world_pr_{L}.mp4', chanOnly: true, chanRu: true, capJson: 'world_pr_cap_ru.json', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: J => { const ln = (J && J.lines || []).map(x => '• ' + x).join('\n');
-    return { uz: `🌀 <b>Siklonlar va antisiklonlar · ${dd} ${MO.uz[mm]}</b>\nDunyo bo‘ylab bosim markazlari va O‘zbekistondagi hafta — video ichida izohlar bilan. ECMWF IFS.` + LINKS_UZ,
+  if (now.getUTCHours() * 60 + now.getUTCMinutes() >= (day === '2026-12-21' ? 840 : 1170)) daily.unshift({ id: 'world7pr_' + day, branch: 'world7', file: 'world_pr_{L}.mp4', chanOnly: true, enFile: true, capJson: ['world_pr_cap_uz.json', 'world_pr_cap_ru.json', 'world_pr_cap_en.json'], after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: J => { const ls_ = L => ((J && J[L] && J[L].lines) || []).map(x => '• ' + x).join('\n'), ln = ls_('ru'), lu = ls_('uz'), le = ls_('en');
+    return { uz: `🌀 <b>Siklonlar va antisiklonlar · ${dd} ${MO.uz[mm]}</b>` + (lu ? `\n\n<b>O‘zbekiston:</b>\n${lu}` : '') + `\n\nDunyo bo‘ylab bosim markazlari va O‘zbekistondagi hafta — video ichida izohlar bilan. ECMWF IFS.` + LINKS_UZ,
+      en: `🌀 <b>Cyclones and anticyclones · ${dd} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mm] || ''}</b>` + (le ? `\n\n<b>Uzbekistan:</b>\n${le}` : '') + `\n\nPressure centres around the world and the week in Uzbekistan — with comments in the video. ECMWF IFS.\n\n📣 Channel: @osmon_obhavo\n🤖 Bot: @ObHavo_ECMWF_bot`,
       ru: `🌀 <b>Циклоны и антициклоны · ${dd} ${MO.ru[mm]}</b>` + (ln ? `\n\n<b>Узбекистан:</b>\n${ln}` : '') + `\n\nЦентры давления по миру и неделя в Узбекистане — с комментариями в видео. ECMWF IFS.` + LINKS_RU }; } });
   const all = [];
   if (now.getUTCHours() * 60 + now.getUTCMinutes() >= 1215 && [1, 3, 5].includes(now.getUTCDay())) daily.push({ id: 'expl_' + day,   // 20.12.2026: Mon, Wed, Fri
@@ -3263,6 +3270,14 @@ async function specTick(env) {
     const st_ = JSON.parse((await kv(env, 'spec_world7pr_2026-12-21')) || '{}'), mid = st_.mid && st_.mid.uz, cu = st_.cap && st_.cap.uz;
     if (mid && cu) { const r = await tg(env, 'editMessageCaption', { chat_id: CHAN, message_id: mid, caption: cu.includes('@osmon_obhavo') ? cu : cu + LINKS_UZ, parse_mode: 'HTML', reply_markup: chanKb('world7pr') }); budget--;
       if (r.ok || /not modified/.test(r.description || '')) await setKv(env, 'links_pr_1221', '1'); }
+  }
+  // 21.12.2026 18:01 (the owner: «мне нужно видео на узбекском и снизу кнопки на русский и английский»): if today's post went out in Russian, it is posted again in Uzbek
+  if (!(await kv(env, 'repost_pr_ru_1221'))) await setKv(env, 'repost_pr_ru_1221', 'skipped');   // the Russian repost is cancelled
+  if (!(await kv(env, 'repost_pr_uz_1221'))) {   // once the film is built with its English version: the post again, Uzbek, with «Русский» / «English» (text + video)
+    const b7 = await ghApi(env, 'branches/world7').then(r => r.ok ? r.json() : null).catch(() => null); budget--;
+    if (b7 && b7.commit && Date.parse(b7.commit.commit.committer.date) > Date.parse('2026-12-21T13:10:00Z')) { const old = JSON.parse((await kv(env, 'spec_world7pr_2026-12-21')) || '{}'), mid = old.mid && (old.mid.uz || old.mid.ru);
+      if (mid) await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: mid }).catch(() => {}); await setKv(env, 'spec_world7pr_2026-12-21', '{}'); budget--;
+      await setKv(env, 'repost_pr_uz_1221', new Date().toISOString()); }
   }
   // 21.12.2026 17:58 (the owner: «видео циклонов поменяешь?»): today's Uzbek cyclones post is deleted from the channel and posted again in Russian (S.chanRu)
   if ((await kv(env, 'repost_pr_1221')) && !(await kv(env, 'repost_pr_ru_1221'))) {
@@ -3286,7 +3301,9 @@ async function specTick(env) {
     if (!st.fid) {  // the channel first (uz); its file id serves everyone after
       const b = await ghApi(env, `branches/${S.branch}`).then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha; budget--;
       if (!sha || (S.after && Date.parse(b.commit.commit.committer.date) < Date.parse(S.after))) { if (/^(short_|uz7_|world_|expl_)/.test(S.id)) await specNote(env, S.id + '_wait', `⏳ Пост «${S.id}» ждёт сборку: ветка ${S.branch} ${sha ? 'от ' + b.commit.commit.committer.date.slice(0, 16) + 'Z, нужна после ' + S.after.slice(0, 16) + 'Z' : 'не найдена'}.`); continue; }  // only a build made after S.after
-      if (typeof S.cap === 'function') { const J = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/${S.capJson}`).then(r => r.ok ? r.json() : null).catch(() => null); budget--; if (!J) continue; st.cap = S.cap(J); }
+      if (typeof S.cap === 'function') { const gj = f => fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/${f}`).then(r => r.ok ? r.json() : null).catch(() => null);
+        let J; if (Array.isArray(S.capJson)) { J = {}; for (const f of S.capJson) { J[(f.match(/_(uz|ru|en)\.json$/) || [])[1]] = await gj(f); budget--; } if (!J.uz && !J.ru) continue; } else { J = await gj(S.capJson); budget--; if (!J) continue; }
+        st.cap = S.cap(J); }
       st.fid = {};
       const c0 = st.cap || S.cap, ek = S.id.split('_')[0];
       let sgx = ''; if (/^short_m_/.test(S.id)) {  // «today in 14 regions»: the day's signals go into the caption itself
@@ -3295,7 +3312,7 @@ async function specTick(env) {
         sgx = A && A.adm1 ? { uz: signalsL(A, 0, 'uz'), ru: signalsL(A, 0, 'ru'), en: signalsL(A, 0, 'en') } : ''; void nm;
       }
       const capL = L => [(c0 || {})[L] || '', sgx ? sgx[L] : ''].filter(Boolean).join('\n\n');
-      await langKeep(env, ek, 'ru', capL('ru'), [`https://raw.githubusercontent.com/${REPO}/${sha}/${S.file.replace('{L}', 'ru')}`]); if (c0 && c0.en) await langKeep(env, ek, 'en', capL('en'));
+      await langKeep(env, ek, 'ru', capL('ru'), [`https://raw.githubusercontent.com/${REPO}/${sha}/${S.file.replace('{L}', 'ru')}`]); if (c0 && c0.en) await langKeep(env, ek, 'en', capL('en'), S.enFile ? [`https://raw.githubusercontent.com/${REPO}/${sha}/${S.file.replace('{L}', 'en')}`] : []);
       const CL = S.chanRu ? 'ru' : 'uz';   // 21.12.2026 17:46 (the owner: «на русском языке писать надо»): the cyclones post goes to the channel in Russian
       for (const L of ['uz', 'ru']) {
         const url = `https://raw.githubusercontent.com/${REPO}/${sha}/${S.file.replace('{L}', L)}`;

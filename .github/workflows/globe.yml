@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix: {product: [pr, wx, tw], lang: [uz, ru], orient: [h]}   # 21.12.2026 (the owner): one horizontal film (GLOBE_VERT stays in the code)   # 21.12.2026: + pr (cyclones and anticyclones with comments) and the vertical films
+      matrix: {product: [pr, wx, tw], lang: [uz, ru], orient: [h], include: [{product: pr, lang: en, orient: h}]}   # 21.12.2026 18:01: + the English cyclones film (the channel's «English» button)   # 21.12.2026 (the owner): one horizontal film (GLOBE_VERT stays in the code)   # 21.12.2026: + pr (cyclones and anticyclones with comments) and the vertical films
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
