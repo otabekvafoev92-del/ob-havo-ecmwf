@@ -88,7 +88,7 @@ FLY = 4.0
 # 20.12.2026 (the owner): the world on its own (GLOBE_SET=world: world → America → Europe → Asia → back to the world, no cards);
 # Uzbekistan is a video of its own (tools/tv_dyn.py)
 WORLD_ONLY = os.environ.get('GLOBE_SET') == 'world'
-if WORLD_ONLY: PARTS = PARTS[:4] + ([('uzpr', 24.0, 4, None, lambda u: (64 + 4 * ease(u), 45, 4.2))] if os.environ.get('GLOBE_UZPART') == '1' else []) + [('world2', 14.0, 0, None, lambda u: (60, 15, 1.0 + 0.04 * u))]
+if WORLD_ONLY: PARTS = PARTS[:4] + ([('uzpr', 24.0, 4, None, lambda u: (55 + 3 * ease(u), 37, 4.0))] if os.environ.get('GLOBE_UZPART') == '1' else []) + [('world2', 14.0, 0, None, lambda u: (60, 15, 1.0 + 0.04 * u))]
 # 21.12.2026 (the owner: «комментарии про циклон и антициклон в Узбекистане — как себя будет вести, сколько дней, откуда придёт»): the cyclones film flies to Central Asia
 # (GLOBE_UZPART=1) and tells Uzbekistan's story there
 OUT_PREFIX = ('world' if WORLD_ONLY else 'globe') + ('_v' if VERT else '')
@@ -1307,11 +1307,11 @@ def comment(c, G, t, cam, lang, sc, Tf, Rf):
     if not lines: return
     font(c, 21 * sc); w = max(tw(c, s_) for _, s_ in lines) + 70 * sc; h = (24 + 34 * len(lines)) * sc
     w = min(w, G.W - 48 * sc); x0 = 24 * sc; y0 = G.H - (LEG_H - 30) * sc - h
-    c.set_source_rgba(*NAVY, 0.88 * a); rrect(c, x0, y0, w, h, 14 * sc); c.fill()
+    c.set_source_rgba(*NAVY, 0.8 * a); rrect(c, x0, y0, w, h, 14 * sc); c.fill()
     c.set_source_rgba(*AMBER, a); rrect(c, x0, y0, 6 * sc, h, 3 * sc); c.fill()
     COL = {'H': (0.30, 0.52, 0.98), 'L': (0.95, 0.30, 0.30), 'R': (0.30, 0.62, 1.0), 'S': (0.72, 0.58, 1.0), 'C': (0.45, 0.65, 1.0), 'W': (1.0, 0.55, 0.25), '': (0.8, 0.8, 0.8)}
     for k_, (kd, s_) in enumerate(lines):
-        yy = y0 + (28 + 34 * k_) * sc
+        s_ = s_[:1].upper() + s_[1:]; yy = y0 + (28 + 34 * k_) * sc
         c.set_source_rgba(*COL.get(kd, (1, 1, 1)), a); c.arc(x0 + 30 * sc, yy + 3 * sc, 7 * sc, 0, 2 * math.pi); c.fill()
         font(c, 21 * sc); c.set_source_rgba(1, 1, 1, a); c.move_to(x0 + 48 * sc, yy + 10 * sc); c.show_text(s_)
 
