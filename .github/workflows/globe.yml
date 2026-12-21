@@ -37,7 +37,7 @@ jobs:
         with: {name: e7, path: data}
       - uses: actions/cache@v4
         with: {path: tex, key: globe-tex-v1}
-      - env: {GLOBE_SET: "${{ github.event.inputs.set || 'world' }}", GLOBE_VERT: "${{ matrix.orient == 'v' && '1' || '0' }}"}
+      - env: {GLOBE_SET: "${{ github.event.inputs.set || 'world' }}", GLOBE_VERT: "${{ matrix.orient == 'v' && '1' || '0' }}", GLOBE_UZPART: "${{ matrix.product == 'pr' && '1' || '0' }}"}
         run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter libcairo2 >/dev/null
           pip install -q numpy opencv-python-headless cairocffi requests scikit-image

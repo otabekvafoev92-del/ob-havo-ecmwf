@@ -88,7 +88,9 @@ FLY = 4.0
 # 20.12.2026 (the owner): the world on its own (GLOBE_SET=world: world → America → Europe → Asia → back to the world, no cards);
 # Uzbekistan is a video of its own (tools/tv_dyn.py)
 WORLD_ONLY = os.environ.get('GLOBE_SET') == 'world'
-if WORLD_ONLY: PARTS = PARTS[:4] + [('world2', 14.0, 0, None, lambda u: (60, 15, 1.0 + 0.04 * u))]
+if WORLD_ONLY: PARTS = PARTS[:4] + ([('uzpr', 24.0, 4, None, lambda u: (64 + 4 * ease(u), 45, 4.2))] if os.environ.get('GLOBE_UZPART') == '1' else []) + [('world2', 14.0, 0, None, lambda u: (60, 15, 1.0 + 0.04 * u))]
+# 21.12.2026 (the owner: «комментарии про циклон и антициклон в Узбекистане — как себя будет вести, сколько дней, откуда придёт»): the cyclones film flies to Central Asia
+# (GLOBE_UZPART=1) and tells Uzbekistan's story there
 OUT_PREFIX = ('world' if WORLD_ONLY else 'globe') + ('_v' if VERT else '')
 SEGS, KEYS, t = [], [], 0.0
 for i, (nm, dur, ti, lab, cam) in enumerate(PARTS):
@@ -511,8 +513,8 @@ class Globe:
             if D.P is not None:
                 pp = cv2.remap(cv2.GaussianBlur(at(D, D.P, D.ts, hour).astype(np.float32), (0, 0), 1.2 * sg), fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
                 lo_ = np.clip((1012 - pp) / 32, 0, 1)[..., None]; hi_ = np.clip((pp - 1016) / 36, 0, 1)[..., None]
-                img = img * (1 - 0.62 * lo_) + np.array([70, 70, 215], np.float32) * 0.62 * lo_
-                img = img * (1 - 0.62 * hi_) + np.array([200, 110, 40], np.float32) * 0.62 * hi_
+                img = img * (1 - 0.16 * lo_) + np.array([70, 70, 215], np.float32) * 0.16 * lo_   # 21.12.2026 (the owner: «не профессионально»): a whisper of colour, the isobars carry the chart
+                img = img * (1 - 0.16 * hi_) + np.array([200, 110, 40], np.float32) * 0.16 * hi_
         else:
             # clouds: a plain grey-blue veil (no texture: a chart, not a photo)
             ca = (np.clip((cc - 0.30) / 0.70, 0, 1) * 0.55)[..., None]
@@ -807,6 +809,9 @@ def thunder(c, G, t, cam, hour, Rf, sc):
 HL = {'uz': ('L', 'H'), 'ru': ('Н', 'В'), 'en': ('L', 'H')}
 
 
+ISO_LAB = []
+
+
 def pressure(c, G, t, cam, hour, sc, lang):
     """v3, like BBC: isobars every 4 hPa (white with a dark edge; 1012 and 1028 a little thicker) and the centres L / H of ECMWF mean sea-level pressure.
     Worked on a 1° grid in lon / lat and projected, so they move with the map; a centre's letter fades in and out with its depth (no popping)."""
@@ -819,7 +824,7 @@ def pressure(c, G, t, cam, hour, sc, lang):
     c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_cap(cairo.LINE_CAP_ROUND)
     lo_, hi_ = int(np.nanmin(Pc) // 4 * 4), int(np.nanmax(Pc) // 4 * 4 + 4)
     step = 8 if (zoom < 2.0 and PRODUCT != 'pr') or zoom < 1.4 else 4    # 20.12.2026: on the whole world every 8 hPa, so the map stays clean (the cyclones film: 4 hPa from zoom 1.4)
-    lo_ = lo_ // step * step
+    lo_ = lo_ // step * step; ISO_LAB.clear()
     for lev in range(lo_, hi_ + 1, step):
         for cs in measure.find_contours(Pc, lev):
             if len(cs) < 6: continue
@@ -828,6 +833,20 @@ def pressure(c, G, t, cam, hour, sc, lang):
             ok = v & m & (x > -50) & (x < G.W + 50) & (y > -50) & (y < G.H + 50)
             if ok.sum() < 3: continue
             brk = np.r_[True, (np.abs(np.diff(x)) > G.W / 3) | ~ok[1:] | ~ok[:-1]]
+            if PRODUCT == 'pr':   # the weather-office chart: thin dark isobars, every 20 hPa a little bolder, the value written on the line
+                c.set_line_width((1.9 if lev % 20 == 0 else 1.1) * sc); c.set_source_rgba(0.12, 0.17, 0.27, 0.78 if lev % 20 == 0 else 0.55)
+                for i in range(len(x)):
+                    if not ok[i]: continue
+                    if brk[i]: c.move_to(x[i], y[i])
+                    else: c.line_to(x[i], y[i])
+                c.stroke()
+                if ok.sum() > 40 and lev % 8 == 0:
+                    ii = np.nonzero(ok)[0]; j = ii[len(ii) // 2]; xl, yl = float(x[j]), float(y[j])
+                    if 40 * sc < xl < G.W - 40 * sc and 130 * sc < yl < G.H - LEG_H * sc and all(math.hypot(xl - a_, yl - b_) > 140 * sc for a_, b_ in ISO_LAB):
+                        ISO_LAB.append((xl, yl)); font(c, 12 * sc); s_ = str(lev); w_ = tw(c, s_)
+                        c.set_source_rgba(0.98, 0.98, 0.97, 0.95); rrect(c, xl - w_ / 2 - 4 * sc, yl - 9 * sc, w_ + 8 * sc, 18 * sc, 4 * sc); c.fill()
+                        c.set_source_rgba(0.12, 0.17, 0.27, 0.95); c.move_to(xl - w_ / 2, yl + 4.5 * sc); c.show_text(s_)
+                continue
             for wdt, col in ((2.4, (0.05, 0.08, 0.14, 0.16)), (1.5 if lev in (1012, 1028) else 1.0, (1, 1, 1, 0.55))):
                 c.set_line_width(wdt * sc); c.set_source_rgba(*col)
                 for i in range(len(x)):
@@ -862,6 +881,12 @@ def cyclone(c, x, y, kd, ch, ptxt, dep, la, t, sc, a):
     """a cyclone (L) as a red badge with spiral arms turning the way the wind turns (anticlockwise in the north), an anticyclone (H) as a calm blue badge;
     the pressure in a small pill below. The deeper the centre, the bigger and the more arms."""
     L = kd == 'L'; col = (0.85, 0.18, 0.2) if L else (0.16, 0.38, 0.86); r = (22 + min(10, dep * 0.6)) * sc
+    if PRODUCT == 'pr':   # 21.12.2026: as the weather offices draw it — a big bold letter in its colour with a white edge, the value under it
+        c.save(); sz = (40 + min(16, dep * 0.9)) * sc; font(c, sz); w = tw(c, ch)
+        c.move_to(x - w / 2, y + sz * 0.36); c.text_path(ch); c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_width(7 * sc); c.set_source_rgba(1, 1, 1, 0.92 * a); c.stroke_preserve()
+        c.set_source_rgba(*col, a); c.fill()
+        font(c, 15 * sc); w2 = tw(c, ptxt); c.move_to(x - w2 / 2, y + sz * 0.36 + 20 * sc); c.text_path(ptxt); c.set_line_width(4 * sc); c.set_source_rgba(1, 1, 1, 0.9 * a); c.stroke_preserve()
+        c.set_source_rgba(*col, a); c.fill(); c.restore(); return
     c.save()
     if L:  # the spiral arms: 3 arcs around the centre, turning slowly
         sgn = 1 if la >= 0 else -1; rot = -sgn * t * 0.9
@@ -990,7 +1015,7 @@ def trails(c, G, cam, hour, sc):
         col = (0.85, 0.18, 0.2) if P_[-1][1] == 'L' else (0.16, 0.38, 0.86)
         la = np.array([p[2] for p in P_]); lo = np.array([p[3] for p in P_]); x, y, v = G.project(np.radians(lo), np.radians(la), lon0, lat0, zoom)
         c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_dash([2 * sc, 7 * sc])
-        for wdt, cc_ in ((6, (1, 1, 1, 0.55)), (3.2, (*col, 0.9))):
+        for wdt, cc_ in ((4, (1, 1, 1, 0.45)), (2.2, (*col, 0.55))):
             c.set_line_width(wdt * sc); c.set_source_rgba(*cc_); c.new_path(); prev = None
             for i in range(len(x)):
                 if not v[i]: prev = None; continue
@@ -999,6 +1024,14 @@ def trails(c, G, cam, hour, sc):
                 prev = x[i]
             c.stroke()
         c.set_dash([])
+        F_ = [p for p in tr['pts'] if hour <= p[0] <= hour + 24]   # where it goes in the next 24 h: a solid arrow
+        if len(F_) >= 3:
+            la2 = np.array([p[2] for p in F_]); lo2 = np.array([p[3] for p in F_]); x2, y2, v2 = G.project(np.radians(lo2), np.radians(la2), lon0, lat0, zoom)
+            if v2.all() and np.abs(np.diff(x2)).max() < G.W / 3 and math.hypot(x2[-1] - x2[0], y2[-1] - y2[0]) > 25 * sc:
+                c.set_line_width(3.2 * sc); c.set_source_rgba(*col, 0.85); c.move_to(x2[0], y2[0])
+                for i in range(1, len(x2)): c.line_to(x2[i], y2[i])
+                c.stroke(); ang = math.atan2(y2[-1] - y2[-2], x2[-1] - x2[-2]); hl_ = 13 * sc
+                c.move_to(x2[-1] + 3 * sc * math.cos(ang), y2[-1] + 3 * sc * math.sin(ang)); c.line_to(x2[-1] - hl_ * math.cos(ang - 0.45), y2[-1] - hl_ * math.sin(ang - 0.45)); c.line_to(x2[-1] - hl_ * math.cos(ang + 0.45), y2[-1] - hl_ * math.sin(ang + 0.45)); c.close_path(); c.fill()
 
 
 COMMENTS = {}
@@ -1072,13 +1105,83 @@ def comment_text(G, t, cam, lang, Tf, Rf):
     COMMENTS[key] = lines[:2]; return COMMENTS[key]
 
 
+UZ_STORY = {}
+
+
+def uz_story(D, lang):
+    """Uzbekistan's week of pressure, in words: the anticyclone (when, how many days, where it comes from, how strong, what weather), then what follows"""
+    if lang in UZ_STORY: return UZ_STORY[lang]
+    h0 = CTX['h0']; ts = D.ts.astype(float); m = (ts >= h0) & (ts <= h0 + WEEK); hs = ts[m]
+    P = point(D, D.P, 41.3, 69.25)[m]; T = point(D, D.T, 41.3, 69.25)[m]
+    Rp = point(D, D.R, 41.3, 69.25) * D.pw; pc = D.ps.astype(float)
+    loc = lambda h: D.run + dt.timedelta(hours=float(h) + TZ)
+    MON = {'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+           'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], 'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']}[lang]
+    def dd(h): d_ = loc(h); return f"{d_.day} {MON[d_.month - 1]}" if lang != 'uz' else f"{d_.day}-{MON[d_.month - 1]}"
+    def rng(a, b):
+        x, y = loc(a), loc(b)
+        if x.date() == y.date(): return dd(a)
+        if x.month == y.month: return (f"{x.day}–{y.day} {MON[x.month - 1]}" if lang != 'uz' else f"{x.day}–{y.day}-{MON[x.month - 1]}")
+        return f"{dd(a)} – {dd(b)}"
+    fm = lambda v: f"{v:+.0f}°".replace('-', '−').replace('+0°', '0°').replace('−0°', '0°')
+    DIRS = {'ru': ['с севера', 'с северо-востока', 'с востока', 'с юго-востока', 'с юга', 'с юго-запада', 'с запада', 'с северо-запада'],
+            'uz': ['shimoldan', 'shimoli-sharqdan', 'sharqdan', 'janubi-sharqdan', 'janubdan', 'janubi-g‘arbdan', 'g‘arbdan', 'shimoli-g‘arbdan'],
+            'en': ['from the north', 'from the north-east', 'from the east', 'from the south-east', 'from the south', 'from the south-west', 'from the west', 'from the north-west']}[lang]
+    out = []
+    def runs(mask):
+        r_, i = [], 0
+        while i < len(mask):
+            if mask[i]:
+                j = i
+                while j + 1 < len(mask) and mask[j + 1]: j += 1
+                r_.append((i, j)); i = j + 1
+            else: i += 1
+        return r_
+    hi = [r for r in runs(P >= 1030) if hs[r[1]] - hs[r[0]] >= 12] or [r for r in runs(P >= 1024) if hs[r[1]] - hs[r[0]] >= 12]
+    if hi:
+        a, b = max(hi, key=lambda r: P[r[0]:r[1] + 1].max()); ha, hb = hs[a], hs[b]; ndays = max(1, int(round((hb - ha) / 24 + 0.5)))
+        pmax = float(P[a:b + 1].max()); tmin = float(T[a:b + 1].min()); tmax = float(T[a:b + 1].max())
+        src = None   # the anticyclone's centre that stands nearest to Uzbekistan in those days, and where it was born
+        for tr in TRACKS:
+            if tr['pts'][0][1] != 'H': continue
+            near = [p for p in tr['pts'] if ha - 6 <= p[0] <= hb and math.hypot(p[2] - 42, (p[3] - 65) * 0.75) < 14]
+            if near and (src is None or max(q[4] for q in near) > src[0]): src = (max(q[4] for q in near), tr)
+        if lang == 'ru': out.append(('H', f"Антициклон над Узбекистаном: {rng(ha, hb)} — около {ndays} дн."))
+        elif lang == 'uz': out.append(('H', f"O‘zbekiston ustida antisiklon: {rng(ha, hb)} — taxminan {ndays} kun"))
+        else: out.append(('H', f"High pressure over Uzbekistan: {rng(ha, hb)} — about {ndays} days"))
+        if src:
+            p0 = src[1]['pts'][0]; dla, dlo = 42 - p0[2], (65 - p0[3]) * math.cos(math.radians(42)); far = math.hypot(dla, dlo) > 8
+            wh = DIRS[int(((math.degrees(math.atan2(-dlo, -dla)) + 360 + 22.5) % 360) // 45)] if far else ''
+            pl = place(p0[2], p0[3], lang); cen = src[0]
+            if lang == 'ru': out.append(('H', (f"Приходит {wh} — из района: {pl}; центр до {cen:.0f} гПа, в Ташкенте до {pmax:.0f} гПа" if far else f"Формируется над регионом; центр до {cen:.0f} гПа, в Ташкенте до {pmax:.0f} гПа")))
+            elif lang == 'uz': out.append(('H', (f"{wh} keladi — {pl} hududidan; markazda {cen:.0f} gPa gacha, Toshkentda {pmax:.0f} gPa gacha" if far else f"Hudud ustida shakllanadi; markazda {cen:.0f} gPa gacha, Toshkentda {pmax:.0f} gPa gacha")))
+            else: out.append(('H', (f"It comes {wh}, from {pl}; the centre up to {cen:.0f} hPa, Tashkent up to {pmax:.0f} hPa" if far else f"It forms over the region; the centre up to {cen:.0f} hPa, Tashkent up to {pmax:.0f} hPa")))
+        out.append(('C', {'ru': f"Погода: в основном ясно и сухо, ночью до {fm(tmin)}, днём до {fm(tmax)}", 'uz': f"Ob-havo: asosan ochiq va quruq, kechasi {fm(tmin)} gacha, kunduzi {fm(tmax)} gacha",
+                          'en': f"Weather: mostly clear and dry, nights down to {fm(tmin)}, days up to {fm(tmax)}"}[lang]))
+        after = (pc > hb) & (pc <= hb + 48); ra = float(Rp[after].sum()) if after.any() else 0.0; tn = float(T[b:].max()) if b < len(T) - 1 else tmax
+        if hb < hs[-1] - 6:
+            out.append(('W' if ra < 1 else 'R', {'ru': f"С {dd(hb)} ослабевает: " + ("теплее, возможны осадки" if ra >= 1 else "становится теплее"),
+                                                'uz': f"{dd(hb)}dan susayadi: " + ("iliqroq, yog‘in bo‘lishi mumkin" if ra >= 1 else "iliqroq bo‘ladi"),
+                                                'en': f"From {dd(hb)} it weakens: " + ("milder, rain or snow possible" if ra >= 1 else "turning milder")}[lang]))
+        else: out.append(('H', {'ru': 'Сохраняется до конца недели', 'uz': 'Hafta oxirigacha saqlanadi', 'en': 'It holds to the end of the week'}[lang]))
+    lo_ = [r for r in runs(P <= 1012) if hs[r[1]] - hs[r[0]] >= 6]
+    if lo_ and len(out) < 5:
+        a, b = lo_[0]; rr = float(Rp[(pc > hs[a]) & (pc <= hs[b] + 3)].sum())
+        out.append(('L', {'ru': f"Циклон: {rng(hs[a], hs[b])}, давление до {P[a:b + 1].min():.0f} гПа" + (f", осадки до {rr:.0f} мм" if rr >= 1 else ''),
+                          'uz': f"Siklon: {rng(hs[a], hs[b])}, bosim {P[a:b + 1].min():.0f} gPa gacha" + (f", yog‘in {rr:.0f} mm gacha" if rr >= 1 else ''),
+                          'en': f"A low: {rng(hs[a], hs[b])}, pressure down to {P[a:b + 1].min():.0f} hPa" + (f", up to {rr:.0f} mm of rain or snow" if rr >= 1 else '')}[lang]))
+    if not out: out.append(('', {'ru': 'Сильных циклонов и антициклонов над Узбекистаном на неделе нет', 'uz': 'Hafta davomida O‘zbekiston ustida kuchli siklon va antisiklonlar yo‘q', 'en': 'No strong lows or highs over Uzbekistan this week'}[lang]))
+    UZ_STORY[lang] = out[:5]; print('uz story', lang, out, flush=True); return UZ_STORY[lang]
+
+
 def comment(c, G, t, cam, lang, sc, Tf, Rf):
     """the comment card above the legend: two lines with a coloured dot, fading in and out with each half of a part"""
     g = seg_at(t)
     if g[5] is None: return
-    u = (t - g[0]) / max(1e-6, g[1] - g[0]); uh = (u * 2) % 1; a = max(0.0, min(1.0, uh / 0.08, (1 - uh) / 0.08))
+    u = (t - g[0]) / max(1e-6, g[1] - g[0]); uz_ = PRODUCT == 'pr' and g[5] == 4 and getattr(G.D, 'P', None) is not None
+    uh = u if uz_ else (u * 2) % 1; a = max(0.0, min(1.0, uh / (0.04 if uz_ else 0.08), (1 - uh) / (0.04 if uz_ else 0.08)))
     if a <= 0.01: return
-    lines = comment_text(G, t, cam, lang, Tf, Rf)
+    lines = uz_story(G.D, lang) if uz_ else comment_text(G, t, cam, lang, Tf, Rf)
     if not lines: return
     font(c, 21 * sc); w = max(tw(c, s_) for _, s_ in lines) + 70 * sc; h = (24 + 34 * len(lines)) * sc
     w = min(w, G.W - 48 * sc); x0 = 24 * sc; y0 = G.H - (LEG_H - 30) * sc - h
@@ -1108,8 +1211,7 @@ def legend_pr(c, G, lang, sc):
     c.move_to(xa, y0 + 92 * sc); c.show_text(T[3])
     xb = x0 + 480 * sc
     for k_, (ch, col, nm) in enumerate(((hl[0], (0.85, 0.18, 0.2), T[4]), (hl[1], (0.16, 0.38, 0.86), T[5]))):
-        yy = y0 + (34 + 30 * k_) * sc; c.set_source_rgb(*col); c.arc(xb + 14 * sc, yy, 12 * sc, 0, 2 * math.pi); c.fill()
-        font(c, 14 * sc); c.set_source_rgb(1, 1, 1); c.move_to(xb + 14 * sc - tw(c, ch) / 2, yy + 5 * sc); c.show_text(ch)
+        yy = y0 + (34 + 30 * k_) * sc; font(c, 24 * sc); c.set_source_rgb(*col); c.move_to(xb + 14 * sc - tw(c, ch) / 2, yy + 8 * sc); c.show_text(ch)   # the letters as on the map
         font(c, 13 * sc, False); c.set_source_rgb(*ink); c.move_to(xb + 34 * sc, yy + 5 * sc); c.show_text(nm)
     yy = y0 + 94 * sc; c.set_dash([2 * sc, 7 * sc]); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(3.2 * sc); c.set_source_rgb(0.16, 0.38, 0.86); c.move_to(xb + 2 * sc, yy); c.line_to(xb + 30 * sc, yy); c.stroke(); c.set_dash([])
     font(c, 13 * sc, False); c.set_source_rgb(*ink); c.move_to(xb + 40 * sc, yy + 5 * sc); c.show_text(T[6])
