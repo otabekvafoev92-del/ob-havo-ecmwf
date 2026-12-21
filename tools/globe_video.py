@@ -18,6 +18,11 @@ import cairocffi as cairo
 TZ = 5  # all times in Tashkent time
 PRODUCT = 'wx'  # wx: clouds · precipitation · thunderstorms;  tw: temperature · wind (docs/globe2-prompt.md, 14.12.2026)
 W0, H0 = 1920, 1080
+# 21.12.2026 (the owner: «сделай так, чтобы можно было смотреть видео и вертикально, и горизонтально»): GLOBE_VERT=1 renders 1080×1920 at the same
+# pixels per degree (the zoom ×1.78), the signature moves under the header, the files get the suffix «_v»
+VERT = os.environ.get('GLOBE_VERT') == '1'
+if VERT: W0, H0 = 1080, 1920
+VZ = 1920 / 1080 if VERT else 1.0
 NAVY = (0x14 / 255, 0x23 / 255, 0x3a / 255); AMBER = (1.0, 0.69, 0.125)
 
 # ---------------------------------------------------------------- texts
@@ -84,7 +89,7 @@ FLY = 4.0
 # Uzbekistan is a video of its own (tools/tv_dyn.py)
 WORLD_ONLY = os.environ.get('GLOBE_SET') == 'world'
 if WORLD_ONLY: PARTS = PARTS[:4] + [('world2', 14.0, 0, None, lambda u: (60, 15, 1.0 + 0.04 * u))]
-OUT_PREFIX = 'world' if WORLD_ONLY else 'globe'
+OUT_PREFIX = ('world' if WORLD_ONLY else 'globe') + ('_v' if VERT else '')
 SEGS, KEYS, t = [], [], 0.0
 for i, (nm, dur, ti, lab, cam) in enumerate(PARTS):
     if i:  # the flight from the previous part's last view to this part's first
@@ -131,6 +136,10 @@ def hour_of(t):
 
 
 def camera(t):
+    lo, la, z = _camera(t); return lo, la, z * VZ
+
+
+def _camera(t):
     g = seg_at(t)
     if g[7] is not None: return g[7](min(1, max(0, (t - g[0]) / (g[1] - g[0]))))
     for (t0, t1), (a0, b0, z0), (a1, b1, z1) in KEYS:
@@ -494,6 +503,13 @@ class Globe:
             e = edges(ci); img[e] = img[e] * 0.72
             z0 = (tt >= 0).astype(np.uint8); e0 = cv2.dilate(((z0 != np.roll(z0, 1, 0)) | (z0 != np.roll(z0, 1, 1))).astype(np.uint8), np.ones((2, 2), np.uint8)) > 0
             e0 &= inside_; img[e0] = img[e0] * 0.15 + 255 * 0.85
+        elif PRODUCT == 'pr':
+            # 21.12.2026: the cyclones and anticyclones film (BBC): the sea-level pressure as a soft wash — red where it is low, blue where it is high
+            if D.P is not None:
+                pp = cv2.remap(cv2.GaussianBlur(at(D, D.P, D.ts, hour).astype(np.float32), (0, 0), 1.2 * sg), fx, fy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP)
+                lo_ = np.clip((1012 - pp) / 32, 0, 1)[..., None]; hi_ = np.clip((pp - 1016) / 36, 0, 1)[..., None]
+                img = img * (1 - 0.62 * lo_) + np.array([70, 70, 215], np.float32) * 0.62 * lo_
+                img = img * (1 - 0.62 * hi_) + np.array([200, 110, 40], np.float32) * 0.62 * hi_
         else:
             # clouds: a plain grey-blue veil (no texture: a chart, not a photo)
             ca = (np.clip((cc - 0.30) / 0.70, 0, 1) * 0.55)[..., None]
@@ -515,7 +531,7 @@ class Globe:
         bl = s.elines4 if kz <= 0.5 else s.elines; reg_m = m[..., None] if (s.casia is not None and zoom > 3.5) else 0
         lc = (60, 50, 45) if PRODUCT == 'tw' else None
         for m_, col_ in bl:
-            a_ = samp(m_).astype(np.float32)[..., None] / 255 * (0.9 if PRODUCT == 'tw' else 0.75) * (1 - reg_m); img = img * (1 - a_) + np.array(col_ if PRODUCT == 'wx' else (60, 50, 45), np.float32) * a_
+            a_ = samp(m_).astype(np.float32)[..., None] / 255 * (0.9 if PRODUCT == 'tw' else 0.75) * (1 - reg_m); img = img * (1 - a_) + np.array(col_ if PRODUCT in ('wx', 'pr') else (60, 50, 45), np.float32) * a_
         if part in s.cont: img = img * (1 - ee) + np.array([90, 50, 25], np.float32) * ee
         if s.casia is not None and zoom > 3.5:
             for j_, (m_, col_) in enumerate(s.clines):
@@ -799,7 +815,7 @@ def pressure(c, G, t, cam, hour, sc, lang):
     d1 = 360 / Pc.shape[1]; lat_of = lambda r: 90 - r * (180 / (Pc.shape[0] - 1)) if False else g['lat0'] - (r + 0.5) * d1; lon_of = lambda q: g['lon0'] + (q + 0.5) * d1
     c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_cap(cairo.LINE_CAP_ROUND)
     lo_, hi_ = int(np.nanmin(Pc) // 4 * 4), int(np.nanmax(Pc) // 4 * 4 + 4)
-    step = 8 if zoom < 2.0 else 4    # 20.12.2026: on the whole world every 8 hPa, so the map stays clean
+    step = 8 if (zoom < 2.0 and PRODUCT != 'pr') or zoom < 1.4 else 4    # 20.12.2026: on the whole world every 8 hPa, so the map stays clean (the cyclones film: 4 hPa from zoom 1.4)
     lo_ = lo_ // step * step
     for lev in range(lo_, hi_ + 1, step):
         for cs in measure.find_contours(Pc, lev):
@@ -826,10 +842,10 @@ def pressure(c, G, t, cam, hour, sc, lang):
         nms = max(14.0, 38.0 / max(1.0, zoom) ** 0.5)
         if abs(la) > 72 or (kd == 'L' and abs(la) < 18) or dep < 5 or any(abs(la - a) < nms and abs(((lo - b + 180) % 360) - 180) < nms * 1.4 for _, a, b, _ in kept): continue
         kept.append((kd, la, lo, dep))
-        if len(kept) >= 9: break
+        if len(kept) >= (12 if PRODUCT == 'pr' else 9): break
     for kd, la, lo, dep in kept:
         x, y, v = G.project(np.radians(np.array([lo])), np.radians(np.array([la])), lon0, lat0, zoom); x, y = float(x[0]), float(y[0])
-        if not v[0] or not (30 < x < G.W - 30 and 120 * sc < y < G.H - 30) or (x < 1060 * sc and y > G.H - 240 * sc): continue
+        if not v[0] or not (30 < x < G.W - 30 and 120 * sc < y < G.H - 30) or (x < 1060 * sc and y > G.H - LEG_H * sc): continue
         a = float(np.clip((dep - 5) / 4, 0, 1))
         if a <= 0.02: continue
         cyclone(c, x, y, kd, HL[lang][0 if kd == 'L' else 1], f'{_bil(Pf, g, np.array([lo]), np.array([la]))[0]:.0f}', dep, la, t, sc, a)
@@ -892,6 +908,205 @@ def wx_label(c, x, y, name, kind, sc, a, side, t, temp=None):
     c.set_source_rgb(*NAVY); rrect(c, x - s / 2, y - s / 2, s, s, 7 * sc); c.fill()
     icon(c, kind, x, y + 1 * sc, s * 0.82, t)
     c.pop_group_to_source(); c.paint_with_alpha(a); c.restore()
+
+
+LEG_H = 240   # the room the legend and the comment keep at the bottom (px at scale 1)
+
+# ---------------------------------------------------------------- 21.12.2026: the cyclones and anticyclones film (BBC) — the centres' paths and the comments
+PLACES = [  # (lat, lon, uz, ru, en): where a centre or an event is, in words
+    (62, 95, 'Sibir', 'Сибирь', 'Siberia'), (48, 103, 'Mo‘g‘uliston', 'Монголия', 'Mongolia'), (48, 68, 'Qozog‘iston', 'Казахстан', 'Kazakhstan'), (41, 64, 'O‘zbekiston', 'Узбекистан', 'Uzbekistan'),
+    (58, 60, 'Ural', 'Урал', 'the Urals'), (55, 38, 'Rossiyaning markazi', 'центр России', 'central Russia'), (64, 15, 'Skandinaviya', 'Скандинавия', 'Scandinavia'), (64, -20, 'Islandiya', 'Исландия', 'Iceland'),
+    (55, -4, 'Britaniya', 'Британия', 'Britain'), (47, 2, 'Fransiya', 'Франция', 'France'), (50, 15, 'Markaziy Yevropa', 'Центральная Европа', 'central Europe'), (45, -35, 'Atlantika', 'Атлантика', 'the Atlantic'),
+    (38, 16, 'O‘rta yer dengizi', 'Средиземноморье', 'the Mediterranean'), (43, 35, 'Qora dengiz', 'Чёрное море', 'the Black Sea'), (42, 51, 'Kaspiy', 'Каспий', 'the Caspian'), (73, 60, 'Kara dengizi', 'Карское море', 'the Kara Sea'),
+    (72, -40, 'Grenlandiya', 'Гренландия', 'Greenland'), (62, -150, 'Alyaska', 'Аляска', 'Alaska'), (58, -100, 'Kanada', 'Канада', 'Canada'), (46, -84, 'Buyuk ko‘llar', 'Великие озёра', 'the Great Lakes'),
+    (38, -78, 'AQSH sharqi', 'восток США', 'the eastern US'), (40, -112, 'AQSH g‘arbi', 'запад США', 'the western US'), (45, -165, 'Tinch okeanining shimoli', 'север Тихого океана', 'the North Pacific'),
+    (45, 165, 'Tinch okeanining shimoli', 'север Тихого океана', 'the North Pacific'), (40, 135, 'Yaponiya', 'Япония', 'Japan'), (35, 108, 'Xitoy', 'Китай', 'China'), (33, 88, 'Tibet', 'Тибет', 'Tibet'),
+    (24, 10, 'Sahroi Kabir', 'Сахара', 'the Sahara'), (24, 46, 'Arabiston', 'Аравия', 'Arabia'), (32, 54, 'Eron', 'Иран', 'Iran'), (22, 79, 'Hindiston', 'Индия', 'India'), (23, -102, 'Meksika', 'Мексика', 'Mexico'),
+    (-15, -55, 'Braziliya', 'Бразилия', 'Brazil'), (-40, -65, 'Argentina', 'Аргентина', 'Argentina'), (-25, 135, 'Avstraliya', 'Австралия', 'Australia'), (-50, 20, 'Janubiy okean', 'Южный океан', 'the Southern Ocean'),
+    (-50, 120, 'Janubiy okean', 'Южный океан', 'the Southern Ocean'), (-50, -100, 'Janubiy okean', 'Южный океан', 'the Southern Ocean'), (5, 20, 'Afrika', 'Африка', 'Africa'), (-25, 25, 'Janubiy Afrika', 'юг Африки', 'southern Africa'),
+    (15, -75, 'Karib dengizi', 'Карибское море', 'the Caribbean'), (12, -40, 'tropik Atlantika', 'тропическая Атлантика', 'the tropical Atlantic'), (14, -87, 'Markaziy Amerika', 'Центральная Америка', 'Central America'),
+    (6, -66, 'Venesuela', 'Венесуэла', 'Venezuela'), (3, -74, 'Kolumbiya', 'Колумбия', 'Colombia'), (-10, -75, 'Peru', 'Перу', 'Peru'), (-32, -71, 'Chili', 'Чили', 'Chile'), (-3, -60, 'Amazoniya', 'Амазония', 'Amazonia'),
+    (0, -120, 'Tinch okeanining tropigi', 'тропики Тихого океана', 'the tropical Pacific'), (5, 160, 'Tinch okeanining tropigi', 'тропики Тихого океана', 'the tropical Pacific'), (20, -155, 'Gavayi', 'Гавайи', 'Hawaii'),
+    (-10, 75, 'Hind okeani', 'Индийский океан', 'the Indian Ocean'), (-2, 115, 'Indoneziya', 'Индонезия', 'Indonesia'), (12, 122, 'Filippin', 'Филиппины', 'the Philippines'), (15, 100, 'Hindixitoy', 'Индокитай', 'Indochina'),
+    (12, 88, 'Bengal qo‘ltig‘i', 'Бенгальский залив', 'the Bay of Bengal'), (15, 65, 'Arab dengizi', 'Аравийское море', 'the Arabian Sea'), (-20, 47, 'Madagaskar', 'Мадагаскар', 'Madagascar'), (8, -5, 'G‘arbiy Afrika', 'Западная Африка', 'West Africa'),
+    (0, 40, 'Sharqiy Afrika', 'Восточная Африка', 'East Africa'), (-40, 172, 'Yangi Zelandiya', 'Новая Зеландия', 'New Zealand'), (55, -135, 'Alyaska ko‘rfazi', 'залив Аляска', 'the Gulf of Alaska'), (35, -45, 'Azor orollari', 'Азорские острова', 'the Azores'),
+    (68, 140, 'Yoqutiya', 'Якутия', 'Yakutia'), (66, 175, 'Chukotka', 'Чукотка', 'Chukotka'), (52, 85, 'Oltoy', 'Алтай', 'Altai'), (39, 35, 'Turkiya', 'Турция', 'Turkey')]
+
+
+def place(la, lo, lang):
+    i = LI[lang] - 2; best = min(PLACES, key=lambda p: (p[0] - la) ** 2 + ((((p[1] - lo) + 180) % 360 - 180) * math.cos(math.radians(la))) ** 2)
+    return best[2 + i]
+
+
+def centres(D, hour):
+    """the lows (L) and highs (H) of the sea-level pressure at an hour: (kind, lat, lon, hPa, depth), as pressure() finds them"""
+    g = D.g; f = max(1, int(round(1.0 / g['d']))); Pf = at(D, D.P, D.ts, hour).astype(np.float32)
+    Pc = cv2.GaussianBlur(cv2.resize(Pf, (Pf.shape[1] // f, Pf.shape[0] // f), interpolation=cv2.INTER_AREA), (0, 0), 1.6); d1 = 360 / Pc.shape[1]
+    k9 = np.ones((9, 9), np.uint8); k15 = np.ones((15, 15), np.uint8); mn = cv2.erode(Pc, k9); mx = cv2.dilate(Pc, k9); dL = cv2.dilate(Pc, k15) - Pc; dH = Pc - cv2.erode(Pc, k15)
+    out = []
+    for kd, msk, dep in (('L', (Pc <= mn + 1e-3) & (dL >= 5), dL), ('H', (Pc >= mx - 1e-3) & (dH >= 5), dH)):
+        for r, q in zip(*np.nonzero(msk)):
+            la = g['lat0'] - (r + 0.5) * d1; lo = g['lon0'] + (q + 0.5) * d1
+            if abs(la) > 72 or (kd == 'L' and abs(la) < 18): continue
+            out.append((kd, float(la), float(((lo + 180) % 360) - 180), float(Pc[r, q]), float(dep[r, q])))
+    return out
+
+
+TRACKS = []
+
+
+def build_tracks(D, h0, hours=WEEK):
+    """every centre followed through the week, 3 h by 3 h (the nearest centre of the same kind within 7°)"""
+    TRACKS.clear()
+    for h in np.arange(h0, h0 + hours + 0.1, 3.0):
+        cs = centres(D, h); used = set()
+        for tr in TRACKS:
+            if tr['end'] != h - 3: continue
+            _, la0, lo0, _, _ = tr['pts'][-1][1:]; kd0 = tr['pts'][-1][1]
+            best = None
+            for j, c_ in enumerate(cs):
+                if j in used or c_[0] != kd0: continue
+                dd = math.hypot(c_[1] - la0, (((c_[2] - lo0) + 180) % 360 - 180) * math.cos(math.radians(la0)))
+                if dd <= 7 and (best is None or dd < best[0]): best = (dd, j)
+            if best: used.add(best[1]); tr['pts'].append((h,) + cs[best[1]]); tr['end'] = h
+        for j, c_ in enumerate(cs):
+            if j not in used: TRACKS.append(dict(end=h, pts=[(h,) + c_]))
+    TRACKS[:] = [t_ for t_ in TRACKS if len(t_['pts']) >= 5]
+
+
+def trails(c, G, cam, hour, sc):
+    """the path each living centre has walked so far: a soft dotted line in its colour"""
+    lon0, lat0, zoom = cam
+    for tr in TRACKS:
+        P_ = [p for p in tr['pts'] if p[0] <= hour]
+        if len(P_) < 2 or tr['end'] < hour - 3 or tr['pts'][0][0] > hour: continue
+        col = (0.85, 0.18, 0.2) if P_[-1][1] == 'L' else (0.16, 0.38, 0.86)
+        la = np.array([p[2] for p in P_]); lo = np.array([p[3] for p in P_]); x, y, v = G.project(np.radians(lo), np.radians(la), lon0, lat0, zoom)
+        c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_dash([2 * sc, 7 * sc])
+        for wdt, cc_ in ((6, (1, 1, 1, 0.55)), (3.2, (*col, 0.9))):
+            c.set_line_width(wdt * sc); c.set_source_rgba(*cc_); c.new_path(); prev = None
+            for i in range(len(x)):
+                if not v[i]: prev = None; continue
+                if prev is not None and abs(x[i] - prev) < G.W / 3: c.line_to(x[i], y[i])
+                else: c.move_to(x[i], y[i])
+                prev = x[i]
+            c.stroke()
+        c.set_dash([])
+
+
+COMMENTS = {}
+
+
+def comment_text(G, t, cam, lang, Tf, Rf):
+    """two short lines about what this part of the film shows, from the data (BBC: the presenter's words, written)"""
+    g = seg_at(t); u = (t - g[0]) / max(1e-6, g[1] - g[0]); half = 0 if u < 0.5 else 1
+    key = (g[0], half, lang, PRODUCT)
+    if key in COMMENTS: return COMMENTS[key]
+    lon0, lat0, zoom = cam; D = G.D; h = CTX['h0'] + (g[3] + (g[4] - g[3]) * (0.25 if half == 0 else 0.75))
+    def inview(la, lo):
+        x, y, v = G.project(np.radians(np.array([lo])), np.radians(np.array([la])), lon0, lat0, zoom)
+        return bool(v[0]) and 40 < x[0] < G.W - 40 and 140 < y[0] < G.H - LEG_H
+    R = {'uz': dict(H='Antisiklon', L='Siklon', over='', up='kuchaymoqda', down='susaymoqda', deep='chuqurlashmoqda', fill='to‘lmoqda', go='tomon siljiydi', hpa='gPa',
+                    dirs=['shimolga', 'shimoli-sharqqa', 'sharqqa', 'janubi-sharqqa', 'janubga', 'janubi-g‘arbga', 'g‘arbga', 'shimoli-g‘arbga'], rain='Eng kuchli yog‘in', snow='Eng kuchli qor', mm='mm / 3 soat', storm='momaqaldiroq bilan',
+                    cold='Eng sovuq', warm='Eng issiq', calm='Bu hududda kuchli bosim markazlari yo‘q — ob-havo barqaror.'),
+         'ru': dict(H='Антициклон', L='Циклон', over='', up='усиливается', down='ослабевает', deep='углубляется', fill='заполняется', go='смещается', hpa='гПа',
+                    dirs=['на север', 'на северо-восток', 'на восток', 'на юго-восток', 'на юг', 'на юго-запад', 'на запад', 'на северо-запад'], rain='Сильнее всего дождь', snow='Сильнее всего снег', mm='мм за 3 часа', storm='с грозами',
+                    cold='Холоднее всего', warm='Теплее всего', calm='Сильных центров давления здесь нет — погода спокойная.'),
+         'en': dict(H='High', L='Low', over='', up='builds', down='weakens', deep='deepens', fill='fills', go='moves', hpa='hPa',
+                    dirs=['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], rain='Heaviest rain', snow='Heaviest snow', mm='mm per 3 h', storm='with thunderstorms',
+                    cold='Coldest', warm='Warmest', calm='No strong pressure centres here — settled weather.')}[lang]
+    lines = []
+    if PRODUCT == 'pr':
+        best = {}
+        for tr in TRACKS:
+            P_ = [p for p in tr['pts'] if abs(p[0] - h) <= 1.6]
+            if not P_: continue
+            p = P_[0]; kd = p[1]
+            if not inview(p[2], p[3]): continue
+            sc_ = p[5]
+            if kd not in best or sc_ > best[kd][0]: best[kd] = (sc_, tr, p)
+        for kd in ('H', 'L'):
+            if kd not in best: continue
+            _, tr, p = best[kd]; fut = [q for q in tr['pts'] if q[0] >= h + 21] or tr['pts'][-1:]; q = fut[0]
+            dp = q[4] - p[4]; dla = q[2] - p[2]; dlo = (((q[3] - p[3]) + 180) % 360 - 180) * math.cos(math.radians(p[2]))
+            trend = ((R['up'] if dp > 2 else R['down'] if dp < -2 else '') if kd == 'H' else (R['deep'] if dp < -2 else R['fill'] if dp > 2 else ''))
+            moved = math.hypot(dla, dlo) >= 3
+            dirw = R['dirs'][int(((math.degrees(math.atan2(dlo, dla)) + 360 + 22.5) % 360) // 45)] if moved else ''
+            nm = place(p[2], p[3], lang)
+            if lang == 'ru':
+                s_ = f"{R[kd]} над: {nm} — {p[4]:.0f} {R['hpa']}" + (f", {trend}" if trend else '') + (f", {R['go']} {dirw}" if moved else '')
+                s_ = s_.replace(' над: ', ' · ')
+            elif lang == 'uz':
+                s_ = f"{R[kd]} · {nm} — {p[4]:.0f} {R['hpa']}" + (f", {trend}" if trend else '') + (f", {dirw} {R['go']}" if moved else '')
+            else:
+                s_ = f"{R[kd]} over {nm} — {p[4]:.0f} {R['hpa']}" + (f", {trend}" if trend else '') + (f", {R['go']} {dirw}" if moved else '')
+            lines.append((kd, s_))
+        if not lines: lines.append(('', R['calm']))
+    else:
+        Hh, Ww = D.T.shape[1:]; la_ = D.g['lat0'] - (np.arange(Hh) + 0.5) * D.g['d']; lo_ = D.g['lon0'] + (np.arange(Ww) + 0.5) * D.g['d']
+        LO, LA = np.meshgrid(lo_, la_); f = 4
+        LOs, LAs = LO[::f, ::f], LA[::f, ::f]; x, y, v = G.project(np.radians(LOs), np.radians(LAs), lon0, lat0, zoom)
+        m = v & (x > 40) & (x < G.W - 40) & (y > 140) & (y < G.H - LEG_H) & (np.abs(LAs) < 75)
+        Th = at(D, D.T, D.ts, h)[::f, ::f]
+        if not m.any(): COMMENTS[key] = []; return []
+        if PRODUCT == 'wx':
+            Rh = rain_at(D, h)[::f, ::f] * 3; Rm = np.where(m, Rh, -1); i = np.unravel_index(np.argmax(Rm), Rm.shape)
+            if Rm[i] >= 1:
+                sn = Th[i] < 0.5; st = D.K is not None and at(D, D.K, D.ts, h)[::f, ::f][i] >= 1000
+                lines.append(('S' if sn else 'R', f"{R['snow'] if sn else R['rain']}: {place(LAs[i], LOs[i], lang)} — {Rm[i]:.0f} {R['mm']}" + (f" ({R['storm']})" if st and not sn else '')))
+            # the strongest pressure centre too
+            cs = [c_ for c_ in centres(D, h) if inview(c_[1], c_[2])]
+            if cs:
+                c_ = max(cs, key=lambda z: z[4]); lines.append((c_[0], f"{R[c_[0]]} · {place(c_[1], c_[2], lang)} — {c_[3]:.0f} {R['hpa']}"))
+        else:
+            Tm = np.where(m, Th, 99); i = np.unravel_index(np.argmin(Tm), Tm.shape); Tx = np.where(m, Th, -99); j = np.unravel_index(np.argmax(Tx), Tx.shape)
+            fm = lambda v_: f"{v_:+.0f}°".replace('-', '−')
+            lines.append(('C', f"{R['cold']}: {place(LAs[i], LOs[i], lang)} — {fm(Tm[i])}")); lines.append(('W', f"{R['warm']}: {place(LAs[j], LOs[j], lang)} — {fm(Tx[j])}"))
+    COMMENTS[key] = lines[:2]; return COMMENTS[key]
+
+
+def comment(c, G, t, cam, lang, sc, Tf, Rf):
+    """the comment card above the legend: two lines with a coloured dot, fading in and out with each half of a part"""
+    g = seg_at(t)
+    if g[5] is None: return
+    u = (t - g[0]) / max(1e-6, g[1] - g[0]); uh = (u * 2) % 1; a = max(0.0, min(1.0, uh / 0.08, (1 - uh) / 0.08))
+    if a <= 0.01: return
+    lines = comment_text(G, t, cam, lang, Tf, Rf)
+    if not lines: return
+    font(c, 21 * sc); w = max(tw(c, s_) for _, s_ in lines) + 70 * sc; h = (24 + 34 * len(lines)) * sc
+    w = min(w, G.W - 48 * sc); x0 = 24 * sc; y0 = G.H - (LEG_H - 30) * sc - h
+    c.set_source_rgba(*NAVY, 0.88 * a); rrect(c, x0, y0, w, h, 14 * sc); c.fill()
+    c.set_source_rgba(*AMBER, a); rrect(c, x0, y0, 6 * sc, h, 3 * sc); c.fill()
+    COL = {'H': (0.30, 0.52, 0.98), 'L': (0.95, 0.30, 0.30), 'R': (0.30, 0.62, 1.0), 'S': (0.72, 0.58, 1.0), 'C': (0.45, 0.65, 1.0), 'W': (1.0, 0.55, 0.25), '': (0.8, 0.8, 0.8)}
+    for k_, (kd, s_) in enumerate(lines):
+        yy = y0 + (28 + 34 * k_) * sc
+        c.set_source_rgba(*COL.get(kd, (1, 1, 1)), a); c.arc(x0 + 30 * sc, yy + 3 * sc, 7 * sc, 0, 2 * math.pi); c.fill()
+        font(c, 21 * sc); c.set_source_rgba(1, 1, 1, a); c.move_to(x0 + 48 * sc, yy + 10 * sc); c.show_text(s_)
+
+
+def legend_pr(c, G, lang, sc):
+    """the cyclones film's legend: the pressure wash, the isobars, the centres and their paths"""
+    ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5); x0, y0 = legend_card(c, G, sc, 900 * sc, 110 * sc); hl = HL[lang]
+    T = {'uz': ('Dengiz sathidagi bosim, gPa', 'past', 'yuqori', 'oq chiziqlar — izobaralar, har 4 gPa', 'siklon', 'antisiklon', 'markazning yo‘li'),
+         'ru': ('Давление на уровне моря, гПа', 'низкое', 'высокое', 'белые линии — изобары через 4 гПа', 'циклон', 'антициклон', 'путь центра'),
+         'en': ('Sea-level pressure, hPa', 'low', 'high', 'white lines — isobars every 4 hPa', 'low', 'high', 'the centre’s path')}[lang]
+    font(c, 14 * sc); c.set_source_rgb(*ink); c.move_to(x0 + 18 * sc, y0 + 26 * sc); c.show_text(T[0])
+    xa, wa = x0 + 18 * sc, 420 * sc
+    for k_ in range(70):
+        v = 980 + k_; lo_ = min(1, max(0, (1012 - v) / 32)); hi_ = min(1, max(0, (v - 1016) / 36)); bg = np.array([0.95, 0.94, 0.91])
+        cc_ = bg * (1 - 0.62 * lo_) + np.array([0.84, 0.27, 0.27]) * 0.62 * lo_; cc_ = cc_ * (1 - 0.62 * hi_) + np.array([0.16, 0.43, 0.78]) * 0.62 * hi_
+        c.set_source_rgb(*cc_); c.rectangle(xa + k_ * wa / 70, y0 + 36 * sc, wa / 70 + 0.6, 18 * sc); c.fill()
+    font(c, 11.5 * sc, False); c.set_source_rgb(*mut)
+    for v in range(980, 1051, 10): s_ = str(v); c.move_to(xa + (v - 980) / 70 * wa - tw(c, s_) / 2, y0 + 70 * sc); c.show_text(s_)
+    c.move_to(xa, y0 + 92 * sc); c.show_text(T[3])
+    xb = x0 + 480 * sc
+    for k_, (ch, col, nm) in enumerate(((hl[0], (0.85, 0.18, 0.2), T[4]), (hl[1], (0.16, 0.38, 0.86), T[5]))):
+        yy = y0 + (34 + 30 * k_) * sc; c.set_source_rgb(*col); c.arc(xb + 14 * sc, yy, 12 * sc, 0, 2 * math.pi); c.fill()
+        font(c, 14 * sc); c.set_source_rgb(1, 1, 1); c.move_to(xb + 14 * sc - tw(c, ch) / 2, yy + 5 * sc); c.show_text(ch)
+        font(c, 13 * sc, False); c.set_source_rgb(*ink); c.move_to(xb + 34 * sc, yy + 5 * sc); c.show_text(nm)
+    yy = y0 + 94 * sc; c.set_dash([2 * sc, 7 * sc]); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(3.2 * sc); c.set_source_rgb(0.16, 0.38, 0.86); c.move_to(xb + 2 * sc, yy); c.line_to(xb + 30 * sc, yy); c.stroke(); c.set_dash([])
+    font(c, 13 * sc, False); c.set_source_rgb(*ink); c.move_to(xb + 40 * sc, yy + 5 * sc); c.show_text(T[6])
+    font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(xb + 220 * sc, y0 + 99 * sc); c.show_text('© ECMWF Open Data · IFS HRES')
 
 
 def legend_card(c, G, sc, wC, hC):
@@ -967,9 +1182,10 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
     g = seg_at(t); mode = g[2]
     if PRODUCT == 'tw' and Uf is not None: wind(c, G, t, cam, Uf, Vf, CTX['fps'], sc)
     if PRODUCT == 'wx': pressure(c, G, t, cam, CTX['h0'] + hour, sc, lang); thunder(c, G, t, cam, CTX['h0'] + hour, Rf, sc)
+    if PRODUCT == 'pr': trails(c, G, cam, CTX['h0'] + hour, sc); pressure(c, G, t, cam, CTX['h0'] + hour, sc, lang)
     Cf_ = at(G.D, G.D.C, G.D.ts, CTX['h0'] + hour) if PRODUCT == 'wx' else None; Kf_ = at(G.D, G.D.K, G.D.ts, CTX['h0'] + hour) if (PRODUCT == 'wx' and G.D.K is not None) else None
     # city labels: the tour (temperature), Uzbekistan in the weeks (mm / 3 h with the radar colour, or temperature)
-    groups = [(g[0] + 0.4, g[1] - 0.1, g[6], 'temp')] if g[6] else []
+    groups = [(g[0] + 0.4, g[1] - 0.1, g[6], 'temp')] if (g[6] and PRODUCT != 'pr') else []
     for t0, t1, L, kind in groups:
         if not (t0 - 0.1 <= t <= t1 + 0.1): continue
         a = min(1, (t - t0) / 0.6, (t1 - t) / 0.5); a = max(0, a)
@@ -1031,10 +1247,12 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
         font(c, 13 * sc, False); s3 = ecmwf_line(start, hour, G.D.run); w3 = tw(c, s3)
         c.set_source_rgba(*NAVY, 0.78); rrect(c, 30 * sc, 110 * sc, w3 + 24 * sc, 24 * sc, 6 * sc); c.fill()
         c.set_source_rgba(1, 1, 1, 0.9); c.move_to(42 * sc, 126.5 * sc); c.show_text(s3)
-    (legend_tw if PRODUCT == 'tw' else legend_wx)(c, G, lang, sc)
+    (legend_tw if PRODUCT == 'tw' else legend_pr if PRODUCT == 'pr' else legend_wx)(c, G, lang, sc)
+    comment(c, G, t, cam, lang, sc, Tf, Rf)
     sig = '@osmon_obhavo · @ObHavo_ECMWF_bot'; font(c, 16 * sc); w = tw(c, sig)
-    c.set_source_rgba(0.05, 0.08, 0.14, 0.82); rrect(c, W - w - 70 * sc, H - 70 * sc, w + 44 * sc, 40 * sc, 20 * sc); c.fill()
-    c.set_source_rgb(1, 1, 1); c.move_to(W - w - 48 * sc, H - 44 * sc); c.show_text(sig)
+    sx_, sy_ = (30 * sc, 150 * sc) if VERT else (W - w - 70 * sc, H - 70 * sc)
+    c.set_source_rgba(0.05, 0.08, 0.14, 0.82); rrect(c, sx_, sy_, w + 44 * sc, 40 * sc, 20 * sc); c.fill()
+    c.set_source_rgb(1, 1, 1); c.move_to(sx_ + 22 * sc, sy_ + 26 * sc); c.show_text(sig)
 
 
 MON_G = {'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
@@ -1225,6 +1443,7 @@ def main():
     today = (start + dt.timedelta(hours=TZ)).date(); days = [today + dt.timedelta(days=k) for k in range(8)]
     # the cards' background: Uzbekistan from the end of the map part, blurred and darker
     CTX.update(G=G, fps=a.fps, start=start, h0=h0)
+    if 'pr' in a.products.split(',') and D.P is not None: build_tracks(D, h0); print('tracks', len(TRACKS), flush=True)
     global PRODUCT
     for PRODUCT, lang in [(p_, l_) for p_ in a.products.split(',') for l_ in a.langs.split(',')]:
         cards = [((UZR[c[2]][LI[lang] - 2], c[LI[lang]]), [d for d in daily(D, c[0], c[1], days) if d[0] >= today][:7]) for c in UZB]

@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix: {product: [wx, tw], lang: [uz, ru]}
+      matrix: {product: [pr, wx, tw], lang: [uz, ru], orient: [h, v]}   # 21.12.2026: + pr (cyclones and anticyclones with comments) and the vertical films
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,7 +37,7 @@ jobs:
         with: {name: e7, path: data}
       - uses: actions/cache@v4
         with: {path: tex, key: globe-tex-v1}
-      - env: {GLOBE_SET: "${{ github.event.inputs.set || 'world' }}"}
+      - env: {GLOBE_SET: "${{ github.event.inputs.set || 'world' }}", GLOBE_VERT: "${{ matrix.orient == 'v' && '1' || '0' }}"}
         run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter libcairo2 >/dev/null
           pip install -q numpy opencv-python-headless cairocffi requests scikit-image
@@ -48,10 +48,10 @@ jobs:
                cp o2/clip_$P.mp4 out/clip_new_$P.mp4
           elif [ -n "$S" ]; then python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --stills "$S" --procs 1
           else timeout 6600 python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --procs 4
-               python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --stills 10,40,70,90,115 --procs 1; fi
+               [ "${{ matrix.orient }}" = h ] && python -u -W ignore tools/globe_video.py out data/e7p.npz data/e7w.npz --products ${{ matrix.product }} --langs ${{ matrix.lang }} --stills 10,40,70,90,115 --procs 1; fi
           cp data/e7.json out/
       - uses: actions/upload-artifact@v4
-        with: {name: 'globe-${{ matrix.product }}-${{ matrix.lang }}', path: out, retention-days: 2}
+        with: {name: 'globe-${{ matrix.product }}-${{ matrix.lang }}-${{ matrix.orient }}', path: out, retention-days: 2}
   publish:
     needs: render
     if: always()

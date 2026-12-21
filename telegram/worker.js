@@ -3198,6 +3198,11 @@ async function specTick(env) {
     uz: `🌍 <b>Dunyo · 7 kun · ${dd} ${MO.uz[mm]}</b>\nSiklonlar va antisiklonlar, yog‘in va qor, momaqaldiroq — har 3 soatda. ECMWF IFS.`,
     ru: `🌍 <b>Мир · 7 дней · ${dd} ${MO.ru[mm]}</b>\nЦиклоны и антициклоны, осадки и снег, грозы — каждые 3 часа. ECMWF IFS.`,
     en: `🌍 <b>The world · 7 days · ${dd} ${MO.en[mm]}</b>\nCyclones and anticyclones, rain and snow, thunderstorms — every 3 hours. ECMWF IFS.` } }] : [];
+  // 21.12.2026 (the owner): «весь мир циклон и антициклон, как в BBC, с комментариями» — the cyclones film goes first, at 19:30; the world, Europe and Asia 15-day films no longer go
+  if (now.getUTCHours() * 60 + now.getUTCMinutes() >= 1170) daily.unshift({ id: 'world7pr_' + day, branch: 'world7', file: 'world_pr_{L}.mp4', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: {
+    uz: `🌀 <b>Siklonlar va antisiklonlar · dunyo · 7 kun · ${dd} ${MO.uz[mm]}</b>\nBosim markazlari qayerga siljiydi — video ichida izohlar bilan. ECMWF IFS, har 3 soatda.`,
+    ru: `🌀 <b>Циклоны и антициклоны · мир · 7 дней · ${dd} ${MO.ru[mm]}</b>\nКуда идут центры давления — с комментариями прямо в видео. ECMWF IFS, каждые 3 часа.`,
+    en: `🌀 <b>Cyclones and anticyclones · the world · 7 days · ${dd} ${MO.en[mm]}</b>\nWhere the pressure centres go — with comments inside the film. ECMWF IFS, every 3 hours.` } });
   const all = [];
   if (now.getUTCHours() * 60 + now.getUTCMinutes() >= 1215 && [1, 3, 5].includes(now.getUTCDay())) daily.push({ id: 'expl_' + day,   // 20.12.2026: Mon, Wed, Fri
     branch: 'explain', file: 'explain_{L}.mp4', vert: true, both: true, after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
@@ -3698,18 +3703,20 @@ async function udSend(env, chat, lang) {  // 20.12.2026: Uzbekistan · 3 days wi
   const r = await sendBranchVideo(env, chat, `https://raw.githubusercontent.com/${REPO}/${sha}/dyn_${L}.mp4`, X[0], { inline_keyboard: [] }, `uzdyn_${L}.mp4`);
   if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: X[1] }); return r;
 }
-async function globeSend(env, chat, lang) {  // docs/globe2-prompt.md: two videos — 1) clouds · precipitation · thunderstorms, 2) temperature · wind
+async function globeSend(env, chat, lang, vert = false) {   // 21.12.2026: three films (+ cyclones and anticyclones with comments), horizontal or vertical  // docs/globe2-prompt.md: two videos — 1) clouds · precipitation · thunderstorms, 2) temperature · wind
   const L = lang === 'uz' ? 'uz' : 'ru', b = await ghApi(env, 'branches/world7').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
-  const X = { uz: ['🌍 <b>Dunyo · 7 kun</b>', ['1/2 · ☁️ Bulutlar · 🌧 yog‘in va qor · ⚡ momaqaldiroq', '2/2 · 🌡 Harorat · 💨 shamol'], 'Dunyo, Amerika, Yevropa va Osiyo — har 3 soatda, 7 kun: siklon va antisiklonlar, yog‘in, harorat.', 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.'],
-    ru: ['🌍 <b>Мир · 7 дней</b>', ['1/2 · ☁️ Облака · 🌧 осадки и снег · ⚡ грозы', '2/2 · 🌡 Температура · 💨 ветер'], 'Мир, Америка, Европа и Азия — каждые 3 часа, 7 дней: циклоны и антициклоны, осадки, температура.', 'Пока не готово — попробуйте чуть позже.'] }[L];
+  const X = { uz: ['🌍 <b>Dunyo · 7 kun</b>', ['1/3 · 🌀 Siklonlar va antisiklonlar · izohlar bilan', '2/3 · ☁️ Bulutlar · 🌧 yog‘in va qor · ⚡ momaqaldiroq', '3/3 · 🌡 Harorat · 💨 shamol'], 'Dunyo, Amerika, Yevropa va Osiyo — har 3 soatda, 7 kun: siklon va antisiklonlar, yog‘in, harorat.', 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.'],
+    ru: ['🌍 <b>Мир · 7 дней</b>', ['1/3 · 🌀 Циклоны и антициклоны · с комментариями', '2/3 · ☁️ Облака · 🌧 осадки и снег · ⚡ грозы', '3/3 · 🌡 Температура · 💨 ветер'], 'Мир, Америка, Европа и Азия — каждые 3 часа, 7 дней: циклоны и антициклоны, осадки, температура.', 'Пока не готово — попробуйте чуть позже.'] }[L];
   if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: X[3] });
   const raw = f => `https://raw.githubusercontent.com/${REPO}/${sha}/${f}`, J = await fetch(raw('e7.json')).then(r => r.ok ? r.json() : null).catch(() => null);
   const run = J && J.run ? new Date(J.run) : null, rl = run ? `<i>ECMWF IFS HRES 0.25° · ${String(run.getUTCDate()).padStart(2, '0')}.${String(run.getUTCMonth() + 1).padStart(2, '0')} ${String(run.getUTCHours()).padStart(2, '0')}:00 UTC</i>` : '';
   let r = { ok: false };
-  for (const [i, p] of ['wx', 'tw'].entries()) {
-    const kb = i === 1 ? { inline_keyboard: [[{ text: L === 'uz' ? '🇷🇺 Русский' : '🇺🇿 O‘zbekcha', callback_data: `GB:${L === 'uz' ? 'ru' : 'uz'}` }]] } : null;
+  const V = vert ? 'world_v' : 'world', PR = ['pr', 'wx', 'tw'];
+  for (const [i, p] of PR.entries()) {
+    const kb = i === PR.length - 1 ? { inline_keyboard: [[{ text: vert ? (L === 'uz' ? '🖥 Gorizontal' : '🖥 Горизонтально') : (L === 'uz' ? '📱 Vertikal' : '📱 Вертикально'), callback_data: `GB:${L}${vert ? '' : ':v'}` },
+      { text: L === 'uz' ? '🇷🇺 Русский' : '🇺🇿 O‘zbekcha', callback_data: `GB:${L === 'uz' ? 'ru' : 'uz'}${vert ? ':v' : ''}` }]] } : null;
     const cap = [X[0], `<b>${X[1][i]}</b>`, i === 0 ? X[2] : '', rl].filter(Boolean).join('\n');
-    const r1 = await sendBranchVideo(env, chat, raw(`world_${p}_${L}.mp4`), cap, kb, `world7_${p}_${L}.mp4`); r = r1.ok ? r1 : r;
+    const r1 = await sendBranchVideo(env, chat, raw(`${V}_${p}_${L}.mp4`), cap, kb, `world7_${vert ? 'v_' : ''}${p}_${L}.mp4`); r = r1.ok ? r1 : r;
   }
   if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: X[3] });
   return r;
@@ -4637,7 +4644,7 @@ async function handle0(up, env) {
   if (kind === 'RX') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id === 'p' || id === 't' ? radarSend(env, chat.id, lang, id) : radarMenu(env, chat.id, lang); }
   if (kind === 'FV') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, k, m] = cb.data.split(':'); return fdMedia(env, chat.id, lang, key, k, m); }
   if (kind === 'DQ') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return dvidSend(env, chat.id, lang); }  // DV is the dynamics videos (weeks/month)
-  if (kind === 'GB') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return globeSend(env, chat.id, lang); }  // GL is the group language setting
+  if (kind === 'GB') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return globeSend(env, chat.id, lang, cb.data.split(':')[2] === 'v'); }  // GL is the group language setting
   if (kind === 'UD') return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: lang === 'uz' ? 'Bu bo‘lim olib tashlandi.' : 'Этот раздел убран.', show_alert: true }).catch(() => {});
   if (kind === 'R7') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return id && id !== 'menu' ? r7Send(env, chat.id, lang, id) : r7Menu(env, chat.id, lang); }
   if (kind === 'FD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, rid] = cb.data.split(':'); return key ? fdSend(env, chat.id, lang, key, rid) : fdMenu(env, chat.id, lang); }

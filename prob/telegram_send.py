@@ -48,6 +48,7 @@ def main():
     tok, chat, site = os.environ.get('TELEGRAM_BOT_TOKEN'), os.environ.get('TELEGRAM_CHAT_ID'), os.environ.get('SITE_URL', '').rstrip('/')
     want = [x.split(':') for x in os.environ.get('PROB_TG', 'UZ:uz,cis:ru,TR:tr').split(',') if ':' in x]
     for region, lang in want:
+        if region in ('world', 'EU', 'AS'): print('skip (the owner, 21.12.2026: the world, Europe and Asia no longer go to the channel; the BBC-style world film does)', region); continue
         items = {i.get('product', 'prob'): i for i in man['items'] if i['region'] == region and i['lang'] == lang}
         vids = [out / items[p]['video'] for p in ('prob', 'temp', 'cloud') if p in items and (out / items[p]['video']).exists()]
         if not vids: print('skip', region, lang); continue
