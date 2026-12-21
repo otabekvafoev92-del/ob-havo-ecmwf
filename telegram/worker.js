@@ -743,7 +743,7 @@ async function sendDistricts(env, chat, lang, rid, id, msgId, photo) {  // photo
   const X = RGX[lang] || RGX.ru, A = await adminData(env, rid);
   if (!A) return tg(env, 'sendMessage', { chat_id: chat, text: X.none });
   const r = A.adm1.find(a => a.id === id); if (!r) return sendRegions(env, chat, lang, rid);
-  if (!msgId && !photo) { const mv = await moist2Url(env, lang, rid, 0, id); if (mv) await tg(env, 'sendVideo', { chat_id: chat, video: mv, caption: `💧 ${esc(admName(r, lang))} · ${(TJX[lang] || TJX.ru).moist2}`, parse_mode: 'HTML', supports_streaming: true }); }
+  if (false && !msgId && !photo) { const mv = await moist2Url(env, lang, rid, 0, id); if (mv) await tg(env, 'sendVideo', { chat_id: chat, video: mv, caption: `💧 ${esc(admName(r, lang))} · ${(TJX[lang] || TJX.ru).moist2}`, parse_mode: 'HTML', supports_streaming: true }); }
   const ds = A.adm2.map((d, i) => ({ ...d, i })).filter(d => d.p === id).sort((x, y) => admName(x, lang).localeCompare(admName(y, lang)));
   const text = [`🗺 <b>${esc(admName(r, lang))}</b> · ${X.dists}`, `${X.today}: ${admLine(r.v[0])} · ${X.tomorrow}: ${admLine(r.v[1])}`,
     admTable(ds.map(d => ({ name: admName(d, lang), v: d.v })), lang, (TBH[lang] || TBH.ru)[3]), `<i>${TBF[lang] || TBF.ru}</i>`, '', `<i>${X.detail}</i>`].join('\n').slice(0, 4000);
@@ -980,7 +980,7 @@ async function fxMenu(env, chat, lang, mode) {
   if (!vid) { const M = SUBM[lang] || SUBM.ru, u = await getUser(env, chat).catch(() => null), pl = u && u.place ? JSON.parse(u.place) : [41.311, 69.279]; rows.push([{ ...phBtn(lang, +pl[0], +pl[1]), text: M.photo }]);
     if (await radarInfo(env).catch(() => null)) rows.push([{ text: RDX[lang].btn, callback_data: `RX:${lang}` }]);
     if (await raIndex(env, chat).catch(() => null)) rows.push([{ text: RAX[lang].btn, callback_data: `RA:${lang}` }]); }
-  if (vid) rows.push([{ text: X.old.prob, callback_data: `VP:${lang}:UZ` }, { text: X.old.temp, callback_data: `TV:${lang}:UZ` }], [{ text: X.old.cloud, callback_data: `CV:${lang}:UZ` }, { text: X.old.moist, callback_data: `MV:${lang}:UZ` }]);
+  if (vid) rows.push([{ text: X.old.prob, callback_data: `VP:${lang}:UZ` }, { text: X.old.temp, callback_data: `TV:${lang}:UZ` }], [{ text: X.old.cloud, callback_data: `CV:${lang}:UZ` }]);   // 21.12.2026 (the owner): «удали видео, откуда придёт влажность»
   return tg(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', text: H_[vid ? 'v' : 'p'], reply_markup: { inline_keyboard: rows } });
 }
 const USB = { ru: '🎞 Видео · вся республика', uz: '🎞 Video · butun respublika', en: '🎞 Video · the whole republic' };
@@ -4651,7 +4651,7 @@ async function handle0(up, env) {
   if (kind === 'FD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, rid] = cb.data.split(':'); return key ? fdSend(env, chat.id, lang, key, rid) : fdMenu(env, chat.id, lang); }
   if (kind === 'RA') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id && id !== lang ? raSend(env, chat.id, lang, id) : raMenu(env, chat.id, lang); }
   if (kind === 'WQ') return watchAsk(env, chat.id, lang, true);
-  if (kind === 'TJ' && TRJ.has(id)) return sendMoist15(env, chat.id, lang, id);  // 🧭 was replaced by «where the moisture comes from»
+  if ((kind === 'TJ' || kind === 'MV' || kind === 'AV') && TRJ.has(id)) { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: { uz: 'Bu bo‘lim olib tashlandi.', ru: 'Этот раздел убран.', en: 'This section is gone.' }[lang] || 'Этот раздел убран.', show_alert: true }).catch(() => {}); return; }   // 21.12.2026: the moisture films are removed  // 🧭 was replaced by «where the moisture comes from»
   if (kind === 'MV' && TRJ.has(id)) return sendMoist15(env, chat.id, lang, id);
   if (kind === 'DV') return id === 'xlsx' || id === 'pdf' ? sendDynXlsx(env, chat.id, lang, id) : sendDynVideo(env, chat.id, lang, id === 'weeks' ? 'weeks' : 'month');
   if (kind === 'SV' && TRJ.has(id)) return sendSat(env, chat.id, lang, id, 'clouds');  // one video: clouds and rain together (old "rain" buttons get it too)
@@ -4956,7 +4956,7 @@ async function privateMsg(msg, env) {
     if (act === 'csearch') return tg(env, 'sendMessage', { chat_id: chat.id, text: { ru: '🔎 Напишите название или начало названия страны или города, например: <b>Каз</b>, <b>Уз</b>, <b>Таш</b>, <b>Герм</b>, <b>Дуб</b>.', uz: '🔎 Davlat yoki shahar nomini yoki boshini yozing, masalan: <b>Qoz</b>, <b>O‘zb</b>, <b>Tosh</b>, <b>Germ</b>, <b>Dub</b>.', en: '🔎 Type a country or city name or its beginning, e.g. <b>Kaz</b>, <b>Uzb</b>, <b>Tash</b>, <b>Germ</b>, <b>Dub</b>.' }[lang], parse_mode: 'HTML' });
     if (act === 'wkpick') return fdMenu(env, chat.id, lang);
     if (act === 'more') return moreMenu(env, chat.id, lang, rid);
-    if (act === 'traj') return TRJ.has(rid) ? sendTraj(env, chat.id, lang, rid) : cbk(`V:${lang}:${rid}`);
+    if (act === 'traj') return cbk(`V:${lang}:${rid}`);   // 21.12.2026: the moisture film is removed
     if (act === 'home') return tg(env, 'sendMessage', { chat_id: chat.id, text: `${FLAG[rid]} <b>${NAMES[rid][lang]}</b> · ${T[lang].menu}`, parse_mode: 'HTML', reply_markup: replyKb(env, lang, rid) });
     if (act === 'days' || act === 'cities') return cityPicker(env, chat.id, lang, rid, u);
     if (act === 'help') return tg(env, 'sendMessage', { chat_id: chat.id, text: HELP[lang], parse_mode: 'HTML', reply_markup: helpKb(lang) });

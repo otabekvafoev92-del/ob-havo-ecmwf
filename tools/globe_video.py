@@ -515,6 +515,14 @@ class Globe:
                 lo_ = np.clip((1012 - pp) / 32, 0, 1)[..., None]; hi_ = np.clip((pp - 1016) / 36, 0, 1)[..., None]
                 img = img * (1 - 0.16 * lo_) + np.array([70, 70, 215], np.float32) * 0.16 * lo_   # 21.12.2026 (the owner: «не профессионально»): a whisper of colour, the isobars carry the chart
                 img = img * (1 - 0.16 * hi_) + np.array([200, 110, 40], np.float32) * 0.16 * hi_
+            # 21.12.2026 14:40 (the owner: «заливку внутри циклонов по температуре»): inside every cyclone and anticyclone the air's temperature as a colour,
+            # fading out at its edge — so it shows which centre brings the cold and which the warmth
+            if TRACKS:
+                M = cyc_mask(D, hour)
+                if M is not None:
+                    Tg = cv2.GaussianBlur(at(D, D.T, D.ts, hour).astype(np.float32), (0, 0), 1.5 * sg)
+                    tt = cv2.remap(Tg, fx, fy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP); mm = cv2.remap(M, fx, fy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)[..., None]
+                    img = img * (1 - 0.5 * mm) + temp_bgr(tt) * 0.5 * mm
         else:
             # clouds: a plain grey-blue veil (no texture: a chart, not a photo)
             ca = (np.clip((cc - 0.30) / 0.70, 0, 1) * 0.55)[..., None]
@@ -810,6 +818,11 @@ HL = {'uz': ('L', 'H'), 'ru': ('Н', 'В'), 'en': ('L', 'H')}
 
 
 ISO_LAB = []
+TF_NOW = {}
+
+
+def _tf(D, hour):
+    TF_NOW.update(h=hour, T=at(D, D.T, D.ts, hour)); return TF_NOW['T']
 
 
 def pressure(c, G, t, cam, hour, sc, lang):
@@ -866,7 +879,7 @@ def pressure(c, G, t, cam, hour, sc, lang):
     for kd, r, q, dep in cand:
         rf, qf = sub(r, q); la, lo = lat_of(rf), lon_of(qf)
         nms = max(14.0, 38.0 / max(1.0, zoom) ** 0.5)
-        if abs(la) > 72 or (kd == 'L' and abs(la) < 18) or dep < (8 if PRODUCT == 'pr' else 5) or any(abs(la - a) < nms and abs(((lo - b + 180) % 360) - 180) < nms * 1.4 for _, a, b, _ in kept): continue
+        if abs(la) > 72 or (kd == 'L' and abs(la) < 18) or dep < (DEPMIN if PRODUCT == 'pr' else 5) or any(abs(la - a) < nms and abs(((lo - b + 180) % 360) - 180) < nms * 1.4 for _, a, b, _ in kept): continue
         kept.append((kd, la, lo, dep))
         if len(kept) >= (8 if PRODUCT == 'pr' else 9): break   # 21.12.2026: fewer, only the strong ones — easy to read
     for kd, la, lo, dep in kept:
@@ -875,6 +888,7 @@ def pressure(c, G, t, cam, hour, sc, lang):
         a = float(np.clip((dep - 5) / 4, 0, 1))
         if a <= 0.02: continue
         cyclone(c, x, y, kd, HL[lang][0 if kd == 'L' else 1], f'{_bil(Pf, g, np.array([lo]), np.array([la]))[0]:.0f}', dep, la, t, sc, a)
+        if PRODUCT == 'pr': temp_ring(c, G, cam, TF_NOW.get('T') if TF_NOW.get('h') == hour else _tf(D, hour), la, lo, dep, sc, a)
         if PRODUCT == 'pr':   # the name next to the letter: «Антициклон · Сибирь»
             nm_ = {'ru': ('Циклон', 'Антициклон'), 'uz': ('Siklon', 'Antisiklon'), 'en': ('Low', 'High')}[lang][0 if kd == 'L' else 1] + ' · ' + place(la, lo, lang)
             font(c, 15 * sc); w_ = tw(c, nm_); xx = x + 34 * sc if x + 34 * sc + w_ < G.W - 20 * sc else x - 34 * sc - w_ - 12 * sc
@@ -923,6 +937,55 @@ def tbox_rgb(v):  # the temperature square as on BBC: blue below 0, green to 10,
     if v <= 10: return (0.55, 0.8, 0.42), (0.08, 0.12, 0.2)
     if v <= 20: return (0.98, 0.83, 0.25), (0.08, 0.12, 0.2)
     return (0.97, 0.55, 0.18), (0.08, 0.12, 0.2)
+
+
+DEPMIN = float(os.environ.get('GLOBE_DEPMIN', '8'))   # the depth (hPa) a centre needs to be drawn in the cyclones film
+TP_STOPS = [(-30, (110, 30, 60)), (-20, (150, 50, 40)), (-10, (215, 110, 50)), (0, (240, 200, 150)), (8, (120, 205, 120)), (16, (60, 210, 235)), (24, (40, 150, 245)), (32, (40, 70, 220))]   # BGR
+
+
+def temp_bgr(tt):
+    """the temperature as a colour (BGR, float), the weather-office ramp: violet-blue frost, light blue near 0, green mild, yellow warm, orange-red hot"""
+    xs = np.array([a for a, _ in TP_STOPS], np.float32); out = np.empty(tt.shape + (3,), np.float32)
+    for k in range(3): out[..., k] = np.interp(tt, xs, np.array([c[k] for _, c in TP_STOPS], np.float32))
+    return out
+
+
+_CM = {}
+
+
+def cyc_mask(D, hour):
+    """0…1 on the data grid: inside the strong centres at this hour (their radius grows with their depth), soft at the edge; None when there are none"""
+    key = round(hour * 4) / 4
+    if key in _CM: return _CM[key]
+    cs = []
+    for tr in TRACKS:
+        P_ = tr['pts']
+        if not (P_[0][0] <= hour <= P_[-1][0]): continue
+        k = max(0, min(len(P_) - 2, int(np.searchsorted([p[0] for p in P_], hour)) - 1)); p0, p1 = P_[k], P_[k + 1]; w = (hour - p0[0]) / max(1e-6, p1[0] - p0[0])
+        la = p0[2] + (p1[2] - p0[2]) * w; lo = p0[3] + ((((p1[3] - p0[3]) + 180) % 360) - 180) * w; dep = p0[5] + (p1[5] - p0[5]) * w
+        if dep >= DEPMIN: cs.append((la, lo, 8 + min(9, dep * 0.45), min(1.0, (dep - DEPMIN) / 4 + 0.35)))
+    if not cs: _CM[key] = None; return None
+    g = D.g; H, W = D.T.shape[1:]; f = max(1, int(round(1.0 / g['d']))); h, w_ = H // f, W // f
+    la_ = g['lat0'] - (np.arange(h) + 0.5) * g['d'] * f; lo_ = g['lon0'] + (np.arange(w_) + 0.5) * g['d'] * f; LO, LA = np.meshgrid(lo_, la_); M = np.zeros((h, w_), np.float32)
+    for la, lo, R, a in cs:
+        d = np.hypot(LA - la, ((((LO - lo) + 180) % 360) - 180) * np.cos(np.radians(la))); M = np.maximum(M, a * np.clip(1.25 - d / R, 0, 1) ** 1.5)
+    M = cv2.resize(cv2.GaussianBlur(M, (0, 0), 1.2), (W, H), interpolation=cv2.INTER_LINEAR); _CM.clear(); _CM[key] = M; return M
+
+
+def temp_ring(c, G, cam, Tf, la, lo, dep, sc, a):
+    """around a centre: the warmest and the coldest air at its edge, as two temperature squares (where the warmth and the cold come from)"""
+    lon0, lat0, zoom = cam; R = 8 + min(9, dep * 0.45); vals = []
+    for k in range(16):
+        th = k * math.pi / 8; pla = la + R * 0.8 * math.sin(th); plo = lo + R * 0.8 * math.cos(th) / max(0.25, math.cos(math.radians(la)))
+        if abs(pla) > 80: continue
+        vals.append((float(point(G.D, Tf, pla, plo)), pla, plo))
+    if len(vals) < 4: return
+    for v, pla, plo in (max(vals), min(vals)):
+        x, y, ok = G.project(np.radians(np.array([plo])), np.radians(np.array([pla])), lon0, lat0, zoom); x, y = float(x[0]), float(y[0])
+        if not ok[0] or not (30 < x < G.W - 30 and 130 * sc < y < G.H - LEG_H * sc): continue
+        bg, fg = tbox_rgb(v); s_ = f"{v:+.0f}°".replace('-', '−').replace('+0°', '0°').replace('−0°', '0°'); font(c, 15 * sc); w = tw(c, s_) + 12 * sc
+        c.set_source_rgba(0, 0, 0, 0.25 * a); rrect(c, x - w / 2 + 1.5 * sc, y - 11 * sc + 2 * sc, w, 24 * sc, 5 * sc); c.fill()
+        c.set_source_rgba(*bg, a); rrect(c, x - w / 2, y - 11 * sc, w, 24 * sc, 5 * sc); c.fill(); c.set_source_rgba(*fg, a); c.move_to(x - w / 2 + 6 * sc, y + 6 * sc); c.show_text(s_)
 
 
 def wx_label(c, x, y, name, kind, sc, a, side, t, temp=None):
@@ -1228,7 +1291,7 @@ def comment(c, G, t, cam, lang, sc, Tf, Rf):
 
 def legend_pr(c, G, lang, sc):
     """the cyclones film's legend: the pressure wash, the isobars, the centres and their paths"""
-    ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5); x0, y0 = legend_card(c, G, sc, 900 * sc, 116 * sc); hl = HL[lang]
+    ink = (0.08, 0.12, 0.2); mut = (0.36, 0.42, 0.5); x0, y0 = legend_card(c, G, sc, 900 * sc, 172 * sc); hl = HL[lang]
     T = {'uz': ('Dengiz sathidagi bosim, gPa', 'past', 'yuqori', 'chiziqlar — izobaralar, har 4 gPa', 'siklon', 'antisiklon', 'markazning yo‘li'),
          'ru': ('Давление на уровне моря, гПа', 'низкое', 'высокое', 'линии — изобары через 4 гПа', 'циклон', 'антициклон', 'путь центра · стрелка — куда идёт'),
          'en': ('Sea-level pressure, hPa', 'low', 'high', 'lines — isobars every 4 hPa', 'low', 'high', 'the path · arrow: where it goes')}[lang]
@@ -1247,7 +1310,18 @@ def legend_pr(c, G, lang, sc):
         font(c, 13 * sc, False); c.set_source_rgb(*ink); c.move_to(xb + 34 * sc, yy + 5 * sc); c.show_text(nm)
     yy = y0 + 94 * sc; c.set_dash([2 * sc, 7 * sc]); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(3.2 * sc); c.set_source_rgb(0.16, 0.38, 0.86); c.move_to(xb + 2 * sc, yy); c.line_to(xb + 30 * sc, yy); c.stroke(); c.set_dash([])
     font(c, 13 * sc, False); c.set_source_rgb(*ink); c.move_to(xb + 40 * sc, yy + 5 * sc); c.show_text(T[6])
-    font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(xa, y0 + 104 * sc); c.show_text('© ECMWF Open Data · IFS HRES')
+    # 21.12.2026 (the owner: «легенду, чтобы знать, где действует холод и тепло»): the colour inside the centres — the air's temperature
+    TT = {'uz': ('Markazlar ichidagi rang — havo harorati, °C', 'sovuq', 'iliq', 'kvadratlar — chetidagi eng sovuq va iliq havo'),
+          'ru': ('Цвет внутри центров — температура воздуха, °C', 'холод', 'тепло', 'квадратики — самый холодный и тёплый воздух на краю'),
+          'en': ('The colour inside the centres — the air temperature, °C', 'cold', 'warm', 'squares — the coldest and warmest air at the edge')}[lang]
+    font(c, 13 * sc); c.set_source_rgb(*ink); c.move_to(x0 + 18 * sc, y0 + 120 * sc); c.show_text(TT[0])
+    xr, wr = x0 + 18 * sc, 440 * sc; vv = np.linspace(-30, 32, 124); cols = temp_bgr(vv)
+    for k_, cc_ in enumerate(cols): c.set_source_rgb(cc_[2] / 255, cc_[1] / 255, cc_[0] / 255); c.rectangle(xr + k_ * wr / len(vv), y0 + 128 * sc, wr / len(vv) + 0.6, 16 * sc); c.fill()
+    font(c, 11 * sc, False); c.set_source_rgb(*mut)
+    for v in (-30, -20, -10, 0, 10, 20, 30): s_ = (f'+{v}' if v > 0 else str(v).replace('-', '−')); c.move_to(xr + (v + 30) / 62 * wr - tw(c, s_) / 2, y0 + 160 * sc); c.show_text(s_)
+    font(c, 12 * sc); c.set_source_rgb(0.16, 0.3, 0.72); c.move_to(xr + wr + 14 * sc, y0 + 141 * sc); c.show_text('◀ ' + TT[1]); c.set_source_rgb(0.85, 0.35, 0.1); c.move_to(xr + wr + 90 * sc, y0 + 141 * sc); c.show_text(TT[2] + ' ▶')
+    font(c, 10.5 * sc, False); c.set_source_rgb(*mut); c.move_to(xr + wr + 14 * sc, y0 + 160 * sc); c.show_text(TT[3])
+    c.move_to(x0 + 700 * sc, y0 + 120 * sc); c.show_text('© ECMWF Open Data · IFS HRES')
 
 
 def legend_card(c, G, sc, wC, hC):
