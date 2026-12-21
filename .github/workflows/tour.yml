@@ -1,7 +1,8 @@
 name: Tour video (world → Europe → Asia → Uzbekistan)
 # 🌍 docs/globe2-prompt.md: two schematic globe videos (wx: clouds · precipitation · thunderstorms; tw: temperature · wind), every part 7 days of ECMWF IFS HRES
 on:
-  schedule: [{cron: '55 7,19 * * *'}]   # after the ECMWF 00 / 12 UTC runs reach 168 h on the open-data server
+  # 22.12.2026: no schedule — the radar tour (rtour.yml) replaced it in the bot; kept for a manual run
+  # schedule: [{cron: '55 7,19 * * *'}]   # after the ECMWF 00 / 12 UTC runs reach 168 h on the open-data server
   workflow_dispatch:
     inputs:
       stills: {description: 'only these stills (seconds, comma-separated) to the globe-test branch', default: ''}

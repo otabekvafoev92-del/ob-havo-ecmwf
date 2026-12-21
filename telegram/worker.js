@@ -2143,17 +2143,18 @@ async function radarMenu(env, chat, lang) {
   const rows = ['uz', 'world', 'europe', 'asia'].map((a, i) => ['precip', 'temp', 'wind'].map((w, j) => ({ text: `${AR[i].split(' ')[0]} ${WH[j]}`, callback_data: `RW:${L}:${a}:${w}` })));
   const hd = { uz: '📡 <b>Radar · 72 soat</b>\nHudud va qatlamni tanlang:', ru: '📡 <b>Радар · 72 часа</b>\nВыберите область и слой:', en: '📡 <b>Radar · 72 hours</b>\nChoose the area and the layer:' }[L];
   const TT = { uz: '🌍→🇺🇿 ', ru: '🌍→🇺🇿 ', en: '🌍→🇺🇿 ' }[L], tour = ['wx', 'tw', 'wd'].map((p, j) => ({ text: TT + WH[j].split(' ')[1], callback_data: `TU:${L}:${p}` }));   // 21.12.2026 17:50: the 7-day tour films
-  return tg(env, 'sendMessage', { chat_id: chat, text: hd + '\n' + AR.join(' · ') + { uz: '\n🌍→🇺🇿 — dunyo → Yevropa → Osiyo → O‘zbekiston, 7 kun', ru: '\n🌍→🇺🇿 — мир → Европа → Азия → Узбекистан, 7 дней', en: '\n🌍→🇺🇿 — world → Europe → Asia → Uzbekistan, 7 days' }[L], parse_mode: 'HTML', reply_markup: { inline_keyboard: [...rows, tour, [{ text: N.back, callback_data: `FX:${lang}:p` }, { text: N.home, callback_data: `HM:${lang}` }]], pairs: 'rd' } });
+  return tg(env, 'sendMessage', { chat_id: chat, text: hd + '\n' + AR.join(' · ') + { uz: '\n🌍→🇺🇿 — dunyo → Osiyo → O‘zbekiston, 72 soat', ru: '\n🌍→🇺🇿 — мир → Азия → Узбекистан, 72 часа', en: '\n🌍→🇺🇿 — world → Asia → Uzbekistan, 72 hours' }[L], parse_mode: 'HTML', reply_markup: { inline_keyboard: [...rows, tour, [{ text: N.back, callback_data: `FX:${lang}:p` }, { text: N.home, callback_data: `HM:${lang}` }]], pairs: 'rd' } });
 }
 async function tourSend(env, chat, lang, p) {   // 21.12.2026 (the owner): one film per layer — the world, then Europe, Asia and Uzbekistan in detail (branch tour)
   const L = ['ru', 'uz'].includes(lang) ? lang : 'ru'; if (!['wx', 'tw', 'wd'].includes(p)) p = 'wx';
-  const b = await ghApi(env, 'branches/tour').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;
+  const b = await ghApi(env, 'branches/rtour').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;   // 22.12.2026: the radar tour (rtour.yml) — the world, Asia, Uzbekistan with Tashkent's chart
   if (!sha) return tg(env, 'sendMessage', { chat_id: chat, text: L === 'uz' ? 'Hozircha tayyor emas — birozdan keyin urinib ko‘ring.' : 'Пока не готово — попробуйте чуть позже.' });
   const N = { uz: { wx: '🌧 Yog‘in va bulutlar', tw: '🌡 Harorat', wd: '💨 Shamol' }, ru: { wx: '🌧 Осадки и облака', tw: '🌡 Температура', wd: '💨 Ветер' } }[L];
-  const cap = `<b>${N[p]} · 7 ${L === 'uz' ? 'kun' : 'дней'}</b>\n${L === 'uz' ? 'Dunyo → Yevropa → Osiyo → O‘zbekiston' : 'Мир → Европа → Азия → Узбекистан'}\n<i>ECMWF IFS HRES 0.25°</i>`;
+  const cap = `📡 <b>${N[p]} · ${L === 'uz' ? '72 soat' : '72 часа'}</b>\n${L === 'uz' ? 'Dunyo → Osiyo → O‘zbekiston (pastda — Toshkent dinamikasi)' : 'Мир → Азия → Узбекистан (внизу — динамика по Ташкенту)'}\n<i>ECMWF IFS HRES 0.25°</i>` + (L === 'uz' ? LINKS_UZ : LINKS_RU);
   const kb = { inline_keyboard: [['wx', 'tw', 'wd'].filter(q => q !== p).map(q => ({ text: N[q], callback_data: `TU:${L}:${q}` }))] };
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
-  return sendBranchVideo(env, chat, `https://raw.githubusercontent.com/${REPO}/${sha}/tour_${p}_${L}.mp4`, cap, kb, `tour_${p}_${L}_${sha.slice(0, 7)}.mp4`);
+  const X = { wx: 'precip', tw: 'temp', wd: 'wind' }[p];
+  return sendBranchVideo(env, chat, `https://raw.githubusercontent.com/${REPO}/${sha}/rtour_${X}_${L}.mp4`, cap, kb, `rtour_${X}_${L}_${sha.slice(0, 7)}.mp4`);
 }
 async function radar72Send(env, chat, lang, area, which) {   // the 72-h radar of an area: Uzbekistan = the regions board (branch radar, b72/), the world / Europe / Asia (branch radar72w)
   const L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru', uzb = area === 'uz', br = uzb ? 'radar' : 'radar72w';
@@ -3277,14 +3278,14 @@ async function specTick(env) {
       if (r.ok || /not modified/.test(r.description || '')) await setKv(env, 'links_pr_1221', '1'); }
   }
   // 21.12.2026 18:07 (the owner: «через бот отправь новую версию мне»): each new film to the owner once its build is out — one per tick (the subrequest budget)
-  { const adm_ = await kv(env, 'admin'), PV = [['prev_radar_1221', 'radar', '2026-12-21T13:10:00Z'], ['prev_tour_wx_1221', 'tour', '2026-12-21T12:55:00Z'], ['prev_tour_tw_1221', 'tour', '2026-12-21T12:55:00Z'], ['prev_tour_wd_1221', 'tour', '2026-12-21T12:55:00Z']];
+  { const adm_ = await kv(env, 'admin'), PV = [['prev_radar_1221', 'radar', '2026-12-21T13:10:00Z'], ['prev_tour_wx_1221', 'tour', '2026-12-21T12:55:00Z'], ['prev_tour_tw_1221', 'tour', '2026-12-21T12:55:00Z'], ['prev_tour_wd_1221', 'tour', '2026-12-21T12:55:00Z'], ['prev_rtour_wx_1222', 'rtour', '2026-12-21T19:30:00Z'], ['prev_rtour_tw_1222', 'rtour', '2026-12-21T19:30:00Z'], ['prev_rtour_wd_1222', 'rtour', '2026-12-21T19:30:00Z']];
     for (const [k_, br_, af_] of adm_ ? PV : []) {
       if (await kv(env, k_)) continue;
       const b_ = await ghApi(env, `branches/${br_}`).then(r => r.ok ? r.json() : null).catch(() => null); budget--;
       if (!b_ || !b_.commit || Date.parse(b_.commit.commit.committer.date) < Date.parse(af_)) continue;
       await setKv(env, k_, 'sending'); let r_ = { ok: false };
       if (br_ === 'radar') { const info = await radarInfo(env, true); if (info && info.meta.analysis) { await tg(env, 'sendMessage', { chat_id: adm_, text: '🆕 Новая версия поста «Радар» (как он будет выглядеть в канале, кнопки «Русский» / «English» работают):' }); r_ = await radarUzPost(env, info, adm_, day, true); } }
-      else { const p_ = k_.split('_')[2]; if (p_ === 'wx') await tg(env, 'sendMessage', { chat_id: adm_, text: '🆕 Новые видео «Мир → Европа → Азия → Узбекистан · 7 дней»: осадки, температура, ветер.' }); r_ = await tourSend(env, adm_, 'uz', p_); }
+      else { const p_ = k_.split('_')[2]; if (p_ === 'wx') await tg(env, 'sendMessage', { chat_id: adm_, text: br_ === 'rtour' ? '🆕 Радар «Мир → Азия → Узбекистан · 72 часа» (внизу у Узбекистана — динамика по Ташкенту): осадки, температура, ветер.' : '🆕 Новые видео «Мир → Европа → Азия → Узбекистан · 7 дней»: осадки, температура, ветер.' }); r_ = await tourSend(env, adm_, 'uz', p_); }
       await setKv(env, k_, r_ && r_.ok ? 'done' : ''); budget -= 4; break;
     } }
   // 21.12.2026 18:01 (the owner: «мне нужно видео на узбекском и снизу кнопки на русский и английский»): if today's post went out in Russian, it is posted again in Uzbek

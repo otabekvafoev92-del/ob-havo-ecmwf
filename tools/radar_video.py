@@ -525,7 +525,7 @@ def analyse(data, start, n):
 class Radar:
     def __init__(self, data, which, lang, start_h, hours=72, tstamp='', run_txt='', upd_txt='', layout='port'):
         self.lay = Y = (dict(LAY[layout], map=[0, 0.1, 1, 0.815], legbox=None) if AREA == 'world' and layout == 'land' else LAY[layout])
-        if hours > 40 and layout in ('land', 'vert', 'board') and EXT[0] < TAS[0] < EXT[1] and EXT[2] < TAS[1] < EXT[3]:   # 7 and 15 days: Tashkent's chart under the map (20.12.2026, the owner)
+        if hours > 40 and not (AREA == 'world' and hours <= 72) and layout in ('land', 'vert', 'board') and EXT[0] < TAS[0] < EXT[1] and EXT[2] < TAS[1] < EXT[3]:   # 7 and 15 days: Tashkent's chart under the map (20.12.2026, the owner)
             pw = which == 'pressure'
             if layout == 'board': self.lay = Y = dict(Y, strip=None, map=[0, 0.205, 0.775, 0.733], tchart=[0.03, 0.062, 0.735, 0.11])   # the map above the chart (the owner: «динамика закрывает нижнюю часть карты»)
             elif layout == 'land': self.lay = Y = dict(Y, strip=None, map=[0, 0.205, 1, 0.727], tchart=[0.035, 0.06, 0.945, 0.1])
@@ -1391,7 +1391,11 @@ def main():
                     if last is None or h != last[0]: last = (h, R.frame(h).copy())
                     yield last[1]
                 for _ in range(int(a.fps)): yield R.frame(n)          # a second on the last frame
-            f = out / f'radar_{which}_{L}.mp4'; encode(gen(), f, a.fps, LAY[a.layout]['size']); plt.close(R.fig)
+            f = out / f'radar_{which}_{L}.mp4'; encode(gen(), f, a.fps, LAY[a.layout]['size'])
+            if 'mapbox' not in meta:   # 22.12.2026: where the map sits in the frame and what it shows — tools/radar_tour.py zooms from one film into the next with it
+                bb = R.mapax.get_window_extent(); Hf = R.fig.get_size_inches()[1] * R.fig.dpi
+                meta['mapbox'] = [round(bb.x0, 1), round(Hf - bb.y1, 1), round(bb.x1, 1), round(Hf - bb.y0, 1)]; meta['xlim'] = list(map(float, R.mapax.get_xlim())); meta['ylim'] = list(map(float, R.mapax.get_ylim())); meta['proj'] = PROJ or ''
+            plt.close(R.fig)
             if not a.mute: add_sound(R, HS + [n] * int(a.fps), f, which, a.fps)
             meta['files'][f'{which}_{L}'] = f.name; print('done', f.name, f.stat().st_size, flush=True)
     meta['duration'] = round((n * a.sub + 1 + int(a.fps)) / a.fps, 1); json.dump(meta, open(out / 'radar.json', 'w'), indent=1)
