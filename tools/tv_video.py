@@ -12,6 +12,7 @@ Usage: python tools/tv_video.py OUT e7p.npz e7w.npz [--fixture] [--formats tv,ch
 import sys, os, json, math, pathlib, argparse, subprocess, datetime as dt
 import numpy as np, cv2
 import cairocffi as cairo
+import sys as _sb, pathlib as _pb; _sb.path.insert(0, str(_pb.Path(__file__).resolve().parents[1])); import prob.brand as BR_  # 21.12.2026: the Osmon logo and seal (assets/brand)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import globe_video as G
 
@@ -213,8 +214,9 @@ def symbol(c, kind, x, y, s, t, a=1.0, night=False):
 
 
 def header(c, W, L, sub, a=1.0):
-    X = TX[L]; rrect(c, 34, 30, 330 if W > 1500 else 300, 66, 14); c.set_source_rgba(*NAVY, 0.94 * a); c.fill()
-    text(c, 'osmon', 56, 75, 34, WHITE, True, 'l', a); text(c, X['uzb'], 182, 75, 22, (0.85, 0.9, 1.0), True, 'l', a)
+    X = TX[L]; rrect(c, 34, 30, 380 if W > 1500 else 350, 66, 14); c.set_source_rgba(*NAVY, 0.94 * a); c.fill()
+    BR_.cairo_png(c, cairo, 'mark.png', 66, 63, 46, a); text(c, 'osmon', 98, 75, 34, WHITE, True, 'l', a); text(c, X['uzb'], 224, 75, 22, (0.85, 0.9, 1.0), True, 'l', a)
+    BR_.cairo_png(c, cairo, 'seal.png', W - 92, 178, 110, 0.95 * a)   # 21.12.2026: the seal (top right, under the date)
     if sub: tag(c, (W - 34) - 220 if W > 1500 else W / 2, 70, sub, 24, a)
 
 

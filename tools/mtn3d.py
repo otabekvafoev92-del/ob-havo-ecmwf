@@ -7,6 +7,7 @@ Usage: python tools/mtn3d.py dem.npz mtn3d.json OUT [--langs uz,ru] [--stills 3,
 import sys, os, json, math, ctypes, pathlib, argparse, subprocess, datetime as dt
 import numpy as np, cv2
 import cairocffi as cairo
+import sys as _sb, pathlib as _pb; _sb.path.insert(0, str(_pb.Path(__file__).resolve().parents[1])); import prob.brand as BR_  # 21.12.2026: the Osmon logo and seal (assets/brand)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]; HERE = pathlib.Path(__file__).resolve().parent
 W, H, FPS = 1920, 1080, 25
@@ -299,12 +300,12 @@ class Film:
 
     # ---- overlays
     def brand(s, c, t, kf, kind):
-        rrect(c, 34, 30, 360, 66, 14); c.set_source_rgba(*NAVY, 0.94); c.fill(); text(c, 'osmon', 56, 75, 34, WHITE, True); text(c, s.X['title'], 182, 73, 22, (0.85, 0.9, 1.0), True)
+        rrect(c, 34, 30, 412, 66, 14); c.set_source_rgba(*NAVY, 0.94); c.fill(); BR_.cairo_png(c, cairo, 'mark.png', 66, 63, 46); text(c, 'osmon', 98, 75, 34, WHITE, True); text(c, s.X['title'], 224, 73, 22, (0.85, 0.9, 1.0), True)
         if kind not in ('intro', 'summary'):
             k = int(round(kf)); tt = dt.datetime.fromisoformat(s.spots[0]['times'][min(k, s.nsteps - 1)])
             lab = f"{s.X['days'][tt.weekday()]} {tt.day:02d}.{tt.month:02d} · {tt.hour:02d}:00"
             rrect(c, W - 400, 30, 366, 66, 14); c.set_source_rgba(*NAVY, 0.94); c.fill(); text(c, lab, W - 217, 75, 32, WHITE, True, 'c')
-        text(c, s.X['src'] + ' · @osmon_obhavo', W - 36, H - 22, 18, WHITE, False, 'r', 0.9)
+        text(c, s.X['src'] + ' · @osmon_obhavo', W - 36, H - 22, 18, WHITE, False, 'r', 0.9); BR_.cairo_png(c, cairo, 'seal.png', W - 100, H - 125, 120, 0.95)
 
     def pin(c, x, y, label, sub, temp=None, a=1.0):
         pass

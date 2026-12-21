@@ -4148,6 +4148,11 @@ async function healthTick(env) {
     } else if (src.startsWith('run:')) act = 'бот перезапустит задачу в следующем цикле (каждые 20 мин); если повторится — проверю бюджет запуска';
     bad.push({ k, line: `⚠️ <b>${name}</b> — последнее обновление ${when}\n   причина: ${cause}\n   меры: ${act}` });
   }
+  // 21.12.2026 (the owner): the code check (check.yml, every push): a script that does not compile is a warning at once (it would break its nightly build)
+  { const J = await ghApi(env, 'actions/workflows/check.yml/runs?branch=main&per_page=1').then(r => r.ok ? r.json() : null).catch(() => null), run = J && J.workflow_runs && J.workflow_runs[0];
+    if (run && run.status === 'completed') { const when = new Date(Date.parse(run.updated_at) + TZ * 3600e3).toISOString().slice(5, 16).replace('T', ' ').replace(/^(\d\d)-(\d\d)/, '$2.$1');
+      if (run.conclusion === 'failure') bad.push({ k: 'check_' + run.head_sha.slice(0, 7), line: `⚠️ <b>Проверка кода</b> — ошибка в коммите ${run.head_sha.slice(0, 7)} (${when})\n   причина: скрипт или workflow не проходит проверку синтаксиса\n   меры: ${run.html_url}` });
+      else ok.push(`✅ Проверка кода — ${when}`); } }
   // the cloud archive (Google Drive + OneDrive): free space, files that did not upload, why
   let arch = '';
   { const b = await ghApi(env, 'branches/archive-status').then(r => r.ok ? r.json() : null).catch(() => null), sha = b && b.commit && b.commit.sha;

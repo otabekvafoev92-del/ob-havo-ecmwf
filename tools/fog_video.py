@@ -17,6 +17,7 @@ from scipy.ndimage import zoom, gaussian_filter
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import prob15_video as PV
+import sys as _sb, pathlib as _pb; _sb.path.insert(0, str(_pb.Path(__file__).resolve().parents[1])); import prob.brand as BRS_
 import air_video as AV  # the common layout of the Uzbekistan videos: the big map, the legend in its corner, the time in the other, the 14 regions on the right
 
 W, H, DPI = PV.W, PV.H, PV.DPI
@@ -102,7 +103,7 @@ def draw(job):
         ax.annotate(r[2] if lang == 'ru' else r[1], (r[3], r[4]), xytext=POS[k][:2], textcoords='offset pixels', ha=POS[k][2], va=POS[k][3], fontsize=12.5, fontweight='semibold', color='#26364d', zorder=9,
                     bbox=dict(boxstyle='round,pad=0.28,rounding_size=0.7', fc='#ffffffd9', ec='none'))
     rows = [(AV.REG14[k][2] if lang == 'ru' else AV.REG14[k][1], cnt[k] / max(tot[k], 1), f"{cnt[k]} / {tot[k]}", '#5aa469' if cnt[k] == 0 else FOGC[2] if cnt[k] / max(tot[k], 1) >= 0.3 else FOGC[1], k == 9) for k in C['rord']]
-    AV.side_list(fig, X['reg'], X['regsub'], rows, 1.0)
+    AV.side_list(fig, X['reg'], X['regsub'], rows, 1.0); BRS_.seal(fig, 0.952, 0.858, 112)   # 21.12.2026: the Osmon seal on the panel
     fig.text(0.728, 0.06, X['src'], fontsize=10.5, color='#5b6b7e', va='center'); fig.text(0.728, 0.032, '@osmon_obhavo · @ObHavo_ECMWF_bot', fontsize=11, fontweight='semibold', color='#26364d', va='center')
     AV.head(fig, X['title'], None, X['nofog'] if fr['n'] == 0 else f"{fr['n']} " + ('районов в тумане' if lang == 'ru' else 'tumanda tuman'), fr['prog'])
     if fr.get('card') == 'intro':

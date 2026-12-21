@@ -13,6 +13,7 @@ Usage: python tools/tv_dyn.py OUT e7p.npz e7w.npz [--fixture] [--langs ru,uz] [-
 import sys, os, math, pathlib, argparse, subprocess, wave, datetime as dt
 import numpy as np, cv2
 import cairocffi as cairo
+import sys as _sb, pathlib as _pb; _sb.path.insert(0, str(_pb.Path(__file__).resolve().parents[1])); import prob.brand as BR_  # 21.12.2026: the Osmon logo and seal (assets/brand)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import globe_video as G
 import tv_video as V
@@ -123,8 +124,8 @@ class Dyn:
     def brand(s, c, t):
         a = ease((t - 2.4) / 0.5)
         if a <= 0: return
-        rrect(c, 34, 30, 300, 62, 14); c.set_source_rgba(*NAVY, 0.94 * a); c.fill(); text(c, 'osmon', 56, 73, 32, WHITE, True, 'l', a); text(c, s.X['uzb'], 172, 73, 20, (0.85, 0.9, 1.0), True, 'l', a)
-        text(c, s.X['src'], W - 36, H - 26, 18, WHITE, False, 'r', 0.85 * a)
+        rrect(c, 34, 30, 350, 62, 14); c.set_source_rgba(*NAVY, 0.94 * a); c.fill(); BR_.cairo_png(c, cairo, 'mark.png', 66, 61, 44, a); text(c, 'osmon', 96, 73, 32, WHITE, True, 'l', a); text(c, s.X['uzb'], 214, 73, 20, (0.85, 0.9, 1.0), True, 'l', a)
+        text(c, s.X['src'], W - 36, H - 26, 18, WHITE, False, 'r', 0.85 * a); BR_.cairo_png(c, cairo, 'seal.png', W - 100, H - 125, 120, 0.95 * a)
 
     def title(s, c, big, small, u, du, y=H - 150, accent=ACCENT):
         """a lower-third that slides in from the left and out at the end"""

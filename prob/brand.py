@@ -80,3 +80,24 @@ def _stamp(target, fig, x, y, s, **kw):
     except Exception:
         pass
     return t
+
+
+_CSURF = {}
+
+
+def cairo_png(c, cairo, name, cx, cy, size, alpha=1.0):
+    """21.12.2026 (the owner: the logo and the seal on every video): an assets/brand picture painted with cairo, centred at (cx, cy), `size` px across.
+    `cairo` is the module the caller draws with (cairocffi or pycairo: their surfaces do not mix)."""
+    import os
+    key = (cairo.__name__, name)
+    if key not in _CSURF:
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'brand', name)
+        try: _CSURF[key] = cairo.ImageSurface.create_from_png(p)
+        except Exception: _CSURF[key] = None
+    s = _CSURF[key]
+    if s is None: return False
+    k = size / max(s.get_width(), 1); c.save(); c.translate(cx - size / 2, cy - size / 2); c.scale(k, k)
+    c.set_source_surface(s, 0, 0)
+    try: c.get_source().set_filter(cairo.FILTER_BEST)
+    except Exception: pass
+    c.paint_with_alpha(alpha); c.restore(); return True

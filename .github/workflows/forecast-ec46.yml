@@ -6,28 +6,40 @@ on:
       mv: {description: 'S2S model version (a Monday or Thursday)', required: false, default: '2026-12-07'}
       year: {description: 'target year', required: false, default: '2027'}
       month: {description: 'target month', required: false, default: '1'}
+  schedule: [{cron: '20 6 * * 2,5'}]   # 21.12.2026 (the owner): automatic — Tuesday and Friday, after the Monday / Thursday EC46 runs; this month and the next
 permissions: {contents: write, actions: write}
-concurrency: {group: 'forecast-ec46-${{ inputs.year }}-${{ inputs.month }}', cancel-in-progress: false}
+concurrency: {group: 'forecast-ec46-${{ github.event_name }}-${{ inputs.year }}-${{ inputs.month }}', cancel-in-progress: false}
 jobs:
   e:
+    strategy:
+      fail-fast: false
+      max-parallel: 1   # the two months one after the other: each publishes the branch "forecast"
+      matrix: {ahead: '${{ fromJSON(github.event_name == ''schedule'' && ''[0, 1]'' || ''[0]'') }}'}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env: {CDSAPI_KEY: '${{ secrets.CDSAPI_KEY }}'}
     steps:
       - uses: actions/checkout@v4
+      - id: d   # the schedule: mv = the last Monday or Thursday, the target = this month (+ ahead); a manual run keeps its inputs
+        run: |
+          if [ "${{ github.event_name }}" = schedule ]; then
+            MV=$(python3 -c "import datetime as d;t=d.date.today();print(next(t-d.timedelta(k) for k in range(1,8) if (t-d.timedelta(k)).weekday() in (0,3)))")
+            read Y M < <(python3 -c "import datetime as d;t=d.date.today();m=t.month-1+${{ matrix.ahead }};print(t.year+m//12, m%12+1)")
+          else MV="${{ inputs.mv }}"; Y="${{ inputs.year }}"; M="${{ inputs.month }}"; fi
+          echo "mv=$MV" >> $GITHUB_OUTPUT; echo "year=$Y" >> $GITHUB_OUTPUT; echo "month=$M" >> $GITHUB_OUTPUT; echo "mv=$MV target=$Y-$M"
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q numpy shapely xarray netCDF4 cfgrib eccodes cdsapi matplotlib
       - uses: actions/cache@v4
         with: {path: reanalysis_cache, key: reanalysis-normals-v1}
       - uses: actions/cache@v4
-        with: {path: forecast_cache, key: 's2s-${{ inputs.mv }}-${{ github.run_id }}', restore-keys: 's2s-${{ inputs.mv }}-'}
+        with: {path: forecast_cache, key: 's2s-${{ steps.d.outputs.mv }}-${{ github.run_id }}', restore-keys: 's2s-${{ steps.d.outputs.mv }}-'}
       - run: |
           set -o pipefail; mkdir -p out
-          python -u -W ignore -m forecast.ec46 out --mv "${{ inputs.mv }}" --year "${{ inputs.year }}" --month "${{ inputs.month }}" --cache forecast_cache --ncache reanalysis_cache --skill-all 2>&1 | tee log.txt
+          python -u -W ignore -m forecast.ec46 out --mv "${{ steps.d.outputs.mv }}" --year "${{ steps.d.outputs.year }}" --month "${{ steps.d.outputs.month }}" --cache forecast_cache --ncache reanalysis_cache --skill-all 2>&1 | tee log.txt
       - if: failure()
         run: |
-          mkdir lg && cp log.txt lg/ec46_${{ inputs.year }}-${{ inputs.month }}.txt && cd lg && git init -q && git checkout -q -b forecast-logs && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm log \
+          mkdir lg && cp log.txt lg/ec46_${{ steps.d.outputs.year }}-${{ steps.d.outputs.month }}.txt && cd lg && git init -q && git checkout -q -b forecast-logs && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm log \
             && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" forecast-logs
       - run: |
           git fetch -q origin forecast:prev 2>/dev/null || true

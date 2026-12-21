@@ -14,6 +14,7 @@ import sys, os, json, math, pathlib, argparse, subprocess, datetime as dt
 import numpy as np, cv2
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 import cairocffi as cairo
+import sys as _sb, pathlib as _pb; _sb.path.insert(0, str(_pb.Path(__file__).resolve().parents[1])); import prob.brand as BR_  # 21.12.2026: the Osmon logo and seal (assets/brand)
 
 TZ = 5  # all times in Tashkent time
 PRODUCT = 'wx'  # wx: clouds · precipitation · thunderstorms;  tw: temperature · wind (docs/globe2-prompt.md, 14.12.2026)
@@ -594,6 +595,7 @@ def fmt_t(v): v = int(round(v)); return f'{v}' if v >= 0 else f'−{-v}'
 
 def mark(c, cx, cy, size, ink=(1, 1, 1)):
     """the Osmon mark: two open rings and the amber sun"""
+    if BR_.cairo_png(c, cairo, 'mark.png', cx, cy, size * 1.08): return   # 21.12.2026: the new mark «Halqa»
     for r, lw in ((0.22, 0.09), (0.40, 0.09)):
         c.set_source_rgb(*ink); c.set_line_width(size * lw); c.set_line_cap(cairo.LINE_CAP_ROUND)
         c.arc(cx, cy, size * r, math.radians(-75 - 300), math.radians(-75)); c.stroke()
@@ -1535,6 +1537,7 @@ def overlay_map(c, G, t, hour, cam, Tf, Rf, lang, start, sc, Uf=None, Vf=None):
     sx_, sy_ = (30 * sc, 150 * sc) if VERT else (W - w - 70 * sc, H - 70 * sc)
     c.set_source_rgba(0.05, 0.08, 0.14, 0.82); rrect(c, sx_, sy_, w + 44 * sc, 40 * sc, 20 * sc); c.fill()
     c.set_source_rgb(1, 1, 1); c.move_to(sx_ + 22 * sc, sy_ + 26 * sc); c.show_text(sig)
+    if not VERT: BR_.cairo_png(c, cairo, 'seal.png', W - 110 * sc, H - 165 * sc, 130 * sc, 0.95)   # 21.12.2026: the seal above the signature
 
 
 MON_G = {'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],

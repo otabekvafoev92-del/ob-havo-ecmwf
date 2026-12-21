@@ -1,4 +1,4 @@
-name: Cleanup (old artifacts)
+name: Cleanup (old artifacts, old on-demand branches)
 # keeps GitHub light: the artifacts of the runs older than 3 days are deleted (the forecasts are rebuilt every day); weekly and on demand
 on:
   schedule: [{cron: '17 2 * * 1'}]
@@ -15,3 +15,18 @@ jobs:
           gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" --paginate --jq ".artifacts[] | select(.created_at < \"$cut\") | .id" > ids.txt || true
           while read id; do gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" >/dev/null && n=$((n+1)); done < ids.txt
           echo "deleted $n artifacts older than $cut"
+  od:
+    # 21.12.2026 (the owner: «автоматически удалять ветки od-* старше 7 дней»): the users' on-demand videos (od-*, seg-*) not rebuilt for 7 days;
+    # the bot builds a new one when the user asks again
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {contents: write}
+    steps:
+      - run: |
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"; git init -q r && cd r
+          git fetch -q --depth 1 --filter=blob:none "$R" '+refs/heads/od-*:refs/remotes/o/od-*' '+refs/heads/seg-*:refs/remotes/o/seg-*' || true
+          cut=$(date -u -d '7 days ago' +%s); n=0
+          for b in $(git for-each-ref --format='%(committerdate:unix) %(refname:lstrip=3)' refs/remotes/o | awk -v c=$cut '$1 < c {print $2}'); do
+            case "$b" in od-*|seg-*) git push -q "$R" --delete "$b" && { n=$((n+1)); echo "deleted $b"; } ;; esac
+          done
+          echo "deleted $n branches older than 7 days"
