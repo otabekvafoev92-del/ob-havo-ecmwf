@@ -1,25 +1,5 @@
 [
  {
-  "day": "2026-12-13",
-  "lat": -33.0,
-  "lon": 145.0,
-  "src": "ABC News (AU) / BOM",
-  "uz_t": "Avstraliya: kuchli issiqlik to‘lqini",
-  "uz": "Yakshanba kuni deyarli barcha shtatlarda issiqlik ogohlantirishi. Marrida +46°C, Ivanhoda +45°C, Penritda +43°C kutilmoqda; Riverlendda yong‘in xavfi «ekstremal».",
-  "ru_t": "Австралия: сильная жара",
-  "ru": "В воскресенье предупреждения о жаре почти во всех штатах. Прогноз: Марри +46°C, Айвенго +45°C, Пенрит +43°C; в Риверленде «экстремальная» пожароопасность."
- },
- {
-  "day": "2026-12-13",
-  "lat": 30.0,
-  "lon": -84.5,
-  "src": "Fox Weather / NWS",
-  "uz_t": "AQSh: janubi-sharqda bo‘ron va sel",
-  "uz": "25 shtatda 210 mln kishiga bo‘ron xavfi. Luiziana sohilida 127 mm dan ortiq, Floridada 75–150 mm yomg‘ir kutilmoqda; shamol 95 km/soatgacha, tornado ehtimoli bor.",
-  "ru_t": "США: шторм и ливни на юго-востоке",
-  "ru": "Шторм угрожает 210 млн человек в 25 штатах. На побережье Луизианы более 127 мм дождя, во Флориде 75–150 мм; порывы до 95 км/ч, возможны торнадо."
- },
- {
   "day": "2026-12-14",
   "lat": 44.7,
   "lon": 39.1,
@@ -148,5 +128,25 @@
   "uz": "Oregon, Kaliforniya, Nevada va Aydaxo tog‘larida 30–90 sm qor kutilmoqda. 1,2 mln kishi uchun qor bo‘roni ogohlantirishi e’lon qilingan.",
   "ru_t": "США: снежный шторм на западе",
   "ru": "В горах Орегона, Калифорнии, Невады и Айдахо ожидается 30–90 см снега. Предупреждение о зимнем шторме действует для 1,2 млн человек."
+ },
+ {
+  "day": "2026-12-21",
+  "lat": 47.6,
+  "lon": -122.2,
+  "src": "The Watchers / NWS",
+  "uz_t": "AQSH: Sietlda qor bo‘roni",
+  "uz": "Vashington shtatida 427 mingdan ortiq mijoz elektrsiz qoldi. Sietl aeroportida 7,6 sm qor yog‘di, shahar atrofida 15 sm gacha; shamol 67 km/soatgacha.",
+  "ru_t": "США: снежный шторм в Сиэтле",
+  "ru": "В штате Вашингтон без света остались более 427 тыс. абонентов. В аэропорту Сиэтла выпало 7,6 см снега, в пригородах до 15 см; порывы до 67 км/ч."
+ },
+ {
+  "day": "2026-12-21",
+  "lat": 48.0,
+  "lon": 68.0,
+  "src": "Kursiv / Qazhydromet",
+  "uz_t": "Qozog‘iston: qor va bo‘ron",
+  "uz": "14 viloyat, Ostona, Olmaota va Chimkentda bo‘ron ogohlantirishi: kuchli qor, izg‘irin, tuman va yaxmalak. Shamol ayrim hududlarda 28 m/s gacha kutilmoqda.",
+  "ru_t": "Казахстан: снегопады и метели",
+  "ru": "Штормовое предупреждение в 14 областях, Астане, Алматы и Шымкенте: сильный снег, метели, туман, гололёд. Местами ожидаются порывы до 28 м/с."
  }
 ]
