@@ -877,6 +877,11 @@ def pressure(c, G, t, cam, hour, sc, lang):
         rf, qf = sub(r, q); la, lo = lat_of(rf), lon_of(qf)
         nms = max(14.0, 38.0 / max(1.0, zoom) ** 0.5)
         if abs(la) > 72 or (kd == 'L' and abs(la) < 18) or dep < (DEPMIN if PRODUCT == 'pr' else 5) or any(abs(la - a) < nms and abs(((lo - b + 180) % 360) - 180) < nms * 1.4 for _, a, b, _ in kept): continue
+        if PRODUCT == 'pr':   # 21.12.2026: the limit counts only the centres on screen (a deep low far away must not push the Siberian high out),
+            # and a weak «low» inside a high (or a weak «high») is not called a cyclone (anticyclone)
+            pv_ = float(Pc[r, q]); xv, yv, vv = G.project(np.radians(np.array([lo])), np.radians(np.array([la])), lon0, lat0, zoom)
+            if not vv[0] or not (30 < xv[0] < G.W - 30 and 120 * sc < yv[0] < G.H - 30): continue
+            if (kd == 'L' and pv_ > 1008) or (kd == 'H' and pv_ < 1022): continue
         kept.append((kd, la, lo, dep))
         if len(kept) >= (8 if PRODUCT == 'pr' else 9): break   # 21.12.2026: fewer, only the strong ones — easy to read
     for kd, la, lo, dep in kept:
