@@ -28,7 +28,7 @@ jobs:
           (timeout 2400 $R out/m7_mgh $A --layout mgh) > log_m.txt 2>&1 & wait; tail -n 3 log_m.txt
           # 20.12.2026: cyclones and anticyclones apart (ECMWF msl, the centres' paths), landscape and vertical; + the card of the colour scales
           PA="e7/e7p.npz e7/e7w.npz --step3 --hours 168 --sub 2 --fps 12 --which pressure --area eurasia --langs ru,uz"
-          (timeout 3600 $R out/pres $PA --layout land) > log_p.txt 2>&1 & wait; tail -n 3 log_p.txt log_pv.txt
+          (timeout 3600 $R out/pres $PA --layout land) > log_p.txt 2>&1 & wait; tail -n 3 log_p.txt
           (timeout 3600 $R out/b7 e7/e7p.npz e7/e7w.npz --step3 --hours 168 --sub 2 --fps 12 --which precip,temp,wind --langs ru,uz --layout board) > log_b.txt 2>&1; tail -n 3 log_b.txt
           for L in ru uz en; do python -W ignore tools/scales.py out/scales_$L.png --lang $L || true; done
           for A in ca world europe asia; do for W in precip temp; do f=out/$A/radar_${W}_ru.mp4; [ -f $f ] && ffmpeg -v error -y -ss 20 -i $f -frames:v 1 -q:v 3 out/$A/still_${W}_ru.jpg || true; done; done
