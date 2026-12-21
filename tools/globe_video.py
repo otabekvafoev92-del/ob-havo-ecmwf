@@ -387,7 +387,7 @@ def _rings(G, keep=None):
             for r in c['rings']: yield np.asarray(r, float)
 
 
-def schem_tex(W, lw=1, box=None, extra=()):
+def schem_tex(W, lw=1, box=None, extra=(), erase=None, erase_px=22):
     """flat land / sea with the country borders drawn in (anti-aliased); box = (lon0, lon1, lat0, lat1) for a regional texture"""
     G = json.load(open(ROOT / 'prob' / 'geo_world.json'))['countries']
     lo0, lo1, la0, la1 = box or (-180.0, 180.0, -90.0, 90.0); H = int(round(W * (la1 - la0) / (lo1 - lo0)))
@@ -403,6 +403,12 @@ def schem_tex(W, lw=1, box=None, extra=()):
         m = np.zeros((H, W), np.uint8)
         for a in rings: cv2.polylines(m, [np.round(P(np.asarray(a, float)) * 16).astype(np.int32)], True, 255, w, cv2.LINE_AA, 4)
         lines_.append((m, col))
+    if erase is not None:   # 21.12.2026 18:38 (the owner: «при отрисовке границы идёт удвоение»): the world borders and the regions' outer edges come from other,
+        # coarser geometries than Uzbekistan's outline — near the outline they are erased, so one line stays (the outline itself)
+        e_ = np.zeros((H, W), np.uint8)
+        for a in erase: cv2.polylines(e_, [np.round(P(np.asarray(a, float)) * 16).astype(np.int32)], True, 255, erase_px, cv2.LINE_AA, 4)
+        keep_ = (255 - cv2.GaussianBlur(e_, (0, 0), 2)).astype(np.float32) / 255
+        for k_ in range(len(lines_) - 1): lines_[k_] = ((lines_[k_][0].astype(np.float32) * keep_).astype(np.uint8), lines_[k_][1])
     return img, lines_
 
 
@@ -1794,7 +1800,7 @@ def main():
     global MOTION; MOTION = not a.no_motion
     if MOTION: import time as _t; t0_ = _t.time(); warm_flows(D); print(f'motion measured in {_t.time() - t0_:.0f} s', flush=True)
     UZR_ = json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']; adm = [r for a_ in UZR_['adm1'] for r in a_['r']]; uzr = json.load(open(ROOT / 'prob' / 'geo_casia.json'))['countries']['UZ']['rings']
-    earth, elines = schem_tex(8192); casia, clines = schem_tex(3000, 1, REG, extra=((adm, (118, 108, 98), 1), (uzr, (40, 120, 210), 3))); src = 'schematic'
+    earth, elines = schem_tex(8192); casia, clines = schem_tex(3000, 1, REG, extra=((adm, (118, 108, 98), 1), (uzr, (40, 120, 210), 3)), erase=uzr); src = 'schematic'
     if a.tex:  # 14.12 08:08 «the map must be real»: NASA Blue Marble relief and bathymetry, calmed (less saturation, lighter) so the weather layers read
         try:
             re_, rc_, how = textures(a.tex)
