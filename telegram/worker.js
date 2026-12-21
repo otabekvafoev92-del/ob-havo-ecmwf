@@ -3197,10 +3197,11 @@ async function specTick(env) {
     ru: `🌍 <b>Мир · 7 дней · ${dd} ${MO.ru[mm]}</b>\nЦиклоны и антициклоны, осадки и снег, грозы — каждые 3 часа. ECMWF IFS.`,
     en: `🌍 <b>The world · 7 days · ${dd} ${MO.en[mm]}</b>\nCyclones and anticyclones, rain and snow, thunderstorms — every 3 hours. ECMWF IFS.` } }] : [];
   // 21.12.2026 (the owner): «весь мир циклон и антициклон, как в BBC, с комментариями» — the cyclones film goes first, at 19:30; the world, Europe and Asia 15-day films no longer go
-  if (now.getUTCHours() * 60 + now.getUTCMinutes() >= 1170) daily.unshift({ id: 'world7pr_' + day, branch: 'world7', file: 'world_pr_{L}.mp4', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: {
-    uz: `🌀 <b>Siklonlar va antisiklonlar · dunyo · 7 kun · ${dd} ${MO.uz[mm]}</b>\nBosim markazlari qayerga siljiydi — video ichida izohlar bilan. ECMWF IFS, har 3 soatda.`,
-    ru: `🌀 <b>Циклоны и антициклоны · мир · 7 дней · ${dd} ${MO.ru[mm]}</b>\nКуда идут центры давления — с комментариями прямо в видео. ECMWF IFS, каждые 3 часа.`,
-    en: `🌀 <b>Cyclones and anticyclones · the world · 7 days · ${dd} ${MO.en[mm]}</b>\nWhere the pressure centres go — with comments inside the film. ECMWF IFS, every 3 hours.` } });
+  // 21.12.2026 13:52 (the owner: «поставь на ежедневную основу отправку в канал про циклоны короткими комментариями … отправь сегодняшнюю»): every day at 19:30,
+  // the channel only, the caption with the film's short Uzbekistan comments (world_pr_cap_uz.json); today at once
+  if (now.getUTCHours() * 60 + now.getUTCMinutes() >= (day === '2026-12-21' ? 840 : 1170)) daily.unshift({ id: 'world7pr_' + day, branch: 'world7', file: 'world_pr_{L}.mp4', chanOnly: true, capJson: 'world_pr_cap_uz.json', capRu: 'world_pr_cap_ru.json', after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(), cap: J => { const ln = (J && J.lines || []).map(x => '• ' + x).join('\n');
+    return { uz: `🌀 <b>Siklonlar va antisiklonlar · ${dd} ${MO.uz[mm]}</b>` + (ln ? `\n\n<b>O‘zbekiston:</b>\n${ln}` : '') + `\n\nDunyo bo‘ylab bosim markazlari va O‘zbekistondagi hafta — video ichida izohlar bilan. ECMWF IFS.`,
+      ru: `🌀 <b>Циклоны и антициклоны · ${dd} ${MO.ru[mm]}</b>\nЦентры давления по миру и неделя в Узбекистане — с комментариями в видео. ECMWF IFS.` }; } });
   const all = [];
   if (now.getUTCHours() * 60 + now.getUTCMinutes() >= 1215 && [1, 3, 5].includes(now.getUTCDay())) daily.push({ id: 'expl_' + day,   // 20.12.2026: Mon, Wed, Fri
     branch: 'explain', file: 'explain_{L}.mp4', vert: true, both: true, after: new Date(Date.parse(day + 'T00:00:00Z') - TZ * 3600e3).toISOString(),
@@ -3240,7 +3241,8 @@ async function specTick(env) {
           } else { console.log('spec', S.id, L, r.description); await specNote(env, S.id + '_' + L + '_err', `⚠️ Пост «${S.id}» (${L}) не отправлен в канал: ${r.description || 'нет ответа Telegram'}.`); await setKv(env, 'spec_err_' + S.id, `${L}: ${r.description || 'no answer'} @${new Date().toISOString().slice(11, 16)}Z`); }
       }
       if (!st.fid.uz) { delete st.fid; continue; }
-      st.after = 0; await setKv(env, 'spec_' + S.id, JSON.stringify(st));
+      st.after = 0; if (S.chanOnly) st.done = 1; await setKv(env, 'spec_' + S.id, JSON.stringify(st));
+      if (S.chanOnly) continue;
     }
     const admin = +(await kv(env, 'admin') || 0);
     const q = S.audience === 'notif' ? "SELECT n.chat_id AS chat_id, COALESCE(u.lang, MAX(n.lang)) AS lang FROM notif n LEFT JOIN users u ON u.chat_id = n.chat_id WHERE n.chat_id > ?1 GROUP BY n.chat_id ORDER BY n.chat_id LIMIT ?2"

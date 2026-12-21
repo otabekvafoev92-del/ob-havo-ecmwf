@@ -1617,6 +1617,12 @@ def main():
         silent.unlink(); wav.unlink()
         for p in parts: os.remove(p)
         lst.unlink(); print('done', PRODUCT, lang, flush=True)
+    if 'pr' in a.products.split(',') and getattr(D, 'P', None) is not None:   # 21.12.2026: the short comments for the channel's caption (the Uzbekistan story)
+        for L_ in a.langs.split(','):
+            try:
+                ln = [x_[1][:1].upper() + x_[1][1:] for x_ in uz_story(D, L_)]
+                (out / f"{OUT_PREFIX}_pr_cap_{L_}.json").write_text(json.dumps(dict(lines=ln), ensure_ascii=False))
+            except Exception as e: print('cap', e)
     (out / f"{OUT_PREFIX}_{a.products.replace(',', '_')}_{a.langs.replace(',', '_')}.json").write_text(json.dumps(dict(run=D.run.strftime('%Y-%m-%dT%H:00:00Z'), built=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), start=start.strftime('%Y-%m-%dT%H:00:00Z'), texture=src, seconds=T_END, products=a.products.split(','))))
 
 
