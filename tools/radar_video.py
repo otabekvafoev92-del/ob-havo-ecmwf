@@ -527,7 +527,7 @@ class Radar:
         self.lay = Y = (dict(LAY[layout], map=[0, 0.1, 1, 0.815], legbox=None) if AREA == 'world' and layout == 'land' else LAY[layout])
         if hours > 40 and layout in ('land', 'vert', 'board') and EXT[0] < TAS[0] < EXT[1] and EXT[2] < TAS[1] < EXT[3]:   # 7 and 15 days: Tashkent's chart under the map (20.12.2026, the owner)
             pw = which == 'pressure'
-            if layout == 'board': self.lay = Y = dict(Y, strip=None, tchart=[0.03, 0.062, 0.735, 0.11])
+            if layout == 'board': self.lay = Y = dict(Y, strip=None, map=[0, 0.205, 0.775, 0.733], tchart=[0.03, 0.062, 0.735, 0.11])   # the map above the chart (the owner: «динамика закрывает нижнюю часть карты»)
             elif layout == 'land': self.lay = Y = dict(Y, strip=None, map=[0, 0.205, 1, 0.727], tchart=[0.035, 0.06, 0.945, 0.1])
             else: self.lay = Y = dict(Y, strip=None, map=[0, 0.25, 1, 0.65], tchart=[0.075, 0.055, 0.89, 0.15])
         self.W, self.H = Y['size']; self.d, self.which, self.L, self.X = data, which, lang, TX[lang]; self.h0, self.n = start_h, hours; self.run_txt, self.upd_txt = run_txt, upd_txt
@@ -543,6 +543,11 @@ class Radar:
             ny = int(len(data.lat) * 1.35); yy = np.linspace(float(fy(EXT[3])), float(fy(EXT[2])), ny); fr_ = (data.lat[0] - fy_inv(yy)) / RES
             self.r0 = np.clip(np.floor(fr_).astype(int), 0, len(data.lat) - 1); self.r1 = np.clip(self.r0 + 1, 0, len(data.lat) - 1); self.rw = np.clip(fr_ - self.r0, 0, 1)[:, None, None]
         for a in land: ax.plot(a[:, 0], a[:, 1], color='#7f8d9d' if AREA == 'ca' else '#3d4a5a', lw=0.9 if AREA == 'ca' else 0.6, alpha=0.85, zorder=5)
+        if not PROJ and EXT[0] < 72 and EXT[1] > 56 and EXT[2] < 44 and EXT[3] > 38:   # 21.12.2026 (the owner: «провести границы регионов на картах»): the 14 regions' borders, thin
+            for a_ in json.load(open(ROOT / 'prob' / 'geo_admin.json'))['UZ']['adm1']:
+                for ring in a_['r']:
+                    rr_ = np.asarray(ring, float)
+                    if rr_.ndim == 2 and len(rr_) > 3: ax.plot(rr_[:, 0], rr_[:, 1], color='#3c4a63', lw=0.7, alpha=0.6, zorder=4.65, solid_joinstyle='round')
         if not PROJ:  # the coordinates, as in every Osmon map (tools/geoframe.py): a faint graticule; °E along the top edge, °N on both sides (21.12.2026)
             import geoframe as GF
             from matplotlib import patheffects as PE
@@ -832,7 +837,8 @@ class Radar:
         self.bd_c = []
         for r in REGIONS:
             c = ax.text(r[3], r[4], '', fontsize=10.5, fontweight='bold', color='white', ha='center', va='center', zorder=10, bbox=dict(boxstyle='circle,pad=0.32', fc='#9aa5b1', ec='white', lw=1.6))
-            n_ = ax.text(r[3], r[4] + 0.42, r[li], fontsize=10.5, fontweight='semibold', color=INK, ha='center', va='bottom', zorder=10, bbox=dict(boxstyle='round,pad=0.18', fc='#ffffffcc', ec='none'))
+            ox, oy, ha_, va_ = {'Фергана': (0, -0.42, 'center', 'top'), 'Андижан': (0.36, 0, 'left', 'center')}.get(r[0], (0, 0.42, 'center', 'bottom'))   # 21.12.2026 (the owner): Fergana's name below, Andijan's to the right
+            n_ = ax.text(r[3] + ox, r[4] + oy, r[li], fontsize=10.5, fontweight='semibold', color=INK, ha=ha_, va=va_, zorder=10, bbox=dict(boxstyle='round,pad=0.18', fc='#ffffffcc', ec='none'))
             self.bd_c.append(c)
         # the panel
         ttl = {'precip': {'ru': 'Регионы · осадки', 'uz': 'Viloyatlar · yog‘in', 'en': 'Regions · precipitation'}, 'temp': {'ru': 'Регионы · температура', 'uz': 'Viloyatlar · harorat', 'en': 'Regions · temperature'},
@@ -1333,7 +1339,7 @@ def main():
     CLOUDS = a.clouds; STEP3 = a.step3
     if a.layout in ('portm', 'port') and a.area in (None, '', 'ca'): EXT = (54.0, 77.0, 33.0, 48.5)
     if a.layout == 'land' and a.area in (None, '', 'ca') and a.hours > 40 and a.which != 'pressure': EXT = (41.5, 89.5, 34.8, 49.6)   # the map over Tashkent's chart: the frame filled
-    if a.layout == 'board' and a.area in (None, '', 'ca'): EXT = (55.2, 74.6, 36.4, 46.4)   # Uzbekistan close
+    if a.layout == 'board' and a.area in (None, '', 'ca'): EXT = (55.2, 74.6, 36.4, 46.4) if a.hours <= 40 else (53.3, 76.5, 36.6, 46.0)   # over the chart: a wider frame so the whole country fits   # Uzbekistan close
     if a.layout == 'vert' and a.area in (None, '', 'ca'): EXT = (54.0, 76.5, 28.6, 54.0) if a.hours <= 100 else (50.5, 80.0, 29.5, 53.5)   # 7/15 days: a lower map over Tashkent's chart   # the radar alone, vertical: a tall map
     if a.layout == 'landm' and a.area in (None, '', 'ca'): EXT = (40.0, 90.0, 35.0, 47.6)   # landscape: the wide strip of Central Asia   # portrait: Uzbekistan and its neighbours fill the square map
     if a.area == 'world': set_world()
