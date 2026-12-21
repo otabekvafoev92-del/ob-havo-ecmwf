@@ -1,0 +1,31 @@
+name: Radar 72 h (world, Europe, Asia)
+# 21.12.2026 16:33 (the owner): «нужен радар на 72 часа по всему миру, Европе и Азии — по осадкам, температуре и ветру».
+# ECMWF IFS HRES open data, 3-hour steps, the Osmon radar standard (navy header, vertical legend, Tashkent chart where Tashkent is on the map, sound).
+# Kept on the "radar72w" branch: <area>/radar_<which>_<lang>.mp4
+on:
+  schedule: [{cron: '40 7,19 * * *'}]
+  workflow_dispatch: {}
+permissions: {contents: write}
+concurrency: {group: radar72w, cancel-in-progress: true}
+jobs:
+  radar72w:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends --fix-missing ffmpeg fonts-inter >/dev/null
+          pip install -q eccodes numpy requests scipy matplotlib pillow opencv-python-headless
+          set +e; python -u tools/ecmwf7.py e7; rc=$?; set -e
+          echo "data check exit $rc"; [ -f e7/e7w.npz ] || exit 1
+          mkdir -p out; cp e7/e7.json out/
+          R="python -u -W ignore tools/radar_video.py"
+          for A in world europe asia; do
+            (timeout 7800 $R out/$A e7/e7p.npz e7/e7w.npz --area $A --step3 --hours 72 --sub 3 --fps 12 --which precip,temp,wind --langs uz,ru > log_$A.txt 2>&1; echo "$A exit $?" >> log_$A.txt) &
+          done; wait; tail -n 4 log_*.txt
+          ls out/*/radar_*.mp4 >/dev/null 2>&1 || { echo 'no videos'; exit 1; }
+          cd out && git init -q && git checkout -q -b radar72w && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar72w $(date -u +%F' '%H:%M)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar72w

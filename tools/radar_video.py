@@ -467,6 +467,19 @@ def cyclones(wx_npz, run_h0, hours, run_dt=None):
     return out
 
 
+def today_temps(data, start):
+    """21.12.2026 (the owner: «прописать, какая температура будет в течение текущего дня»): the 14 regions' temperature today in the morning (08), the day (14)
+    and the evening (20), Tashkent time — for the comment under the channel's radar post"""
+    d0 = (data.run + dt.timedelta(hours=start + TZ)).date(); out = dict(date=d0.isoformat(), regions=[])
+    for r in REGIONS:
+        x = (r[3] - data.lon[0]) / RES; y = (data.lat[0] - r[4]) / RES; v = []
+        for hl in (8, 14, 20):
+            h = (dt.datetime.combine(d0, dt.time(hl)) - dt.timedelta(hours=TZ) - data.run.replace(tzinfo=None)).total_seconds() / 3600
+            h = max(float(start), h); v.append(round(float(map_coordinates(data.temp(h), [[y], [x]], order=1, mode='nearest')[0])))
+        out['regions'].append(dict(ru=r[0], uz=r[1], en=r[2], t=v))
+    return out
+
+
 def analyse(data, start, n):
     """{lang: {'p': text, 't': text}}: the regions' totals, snow, the wettest day; the daily ranges, frost, the trend."""
     hs = np.arange(0, n + 1); P = np.zeros((len(hs), len(REGIONS))); T = np.zeros_like(P)
@@ -588,7 +601,7 @@ class Radar:
         # legend
         self.tcls = t_classes()
         if which == 'pressure': self.tracks = pressure_tracks(data, self.h0, self.n)
-        self.legend_pro() if AREA == 'world' and layout == 'land' and which != 'pressure' else self.legend()
+        self.legend()   # 21.12.2026: the one standard legend on every map (the world, Europe, Asia too — legend_pro retired)
         if Y.get('board'): self.board_setup()
         # chart
         if Y.get('meteo'): self.meteo_setup(); self.footer()
@@ -1346,6 +1359,9 @@ def main():
     run_txt = (data.run + dt.timedelta(hours=TZ)).strftime('%d.%m %H:%M'); upd_txt = (now + dt.timedelta(hours=TZ)).strftime('%H:%M %d.%m')
     meta = dict(layout=a.layout, width=LAY[a.layout]['size'][0], height=LAY[a.layout]['size'][1], run=data.run.strftime('%Y-%m-%dT%H:%M:%SZ'), built=now.strftime('%Y-%m-%dT%H:%M:%SZ'), start=(data.run + dt.timedelta(hours=start)).strftime('%Y-%m-%dT%H:%M:%SZ'), hours=n, tz='Asia/Tashkent', model=SRC, extent=EXT, synthetic=bool(a.fixture), files={})
     meta['analysis'] = analyse_world(data, start, n) if AREA == 'world' else analyse(data, start, n); meta['area'] = AREA
+    if AREA in (None, '', 'ca'):
+        try: meta['today'] = today_temps(data, start)
+        except Exception as e: print('today failed', repr(e))
     if AREA == 'world' and not a.fixture:
         try:
             cy = cyclones(a.npz[1], start, n, data.run)
