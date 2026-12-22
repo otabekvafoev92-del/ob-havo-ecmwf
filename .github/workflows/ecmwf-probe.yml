@@ -1,0 +1,29 @@
+name: ECMWF · open data probe (0.1°)
+# What the ECMWF open data portal publishes now: the directories, the 0.1° file names and the parameters in one index. Read-only.
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir out && cd out
+          D=$(date -u -d '-6 hours' +%Y%m%d)
+          for u in "https://data.ecmwf.int/forecasts/$D/" "https://data.ecmwf.int/forecasts/$D/00z/" "https://data.ecmwf.int/forecasts/$D/00z/ifs/"; do
+            echo "== $u" >> dirs.txt; curl -sSL "$u" | grep -oE 'href="[^"]+"' | head -60 >> dirs.txt; done
+          for r in 0p1 0p10 0p25; do for s in oper; do
+            u="https://data.ecmwf.int/forecasts/$D/00z/ifs/$r/$s/"; echo "== $u" >> dirs.txt; curl -sSL "$u" | grep -oE 'href="[^"]+"' | head -30 >> dirs.txt; done; done
+          cat dirs.txt
+          # the first .index of each resolution: which parameters, levels, steps
+          for r in 0p1 0p10 0p25; do
+            f=$(curl -sSL "https://data.ecmwf.int/forecasts/$D/00z/ifs/$r/oper/" | grep -oE 'href="[^"]+\.index"' | head -1 | sed 's/href="//;s/"$//')
+            [ -n "$f" ] && curl -sSL "https://data.ecmwf.int${f}" -o "index_$r.txt" && echo "$r $f $(wc -l < index_$r.txt)" >> dirs.txt
+          done
+          for f in index_*.txt; do python3 -c "
+          import json,sys,collections
+          c=collections.Counter()
+          for l in open('$f'):
+              j=json.loads(l); c[(j.get('param'),j.get('levtype'),j.get('levelist',''))]+=1
+          print('$f', sorted(c))" >> params.txt; done; cat params.txt
+          git init -q && git checkout -q -b ecmwf-probe && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm probe && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ecmwf-probe
