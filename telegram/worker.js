@@ -969,9 +969,9 @@ async function extraMenu(env, chat, lang) {
 }
 // ---- (the broadcast-look maps «15 / 7 days, 72 / 48 hours» — tools/fox_maps.py, branch foxmaps — were removed on 06.12.2026)
 const FXT = {
-  ru: { v: '🎬 Прогноз · видео', p: '🖼 Прогноз · фото', mg: '📈 Метеограмма · 7 дней', d: { 15: '15 дней', 7: '7 дней', 72: '72 часа', 48: '48 часов' }, back: '◀ Назад', old: { prob: '🌧 Осадки', temp: '🌡 Температура', cloud: '☁️ Тучи и грозы', moist: '🧭 Откуда идёт влага' }, wait: 'Прогноз готовится — загляните через несколько минут.', capv: 'Узбекистан по областям: температура → осадки → порывы ветра', capp: 'Температура · осадки · порывы ветра по областям', h: '<b>{k}</b> — выберите срок' },
-  uz: { v: '🎬 Prognoz · video', p: '🖼 Prognoz · foto', mg: '📈 Meteogramma · 7 kun', d: { 15: '15 kun', 7: '7 kun', 72: '72 soat', 48: '48 soat' }, back: '◀ Orqaga', old: { prob: '🌧 Yog‘in', temp: '🌡 Harorat', cloud: '☁️ Bulut va momaqaldiroq', moist: '🧭 Namlik qayerdan' }, wait: 'Prognoz tayyorlanmoqda — bir necha daqiqadan keyin qarang.', capv: 'O‘zbekiston viloyatlar bo‘yicha: harorat → yog‘in → shamol shiddati', capp: 'Harorat · yog‘in · shamol shiddati — viloyatlar bo‘yicha', h: '<b>{k}</b> — muddatni tanlang' },
-  en: { v: '🎬 Forecast · video', p: '🖼 Forecast · photo', mg: '📈 Meteogram · 7 days', d: { 15: '15 days', 7: '7 days', 72: '72 hours', 48: '48 hours' }, back: '◀ Back', old: { prob: '🌧 Precipitation', temp: '🌡 Temperature', cloud: '☁️ Clouds and storms', moist: '🧭 Where moisture comes from' }, wait: 'The forecast is being made — look again in a few minutes.', capv: 'Uzbekistan by regions: temperature → precipitation → wind gusts', capp: 'Temperature · precipitation · wind gusts by regions', h: '<b>{k}</b> — choose the period' } };
+  ru: { v: '🎬 Прогноз · видео', p: '🖼 Прогноз · фото', mg: '📈 Метеограмма · 7 дней', d: { 15: '15 дней', 7: '7 дней', 72: '72 часа', 48: '48 часов' }, back: '⬅️ Назад', old: { prob: '🌧 Осадки', temp: '🌡 Температура', cloud: '☁️ Тучи и грозы', moist: '🧭 Откуда идёт влага' }, wait: 'Прогноз готовится — загляните через несколько минут.', capv: 'Узбекистан по областям: температура → осадки → порывы ветра', capp: 'Температура · осадки · порывы ветра по областям', h: '<b>{k}</b> — выберите срок' },
+  uz: { v: '🎬 Prognoz · video', p: '🖼 Prognoz · foto', mg: '📈 Meteogramma · 7 kun', d: { 15: '15 kun', 7: '7 kun', 72: '72 soat', 48: '48 soat' }, back: '⬅️ Orqaga', old: { prob: '🌧 Yog‘in', temp: '🌡 Harorat', cloud: '☁️ Bulut va momaqaldiroq', moist: '🧭 Namlik qayerdan' }, wait: 'Prognoz tayyorlanmoqda — bir necha daqiqadan keyin qarang.', capv: 'O‘zbekiston viloyatlar bo‘yicha: harorat → yog‘in → shamol shiddati', capp: 'Harorat · yog‘in · shamol shiddati — viloyatlar bo‘yicha', h: '<b>{k}</b> — muddatni tanlang' },
+  en: { v: '🎬 Forecast · video', p: '🖼 Forecast · photo', mg: '📈 Meteogram · 7 days', d: { 15: '15 days', 7: '7 days', 72: '72 hours', 48: '48 hours' }, back: '⬅️ Back', old: { prob: '🌧 Precipitation', temp: '🌡 Temperature', cloud: '☁️ Clouds and storms', moist: '🧭 Where moisture comes from' }, wait: 'The forecast is being made — look again in a few minutes.', capv: 'Uzbekistan by regions: temperature → precipitation → wind gusts', capp: 'Temperature · precipitation · wind gusts by regions', h: '<b>{k}</b> — choose the period' } };
 // the foxmaps format (7 / 15 / 72 / 48 hours, videos and photos) is removed (06.12.2026): the second level now holds only what stays — the four map videos, and the week / 15-day chart pictures
 const FXH = { ru: { v: '🎬 <b>Прогноз · видео</b> — что открыть?', p: '🖼 <b>Прогноз · фото</b> — что открыть?', gone: 'Этот формат больше не выпускается.' }, uz: { v: '🎬 <b>Prognoz · video</b> — nimani ochay?', p: '🖼 <b>Prognoz · foto</b> — nimani ochay?', gone: 'Bu format endi chiqarilmaydi.' }, en: { v: '🎬 <b>Forecast · video</b> — what to open?', p: '🖼 <b>Forecast · photo</b> — what to open?', gone: 'This format is no longer produced.' } };
 async function fxMenu(env, chat, lang, mode) {
@@ -1681,8 +1681,8 @@ const RKL = {
   en: { fog: '🌫 Fog: where and when', csearch: '🔎 Find a country or city', evv: '🎬 Video: clouds 12 hours and 3 days', brief: '☀️ Morning summary', dyn: '📊 Compared with last year', rain: '🌧 Precipitation and clouds', more: '⚙️ More', traj: '🧭 Where the rain comes from', hourly: '⏱ Today and tomorrow by the hour', regions: '🗺 Regions', days: '🗓 15-day forecast', video: '🎬 15-day video forecast', outlook: '📅 Weeks and months (maps)', mtn: '🏔 Mountains: snow and trips', now: '🌡 Today’s weather', air: '🌫 Air quality today', cities: '🏙 Choose a city', loc: '📍 Send my location', countries: '🌍 Change country', daily: '🔔 Forecast every morning', notif: '⏰ My notifications', accuracy: '🎯 Forecast accuracy', alerts: '⚠️ Dangerous weather', site: '🗺 Map website and globe', home: '🏠 Main menu', reset: '🔄 Start over', back: '⬅️ Back', help: 'ℹ️ Guide' } };
 // the labels the keyboard had before (people may still have the old keyboard on their phone): they keep working
 const RKL_OLD = {
-  ru: { regions: '🗺 Погода по регионам', days: '🗓 15 дней', video: '🎬 Видео на 15 дней', outlook: '📅 Недели и месяцы', mtn: '🏔 Горы и снег', now: '🌡 Сейчас', cities: '🏙 Города', loc: '📍 Моё место', countries: '🌍 Страны', daily: '🔔 Каждый день', accuracy: '🎯 Точность', alerts: '⚠️ Предупреждения', site: '🗺 Сайт и глобус', home: '🏠 Главная', reset: '🔄 Сбросить', help: 'ℹ️ Помощь' },
-  uz: { regions: '🗺 Viloyatlar bo‘yicha', days: '🗓 15 kun', video: '🎬 15 kunlik video', outlook: '📅 Haftalar va oylar', mtn: '🏔 Tog‘lar va qor', now: '🌡 Hozir', cities: '🏙 Shaharlar', loc: '📍 Mening joyim', countries: '🌍 Davlatlar', daily: '🔔 Har kuni', accuracy: '🎯 Aniqlik', alerts: '⚠️ Ogohlantirishlar', site: '🗺 Sayt va globus', reset: '🔄 Qayta boshlash', help: 'ℹ️ Yordam' },
+  ru: { regions: '🗺 Погода по регионам', days: '🗓 15 дней', video: '🎬 Видео на 15 дней', outlook: '📅 Недели и месяцы', mtn: '🏔 Горы и снег', now: '🌡 Сейчас', cities: '🏙 Города', loc: '📍 Мой город', countries: '🌍 Страны', daily: '🔔 Каждый день', accuracy: '🎯 Точность', alerts: '⚠️ Предупреждения', site: '🗺 Сайт и глобус', home: '🏠 Главная', reset: '🔄 Сбросить', help: 'ℹ️ Помощь' },
+  uz: { regions: '🗺 Viloyatlar bo‘yicha', days: '🗓 15 kun', video: '🎬 15 kunlik video', outlook: '📅 Haftalar va oylar', mtn: '🏔 Tog‘lar va qor', now: '🌡 Hozir', cities: '🏙 Shaharlar', loc: '📍 Mening shahrim', countries: '🌍 Davlatlar', daily: '🔔 Har kuni', accuracy: '🎯 Aniqlik', alerts: '⚠️ Ogohlantirishlar', site: '🗺 Sayt va globus', reset: '🔄 Qayta boshlash', help: 'ℹ️ Yordam' },
   en: { regions: '🗺 By regions', days: '🗓 15 days', video: '🎬 15-day video', outlook: '📅 Weeks and months', mtn: '🏔 Mountains and snow', now: '🌡 Now', cities: '🏙 Cities', loc: '📍 My location', countries: '🌍 Countries', daily: '🔔 Every day', accuracy: '🎯 Accuracy', alerts: '⚠️ Alerts', site: '🗺 Website and globe', reset: '🔄 Reset', help: 'ℹ️ Help' } };
 // the satellite videos (tools/sat_videos.py, the workflow sat.yml every ~30 min, kept on the repository's "sat" branch)
 const SATX = { ru: { cl: '🛰 Спутник онлайн: тучи и осадки', rn: '🌧 Видео со спутника: где идут осадки', capc: 'Спутник Meteosat (EUMETSAT) за 6 часов: белое — ясно, серое — тучи, синее — осадки', capr: 'Где идут осадки: оценка со спутника (H SAF) за 6 часов',
@@ -1859,14 +1859,14 @@ const RKM = {  // the main menu (06.12.2026): «Now» alone, then pairs. The key
   uz: { now: '🌤 Hozir', today: '📅 Bugun', tomorrow: '🌙 Ertaga', hourly: '🕐 Soatma-soat', days: '📆 15 kun', maps: '🗺 Xaritalar', radar: '📡 Radar', alerts: '⚠️ Xavflar', loc: '📍 Mening shahrim', settings: '⚙️ Sozlamalar' },
   en: { now: '🌤 Now', today: '📅 Today', tomorrow: '🌙 Tomorrow', hourly: '🕐 Hourly', days: '📆 15 days', maps: '🗺 Maps', radar: '📡 Radar', alerts: '⚠️ Hazards', loc: '📍 My city', settings: '⚙️ Settings' } };
 const RKS = {
-  ru: { uzb: '🇺🇿 Узбекистан', world: '🌍 Мир', loc: '📍 Моё место', mtnair: '⛰️ Погода в горах', video: '▶️ Прогноз', settings: '⚙️ Настройки' },
-  uz: { uzb: '🇺🇿 O‘zbekiston', world: '🌍 Dunyo', loc: '📍 Mening joyim', mtnair: '⛰️ Tog‘larda ob-havo', video: '▶️ Prognoz', settings: '⚙️ Sozlamalar' },
-  en: { uzb: '🇺🇿 Uzbekistan', world: '🌍 World', loc: '📍 My place', mtnair: '⛰️ Mountain weather', video: '▶️ Forecast', settings: '⚙️ Settings' } };
+  ru: { uzb: '🇺🇿 Узбекистан', world: '🌍 Мир', loc: '📍 Мой город', mtnair: '⛰️ Погода в горах', video: '▶️ Прогноз', settings: '⚙️ Настройки' },
+  uz: { uzb: '🇺🇿 O‘zbekiston', world: '🌍 Dunyo', loc: '📍 Mening shahrim', mtnair: '⛰️ Tog‘larda ob-havo', video: '▶️ Prognoz', settings: '⚙️ Sozlamalar' },
+  en: { uzb: '🇺🇿 Uzbekistan', world: '🌍 World', loc: '📍 My city', mtnair: '⛰️ Mountain weather', video: '▶️ Forecast', settings: '⚙️ Settings' } };
 const RKS_PREV = { ru: { video: '▶️ Видео' }, uz: { video: '▶️ Videolar' }, en: { video: '▶️ Videos' } };  // the label before 05.12.2026 (people keep the old keyboard until it is replaced)
 const RKS_OLD = {  // the earlier keyboard (people still have it until it is replaced)
-  ru: { fc: '🌤 Прогноз', video: '🎬 Видео', regions: '🗺 Регионы', countries: '🌍 Страны', mtnair: '🏔 Горы · воздух', air: '🌫 Воздух', loc: '📍 Моё место', settings: '⚙️ Настройки' },
-  uz: { fc: '🌤 Prognoz', video: '🎬 Video', regions: '🗺 Viloyatlar', countries: '🌍 Davlatlar', mtnair: '🏔 Tog‘lar · havo', air: '🌫 Havo sifati', loc: '📍 Mening joyim', settings: '⚙️ Sozlamalar' },
-  en: { fc: '🌤 Forecast', video: '🎬 Video', regions: '🗺 Regions', countries: '🌍 Countries', mtnair: '🏔 Mountains · air', air: '🌫 Air quality', loc: '📍 My place', settings: '⚙️ Settings' } };
+  ru: { fc: '🌤 Прогноз', video: '🎬 Видео', regions: '🗺 Регионы', countries: '🌍 Страны', mtnair: '🏔 Горы · воздух', air: '🌫 Воздух', loc: '📍 Мой город', settings: '⚙️ Настройки' },
+  uz: { fc: '🌤 Prognoz', video: '🎬 Video', regions: '🗺 Viloyatlar', countries: '🌍 Davlatlar', mtnair: '🏔 Tog‘lar · havo', air: '🌫 Havo sifati', loc: '📍 Mening shahrim', settings: '⚙️ Sozlamalar' },
+  en: { fc: '🌤 Forecast', video: '🎬 Video', regions: '🗺 Regions', countries: '🌍 Countries', mtnair: '🏔 Mountains · air', air: '🌫 Air quality', loc: '📍 My city', settings: '⚙️ Settings' } };
 function replyKb(env, lang, id) {  // 06.12.2026: the main menu is no longer a keyboard under the input field: wide buttons under the message (callback MM:lang:key → the same action as the old text button)
   const M = RKM[lang] || RKM.ru, X = RKS[lang] || RKS.ru, k = (t, key) => [{ text: t, callback_data: `MM:${lang}:${key}` }];
   // inside a continent (Africa, Europe, the Americas) and in the world view: only the forecast videos, the place and the settings
@@ -1874,9 +1874,10 @@ function replyKb(env, lang, id) {  // 06.12.2026: the main menu is no longer a k
   // 18.12.2026 (the owner): two buttons a row, in the order of time (now → 15 days), then by use; «My city · Settings» always last (ISO 9241-14: grouping and sequencing)
   const p = (a, b) => [...k(...a), ...k(...b)];
   return { inline_keyboard: [k(M.now, 'now'), p([M.today, 'today'], [M.tomorrow, 'tomorrow']), p([M.hourly, 'hourly'], [M.days, 'days']),
-    [{ text: R72BTN[lang] || R72BTN.ru, callback_data: `MM:${lang}:radar` }, { text: R7BTN[lang] || R7BTN.ru, callback_data: `R7:${lang}` }],
-    [{ text: GLBTN[lang] || GLBTN.ru, callback_data: `GB:${lang}` }, ...k(M.maps, 'maps')],   // 20.12.2026 (the owner): «Uzbekistan · 3 days» removed
-    [{ text: FDBTN[lang] || FDBTN.ru, callback_data: `FD:${lang}` }], k(M.alerts, 'alerts'), p([M.loc, 'loc'], [M.settings, 'settings'])] };
+    // 22.12.2026 (the owner, ISO 9241-110 / -112): now → today → tomorrow → by the hour → 15 days → radar and maps → month → hazards → my city / settings;
+    // the three radar buttons are one «📡 Радар» (72 h, 7 days, the world · cyclones inside); every submenu ends with «⬅️ Назад | 🏠 Главное меню»
+    [{ text: RHBTN[lang] || RHBTN.ru, callback_data: `RH:${lang}` }, ...k(M.maps, 'maps')],
+    [{ text: FDBTN[lang] || FDBTN.ru, callback_data: `FD:${lang}` }, ...k(M.alerts, 'alerts')], p([M.loc, 'loc'], [M.settings, 'settings'])] };
 }
 const SUBM = {  // the small menus behind the big buttons
   ru: { fc: '🌤 <b>Прогноз</b> — что показать?', mtnair: '🏔 <b>Горы и воздух</b>', settings: '⚙️ <b>Настройки</b>', week: '📆 Неделя по дням', photo: '🖼 График на 15 дней (фото)', country: '🌍 Страна и континент', remind: '⏰ Присылать прогноз на 15 дней каждый день' },
@@ -1905,7 +1906,15 @@ async function fdIndex(env, chat) {
 const await_admin_cache = { v: null };
 const fdLabel = (i, L) => `${FD_MON[L][i.month - 1]} ${i.year} · ${i.source === 'seas5' ? 'SEAS5' : 'EC46'} (${i.init})`;
 const R72BTN = { ru: '📡 Радар · 72 ч', uz: '📡 Radar · 72 soat', en: '📡 Radar · 72 h' };
-const FDBTN = { ru: '📅 По декадам · карты и видео', uz: '📅 O‘n kunliklar · xarita va video', en: '📅 By decades · maps and video' };
+const FDBTN = { ru: '🗓 Месяц · декады', uz: '🗓 Oy · o‘n kunliklar', en: '🗓 Month · decades' };   // 22.12.2026: 🗓 (📅 is «Today»)
+const RHBTN = { ru: '📡 Радар', uz: '📡 Radar', en: '📡 Radar' };
+const navRow = (lang, back) => { const N = NAVX[lang] || NAVX.ru; return [{ text: N.back, callback_data: back }, { text: N.home, callback_data: `HM:${lang}` }]; };   // the one navigation row (ISO 9241-110: the same place, the same words)
+async function radarHub(env, chat, lang) {   // 22.12.2026: one «📡 Радар» — 72 hours, 7 days, the world in 7 days with the cyclones
+  const L = ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru';
+  const T = { ru: ['📡 <b>Радар</b> — что показать?', '📡 72 часа · по 3 часа', '📡 7 дней', '🌍 Мир · 7 дней · циклоны'], uz: ['📡 <b>Radar</b> — nimani ko‘rsatay?', '📡 72 soat · 3 soatlik', '📡 7 kun', '🌍 Dunyo · 7 kun · siklonlar'],
+    en: ['📡 <b>Radar</b> — what to show?', '📡 72 hours · 3-hourly', '📡 7 days', '🌍 World · 7 days · cyclones'] }[L];
+  return tg(env, 'sendMessage', { chat_id: chat, text: T[0], parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: T[1], callback_data: `MM:${L}:radar` }], [{ text: T[2], callback_data: `R7:${L}` }], [{ text: T[3], callback_data: `GB:${L}` }], navRow(L, `HM:${L}`)] } });
+}
 const R7BTN = { ru: '📡 Радар · 7 дней', uz: '📡 Radar · 7 kun', en: '📡 Radar · 7 days' };
 const GLBTN = { ru: '🌍 Мир · 7 дней', uz: '🌍 Dunyo · 7 kun', en: '🌍 World · 7 days' };
 const UDBTN = { ru: '🇺🇿 Узбекистан · 3 дня', uz: '🇺🇿 O‘zbekiston · 3 kun', en: '🇺🇿 Uzbekistan · 3 days' };
@@ -2143,7 +2152,7 @@ async function radarMenu(env, chat, lang) {
   const rows = ['uz', 'world', 'europe', 'asia'].map((a, i) => ['precip', 'temp', 'wind'].map((w, j) => ({ text: `${AR[i].split(' ')[0]} ${WH[j]}`, callback_data: `RW:${L}:${a}:${w}` })));
   const hd = { uz: '📡 <b>Radar · 72 soat</b>\nHudud va qatlamni tanlang:', ru: '📡 <b>Радар · 72 часа</b>\nВыберите область и слой:', en: '📡 <b>Radar · 72 hours</b>\nChoose the area and the layer:' }[L];
   const TT = { uz: '🌍→🇺🇿 ', ru: '🌍→🇺🇿 ', en: '🌍→🇺🇿 ' }[L], tour = ['wx', 'tw', 'wd'].map((p, j) => ({ text: TT + WH[j].split(' ')[1], callback_data: `TU:${L}:${p}` }));   // 21.12.2026 17:50: the 7-day tour films
-  return tg(env, 'sendMessage', { chat_id: chat, text: hd + '\n' + AR.join(' · ') + { uz: '\n🌍→🇺🇿 — dunyo → Osiyo → O‘zbekiston, 72 soat', ru: '\n🌍→🇺🇿 — мир → Азия → Узбекистан, 72 часа', en: '\n🌍→🇺🇿 — world → Asia → Uzbekistan, 72 hours' }[L], parse_mode: 'HTML', reply_markup: { inline_keyboard: [...rows, tour, [{ text: N.back, callback_data: `FX:${lang}:p` }, { text: N.home, callback_data: `HM:${lang}` }]], pairs: 'rd' } });
+  return tg(env, 'sendMessage', { chat_id: chat, text: hd + '\n' + AR.join(' · ') + { uz: '\n🌍→🇺🇿 — dunyo → Osiyo → O‘zbekiston, 72 soat', ru: '\n🌍→🇺🇿 — мир → Азия → Узбекистан, 72 часа', en: '\n🌍→🇺🇿 — world → Asia → Uzbekistan, 72 hours' }[L], parse_mode: 'HTML', reply_markup: { inline_keyboard: [...rows, tour, navRow(lang, `RH:${lang}`)], pairs: 'rd' } });
 }
 async function tourSend(env, chat, lang, p) {   // 21.12.2026 (the owner): one film per layer — the world, then Europe, Asia and Uzbekistan in detail (branch tour)
   const L = ['ru', 'uz'].includes(lang) ? lang : 'ru'; if (!['wx', 'tw', 'wd'].includes(p)) p = 'wx';
@@ -3780,7 +3789,7 @@ function r7Menu(env, chat, lang) {
   const L = ['uz', 'ru', 'en'].includes(lang) ? lang : 'ru', t = { ru: '📡 <b>Радар · 7 дней</b>\n7 дней с шагом 3 часа по ECMWF IFS.\n🌧 — осадки и облака, 🌡 — температура. Выберите карту:', uz: '📡 <b>Radar · 7 kun</b>\nECMWF IFS bo‘yicha 7 kun, har 3 soat.\n🌧 — yog‘in va bulutlar, 🌡 — harorat. Xaritani tanlang:', en: '📡 <b>Radar · 7 days</b>\nECMWF IFS precipitation and clouds every 3 hours. Pick a map:' }[L];
   const T7 = { ru: '🌡 Температура', uz: '🌡 Harorat', en: '🌡 Temperature' }[L], P7 = { ru: '🌧 Осадки', uz: '🌧 Yog‘in', en: '🌧 Precipitation' }[L];   // 20.12.2026: a 7-day temperature video for each map too
   const row = (pre, lab) => Object.keys(R7A).map(a => ({ text: `${lab.split(' ')[0]} ${R7A[a][L].replace(/^\S+ /, '')}`, callback_data: `R7:${L}:${pre}${a}` }));
-  return tg(env, 'sendMessage', { chat_id: chat, text: t, parse_mode: 'HTML', reply_markup: { inline_keyboard: [row('', P7).slice(0, 2), row('', P7).slice(2), row('t_', T7).slice(0, 2), row('t_', T7).slice(2)] } });
+  return tg(env, 'sendMessage', { chat_id: chat, text: t, parse_mode: 'HTML', reply_markup: { inline_keyboard: [row('', P7).slice(0, 2), row('', P7).slice(2), row('t_', T7).slice(0, 2), row('t_', T7).slice(2), navRow(lang, `RH:${lang}`)] } });
 }
 async function r7Send(env, chat, lang, area) {
   const L = ['uz', 'ru', 'en'].includes(lang) ? lang : 'ru', tmp = String(area).startsWith('t_'); area = String(area).replace(/^t_/, ''); if (!R7A[area]) return r7Menu(env, chat, L);
@@ -4753,6 +4762,7 @@ async function handle0(up, env) {
   if (kind === 'RW') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , ar, wh] = cb.data.split(':'); return radar72Send(env, chat.id, lang, ar, wh); }
   if (kind === 'GB') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return globeSend(env, chat.id, lang, cb.data.split(':')[2] === 'v'); }  // GL is the group language setting
   if (kind === 'UD') return tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: lang === 'uz' ? 'Bu bo‘lim olib tashlandi.' : 'Этот раздел убран.', show_alert: true }).catch(() => {});
+  if (kind === 'RH') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return radarHub(env, chat.id, lang); }
   if (kind === 'R7') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); return id && id !== 'menu' ? r7Send(env, chat.id, lang, id) : r7Menu(env, chat.id, lang); }
   if (kind === 'FD') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {}); const [, , key, rid] = cb.data.split(':'); return key ? fdSend(env, chat.id, lang, key, rid) : fdMenu(env, chat.id, lang); }
   if (kind === 'RA') { await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return id && id !== lang ? raSend(env, chat.id, lang, id) : raMenu(env, chat.id, lang); }
