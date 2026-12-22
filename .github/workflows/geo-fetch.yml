@@ -20,7 +20,7 @@ jobs:
           if [ "${{ inputs.extra }}" = true ]; then
             # GeoNames (CC BY 4.0): every populated place of Uzbekistan, with alternate names (Russian, Uzbek)
             curl -sSL -o UZ.zip https://download.geonames.org/export/dump/UZ.zip && unzip -q UZ.zip UZ.txt && rm UZ.zip
-            awk -F'\t' '$7=="P"' UZ.txt > UZ_places.tsv && rm UZ.txt && wc -l UZ_places.tsv
+            awk -F'\t' '$7=="P"' UZ.txt > UZ_places.tsv; awk -F'\t' '$7=="A" && ($8=="ADM1" || $8=="ADM2")' UZ.txt > UZ_admin.tsv; rm UZ.txt; wc -l UZ_places.tsv UZ_admin.tsv
             # OpenStreetMap (ODbL, © OpenStreetMap contributors): main roads (motorway, trunk, primary, secondary)
             sudo apt-get install -y -qq osmium-tool >/dev/null
             curl -sSL -o uz.pbf https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf
