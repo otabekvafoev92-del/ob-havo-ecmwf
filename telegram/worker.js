@@ -125,6 +125,14 @@ export async function postShort(env) {
   return M.posted ? 'posted by GitHub' : 'posted';
 }
 
+// the bot's name: only the name, no visitor counter (the old bot wrote «· 👥 504» into it) — set once for every language (22.12.2026, the owner)
+export const BOT_NAME = 'Osmon ☁️ Ob-havo';
+async function botName(env) {
+  if ((await kv(env, 'bot_name')) === BOT_NAME) return;
+  let ok = true; for (const lc of ['', 'uz', 'ru', 'en']) { const r = await tg(env, 'setMyName', { name: BOT_NAME, ...(lc ? { language_code: lc } : {}) }); ok = ok && r.ok; }
+  if (ok) await kv(env, 'bot_name', BOT_NAME);
+}
+
 /* ---------- one callback router ---------- */
 export async function onCallback(env, cb) {
   const chat = cb.message.chat.id, mid = cb.message.message_id, p = (cb.data || '').split(':'), k = p[0];
@@ -170,5 +178,5 @@ export default {
     } catch (e) { console.log('bot', e && e.stack); }
     return new Response('ok');
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil(postShort(env).catch(e => console.log('post', e && e.stack))); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await botName(env).catch(() => {}); await postShort(env).catch(e => console.log('post', e && e.stack)); })()); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
 };
