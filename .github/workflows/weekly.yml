@@ -36,7 +36,8 @@ jobs:
           python -u tools/weekly/weekly.py new $W
           # the branch «week»: the previous files are kept (the last 5 weeks), the new ones added, one commit (no history: the repo stays small)
           R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-          mkdir -p site && (git clone -q --depth 1 -b week "$R" old 2>/dev/null && cp -r old/uz site/ 2>/dev/null; cp old/week.json prev.json 2>/dev/null; true)
+          mkdir -p site
+          if git clone -q --depth 1 -b week "$R" old 2>/dev/null; then cp -r old/uz site/ 2>/dev/null || true; cp old/week.json prev.json 2>/dev/null || true; fi
           MON=$(python -c "import json;print(json.load(open('new/week.json'))['monday'])")
           mkdir -p site/uz
           for L in uz ru; do for X in temp precip cloud; do cp new/week_${X}_${L}.png site/uz/${X}_${MON}_${L}.png; done; done
