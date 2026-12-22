@@ -73,50 +73,66 @@ def steps_of(s0, s1):
 
 
 def week_of(now_utc):
+    """the CURRENT calendar week in Tashkent time: Monday 00:00 – Sunday 24:00 UTC+5 = Sunday 19:00 UTC – Sunday 19:00 UTC"""
     loc = now_utc + dt.timedelta(hours=TZ); mon = (loc - dt.timedelta(days=loc.weekday())).date(); sun = mon + dt.timedelta(days=6)
-    start = dt.datetime.combine(mon, dt.time(0)) - dt.timedelta(hours=6)   # Monday 00 Tashkent ≈ Sunday 18 UTC (one hour earlier)
+    start = dt.datetime.combine(mon, dt.time(0)) - dt.timedelta(hours=TZ)
     return mon, sun, start, start + dt.timedelta(days=7)
 
 
 def latest_run(now, need_to):
     for k in range(0, 8):
         r = (now - dt.timedelta(hours=12 * k)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=0 if r.hour < 12 else 12)
-        s = int((need_to - r).total_seconds() // 3600)
-        if s <= 240 and get(f'{ECM}/{r:%Y%m%d}/{r:%H}z/ifs/0p25/oper/{r:%Y%m%d}{r:%H}0000-{max(s, 0)}h-oper-fc.index', tries=2): return r
+        s = (need_to - r).total_seconds() / 3600; up = next((x for x in steps_of(0, 240) if x >= s), None)
+        if up is not None and get(f'{ECM}/{r:%Y%m%d}/{r:%H}z/ifs/0p25/oper/{r:%Y%m%d}{r:%H}0000-{up}h-oper-fc.index', tries=2): return r
     raise SystemExit('no ECMWF run reaching the end of the week')
 
 
+def bracket(h):
+    """the published steps around hour h of a run (equal when h is a step)"""
+    st = steps_of(0, 240); lo = max(x for x in st if x <= h + 1e-9); hi = min(x for x in st if x >= h - 1e-9); return lo, hi
+
+
 def collect(now):
-    """the week's mean 2t (°C) and total tp (mm) on the crop; the plan of pieces and what was missing"""
+    """the week's mean 2t (°C) and total tp (mm) on the crop.
+    Pieces: each past 12 hours from the run that started then (its steps 0–12), the rest from the latest run; the week's ends (19:00 UTC) fall between
+    two steps: there 2t and the accumulated tp are interpolated linearly in time inside the same run (no value is invented beyond the two steps)."""
     mon, sun, ws, we = week_of(now); L = latest_run(now, we)
-    pieces = []   # (run, step_from, step_to)
-    b = ws.replace(hour=0 if ws.hour < 12 else 12)
+    pieces = []   # (run, hour_from, hour_to) — hours after the run's start, maybe fractional only at the week's ends
+    b = (ws - dt.timedelta(hours=ws.hour % 12)).replace(minute=0)
     while b < L:
         a, z = max(ws, b), min(b + dt.timedelta(hours=12), L, we)
-        if z > a: pieces.append((b, int((a - b).total_seconds() // 3600), int((z - b).total_seconds() // 3600)))
+        if z > a: pieces.append((b, (a - b).total_seconds() / 3600, (z - b).total_seconds() / 3600))
         b += dt.timedelta(hours=12)
-    a = max(ws, L)   # the rest of the week from the latest run, in 12-hour pieces of that one run (the precipitation type needs the time; still one run per piece)
+    a = max(ws, L)
     while a < we:
-        z = min(a + dt.timedelta(hours=12), we); pieces.append((L, int((a - L).total_seconds() // 3600), int((z - L).total_seconds() // 3600))); a = z
-    need = sorted({(r, s) for r, s0, s1 in pieces for s in steps_of(s0, s1)})
-    log('week', mon, sun, 'latest run', L, len(pieces), 'pieces', len(need), 'fields')
+        z = min(a + dt.timedelta(hours=12) - dt.timedelta(hours=(a - L).total_seconds() / 3600 % 12), we)
+        pieces.append((L, (a - L).total_seconds() / 3600, (z - L).total_seconds() / 3600)); a = z
+    def hours_in(h0, h1): return [h0] + [x for x in steps_of(0, 240) if h0 < x < h1] + [h1]
+    need = set()
+    for r, h0, h1 in pieces:
+        for h in hours_in(h0, h1): need.update((r, x) for x in bracket(h))
+    need = sorted(need); log('week', mon, sun, 'UTC', ws, '→', we, 'latest run', L, len(pieces), 'pieces', len(need), 'fields')
     with cf.ThreadPoolExecutor(8) as ex: got = dict(zip(need, ex.map(lambda rs: field(*rs), need)))
     missing = [f'{r:%d.%m %H}z+{s}h' for (r, s), v in got.items() if v is None]
-    lat = lon = None; tp = None; samples = []; parts = []
-    for r, s0, s1 in pieces:
-        A, Z = got.get((r, s0)), got.get((r, s1))
+    def at(r, h, k):
+        lo, hi = bracket(h); A, B = got.get((r, lo)), got.get((r, hi))
+        if A is None or B is None: return None
+        if hi == lo: return A[k][0]
+        f = (h - lo) / (hi - lo); return A[k][0] * (1 - f) + B[k][0] * f
+    any_ = next(v for v in got.values() if v is not None); lat, lon = any_['2t'][1], any_['2t'][2]
+    tp = np.zeros_like(any_['tp'][0]); acc = np.zeros_like(tp); wsum = 0.0; parts = []; hours = 0.0
+    for r, h0, h1 in pieces:
+        A, Z = at(r, h0, 'tp'), at(r, h1, 'tp')
         if A is None or Z is None: continue
-        d = np.maximum(Z['tp'][0] - A['tp'][0], 0) * 1000.0; tp = d if tp is None else tp + d   # metres → mm, one run per piece
-        tm = [got[(r, s)]['2t'][0] - 273.15 for s in steps_of(s0, s1) if got.get((r, s)) is not None]; parts.append((d, np.mean(tm, 0)))
-        for s in steps_of(s0, s1):
-            v = got.get((r, s))
-            if v is not None: samples.append((r + dt.timedelta(hours=s), v['2t'][0] - 273.15)); lat, lon = v['2t'][1], v['2t'][2]
-    samples.sort(key=lambda x: x[0]); ts = np.array([(t - ws).total_seconds() / 3600 for t, _ in samples]); vs = np.stack([v for _, v in samples])
-    # the time-weighted mean (trapezoids; duplicates at a piece boundary weigh nothing)
-    w = np.zeros(len(ts)); dtv = np.diff(ts); w[:-1] += dtv / 2; w[1:] += dtv / 2
-    t2 = (vs * w[:, None, None]).sum(0) / max(w.sum(), 1e-9)
-    cover = (ts.max() - ts.min()) / 168 if len(ts) else 0
-    return dict(mon=mon, sun=sun, run=L, t2=t2, tp=tp, lat=lat, lon=lon, missing=missing, complete=not missing and cover > 0.99, samples=samples, parts=parts, ws=ws)
+        d = np.maximum(Z - A, 0) * 1000.0; tp += d; hours += h1 - h0   # metres → mm; one run per piece: never summed twice
+        hs = hours_in(h0, h1); vals = [at(r, h, '2t') for h in hs]
+        if any(v is None for v in vals): continue
+        vals = [v - 273.15 for v in vals]
+        for k in range(1, len(hs)): w = hs[k] - hs[k - 1]; acc += (vals[k] + vals[k - 1]) / 2 * w; wsum += w   # trapezoids over time
+        parts.append((d, sum(vals) / len(vals)))
+    t2 = acc / max(wsum, 1e-9); complete = not missing and abs(hours - 168) < 0.01 and abs(wsum - 168) < 0.01
+    log('check: hours of precipitation', round(hours, 2), 'of temperature', round(wsum, 2), '(168 = the whole week)')
+    return dict(mon=mon, sun=sun, run=L, t2=t2, tp=tp, lat=lat, lon=lon, missing=missing, complete=complete, parts=parts, ws=ws, hours=hours)
 
 
 # ---------- the regions ----------
@@ -194,9 +210,10 @@ def mm(v): return f'{v:.0f}' if v >= 10 else f'{v:.1f}'.replace('.', ',')
 
 
 def period(W, L):
-    a, b = W['mon'], W['sun']
-    if L == 'uz': return f'{a.day}-{MON["uz"][a.month - 1]} – {b.day}-{MON["uz"][b.month - 1]} {b.year}'
-    return f'{a.day} {MON["ru"][a.month - 1]} – {b.day} {MON["ru"][b.month - 1]} {b.year}'
+    a, b = W['mon'], W['sun']; M = MON[L]
+    if a.month == b.month: return f'{a.day}–{b.day}-{M[b.month - 1]} {b.year}' if L == 'uz' else f'{a.day}–{b.day} {M[b.month - 1]} {b.year}'
+    if a.year == b.year: return f'{a.day}-{M[a.month - 1]} – {b.day}-{M[b.month - 1]} {b.year}' if L == 'uz' else f'{a.day} {M[a.month - 1]} – {b.day} {M[b.month - 1]} {b.year}'
+    return f'{a.day}-{M[a.month - 1]} {a.year} – {b.day}-{M[b.month - 1]} {b.year}' if L == 'uz' else f'{a.day} {M[a.month - 1]} {a.year} – {b.day} {M[b.month - 1]} {b.year}'
 
 
 def analyse(W, RT, RP, NT, CT, CP):
@@ -215,7 +232,7 @@ def analyse(W, RT, RP, NT, CT, CP):
         dT = np.mean([CT[k] - NT[k]['t'] for k in CENTRES]); dP = np.mean([CP[k] for k in CENTRES]) / max(np.mean([NT[k]['p'] for k in CENTRES]), 0.1)
         dev = dict(t=float(dT), p=float(dP))
     risks = []
-    mins = {k: min(sample(f, W['lat'], W['lon'], *CENTRES[k]) for _, f in W['samples']) for k in CENTRES}
+    mins = {k: min(sample(tm, W['lat'], W['lon'], *CENTRES[k]) for _, tm in W['parts']) for k in CENTRES}   # the coldest 12 hours (their mean)
     kmin = min(mins, key=mins.get)
     if mins[kmin] <= -15: risks.append(('frost', kmin, mins[kmin]))
     if wet and RP[wet[0]] >= 20: risks.append(('wet', wet[0], RP[wet[0]]))
@@ -267,91 +284,148 @@ def post_text(W, C):
 
 
 # ---------- the maps ----------
-TX = {'uz': dict(t='Haftaning o‘rtacha havo harorati', p='Haftalik yog‘in miqdori', tu='°C', pu='mm', src='Manba', upd='Yangilandi', run='ECMWF IFS sikli', inc='to‘liq emas'),
-      'ru': dict(t='Средняя температура воздуха за неделю', p='Сумма осадков за неделю', tu='°C', pu='мм', src='Источник', upd='Обновлено', run='цикл ECMWF IFS', inc='неполные данные')}
-LBL_OFF = {'Toshkent shahri': (-1.35, 0.8), 'Toshkent viloyati': (1.0, 1.05), 'Sirdaryo': (0.35, -1.05), 'Jizzax': (-0.95, 0.85), 'Samarqand': (0.35, -0.95), 'Buxoro': (-0.5, -1.0),
-           'Namangan': (0.3, 0.95), 'Andijon': (1.25, -0.15), 'Farg‘ona': (-0.2, -1.05), 'Navoiy': (0.0, 0.6), 'Qashqadaryo': (-0.6, -0.95), 'Surxondaryo': (0.9, 0.35)}   # apart, never on one another
+TX = {'uz': dict(t='Haftalik o‘rtacha havo harorati, °C', p='Haftalik jami yog‘in miqdori, mm', u_t='°C', u_p='mm', src='Manba', run='prognoz sikli', upd='yangilandi',
+                 card='Kartochkalarda — viloyat hududi bo‘yicha o‘rtacha qiymat', cardp='Kartochkalarda — viloyat hududi bo‘yicha o‘rtacha yig‘indi', inc='ma’lumotlar to‘liq emas'),
+      'ru': dict(t='Средняя температура за неделю, °C', p='Суммарные осадки за неделю, мм', u_t='°C', u_p='мм', src='Источник', run='прогнозный цикл', upd='обновлено',
+                 card='В карточках — среднее по площади области', cardp='В карточках — средняя по площади области сумма', inc='данные неполные')}
+NAMEC = {k: v for k, v in NAMES.items()}; NAMEC['Toshkent viloyati'] = ('Toshkent viloyati', 'Ташкентская обл.')
+
+# the ONE temperature palette of every weekly map (fixed, −30…+40 °C): violet frost, blue and light blue below zero, a light neutral at 0,
+# then green, yellow, orange and red; the colour of a value is the same on the map, in the card and on the scale
+T_LO, T_HI = -30, 40
+T_STOPS = [(-30, '#3f0d6e'), (-22, '#6a3fa0'), (-16, '#3b4fb8'), (-10, '#2f7fd0'), (-5, '#6fb4ea'), (-1.5, '#c4e2f7'), (0, '#f4f4ef'), (1.5, '#dcefc6'),
+           (6, '#9fd38a'), (12, '#f2e27a'), (20, '#f7b34f'), (28, '#ec6f36'), (34, '#c9302c'), (40, '#7f1022')]
+# the classic accumulated-precipitation classes (fixed): 0 · 0,5 · 1 · 2 · 5 · 10 · 20 · 30 · 50+ mm
+P_EDGES = [0, 0.5, 1, 2, 5, 10, 20, 30, 50, 1000]
+P_COLS = ['#f3f4f6', '#d6efd0', '#9fd89a', '#4fb7a6', '#62b3e3', '#2a7fd0', '#1f3e99', '#6d4bb3', '#3d0f6e']
 
 
 def tcmap():
     from matplotlib.colors import LinearSegmentedColormap
-    st = [(-30, '#2a0a5e'), (-20, '#3d2c8d'), (-12, '#2f63b6'), (-6, '#5fa4df'), (-2, '#a9d3f2'), (0, '#eef5fb'), (2, '#fbe7b5'), (6, '#f9c26b'), (12, '#f08a3e'), (20, '#d9472b'), (30, '#a3172d'), (40, '#5c0a24')]
-    lo, hi = st[0][0], st[-1][0]
-    return LinearSegmentedColormap.from_list('osmon_t', [((v - lo) / (hi - lo), c) for v, c in st]), lo, hi
+    return LinearSegmentedColormap.from_list('osmon_t', [((v - T_LO) / (T_HI - T_LO), c) for v, c in T_STOPS], N=1024)
 
 
-def pcmap():
-    from matplotlib.colors import LinearSegmentedColormap
-    return LinearSegmentedColormap.from_list('osmon_p', [(0, '#ffffff'), (0.04, '#eef7e9'), (0.12, '#c7e9c0'), (0.25, '#7fcdbb'), (0.42, '#41b6c4'), (0.6, '#1d91c0'), (0.78, '#225ea8'), (1, '#3b1c71')])
+def proj():
+    """Lambert conformal conic for Uzbekistan (standard parallels 38° and 44°, central meridian 64.5°): true shapes, no stretching"""
+    import pyproj
+    return pyproj.Transformer.from_crs('EPSG:4326', '+proj=lcc +lat_1=38 +lat_2=44 +lat_0=41 +lon_0=64.5 +datum=WGS84 +units=km', always_xy=True)
+
+
+def place_cards(anchors, size, bounds, avoid, hard=()):
+    """the automatic placement: for each point the nearest free position around it (rings of 8+ directions, growing slowly),
+    never on another card, another point or outside the map; the crowded points (Tashkent, the Fergana valley) first"""
+    W_, H_ = size; placed = {}; boxes = list(hard)   # hard: the neighbours' names — no card on them
+    def free(b):
+        x0, y0, x1, y1 = b
+        if x0 < bounds[0] or x1 > bounds[2] or y0 < bounds[1] or y1 > bounds[3]: return False
+        if any(not (x1 + 6 < c[0] or x0 - 6 > c[2] or y1 + 6 < c[1] or y0 - 6 > c[3]) for c in boxes): return False
+        return not any(x0 - 8 < px < x1 + 8 and y0 - 8 < py < y1 + 8 for px, py in avoid)
+    crowd = lambda k: -sum(1 for q in anchors.values() if math.dist(q, anchors[k]) < 260)
+    for k in sorted(anchors, key=crowd):
+        px, py = anchors[k]; best = None
+        for r in range(14, 420, 8):
+            for a in range(0, 360, 15):
+                cx, cy = px + r * math.cos(math.radians(a)), py - r * math.sin(math.radians(a))
+                b = (cx - W_ / 2, cy - H_ / 2, cx + W_ / 2, cy + H_ / 2)
+                # the distance from the point to the card's edge (the leader's length)
+                dx = max(b[0] - px, 0, px - b[2]); dy = max(b[1] - py, 0, py - b[3])
+                if free(b) and (best is None or math.hypot(dx, dy) < best[0]): best = (math.hypot(dx, dy), b)
+            if best and best[0] < r: break
+        if best is None: best = (0, (px - W_ / 2, py + 14, px + W_ / 2, py + 14 + H_))
+        placed[k] = best[1]; boxes.append(best[1])
+    return placed
 
 
 def draw(W, F, kind, L, R, vals, out):
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-    plt.rcParams['font.family'] = ['Inter', 'DejaVu Sans']   # the Osmon font
+    plt.rcParams['font.family'] = ['Inter', 'DejaVu Sans']
     from matplotlib.path import Path as MP
-    from matplotlib.patches import PathPatch
-    from matplotlib import patheffects as PE
-    from scipy.ndimage import zoom
-    X = TX[L]; fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor='#f7f8fa')
-    ax = fig.add_axes([0.0, 0.115, 1.0, 0.78]); ax.set_facecolor('#eef1f4'); ky = 1 / math.cos(math.radians(41.3))
-    ax.set_xlim(55.6, 73.4); ax.set_ylim(36.9, 46.0); ax.set_aspect(ky); ax.axis('off')
-    # the field: smooth (cubic ×8), only inside Uzbekistan (the clip is the union of the 14 regions: one source for every line)
-    Z = zoom(F, 8, order=3); lat, lon = W['lat'], W['lon']; ext = (lon[0], lon[-1], lat[-1], lat[0])
-    from shapely.geometry import Point
-    from shapely.ops import unary_union as UU
-    UZG = UU([r['geom'] for r in R]); LO, LA = np.meshgrid(lon, lat); inside = np.array([UZG.contains(Point(x, y)) for x, y in zip(LO.ravel(), LA.ravel())]).reshape(LO.shape)
-    Fi = F[inside] if inside.any() else F.ravel()   # the scale covers Uzbekistan's own values, not the mountains around it
-    if kind == 't':
-        cm, lo, hi = tcmap(); vmin = math.floor((Fi.min() - 1) / 2) * 2; vmax = math.ceil((Fi.max() + 1) / 2) * 2
-        im = ax.imshow(Z, extent=ext, origin='upper', cmap=cm, vmin=lo, vmax=hi, interpolation='bilinear', zorder=2)
-    else:
-        from matplotlib.colors import PowerNorm
-        vmax = max(10.0, math.ceil(Fi.max() / 5) * 5); im = ax.imshow(np.clip(Z, 0, None), extent=ext, origin='upper', cmap=pcmap(), norm=PowerNorm(0.5, 0, vmax), interpolation='bilinear', zorder=2)
-    verts, codes = [], []
-    for r in R:
-        for ring in r['rings']: v = np.asarray(ring, float); verts += list(v); codes += [MP.MOVETO] + [MP.LINETO] * (len(v) - 2) + [MP.CLOSEPOLY]
-    clip = PathPatch(MP(verts, codes), transform=ax.transData, fc='none', ec='none'); ax.add_patch(clip); im.set_clip_path(clip)
-    for r in R:   # the regions' borders: thin; the country's outline a little stronger (the same rings)
-        for ring in r['rings']: v = np.asarray(ring, float); ax.plot(v[:, 0], v[:, 1], color='#33415a', lw=0.7, alpha=0.75, zorder=3)
+    from matplotlib.patches import PathPatch, FancyBboxPatch
+    from matplotlib.colors import BoundaryNorm, ListedColormap, Normalize
+    from shapely.geometry import LineString, Polygon
     from shapely.ops import unary_union
-    U = unary_union([r['geom'].buffer(0.003) for r in R]).buffer(-0.003)
-    for g in ([U] if U.geom_type == 'Polygon' else list(U.geoms)):
-        x, y = g.exterior.xy; ax.plot(x, y, color='#1d2a40', lw=1.6, zorder=4)
-    # the neighbours, quiet
-    for nm, x, y in ({'uz': [('QOZOG‘ISTON', 66.5, 45.2), ('TURKMANISTON', 59.2, 38.6), ('QIRG‘IZISTON', 72.6, 42.55), ('TOJIKISTON', 70.2, 38.4), ('AFG‘ONISTON', 66.0, 37.15)],
-                      'ru': [('КАЗАХСТАН', 66.5, 45.2), ('ТУРКМЕНИСТАН', 59.2, 38.6), ('КЫРГЫЗСТАН', 72.6, 42.55), ('ТАДЖИКИСТАН', 70.2, 38.4), ('АФГАНИСТАН', 66.0, 37.15)]}[L]):
-        ax.text(x, y, nm, fontsize=13, color='#9aa5b4', ha='center', va='center', fontweight='bold', zorder=3)
-    # the values at the regional centres, the regions' names
-    halo = [PE.withStroke(linewidth=4, foreground='white')]
-    for k, (x, y) in CENTRES.items():
-        v = vals[k]; ox, oy = LBL_OFF.get(k, (0, 0.38)); ax.plot([x], [y], 'o', ms=6, mfc='#1d2a40', mec='white', mew=1.5, zorder=6)
-        if ox or oy != 0.38: ax.plot([x, x + ox * 0.8], [y, y + oy * 0.8], color='#1d2a40', lw=0.8, zorder=5)
-        txt = deg(v, 1) if kind == 't' else f'{mm(v)} {X["pu"]}'
-        ax.text(x + ox, y + oy + 0.13, NAMES[k][0 if L == 'uz' else 1], fontsize=14, color='#1d2a40', ha='center', va='bottom', fontweight='bold', path_effects=halo, zorder=7)
-        ax.text(x + ox, y + oy + 0.1, txt, fontsize=19, color='#0e1726', ha='center', va='top', fontweight='bold', zorder=7,
-                bbox=dict(boxstyle='round,pad=0.25', fc='white', ec='#1d2a40', lw=0.8, alpha=0.92))
-    # the header: the Osmon mark, the parameter, the dates
-    fig.patches.append(plt.Rectangle((0, 0.9), 1, 0.1, transform=fig.transFigure, fc='#14233a', zorder=0))
-    mk = ROOT / 'assets' / 'brand' / 'horizon' / 'mark.png'   # the brand «Горизонт»
-    if mk.exists():
-        im2 = plt.imread(mk); a2 = fig.add_axes([0.012, 0.91, 0.045, 0.08], zorder=10); a2.imshow(im2); a2.axis('off')
-    fig.text(0.062, 0.95, 'osmon', fontsize=30, fontweight='bold', color='white', va='center')
-    fig.text(0.16, 0.95, (X['t'] if kind == 't' else X['p']) + f", {X['tu'] if kind == 't' else X['pu']}", fontsize=26, fontweight='bold', color='white', va='center')
-    fig.text(0.985, 0.95, f"{W['mon']:%d.%m.%Y}–{W['sun']:%d.%m.%Y}", fontsize=26, fontweight='bold', color='#ffd29c', va='center', ha='right')
-    # the colour scale with its unit
-    cax = fig.add_axes([0.25, 0.075, 0.5, 0.022]); import matplotlib as mpl
+    X = TX[L]; P = proj(); fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor='#f6f7f9')
+    # the map takes most of the picture: under the header (12 %), over the scale and the source (14 %)
+    ax = fig.add_axes([0.0, 0.135, 1.0, 0.745]); ax.set_facecolor('#eceff3'); ax.axis('off')
+    # the field on the projected plane: a fine raster, each pixel's value read back from the 0.25° grid (bicubic, no extra smoothing)
+    from scipy.ndimage import map_coordinates
+    lat, lon = W['lat'], W['lon']; x0, y0 = P.transform(55.6, 36.9); x1, y1 = P.transform(73.4, 45.9)
+    gx = np.linspace(-980, 820, 1440); gy = np.linspace(-520, 560, 860); GX, GY = np.meshgrid(gx, gy[::-1])
+    LO, LA = P.transform(GX, GY, direction='INVERSE'); fi = (lat[0] - LA) / (lat[0] - lat[1]); fj = (LO - lon[0]) / (lon[1] - lon[0])
+    Z = map_coordinates(F.astype(np.float64), [fi, fj], order=3, mode='nearest')
+    ext = (gx[0], gx[-1], gy[0], gy[-1])
+    if kind == 't': im = ax.imshow(Z, extent=ext, origin='upper', cmap=tcmap(), norm=Normalize(T_LO, T_HI), interpolation='bilinear', zorder=2)
+    else: im = ax.imshow(np.clip(Z, 0, None), extent=ext, origin='upper', cmap=ListedColormap(P_COLS), norm=BoundaryNorm(P_EDGES, len(P_COLS)), interpolation='nearest', zorder=2)
+    pr = lambda ring: np.column_stack(P.transform(np.asarray(ring)[:, 0], np.asarray(ring)[:, 1]))
+    UZ = unary_union([r['geom'].buffer(0.003) for r in R]).buffer(-0.003); UZp = [g for g in ([UZ] if UZ.geom_type == 'Polygon' else UZ.geoms)]
+    verts, codes = [], []
+    for g in UZp: v = pr(np.asarray(g.exterior.coords)); verts += list(v); codes += [MP.MOVETO] + [MP.LINETO] * (len(v) - 2) + [MP.CLOSEPOLY]
+    clip = PathPatch(MP(verts, codes), transform=ax.transData, fc='none', ec='none'); ax.add_patch(clip); im.set_clip_path(clip)
+    if kind == 't':   # the 0 °C line, marked on the map
+        cs = ax.contour(gx, gy[::-1], Z, levels=[0], colors='#5b6b80', linewidths=1.1, linestyles='dashed', zorder=3); [c.set_clip_path(clip) for c in getattr(cs, 'collections', [cs])]
+    # the neighbours: thin grey borders, kept off Uzbekistan's own border (another source: they would double it)
+    NB = json.load(open(HERE / 'neighbours.json'))['countries']; keep = Polygon().union(UZ.buffer(0.07))
+    for rings in NB.values():
+        for ring in rings:
+            ln = LineString(ring).difference(keep)
+            for seg in ([ln] if ln.geom_type == 'LineString' else getattr(ln, 'geoms', [])):
+                if seg.length > 0.02: v = pr(np.asarray(seg.coords)); ax.plot(v[:, 0], v[:, 1], color='#a9b2be', lw=0.9, zorder=2.5)
+    for r in R:   # the regions: thin; the state border: clear (one source for both)
+        for ring in r['rings']: v = pr(ring); ax.plot(v[:, 0], v[:, 1], color='#3a4860', lw=0.6, alpha=0.7, zorder=3.2)
+    for g in UZp: v = pr(np.asarray(g.exterior.coords)); ax.plot(v[:, 0], v[:, 1], color='#14233a', lw=2.0, zorder=3.4)
+    nb = {'uz': [('QOZOG‘ISTON', 66.8, 45.0), ('TURKMANISTON', 59.6, 38.9), ('QIRG‘IZISTON', 73.4, 42.3), ('TOJIKISTON', 70.6, 38.5), ('AFG‘ONISTON', 66.2, 37.05)],
+          'ru': [('КАЗАХСТАН', 66.8, 45.0), ('ТУРКМЕНИСТАН', 59.6, 38.9), ('КЫРГЫЗСТАН', 73.4, 42.3), ('ТАДЖИКИСТАН', 70.6, 38.5), ('АФГАНИСТАН', 66.2, 37.05)]}[L]
+    nbt = []
+    for nm, a, b in nb: x_, y_ = P.transform(a, b); nbt.append(ax.text(x_, y_, nm, fontsize=14, color='#a3adba', ha='center', va='center', fontweight='bold', zorder=2.6))
+    ax.set_xlim(gx[0], gx[-1]); ax.set_ylim(gy[0], gy[-1]); ax.set_aspect('equal')   # equal: a km is a km both ways — no stretching
+    fig.canvas.draw()
+    # the cards: the area mean of each region at its regional centre; the name small, the value large; placed automatically, short leaders
+    T2D = ax.transData; inv = T2D.inverted(); H_ = fig.get_size_inches()[1] * fig.dpi
+    anchors = {k: tuple(T2D.transform(P.transform(*CENTRES[k]))) for k in CENTRES}; anchors = {k: (x, H_ - y) for k, (x, y) in anchors.items()}
+    bb = ax.get_window_extent(); bounds = (bb.x0 + 8, H_ - bb.y1 + 8, bb.x1 - 8, H_ - bb.y0 - 8)
+    rend = fig.canvas.get_renderer(); hard = [(e.x0, H_ - e.y1, e.x1, H_ - e.y0) for e in (t.get_window_extent(rend) for t in nbt)]
+    CW, CH = 150, 62; boxes = place_cards(anchors, (CW, CH), bounds, list(anchors.values()), hard)
+    for k in list(boxes): pass
+    for k, (bx0, by0, bx1, by1) in boxes.items():
+        px, py = anchors[k]; v = vals[k]
+        tx = lambda x, y: fig.transFigure.inverted().transform((x, H_ - y))
+        cx, cy = min(max(px, bx0), bx1), min(max(py, by0), by1)
+        if math.hypot(cx - px, cy - py) > 10: fig.add_artist(plt.Line2D(*zip(tx(px, py), tx(cx, cy)), transform=fig.transFigure, color='#47566d', lw=1.0, zorder=8))
+        fig.add_artist(plt.Line2D([tx(px, py)[0]], [tx(px, py)[1]], transform=fig.transFigure, marker='o', ms=6, mfc='#14233a', mec='white', mew=1.4, zorder=9))
+        (fx0, fy0), (fx1, fy1) = tx(bx0, by1), tx(bx1, by0)
+        fig.patches.append(FancyBboxPatch((fx0, fy0), fx1 - fx0, fy1 - fy0, boxstyle='round,pad=0,rounding_size=0.006', transform=fig.transFigure, fc=(1, 1, 1, 0.93), ec=(0.08, 0.14, 0.23, 0.12), lw=0.8, zorder=10))
+        c = matplotlib.colors.to_hex(tcmap()((min(max(v, T_LO), T_HI) - T_LO) / (T_HI - T_LO))) if kind == 't' else None
+        name = NAMEC[k][0 if L == 'uz' else 1]
+        fig.text((fx0 + fx1) / 2, fy1 - 0.0055, name, fontsize=11.5, color='#4d6079', ha='center', va='top', zorder=11, fontweight='semibold')
+        txt = deg(v, 1) if kind == 't' else f'{mm(v)} {X["u_p"]}'
+        fig.text((fx0 + fx1) / 2, fy0 + 0.0065, txt, fontsize=19, color='#14233a', ha='center', va='bottom', zorder=11, fontweight='bold')
+        if kind == 't': fig.patches.append(plt.Rectangle((fx0 + 0.004, fy0 + 0.004), 0.0035, (fy1 - fy0) - 0.008, transform=fig.transFigure, fc=c, ec='none', zorder=11))   # the value's own colour
+    # the header: the Osmon mark, the title, the period — balanced on one line
+    fig.patches.append(plt.Rectangle((0, 0.895), 1, 0.105, transform=fig.transFigure, fc='#14233a', zorder=0))
+    mk = ROOT / 'assets' / 'brand' / 'horizon' / 'mark.png'
+    if mk.exists(): a2 = fig.add_axes([0.012, 0.905, 0.05, 0.085], zorder=10); a2.imshow(plt.imread(mk)); a2.axis('off')
+    fig.text(0.066, 0.947, 'osmon', fontsize=30, fontweight='bold', color='white', va='center')
+    fig.text(0.155, 0.947, X['t'] if kind == 't' else X['p'], fontsize=27, fontweight='bold', color='white', va='center')
+    fig.text(0.985, 0.947, period(W, L), fontsize=27, fontweight='bold', color='#ffd29c', va='center', ha='right')
+    # the scale: fixed, both ends signed, 0 °C marked; the precipitation classes as equal steps with their limits
+    import matplotlib as mpl
+    cax = fig.add_axes([0.2, 0.083, 0.6, 0.024])
     if kind == 't':
-        norm = mpl.colors.Normalize(vmin, vmax); cb = mpl.colorbar.ColorbarBase(cax, cmap=mpl.colors.ListedColormap(cm(np.linspace((vmin - lo) / (hi - lo), (vmax - lo) / (hi - lo), 256))), norm=norm, orientation='horizontal')
-        st = 2 if vmax - vmin <= 20 else 4; cb.set_ticks(np.arange(vmin, vmax + 0.1, st)); cb.set_ticklabels([deg(v) for v in np.arange(vmin, vmax + 0.1, st)])
+        cb = mpl.colorbar.ColorbarBase(cax, cmap=tcmap(), norm=Normalize(T_LO, T_HI), orientation='horizontal'); tk = list(range(T_LO, T_HI + 1, 5)); cb.set_ticks(tk); cb.set_ticklabels([deg(v) if v else '0°' for v in tk])
+        cax.axvline(0, color='#14233a', lw=2.2); cax.text(0, 1.25, '0 °C', transform=cax.get_xaxis_transform(), ha='center', va='bottom', fontsize=13, fontweight='bold', color='#14233a')
     else:
-        cb = mpl.colorbar.ColorbarBase(cax, cmap=pcmap(), norm=mpl.colors.PowerNorm(0.5, 0, vmax), orientation='horizontal'); tk = [t for t in [0, 1, 2, 5, 10, 15, 20, 30, 50, 75, 100] if t <= vmax]; cb.set_ticks(tk)
-    cb.ax.tick_params(labelsize=14, colors='#1d2a40'); cb.outline.set_edgecolor('#9aa5b4'); fig.text(0.245, 0.086, X['tu'] if kind == 't' else X['pu'], fontsize=18, fontweight='bold', color='#1d2a40', ha='right', va='center')   # the unit, left of the scale
-    # the footer: the source and the update time
-    now = dt.datetime.utcnow() + dt.timedelta(hours=TZ); run = W['run'] + dt.timedelta(hours=TZ)
-    fig.text(0.015, 0.018, f"{X['src']}: {SRC}, {X['run']} {W['run']:%d.%m.%Y %H} UTC · {X['upd']}: {now:%d.%m.%Y %H:%M} (UTC+5)" + ('' if W['complete'] else f" · ⚠ {X['inc']}"), fontsize=13, color='#4d6079')
+        cmap = ListedColormap(P_COLS); n = len(P_COLS); cb = mpl.colorbar.ColorbarBase(cax, cmap=cmap, norm=Normalize(0, n), orientation='horizontal')
+        cb.set_ticks(range(n + 1)); cb.set_ticklabels(['0', '0,5', '1', '2', '5', '10', '20', '30', '50', '50+'][:n] + [''])
+        cb.set_ticks(list(range(n))); cb.set_ticklabels(['0', '0,5', '1', '2', '5', '10', '20', '30', '50+'])
+    cb.ax.tick_params(labelsize=14, colors='#14233a', length=4); cb.outline.set_edgecolor('#9aa5b4')
+    fig.text(0.19, 0.095, X['u_t'] if kind == 't' else X['u_p'], fontsize=18, fontweight='bold', color='#14233a', ha='right', va='center')
+    # the source, the cycle, the update — readable; what the cards show
+    now = dt.datetime.utcnow() + dt.timedelta(hours=TZ)
+    fig.text(0.015, 0.03, f"{X['src']}: ECMWF IFS HRES 0.25° (Open Data) · {X['run']} {W['run']:%d.%m.%Y %H} UTC · {X['upd']} {now:%d.%m.%Y %H:%M} (UTC+5)" + ('' if W['complete'] else f" · ⚠ {X['inc']}"),
+             fontsize=15, color='#33415a')
+    fig.text(0.015, 0.006, X['card'] if kind == 't' else X['cardp'], fontsize=13, color='#4d6079')
     sl = ROOT / 'assets' / 'brand' / 'horizon' / 'seal.png'
-    if sl.exists(): a3 = fig.add_axes([0.905, 0.125, 0.085, 0.15], zorder=10); a3.imshow(plt.imread(sl)); a3.axis('off')   # the seal, lower right, over the neighbours' quiet land
-    fig.text(0.985, 0.018, 'Osmon ob havo', fontsize=13, color='#4d6079', ha='right', fontweight='bold')
+    if sl.exists(): a3 = fig.add_axes([0.915, 0.012, 0.075, 0.12], zorder=10); a3.imshow(plt.imread(sl), alpha=0.85); a3.axis('off')   # compact, half-transparent, lower right
     fig.savefig(out, dpi=100, facecolor=fig.get_facecolor()); plt.close(fig)
 
 
@@ -362,7 +436,7 @@ def main():
     CT = {k: sample(W['t2'], W['lat'], W['lon'], *CENTRES[k]) for k in CENTRES}; CP = {k: sample(W['tp'], W['lat'], W['lon'], *CENTRES[k]) for k in CENTRES}
     NT = normals(W['mon']); A = analyse(W, RT, RP, NT, CT, CP); C = {L: comment(W, A, RT, RP, L) for L in ('uz', 'ru')}
     for L in ('uz', 'ru'):
-        draw(W, W['t2'], 't', L, R, CT, out / f'week_temp_{L}.png'); draw(W, W['tp'], 'p', L, R, CP, out / f'week_precip_{L}.png')
+        draw(W, W['t2'], 't', L, R, RT, out / f'week_temp_{L}.png'); draw(W, W['tp'], 'p', L, R, RP, out / f'week_precip_{L}.png')   # the cards: area means (one method)
     txt = post_text(W, C); (out / 'post.html').write_text(txt)
     json.dump(dict(week=[str(W['mon']), str(W['sun'])], run=W['run'].strftime('%Y-%m-%dT%HZ'), complete=W['complete'], missing=W['missing'], made=now.strftime('%Y-%m-%dT%H:%MZ'),
                    centres_t=CT, centres_p=CP, regions_t=RT, regions_p=RP, normals=NT, analysis={k: v for k, v in A.items() if k != 'kinds'} | {'kinds': A['kinds']}, comment=C, post=txt, post_len=len(txt)),
