@@ -1,0 +1,608 @@
+{
+  "head" : {
+    "vars" : [ "cls", "clsLabel", "n" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2319498"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "architectural landmark"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "597"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q486972"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "human settlement"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "477"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2989457"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "urban-type settlement"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "439"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q4022"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "river"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "425"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q4374398"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "urban-type settlement in Uzbekistan"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "415"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q839954"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "archaeological site"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "349"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2631599"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "district of Uzbekistan"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "288"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q32815"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "mosque"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "237"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q41176"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "building"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "205"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8502"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "mountain"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "181"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q27686"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "hotel"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "151"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q4989906"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "monument"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "102"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q162875"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "mausoleum"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "101"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q12357832"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "second-level administrative division"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "101"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q55488"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "railway station"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "98"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q132834"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "madrasa"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "88"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q12284"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "canal"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "86"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q16887036"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "gap"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "60"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q46831"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "mountain range"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "57"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q757292"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "border checkpoint"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "55"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q515"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "city"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "54"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q54050"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "hill"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "53"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q928830"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "metro station"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "47"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q3918"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "university"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "46"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q3957"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "town"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "44"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q33506"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "museum"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "43"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q38723"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "higher education institution"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "40"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q124714"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "spring"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "35"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q23397"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "lake"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "33"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q473972"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "protected area"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "33"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q79007"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "street"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "32"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q3947"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "house"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "32"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q483110"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "stadium"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "31"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q131681"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "reservoir"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "28"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q22808403"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "underground station"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "28"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q31855"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "research institute"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "26"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q43229"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "organization"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "25"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q838159"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "türbe"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "25"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2175765"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "tram stop"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "25"
+      }
+    }, {
+      "cls" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q56061"
+      },
+      "clsLabel" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "administrative territorial entity"
+      },
+      "n" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "21"
+      }
+    } ]
+  }
+}
