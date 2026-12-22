@@ -17,7 +17,8 @@ ROOT = HERE.parents[1]
 TZ = 5
 HOURLY = ['temperature_2m', 'precipitation', 'rain', 'snowfall', 'snow_depth', 'weather_code', 'cloud_cover', 'wind_speed_10m', 'wind_gusts_10m', 'freezing_level_height']
 COUNTRY = {'UZ': {'uz': 'O‘zbekiston', 'ru': 'Узбекистан'}, 'KZ': {'uz': 'Qozog‘iston', 'ru': 'Казахстан'}, 'KG': {'uz': 'Qirg‘iziston', 'ru': 'Кыргызстан'}}
-WD = {'uz': ['Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha', 'Ya'], 'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']}
+WD = {'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],   # in full (owner, 23.12)
+      'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']}
 MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
        'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']}
 TX = {
@@ -168,7 +169,7 @@ def main():
         places = []
         for p in P:
             places.append(dict(view=LOC.get(p['id'], {}).get('view', {}), country=COUNTRY[p['country']][L], name=p['name'][L], alt=f"{fmt_alt(p['elev'])} {X['alt']}", photo=b64(ph / p['photo']) if p['photo'] else None,
-                               credit=f"{X['photo']}: {p['credit']}", days=[dict(d, label=f"{dt.date.fromisoformat(d['date']):%d.%m} · {WD[L][d['wd']]}",
+                               credit=f"{X['photo']}: {p['credit']}", days=[dict(d, label=WD[L][d['wd']], dlabel=f"{dt.date.fromisoformat(d['date']):%d.%m.%Y}",
                                                                                t=f"{deg(d['tmax'])} / {deg(d['tmin'])}") for d in p['days']]))
         data = dict(lang=L, X=X, range=rng, places=places, mark=b64(BR / 'mark.png', 'image/png'), seal=b64(BR / 'seal.png', 'image/png'))
         tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir(); t0 = time.time()
