@@ -1,0 +1,21 @@
+name: Mountains · photos (Wikimedia Commons)
+# «Погода в горах» (23.12.2026, test stage): find = candidates + contact sheets to check by eye; fetch = the chosen photos, 2160×3840, with author/licence.
+# Kept on the branch mtn-photos — downloaded once, not every day.
+on:
+  workflow_dispatch:
+    inputs:
+      step: {description: 'find or fetch', type: choice, options: [find, fetch], default: find}
+permissions: {contents: write}
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q requests pillow
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          mkdir -p out; if git clone -q --depth 1 -b mtn-photos "$R" old 2>/dev/null; then cp -r old/. out/ 2>/dev/null || true; rm -rf out/.git; fi
+          python -u tools/mountains/photos.py ${{ inputs.step }} out
+          cd out && git init -q && git checkout -q -b mtn-photos && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "mountain photos ${{ inputs.step }} $(date -u +%F' '%H:%M)" && git push -fq "$R" mtn-photos

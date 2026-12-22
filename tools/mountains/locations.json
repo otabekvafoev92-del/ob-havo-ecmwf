@@ -1,0 +1,11 @@
+{
+ "about": "Osmon «Погода в горах»: the places. Coordinates and heights from Wikipedia/the resorts; elev = the height the forecast is corrected to (the place itself, not the model's grid).",
+ "locations": [
+  {"id": "chimgan", "country": "UZ", "name": {"uz": "Chimyon", "ru": "Чимган"}, "kind": "resort", "lat": 41.4944, "lon": 70.0578, "elev": 1620,
+   "commons_queries": ["Chimgan", "Chimgon", "Чимган", "Beldersay"]},
+  {"id": "shymbulak", "country": "KZ", "name": {"uz": "Shimbuloq", "ru": "Шымбулак"}, "kind": "resort", "lat": 43.1281, "lon": 77.0808, "elev": 2260,
+   "commons_queries": ["Shymbulak", "Chimbulak", "Шымбулак", "Чимбулак"]},
+  {"id": "ala_archa", "country": "KG", "name": {"uz": "Ala-Archa", "ru": "Ала-Арча"}, "kind": "park", "lat": 42.583, "lon": 74.483, "elev": 2100,
+   "commons_queries": ["Ala Archa", "Ala-Archa", "Ала-Арча"]}
+ ]
+}
