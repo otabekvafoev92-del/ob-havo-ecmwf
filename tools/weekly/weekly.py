@@ -259,8 +259,7 @@ def comment(W, A, RT, RP, L):
     n = lambda k: NAMES[k][0 if L == 'uz' else 1]; Z = A['zones']; z = ZN[L]
     order = sorted(Z, key=Z.get)
     if L == 'uz':
-        t = (f"Haftaning o‘rtacha harorati {z[order[0]]} {deg(Z[order[0]], 1)} dan {z[order[-1]]} {deg(Z[order[-1]], 1)} gacha. "
-             f"Eng sovuq — {n(A['cold'])} ({deg(RT[A['cold']], 1)}), eng iliq — {n(A['warm'])} ({deg(RT[A['warm']], 1)}).")
+        t = f"Haftalik o‘rtacha harorat {deg(RT[A['cold']], 1)} ({n(A['cold'])}) dan {deg(RT[A['warm']], 1)} ({n(A['warm'])}) gacha."   # the same numbers as the map
         if A['dev']: t += f" Iqlim me’yoriga (1991–2020) nisbatan o‘rtacha {deg(abs(A['dev']['t']), 1).lstrip('+')} {'iliqroq' if A['dev']['t'] > 0 else 'sovuqroq'}." if abs(A['dev']['t']) >= 0.5 else ' Harorat iqlim me’yoriga yaqin (1991–2020).'
         for r in A['risks']:
             if r[0] == 'frost': t += f" Kuchli sovuq: {n(r[1])}da {deg(r[2])} gacha."
@@ -269,12 +268,11 @@ def comment(W, A, RT, RP, L):
             kind = max(A['kinds'], key=A['kinds'].get); kn = {'snow': 'qor', 'sleet': 'qor aralash yomg‘ir', 'rain': 'yomg‘ir'}[kind]
             p = f"Eng ko‘p yog‘in — {', '.join(f'{n(k)} ({mm(RP[k])} mm)' for k in A['wet'] if RP[k] >= 1)}; asosan {kn} ko‘rinishida."
             if A['dry']: p += f" {len(A['dry'])} ta hududda yog‘in deyarli bo‘lmaydi."
-        if A['dev'] and A['mean_p'] >= 1: p += f" Iqlim me’yorining taxminan {round(A['dev']['p'] * 100)}%."
+        if A['dev'] and A['mean_p'] >= 1: p += f" Bu iqlim me’yorining taxminan {round(A['dev']['p'] * 100)} %."
         for r in A['risks']:
             if r[0] == 'wet': p += f" {n(r[1])}da ko‘p yog‘in: haftada {mm(r[2])} mm."
     else:
-        t = (f"Средняя температура недели — от {deg(Z[order[0]], 1)} {z[order[0]]} до {deg(Z[order[-1]], 1)} {z[order[-1]]}. "
-             f"Холоднее всего — {n(A['cold'])} ({deg(RT[A['cold']], 1)}), теплее всего — {n(A['warm'])} ({deg(RT[A['warm']], 1)}).")
+        t = f"Средняя температура за неделю — от {deg(RT[A['cold']], 1)} ({n(A['cold'])}) до {deg(RT[A['warm']], 1)} ({n(A['warm'])})."   # the same numbers as the map
         if A['dev']: t += f" Относительно климатической нормы 1991–2020 в среднем на {deg(abs(A['dev']['t']), 1).lstrip('+')} {'теплее' if A['dev']['t'] > 0 else 'холоднее'}." if abs(A['dev']['t']) >= 0.5 else ' Температура около климатической нормы 1991–2020.'
         for r in A['risks']:
             if r[0] == 'frost': t += f" Сильные морозы: {n(r[1])} — до {deg(r[2])}."
@@ -283,7 +281,7 @@ def comment(W, A, RT, RP, L):
             kind = max(A['kinds'], key=A['kinds'].get); kn = {'snow': 'снег', 'sleet': 'мокрый снег', 'rain': 'дождь'}[kind]
             p = f"Больше всего осадков — {', '.join(f'{n(k)} ({mm(RP[k])} мм)' for k in A['wet'] if RP[k] >= 1)}; преимущественно {kn}."
             if A['dry']: p += f" В {len(A['dry'])} регионах осадков почти не будет."
-        if A['dev'] and A['mean_p'] >= 1: p += f" Это около {round(A['dev']['p'] * 100)}% климатической нормы."
+        if A['dev'] and A['mean_p'] >= 1: p += f" Это около {round(A['dev']['p'] * 100)} % климатической нормы."
         for r in A['risks']:
             if r[0] == 'wet': p += f" Обильные осадки: {n(r[1])} — {mm(r[2])} мм за неделю."
     return dict(t=t, p=p)
