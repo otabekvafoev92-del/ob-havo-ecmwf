@@ -1,0 +1,21 @@
+name: Geo · fetch boundary sources
+# Downloads boundary source files (geoBoundaries gbOpen) for the shared borders module into the branch geo-src. Read-only from public sources.
+on:
+  workflow_dispatch:
+    inputs:
+      what: {description: 'ISO3/ADM level list, e.g. UZB/ADM2', default: 'UZB/ADM2'}
+permissions: {contents: write}
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir out && cd out
+          for x in ${{ inputs.what }}; do
+            j=$(curl -sSL "https://www.geoboundaries.org/api/current/gbOpen/$x/"); echo "$j" > "$(echo $x | tr / _).meta.json"
+            u=$(echo "$j" | python3 -c "import json,sys;print(json.load(sys.stdin)['simplifiedGeometryGeoJSON'])"); curl -sSL -o "$(echo $x | tr / _)_simplified.geojson" "$u"
+            u=$(echo "$j" | python3 -c "import json,sys;print(json.load(sys.stdin)['gjDownloadURL'])"); curl -sSL -o "$(echo $x | tr / _).geojson" "$u"
+          done
+          ls -la
+          git init -q && git checkout -q -b geo-src && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "geo sources ${{ inputs.what }}" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" geo-src
