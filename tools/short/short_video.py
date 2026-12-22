@@ -132,7 +132,8 @@ def main():
     if a.data: S = json.load(open(a.data)); js, today = S['js'], dt.date.fromisoformat(S['date'])
     else: js, today = fetch(), now.date()
     t0 = dt.datetime.combine(today, dt.time(18 if night else 6)); made_loc = now   # «updated» in Tashkent time
-    MK = HERE.parents[1] / 'assets' / 'brand' / 'mark.png'; mark = 'data:image/png;base64,' + base64.b64encode(MK.read_bytes()).decode() if MK.exists() else None
+    BR = HERE.parents[1] / 'assets' / 'brand' / 'horizon'; b64 = lambda f: 'data:image/png;base64,' + base64.b64encode((BR / f).read_bytes()).decode() if (BR / f).exists() else None
+    mark, seal = b64('mark.png'), b64('seal.png')   # 22.12.2026: the brand «Горизонт» (tools/brand_horizon.py)
     sys.path.insert(0, str(HERE)); import music
     for lang in a.langs.split(','):
         X = SHX[lang]; tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir()
@@ -143,7 +144,7 @@ def main():
                     lab=dict(rain=X['rain'], snow=X['snow'], dry=X['dry'], mm=X['mm'], main=X['n_main' if night else 'd_main'], sec=X['n_sec' if night else 'd_sec'], page=X['page'], cta=X['cta'],
                              links=X['links'], lead=X['lead'], when=f"{wd} · {'18:00–09:00' if night else '06:00–21:00'}"),
                     upd=f"{X['upd']} {made_loc:%d.%m.%Y %H:%M} (UTC+5)", src=X['src'], season=season(today), snowAny=any(r['snow'] and r['p'] >= 30 for r in rows),
-                    qr=[qr('https://t.me/ObHavo_ECMWF_bot'), qr('https://t.me/osmon_obhavo')], mark=mark, geo=geo(), festive=festive(today))
+                    qr=[qr('https://t.me/ObHavo_ECMWF_bot'), qr('https://t.me/osmon_obhavo')], mark=mark, seal=seal, geo=geo(), festive=festive(today))
         n = render(data, fr, a.chrome); music.make(str(tmp / 'm.wav'), n / 30)
         f = out / f'short_{lang}.mp4'
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'), '-i', str(tmp / 'm.wav'), '-map', '0:v', '-map', '1:a', '-vf', 'format=yuv420p',

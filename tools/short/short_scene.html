@@ -7,7 +7,7 @@
 // window.D = {theme, date, title, period, rows:[{name, main, at, sec, p, mm, code, snow, hours:[{h, t}]}], lab, qr, mark, geo, festive, season, snowAny, upd, src}
 const C = document.getElementById('c'), X = C.getContext('2d'), W = 1080, H = 1920, FPS = 30;
 const T0 = 2.6, TP = 8.6, TO = 3.6, PER = 5, CY = 300, CH = 262, CG = 14, HL0 = 1.2, HLD = 1.4;
-let D = null, QR = [], MARK = null, SPR = {}, P = null;
+let D = null, QR = [], MARK = null, SEAL = null, SPR = {}, P = null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 function rnd(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const pages = () => Math.ceil(D.rows.length / PER), total = () => T0 + pages() * TP + TO;
@@ -61,7 +61,7 @@ function sky(x, y, t) {   // the sun by day, the moon by night — beside the ti
     X.fillStyle = '#eef3ff'; X.beginPath(); X.arc(x, y, 34, 0, 7); X.fill(); X.fillStyle = 'rgba(170,190,225,0.45)'; [[-10, -7, 7], [9, 8, 5], [3, -14, 4]].forEach(([a, b, r]) => { X.beginPath(); X.arc(x + a, y + b, r, 0, 7); X.fill(); });
   }
 }
-function logo(x, y, s) { if (MARK) { const d = s * 2.2; X.drawImage(MARK, x - d / 2, y - d / 2, d, d); } }
+function logo(x, y, s) { if (MARK) { const d = s * 2.4; X.drawImage(MARK, x - d / 2, y - d / 2, d, d); } }   // «Горизонт»: the sun over two waves
 function fitText(txt, x, y, maxw, weight, size, lines = 1, lh = 1.12) {   // always fits: wraps into `lines` lines and shrinks until every line is within maxw
   let fs = size, L;
   for (; fs >= 16; fs -= 2) {
@@ -95,7 +95,9 @@ function topbar() {   // the logo and the ONE date (the night: both dates, 22–
 }
 function footer(a = 1) {   // the channel and the bot, the update time and the source — small, on the scenery
   X.globalAlpha = a; X.textAlign = 'center'; X.fillStyle = P.head; X.font = '700 28px Inter, sans-serif'; X.fillText(D.lab.links, W / 2, 1852);
-  X.font = '500 21px Inter, sans-serif'; X.fillStyle = P.mute; X.fillText(`${D.upd} · ${D.src}`, W / 2, 1890); X.textAlign = 'left'; X.globalAlpha = 1;
+  X.font = '500 21px Inter, sans-serif'; X.fillStyle = P.mute; X.fillText(`${D.upd} · ${D.src}`, W / 2, 1890); X.textAlign = 'left';
+  if (SEAL) X.drawImage(SEAL, W - 150, 1730, 120, 120);   // the Osmon seal in the corner, on the scenery (no card or number under it)
+  X.globalAlpha = 1;
 }
 
 function cover(t) {
@@ -177,7 +179,7 @@ window.init = async (data) => {
   const r = rnd(99); SPR.stars = Array.from({ length: 90 }, () => ({ x: r() * W, y: r() * 1700, r: 0.7 + r() * 1.5, w: 0.6 + r() * 2, p: r() * 7 }));
   SPR.snow = Array.from({ length: 45 }, () => { const d = r(); return { x: r() * W, y: r() * H, r: 1.4 + d * 2.6, v: 22 + d * 40, o: 0.25 + d * 0.35, w: 0.4 + r() * 0.6, p: r() * 7 }; });
   const load = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
-  QR = await Promise.all((D.qr || []).map(load)); MARK = D.mark ? await load(D.mark) : null; await document.fonts.ready; return Math.round(total() * FPS);
+  QR = await Promise.all((D.qr || []).map(load)); MARK = D.mark ? await load(D.mark) : null; SEAL = D.seal ? await load(D.seal) : null; await document.fonts.ready; return Math.round(total() * FPS);
 };
 window.frame = (k) => {   // no black frame at the start or the end: the first frame is already the scene
   const t = k / FPS; background(t);

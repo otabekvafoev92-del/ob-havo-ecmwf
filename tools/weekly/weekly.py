@@ -332,7 +332,7 @@ def draw(W, F, kind, L, R, vals, out):
                 bbox=dict(boxstyle='round,pad=0.25', fc='white', ec='#1d2a40', lw=0.8, alpha=0.92))
     # the header: the Osmon mark, the parameter, the dates
     fig.patches.append(plt.Rectangle((0, 0.9), 1, 0.1, transform=fig.transFigure, fc='#14233a', zorder=0))
-    mk = ROOT / 'assets' / 'brand' / 'mark.png'
+    mk = ROOT / 'assets' / 'brand' / 'horizon' / 'mark.png'   # the brand «Горизонт»
     if mk.exists():
         im2 = plt.imread(mk); a2 = fig.add_axes([0.012, 0.91, 0.045, 0.08], zorder=10); a2.imshow(im2); a2.axis('off')
     fig.text(0.062, 0.95, 'osmon', fontsize=30, fontweight='bold', color='white', va='center')
@@ -349,6 +349,8 @@ def draw(W, F, kind, L, R, vals, out):
     # the footer: the source and the update time
     now = dt.datetime.utcnow() + dt.timedelta(hours=TZ); run = W['run'] + dt.timedelta(hours=TZ)
     fig.text(0.015, 0.018, f"{X['src']}: {SRC}, {X['run']} {W['run']:%d.%m.%Y %H} UTC · {X['upd']}: {now:%d.%m.%Y %H:%M} (UTC+5)" + ('' if W['complete'] else f" · ⚠ {X['inc']}"), fontsize=13, color='#4d6079')
+    sl = ROOT / 'assets' / 'brand' / 'horizon' / 'seal.png'
+    if sl.exists(): a3 = fig.add_axes([0.905, 0.125, 0.085, 0.15], zorder=10); a3.imshow(plt.imread(sl)); a3.axis('off')   # the seal, lower right, over the neighbours' quiet land
     fig.text(0.985, 0.018, 'Osmon ob havo', fontsize=13, color='#4d6079', ha='right', fontweight='bold')
     fig.savefig(out, dpi=100, facecolor=fig.get_facecolor()); plt.close(fig)
 
