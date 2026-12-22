@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: |
-          (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter fonts-noto-color-emoji >/dev/null
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter fonts-noto-color-emoji >/dev/null || { (timeout 240 sudo apt-get update -qq >/dev/null || true); timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter fonts-noto-color-emoji >/dev/null; }
           pip install -q requests pillow playwright && python -m playwright install --with-deps chromium >/dev/null
           git clone -q --depth 1 -b mtn-photos "https://github.com/${{ github.repository }}" ph
           cp ph/photos.json ph/photos/photos.json   # the credits (author, licence) next to the photos
