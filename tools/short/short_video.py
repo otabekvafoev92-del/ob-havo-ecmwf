@@ -1,0 +1,104 @@
+"""Osmon short: «Today / Tonight in the regions» — 15 cities of Uzbekistan, vertical 1080×1920, ≈ 33 s, with music.
+
+The scene is drawn in a browser canvas (short_scene.html): a moving winter sky, the cards sliding in, live icons, the numbers counting up,
+the hourly line under each card, the outro with the bot and channel QR codes. Data: Open-Meteo (ECMWF IFS 0.25° for Uzbekistan), hourly.
+The morning build (before 12:00 Tashkent) shows today 06–21, the evening one tonight 18–09.
+
+    python short_video.py OUT [--langs uz,ru] [--data sample.json] [--when day|night]
+"""
+import argparse, base64, datetime as dt, io, json, pathlib, shutil, subprocess, sys, tempfile, time
+
+HERE = pathlib.Path(__file__).resolve().parent
+PROV = [('Toshkent', 'Ташкент', 41.311, 69.279), ('Toshkent vil.', 'Ташкентская обл.', 41.0, 69.36), ('Andijon', 'Андижан', 40.783, 72.344),
+        ('Farg‘ona', 'Фергана', 40.384, 71.784), ('Qo‘qon', 'Коканд', 40.528, 70.943), ('Namangan', 'Наманган', 40.998, 71.673), ('Sirdaryo (Guliston)', 'Сырдарья (Гулистан)', 40.49, 68.78),
+        ('Jizzax', 'Джизак', 40.116, 67.842), ('Samarqand', 'Самарканд', 39.655, 66.976), ('Qashqadaryo', 'Кашкадарья', 38.861, 65.79),
+        ('Surxondaryo', 'Сурхандарья', 37.224, 67.278), ('Buxoro', 'Бухара', 39.768, 64.421), ('Navoiy', 'Навои', 40.103, 65.374),
+        ('Xorazm', 'Хорезм', 41.55, 60.631), ('Qoraqalpog‘iston', 'Каракалпакстан', 42.461, 59.611)]
+WD = {'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], 'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']}
+SHX = {'uz': dict(day='Bugun kunduzi viloyatlarda', night='Bugun kechasi viloyatlarda', lead='O‘zbekistonning 15 shahri', rain='yog‘in', snow='qor', dry='yog‘insiz', more='Joyingiz uchun prognoz — botda', mm='mm', d_hi='kunduzi', d_lo='ertalab', n_hi='tunda', n_lo='kechqurun'),
+       'ru': dict(day='Сегодня днём по областям', night='Сегодня ночью по областям', lead='15 городов Узбекистана', rain='осадки', snow='снег', dry='без осадков', more='Прогноз для вашего места — в боте', mm='мм', d_hi='днём', d_lo='утром', n_hi='ночью', n_lo='вечером')}
+OM = 'https://api.open-meteo.com/v1/forecast'
+
+
+def fetch():
+    """hourly temperature, chance of precipitation, weather code and snowfall for the 15 cities, two days (one request)"""
+    import requests
+    q = dict(latitude=','.join(str(p[2]) for p in PROV), longitude=','.join(str(p[3]) for p in PROV), hourly='temperature_2m,precipitation_probability,precipitation,weather_code,snowfall',
+             forecast_days=2, timezone='Asia/Tashkent', models='ecmwf_ifs025')
+    for k in range(6):
+        try:
+            r = requests.get(OM, params=q, timeout=120)
+            if r.ok: return r.json()
+            print('open-meteo', r.status_code, r.text[:160], flush=True)
+        except Exception as e: print('open-meteo', e, flush=True)
+        time.sleep(20 * (k + 1))
+    sys.exit('no data from Open-Meteo')
+
+
+def rows_for(js, lang, night, t0):
+    hrs = [t0 + dt.timedelta(hours=k) for k in range(16)]; keys = [h.strftime('%Y-%m-%dT%H:00') for h in hrs]; out = []
+    for p, j in zip(PROV, js):
+        H = j['hourly']; ix = {t: n for n, t in enumerate(H['time'])}; sel = [ix[k] for k in keys if k in ix]
+        tt = [float(H['temperature_2m'][n]) for n in sel]; pp = [float(H['precipitation_probability'][n] or 0) for n in sel]
+        mm = sum(float((H.get('precipitation') or [0] * len(H['time']))[n] or 0) for n in sel)
+        codes = [int(H['weather_code'][n] or 0) for n in sel]; sn = sum(float((H.get('snowfall') or [0] * len(H['time']))[n] or 0) for n in sel)
+        code = max(set(codes), key=codes.count) if codes else 0
+        if max(pp or [0]) >= 50: code = max(codes)   # rain or snow in the window: show it, not the usual cloud
+        out.append(dict(name=p[0] if lang == 'uz' else p[1], hi=(min(tt) if night else max(tt)), lo=(max(tt) if night else min(tt)), p=max(pp or [0]), mm=round(mm, 1), code=code, snow=sn > 0, night=night,
+                        hours=[dict(h=hrs[k].strftime('%H'), t=round(tt[k], 1), p=pp[k]) for k in range(min(len(tt), 16))]))
+    return out
+
+
+def festive(d):
+    """the New Year lights (the garland, the tree lights) from 15 December to 14 January"""
+    return (d.month == 12 and d.day >= 15) or (d.month == 1 and d.day <= 14)
+
+
+def geo():
+    """Uzbekistan's outline, its regions and the 15 cities, for the cover map (lon/lat; the scene projects them)"""
+    import math
+    G = json.load(open(HERE / 'uz_geo.json')); lon0, lat0, lon1, lat1 = 55.9, 37.1, 73.2, 45.6; ky = 1 / math.cos(math.radians(41.3))
+    k = min(940 / (lon1 - lon0), 600 / ((lat1 - lat0) * ky))
+    return dict(uz=G['uz'], adm=G['adm'], pts=[[p[3], p[2]] for p in PROV], lon0=lon0, lat0=lat0, k=k, ky=ky, x0=(1080 - (lon1 - lon0) * k) / 2, y0=300 + (lat1 - lat0) * k * ky)
+
+
+def qr(url):
+    import qrcode
+    b = io.BytesIO(); qrcode.make(url, border=1, box_size=12).save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+
+
+def render(data, fr, chrome=None):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(**({'executable_path': chrome} if chrome else {})); pg = br.new_page(viewport={'width': 1080, 'height': 1920})
+        pg.goto((HERE / 'short_scene.html').as_uri()); pg.wait_for_timeout(800)
+        n = pg.evaluate('d => window.init(d)', data)
+        for k in range(n): pg.evaluate(f'window.frame({k})'); pg.screenshot(path=str(fr / f'{k:04d}.jpg'), type='jpeg', quality=90)
+        br.close()
+    return n
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--langs', default='uz,ru'); ap.add_argument('--data'); ap.add_argument('--when', choices=['day', 'night'])
+    ap.add_argument('--chrome', help='a Chrome binary instead of Playwright\'s own'); a = ap.parse_args()
+    out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) + dt.timedelta(hours=5); night = (a.when == 'night') if a.when else now.hour >= 12
+    if a.data: S = json.load(open(a.data)); js, today = S['js'], dt.date.fromisoformat(S['date'])
+    else: js, today = fetch(), now.date()
+    t0 = dt.datetime.combine(today, dt.time(18 if night else 6))
+    MK = HERE.parents[1] / 'assets' / 'brand' / 'mark.png'; mark = 'data:image/png;base64,' + base64.b64encode(MK.read_bytes()).decode() if MK.exists() else None
+    sys.path.insert(0, str(HERE)); import music
+    for lang in a.langs.split(','):
+        X = SHX[lang]; tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir()
+        data = dict(date=f'{today:%d.%m.%Y}', title=X['night' if night else 'day'], sub=f'{WD[lang][today.weekday()]} · {today:%d.%m.%Y}', lead=X['lead'], rows=rows_for(js, lang, night, t0),
+                    lab=dict(rain=X['rain'], snow=X['snow'], dry=X['dry'], more=X['more'], mm=X['mm'], hi=X['n_hi' if night else 'd_hi'], lo=X['n_lo' if night else 'd_lo']), geo=geo(), festive=festive(today), foot={'uz': 'Bot: @ObHavo_ECMWF_bot · Kanal: @osmon_obhavo', 'ru': 'Бот: @ObHavo_ECMWF_bot · Канал: @osmon_obhavo'}[lang], qr=[qr('https://t.me/ObHavo_ECMWF_bot'), qr('https://t.me/osmon_obhavo')], mark=mark)
+        n = render(data, fr, a.chrome); music.make(str(tmp / 'm.wav'), n / 30)
+        f = out / f'short_{lang}.mp4'
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'), '-i', str(tmp / 'm.wav'), '-map', '0:v', '-map', '1:a', '-vf', 'format=yuv420p',
+                        '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', str(f)], check=True)
+        shutil.rmtree(tmp); print('done', f.name, f.stat().st_size // 1024, 'KB', round(n / 30, 1), 's', flush=True)
+    json.dump(dict(made=dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).strftime('%Y-%m-%dT%H:%MZ'), date=str(today), night=night, sample=bool(a.data)), open(out / 'short.json', 'w'))
+
+
+if __name__ == '__main__':
+    main()

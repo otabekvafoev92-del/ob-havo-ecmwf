@@ -1,0 +1,26 @@
+name: Short · today in the regions (video)
+# 22.12.2026 (the owner): the first new video. 15 cities of Uzbekistan, vertical 1080×1920, ≈ 33 s, Uzbek and Russian (no English).
+# Morning build (06:10 Tashkent) → today in the daytime 06–21; evening build (17:10) → tonight 18–09. Data: Open-Meteo, ECMWF IFS 0.25°.
+# Kept on the "short" branch: short_uz.mp4, short_ru.mp4, short.json. The bot's «🎬 Видео · по областям» sends the latest.
+on:
+  schedule: [{cron: '10 1 * * *'}, {cron: '10 12 * * *'}]
+  workflow_dispatch:
+    inputs:
+      when: {description: 'day or night (empty: by the time of day)', default: ''}
+permissions: {contents: write}
+concurrency: {group: short, cancel-in-progress: true}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null
+          pip install -q numpy requests qrcode pillow playwright && python -m playwright install --with-deps chromium >/dev/null
+          W="${{ github.event.inputs.when }}"; python -u tools/short/short_video.py out --langs uz,ru ${W:+--when $W}
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          cd out && git init -q && git checkout -q -b short && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "short $(date -u +%F' '%H:%M)" && git push -fq "$R" short
