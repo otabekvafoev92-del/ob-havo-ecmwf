@@ -145,7 +145,8 @@ def b64(p, mime='image/jpeg'): return f'data:{mime};base64,' + base64.b64encode(
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--ids', default='chimgan,shymbulak,ala_archa'); ap.add_argument('--photos', default='photos')
-    ap.add_argument('--data'); ap.add_argument('--chrome'); ap.add_argument('--langs', default='uz,ru'); a = ap.parse_args()
+    ap.add_argument('--data'); ap.add_argument('--chrome'); ap.add_argument('--langs', default='uz,ru')
+    ap.add_argument('--groups', default='all', help='all,UZ,KZ,KG: one film per group (the bot lets the user pick a country)'); a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True); ph = pathlib.Path(a.photos)
     now = dt.datetime.utcnow() + dt.timedelta(hours=TZ); today = now.date()
     LOC = {x['id']: x for x in json.load(open(HERE / 'locations.json'))['locations']}
@@ -153,7 +154,8 @@ def main():
     if a.data: S = json.load(open(a.data)); today = dt.date.fromisoformat(S['today']); P = S['places']; run = S.get('run')
     else:
         P = []
-        for i in a.ids.split(','):
+        ids = [x['id'] for x in LOC.values()] if a.ids == 'ALL' else a.ids.split(',')
+        for i in ids:
             L = LOC[i]; js = fetch(L); log(i, 'grid elevation used by Open-Meteo:', js.get('elevation'), 'm; place:', L['elev'], 'm')
             P.append(dict(id=i, country=L['country'], name=L['name'], elev=L['elev'], days=days(js, today), grid=js.get('elevation')))
         run = model_run()
@@ -162,27 +164,34 @@ def main():
         f = next((ph / f"{p['id']}_{s}.jpg" for s in [sea, 'winter', 'spring', 'autumn', 'summer'] if (ph / f"{p['id']}_{s}.jpg").exists()), None)
         p['photo'] = f.name if f else None; m = meta.get(p['photo'], {}); p['credit'] = f"{m.get('author', '?')} · {m.get('license', '?')} · Wikimedia Commons"
     BR = ROOT / 'assets' / 'brand' / 'horizon'
-    for L in a.langs.split(','):
-        X = TX[L]; d3 = today + dt.timedelta(days=2)
-        rng = f"{today.day}–{d3.day} {MON[L][d3.month - 1]}" if today.month == d3.month else f"{today.day} {MON[L][today.month - 1]} – {d3.day} {MON[L][d3.month - 1]}"
-        if L == 'uz': rng = f"{today.day}–{d3.day}-{MON[L][d3.month - 1]}" if today.month == d3.month else f"{today.day}-{MON[L][today.month - 1]} – {d3.day}-{MON[L][d3.month - 1]}"
-        places = []
-        for p in P:
-            places.append(dict(view=LOC.get(p['id'], {}).get('view', {}), country=COUNTRY[p['country']][L], name=p['name'][L], alt=f"{fmt_alt(p['elev'])} {X['alt']}", photo=b64(ph / p['photo']) if p['photo'] else None,
-                               credit=f"{X['photo']}: {p['credit']}", days=[dict(d, label=WD[L][d['wd']], dlabel=f"{dt.date.fromisoformat(d['date']):%d.%m.%Y}",
-                                                                               t=f"{deg(d['tmax'])} / {deg(d['tmin'])}") for d in p['days']]))
-        data = dict(lang=L, X=X, range=rng, places=places, mark=b64(BR / 'mark.png', 'image/png'), seal=b64(BR / 'seal.png', 'image/png'))
-        tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir(); t0 = time.time()
-        n = render(data, fr, a.chrome); log(L, n, 'frames in', round(time.time() - t0), 's')
-        f = out / f'mountains_{L}.mp4'
-        # Full HD 9:16, H.264 High, 30 fps, 10 Mbit/s (max 12), Rec.709 tags; the same settings for both languages
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'),
-                        '-vf', 'scale=1080:1920:flags=lanczos:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow',
-                        '-b:v', '10M', '-maxrate', '12M', '-bufsize', '20M', '-g', '60', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
-                        '-color_range', 'tv', '-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709', '-movflags', '+faststart', '-an', str(f)], check=True)
-        shutil.rmtree(tmp); log('done', f.name, f.stat().st_size // 1024, 'KB', round(n / 30, 1), 's')
+    P_all = [p for p in P if p['photo']]   # a place without a photo yet is left out of the film (logged)
+    for p in P:
+        if not p['photo']: log('no photo yet:', p['id'])
+    for grp in a.groups.split(','):
+     PG = P_all if grp == 'all' else [p for p in P_all if p['country'] == grp]
+     if not PG: continue
+     for L in a.langs.split(','):
+          X = TX[L]; d3 = today + dt.timedelta(days=2)
+          rng = f"{today.day}–{d3.day} {MON[L][d3.month - 1]}" if today.month == d3.month else f"{today.day} {MON[L][today.month - 1]} – {d3.day} {MON[L][d3.month - 1]}"
+          if L == 'uz': rng = f"{today.day}–{d3.day}-{MON[L][d3.month - 1]}" if today.month == d3.month else f"{today.day}-{MON[L][today.month - 1]} – {d3.day}-{MON[L][d3.month - 1]}"
+          places = []
+          for p in PG:
+              places.append(dict(view=LOC.get(p['id'], {}).get('view', {}), country=COUNTRY[p['country']][L], name=p['name'][L], alt=f"{fmt_alt(p['elev'])} {X['alt']}", photo=b64(ph / p['photo']) if p['photo'] else None,
+                                 credit=f"{X['photo']}: {p['credit']}", days=[dict(d, label=WD[L][d['wd']], dlabel=f"{dt.date.fromisoformat(d['date']):%d.%m.%Y}",
+                                                                                 t=f"{deg(d['tmax'])} / {deg(d['tmin'])}") for d in p['days']]))
+          data = dict(lang=L, X=X, range=rng, places=places, per=7.0 if len(PG) > 6 else 8.0, mark=b64(BR / 'mark.png', 'image/png'), seal=b64(BR / 'seal.png', 'image/png'))
+          tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir(); t0 = time.time()
+          n = render(data, fr, a.chrome); log(L, n, 'frames in', round(time.time() - t0), 's')
+          f = out / f'mountains_{grp}_{L}.mp4'
+          # Full HD 9:16, H.264 High, 30 fps, 10 Mbit/s (max 12), Rec.709 tags; the same settings for both languages
+          subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'),
+                          '-vf', 'scale=1080:1920:flags=lanczos:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow',
+                          '-b:v', '10M', '-maxrate', '12M', '-bufsize', '20M', '-g', '60', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+                          '-color_range', 'tv', '-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709', '-movflags', '+faststart', '-an', str(f)], check=True)
+          shutil.rmtree(tmp); log('done', f.name, f.stat().st_size // 1024, 'KB', round(n / 30, 1), 's')
     json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), today=str(today), run=run, sample=bool(a.data), places=P,
-                   comment={L: comment(P, L, today) for L in a.langs.split(',')}), open(out / 'mountains.json', 'w'), ensure_ascii=False, indent=1)
+                   comment={L: comment(P, L, today) for L in a.langs.split(',')},
+                   credits=sorted({p['credit'] for p in P if p.get('photo')}), groups=a.groups.split(',')), open(out / 'mountains.json', 'w'), ensure_ascii=False, indent=1)
 
 
 if __name__ == '__main__':

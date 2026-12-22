@@ -6,7 +6,7 @@
 // Each place 8 s: its real photo (Commons, credited) full-bleed with a slow cinematic push-in, the weather of TODAY as a light effect over the
 // mountains (never snow without forecast snowfall), the place card, and three glass cards — today, tomorrow, the day after.
 const C = document.getElementById('c'), X = C.getContext('2d'), W = 1080, H = 1920, FPS = 30;
-const INTRO = 1.6, PER = 8.0, OUTRO = 2.6, FADE = 0.9;
+const INTRO = 1.6, OUTRO = 2.6, FADE = 0.9; let PER = 8.0;   // PER: seconds per place (7–9; the data may set it)
 let D, imgs = [], blurs = [], mark, seal, N = 0;
 window.ready = false;
 const F = 'Inter, "Segoe UI", sans-serif';
@@ -15,7 +15,7 @@ function rnd(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 10139
 function load(src) { return new Promise(r => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
 
 window.init = function (d) {
-  D = d; N = Math.round((INTRO + PER * d.places.length + OUTRO) * FPS);
+  D = d; if (d.per) PER = d.per; N = Math.round((INTRO + PER * d.places.length + OUTRO) * FPS);
   (async () => {
     await document.fonts.load('800 80px Inter'); await document.fonts.load('600 30px Inter'); await document.fonts.load('400 24px Inter');
     mark = await load(d.mark); seal = await load(d.seal);
