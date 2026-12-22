@@ -1,7 +1,7 @@
 // The menu of 22.12.2026: Uzbek and Russian × 4 territories × (3 layers × 3 periods + 2 weekly maps); today's weather; the channel album.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import W, { menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
+import W, { menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES } from '../worker.js';
 
 const calls = []; let have = new Set(), json = null, stored = null, kvs = {};
 globalThis.fetch = async (url, o = {}) => {
@@ -62,12 +62,11 @@ test('English stored → the language screen', async () => {
   assert.ok(calls.some(c => c.m === 'editMessageText' && /Tilni tanlang/.test(c.body.text))); stored = null;
 });
 
-test('the channel: one album, Uzbek first, Russian second, the comment in both; once; a copy to the owner', async () => {
-  kvs = { admin: '42' }; have = new Set([FILES.short('uz'), FILES.short('ru')]); calls.length = 0;
-  assert.equal(await postShort(env), 'posted');
-  const g = calls.filter(c => c.m === 'sendMediaGroup'); assert.equal(g.length, 2); assert.equal(g[0].body.chat_id, CHAN); assert.equal(g[1].body.chat_id, '42');
-  assert.ok(g[0].body.media[0].media.includes('short_uz') && g[0].body.media[1].media.includes('short_ru'));
-  assert.equal(g[0].body.media[0].caption, capBoth(C)); assert.ok(capBoth(C).indexOf(C.uz.text) < capBoth(C).indexOf(C.ru.text)); assert.ok(capBoth(C).endsWith('📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot'));
+test('the bot never posts to the channel; it sends the owner one copy of each post GitHub made', async () => {
+  kvs = { admin: '42' }; json = { ...json, posted: false }; calls.length = 0; assert.equal(await postShort(env), 'not posted yet'); assert.equal(calls.length, 0);
+  json = { ...json, posted: true, key: '2026-12-22_night' }; calls.length = 0; assert.equal(await postShort(env), 'copied');
+  const g = calls.filter(c => c.m === 'sendMediaGroup'); assert.equal(g.length, 1); assert.equal(g[0].body.chat_id, '42');
+  assert.ok(g[0].body.media[0].media.includes('short_uz') && g[0].body.media[1].media.includes('short_ru')); assert.equal(g[0].body.media[0].caption, capBoth(C));
+  assert.ok(capBoth(C).indexOf(C.uz.text) < capBoth(C).indexOf(C.ru.text)); assert.ok(capBoth(C).endsWith('📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot'));
   calls.length = 0; assert.equal(await postShort(env), 'done'); assert.equal(calls.length, 0);
-  json = { ...json, key: 'x2', files: { uz: 'short_uz.mp4' } }; assert.equal(await postShort(env), 'not ready');   // one language missing: no post
 });

@@ -94,7 +94,7 @@ async function media(env, chat, L, kind, url, caption, back) {
 }
 
 /* ---------- today's weather: the comment, the channel album ---------- */
-export const CHAN = -1005868797289, FOOT = '📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot';
+export const FOOT = '📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot';
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export const capOne = c => `<b>${esc(c.head)}</b>\n<blockquote>${esc(c.text)}</blockquote>\n${FOOT}`;
 export const capBoth = C => `<b>${esc(C.uz.head)}</b>\n<blockquote>${esc(C.uz.text)}</blockquote>\n\n<b>${esc(C.ru.head)}</b>\n<blockquote>${esc(C.ru.text)}</blockquote>\n\n${FOOT}`;
@@ -104,19 +104,16 @@ async function kv(env, k, v) {
     if (v === undefined) { const r = await env.DB.prepare('SELECT v FROM meta WHERE k = ?1').bind(k).first(); return r ? r.v : null; }
     await env.DB.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?1, ?2)').bind(k, v).run(); } catch (e) { return null; }
 }
-// the channel: ONE album (Uzbek first, Russian second), the comment in both languages under it; only when both films are built; a copy to the owner in the bot
+// the channel album is posted by GitHub right after both films are built (tools/short/post_channel.py, short.yml): the bot never posts it, so there is never a double.
+// The bot only sends the owner a copy of each new post (once per period), by its own schedule.
 export async function postShort(env) {
-  const M = await shortMeta(); if (!M || !M.ok || !M.key || !M.files || !M.files.uz || !M.files.ru || !M.comment || !M.comment.uz || !M.comment.ru || M.sample) return 'not ready';
-  if (Date.now() - Date.parse(M.made) > 6 * 3600e3) return 'old';
-  const key = 'short_post_' + M.key; if (await kv(env, key)) return 'done';
-  if (!(await exists(FILES.short('uz'))) || !(await exists(FILES.short('ru')))) return 'files missing';
-  await kv(env, key, 'sending'); const v = Math.floor(Date.parse(M.made) / 1000);
+  const M = await shortMeta(); if (!M || !M.posted || !M.key || !M.files || !M.files.uz || !M.files.ru || !M.comment) return 'not posted yet';
+  const key = 'short_copy_' + M.key; if (await kv(env, key)) return 'done';
+  const admin = await kv(env, 'admin'); if (!admin) return 'no owner';
+  await kv(env, key, new Date().toISOString()); const v = Math.floor(Date.parse(M.made) / 1000);
   const media = ['uz', 'ru'].map((L, i) => ({ type: 'video', media: `${FILES.short(L)}?v=${v}`, supports_streaming: true, width: 1080, height: 1920, ...(i ? {} : { caption: capBoth(M.comment), parse_mode: 'HTML' }) }));
-  const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media });
-  if (!r.ok) { await kv(env, key, ''); console.log('channel', r.description); return 'error: ' + r.description; }
-  await kv(env, key, new Date().toISOString());
-  const admin = await kv(env, 'admin'); if (admin) await tg(env, 'sendMediaGroup', { chat_id: admin, media });   // «и отправь в бот»: the same post to the owner
-  return 'posted';
+  const r = await tg(env, 'sendMediaGroup', { chat_id: admin, media }); if (!r.ok) await kv(env, key, '');
+  return r.ok ? 'copied' : 'error';
 }
 
 /* ---------- one callback router ---------- */
@@ -151,7 +148,7 @@ export async function onCallback(env, cb) {
 
 export default {
   async fetch(req, env) {
-    if (req.method !== 'POST') { const u = new URL(req.url); return new Response(u.pathname === '/tick' ? await postShort(env) : 'Osmon bot'); }   // /tick: the short build pings it when both films are out
+    if (req.method !== 'POST') return new Response('Osmon bot');
     const u = await req.json().catch(() => null); if (!u) return new Response('ok');
     try {
       if (u.callback_query && u.callback_query.message) await onCallback(env, u.callback_query);
@@ -164,5 +161,5 @@ export default {
     } catch (e) { console.log('bot', e && e.stack); }
     return new Response('ok');
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil(postShort(env).catch(e => console.log('post', e && e.stack))); },   // every cron run: the channel album once both films are out
+  async scheduled(ev, env, ctx) { ctx.waitUntil(postShort(env).catch(e => console.log('copy', e && e.stack))); },   // the owner's copy of each new channel post
 };
