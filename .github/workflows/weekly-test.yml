@@ -15,7 +15,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null
-          pip install -q eccodes numpy requests scipy matplotlib shapely
+          pip install -q eccodes numpy requests scipy matplotlib shapely pyproj
           python -u tools/weekly/weekly.py out
           R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           cd out && git init -q && git checkout -q -b weekly-test && git add -A
