@@ -16,7 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: check
         run: |
-          node --check telegram/worker.js   # 22.12.2026: the paused bot (no tests: the old ones test the full bot)
+          node --check telegram/worker.js
+          node --test telegram/tests/*.test.mjs   # 22.12.2026: every territory × layer × period × language
       - name: deploy
         env:
           CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
