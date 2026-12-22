@@ -12,7 +12,7 @@ jobs:
           # which kinds of places Wikidata has in Uzbekistan (to pick the right classes)
           q 'SELECT ?cls ?clsLabel (COUNT(?x) AS ?n) WHERE { ?x wdt:P17 wd:Q265; wdt:P31 ?cls; wdt:P625 ?c. SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } GROUP BY ?cls ?clsLabel ORDER BY DESC(?n) LIMIT 40' classes.json
           python3 -c "import json;[print(b['n']['value'], b['cls']['value'].split('/')[-1], b.get('clsLabel',{}).get('value')) for b in json.load(open('classes.json'))['results']['bindings']]"
-          q 'SELECT ?x ?cls ?ru ?uz ?en ?coord ?adm ?pop WHERE { ?x wdt:P17 wd:Q265; wdt:P31 ?cls; wdt:P625 ?coord. VALUES ?cls { wd:Q2290291 wd:Q1093829 wd:Q515 wd:Q4286337 wd:Q21672098 wd:Q3957 wd:Q486972 wd:Q532 wd:Q15078955 wd:Q13424466 wd:Q5119 wd:Q1549591 wd:Q7930989 wd:Q20202352 wd:Q2514025 wd:Q6094479 }
+          q 'SELECT ?x ?cls ?ru ?uz ?en ?coord ?adm ?pop WHERE { ?x wdt:P17 wd:Q265; wdt:P31 ?cls; wdt:P625 ?coord. VALUES ?cls { wd:Q2631599 wd:Q4374398 wd:Q2989457 wd:Q515 wd:Q3957 wd:Q1549591 wd:Q5119 wd:Q12357832 wd:Q486972 wd:Q532 }
              OPTIONAL { ?x rdfs:label ?ru FILTER(lang(?ru)="ru") } OPTIONAL { ?x rdfs:label ?uz FILTER(lang(?uz)="uz") } OPTIONAL { ?x rdfs:label ?en FILTER(lang(?en)="en") }
              OPTIONAL { ?x wdt:P131 ?adm } OPTIONAL { ?x wdt:P1082 ?pop } }' places_wd.json
           ls -la
