@@ -1,7 +1,7 @@
 // The menu of 22.12.2026: Uzbek and Russian × 4 territories × (3 layers × 3 periods + 2 weekly maps); today's weather; the channel album.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import W, { briefShort, briefWeek, menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
+import W, { capOne, tgLen, CAP, briefShort, briefWeek, menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
 
 const calls = []; let have = new Set(), json = null, stored = null, kvs = {}, fileId = null;
 globalThis.fetch = async (url, o = {}) => {
@@ -90,4 +90,12 @@ test('the owner\'s update briefing: what data, which run, when built, where it w
   assert.ok(t.includes('22.12 17:12') && t.includes('прогон 22.12 00:00 UTC') && t.includes('ночь') && t.includes('uz ✓ · ru ✓') && t.includes('✓ опубликовано'));
   const w = briefWeek({ made: '2026-12-22T13:42Z', run: '2026-12-22T00Z', week: ['2026-12-21', '2026-12-27'], complete: true });
   assert.ok(w.includes('22.12 18:42') && w.includes('прогон 22.12 00:00 UTC') && w.includes('данные полные'));
+});
+
+test('under every post: the information block as a quote, inside the caption (≤ 1024), the comment shortened if needed', () => {
+  const long = { uz: { head: '🌙 Bugun tunda · 22-dekabrdan 23-dekabrga o‘tar kechasi, 18:00–09:00', text: 'Viloyatlarda harorat −17°…+3°. Toshkentda tunda −9° gacha, kechqurun −5°. Yog‘ingarchilik kutilmaydi. Eng sovuq — Qoraqalpog‘istonda (−17°), eng iliq — Surxondaryoda (+3°). Kechagiga nisbatan o‘rtacha 4° sovuqroq.' },
+    ru: { head: '🌙 Сегодня ночью · ночь с 22 на 23 декабря, 18:00–09:00', text: 'По областям −17°…+3°. В Ташкенте ночью до −9°, вечером −5°. Без осадков. Холоднее всего в Каракалпакстане (−17°), теплее всего в Сурхандарье (+3°). По сравнению со вчера в среднем на 4° холоднее.' } };
+  const c = capBoth(long); assert.ok(tgLen(c) <= CAP, tgLen(c)); assert.ok(c.includes('<blockquote expandable>') && c.includes('Узгидромет') && c.includes('O‘zgidromet'));
+  assert.ok(c.includes('По областям −17°…+3°.') && c.includes('Viloyatlarda harorat −17°…+3°.'));
+  for (const L of LANGS) { const o = capOne(long[L], L); assert.ok(tgLen(o) <= CAP && o.includes(L === 'ru' ? 'Узгидромет' : 'O‘zgidromet')); }
 });

@@ -105,8 +105,25 @@ async function media(env, chat, L, kind, url, caption, back, ver) {
 /* ---------- today's weather: the comment, the channel album ---------- */
 export const FOOT = '📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot';
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-export const capOne = c => `<b>${esc(c.head)}</b>\n<blockquote>${esc(c.text)}</blockquote>\n${FOOT}`;
-export const capBoth = C => `<b>${esc(C.uz.head)}</b>\n<blockquote>${esc(C.uz.text)}</blockquote>\n\n<b>${esc(C.ru.head)}</b>\n<blockquote>${esc(C.ru.text)}</blockquote>\n\n${FOOT}`;
+// The information block — the owner's text, word for word — goes under EVERY post, as a (collapsed) quote, inside the caption itself:
+// one message, never a second post. Telegram allows 1024 characters in a caption; if the comment would not fit, its last sentences go, never the block.
+export const SRC_SHORT = 'ECMWF IFS 0.25° (Open-Meteo)';
+export const INFO = {
+  uz: src => `ℹ️ Manba: ${src}. Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.`,
+  ru: src => `ℹ️ Источник: ${src}. Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.`,
+};
+export const CAP = 1024;
+export const tgLen = h => h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').length;   // UTF-16 units, as Telegram counts
+const cut = t => { const i = t.replace(/[.!]\s*$/, '').search(/[.!][^.!]*$/); return i > 0 ? t.slice(0, i + 1) : t; };   // drop the last sentence
+function fit(build, texts) {
+  let T = { ...texts };
+  for (let n = 0; n < 12 && tgLen(build(T)) > CAP; n++) {   // every language loses the same last sentence: both say the same
+    const U = Object.fromEntries(Object.entries(T).map(([k, v]) => [k, cut(v)])); if (Object.keys(T).every(k => U[k] === T[k])) break; T = U; }
+  return build(T);
+}
+export const capOne = (c, L = 'ru') => fit(T => `<b>${esc(c.head)}</b>\n<blockquote>${esc(T.x)}</blockquote>\n<blockquote expandable>${esc(INFO[L](SRC_SHORT))}</blockquote>\n${FOOT}`, { x: c.text });
+export const capBoth = C => fit(T => `<b>${esc(C.uz.head)}</b>\n<blockquote>${esc(T.uz)}</blockquote>\n\n<b>${esc(C.ru.head)}</b>\n<blockquote>${esc(T.ru)}</blockquote>\n\n` +
+  `<blockquote expandable>${esc(INFO.uz(SRC_SHORT))}\n\n${esc(INFO.ru(SRC_SHORT))}</blockquote>\n${FOOT}`, { uz: C.uz.text, ru: C.ru.text });
 async function shortMeta() { const r = await fetch(`${FILES.shortMeta()}?t=${Math.floor(Date.now() / 300e3)}`).catch(() => null); return r && r.ok ? r.json().catch(() => null) : null; }
 async function kv(env, k, v) {
   try { await tables(env);
@@ -200,7 +217,7 @@ export async function onCallback(env, cb, answered = false) {
   }
   if (k === 'n' || k === 's') {   // today's weather: the film already built (day or night), its comment as a quote — nothing is generated on a request
     tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' }); const M = await shortMeta();
-    return media(env, chat, L, 'video', FILES.short(L), M && M.comment && M.comment[L] ? capOne(M.comment[L]) : `<b>${X.today}</b>`, `t:${L}:uz`, M && M.made ? String(Math.floor(Date.parse(M.made) / 1000)) : undefined);
+    return media(env, chat, L, 'video', FILES.short(L), M && M.comment && M.comment[L] ? capOne(M.comment[L], L) : `<b>${X.today}</b>`, `t:${L}:uz`, M && M.made ? String(Math.floor(Date.parse(M.made) / 1000)) : undefined);
   }
   return go(menu(L, 'main'));
 }

@@ -306,12 +306,58 @@ def cloud_comment(W, RC, UZD, SUN, L):
     return t
 
 
+CAP = 1024   # Telegram's caption limit, counted in UTF-16 units of the text without the HTML tags
+
+
+def tg_len(html_text):
+    import html, re
+    return len(html.unescape(re.sub(r'<[^>]+>', '', html_text)).encode('utf-16-le')) // 2
+
+
+def short_lines(W, A, RT, RP, UZD, L, level):
+    """the analysis in three short quoted lines; level 0 = the fullest, higher = shorter (used only if the caption would not fit)"""
+    n = lambda k: NAMES[k][0 if L == 'uz' else 1]; ru = L == 'ru'
+    dv = A['dev']['t'] if A['dev'] else None; fr = next((r for r in A['risks'] if r[0] == 'frost'), None)
+    t = (f"🌡 {deg(RT[A['cold']], 1)} ({n(A['cold'])}) … {deg(RT[A['warm']], 1)} ({n(A['warm'])})" if level < 2 else f"🌡 {deg(RT[A['cold']], 1)} … {deg(RT[A['warm']], 1)}")
+    if dv is not None and abs(dv) >= 0.5: t += (f", на {abs(dv):.1f}° {'выше' if dv > 0 else 'ниже'} нормы" if ru else f", me’yordan {abs(dv):.1f}° {'yuqori' if dv > 0 else 'past'}").replace('.', ',')
+    if fr and level < 1: t += f"; мороз до {deg(fr[2])}" if ru else f"; sovuq {deg(fr[2])} gacha"
+    t += '.'
+    if A['mean_p'] < 1: p = '🌧 Существенных осадков нет.' if ru else '🌧 Sezilarli yog‘in yo‘q.'
+    else:
+        k = A['wet'][0]; kind = max(A['kinds'], key=A['kinds'].get)
+        kn = ({'snow': 'снег', 'sleet': 'мокрый снег', 'rain': 'дождь'} if ru else {'snow': 'qor', 'sleet': 'qor aralash yomg‘ir', 'rain': 'yomg‘ir'})[kind]
+        p = (f"🌧 Больше всего — {n(k)}, {mm(RP[k])} мм; {kn}" if ru else f"🌧 Eng ko‘p — {n(k)}, {mm(RP[k])} mm; {kn}")
+        if A['dry'] and level < 3: p += f"; почти сухо в {len(A['dry'])} регионах" if ru else f"; {len(A['dry'])} ta hududda deyarli quruq"
+        p += '.'
+    day = lambda i: f"{WD[L][i]} {(W['mon'] + dt.timedelta(days=i)).day}"
+    sunny = [day(i) for i, v in enumerate(UZD) if v is not None and v < 30]; grey = [day(i) for i, v in enumerate(UZD) if v is not None and v >= 70]
+    c = (f"☀️ Солнечно: {', '.join(sunny)}" if ru else f"☀️ Quyoshli: {', '.join(sunny)}") if sunny else ('☀️ Солнечных дней мало' if ru else '☀️ Quyoshli kunlar kam')
+    if grey and level < 2: c += f"; пасмурно: {', '.join(grey)}" if ru else f"; bulutli: {', '.join(grey)}"
+    return t, p, c + '.'
+
+
+def caption(W, A, RT, RP, UZD):
+    """the ONE caption under the album (owner, 22.12): both languages as quotes, the information block as a quote under every post, the footer —
+    all within Telegram's 1024; if it would not fit, the lines get shorter (never the information block)"""
+    import html
+    e = html.escape
+    for level in range(4):
+        parts = []
+        for L, head in (('uz', 'Haftalik prognoz'), ('ru', 'Прогноз на неделю')):   # no flags (owner, 22.12)
+            t, p, c = short_lines(W, A, RT, RP, UZD, L, level)
+            parts.append(f"<b>{head} · {e(period(W, L))}</b>\n<blockquote>{e(t)}\n{e(p)}\n{e(c)}</blockquote>")
+        info = f"<blockquote expandable>{e(INFO['uz'].format(src=SRC))}\n\n{e(INFO['ru'].format(src=SRC))}</blockquote>"
+        cap = '\n\n'.join(parts) + '\n\n' + info + '\n' + FOOT
+        if tg_len(cap) <= CAP: return cap, level
+    return cap, level
+
+
 def post_text(W, C):
     """the bilingual comment under the album (a message of its own: with the information block it is longer than a caption may be — 1024)"""
     import html
     e = html.escape
-    uz = f"🇺🇿 <b>Haftalik ob-havo tahlili</b>\n📅 {period(W, 'uz')}\n<blockquote>🌡 {e(C['uz']['t'])}</blockquote>\n<blockquote>🌧 {e(C['uz']['p'])}</blockquote>\n<blockquote>☀️ {e(C['uz'].get('c', ''))}</blockquote>"
-    ru = f"🇷🇺 <b>Анализ погоды на неделю</b>\n📅 {period(W, 'ru')}\n<blockquote>🌡 {e(C['ru']['t'])}</blockquote>\n<blockquote>🌧 {e(C['ru']['p'])}</blockquote>\n<blockquote>☀️ {e(C['ru'].get('c', ''))}</blockquote>"
+    uz = f"<b>Haftalik ob-havo tahlili</b>\n📅 {period(W, 'uz')}\n<blockquote>🌡 {e(C['uz']['t'])}</blockquote>\n<blockquote>🌧 {e(C['uz']['p'])}</blockquote>\n<blockquote>☀️ {e(C['uz'].get('c', ''))}</blockquote>"
+    ru = f"<b>Анализ погоды на неделю</b>\n📅 {period(W, 'ru')}\n<blockquote>🌡 {e(C['ru']['t'])}</blockquote>\n<blockquote>🌧 {e(C['ru']['p'])}</blockquote>\n<blockquote>☀️ {e(C['ru'].get('c', ''))}</blockquote>"
     note = '' if W['complete'] else '\n⚠️ Ma’lumotlar to‘liq emas · Данные неполные: ' + ', '.join(W['missing'][:4])
     return f"{uz}\n\n{ru}{note}\n\n<i>{e(INFO['uz'].format(src=SRC))}</i>\n<i>{e(INFO['ru'].format(src=SRC))}</i>\n\n{FOOT}"
 
@@ -535,8 +581,9 @@ def main():
         draw(W, W['t2'], 't', L, R, RT, out / f'week_temp_{L}.png'); draw(W, W['tp'], 'p', L, R, RP, out / f'week_precip_{L}.png')   # the labels: area means (one method)
         draw(W, W['tcc'], 'c', L, R, RC, out / f'week_cloud_{L}.png', SUN)
     txt = post_text(W, C); (out / 'post.html').write_text(txt)
+    cap, lvl = caption(W, A, RT, RP, UZD); (out / 'caption.html').write_text(cap); log('caption', tg_len(cap), 'of', CAP, 'level', lvl)
     json.dump(dict(week=[str(W['mon']), str(W['sun'])], run=W['run'].strftime('%Y-%m-%dT%HZ'), complete=W['complete'], missing=W['missing'], made=now.strftime('%Y-%m-%dT%H:%MZ'),
-                   centres_t=CT, centres_p=CP, regions_t=RT, regions_p=RP, regions_cloud=RC, sunny_days=SUN, uz_daytime_cloud=UZD, normals=NT, analysis={k: v for k, v in A.items() if k != 'kinds'} | {'kinds': A['kinds']}, comment=C, post=txt, post_len=len(txt)),
+                   centres_t=CT, centres_p=CP, regions_t=RT, regions_p=RP, regions_cloud=RC, sunny_days=SUN, uz_daytime_cloud=UZD, normals=NT, analysis={k: v for k, v in A.items() if k != 'kinds'} | {'kinds': A['kinds']}, comment=C, post=txt, post_len=len(txt), caption=cap, caption_len=tg_len(cap)),
               open(out / 'week.json', 'w'), ensure_ascii=False, indent=1, default=str)
     log('done', len(txt), 'chars in the comment')
 
