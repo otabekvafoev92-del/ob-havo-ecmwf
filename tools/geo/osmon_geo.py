@@ -174,7 +174,7 @@ def load():
     return json.load(open(OUT))
 
 
-def draw(ax, project, uz_lw_px=1.8, adm1_lw_px=0.7, nb_lw_px=0.5, dpi=100, z=3):
+def draw(ax, project, uz_lw_px=1.8, adm1_lw_px=0.8, nb_lw_px=0.5, dpi=100, z=3):
     """the borders in Osmon's hierarchy. project(lon_array, lat_array) → (x_array, y_array) — the same projection as the field.
     Widths are given in pixels of the final picture (matplotlib wants points: px × 72 / dpi)."""
     import numpy as np
@@ -183,7 +183,11 @@ def draw(ax, project, uz_lw_px=1.8, adm1_lw_px=0.7, nb_lw_px=0.5, dpi=100, z=3):
         for l in seq:
             a = np.asarray(l); x, y = project(a[:, 0], a[:, 1]); ax.plot(x, y, solid_capstyle='round', solid_joinstyle='round', **kw)
     L(d['lines']['neighbours'], color='#b4bcc8', lw=nb_lw_px * pt, zorder=z)
-    L(d['lines']['adm1'], color='#7d8796', lw=adm1_lw_px * pt, zorder=z + 0.1)
+    # the region borders lie ON the colour fill and stay visible on any colour: a dark grey line with a faint light edge under it
+    # (one line, not two: the edge is 1 px wider in all, soft, and only lifts the line off dark blues and violets)
+    import matplotlib.patheffects as pe
+    L(d['lines']['adm1'], color='#2b3445', lw=adm1_lw_px * pt, alpha=1.0, zorder=z + 0.1,
+      path_effects=[pe.Stroke(linewidth=(adm1_lw_px + 1.0) * pt, foreground=(1, 1, 1, 0.6)), pe.Normal()])
     L(d['lines']['state'], color='#14233a', lw=uz_lw_px * pt, zorder=z + 0.2)
     return d
 

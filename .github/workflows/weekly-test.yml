@@ -2,7 +2,10 @@ name: Weekly maps · TEST (no bot, no posts)
 # 22.12.2026, stage 1 of the owner's brief «недельный прогноз»: four test pictures (temperature and precipitation, Uzbek and Russian) and the
 # analytical comment for the CURRENT calendar week, from ECMWF IFS open data (2t, tp). Kept on the "weekly-test" branch for the owner's approval.
 # Nothing goes to the bot or the channel at this stage.
-on: {workflow_dispatch: {}}
+on:
+  workflow_dispatch:
+    inputs:
+      week: {description: 'current or next', type: choice, options: [current, next], default: current}
 permissions: {contents: write}
 concurrency: {group: weekly-test, cancel-in-progress: true}
 jobs:
@@ -16,7 +19,8 @@ jobs:
       - run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null
           pip install -q eccodes numpy requests scipy matplotlib shapely pyproj
-          python -u tools/weekly/weekly.py out
+          python -u tools/weekly/weekly.py out ${{ inputs.week }}
+          B=weekly-test; [ "${{ inputs.week }}" = next ] && B=weekly-test-next
           R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-          cd out && git init -q && git checkout -q -b weekly-test && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "weekly test $(date -u +%F' '%H:%M)" && git push -fq "$R" weekly-test
+          cd out && git init -q && git checkout -q -b $B && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "weekly test $(date -u +%F' '%H:%M)" && git push -fq "$R" $B

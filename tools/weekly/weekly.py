@@ -54,7 +54,7 @@ def decode(buf):
     return v[np.ix_(jy, jx)], lats[jy], lons[jx]
 
 
-def field(run, step, params=('2t', 'tp')):
+def field(run, step, params=('2t', 'tp', 'tcc')):
     """{param: array} of one run and step, only the needed GRIB messages (byte ranges from the .index); None when the file is not there"""
     d, h = run.strftime('%Y%m%d'), run.strftime('%H'); base = f'{ECM}/{d}/{h}z/ifs/0p25/oper/{d}{h}0000-{step}h-oper-fc'
     idx = get(base + '.index')
@@ -73,9 +73,9 @@ def steps_of(s0, s1):
     return [s for s in range(s0, s1 + 1) if (s <= 144 and s % 3 == 0) or (s > 144 and s % 6 == 0)]
 
 
-def week_of(now_utc):
-    """the CURRENT calendar week in Tashkent time: Monday 00:00 – Sunday 24:00 UTC+5 = Sunday 19:00 UTC – Sunday 19:00 UTC"""
-    loc = now_utc + dt.timedelta(hours=TZ); mon = (loc - dt.timedelta(days=loc.weekday())).date(); sun = mon + dt.timedelta(days=6)
+def week_of(now_utc, ahead=0):
+    """a calendar week in Tashkent time: Monday 00:00 – Sunday 24:00 UTC+5 = Sunday 19:00 UTC – Sunday 19:00 UTC; ahead=0 the current one, 1 the next"""
+    loc = now_utc + dt.timedelta(hours=TZ); mon = (loc - dt.timedelta(days=loc.weekday())).date() + dt.timedelta(days=7 * ahead); sun = mon + dt.timedelta(days=6)
     start = dt.datetime.combine(mon, dt.time(0)) - dt.timedelta(hours=TZ)
     return mon, sun, start, start + dt.timedelta(days=7)
 
@@ -85,7 +85,9 @@ def latest_run(now, need_to):
         r = (now - dt.timedelta(hours=12 * k)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=0 if r.hour < 12 else 12)
         s = (need_to - r).total_seconds() / 3600; up = next((x for x in steps_of(0, 240) if x >= s), None)
         if up is not None and get(f'{ECM}/{r:%Y%m%d}/{r:%H}z/ifs/0p25/oper/{r:%Y%m%d}{r:%H}0000-{up}h-oper-fc.index', tries=2): return r
-    raise SystemExit('no ECMWF run reaching the end of the week')
+    first = need_to - dt.timedelta(hours=240); first = (first + dt.timedelta(hours=(12 - first.hour % 12) % 12)).replace(minute=0)
+    raise SystemExit(f'no ECMWF run reaches the end of the week yet ({need_to:%d.%m %H:%M} UTC): HRES runs reach 240 h, the first one that covers it is {first:%d.%m %H} UTC '
+                     f'(on the open-data mirror ~7–8 h later). Nothing invented: the maps wait for it.')
 
 
 def bracket(h):
@@ -93,11 +95,11 @@ def bracket(h):
     st = steps_of(0, 240); lo = max(x for x in st if x <= h + 1e-9); hi = min(x for x in st if x >= h - 1e-9); return lo, hi
 
 
-def collect(now):
+def collect(now, ahead=0):
     """the week's mean 2t (°C) and total tp (mm) on the crop.
     Pieces: each past 12 hours from the run that started then (its steps 0–12), the rest from the latest run; the week's ends (19:00 UTC) fall between
     two steps: there 2t and the accumulated tp are interpolated linearly in time inside the same run (no value is invented beyond the two steps)."""
-    mon, sun, ws, we = week_of(now); L = latest_run(now, we)
+    mon, sun, ws, we = week_of(now, ahead); L = latest_run(now, we)
     pieces = []   # (run, hour_from, hour_to) — hours after the run's start, maybe fractional only at the week's ends
     b = (ws - dt.timedelta(hours=ws.hour % 12)).replace(minute=0)
     while b < L:
@@ -121,7 +123,7 @@ def collect(now):
         if hi == lo: return A[k][0]
         f = (h - lo) / (hi - lo); return A[k][0] * (1 - f) + B[k][0] * f
     any_ = next(v for v in got.values() if v is not None); lat, lon = any_['2t'][1], any_['2t'][2]
-    tp = np.zeros_like(any_['tp'][0]); acc = np.zeros_like(tp); wsum = 0.0; parts = []; hours = 0.0
+    tp = np.zeros_like(any_['tp'][0]); acc = np.zeros_like(tp); wsum = 0.0; parts = []; hours = 0.0; cacc = np.zeros_like(tp); cw = 0.0; samples = []
     for r, h0, h1 in pieces:
         A, Z = at(r, h0, 'tp'), at(r, h1, 'tp')
         if A is None or Z is None: continue
@@ -131,9 +133,22 @@ def collect(now):
         vals = [v - 273.15 for v in vals]
         for k in range(1, len(hs)): w = hs[k] - hs[k - 1]; acc += (vals[k] + vals[k - 1]) / 2 * w; wsum += w   # trapezoids over time
         parts.append((d, sum(vals) / len(vals)))
-    t2 = acc / max(wsum, 1e-9); complete = not missing and abs(hours - 168) < 0.01 and abs(wsum - 168) < 0.01
+        cs = [at(r, h, 'tcc') for h in hs]   # total cloud cover, the same pieces and the same trapezoids as the temperature
+        if all(c is not None for c in cs):
+            cs = [np.clip(c * (100.0 if np.nanmax(c) <= 1.01 else 1.0), 0, 100) for c in cs]   # 0–1 or %: always %
+            for k in range(1, len(hs)): w = hs[k] - hs[k - 1]; cacc += (cs[k] + cs[k - 1]) / 2 * w; cw += w
+            for h, c in zip(hs, cs): samples.append((r + dt.timedelta(hours=h), c))
+    t2 = acc / max(wsum, 1e-9); tcc = cacc / max(cw, 1e-9)
+    # the days: each local day's DAYTIME cloud (08:00–17:00 UTC+5 = 03–12 UTC) — a day is sunny when the sky is mostly clear while the sun is up
+    days = []
+    for i in range(7):
+        d0 = ws + dt.timedelta(days=i, hours=8); d1 = d0 + dt.timedelta(hours=9)
+        sel = [c for t, c in samples if d0 <= t <= d1]
+        days.append(sum(sel) / len(sel) if sel else None)
+    log('check: hours of cloud', round(cw, 2), 'days with daytime cloud', sum(d is not None for d in days))
+    complete = not missing and abs(hours - 168) < 0.01 and abs(wsum - 168) < 0.01 and abs(cw - 168) < 0.01
     log('check: hours of precipitation', round(hours, 2), 'of temperature', round(wsum, 2), '(168 = the whole week)')
-    return dict(mon=mon, sun=sun, run=L, t2=t2, tp=tp, lat=lat, lon=lon, missing=missing, complete=complete, parts=parts, ws=ws, hours=hours)
+    return dict(mon=mon, sun=sun, run=L, t2=t2, tp=tp, tcc=tcc, days=days, lat=lat, lon=lon, missing=missing, complete=complete, parts=parts, ws=ws, hours=hours)
 
 
 # ---------- the regions ----------
@@ -274,21 +289,44 @@ def comment(W, A, RT, RP, L):
     return dict(t=t, p=p)
 
 
+WD = {'uz': ['Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha', 'Ya'], 'ru': ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']}
+
+
+def cloud_comment(W, RC, UZD, SUN, L):
+    """the clouds in two sentences: the week's range, and which days are mostly sunny / overcast across the country (daytime cloud, by area)"""
+    n = lambda k: NAMES[k][0 if L == 'uz' else 1]; lo, hi = min(RC, key=RC.get), max(RC, key=RC.get)
+    day = lambda i: f"{WD[L][i]} {(W['mon'] + dt.timedelta(days=i)).day}"
+    sunny = [day(i) for i, v in enumerate(UZD) if v is not None and v < 30]; grey = [day(i) for i, v in enumerate(UZD) if v is not None and v >= 70]
+    if L == 'uz':
+        t = f"Haftalik o‘rtacha bulutlilik {RC[lo]:.0f} % ({n(lo)}) dan {RC[hi]:.0f} % ({n(hi)}) gacha. "
+        t += (f"Asosan quyoshli kunlar: {', '.join(sunny)}." if sunny else "Butun mamlakat bo‘yicha aniq quyoshli kun kutilmaydi.")
+        if grey: t += f" Qovog‘i soliq: {', '.join(grey)}."
+    else:
+        t = f"Средняя облачность за неделю — от {RC[lo]:.0f} % ({n(lo)}) до {RC[hi]:.0f} % ({n(hi)}). "
+        t += (f"Преимущественно солнечные дни: {', '.join(sunny)}." if sunny else "Явно солнечных дней по всей стране не ожидается.")
+        if grey: t += f" Пасмурно: {', '.join(grey)}."
+    return t
+
+
 def post_text(W, C):
     """the bilingual comment under the album (a message of its own: with the information block it is longer than a caption may be — 1024)"""
     import html
     e = html.escape
-    uz = f"🇺🇿 <b>Haftalik ob-havo tahlili</b>\n📅 {period(W, 'uz')}\n<blockquote>🌡 {e(C['uz']['t'])}</blockquote>\n<blockquote>🌧 {e(C['uz']['p'])}</blockquote>"
-    ru = f"🇷🇺 <b>Анализ погоды на неделю</b>\n📅 {period(W, 'ru')}\n<blockquote>🌡 {e(C['ru']['t'])}</blockquote>\n<blockquote>🌧 {e(C['ru']['p'])}</blockquote>"
+    uz = f"🇺🇿 <b>Haftalik ob-havo tahlili</b>\n📅 {period(W, 'uz')}\n<blockquote>🌡 {e(C['uz']['t'])}</blockquote>\n<blockquote>🌧 {e(C['uz']['p'])}</blockquote>\n<blockquote>☀️ {e(C['uz'].get('c', ''))}</blockquote>"
+    ru = f"🇷🇺 <b>Анализ погоды на неделю</b>\n📅 {period(W, 'ru')}\n<blockquote>🌡 {e(C['ru']['t'])}</blockquote>\n<blockquote>🌧 {e(C['ru']['p'])}</blockquote>\n<blockquote>☀️ {e(C['ru'].get('c', ''))}</blockquote>"
     note = '' if W['complete'] else '\n⚠️ Ma’lumotlar to‘liq emas · Данные неполные: ' + ', '.join(W['missing'][:4])
     return f"{uz}\n\n{ru}{note}\n\n<i>{e(INFO['uz'].format(src=SRC))}</i>\n<i>{e(INFO['ru'].format(src=SRC))}</i>\n\n{FOOT}"
 
 
 # ---------- the maps ----------
-TX = {'uz': dict(t='Haftalik o‘rtacha havo harorati, °C', p='Haftalik jami yog‘in miqdori, mm', u_t='°C', u_p='mm', src='Manba', run='prognoz sikli', upd='yangilandi',
-                 card='Qiymatlar — viloyat hududi bo‘yicha o‘rtacha', cardp='Qiymatlar — viloyat hududi bo‘yicha o‘rtacha yig‘indi', inc='ma’lumotlar to‘liq emas'),
-      'ru': dict(t='Средняя температура за неделю, °C', p='Суммарные осадки за неделю, мм', u_t='°C', u_p='мм', src='Источник', run='прогнозный цикл', upd='обновлено',
-                 card='Значения — среднее по площади области', cardp='Значения — средняя по площади области сумма', inc='данные неполные')}
+TX = {'uz': dict(t='Haftalik o‘rtacha havo harorati, °C', p='Haftalik jami yog‘in miqdori, mm', c='Haftalik o‘rtacha bulutlilik, %', u_t='°C', u_p='mm', u_c='%',
+                 card_c='Qiymatlar — viloyat bo‘yicha o‘rtacha bulutlilik; ☀ — quyoshli kunlar soni (kunduzi bulutlilik 30 % dan kam)',
+                 cl_names=['ochiq', 'kam bulutli', 'qisman', 'o‘zgaruvchan', 'bulutli', 'qovog‘i soliq'], src='Manba', run='prognoz sikli', upd='yangilandi',
+                 card_t='Qiymatlar — viloyat hududi bo‘yicha o‘rtacha', card_p='Qiymatlar — viloyat hududi bo‘yicha o‘rtacha yig‘indi', inc='ma’lumotlar to‘liq emas'),
+      'ru': dict(t='Средняя температура за неделю, °C', p='Суммарные осадки за неделю, мм', c='Средняя облачность за неделю, %', u_t='°C', u_p='мм', u_c='%',
+                 card_c='Значения — средняя облачность области; ☀ — число солнечных дней (днём облачность меньше 30 %)',
+                 cl_names=['ясно', 'малооблачно', 'перем.', 'с прояснен.', 'облачно', 'пасмурно'], src='Источник', run='прогнозный цикл', upd='обновлено',
+                 card_t='Значения — среднее по площади области', card_p='Значения — средняя по площади области сумма', inc='данные неполные')}
 NAMEC = {k: v for k, v in NAMES.items()}; NAMEC['Toshkent viloyati'] = ('Toshkent viloyati', 'Ташкентская обл.')
 
 # the ONE temperature palette of every weekly map (fixed, −30…+40 °C): violet frost, blue and light blue below zero, a light neutral at 0,
@@ -299,6 +337,18 @@ T_STOPS = [(-30, '#3f0d6e'), (-22, '#6a3fa0'), (-16, '#3b4fb8'), (-10, '#2f7fd0'
 # the classic accumulated-precipitation classes (fixed): 0 · 0,5 · 1 · 2 · 5 · 10 · 20 · 30 · 50+ mm
 P_EDGES = [0, 0.5, 1, 2, 5, 10, 20, 30, 50, 1000]
 P_COLS = ['#f3f4f6', '#d6efd0', '#9fd89a', '#4fb7a6', '#62b3e3', '#2a7fd0', '#1f3e99', '#6d4bb3', '#3d0f6e']
+
+
+C_EDGES = [0, 10, 30, 50, 70, 90, 100]   # total cloud cover classes, %: clear · few · scattered · broken · cloudy · overcast
+C_COLS = ['#fff1bf', '#fbe7a6', '#eef0f2', '#d3d8df', '#aeb7c3', '#86909f']
+
+
+def classes(kind):
+    if kind == 't':
+        lev = list(range(T_LO, T_HI + 1, 2)); cm = tcmap()
+        return lev, [cm(((a + b) / 2 - T_LO) / (T_HI - T_LO)) for a, b in zip(lev[:-1], lev[1:])]
+    if kind == 'p': return P_EDGES, P_COLS
+    return C_EDGES, C_COLS
 
 
 def tcmap():
@@ -364,7 +414,7 @@ def place_labels(anchors, sizes, bounds, uzpoly, hard, dense):
     return {k: (b.bounds, ln) for k, (b, ln) in placed.items()}
 
 
-def draw(W, F, kind, L, R, vals, out):
+def draw(W, F, kind, L, R, vals, out, sun=None):
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     plt.rcParams['font.family'] = ['Inter', 'DejaVu Sans']
     from matplotlib.path import Path as MP
@@ -384,15 +434,19 @@ def draw(W, F, kind, L, R, vals, out):
     LO, LA = P.transform(GX, GY, direction='INVERSE'); fi = (lat[0] - LA) / (lat[0] - lat[1]); fj = (LO - lon[0]) / (lon[1] - lon[0])
     Z = map_coordinates(F.astype(np.float64), [fi, fj], order=3, mode='nearest')
     ext = (gx[0], gx[-1], gy[0], gy[-1])
-    if kind == 't': im = ax.imshow(Z, extent=ext, origin='upper', cmap=tcmap(), norm=Normalize(T_LO, T_HI), interpolation='bilinear', zorder=2)
-    else: im = ax.imshow(np.clip(Z, 0, None), extent=ext, origin='upper', cmap=ListedColormap(P_COLS), norm=BoundaryNorm(P_EDGES, len(P_COLS)), interpolation='nearest', zorder=2)
+    # the field in the LEGEND's classes (owner, 22.12): filled bands with a thin line on every class edge — the same edges as the scale
+    lev, cols = classes(kind); Zs = Z[::2, ::2]; xs, ys = gx[::2], gy[::-1][::2]
+    Zs = np.clip(Zs, lev[0] + 1e-6, lev[-1] - 1e-6)
+    im = ax.contourf(xs, ys, Zs, levels=lev, colors=cols, zorder=2, antialiased=True)
+    edges = [v for v in lev[1:-1] if not (kind == 't' and v == 0)]
+    iso = ax.contour(xs, ys, Zs, levels=edges, colors='#26324a', linewidths=0.45, alpha=0.5, zorder=2.2)
     pr = lambda ring: np.column_stack(P.transform(np.asarray(ring)[:, 0], np.asarray(ring)[:, 1]))
     UZ = unary_union([Polygon(r) for r in GEO.load()['uz']]); UZp = [g for g in ([UZ] if UZ.geom_type == 'Polygon' else UZ.geoms)]   # the same outline clips the field and draws the border
     verts, codes = [], []
     for g in UZp: v = pr(np.asarray(g.exterior.coords)); verts += list(v); codes += [MP.MOVETO] + [MP.LINETO] * (len(v) - 2) + [MP.CLOSEPOLY]
-    clip = PathPatch(MP(verts, codes), transform=ax.transData, fc='none', ec='none'); ax.add_patch(clip); im.set_clip_path(clip); ax.add_patch(PathPatch(MP(verts, codes), fc='#e3e7ec', ec='none', zorder=1.5))
+    clip = PathPatch(MP(verts, codes), transform=ax.transData, fc='none', ec='none'); ax.add_patch(clip); im.set_clip_path(clip); iso.set_clip_path(clip); ax.add_patch(PathPatch(MP(verts, codes), fc='#e3e7ec', ec='none', zorder=1.5))
     if kind == 't':   # the 0 °C line, marked on the map
-        cs = ax.contour(gx, gy[::-1], Z, levels=[0], colors='#5b6b80', linewidths=1.1, linestyles='dashed', zorder=3); [c.set_clip_path(clip) for c in getattr(cs, 'collections', [cs])]
+        cs = ax.contour(xs, ys, Zs, levels=[0], colors='#14233a', linewidths=1.1, linestyles='dashed', zorder=2.3); cs.set_clip_path(clip)
     # the neighbours: thin grey borders, kept off Uzbekistan's own border (another source: they would double it)
     # the borders: ONE consistent geometry for all Osmon maps (tools/geo/osmon_geo.py) — the state border once, the regions, the neighbours
     GEO.draw(ax, lambda lo, la: P.transform(lo, la), z=3)
@@ -412,7 +466,9 @@ def draw(W, F, kind, L, R, vals, out):
     bb = ax.get_window_extent(); bounds = (12, H_ - bb.y1 + 10, bb.x1 - 12, H_ - bb.y0 - 6)
     hard = [(e.x0 - 4, H_ - e.y1 - 2, e.x1 + 4, H_ - e.y0 + 2) for e in (t.get_window_extent(rend) for t in nbt)]
     halo = [pe.withStroke(linewidth=3.2, foreground=(1, 1, 1, 0.92))]
-    txt = {k: (NAMEC[k][0 if L == 'uz' else 1], deg(vals[k], 1) if kind == 't' else f'{mm(vals[k])} {X["u_p"]}') for k in CENTRES}
+    fv = {'t': lambda k: deg(vals[k], 1), 'p': lambda k: f'{mm(vals[k])} {X["u_p"]}',
+          'c': lambda k: f'{vals[k]:.0f} %' + (f'  ☀{sun[k]}' if sun else '')}[kind]
+    txt = {k: (NAMEC[k][0 if L == 'uz' else 1], fv(k)) for k in CENTRES}
     sizes = {}
     for k, (nm, vv) in txt.items():
         a = fig.text(0, 0, nm, fontsize=12, fontweight='semibold'); b = fig.text(0, 0, vv, fontsize=18, fontweight='bold')
@@ -435,25 +491,30 @@ def draw(W, F, kind, L, R, vals, out):
     mk = ROOT / 'assets' / 'brand' / 'horizon' / 'mark.png'
     if mk.exists(): a2 = fig.add_axes([0.012, 0.905, 0.05, 0.085], zorder=10); a2.imshow(plt.imread(mk)); a2.axis('off')
     fig.text(0.066, 0.947, 'osmon', fontsize=30, fontweight='bold', color='white', va='center')
-    fig.text(0.155, 0.947, X['t'] if kind == 't' else X['p'], fontsize=27, fontweight='bold', color='white', va='center')
+    fig.text(0.155, 0.947, X[kind], fontsize=27, fontweight='bold', color='white', va='center')
     fig.text(0.985, 0.947, period(W, L), fontsize=27, fontweight='bold', color='#ffd29c', va='center', ha='right')
     # the scale: fixed, both ends signed, 0 °C marked; the precipitation classes as equal steps with their limits
     import matplotlib as mpl
     cax = fig.add_axes([0.2, 0.083, 0.6, 0.024])
-    if kind == 't':
-        cb = mpl.colorbar.ColorbarBase(cax, cmap=tcmap(), norm=Normalize(T_LO, T_HI), orientation='horizontal'); tk = list(range(T_LO, T_HI + 1, 5)); cb.set_ticks(tk); cb.set_ticklabels([deg(v) if v else '0°' for v in tk])
+    lev, cols = classes(kind); n = len(cols)
+    if kind == 't':   # 2-degree classes; labels every 10 °C, both ends signed, 0 °C marked
+        cb = mpl.colorbar.ColorbarBase(cax, cmap=ListedColormap(cols), norm=BoundaryNorm(lev, n), orientation='horizontal', spacing='proportional')
+        tk = list(range(T_LO, T_HI + 1, 10)); cb.set_ticks(tk); cb.set_ticklabels([deg(v) if v else '0°' for v in tk])
         cax.axvline(0, color='#14233a', lw=2.2); cax.text(0, 1.25, '0 °C', transform=cax.get_xaxis_transform(), ha='center', va='bottom', fontsize=13, fontweight='bold', color='#14233a')
-    else:
-        cmap = ListedColormap(P_COLS); n = len(P_COLS); cb = mpl.colorbar.ColorbarBase(cax, cmap=cmap, norm=Normalize(0, n), orientation='horizontal')
-        cb.set_ticks(range(n + 1)); cb.set_ticklabels(['0', '0,5', '1', '2', '5', '10', '20', '30', '50', '50+'][:n] + [''])
-        cb.set_ticks(list(range(n))); cb.set_ticklabels(['0', '0,5', '1', '2', '5', '10', '20', '30', '50+'])
+    else:             # the classes as equal steps, each edge labelled
+        cb = mpl.colorbar.ColorbarBase(cax, cmap=ListedColormap(cols), norm=Normalize(0, n), orientation='horizontal')
+        if kind == 'p': cb.set_ticks(list(range(n))); cb.set_ticklabels(['0', '0,5', '1', '2', '5', '10', '20', '30', '50+'])
+        else: cb.set_ticks(list(range(n + 1))); cb.set_ticklabels([f'{v}' for v in lev])
+        for i in range(1, n): cax.axvline(i, color='#26324a', lw=0.6, alpha=0.5)
+        if kind == 'c':
+            for i, nm in enumerate(X['cl_names']): cax.text(i + 0.5, 1.25, nm, transform=cax.get_xaxis_transform(), ha='center', va='bottom', fontsize=11.5, color='#33415a')
     cb.ax.tick_params(labelsize=14, colors='#14233a', length=4); cb.outline.set_edgecolor('#9aa5b4')
-    fig.text(0.19, 0.095, X['u_t'] if kind == 't' else X['u_p'], fontsize=18, fontweight='bold', color='#14233a', ha='right', va='center')
+    fig.text(0.19, 0.095, X['u_' + kind], fontsize=18, fontweight='bold', color='#14233a', ha='right', va='center')
     # the source, the cycle, the update — readable; what the cards show
     now = dt.datetime.utcnow() + dt.timedelta(hours=TZ)
-    fig.text(0.015, 0.03, f"{X['src']}: ECMWF IFS HRES 0.25° (Open Data) · {X['run']} {W['run']:%d.%m.%Y %H} UTC · {X['upd']} {now:%d.%m.%Y %H:%M} (UTC+5)" + ('' if W['complete'] else f" · ⚠ {X['inc']}"),
+    fig.text(0.015, 0.03, f"{X['src']}: ECMWF IFS HRES 0.25° (Open Data) · {X['run']} {W['run']:%d.%m.%Y %H} UTC" + ('' if W['complete'] else f" · ⚠ {X['inc']}"),
              fontsize=15, color='#33415a')
-    fig.text(0.015, 0.006, X['card'] if kind == 't' else X['cardp'], fontsize=13, color='#4d6079')
+    fig.text(0.015, 0.006, X['card_' + kind], fontsize=13, color='#4d6079')
     sl = ROOT / 'assets' / 'brand' / 'horizon' / 'seal.png'
     if sl.exists(): a3 = fig.add_axes([0.915, 0.012, 0.075, 0.12], zorder=10); a3.imshow(plt.imread(sl), alpha=0.85); a3.axis('off')   # compact, half-transparent, lower right
     fig.savefig(out, dpi=100, facecolor=fig.get_facecolor()); plt.close(fig)
@@ -461,15 +522,23 @@ def draw(W, F, kind, L, R, vals, out):
 
 def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); now = dt.datetime.utcnow()
-    W = collect(now); R = regions(); log('complete', W['complete'], 'missing', W['missing'][:6])
+    ahead = 1 if len(sys.argv) > 2 and sys.argv[2] == 'next' else 0
+    W = collect(now, ahead); R = regions(); log('complete', W['complete'], 'missing', W['missing'][:6])
     RT, RP = region_means(W['t2'], W['lat'], W['lon'], R), region_means(W['tp'], W['lat'], W['lon'], R)
     CT = {k: sample(W['t2'], W['lat'], W['lon'], *CENTRES[k]) for k in CENTRES}; CP = {k: sample(W['tp'], W['lat'], W['lon'], *CENTRES[k]) for k in CENTRES}
     NT = normals(W['mon']); A = analyse(W, RT, RP, NT, CT, CP); C = {L: comment(W, A, RT, RP, L) for L in ('uz', 'ru')}
+    # clouds: the week's mean cloud cover; the sunny days — a day whose DAYTIME cloud is under 30 % (per region, and for the whole country by area)
+    RC = region_means(W['tcc'], W['lat'], W['lon'], R); area = {r['key']: r['geom'].area for r in R}
+    DR = [region_means(f, W['lat'], W['lon'], R) if f is not None else None for f in W['days']]
+    SUN = {k: sum(1 for d in DR if d is not None and d[k] < 30) for k in CENTRES}
+    UZD = [None if d is None else sum(d[k] * area[k] for k in area) / sum(area.values()) for d in DR]
+    for L in ('uz', 'ru'): C[L]['c'] = cloud_comment(W, RC, UZD, SUN, L)
     for L in ('uz', 'ru'):
-        draw(W, W['t2'], 't', L, R, RT, out / f'week_temp_{L}.png'); draw(W, W['tp'], 'p', L, R, RP, out / f'week_precip_{L}.png')   # the cards: area means (one method)
+        draw(W, W['t2'], 't', L, R, RT, out / f'week_temp_{L}.png'); draw(W, W['tp'], 'p', L, R, RP, out / f'week_precip_{L}.png')   # the labels: area means (one method)
+        draw(W, W['tcc'], 'c', L, R, RC, out / f'week_cloud_{L}.png', SUN)
     txt = post_text(W, C); (out / 'post.html').write_text(txt)
     json.dump(dict(week=[str(W['mon']), str(W['sun'])], run=W['run'].strftime('%Y-%m-%dT%HZ'), complete=W['complete'], missing=W['missing'], made=now.strftime('%Y-%m-%dT%H:%MZ'),
-                   centres_t=CT, centres_p=CP, regions_t=RT, regions_p=RP, normals=NT, analysis={k: v for k, v in A.items() if k != 'kinds'} | {'kinds': A['kinds']}, comment=C, post=txt, post_len=len(txt)),
+                   centres_t=CT, centres_p=CP, regions_t=RT, regions_p=RP, regions_cloud=RC, sunny_days=SUN, uz_daytime_cloud=UZD, normals=NT, analysis={k: v for k, v in A.items() if k != 'kinds'} | {'kinds': A['kinds']}, comment=C, post=txt, post_len=len(txt)),
               open(out / 'week.json', 'w'), ensure_ascii=False, indent=1, default=str)
     log('done', len(txt), 'chars in the comment')
 
