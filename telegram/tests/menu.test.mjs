@@ -101,7 +101,7 @@ test('under every post: the information block as a quote, inside the caption (�
   for (const L of LANGS) { const o = capOne(long[L], L); assert.ok(tgLen(o) <= CAP && o.includes(L === 'ru' ? 'Узгидромет' : 'O‘zgidromet')); }
 });
 
-test('the weekly forecast: in the bot an album of 3 maps in the user\'s language; in the channel 6 maps (uz, then ru) once a week, only when publish', async () => {
+test('the weekly forecast: in the bot an album of 3 maps in the user\'s language; in the channel the 3 Uzbek maps once a week, only when publish', async () => {
   assert.deepEqual(menu('ru', 'terr', 'uz').kb[1].map(x => x.text), ['📅 Прогноз на неделю']); assert.deepEqual(menu('uz', 'terr', 'uz').kb[1].map(x => x.text), ['📅 Haftalik prognoz']);
   wjson = { monday: '2026-12-21', made: '2026-12-22T15:00Z', complete: true, publish: false, caption: '<b>c</b>', caption_one: { uz: 'cu', ru: 'cr' } };
   for (const L of LANGS) { have = new Set(weekUrls(wjson, L)); calls.length = 0; await onCallback(env, cb(`k:${L}`));
@@ -109,7 +109,7 @@ test('the weekly forecast: in the bot an album of 3 maps in the user\'s language
     assert.ok(g.body.media.every((m, i) => m.media.startsWith(weekUrls(wjson, L)[i]))); }
   have = new Set([...weekUrls(wjson, 'uz'), ...weekUrls(wjson, 'ru')]); calls.length = 0;
   assert.equal(await postWeek(env), 'not to post'); wjson.publish = true;
-  assert.equal(await postWeek(env), 'posted'); const g = calls.find(c => c.m === 'sendMediaGroup'); assert.equal(g.body.chat_id, CHAN); assert.equal(g.body.media.length, 6);
-  assert.ok(g.body.media[0].media.includes('_uz.png') && g.body.media[3].media.includes('_ru.png') && g.body.media[0].caption === '<b>c</b>');
+  assert.equal(await postWeek(env), 'posted'); const g = calls.find(c => c.m === 'sendMediaGroup'); assert.equal(g.body.chat_id, CHAN); assert.equal(g.body.media.length, 3);
+  assert.ok(g.body.media.every(m => m.media.includes('_uz.png')) && g.body.media[0].caption === '<b>c</b>');
   assert.equal(await postWeek(env), 'already'); wjson = null;
 });

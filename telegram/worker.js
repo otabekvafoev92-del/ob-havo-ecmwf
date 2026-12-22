@@ -215,11 +215,11 @@ async function weekAlbum(env, chat, L) {
   if (!r.ok) return tg(env, 'sendMessage', { ...back, text: T[L].none });
   return show(env, chat, L, menu(L, 'terr', 'uz'), 0);   // the menu again, under the album
 }
-// the channel: once per week, when weekly.yml marked the week publish=true (Saturday: the next week) — Uzbek maps first, then Russian, one caption
+// the channel: once per week, when weekly.yml marked the week publish=true (Saturday: the next week) — the 3 Uzbek maps, one caption in both languages
 export async function postWeek(env) {
   const J = await weekMeta(); if (!J || !J.publish || !J.monday || !J.caption || !J.complete) return 'not to post';
   const pk = 'week_post_' + J.monday; if (await kv(env, pk)) return 'already';
-  const urls = [...weekUrls(J, 'uz'), ...weekUrls(J, 'ru')]; for (const u of urls) if (!(await exists(u))) return 'files missing';
+  const urls = weekUrls(J, 'uz'); for (const u of urls) if (!(await exists(u))) return 'files missing';   // the channel: the 3 Uzbek maps only, the caption in both languages (owner, 23.12)
   await kv(env, pk, 'sending');
   const v = Math.floor(Date.parse(J.made) / 1000), r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media: urls.map((u, i) => ({ type: 'photo', media: `${u}?v=${v}`, ...(i ? {} : { caption: J.caption, parse_mode: 'HTML' }) })) });
   if (!r.ok) { await kv(env, pk, ''); console.log('week channel', r.description); return 'error: ' + r.description; }
