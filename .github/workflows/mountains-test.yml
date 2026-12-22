@@ -20,5 +20,7 @@ jobs:
           cp ph/photos.json out/
           for f in out/*.mp4; do ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,bit_rate,color_space -show_entries format=duration -of compact "$f"; done
           R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-          cd out && git init -q && git checkout -q -b mountains-test && git add -A
+          cd out && echo '*.mp4' > .gitignore && git init -q && git checkout -q -b mountains-test && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "mountains test $(date -u +%F' '%H:%M)" && git push -fq "$R" mountains-test
+      - uses: actions/upload-artifact@v4   # films > 100 MB do not fit in git
+        with: {name: mountains-films, path: out/*.mp4, compression-level: 0, retention-days: 7}
