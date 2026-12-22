@@ -139,12 +139,16 @@ async function kv(env, k, v) {
 // the comment in both languages under it, only when both films are built, once per period (D1 meta «short_post_<date>_<day|night>»); then a copy to the owner.
 // If GitHub ever posts it itself (the TELEGRAM_BOT_TOKEN secret in post_channel.py), short.json says posted=true and the bot only sends the owner's copy: never a double.
 export const CHAN = -1005868797289;
-export async function postShort(env) {
+// The channel's windows (23.12.2026, after GitHub started an evening build at 00:15): the DAY film goes out only 05:00–13:00 and the NIGHT film
+// only 16:00–24:00 Tashkent time. A build that lands outside its window still updates the bot, but is not posted (a late post is worse than none).
+export function inWindow(night, now = Date.now()) { const h = new Date(now + 5 * 3600e3).getUTCHours(); return night ? h >= 16 : h >= 5 && h < 13; }
+export async function postShort(env, now = Date.now()) {
   const M = await shortMeta(); if (!M || !M.ok || M.sample || !M.key || !M.files || !M.files.uz || !M.files.ru || !M.comment || !M.comment.uz || !M.comment.ru) return 'not ready';
-  if (Date.now() - Date.parse(M.made) > 8 * 3600e3) return 'old';
+  if (now - Date.parse(M.made) > 8 * 3600e3) return 'old';
+  if (!M.posted && !inWindow(!!M.night, now)) return 'outside window';
   const v = Math.floor(Date.parse(M.made) / 1000);
   const media = ['uz', 'ru'].map((L, i) => ({ type: 'video', media: `${FILES.short(L)}?v=${v}`, supports_streaming: true, width: 1080, height: 1920, ...(i ? {} : { caption: capBoth(M.comment), parse_mode: 'HTML' }) }));
-  const pk = 'short_post_' + M.key;
+  const pk = 'short_post_w_' + M.key;   // «_w_»: posts made inside the windows (the 00:15 post of 23.12 does not block that morning's)
   if (!M.posted && !(await kv(env, pk))) {
     if (!(await exists(FILES.short('uz'))) || !(await exists(FILES.short('ru')))) return 'files missing';
     await kv(env, pk, 'sending'); const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media });
@@ -176,7 +180,7 @@ async function briefing(env, posted) {
   const M = await shortMeta();
   if (M && M.ok && !M.sample && M.key && M.made) {
     const k = 'brief_short_' + M.key + '_' + M.made;
-    if (!(await kv(env, k))) { const ch = M.posted || /^posted/.test(posted || '') || (await kv(env, 'short_post_' + M.key)) ? '✓ опубликовано' : '⏳ ожидает';
+    if (!(await kv(env, k))) { const ch = M.posted || /^posted/.test(posted || '') || (await kv(env, 'short_post_w_' + M.key)) ? '✓ опубликовано' : (inWindow(!!M.night, Date.now()) ? '⏳ ожидает' : '— не публикуется: сборка вне окна (опоздание GitHub)');
       await kv(env, k, '1'); const r = await tg(env, 'sendMessage', { chat_id: admin, text: briefShort(M, ch), parse_mode: 'HTML' }); if (!r.ok) await kv(env, k, ''); }
   }
   const J = await weekMeta();

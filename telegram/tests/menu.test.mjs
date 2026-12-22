@@ -1,7 +1,7 @@
 // The menu of 22.12.2026: Uzbek and Russian × 4 territories × (3 layers × 3 periods + 2 weekly maps); today's weather; the channel album.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import W, { postWeek, weekUrls, capOne, tgLen, CAP, briefShort, briefWeek, menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
+import W, { inWindow, postWeek, weekUrls, capOne, tgLen, CAP, briefShort, briefWeek, menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
 
 const calls = []; let have = new Set(), wjson = null, json = null, stored = null, kvs = {}, fileId = null;
 globalThis.fetch = async (url, o = {}) => {
@@ -64,15 +64,17 @@ test('English stored → the language screen', async () => {
 });
 
 test('the channel: one album (uz first, ru second, the comment in both), once per period; a copy to the owner; no double when GitHub posted', async () => {
-  kvs = { admin: '42' }; have = new Set([FILES.short('uz'), FILES.short('ru')]); json = { ...json, ok: true, posted: false, key: '2026-12-22_night', made: new Date().toISOString() };
-  calls.length = 0; assert.equal(await postShort(env), 'posted');
+  kvs = { admin: '42' }; have = new Set([FILES.short('uz'), FILES.short('ru')]); json = { ...json, ok: true, posted: false, night: true, key: '2026-12-22_night', made: new Date().toISOString() };
+  const eve = Date.UTC(2026, 11, 22, 12, 20), dawn = Date.UTC(2026, 11, 22, 19, 15);   // 17:20 and 00:15 Tashkent
+  json.made = new Date(dawn - 60e3).toISOString(); calls.length = 0; assert.equal(await postShort(env, dawn), 'outside window'); assert.equal(calls.length, 0);
+  json.made = new Date(eve - 60e3).toISOString(); calls.length = 0; assert.equal(await postShort(env, eve), 'posted');
   const g = calls.filter(c => c.m === 'sendMediaGroup'); assert.equal(g.length, 2); assert.equal(g[0].body.chat_id, CHAN); assert.equal(g[1].body.chat_id, '42');
   assert.ok(g[0].body.media[0].media.includes('short_uz') && g[0].body.media[1].media.includes('short_ru')); assert.equal(g[0].body.media[0].caption, capBoth(C));
   assert.ok(capBoth(C).indexOf(C.uz.text) < capBoth(C).indexOf(C.ru.text)); assert.ok(capBoth(C).endsWith('📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot'));
-  calls.length = 0; await postShort(env); assert.equal(calls.filter(c => c.m === 'sendMediaGroup').length, 0);   // once
-  json = { ...json, key: '2026-12-23_day', posted: true }; calls.length = 0; await postShort(env);
+  calls.length = 0; await postShort(env, eve); assert.equal(calls.filter(c => c.m === 'sendMediaGroup').length, 0);   // once
+  json = { ...json, key: '2026-12-23_day', posted: true }; calls.length = 0; await postShort(env, eve);
   assert.deepEqual(calls.filter(c => c.m === 'sendMediaGroup').map(c => c.body.chat_id), ['42']);   // GitHub posted: only the owner's copy
-  json = { ...json, key: 'x', posted: false, files: { uz: 'short_uz.mp4' } }; calls.length = 0; assert.equal(await postShort(env), 'not ready'); assert.equal(calls.length, 0);
+  json = { ...json, key: 'x', posted: false, files: { uz: 'short_uz.mp4' } }; calls.length = 0; assert.equal(await postShort(env, eve), 'not ready'); assert.equal(calls.length, 0);
 });
 
 test('speed: the tap is answered in the webhook reply; a sent film is resent by its Telegram file_id, without a download', async () => {
@@ -112,4 +114,10 @@ test('the weekly forecast: in the bot an album of 3 maps in the user\'s language
   assert.equal(await postWeek(env), 'posted'); const g = calls.find(c => c.m === 'sendMediaGroup'); assert.equal(g.body.chat_id, CHAN); assert.equal(g.body.media.length, 3);
   assert.ok(g.body.media.every(m => m.media.includes('_uz.png')) && g.body.media[0].caption === '<b>c</b>');
   assert.equal(await postWeek(env), 'already'); wjson = null;
+});
+
+test('windows: the day film 05–13, the night film 16–24 (Tashkent)', () => {
+  const at = h => Date.UTC(2026, 11, 23, (h + 19) % 24, 0);   // h o'clock in Tashkent
+  assert.ok(inWindow(false, at(6)) && !inWindow(false, at(0)) && !inWindow(false, at(14)));
+  assert.ok(inWindow(true, at(17)) && inWindow(true, at(23)) && !inWindow(true, at(0)) && !inWindow(true, at(9)));
 });
