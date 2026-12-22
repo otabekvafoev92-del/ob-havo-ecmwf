@@ -46,9 +46,9 @@ function sun(x, y, r, t, alpha = 1) {
   X.save(); X.globalAlpha = alpha;
   const g = X.createRadialGradient(x, y, r * 0.4, x, y, r * 2.1); g.addColorStop(0, 'rgba(255,214,90,0.55)'); g.addColorStop(1, 'rgba(255,170,40,0)');
   X.fillStyle = g; X.beginPath(); X.arc(x, y, r * 2.1, 0, 7); X.fill();
-  X.translate(x, y); X.rotate(t * 0.35);
+  X.translate(x, y); X.rotate(t * 0.9);
   for (let i = 0; i < 12; i++) { X.rotate(Math.PI / 6); X.fillStyle = 'rgba(255,196,60,0.9)'; X.beginPath(); X.moveTo(r * 1.18, -r * 0.13); X.lineTo(r * 1.55, 0); X.lineTo(r * 1.18, r * 0.13); X.fill(); }
-  X.rotate(-t * 0.35);
+  X.rotate(-t * 0.9);
   const s = X.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); s.addColorStop(0, '#fff6c4'); s.addColorStop(0.45, '#ffc93a'); s.addColorStop(1, '#f08a00');
   X.fillStyle = s; X.beginPath(); X.arc(0, 0, r, 0, 7); X.fill(); X.restore();
 }
@@ -109,7 +109,7 @@ function effect(kind, t, seed) {
     X.save(); X.globalCompositeOperation = 'lighter'; X.translate(W * 0.86, H * 0.08);
     const g = X.createRadialGradient(0, 0, 10, 0, 0, 520); g.addColorStop(0, 'rgba(255,230,170,0.35)'); g.addColorStop(1, 'rgba(255,230,170,0)');
     X.fillStyle = g; X.beginPath(); X.arc(0, 0, 520, 0, 7); X.fill();
-    X.rotate(0.62 + Math.sin(t * 0.3) * 0.04);
+    X.rotate(0.62 + Math.sin(t * 0.6) * 0.07);
     for (let i = 0; i < 6; i++) { const a = (i - 2.5) * 0.13, w = 0.035 + 0.02 * Math.sin(t * 0.7 + i);
       const lg = X.createLinearGradient(0, 0, 0, 1500); lg.addColorStop(0, `rgba(255,236,190,${0.10 + 0.04 * Math.sin(t + i)})`); lg.addColorStop(1, 'rgba(255,236,190,0)');
       X.fillStyle = lg; X.beginPath(); X.moveTo(0, 0); X.lineTo(Math.tan(a - w) * 1500, 1500); X.lineTo(Math.tan(a + w) * 1500, 1500); X.closePath(); X.fill(); }
@@ -148,9 +148,7 @@ function place(i, u, inA) {
   txt(p.name, 72, 350, 88, 800, '#ffffff', 'left', false);
   mountainGlyph(82, 392); txt(p.alt, 116, 402, 30, 500, 'rgba(255,255,255,0.92)', 'left', false);
   X.restore();
-  // the photo's credit (small, on the photo, never covered)
-  X.save(); X.globalAlpha = 0.85 * a; X.font = `400 19px ${F}`; const cw = Math.min(X.measureText(p.credit).width + 28, W - 80);
-  rr(X, 40, CY - 52, cw, 34, 17); X.fillStyle = 'rgba(8,16,32,0.5)'; X.fill(); txt(p.credit, 54, CY - 29, 19, 400, 'rgba(255,255,255,0.9)', 'left', false); X.restore();
+
   // three days
   for (let k = 0; k < 3; k++) {
     const e = ease((u - 0.45 - k * 0.18) / 0.65) * a, x = CX0 + k * (CW + GAP), y = CY + (1 - e) * 60;
@@ -213,11 +211,11 @@ window.frame = function (k) {
   if (!intro && i < n - 1 && u > PER - FADE / 2) {   // a cinematic cross-dissolve with a push into the next place
     const f = ease((u - (PER - FADE / 2)) / FADE * 1.0);
     place(i, u, 1 - f * 0.6);
-    const tmp = X.globalAlpha; X.globalAlpha = f; X.save(); place(i + 1, 0, 0); X.restore(); X.globalAlpha = tmp;
+    const tmp = X.globalAlpha; X.globalAlpha = f; X.save(); place(i + 1, u - PER, f); X.restore(); X.globalAlpha = tmp;   // its own clock keeps running: nothing freezes
   } else if (!intro && i > 0 && u < FADE / 2) {
     const f = ease((u + FADE / 2) / FADE);
-    place(i - 1, PER, 1 - f); X.save(); X.globalAlpha = f; place(i, u, f); X.restore();
-  } else place(i, intro ? t * 0.3 : u, inA);
+    place(i - 1, PER + u, 1 - f); X.save(); X.globalAlpha = f; place(i, u, f); X.restore();
+  } else place(i, intro ? t - INTRO : u, inA);
   chrome(t, ease(t / 0.5));
   if (intro) {   // the product's title
     const a = 1 - ease((t - 1.05) / 0.5);

@@ -1,5 +1,5 @@
 {
- "about": "Osmon «Погода в горах»: the places. Coordinates and heights from Wikipedia/the resorts; elev = the height the forecast is corrected to (the place itself, not the model's grid).",
+ "about": "Osmon «Погода в горах»: 15 places (5 per country). Coordinates and heights from Wikipedia and the resorts (approx. for valleys/lakes); elev = the height the forecast is corrected to. Too-Ashuu: the road tunnel level (3200 m), not the crest (3586 m).",
  "locations": [
   {
    "id": "chimgan",
@@ -47,6 +47,73 @@
    }
   },
   {
+   "id": "amirsoy",
+   "country": "UZ",
+   "name": {
+    "uz": "Amirsoy",
+    "ru": "Амирсой"
+   },
+   "kind": "resort",
+   "lat": 41.4867,
+   "lon": 69.9423,
+   "elev": 1630,
+   "commons_queries": [
+    "Amirsoy",
+    "Амирсой"
+   ]
+  },
+  {
+   "id": "charvak",
+   "country": "UZ",
+   "name": {
+    "uz": "Chorvoq",
+    "ru": "Чарвак"
+   },
+   "kind": "lake",
+   "lat": 41.63,
+   "lon": 70.0,
+   "elev": 900,
+   "commons_queries": [
+    "Charvak",
+    "Chorvoq",
+    "Чарвак"
+   ]
+  },
+  {
+   "id": "kamchik",
+   "country": "UZ",
+   "name": {
+    "uz": "Qamchiq dovoni",
+    "ru": "Перевал Камчик"
+   },
+   "kind": "pass",
+   "lat": 41.1,
+   "lon": 70.5181,
+   "elev": 2268,
+   "commons_queries": [
+    "Kamchik Pass",
+    "Qamchiq",
+    "Камчик"
+   ]
+  },
+  {
+   "id": "zaamin",
+   "country": "UZ",
+   "name": {
+    "uz": "Zomin",
+    "ru": "Заамин"
+   },
+   "kind": "park",
+   "lat": 39.613,
+   "lon": 68.501,
+   "elev": 2000,
+   "commons_queries": [
+    "Zaamin",
+    "Zomin",
+    "Заамин"
+   ]
+  },
+  {
    "id": "shymbulak",
    "country": "KZ",
    "name": {
@@ -87,6 +154,73 @@
    }
   },
   {
+   "id": "medeu",
+   "country": "KZ",
+   "name": {
+    "uz": "Medeu",
+    "ru": "Медеу"
+   },
+   "kind": "valley",
+   "lat": 43.1572,
+   "lon": 77.0586,
+   "elev": 1691,
+   "commons_queries": [
+    "Medeu",
+    "Medeo",
+    "Медеу"
+   ]
+  },
+  {
+   "id": "big_almaty_lake",
+   "country": "KZ",
+   "name": {
+    "uz": "Katta Olmaota ko‘li",
+    "ru": "Большое Алматинское озеро"
+   },
+   "kind": "lake",
+   "lat": 43.0517,
+   "lon": 76.985,
+   "elev": 2511,
+   "commons_queries": [
+    "Big Almaty Lake",
+    "Большое Алматинское озеро"
+   ]
+  },
+  {
+   "id": "kolsay",
+   "country": "KZ",
+   "name": {
+    "uz": "Ko‘lsay ko‘llari",
+    "ru": "Кольсайские озёра"
+   },
+   "kind": "lake",
+   "lat": 42.9333,
+   "lon": 78.325,
+   "elev": 1818,
+   "commons_queries": [
+    "Kolsai Lakes",
+    "Kolsay",
+    "Кольсай"
+   ]
+  },
+  {
+   "id": "oi_qaragai",
+   "country": "KZ",
+   "name": {
+    "uz": "Oy-Qarag‘ay",
+    "ru": "Ой-Карагай"
+   },
+   "kind": "resort",
+   "lat": 43.078,
+   "lon": 76.97,
+   "elev": 2000,
+   "commons_queries": [
+    "Oi-Qaragai",
+    "Oi Karagai",
+    "Ой-Карагай"
+   ]
+  },
+  {
    "id": "ala_archa",
    "country": "KG",
    "name": {
@@ -124,6 +258,74 @@
      "checked": "by eye 23.12.2026: shows Ала-Арча"
     }
    }
+  },
+  {
+   "id": "karakol",
+   "country": "KG",
+   "name": {
+    "uz": "Qoraqo‘l tog‘-chang‘i bazasi",
+    "ru": "Каракол (горнолыжная база)"
+   },
+   "kind": "resort",
+   "lat": 42.456,
+   "lon": 78.556,
+   "elev": 2300,
+   "commons_queries": [
+    "Karakol ski",
+    "Karakol ski base",
+    "Karakol Valley"
+   ]
+  },
+  {
+   "id": "too_ashuu",
+   "country": "KG",
+   "name": {
+    "uz": "To‘o-Oshuu dovoni",
+    "ru": "Перевал Тоо-Ашуу"
+   },
+   "kind": "pass",
+   "lat": 42.33,
+   "lon": 73.82,
+   "elev": 3200,
+   "commons_queries": [
+    "Too-Ashuu",
+    "Töö-Ashuu",
+    "Тоо-Ашуу"
+   ]
+  },
+  {
+   "id": "song_kol",
+   "country": "KG",
+   "name": {
+    "uz": "So‘nko‘l",
+    "ru": "Сон-Куль"
+   },
+   "kind": "lake",
+   "lat": 41.83,
+   "lon": 75.12,
+   "elev": 3016,
+   "commons_queries": [
+    "Song-Kol",
+    "Son-Kul",
+    "Сон-Куль"
+   ]
+  },
+  {
+   "id": "jeti_oguz",
+   "country": "KG",
+   "name": {
+    "uz": "Jeti-O‘g‘uz",
+    "ru": "Джети-Огуз"
+   },
+   "kind": "gorge",
+   "lat": 42.33,
+   "lon": 78.23,
+   "elev": 2200,
+   "commons_queries": [
+    "Jeti-Oguz",
+    "Djety-Oguz",
+    "Джети-Огуз"
+   ]
   }
  ]
 }
