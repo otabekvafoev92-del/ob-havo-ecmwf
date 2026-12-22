@@ -287,6 +287,7 @@ def pcmap():
 
 def draw(W, F, kind, L, R, vals, out):
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+    plt.rcParams['font.family'] = ['Inter', 'DejaVu Sans']   # the Osmon font
     from matplotlib.path import Path as MP
     from matplotlib.patches import PathPatch
     from matplotlib import patheffects as PE
@@ -296,12 +297,16 @@ def draw(W, F, kind, L, R, vals, out):
     ax.set_xlim(55.6, 73.4); ax.set_ylim(36.9, 46.0); ax.set_aspect(ky); ax.axis('off')
     # the field: smooth (cubic ×8), only inside Uzbekistan (the clip is the union of the 14 regions: one source for every line)
     Z = zoom(F, 8, order=3); lat, lon = W['lat'], W['lon']; ext = (lon[0], lon[-1], lat[-1], lat[0])
+    from shapely.geometry import Point
+    from shapely.ops import unary_union as UU
+    UZG = UU([r['geom'] for r in R]); LO, LA = np.meshgrid(lon, lat); inside = np.array([UZG.contains(Point(x, y)) for x, y in zip(LO.ravel(), LA.ravel())]).reshape(LO.shape)
+    Fi = F[inside] if inside.any() else F.ravel()   # the scale covers Uzbekistan's own values, not the mountains around it
     if kind == 't':
-        cm, lo, hi = tcmap(); vmin = math.floor((F.min() - 1) / 2) * 2; vmax = math.ceil((F.max() + 1) / 2) * 2
+        cm, lo, hi = tcmap(); vmin = math.floor((Fi.min() - 1) / 2) * 2; vmax = math.ceil((Fi.max() + 1) / 2) * 2
         im = ax.imshow(Z, extent=ext, origin='upper', cmap=cm, vmin=lo, vmax=hi, interpolation='bilinear', zorder=2)
     else:
         from matplotlib.colors import PowerNorm
-        vmax = max(10.0, math.ceil(F.max() / 5) * 5); im = ax.imshow(np.clip(Z, 0, None), extent=ext, origin='upper', cmap=pcmap(), norm=PowerNorm(0.5, 0, vmax), interpolation='bilinear', zorder=2)
+        vmax = max(10.0, math.ceil(Fi.max() / 5) * 5); im = ax.imshow(np.clip(Z, 0, None), extent=ext, origin='upper', cmap=pcmap(), norm=PowerNorm(0.5, 0, vmax), interpolation='bilinear', zorder=2)
     verts, codes = [], []
     for r in R:
         for ring in r['rings']: v = np.asarray(ring, float); verts += list(v); codes += [MP.MOVETO] + [MP.LINETO] * (len(v) - 2) + [MP.CLOSEPOLY]
