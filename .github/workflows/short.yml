@@ -1,7 +1,8 @@
 name: Short · today in the regions (video)
 # 22.12.2026 (the owner): the first new video. 15 cities of Uzbekistan, vertical 1080×1920, ≈ 33 s, Uzbek and Russian (no English).
 # Morning build (06:10 Tashkent) → today in the daytime 06–21; evening build (17:10) → tonight 18–09. Data: Open-Meteo, ECMWF IFS 0.25°.
-# Kept on the "short" branch: short_uz.mp4, short_ru.mp4, short.json. The bot's «🎬 Видео · по областям» sends the latest.
+# Kept on the "short" branch: short_uz.mp4, short_ru.mp4, short.json (+ the comment uz/ru). Uzbek and Russian only.
+# The bot's «🌤 Bugungi ob-havo / Погода сегодня» sends the latest; the channel gets ONE album (uz, ru) with the comment in both, once both films are built.
 on:
   schedule: [{cron: '10 1 * * *'}, {cron: '10 12 * * *'}]
   workflow_dispatch:

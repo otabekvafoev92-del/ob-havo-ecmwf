@@ -24,7 +24,7 @@ def fetch():
     """hourly temperature, chance of precipitation, weather code and snowfall for the 15 cities, two days (one request)"""
     import requests
     q = dict(latitude=','.join(str(p[2]) for p in PROV), longitude=','.join(str(p[3]) for p in PROV), hourly='temperature_2m,precipitation_probability,precipitation,weather_code,snowfall',
-             forecast_days=2, timezone='Asia/Tashkent', models='ecmwf_ifs025')
+             forecast_days=2, past_days=1, timezone='Asia/Tashkent', models='ecmwf_ifs025')   # yesterday too: the change against it goes into the comment
     for k in range(6):
         try:
             r = requests.get(OM, params=q, timeout=120)
@@ -62,6 +62,42 @@ def geo():
     return dict(uz=G['uz'], adm=G['adm'], pts=[[p[3], p[2]] for p in PROV], lon0=lon0, lat0=lat0, k=k, ky=ky, x0=(1080 - (lon1 - lon0) * k) / 2, y0=300 + (lat1 - lat0) * k * ky)
 
 
+NAMES = {'uz': [p[0] for p in PROV], 'ru': [p[1] for p in PROV]}
+LOC = {'uz': ['Toshkentda', 'Toshkent viloyatida', 'Andijonda', 'Farg‘onada', 'Qo‘qonda', 'Namanganda', 'Sirdaryoda', 'Jizzaxda', 'Samarqandda', 'Qashqadaryoda', 'Surxondaryoda', 'Buxoroda', 'Navoiyda', 'Xorazmda', 'Qoraqalpog‘istonda'],
+       'ru': ['в Ташкенте', 'в Ташкентской области', 'в Андижане', 'в Фергане', 'в Коканде', 'в Намангане', 'в Сырдарьинской области', 'в Джизаке', 'в Самарканде', 'в Кашкадарье', 'в Сурхандарье', 'в Бухаре', 'в Навои', 'в Хорезме', 'в Каракалпакстане']}
+MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], 'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']}
+
+
+def deg(v): v = round(v); return ('+' if v > 0 else '−' if v < 0 else '') + f'{abs(v)}°'
+
+
+def comment(js, lang, night, t0, today):
+    """the meteorologist's short comment from the same data as the video: the period, the range, the precipitation, the regions, the change against yesterday"""
+    R = rows_for(js, lang, night, t0)
+    try: Ry = rows_for(js, lang, night, t0 - dt.timedelta(days=1))
+    except ValueError: Ry = None   # no yesterday in the data
+    lo = min(min(h['t'] for h in r['hours']) for r in R if r['hours']); hi = max(max(h['t'] for h in r['hours']) for r in R if r['hours'])
+    tas, cold, warm = R[0], min(R, key=lambda r: min(h['t'] for h in r['hours'])), max(R, key=lambda r: max(h['t'] for h in r['hours']))
+    ci, wi = R.index(cold), R.index(warm); wet = [(i, r) for i, r in enumerate(R) if r['p'] >= 40]
+    end = t0 + dt.timedelta(hours=15); d2 = end.date()
+    if lang == 'uz':
+        head = ('🌙 Bugun tunda' if night else '☀️ Bugun kunduzi') + f' · {today.day}-{MON["uz"][today.month - 1]}' + (f'dan {d2.day}-{MON["uz"][d2.month - 1]}ga o‘tar kechasi' if night else '') + f', {t0:%H:%M}–{end:%H:%M}'
+        L = [f'Viloyatlarda harorat {deg(lo)}…{deg(hi)}. Toshkentda ' + (f'tunda {deg(tas["hi"])}, kechqurun {deg(tas["lo"])}.' if night else f'kunduzi {deg(tas["hi"])}, ertalab {deg(tas["lo"])}.')]
+        L.append(('Yog‘ingarchilik: ' + ', '.join(f'{LOC["uz"][i]} {"qor" if r["snow"] else "yomg‘ir"} ({round(r["p"])}%' + (f', {r["mm"]:.0f} mm' if r['mm'] >= 1 else '') + ')' for i, r in wet[:4]) + '.') if wet else 'Yog‘ingarchilik kutilmaydi.')
+        L.append(f'Eng sovuq — {LOC["uz"][ci]} ({deg(min(h["t"] for h in cold["hours"]))}), eng iliq — {LOC["uz"][wi]} ({deg(max(h["t"] for h in warm["hours"]))}).')
+    else:
+        head = ('🌙 Сегодня ночью' if night else '☀️ Сегодня днём') + (f' · ночь с {today.day} на {d2.day} {MON["ru"][d2.month - 1]}' if night else f' · {today.day} {MON["ru"][today.month - 1]}') + f', {t0:%H:%M}–{end:%H:%M}'
+        L = [f'По областям {deg(lo)}…{deg(hi)}. В Ташкенте ' + (f'ночью {deg(tas["hi"])}, вечером {deg(tas["lo"])}.' if night else f'днём {deg(tas["hi"])}, утром {deg(tas["lo"])}.')]
+        L.append(('Осадки: ' + ', '.join(f'{LOC["ru"][i]} {"снег" if r["snow"] else "дождь"} ({round(r["p"])}%' + (f', {r["mm"]:.0f} мм' if r['mm'] >= 1 else '') + ')' for i, r in wet[:4]) + '.') if wet else 'Без осадков.')
+        L.append(f'Холоднее всего {LOC["ru"][ci]} ({deg(min(h["t"] for h in cold["hours"]))}), теплее всего {LOC["ru"][wi]} ({deg(max(h["t"] for h in warm["hours"]))}).')
+    # a real change against the same hours yesterday (Tashkent and the country's mean), from 3 degrees
+    if Ry and all(r['hours'] for r in Ry):
+        m = lambda RR: sum(sum(h['t'] for h in r['hours']) / len(r['hours']) for r in RR) / len(RR)
+        dv = m(R) - m(Ry)
+        if abs(dv) >= 3: L.append((f'Kechagiga nisbatan o‘rtacha {abs(round(dv))}° {"iliqroq" if dv > 0 else "sovuqroq"}.') if lang == 'uz' else f'По сравнению со вчера в среднем на {abs(round(dv))}° {"теплее" if dv > 0 else "холоднее"}.')
+    return dict(head=head, text=' '.join(L))
+
+
 def qr(url):
     import qrcode
     b = io.BytesIO(); qrcode.make(url, border=1, box_size=12).save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
@@ -97,7 +133,11 @@ def main():
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'), '-i', str(tmp / 'm.wav'), '-map', '0:v', '-map', '1:a', '-vf', 'format=yuv420p',
                         '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', str(f)], check=True)
         shutil.rmtree(tmp); print('done', f.name, f.stat().st_size // 1024, 'KB', round(n / 30, 1), 's', flush=True)
-    json.dump(dict(made=dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).strftime('%Y-%m-%dT%H:%MZ'), date=str(today), night=night, sample=bool(a.data)), open(out / 'short.json', 'w'))
+    langs = a.langs.split(','); ok = all((out / f'short_{L}.mp4').exists() for L in langs)
+    json.dump(dict(made=dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).strftime('%Y-%m-%dT%H:%MZ'), date=str(today), night=night, sample=bool(a.data), ok=ok,
+                   key=f"{today}_{'night' if night else 'day'}", files={L: f'short_{L}.mp4' for L in langs}, comment={L: comment(js, L, night, t0, today) for L in langs}),
+              open(out / 'short.json', 'w'), ensure_ascii=False)
+    if not ok: sys.exit('not every language was built: no post')
 
 
 if __name__ == '__main__':
