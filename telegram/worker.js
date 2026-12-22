@@ -72,8 +72,11 @@ async function tg(env, method, body) {
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
   return r ? r.json().catch(() => ({ ok: false })) : { ok: false };
 }
+let TABLES = null;   // the D1 tables are created once per worker instance, not on every tap
+function tables(env) { return TABLES || (TABLES = Promise.all([env.DB.prepare('CREATE TABLE IF NOT EXISTS osmon_lang (chat_id INTEGER PRIMARY KEY, lang TEXT)').run(),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)').run()]).catch(e => { TABLES = null; throw e; })); }
 async function getLang(env, chat, from) {
-  try { await env.DB.prepare('CREATE TABLE IF NOT EXISTS osmon_lang (chat_id INTEGER PRIMARY KEY, lang TEXT)').run(); const r = await env.DB.prepare('SELECT lang FROM osmon_lang WHERE chat_id = ?1').bind(chat).first();
+  try { await tables(env); const r = await env.DB.prepare('SELECT lang FROM osmon_lang WHERE chat_id = ?1').bind(chat).first();
     if (r && LANGS.includes(r.lang)) return r.lang; if (r) return null; } catch (e) { /* no DB: by Telegram */ }   // null: English (or anything gone) was chosen → the language screen
   const c = (from && from.language_code || '').slice(0, 2); return c === 'uz' ? 'uz' : 'ru';
 }
@@ -85,12 +88,18 @@ async function show(env, chat, L, m, edit) {
   if (edit) { const r = await tg(env, 'editMessageText', { ...body, message_id: edit }); if (r.ok || /not modified/.test(r.description || '')) return r; }
   return tg(env, 'sendMessage', body);
 }
-async function media(env, chat, L, kind, url, caption, back) {
-  const X = T[L], kb = { inline_keyboard: [nav(L, back)] };
+// Speed (22.12.2026, the owner: «кнопки должны реагировать быстро»): the first send of a file lets Telegram download it from GitHub (seconds);
+// its file_id is then kept in D1 for that version of the file, and every later tap sends Telegram's own copy at once (no download, no HEAD check).
+async function media(env, chat, L, kind, url, caption, back, ver) {
+  const X = T[L], kb = { inline_keyboard: [nav(L, back)] }, m = kind === 'photo' ? 'sendPhoto' : 'sendVideo', extra = kind === 'video' ? { supports_streaming: true } : {};
+  ver = ver || String(Math.floor(Date.now() / 1800e3));   // a fresh file at most every 30 minutes, unless the caller knows its version
+  const key = `fid:${url}:${ver}`, fid = await kv(env, key);
+  if (fid) { const r = await tg(env, m, { chat_id: chat, [kind]: fid, caption, parse_mode: 'HTML', reply_markup: kb, ...extra }); if (r.ok) return r; }
   if (!(await exists(url))) return tg(env, 'sendMessage', { chat_id: chat, text: X.none, reply_markup: kb });
-  const v = `${url}?v=${Math.floor(Date.now() / 1800e3)}`;   // a fresh file at most every 30 minutes (Telegram caches by URL)
-  const r = await tg(env, kind === 'photo' ? 'sendPhoto' : 'sendVideo', { chat_id: chat, [kind]: v, caption, parse_mode: 'HTML', reply_markup: kb, ...(kind === 'video' ? { supports_streaming: true } : {}) });
-  return r.ok ? r : tg(env, 'sendMessage', { chat_id: chat, text: X.none, reply_markup: kb });
+  const r = await tg(env, m, { chat_id: chat, [kind]: `${url}?v=${ver}`, caption, parse_mode: 'HTML', reply_markup: kb, ...extra });
+  if (!r.ok) return tg(env, 'sendMessage', { chat_id: chat, text: X.none, reply_markup: kb });
+  const got = r.result && (kind === 'photo' ? (r.result.photo || []).slice(-1)[0] : r.result.video); if (got && got.file_id) await kv(env, key, got.file_id);
+  return r;
 }
 
 /* ---------- today's weather: the comment, the channel album ---------- */
@@ -100,7 +109,7 @@ export const capOne = c => `<b>${esc(c.head)}</b>\n<blockquote>${esc(c.text)}</b
 export const capBoth = C => `<b>${esc(C.uz.head)}</b>\n<blockquote>${esc(C.uz.text)}</blockquote>\n\n<b>${esc(C.ru.head)}</b>\n<blockquote>${esc(C.ru.text)}</blockquote>\n\n${FOOT}`;
 async function shortMeta() { const r = await fetch(`${FILES.shortMeta()}?t=${Math.floor(Date.now() / 300e3)}`).catch(() => null); return r && r.ok ? r.json().catch(() => null) : null; }
 async function kv(env, k, v) {
-  try { await env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)').run();
+  try { await tables(env);
     if (v === undefined) { const r = await env.DB.prepare('SELECT v FROM meta WHERE k = ?1').bind(k).first(); return r ? r.v : null; }
     await env.DB.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?1, ?2)').bind(k, v).run(); } catch (e) { return null; }
 }
@@ -125,6 +134,36 @@ export async function postShort(env) {
   return M.posted ? 'posted by GitHub' : 'posted';
 }
 
+// The owner's update briefing (22.12.2026: «обновление нужно высылать в бот в виде брифинга — какие данные, во сколько обновились»):
+// one short message to the owner for every new build — today's film (twice a day) and the weekly maps — with the data source, the model run,
+// the build time and whether it went to the channel. Once per build (D1 meta «brief_…»). Nothing goes to the channel.
+const tash = iso => { const d = new Date(Date.parse(iso) + 5 * 3600e3), z = n => String(n).padStart(2, '0'); return `${z(d.getUTCDate())}.${z(d.getUTCMonth() + 1)} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; };
+const utc = iso => { const d = new Date(iso), z = n => String(n).padStart(2, '0'); return `${z(d.getUTCDate())}.${z(d.getUTCMonth() + 1)} ${z(d.getUTCHours())}:00 UTC`; };
+export function briefShort(M, channel) {
+  return `🛰 <b>Обновление данных</b> · ${tash(M.made)} (UTC+5)\n\n🌤 <b>Погода сегодня</b> — ${M.night ? 'ночь' : 'день'}, ${esc(M.date)}\n` +
+    `• Данные: ECMWF IFS 0.25° (Open-Meteo)${M.run ? `, прогон ${utc(M.run)}` : ''}\n• Видео собрано: ${tash(M.made)} · uz ${M.files && M.files.uz ? '✓' : '✗'} · ru ${M.files && M.files.ru ? '✓' : '✗'}\n` +
+    `• Канал: ${channel}`;
+}
+export function briefWeek(J) {
+  return `🛰 <b>Обновление данных</b> · ${tash(J.made)} (UTC+5)\n\n🗺 <b>Недельные карты (тест)</b> — ${esc(J.week[0])} … ${esc(J.week[1])}\n` +
+    `• Данные: ECMWF Open Data, IFS HRES 0.25°, прогон ${utc(J.run.replace(/T(\d\d)Z$/, 'T$1:00Z'))}\n• Карты собраны: ${tash(J.made)} · ${J.complete ? 'данные полные ✓' : '⚠ данные неполные'}\n• Канал и бот: пока нет (ждут утверждения)`;
+}
+async function briefing(env, posted) {
+  const admin = await kv(env, 'admin'); if (!admin) return;
+  const M = await shortMeta();
+  if (M && M.ok && !M.sample && M.key && M.made) {
+    const k = 'brief_short_' + M.key + '_' + M.made;
+    if (!(await kv(env, k))) { const ch = M.posted || /^posted/.test(posted || '') || (await kv(env, 'short_post_' + M.key)) ? '✓ опубликовано' : '⏳ ожидает';
+      await kv(env, k, '1'); const r = await tg(env, 'sendMessage', { chat_id: admin, text: briefShort(M, ch), parse_mode: 'HTML' }); if (!r.ok) await kv(env, k, ''); }
+  }
+  const w = await fetch(`https://raw.githubusercontent.com/${REPO}/weekly-test/week.json?t=${Math.floor(Date.now() / 300e3)}`).catch(() => null);
+  const J = w && w.ok ? await w.json().catch(() => null) : null;
+  if (J && J.made && J.week && J.run) {
+    const k = 'brief_week_' + J.made;
+    if (!(await kv(env, k))) { await kv(env, k, '1'); const r = await tg(env, 'sendMessage', { chat_id: admin, text: briefWeek(J), parse_mode: 'HTML' }); if (!r.ok) await kv(env, k, ''); }
+  }
+}
+
 // the bot's name: only the name, no visitor counter (the old bot wrote «· 👥 504» into it) — set once for every language (22.12.2026, the owner)
 export const BOT_NAME = 'Osmon ☁️ Ob-havo';
 async function botName(env) {
@@ -134,10 +173,13 @@ async function botName(env) {
 }
 
 /* ---------- one callback router ---------- */
-export async function onCallback(env, cb) {
+export function answerFor(cb) {   // the tap's answer — returned straight in the webhook's reply, so the button reacts at once
+  const p = (cb.data || '').split(':'); return { method: 'answerCallbackQuery', callback_query_id: cb.id, ...(p[0] === 'L' && LANGS.includes(p[1]) ? { text: T[p[1]].langSet } : {}) };
+}
+export async function onCallback(env, cb, answered = false) {
   const chat = cb.message.chat.id, mid = cb.message.message_id, p = (cb.data || '').split(':'), k = p[0];
-  if (k === 'L' && LANGS.includes(p[1])) { await setLang(env, chat, p[1]); await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: T[p[1]].langSet }); return show(env, chat, p[1], menu(p[1], 'main'), mid); }
-  await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
+  if (!answered) { const { method, ...a } = answerFor(cb); tg(env, method, a); }   // not awaited: the work starts at the same moment
+  if (k === 'L' && LANGS.includes(p[1])) { await Promise.all([setLang(env, chat, p[1]), show(env, chat, p[1], menu(p[1], 'main'), mid)]); return; }
   const L = LANGS.includes(p[1]) ? p[1] : await getLang(env, chat, cb.from);
   if (!L) return show(env, chat, 'ru', menu('ru', 'lang'), mid);   // an old English button, or English stored: choose again
   const X = T[L], terr = TERR.includes(p[2]) ? p[2] : 'uz';
@@ -149,26 +191,30 @@ export async function onCallback(env, cb) {
   if (k === 'l' && LAYERS.includes(p[3])) return go(menu(L, 'layer', terr, p[3]));
   if (k === 'w') return go(menu(L, 'week', terr));
   if (k === 'v' && LAYERS.includes(p[3]) && PERIODS.includes(p[4])) {
-    await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+    tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
     return media(env, chat, L, 'video', FILES.video(terr, p[3], p[4], L), `<b>${X.terr[terr]} · ${X.layer[p[3]]} · ${X.per[p[4]].replace('🎬 ', '')}</b>\n<i>${X.src}</i>`, `l:${L}:${terr}:${p[3]}`);
   }
   if (k === 'p' && WLAYERS.includes(p[3])) {
-    const w = calWeek(); await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
+    const w = calWeek(); tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
     return media(env, chat, L, 'photo', FILES.week(terr, p[3], w.monday, L), `<b>${X.terr[terr]} · ${X.wlayer[p[3]]}</b>\n📅 ${X.week}: ${w.label}\n<i>${X.src}</i>`, `w:${L}:${terr}`);
   }
   if (k === 'n' || k === 's') {   // today's weather: the film already built (day or night), its comment as a quote — nothing is generated on a request
-    await tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' }); const M = await shortMeta();
-    return media(env, chat, L, 'video', FILES.short(L), M && M.comment && M.comment[L] ? capOne(M.comment[L]) : `<b>${X.today}</b>`, `t:${L}:uz`);
+    tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' }); const M = await shortMeta();
+    return media(env, chat, L, 'video', FILES.short(L), M && M.comment && M.comment[L] ? capOne(M.comment[L]) : `<b>${X.today}</b>`, `t:${L}:uz`, M && M.made ? String(Math.floor(Date.parse(M.made) / 1000)) : undefined);
   }
   return go(menu(L, 'main'));
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method !== 'POST') return new Response('Osmon bot');
     const u = await req.json().catch(() => null); if (!u) return new Response('ok');
+    if (u.callback_query && u.callback_query.message) {   // the answer goes back in this very reply (no extra request); the work runs after it
+      const work = onCallback(env, u.callback_query, true).catch(e => console.log('bot', e && e.stack));
+      if (ctx && ctx.waitUntil) ctx.waitUntil(work); else await work;
+      return new Response(JSON.stringify(answerFor(u.callback_query)), { headers: { 'content-type': 'application/json' } });
+    }
     try {
-      if (u.callback_query && u.callback_query.message) await onCallback(env, u.callback_query);
       const m = u.message;
       if (m && m.chat && m.chat.type === 'private') {
         const L = await getLang(env, m.chat.id, m.from);
@@ -178,5 +224,5 @@ export default {
     } catch (e) { console.log('bot', e && e.stack); }
     return new Response('ok');
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await botName(env).catch(() => {}); await postShort(env).catch(e => console.log('post', e && e.stack)); })()); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await botName(env).catch(() => {}); const p = await postShort(env).catch(e => console.log('post', e && e.stack)); await briefing(env, p).catch(e => console.log('brief', e && e.stack)); })()); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
 };

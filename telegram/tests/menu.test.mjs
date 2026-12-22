@@ -1,15 +1,15 @@
 // The menu of 22.12.2026: Uzbek and Russian × 4 territories × (3 layers × 3 periods + 2 weekly maps); today's weather; the channel album.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import W, { menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
+import W, { briefShort, briefWeek, menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
 
-const calls = []; let have = new Set(), json = null, stored = null, kvs = {};
+const calls = []; let have = new Set(), json = null, stored = null, kvs = {}, fileId = null;
 globalThis.fetch = async (url, o = {}) => {
   url = String(url);
   if (o.method === 'HEAD') return { ok: have.has(url) };
   if (url.includes('short.json')) return { ok: !!json, json: async () => json };
   const m = url.split('/').pop(), body = JSON.parse(o.body || '{}'); calls.push({ m, body });
-  return { json: async () => ({ ok: true, result: { message_id: 7 } }) };
+  return { json: async () => ({ ok: true, result: { message_id: 7, ...(fileId && m === 'sendVideo' ? { video: { file_id: fileId } } : {}) } }) };
 };
 const env = { BOT_TOKEN: 'x', DB: { prepare: q => ({ run: async () => ({}), bind: (a, b) => ({
   first: async () => (q.includes('osmon_lang') ? (stored ? { lang: stored } : null) : (kvs[a] !== undefined ? { v: kvs[a] } : null)),
@@ -72,4 +72,22 @@ test('the channel: one album (uz first, ru second, the comment in both), once pe
   json = { ...json, key: '2026-12-23_day', posted: true }; calls.length = 0; await postShort(env);
   assert.deepEqual(calls.filter(c => c.m === 'sendMediaGroup').map(c => c.body.chat_id), ['42']);   // GitHub posted: only the owner's copy
   json = { ...json, key: 'x', posted: false, files: { uz: 'short_uz.mp4' } }; calls.length = 0; assert.equal(await postShort(env), 'not ready'); assert.equal(calls.length, 0);
+});
+
+test('speed: the tap is answered in the webhook reply; a sent film is resent by its Telegram file_id, without a download', async () => {
+  calls.length = 0; let waited = null;
+  const res = await W.fetch({ method: 'POST', json: async () => ({ callback_query: cb('t:ru:uz') }) }, env, { waitUntil: p => { waited = p; } });
+  assert.deepEqual(await res.json(), { method: 'answerCallbackQuery', callback_query_id: '1' }); await waited;
+  assert.ok(!calls.some(c => c.m === 'answerCallbackQuery')); assert.ok(calls.some(c => c.m === 'editMessageText'));
+  const url = FILES.video('uz', 'temp', '72h', 'ru'); have = new Set([url]); fileId = 'FID1'; calls.length = 0;
+  await onCallback(env, cb('v:ru:uz:temp:72h')); assert.ok(calls.find(c => c.m === 'sendVideo').body.video.startsWith(url));
+  have = new Set(); calls.length = 0; await onCallback(env, cb('v:ru:uz:temp:72h'));
+  assert.equal(calls.find(c => c.m === 'sendVideo').body.video, 'FID1'); fileId = null;
+});
+
+test('the owner\'s update briefing: what data, which run, when built, where it went', () => {
+  const t = briefShort({ made: '2026-12-22T12:12Z', run: '2026-12-22T00:00Z', night: true, date: '2026-12-22', files: { uz: 1, ru: 1 } }, '✓ опубликовано');
+  assert.ok(t.includes('22.12 17:12') && t.includes('прогон 22.12 00:00 UTC') && t.includes('ночь') && t.includes('uz ✓ · ru ✓') && t.includes('✓ опубликовано'));
+  const w = briefWeek({ made: '2026-12-22T13:42Z', run: '2026-12-22T00Z', week: ['2026-12-21', '2026-12-27'], complete: true });
+  assert.ok(w.includes('22.12 18:42') && w.includes('прогон 22.12 00:00 UTC') && w.includes('данные полные'));
 });

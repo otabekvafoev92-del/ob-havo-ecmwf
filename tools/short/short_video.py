@@ -24,6 +24,16 @@ SHX = {'uz': dict(day='Bugun kunduzi viloyatlarda', night='Bugun tunda viloyatla
 OM = 'https://api.open-meteo.com/v1/forecast'
 
 
+def model_run():
+    """when the ECMWF run behind Open-Meteo's data started (for the owner's update briefing in the bot); None if unknown"""
+    import requests
+    try:
+        r = requests.get('https://api.open-meteo.com/data/ecmwf_ifs025/static/meta.json', timeout=30)
+        t = r.json().get('last_run_initialisation_time') if r.ok else None
+        return dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ') if t else None
+    except Exception: return None
+
+
 def fetch():
     """hourly temperature, chance of precipitation, weather code and snowfall for the 15 cities, two days (one request)"""
     import requests
@@ -153,7 +163,7 @@ def main():
         shutil.rmtree(tmp); print('done', f.name, f.stat().st_size // 1024, 'KB', round(n / 30, 1), 's', flush=True)
     langs = a.langs.split(','); ok = all((out / f'short_{L}.mp4').exists() for L in langs)
     json.dump(dict(made=dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).strftime('%Y-%m-%dT%H:%MZ'), date=str(today), night=night, sample=bool(a.data), ok=ok,
-                   key=f"{today}_{'night' if night else 'day'}", files={L: f'short_{L}.mp4' for L in langs}, comment={L: comment(js, L, night, t0, today) for L in langs}),
+                   key=f"{today}_{'night' if night else 'day'}", run=None if a.data else model_run(), files={L: f'short_{L}.mp4' for L in langs}, comment={L: comment(js, L, night, t0, today) for L in langs}),
               open(out / 'short.json', 'w'), ensure_ascii=False)
     if not ok: sys.exit('not every language was built: no post')
 
