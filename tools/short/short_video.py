@@ -67,7 +67,8 @@ def festive(d):
 def geo():
     """Uzbekistan's outline, its regions and the 15 cities, for the cover map (lon/lat; the scene projects them)"""
     import math
-    G = json.load(open(HERE / 'uz_geo.json')); lon0, lat0, lon1, lat1 = 55.9, 37.1, 73.2, 45.6; ky = 1 / math.cos(math.radians(41.3))
+    import sys; sys.path.insert(0, str(HERE.parent / 'geo')); import osmon_geo   # the ONE border set of all Osmon maps and videos
+    G = osmon_geo.load(); G = dict(uz=G['uz'], adm=G['lines']['adm1']); lon0, lat0, lon1, lat1 = 55.9, 37.1, 73.2, 45.6; ky = 1 / math.cos(math.radians(41.3))
     k = min(940 / (lon1 - lon0), 600 / ((lat1 - lat0) * ky))
     return dict(uz=G['uz'], adm=G['adm'], pts=[[p[3], p[2]] for p in PROV], lon0=lon0, lat0=lat0, k=k, ky=ky, x0=(1080 - (lon1 - lon0) * k) / 2, y0=300 + (lat1 - lat0) * k * ky)
 

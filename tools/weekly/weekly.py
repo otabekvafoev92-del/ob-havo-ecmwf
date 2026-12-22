@@ -17,6 +17,7 @@ import concurrent.futures as cf, datetime as dt, json, math, pathlib, sys, time
 
 import numpy as np, requests
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'geo')); import osmon_geo as GEO
 HERE = pathlib.Path(__file__).resolve().parent; ROOT = HERE.parents[1]
 ECM = 'https://storage.googleapis.com/ecmwf-open-data'; ECM_ALT = 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com'
 BOX = (54.0, 76.0, 35.0, 47.0)   # lon0, lon1, lat0, lat1 — the crop kept from the global 0.25° grid
@@ -150,7 +151,7 @@ ZONES = {'north': ['Qoraqalpog‘iston'], 'west': ['Xorazm', 'Buxoro'], 'centre'
 def regions():
     from shapely.geometry import Polygon
     from shapely.ops import unary_union
-    A = json.load(open(HERE / 'uz_regions.json'))['adm1']; out = []
+    A = GEO.load()['regions']; out = []   # the regions of the shared borders module (consistent with the state border)
     for a in A:
         key = next(k for k in CENTRES if a['name']['uz'].startswith(k) or a['name']['uz'] == k)
         ps = [Polygon(r) for r in a['r']]; g = unary_union([p if p.is_valid else p.buffer(0) for p in ps])
@@ -285,9 +286,9 @@ def post_text(W, C):
 
 # ---------- the maps ----------
 TX = {'uz': dict(t='Haftalik o‘rtacha havo harorati, °C', p='Haftalik jami yog‘in miqdori, mm', u_t='°C', u_p='mm', src='Manba', run='prognoz sikli', upd='yangilandi',
-                 card='Kartochkalarda — viloyat hududi bo‘yicha o‘rtacha qiymat', cardp='Kartochkalarda — viloyat hududi bo‘yicha o‘rtacha yig‘indi', inc='ma’lumotlar to‘liq emas'),
+                 card='Qiymatlar — viloyat hududi bo‘yicha o‘rtacha', cardp='Qiymatlar — viloyat hududi bo‘yicha o‘rtacha yig‘indi', inc='ma’lumotlar to‘liq emas'),
       'ru': dict(t='Средняя температура за неделю, °C', p='Суммарные осадки за неделю, мм', u_t='°C', u_p='мм', src='Источник', run='прогнозный цикл', upd='обновлено',
-                 card='В карточках — среднее по площади области', cardp='В карточках — средняя по площади области сумма', inc='данные неполные')}
+                 card='Значения — среднее по площади области', cardp='Значения — средняя по площади области сумма', inc='данные неполные')}
 NAMEC = {k: v for k, v in NAMES.items()}; NAMEC['Toshkent viloyati'] = ('Toshkent viloyati', 'Ташкентская обл.')
 
 # the ONE temperature palette of every weekly map (fixed, −30…+40 °C): violet frost, blue and light blue below zero, a light neutral at 0,
@@ -311,29 +312,56 @@ def proj():
     return pyproj.Transformer.from_crs('EPSG:4326', '+proj=lcc +lat_1=38 +lat_2=44 +lat_0=41 +lon_0=64.5 +datum=WGS84 +units=km', always_xy=True)
 
 
-def place_cards(anchors, size, bounds, avoid, hard=()):
-    """the automatic placement: for each point the nearest free position around it (rings of 8+ directions, growing slowly),
-    never on another card, another point or outside the map; the crowded points (Tashkent, the Fergana valley) first"""
-    W_, H_ = size; placed = {}; boxes = list(hard)   # hard: the neighbours' names — no card on them
-    def free(b):
-        x0, y0, x1, y1 = b
-        if x0 < bounds[0] or x1 > bounds[2] or y0 < bounds[1] or y1 > bounds[3]: return False
-        if any(not (x1 + 6 < c[0] or x0 - 6 > c[2] or y1 + 6 < c[1] or y0 - 6 > c[3]) for c in boxes): return False
-        return not any(x0 - 8 < px < x1 + 8 and y0 - 8 < py < y1 + 8 for px, py in avoid)
-    crowd = lambda k: -sum(1 for q in anchors.values() if math.dist(q, anchors[k]) < 260)
-    for k in sorted(anchors, key=crowd):
-        px, py = anchors[k]; best = None
-        for r in range(14, 420, 8):
-            for a in range(0, 360, 15):
+DENSE = {'Toshkent', 'Toshkent viloyati', 'Sirdaryo', 'Jizzax', 'Namangan', 'Andijon', 'Farg‘ona'}   # the crowded east: their labels always go outside Uzbekistan
+
+
+def place_labels(anchors, sizes, bounds, uzpoly, hard, dense):
+    """the automatic placement of the region labels (pixels, y down).
+    Each label: the nearest good place around its point. The crowded east goes outside Uzbekistan (with a thin leader); a large region may keep
+    its label inside, next to its point, if that costs less than a long leader. Never: a label on another label, on a point, on a neighbour's name,
+    outside the picture; a leader across another leader or a label. A few passes, each label re-placed against all the others."""
+    from shapely.geometry import box as B, LineString, Point
+    from shapely.prepared import prep
+    from shapely.ops import nearest_points
+    U = prep(uzpoly); pts = {k: Point(v) for k, v in anchors.items()}; HB = [B(*h) for h in hard]
+    def cands(k):
+        px, py = anchors[k]; w, h = sizes[k]; out = []
+        for r in range(0, 640, 8):
+            for a in range(0, 360, 10 if r else 360):
                 cx, cy = px + r * math.cos(math.radians(a)), py - r * math.sin(math.radians(a))
-                b = (cx - W_ / 2, cy - H_ / 2, cx + W_ / 2, cy + H_ / 2)
-                # the distance from the point to the card's edge (the leader's length)
-                dx = max(b[0] - px, 0, px - b[2]); dy = max(b[1] - py, 0, py - b[3])
-                if free(b) and (best is None or math.hypot(dx, dy) < best[0]): best = (math.hypot(dx, dy), b)
-            if best and best[0] < r: break
-        if best is None: best = (0, (px - W_ / 2, py + 14, px + W_ / 2, py + 14 + H_))
-        placed[k] = best[1]; boxes.append(best[1])
-    return placed
+                out.append(B(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2))
+        return out
+    pool = {k: cands(k) for k in anchors}
+    def leader(k, b):
+        if b.distance(pts[k]) < 7: return None
+        return LineString([pts[k], nearest_points(b, pts[k])[0]])
+    def cost(k, b, placed):
+        x0, y0, x1, y1 = b.bounds
+        if x0 < bounds[0] or y0 < bounds[1] or x1 > bounds[2] or y1 > bounds[3]: return None
+        ln = leader(k, b); gb = b.buffer(5)
+        for q, (bq, lq) in placed.items():
+            if q == k: continue
+            if gb.intersects(bq) or (ln is not None and (ln.intersects(bq) or (lq is not None and ln.intersects(lq)))) or (lq is not None and gb.intersects(lq)): return None
+        if any(gb.intersects(h) for h in HB): return None
+        if any(q != k and b.buffer(8).contains(pts[q]) for q in pts): return None
+        if ln is not None and any(q != k and ln.distance(pts[q]) < 6 for q in pts): return None
+        ov = b.intersection(uzpoly).area / b.area if U.intersects(b) else 0.0
+        if ov > 0.02: return None   # every label outside Uzbekistan: the map stays clear
+        L_ = 0 if ln is None else ln.length
+        inside = 0 if ln is None else ln.intersection(uzpoly).length   # a leader over the map costs more than one over the neighbours
+        return L_ * 1.0 + inside * 0.8 + (0 if ln is None or L_ > 14 else 40)
+    order = sorted(anchors, key=lambda k: (k not in dense, -sum(1 for q in anchors.values() if math.dist(q, anchors[k]) < 220)))
+    placed = {}
+    for it in range(3):
+        for k in order:
+            best = None
+            for b in pool[k]:
+                c = cost(k, b, placed)
+                if c is not None and (best is None or c < best[0]): best = (c, b)
+                if best is not None and best[0] < 1: break
+            if best is None and k not in placed: best = (0, pool[k][0])
+            if best is not None: placed[k] = (best[1], leader(k, best[1]))
+    return {k: (b.bounds, ln) for k, (b, ln) in placed.items()}
 
 
 def draw(W, F, kind, L, R, vals, out):
@@ -346,60 +374,62 @@ def draw(W, F, kind, L, R, vals, out):
     from shapely.ops import unary_union
     X = TX[L]; P = proj(); fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor='#f6f7f9')
     # the map takes most of the picture: under the header (12 %), over the scale and the source (14 %)
-    ax = fig.add_axes([0.0, 0.135, 1.0, 0.745]); ax.set_facecolor('#eceff3'); ax.axis('off')
+    AX = [0.0, 0.135, 1.0, 0.758]; ax = fig.add_axes(AX); ax.set_facecolor('#eceff3'); ax.axis('off')
+    SC = 0.82   # pixels per km (≈10 % larger than before); the view is centred on Uzbekistan
+    VX = (9 - 1920 / SC / 2, 9 + 1920 / SC / 2); VY = (52.5 - AX[3] * 1080 / SC / 2, 52.5 + AX[3] * 1080 / SC / 2)
     # the field on the projected plane: a fine raster, each pixel's value read back from the 0.25° grid (bicubic, no extra smoothing)
     from scipy.ndimage import map_coordinates
     lat, lon = W['lat'], W['lon']; x0, y0 = P.transform(55.6, 36.9); x1, y1 = P.transform(73.4, 45.9)
-    gx = np.linspace(-980, 820, 1440); gy = np.linspace(-520, 560, 860); GX, GY = np.meshgrid(gx, gy[::-1])
+    gx = np.linspace(-760, 780, 1500); gy = np.linspace(-470, 570, 1010); GX, GY = np.meshgrid(gx, gy[::-1])
     LO, LA = P.transform(GX, GY, direction='INVERSE'); fi = (lat[0] - LA) / (lat[0] - lat[1]); fj = (LO - lon[0]) / (lon[1] - lon[0])
     Z = map_coordinates(F.astype(np.float64), [fi, fj], order=3, mode='nearest')
     ext = (gx[0], gx[-1], gy[0], gy[-1])
     if kind == 't': im = ax.imshow(Z, extent=ext, origin='upper', cmap=tcmap(), norm=Normalize(T_LO, T_HI), interpolation='bilinear', zorder=2)
     else: im = ax.imshow(np.clip(Z, 0, None), extent=ext, origin='upper', cmap=ListedColormap(P_COLS), norm=BoundaryNorm(P_EDGES, len(P_COLS)), interpolation='nearest', zorder=2)
     pr = lambda ring: np.column_stack(P.transform(np.asarray(ring)[:, 0], np.asarray(ring)[:, 1]))
-    UZ = unary_union([r['geom'].buffer(0.003) for r in R]).buffer(-0.003); UZp = [g for g in ([UZ] if UZ.geom_type == 'Polygon' else UZ.geoms)]
+    UZ = unary_union([Polygon(r) for r in GEO.load()['uz']]); UZp = [g for g in ([UZ] if UZ.geom_type == 'Polygon' else UZ.geoms)]   # the same outline clips the field and draws the border
     verts, codes = [], []
     for g in UZp: v = pr(np.asarray(g.exterior.coords)); verts += list(v); codes += [MP.MOVETO] + [MP.LINETO] * (len(v) - 2) + [MP.CLOSEPOLY]
-    clip = PathPatch(MP(verts, codes), transform=ax.transData, fc='none', ec='none'); ax.add_patch(clip); im.set_clip_path(clip)
+    clip = PathPatch(MP(verts, codes), transform=ax.transData, fc='none', ec='none'); ax.add_patch(clip); im.set_clip_path(clip); ax.add_patch(PathPatch(MP(verts, codes), fc='#e3e7ec', ec='none', zorder=1.5))
     if kind == 't':   # the 0 °C line, marked on the map
         cs = ax.contour(gx, gy[::-1], Z, levels=[0], colors='#5b6b80', linewidths=1.1, linestyles='dashed', zorder=3); [c.set_clip_path(clip) for c in getattr(cs, 'collections', [cs])]
     # the neighbours: thin grey borders, kept off Uzbekistan's own border (another source: they would double it)
-    NB = json.load(open(HERE / 'neighbours.json'))['countries']; keep = Polygon().union(UZ.buffer(0.07))
-    for rings in NB.values():
-        for ring in rings:
-            ln = LineString(ring).difference(keep)
-            for seg in ([ln] if ln.geom_type == 'LineString' else getattr(ln, 'geoms', [])):
-                if seg.length > 0.02: v = pr(np.asarray(seg.coords)); ax.plot(v[:, 0], v[:, 1], color='#a9b2be', lw=0.9, zorder=2.5)
-    for r in R:   # the regions: thin; the state border: clear (one source for both)
-        for ring in r['rings']: v = pr(ring); ax.plot(v[:, 0], v[:, 1], color='#3a4860', lw=0.6, alpha=0.7, zorder=3.2)
-    for g in UZp: v = pr(np.asarray(g.exterior.coords)); ax.plot(v[:, 0], v[:, 1], color='#14233a', lw=2.0, zorder=3.4)
+    # the borders: ONE consistent geometry for all Osmon maps (tools/geo/osmon_geo.py) — the state border once, the regions, the neighbours
+    GEO.draw(ax, lambda lo, la: P.transform(lo, la), z=3)
     nb = {'uz': [('QOZOG‘ISTON', 66.8, 45.0), ('TURKMANISTON', 59.6, 38.9), ('QIRG‘IZISTON', 73.4, 42.3), ('TOJIKISTON', 70.6, 38.5), ('AFG‘ONISTON', 66.2, 37.05)],
           'ru': [('КАЗАХСТАН', 66.8, 45.0), ('ТУРКМЕНИСТАН', 59.6, 38.9), ('КЫРГЫЗСТАН', 73.4, 42.3), ('ТАДЖИКИСТАН', 70.6, 38.5), ('АФГАНИСТАН', 66.2, 37.05)]}[L]
     nbt = []
     for nm, a, b in nb: x_, y_ = P.transform(a, b); nbt.append(ax.text(x_, y_, nm, fontsize=14, color='#a3adba', ha='center', va='center', fontweight='bold', zorder=2.6))
-    ax.set_xlim(gx[0], gx[-1]); ax.set_ylim(gy[0], gy[-1]); ax.set_aspect('equal')   # equal: a km is a km both ways — no stretching
+    ax.set_xlim(*VX); ax.set_ylim(*VY); ax.set_aspect('equal')   # equal: a km is a km both ways — no stretching
     fig.canvas.draw()
-    # the cards: the area mean of each region at its regional centre; the name small, the value large; placed automatically, short leaders
-    T2D = ax.transData; inv = T2D.inverted(); H_ = fig.get_size_inches()[1] * fig.dpi
-    anchors = {k: tuple(T2D.transform(P.transform(*CENTRES[k]))) for k in CENTRES}; anchors = {k: (x, H_ - y) for k, (x, y) in anchors.items()}
-    bb = ax.get_window_extent(); bounds = (bb.x0 + 8, H_ - bb.y1 + 8, bb.x1 - 8, H_ - bb.y0 - 8)
-    rend = fig.canvas.get_renderer(); hard = [(e.x0, H_ - e.y1, e.x1, H_ - e.y0) for e in (t.get_window_extent(rend) for t in nbt)]
-    CW, CH = 150, 62; boxes = place_cards(anchors, (CW, CH), bounds, list(anchors.values()), hard)
-    for k in list(boxes): pass
-    for k, (bx0, by0, bx1, by1) in boxes.items():
-        px, py = anchors[k]; v = vals[k]
-        tx = lambda x, y: fig.transFigure.inverted().transform((x, H_ - y))
-        cx, cy = min(max(px, bx0), bx1), min(max(py, by0), by1)
-        if math.hypot(cx - px, cy - py) > 10: fig.add_artist(plt.Line2D(*zip(tx(px, py), tx(cx, cy)), transform=fig.transFigure, color='#47566d', lw=1.0, zorder=8))
-        fig.add_artist(plt.Line2D([tx(px, py)[0]], [tx(px, py)[1]], transform=fig.transFigure, marker='o', ms=6, mfc='#14233a', mec='white', mew=1.4, zorder=9))
-        (fx0, fy0), (fx1, fy1) = tx(bx0, by1), tx(bx1, by0)
-        fig.patches.append(FancyBboxPatch((fx0, fy0), fx1 - fx0, fy1 - fy0, boxstyle='round,pad=0,rounding_size=0.006', transform=fig.transFigure, fc=(1, 1, 1, 0.93), ec=(0.08, 0.14, 0.23, 0.12), lw=0.8, zorder=10))
-        c = matplotlib.colors.to_hex(tcmap()((min(max(v, T_LO), T_HI) - T_LO) / (T_HI - T_LO))) if kind == 't' else None
-        name = NAMEC[k][0 if L == 'uz' else 1]
-        fig.text((fx0 + fx1) / 2, fy1 - 0.0055, name, fontsize=11.5, color='#4d6079', ha='center', va='top', zorder=11, fontweight='semibold')
-        txt = deg(v, 1) if kind == 't' else f'{mm(v)} {X["u_p"]}'
-        fig.text((fx0 + fx1) / 2, fy0 + 0.0065, txt, fontsize=19, color='#14233a', ha='center', va='bottom', zorder=11, fontweight='bold')
-        if kind == 't': fig.patches.append(plt.Rectangle((fx0 + 0.004, fy0 + 0.004), 0.0035, (fy1 - fy0) - 0.008, transform=fig.transFigure, fc=c, ec='none', zorder=11))   # the value's own colour
+    # the labels: the name over the value, compact text with a thin white halo; placed automatically (place_labels)
+    import matplotlib.patheffects as pe
+    from shapely.geometry import Polygon as SP
+    T2D = ax.transData; H_ = fig.get_size_inches()[1] * fig.dpi; rend = fig.canvas.get_renderer()
+    pix = lambda x, y: (T2D.transform((x, y))[0], H_ - T2D.transform((x, y))[1])
+    anchors = {k: pix(*P.transform(*CENTRES[k])) for k in CENTRES}
+    uzpix = unary_union([SP([pix(x, y) for x, y in pr(np.asarray(g.exterior.coords))]) for g in UZp]).buffer(4)
+    bb = ax.get_window_extent(); bounds = (12, H_ - bb.y1 + 10, bb.x1 - 12, H_ - bb.y0 - 6)
+    hard = [(e.x0 - 4, H_ - e.y1 - 2, e.x1 + 4, H_ - e.y0 + 2) for e in (t.get_window_extent(rend) for t in nbt)]
+    halo = [pe.withStroke(linewidth=3.2, foreground=(1, 1, 1, 0.92))]
+    txt = {k: (NAMEC[k][0 if L == 'uz' else 1], deg(vals[k], 1) if kind == 't' else f'{mm(vals[k])} {X["u_p"]}') for k in CENTRES}
+    sizes = {}
+    for k, (nm, vv) in txt.items():
+        a = fig.text(0, 0, nm, fontsize=12, fontweight='semibold'); b = fig.text(0, 0, vv, fontsize=18, fontweight='bold')
+        e1, e2 = a.get_window_extent(rend), b.get_window_extent(rend); a.remove(); b.remove()
+        sizes[k] = (max(e1.width, e2.width) + 8, e1.height + e2.height + 4)
+    lab = place_labels(anchors, sizes, bounds, uzpix, hard, DENSE)
+    F2 = lambda x, y: fig.transFigure.inverted().transform((x, H_ - y))
+    for k, ((x0, y0, x1, y1), ln) in lab.items():
+        px, py = anchors[k]; nm, vv = txt[k]
+        if ln is not None:
+            (ax_, ay_), (bx_, by_) = ln.coords
+            fig.add_artist(plt.Line2D(*zip(F2(ax_, ay_), F2(bx_, by_)), transform=fig.transFigure, color='#33415a', lw=0.8, alpha=0.85, zorder=8,
+                                      path_effects=[pe.withStroke(linewidth=2.2, foreground=(1, 1, 1, 0.7))]))
+        fig.add_artist(plt.Line2D([F2(px, py)[0]], [F2(px, py)[1]], transform=fig.transFigure, marker='o', ms=5, mfc='#14233a', mec='white', mew=1.2, zorder=9))
+        cx = (x0 + x1) / 2; fx, fy_top = F2(cx, y0); _, fy_bot = F2(cx, y1)
+        fig.text(fx, fy_top, nm, fontsize=12, fontweight='semibold', color='#3b4a62', ha='center', va='top', zorder=11, path_effects=halo)
+        fig.text(fx, fy_bot, vv, fontsize=18, fontweight='bold', color='#14233a', ha='center', va='bottom', zorder=11, path_effects=halo)
     # the header: the Osmon mark, the title, the period — balanced on one line
     fig.patches.append(plt.Rectangle((0, 0.895), 1, 0.105, transform=fig.transFigure, fc='#14233a', zorder=0))
     mk = ROOT / 'assets' / 'brand' / 'horizon' / 'mark.png'
