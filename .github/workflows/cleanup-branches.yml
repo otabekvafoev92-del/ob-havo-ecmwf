@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       branches:
-        description: 'space-separated branch names to delete (never main)'
+        description: 'space-separated branch names to delete, or ALL = every branch except main (never main)'
         required: true
 permissions:
   contents: write
@@ -18,7 +18,8 @@ jobs:
         env:
           LIST: ${{ inputs.branches }}
         run: |
+          [ "$LIST" = ALL ] && LIST=$(git ls-remote --heads origin | awk '{print $2}' | sed 's#refs/heads/##' | grep -vx main)   # 22.12.2026: the reset — all the video branches at once
           for b in $LIST; do
-            case "$b" in main|hazard|ustory) echo "skip protected $b"; continue;; esac
+            case "$b" in main) echo "skip protected $b"; continue;; esac
             git push origin --delete "$b" && echo "deleted $b" || echo "FAIL $b"
           done
