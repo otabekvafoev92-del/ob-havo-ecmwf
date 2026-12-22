@@ -1,11 +1,124 @@
 {
  "about": "Osmon «Погода в горах»: the places. Coordinates and heights from Wikipedia/the resorts; elev = the height the forecast is corrected to (the place itself, not the model's grid).",
  "locations": [
-  {"id": "chimgan", "country": "UZ", "name": {"uz": "Chimyon", "ru": "Чимган"}, "kind": "resort", "lat": 41.4944, "lon": 70.0578, "elev": 1620,
-   "commons_queries": ["Chimgan", "Chimgon", "Чимган", "Beldersay"]},
-  {"id": "shymbulak", "country": "KZ", "name": {"uz": "Shimbuloq", "ru": "Шымбулак"}, "kind": "resort", "lat": 43.1281, "lon": 77.0808, "elev": 2260,
-   "commons_queries": ["Shymbulak", "Chimbulak", "Шымбулак", "Чимбулак"]},
-  {"id": "ala_archa", "country": "KG", "name": {"uz": "Ala-Archa", "ru": "Ала-Арча"}, "kind": "park", "lat": 42.583, "lon": 74.483, "elev": 2100,
-   "commons_queries": ["Ala Archa", "Ala-Archa", "Ала-Арча"]}
+  {
+   "id": "chimgan",
+   "country": "UZ",
+   "name": {
+    "uz": "Chimyon",
+    "ru": "Чимган"
+   },
+   "kind": "resort",
+   "lat": 41.4944,
+   "lon": 70.0578,
+   "elev": 1620,
+   "commons_queries": [
+    "Chimgan",
+    "Chimgon",
+    "Чимган",
+    "Beldersay"
+   ],
+   "photos": {
+    "winter": {
+     "title": "File:Большой Чимган на закате зимой.jpg",
+     "focus_x": 0.45,
+     "checked": "by eye 23.12.2026: shows Чимган"
+    },
+    "spring": {
+     "title": "File:Большой Чимган весной.jpg",
+     "focus_x": 0.3,
+     "checked": "by eye 23.12.2026: shows Чимган"
+    },
+    "summer": {
+     "title": "File:Beldersay valley.JPG",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026: shows Чимган"
+    },
+    "autumn": {
+     "title": "File:Chimyon togʻi.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026: shows Чимган"
+    }
+   }
+  },
+  {
+   "id": "shymbulak",
+   "country": "KZ",
+   "name": {
+    "uz": "Shimbuloq",
+    "ru": "Шымбулак"
+   },
+   "kind": "resort",
+   "lat": 43.1281,
+   "lon": 77.0808,
+   "elev": 2260,
+   "commons_queries": [
+    "Shymbulak",
+    "Chimbulak",
+    "Шымбулак",
+    "Чимбулак"
+   ],
+   "photos": {
+    "winter": {
+     "title": "File:Shymbulak, Almaty (P1180189).jpg",
+     "focus_x": 0.62,
+     "checked": "by eye 23.12.2026: shows Шымбулак (taken in spring; no winter photo yet)"
+    },
+    "spring": {
+     "title": "File:2012 Shymbulak 01.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026: shows Шымбулак"
+    },
+    "summer": {
+     "title": "File:Shymbulak - mountains (3).jpg",
+     "focus_x": 0.55,
+     "checked": "by eye 23.12.2026: shows Шымбулак"
+    },
+    "autumn": {
+     "title": "File:Shymbulak - mountains (1).jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026: shows Шымбулак (taken in summer; no autumn photo yet)"
+    }
+   }
+  },
+  {
+   "id": "ala_archa",
+   "country": "KG",
+   "name": {
+    "uz": "Ala-Archa",
+    "ru": "Ала-Арча"
+   },
+   "kind": "park",
+   "lat": 42.583,
+   "lon": 74.483,
+   "elev": 2100,
+   "commons_queries": [
+    "Ala Archa",
+    "Ala-Archa",
+    "Ала-Арча"
+   ],
+   "photos": {
+    "winter": {
+     "title": "File:Ala-Archa in winter.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026: shows Ала-Арча"
+    },
+    "spring": {
+     "title": "File:Ala Archa River with nature park 2025-05-10 4840.jpg",
+     "focus_x": 0.45,
+     "checked": "by eye 23.12.2026: shows Ала-Арча"
+    },
+    "summer": {
+     "title": "File:Ala Archa panorama 01.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026: shows Ала-Арча (taken in autumn; no summer photo yet)"
+    },
+    "autumn": {
+     "title": "File:Ala Archa panorama 02.jpg",
+     "focus_x": 0.6,
+     "checked": "by eye 23.12.2026: shows Ала-Арча"
+    }
+   }
+  }
  ]
 }
