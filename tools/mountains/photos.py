@@ -23,8 +23,12 @@ def season(m):
 def search(q, n=80):
     p = dict(action='query', format='json', generator='search', gsrnamespace=6, gsrsearch=q, gsrlimit=n,
              prop='imageinfo', iiprop='url|size|mime|extmetadata', iiurlwidth=640)
-    r = requests.get(API, params=p, headers=UA, timeout=60); r.raise_for_status()
-    return list((r.json().get('query') or {}).get('pages', {}).values())
+    for k in range(6):   # Wikimedia throttles bursts: wait and retry
+        r = requests.get(API, params=p, headers=UA, timeout=60)
+        j = r.json() if r.ok else {}
+        if r.ok and 'error' not in j: return list((j.get('query') or {}).get('pages', {}).values())
+        print('  commons busy:', r.status_code, (j.get('error') or {}).get('code'), '— retry', flush=True); time.sleep(5 * (k + 1))
+    return []
 
 
 def clean(s):
@@ -32,8 +36,10 @@ def clean(s):
 
 
 def find(out):
-    L = json.load(open(HERE / 'locations.json'))['locations']; out.mkdir(parents=True, exist_ok=True); res = {}
+    L = json.load(open(HERE / 'locations.json'))['locations']; out.mkdir(parents=True, exist_ok=True)
+    res = json.load(open(out / 'candidates.json')) if (out / 'candidates.json').exists() else {}
     for loc in L:
+        if loc.get('photos') or res.get(loc['id']): continue   # already chosen or already searched
         seen = {}
         for q in loc['commons_queries']:
             for pg in search(q):
@@ -48,7 +54,7 @@ def find(out):
                                          license=lic, license_url=clean((md.get('LicenseUrl') or {}).get('value')),
                                          author=clean((md.get('Artist') or {}).get('value'))[:120], date=dto[:10],
                                          season=season(mon) if mon else None, desc=clean((md.get('ImageDescription') or {}).get('value'))[:200])
-            time.sleep(1)
+            time.sleep(3)
         c = sorted(seen.values(), key=lambda x: (x['season'] != 'winter', -x['w'] * x['h']))[:24]
         res[loc['id']] = c; print(loc['id'], len(seen), 'free large jpegs;', sum(1 for x in c if x['season'] == 'winter'), 'winter in the top', len(c))
         # the contact sheet: numbered thumbnails with season, size and licence, to check by eye that they show the place
