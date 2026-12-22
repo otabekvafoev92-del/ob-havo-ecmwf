@@ -1,0 +1,20 @@
+name: Copy a run's films to a branch
+# Moves the films of a finished run into a git branch (files over 90 MB in parts), so they can be fetched by git.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: {required: true}
+      name: {default: mountains-films}
+      branch: {default: mountains-films}
+permissions: {contents: write, actions: read}
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: '${{ inputs.name }}', run-id: '${{ inputs.run_id }}', github-token: '${{ github.token }}', path: out}
+      - run: |
+          cd out && ls -la
+          for f in *; do [ $(stat -c%s "$f") -gt 94371840 ] && split -b 90M -d "$f" "$f.part" && rm "$f"; done; ls -la
+          git init -q && git checkout -q -b "${{ inputs.branch }}" && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm films && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "${{ inputs.branch }}"
