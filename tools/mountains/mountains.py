@@ -179,7 +179,7 @@ def main():
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'),
                         '-vf', 'scale=1080:1920:flags=lanczos:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow',
                         '-b:v', '10M', '-maxrate', '12M', '-bufsize', '20M', '-g', '60', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
-                        '-color_range', 'tv', '-movflags', '+faststart', '-an', str(f)], check=True)
+                        '-color_range', 'tv', '-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709', '-movflags', '+faststart', '-an', str(f)], check=True)
         shutil.rmtree(tmp); log('done', f.name, f.stat().st_size // 1024, 'KB', round(n / 30, 1), 's')
     json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), today=str(today), run=run, sample=bool(a.data), places=P,
                    comment={L: comment(P, L, today) for L in a.langs.split(',')}), open(out / 'mountains.json', 'w'), ensure_ascii=False, indent=1)
