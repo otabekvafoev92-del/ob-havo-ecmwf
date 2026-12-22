@@ -183,7 +183,10 @@ export async function dispatch(env, now = Date.now()) {
     const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${j.wf}/dispatches`, { method: 'POST',
       headers: { authorization: `Bearer ${tok}`, accept: 'application/vnd.github+json', 'user-agent': 'osmon-bot', 'content-type': 'application/json' },
       body: JSON.stringify({ ref: 'main', inputs }) }).catch(e => ({ ok: false, status: String(e) }));
-    if (r.ok) await kv(env, k, new Date(now).toISOString()); else console.log('dispatch', j.id, r.status);
+    if (r.ok) await kv(env, k, new Date(now).toISOString());
+    else { console.log('dispatch', j.id, r.status); const fk = `disp_fail_${j.id}_${day}`, admin = await kv(env, 'admin');   // tell the owner once a day
+      if (admin && !(await kv(env, fk))) { await kv(env, fk, '1'); await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML',
+        text: `⚠️ <b>Сборка не запущена вовремя</b>: ${j.id} (GitHub ответил ${esc(String(r.status))}).\nТокен бота не может запускать задачи GitHub Actions — сработает только резервное расписание GitHub (может опоздать).` }); } }
     out.push(`${j.id}:${r.ok ? 'started' : r.status}`);
   }
   return out.join(' ') || 'nothing due';
