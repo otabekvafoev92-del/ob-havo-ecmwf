@@ -5,7 +5,8 @@ name: Short · today's weather in the regions (video, channel)
 #   06:10 Tashkent (01:10 UTC) → TODAY in the daytime 06:00–21:00   («☀️ Bugun kunduzi / Сегодня днём»)
 #   17:10 Tashkent (12:10 UTC) → TONIGHT 18:00–09:00                  («🌙 Bugun tunda / Сегодня ночью»)
 # Each run: fresh data (Open-Meteo, ECMWF IFS 0.25°, hourly) → two films, Uzbek and Russian (tools/short/short_video.py + short_scene.html)
-#   → ONE album in @osmon_obhavo (Uzbek first, Russian second, the comment in both languages under it; tools/short/post_channel.py), once per period
+#   → ONE album in @osmon_obhavo (Uzbek first, Russian second, the comment in both languages under it), once per period:
+#     the bot posts it (telegram/worker.js postShort, its token and 20-minute schedule); post_channel.py posts from here only if the TELEGRAM_BOT_TOKEN secret is set
 #   → the "short" branch: short_uz.mp4, short_ru.mp4, short.json (the comment, the period, posted). The bot's «🌤 Bugungi ob-havo / Погода сегодня» sends these.
 # Nothing else posts to the channel: the old builds were removed on 22.12.2026.
 on:

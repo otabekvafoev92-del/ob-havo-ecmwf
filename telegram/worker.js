@@ -104,16 +104,25 @@ async function kv(env, k, v) {
     if (v === undefined) { const r = await env.DB.prepare('SELECT v FROM meta WHERE k = ?1').bind(k).first(); return r ? r.v : null; }
     await env.DB.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?1, ?2)').bind(k, v).run(); } catch (e) { return null; }
 }
-// the channel album is posted by GitHub right after both films are built (tools/short/post_channel.py, short.yml): the bot never posts it, so there is never a double.
-// The bot only sends the owner a copy of each new post (once per period), by its own schedule.
+// The channel album (22.12.2026): the bot posts it, as it always did (its own token and schedule) — ONE album, Uzbek first, Russian second,
+// the comment in both languages under it, only when both films are built, once per period (D1 meta «short_post_<date>_<day|night>»); then a copy to the owner.
+// If GitHub ever posts it itself (the TELEGRAM_BOT_TOKEN secret in post_channel.py), short.json says posted=true and the bot only sends the owner's copy: never a double.
+export const CHAN = -1005868797289;
 export async function postShort(env) {
-  const M = await shortMeta(); if (!M || !M.posted || !M.key || !M.files || !M.files.uz || !M.files.ru || !M.comment) return 'not posted yet';
-  const key = 'short_copy_' + M.key; if (await kv(env, key)) return 'done';
-  const admin = await kv(env, 'admin'); if (!admin) return 'no owner';
-  await kv(env, key, new Date().toISOString()); const v = Math.floor(Date.parse(M.made) / 1000);
+  const M = await shortMeta(); if (!M || !M.ok || M.sample || !M.key || !M.files || !M.files.uz || !M.files.ru || !M.comment || !M.comment.uz || !M.comment.ru) return 'not ready';
+  if (Date.now() - Date.parse(M.made) > 8 * 3600e3) return 'old';
+  const v = Math.floor(Date.parse(M.made) / 1000);
   const media = ['uz', 'ru'].map((L, i) => ({ type: 'video', media: `${FILES.short(L)}?v=${v}`, supports_streaming: true, width: 1080, height: 1920, ...(i ? {} : { caption: capBoth(M.comment), parse_mode: 'HTML' }) }));
-  const r = await tg(env, 'sendMediaGroup', { chat_id: admin, media }); if (!r.ok) await kv(env, key, '');
-  return r.ok ? 'copied' : 'error';
+  const pk = 'short_post_' + M.key;
+  if (!M.posted && !(await kv(env, pk))) {
+    if (!(await exists(FILES.short('uz'))) || !(await exists(FILES.short('ru')))) return 'files missing';
+    await kv(env, pk, 'sending'); const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media });
+    if (!r.ok) { await kv(env, pk, ''); console.log('channel', r.description); return 'error: ' + r.description; }
+    await kv(env, pk, new Date().toISOString());
+  }
+  const ck = 'short_copy_' + M.key, admin = await kv(env, 'admin');
+  if (admin && !(await kv(env, ck))) { await kv(env, ck, new Date().toISOString()); const r = await tg(env, 'sendMediaGroup', { chat_id: admin, media }); if (!r.ok) await kv(env, ck, ''); }
+  return M.posted ? 'posted by GitHub' : 'posted';
 }
 
 /* ---------- one callback router ---------- */
@@ -161,5 +170,5 @@ export default {
     } catch (e) { console.log('bot', e && e.stack); }
     return new Response('ok');
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil(postShort(env).catch(e => console.log('copy', e && e.stack))); },   // the owner's copy of each new channel post
+  async scheduled(ev, env, ctx) { ctx.waitUntil(postShort(env).catch(e => console.log('post', e && e.stack))); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
 };
