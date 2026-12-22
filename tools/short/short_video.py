@@ -9,14 +9,18 @@ The morning build (before 12:00 Tashkent) shows today 06–21, the evening one t
 import argparse, base64, datetime as dt, io, json, pathlib, shutil, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
-PROV = [('Toshkent', 'Ташкент', 41.311, 69.279), ('Toshkent vil.', 'Ташкентская обл.', 41.0, 69.36), ('Andijon', 'Андижан', 40.783, 72.344),
-        ('Farg‘ona', 'Фергана', 40.384, 71.784), ('Qo‘qon', 'Коканд', 40.528, 70.943), ('Namangan', 'Наманган', 40.998, 71.673), ('Sirdaryo (Guliston)', 'Сырдарья (Гулистан)', 40.49, 68.78),
+PROV = [('Toshkent', 'Ташкент', 41.311, 69.279), ('Toshkent viloyati', 'Ташкентская область', 41.0, 69.36), ('Andijon', 'Андижан', 40.783, 72.344),
+        ('Farg‘ona', 'Фергана', 40.384, 71.784), ('Qo‘qon', 'Коканд', 40.528, 70.943), ('Namangan', 'Наманган', 40.998, 71.673), ('Sirdaryo', 'Сырдарья', 40.49, 68.78),
         ('Jizzax', 'Джизак', 40.116, 67.842), ('Samarqand', 'Самарканд', 39.655, 66.976), ('Qashqadaryo', 'Кашкадарья', 38.861, 65.79),
         ('Surxondaryo', 'Сурхандарья', 37.224, 67.278), ('Buxoro', 'Бухара', 39.768, 64.421), ('Navoiy', 'Навои', 40.103, 65.374),
         ('Xorazm', 'Хорезм', 41.55, 60.631), ('Qoraqalpog‘iston', 'Каракалпакстан', 42.461, 59.611)]
 WD = {'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'], 'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']}
-SHX = {'uz': dict(day='Bugun kunduzi viloyatlarda', night='Bugun kechasi viloyatlarda', lead='O‘zbekistonning 15 shahri', rain='yog‘in', snow='qor', dry='yog‘insiz', more='Joyingiz uchun prognoz — botda', mm='mm', d_hi='kunduzi', d_lo='ertalab', n_hi='tunda', n_lo='kechqurun'),
-       'ru': dict(day='Сегодня днём по областям', night='Сегодня ночью по областям', lead='15 городов Узбекистана', rain='осадки', snow='снег', dry='без осадков', more='Прогноз для вашего места — в боте', mm='мм', d_hi='днём', d_lo='утром', n_hi='ночью', n_lo='вечером')}
+SHX = {'uz': dict(day='Bugun kunduzi viloyatlarda', night='Bugun tunda viloyatlarda', lead='O‘zbekistonning 15 shahri', rain='Yog‘in', snow='Qor', dry='Yog‘ingarchilik kutilmaydi', mm='mm',
+                  d_main='Maks. kunduzi', n_main='Min. tunda', d_sec='Ertalab 06:00', n_sec='Kechqurun 18:00', page='O‘zbekiston viloyatlari',
+                  cta='Hududingiz uchun batafsil prognoz — Telegram-botda', links='Kanal @osmon_obhavo · Bot @ObHavo_ECMWF_bot', upd='Yangilandi', src='Manba: ECMWF IFS 0.25° (Open-Meteo)'),
+       'ru': dict(day='Сегодня днём по областям', night='Сегодня ночью по областям', lead='15 городов Узбекистана', rain='Дождь', snow='Снег', dry='Без осадков', mm='мм',
+                  d_main='Макс. днём', n_main='Мин. ночью', d_sec='Утром в 06:00', n_sec='Вечером в 18:00', page='Регионы Узбекистана',
+                  cta='Подробный прогноз для вашего региона — в Telegram-боте', links='Канал @osmon_obhavo · Бот @ObHavo_ECMWF_bot', upd='Обновлено', src='Источник: ECMWF IFS 0.25° (Open-Meteo)')}
 OM = 'https://api.open-meteo.com/v1/forecast'
 
 
@@ -44,9 +48,15 @@ def rows_for(js, lang, night, t0):
         codes = [int(H['weather_code'][n] or 0) for n in sel]; sn = sum(float((H.get('snowfall') or [0] * len(H['time']))[n] or 0) for n in sel)
         code = max(set(codes), key=codes.count) if codes else 0
         if max(pp or [0]) >= 50: code = max(codes)   # rain or snow in the window: show it, not the usual cloud
-        out.append(dict(name=p[0] if lang == 'uz' else p[1], hi=(min(tt) if night else max(tt)), lo=(max(tt) if night else min(tt)), p=max(pp or [0]), mm=round(mm, 1), code=code, snow=sn > 0, night=night,
+        # the main value: the night's minimum / the day's maximum over EVERY hour (not only the 3-hour marks), and its hour; the second: the start of the window (06:00 / 18:00)
+        ati = min(range(len(tt)), key=lambda k: tt[k]) if night else max(range(len(tt)), key=lambda k: tt[k])
+        out.append(dict(name=p[0] if lang == 'uz' else p[1], main=round(tt[ati], 1), ati=ati, at=hrs[ati].strftime('%H:%M'), sec=round(tt[0], 1), hi=tt[ati], lo=tt[0],
+                        p=max(pp or [0]), mm=round(mm, 1), code=code, snow=sn > 0, night=night,
                         hours=[dict(h=hrs[k].strftime('%H'), t=round(tt[k], 1), p=pp[k]) for k in range(min(len(tt), 16))]))
     return out
+
+
+def season(d): return {12: 'winter', 1: 'winter', 2: 'winter', 3: 'spring', 4: 'spring', 5: 'spring', 6: 'summer', 7: 'summer', 8: 'summer'}.get(d.month, 'autumn')
 
 
 def festive(d):
@@ -82,12 +92,12 @@ def comment(js, lang, night, t0, today):
     end = t0 + dt.timedelta(hours=15); d2 = end.date()
     if lang == 'uz':
         head = ('🌙 Bugun tunda' if night else '☀️ Bugun kunduzi') + f' · {today.day}-{MON["uz"][today.month - 1]}' + (f'dan {d2.day}-{MON["uz"][d2.month - 1]}ga o‘tar kechasi' if night else '') + f', {t0:%H:%M}–{end:%H:%M}'
-        L = [f'Viloyatlarda harorat {deg(lo)}…{deg(hi)}. Toshkentda ' + (f'tunda {deg(tas["hi"])}, kechqurun {deg(tas["lo"])}.' if night else f'kunduzi {deg(tas["hi"])}, ertalab {deg(tas["lo"])}.')]
+        L = [f'Viloyatlarda harorat {deg(lo)}…{deg(hi)}. Toshkentda ' + (f'tunda {deg(tas["hi"])} gacha, kechqurun {deg(tas["lo"])}.' if night else f'kunduzi {deg(tas["hi"])} gacha, ertalab {deg(tas["lo"])}.')]
         L.append(('Yog‘ingarchilik: ' + ', '.join(f'{LOC["uz"][i]} {"qor" if r["snow"] else "yomg‘ir"} ({round(r["p"])}%' + (f', {r["mm"]:.0f} mm' if r['mm'] >= 1 else '') + ')' for i, r in wet[:4]) + '.') if wet else 'Yog‘ingarchilik kutilmaydi.')
         L.append(f'Eng sovuq — {LOC["uz"][ci]} ({deg(min(h["t"] for h in cold["hours"]))}), eng iliq — {LOC["uz"][wi]} ({deg(max(h["t"] for h in warm["hours"]))}).')
     else:
         head = ('🌙 Сегодня ночью' if night else '☀️ Сегодня днём') + (f' · ночь с {today.day} на {d2.day} {MON["ru"][d2.month - 1]}' if night else f' · {today.day} {MON["ru"][today.month - 1]}') + f', {t0:%H:%M}–{end:%H:%M}'
-        L = [f'По областям {deg(lo)}…{deg(hi)}. В Ташкенте ' + (f'ночью {deg(tas["hi"])}, вечером {deg(tas["lo"])}.' if night else f'днём {deg(tas["hi"])}, утром {deg(tas["lo"])}.')]
+        L = [f'По областям {deg(lo)}…{deg(hi)}. В Ташкенте ' + (f'ночью до {deg(tas["hi"])}, вечером {deg(tas["lo"])}.' if night else f'днём до {deg(tas["hi"])}, утром {deg(tas["lo"])}.')]
         L.append(('Осадки: ' + ', '.join(f'{LOC["ru"][i]} {"снег" if r["snow"] else "дождь"} ({round(r["p"])}%' + (f', {r["mm"]:.0f} мм' if r['mm'] >= 1 else '') + ')' for i, r in wet[:4]) + '.') if wet else 'Без осадков.')
         L.append(f'Холоднее всего {LOC["ru"][ci]} ({deg(min(h["t"] for h in cold["hours"]))}), теплее всего {LOC["ru"][wi]} ({deg(max(h["t"] for h in warm["hours"]))}).')
     # a real change against the same hours yesterday (Tashkent and the country's mean), from 3 degrees
@@ -121,13 +131,19 @@ def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) + dt.timedelta(hours=5); night = (a.when == 'night') if a.when else now.hour >= 12
     if a.data: S = json.load(open(a.data)); js, today = S['js'], dt.date.fromisoformat(S['date'])
     else: js, today = fetch(), now.date()
-    t0 = dt.datetime.combine(today, dt.time(18 if night else 6))
+    t0 = dt.datetime.combine(today, dt.time(18 if night else 6)); made_loc = now   # «updated» in Tashkent time
     MK = HERE.parents[1] / 'assets' / 'brand' / 'mark.png'; mark = 'data:image/png;base64,' + base64.b64encode(MK.read_bytes()).decode() if MK.exists() else None
     sys.path.insert(0, str(HERE)); import music
     for lang in a.langs.split(','):
         X = SHX[lang]; tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir()
-        data = dict(date=f'{today:%d.%m.%Y}', title=X['night' if night else 'day'], sub=f'{WD[lang][today.weekday()]} · {today:%d.%m.%Y}', lead=X['lead'], rows=rows_for(js, lang, night, t0),
-                    lab=dict(rain=X['rain'], snow=X['snow'], dry=X['dry'], more=X['more'], mm=X['mm'], hi=X['n_hi' if night else 'd_hi'], lo=X['n_lo' if night else 'd_lo']), geo=geo(), festive=festive(today), foot={'uz': 'Bot: @ObHavo_ECMWF_bot · Kanal: @osmon_obhavo', 'ru': 'Бот: @ObHavo_ECMWF_bot · Канал: @osmon_obhavo'}[lang], qr=[qr('https://t.me/ObHavo_ECMWF_bot'), qr('https://t.me/osmon_obhavo')], mark=mark)
+        rows = rows_for(js, lang, night, t0); d2 = today + dt.timedelta(days=1)
+        date = (f'{today.day:02d}–{d2:%d.%m.%Y}' if today.month == d2.month else f'{today:%d.%m.%Y}–{d2:%d.%m.%Y}') if night else f'{today:%d.%m.%Y}'   # the night: both dates (22–23.12.2026)
+        wd = f'{WD[lang][today.weekday()]} – {WD[lang][d2.weekday()]}' if night else WD[lang][today.weekday()]
+        data = dict(theme='night' if night else 'day', date=date, title=X['night' if night else 'day'], period=f"{wd} · {'18:00–09:00' if night else '06:00–21:00'}", rows=rows,
+                    lab=dict(rain=X['rain'], snow=X['snow'], dry=X['dry'], mm=X['mm'], main=X['n_main' if night else 'd_main'], sec=X['n_sec' if night else 'd_sec'], page=X['page'], cta=X['cta'],
+                             links=X['links'], lead=X['lead'], when=f"{wd} · {'18:00–09:00' if night else '06:00–21:00'}"),
+                    upd=f"{X['upd']} {made_loc:%d.%m.%Y %H:%M} (UTC+5)", src=X['src'], season=season(today), snowAny=any(r['snow'] and r['p'] >= 30 for r in rows),
+                    qr=[qr('https://t.me/ObHavo_ECMWF_bot'), qr('https://t.me/osmon_obhavo')], mark=mark, geo=geo(), festive=festive(today))
         n = render(data, fr, a.chrome); music.make(str(tmp / 'm.wav'), n / 30)
         f = out / f'short_{lang}.mp4'
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'), '-i', str(tmp / 'm.wav'), '-map', '0:v', '-map', '1:a', '-vf', 'format=yuv420p',

@@ -1,205 +1,189 @@
-<!doctype html>
-<html><head><meta charset="utf-8">
-<style>html,body{margin:0;background:#000}canvas{display:block}</style>
-</head><body><canvas id="c" width="1080" height="1920"></canvas>
-<script>
-// Tomorrow in the provinces, vertical 9:16 for stories / Reels / Shorts — rendered frame by frame (window.frame(k)), captured by tools/extra_videos.py.
-// window.D = {date, title, sub, rows:[{name, hi, lo, p, code}], lab:{rain, snow, dry}, qr:[dataURL,dataURL], fps}
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body><canvas id="c" width="1080" height="1920"></canvas><script>
+// Osmon · «Today in the regions» — one adaptive template for the day and the night film, Uzbek and Russian (22.12.2026, the owner's design brief).
+// 1080×1920, 30 fps, ≈ 32 s: the cover with the map (2.6 s) → 3 pages of 5 regions (8.6 s each, a page indicator 1/3…3/3) → the end screen (3.6 s).
+// Day: a light palette; night: deep navy. The cards are solid enough to read, the lit one has a thin frame, the others stay as they are.
+// The chart is the hourly temperature (the line passes the real extreme); the values and HH:MM are signed every 3 hours; blue below zero, warm above.
+// Nothing decorative covers a card or a number: the scenery lives under the cards' area only; falling snow only when snow is forecast.
+// window.D = {theme, date, title, period, rows:[{name, main, at, sec, p, mm, code, snow, hours:[{h, t}]}], lab, qr, mark, geo, festive, season, snowAny, upd, src}
 const C = document.getElementById('c'), X = C.getContext('2d'), W = 1080, H = 1920, FPS = 30;
-let D = null, SPR = {}, QR = [];
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), lerp = (a, b, f) => a + (b - a) * f;
+const T0 = 2.6, TP = 8.6, TO = 3.6, PER = 5, CY = 300, CH = 262, CG = 14, HL0 = 1.2, HLD = 1.4;
+let D = null, QR = [], MARK = null, SPR = {}, P = null;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 function rnd(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
-function cloudSprite(seed, w, h) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), r = rnd(seed); g.filter = 'blur(12px)';
-  for (let i = 0; i < 24; i++) { const x = w * (0.15 + 0.7 * r()), y = h * (0.5 + 0.25 * (r() - 0.5)) - Math.sin((x / w) * Math.PI) * h * 0.18, rr = h * (0.18 + 0.22 * r());
-    const gr = g.createRadialGradient(x, y, rr * 0.1, x, y, rr); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }
-  return cv;
-}
-// scenes: cover (0–3 s), three pages of five (4.6 s each), outro (3.2 s)
-const T0 = 3.0, TP = 8.8, TO = 3.2, HL0 = 1.9, HLD = 1.35;  // a page: the cards slide in, then each region is lit in turn (HLD s each) so there is time to read it
-function total() { return T0 + TP * Math.ceil(D.rows.length / 5) + TO; }
+const pages = () => Math.ceil(D.rows.length / PER), total = () => T0 + pages() * TP + TO;
+const fmt = v => { const r = Math.round(v); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r) + '°'; };
 
-function background(t) {  // a winter New Year evening: stars, a moon, snowy mountains, fir trees with lights, falling snow, a garland on top
-  const day = D && D.rows && D.rows.length && !D.rows[0].night;   // 22.12.2026 (the owner): the day film has a day sky and the sun, the night one the stars and the moon
-  const g = X.createLinearGradient(0, 0, 0, H);
-  if (day) { g.addColorStop(0, '#0f3f86'); g.addColorStop(0.45, '#2f6fb8'); g.addColorStop(0.8, '#6aa3df'); g.addColorStop(1, '#cfe4fa'); }
-  else { g.addColorStop(0, '#071a38'); g.addColorStop(0.45, '#163c7a'); g.addColorStop(0.8, '#3d6db3'); g.addColorStop(1, '#a9c8ee'); }
-  X.fillStyle = g; X.fillRect(0, 0, W, H);
-  if (!day) SPR.stars.forEach(s => { X.globalAlpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.w + s.p)); X.fillStyle = '#fff'; X.beginPath(); X.arc(s.x, s.y, s.r, 0, 7); X.fill(); });
+// the palettes: one place for every colour (day light, night navy)
+const PAL = {
+  day: { bg: ['#9fd0fb', '#cfe7fd', '#f1f8ff'], card: 'rgba(255,255,255,0.94)', edge: 'rgba(20,35,58,0.10)', ink: '#14233a', mute: '#4d6079', grid: 'rgba(20,35,58,0.10)',
+         cold: '#1f78d1', warm: '#e0701b', zero: '#7a8aa0', hl: '#f2a900', head: '#14233a', date: '#b5651d', hill: ['#e9f2fb', '#d5e5f6', '#c3d8ef'] },
+  night: { bg: ['#06152f', '#0f2a57', '#1c447f'], card: 'rgba(12,30,64,0.92)', edge: 'rgba(255,255,255,0.10)', ink: '#ffffff', mute: '#a8bbd8', grid: 'rgba(255,255,255,0.10)',
+           cold: '#7cc4ff', warm: '#ffb067', zero: '#c9d4e6', hl: '#ffc93c', head: '#ffffff', date: '#ffd29c', hill: ['#203d6b', '#1a345e', '#142b50'] },
+};
+const tcol = v => Math.round(v) < 0 ? P.cold : Math.round(v) > 0 ? P.warm : P.zero;
+function seasonHills() {   // the scenery's colours by the season (only the low hills at the very bottom)
+  const s = D.season; if (s === 'winter') return P.hill;
+  if (s === 'spring') return D.theme === 'day' ? ['#cfe9c5', '#b5dca8', '#9fcf92'] : ['#1f4a3e', '#1a4035', '#15362d'];
+  if (s === 'summer') return D.theme === 'day' ? ['#e8dcb0', '#d9c98f', '#cbb877'] : ['#3d3a2a', '#353224', '#2c2a1e'];
+  return D.theme === 'day' ? ['#efd2ae', '#e2bb8c', '#d3a46f'] : ['#3f2f25', '#36281f', '#2d211a'];
+}
+
+function background(t) {
+  const g = X.createLinearGradient(0, 0, 0, H); P.bg.forEach((c, i) => g.addColorStop(i / (P.bg.length - 1), c)); X.fillStyle = g; X.fillRect(0, 0, W, H);
+  if (D.theme === 'night') SPR.stars.forEach(s => { X.globalAlpha = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * s.w + s.p)); X.fillStyle = '#fff'; X.beginPath(); X.arc(s.x, s.y, s.r, 0, 7); X.fill(); });
   X.globalAlpha = 1;
-  // the moon and its glow
-  const mx = W * 0.87, my = 262 + Math.sin(t * 0.25) * 5, gl = X.createRadialGradient(mx, my, 0, mx, my, 420);   // to the right of the title (the title keeps its width short of it)
-  if (day) {
-    gl.addColorStop(0, 'rgba(255,226,150,0.55)'); gl.addColorStop(0.3, 'rgba(255,214,120,0.14)'); gl.addColorStop(1, 'rgba(255,214,120,0)'); X.fillStyle = gl; X.fillRect(0, 0, W, H);
-    X.save(); X.translate(mx, my); X.rotate(t * 0.15); X.strokeStyle = 'rgba(255,214,110,0.75)'; X.lineWidth = 6; X.lineCap = 'round';
-    for (let k = 0; k < 12; k++) { X.rotate(Math.PI / 6); X.beginPath(); X.moveTo(0, 58); X.lineTo(0, 74 + 6 * Math.sin(t * 2 + k)); X.stroke(); }
-    X.restore(); X.fillStyle = '#FFC93C'; X.beginPath(); X.arc(mx, my, 44, 0, 7); X.fill();
-  } else {
-    gl.addColorStop(0, 'rgba(220,235,255,0.42)'); gl.addColorStop(0.25, 'rgba(200,220,255,0.12)'); gl.addColorStop(1, 'rgba(200,220,255,0)'); X.fillStyle = gl; X.fillRect(0, 0, W, H);
-    X.fillStyle = '#f4f8ff'; X.beginPath(); X.arc(mx, my, 46, 0, 7); X.fill(); X.fillStyle = 'rgba(180,200,230,0.35)'; [[-13, -8, 9], [12, 10, 7], [4, -18, 5]].forEach(([a, b, r]) => { X.beginPath(); X.arc(mx + a, my + b, r, 0, 7); X.fill(); });
+  // the low hills: below the cards' area (from y 1730), never under a number
+  seasonHills().forEach((col, li) => { const r = rnd(5 + li), y0 = 1760 + li * 40;
+    X.fillStyle = col; X.beginPath(); X.moveTo(0, H); for (let x = -30; x <= W + 30; x += 40) X.lineTo(x, y0 - 34 * Math.abs(Math.sin(x * 0.006 + li * 1.7)) - 10 * r()); X.lineTo(W, H); X.fill(); });
+  if (D.festive) {   // the New Year: a light garland on top and two small trees at the bottom corners (15.12–14.01)
+    const GC = ['#ff5a5a', '#ffd34d', '#5ee08a', '#5ab4ff', '#ff8ad8'];
+    X.strokeStyle = D.theme === 'day' ? 'rgba(20,60,40,0.55)' : 'rgba(180,210,190,0.45)'; X.lineWidth = 2; X.beginPath();
+    for (let x = 0; x <= W; x += 12) { const y = 14 + 14 * Math.abs(Math.sin(x / W * Math.PI * 3)); x ? X.lineTo(x, y) : X.moveTo(x, y); } X.stroke();
+    for (let i = 0; i < 16; i++) { const x = (i + 0.5) * W / 16, y = 22 + 14 * Math.abs(Math.sin(x / W * Math.PI * 3)), on = 0.6 + 0.4 * Math.sin(t * 2.5 + i * 1.7);
+      X.globalAlpha = on; X.fillStyle = GC[i % 5]; X.beginPath(); X.ellipse(x, y, 5, 7, 0, 0, 7); X.fill(); }
+    X.globalAlpha = 1;
+    [[70, 1840, 70], [1010, 1845, 62]].forEach(([x, y, s]) => { X.fillStyle = D.theme === 'day' ? '#2f6b4f' : '#1d4a39';
+      for (let k = 0; k < 3; k++) { const w = s * (0.9 - k * 0.22), yy = y - k * s * 0.38; X.beginPath(); X.moveTo(x - w / 2, yy); X.lineTo(x + w / 2, yy); X.lineTo(x, yy - s * 0.55); X.fill(); }
+      X.fillStyle = '#ffc94a'; X.beginPath(); X.arc(x, y - s * 1.32, s * 0.06, 0, 7); X.fill(); });
   }
-  SPR.clouds.forEach((c, j) => { const x = ((j * 430 + t * (14 + j * 5)) % (W + 900)) - 700, y = 220 + j * 300; X.globalAlpha = 0.14 + 0.06 * (j % 2); X.drawImage(c, x, y, c.width * 1.6, c.height * 1.6); });
+  if (D.snowAny) SPR.snow.forEach(f => { const y = (f.y + t * f.v) % (H + 40) - 20, x = f.x + Math.sin(t * f.w + f.p) * 12;   // only when snow is in the forecast: few, slow, faint
+    X.globalAlpha = f.o; X.fillStyle = D.theme === 'day' ? '#ffffff' : '#e8f0ff'; X.beginPath(); X.arc((x + W) % W, y, f.r, 0, 7); X.fill(); });
   X.globalAlpha = 1;
-  // snowy mountains: white on top, fading into the blue of the evening lower down
-  [[0.875, '#3a5f93', 120], [0.905, '#2c4c7c', 95], [0.935, '#203c66', 70]].forEach(([y0, col, amp], li) => {
-    const r = rnd(7 + li), top = H * y0 - amp - 26; const mg = X.createLinearGradient(0, top, 0, H * y0 + 40);
-    mg.addColorStop(0, '#f2f7ff'); mg.addColorStop(0.35, li ? '#c9d9ef' : '#dbe7f7'); mg.addColorStop(0.75, col); mg.addColorStop(1, col);
-    X.fillStyle = mg; X.beginPath(); X.moveTo(0, H); for (let x = -40; x <= W + 40; x += 36) X.lineTo(x, H * y0 - amp * Math.abs(Math.sin(x * 0.005 + li * 2.1)) - 26 * r()); X.lineTo(W, H); X.fill(); });
-  // the snowy ground
-  const sg = X.createLinearGradient(0, H * 0.93, 0, H); sg.addColorStop(0, '#d3e2f5'); sg.addColorStop(1, '#7d9fcf'); X.fillStyle = sg; X.beginPath(); X.moveTo(0, H);
-  for (let x = 0; x <= W; x += 30) X.lineTo(x, H * 0.935 - 14 * Math.sin(x * 0.008)); X.lineTo(W, H); X.fill();
-  // fir trees with blinking lights
-  SPR.trees.forEach(tr => { const { x, y, s } = tr; X.fillStyle = '#123b2e';
-    for (let k = 0; k < 3; k++) { const w = s * (0.9 - k * 0.22), yy = y - k * s * 0.42; X.beginPath(); X.moveTo(x - w / 2, yy); X.lineTo(x + w / 2, yy); X.lineTo(x, yy - s * 0.62); X.fill();
-      X.fillStyle = 'rgba(245,250,255,0.9)'; X.beginPath(); X.moveTo(x - w / 2, yy); X.lineTo(x - w / 4, yy - s * 0.12); X.lineTo(x, yy - s * 0.04); X.lineTo(x + w / 4, yy - s * 0.12); X.lineTo(x + w / 2, yy); X.fill(); X.fillStyle = '#123b2e'; }
-    if (D && D.festive) tr.l.forEach((L, k) => { const on = 0.5 + 0.5 * Math.sin(t * 3 + L.p); X.globalAlpha = 0.35 + 0.65 * on; X.fillStyle = L.c; X.beginPath(); X.arc(x + L.dx * s, y + L.dy * s, s * 0.03, 0, 7); X.fill(); });
-    X.globalAlpha = 1; if (D && D.festive) { X.fillStyle = '#FFC94A'; X.beginPath(); X.arc(x, y - s * 1.45, s * 0.05, 0, 7); X.fill(); } });
-  // falling snow, three depths
-  SPR.snow.forEach(f => { const y = (f.y + t * f.v) % (H + 40) - 20, x = f.x + Math.sin(t * f.w + f.p) * f.a; X.globalAlpha = f.o; X.fillStyle = '#fff'; X.beginPath(); X.arc((x + W) % W, y, f.r, 0, 7); X.fill(); });
-  X.globalAlpha = 1;
-  // a garland along the top edge, gently swaying (only in the New Year season: D.festive, 15.12–14.01)
-  if (!(D && D.festive)) return;
-  X.strokeStyle = 'rgba(20,40,30,0.9)'; X.lineWidth = 3; X.beginPath();
-  for (let x = 0; x <= W; x += 12) { const y = 24 + 26 * Math.abs(Math.sin(x / W * Math.PI * 3)) + Math.sin(t * 1.2) * 3; x ? X.lineTo(x, y) : X.moveTo(x, y); } X.stroke();
-  const GC = ['#ff5a5a', '#ffd34d', '#5ee08a', '#5ab4ff', '#ff8ad8'];
-  for (let i = 0; i < 18; i++) { const x = (i + 0.5) * W / 18, y = 24 + 26 * Math.abs(Math.sin(x / W * Math.PI * 3)) + Math.sin(t * 1.2) * 3 + 10, on = 0.5 + 0.5 * Math.sin(t * 4 + i * 1.7);
-    const gg = X.createRadialGradient(x, y, 0, x, y, 26); gg.addColorStop(0, GC[i % 5]); gg.addColorStop(1, 'rgba(0,0,0,0)'); X.globalAlpha = 0.25 + 0.55 * on; X.fillStyle = gg; X.fillRect(x - 26, y - 26, 52, 52);
-    X.globalAlpha = 1; X.fillStyle = GC[i % 5]; X.beginPath(); X.ellipse(x, y, 7, 10, 0, 0, 7); X.fill(); }
 }
-function glass(x, y, w, h, r = 34, a = 0.18) {
-  X.save(); X.beginPath(); X.roundRect(x, y, w, h, r); X.fillStyle = `rgba(255,255,255,${a})`; X.fill(); X.strokeStyle = 'rgba(255,255,255,0.35)'; X.lineWidth = 2; X.stroke(); X.restore();
+function sky(x, y, t) {   // the sun by day, the moon by night — beside the title, never on it
+  if (D.theme === 'day') {
+    const gl = X.createRadialGradient(x, y, 0, x, y, 150); gl.addColorStop(0, 'rgba(255,214,110,0.45)'); gl.addColorStop(1, 'rgba(255,214,110,0)'); X.fillStyle = gl; X.fillRect(x - 150, y - 150, 300, 300);
+    X.save(); X.translate(x, y); X.rotate(t * 0.12); X.strokeStyle = '#ffb627'; X.lineWidth = 5; X.lineCap = 'round';
+    for (let k = 0; k < 12; k++) { X.rotate(Math.PI / 6); X.beginPath(); X.moveTo(0, 46); X.lineTo(0, 58); X.stroke(); } X.restore();
+    X.fillStyle = '#ffc93c'; X.beginPath(); X.arc(x, y, 34, 0, 7); X.fill();
+  } else {
+    const gl = X.createRadialGradient(x, y, 0, x, y, 140); gl.addColorStop(0, 'rgba(210,225,255,0.35)'); gl.addColorStop(1, 'rgba(210,225,255,0)'); X.fillStyle = gl; X.fillRect(x - 140, y - 140, 280, 280);
+    X.fillStyle = '#eef3ff'; X.beginPath(); X.arc(x, y, 34, 0, 7); X.fill(); X.fillStyle = 'rgba(170,190,225,0.45)'; [[-10, -7, 7], [9, 8, 5], [3, -14, 4]].forEach(([a, b, r]) => { X.beginPath(); X.arc(x + a, y + b, r, 0, 7); X.fill(); });
+  }
 }
-let MARK = null;   // 22.12.2026: the Osmon mark «Halqa» (assets/brand/mark.png) — the brand standard; the drawn spiral only if the picture is missing
-function logo(x, y, s, ink = '#fff') {
-  if (MARK) { const d = s * 2.2; X.drawImage(MARK, x - d / 2, y - d / 2, d, d); return; }
-  X.save(); X.translate(x, y); X.lineCap = 'round'; X.strokeStyle = ink;
-  for (const r of [0.42, 0.7, 0.98]) { X.lineWidth = s * 0.14; X.beginPath(); X.arc(0, 0, r * s, -Math.PI * 0.25 + 0.55, -Math.PI * 0.25 - 0.55 + Math.PI * 2); X.stroke(); }
-  X.fillStyle = '#FFB020'; X.beginPath(); X.arc(0, 0, s * 0.2, 0, 7); X.fill(); X.restore();
+function logo(x, y, s) { if (MARK) { const d = s * 2.2; X.drawImage(MARK, x - d / 2, y - d / 2, d, d); } }
+function fitText(txt, x, y, maxw, weight, size, lines = 1, lh = 1.12) {   // always fits: wraps into `lines` lines and shrinks until every line is within maxw
+  let fs = size, L;
+  for (; fs >= 16; fs -= 2) {
+    X.font = `${weight} ${fs}px Inter, sans-serif`; const words = String(txt).split(' '); L = []; let cur = '';
+    for (const w of words) { const t2 = cur ? cur + ' ' + w : w; if (X.measureText(t2).width > maxw && cur) { L.push(cur); cur = w; } else cur = t2; }
+    if (cur) L.push(cur); if (L.length <= lines && L.every(l => X.measureText(l).width <= maxw)) break;
+  }
+  L.forEach((l, i) => X.fillText(l, x, y + i * fs * lh)); return L.length * fs * lh;
 }
-function icon(code, x, y, s, t, night) {  // animated: the sun turns, the cloud floats, drops and flakes fall, lightning flashes
+function icon(code, x, y, s, t, night) {   // the weather icons, animated softly
   X.save(); X.translate(x, y);
   const clear = code <= 1, part = code === 2 || code === 3, fog = code === 45 || code === 48, snow = [71, 73, 75, 77, 85, 86].includes(code), rain = !snow && code >= 51 && code < 95, storm = code >= 95;
-  if ((clear || part) && night) {  // at night: the moon (a crescent), never the sun
-    const mx = part ? s * 0.22 : 0, my = part ? -s * 0.2 : 0, R = s * 0.32; X.save(); X.shadowColor = 'rgba(200,215,255,0.7)'; X.shadowBlur = s * 0.25; X.fillStyle = '#EAF0FF'; X.beginPath(); X.arc(mx, my, R, 0, 7); X.fill(); X.restore();
-    X.save(); X.beginPath(); X.arc(mx, my, R, 0, 7); X.clip(); X.fillStyle = 'rgba(40,52,92,0.92)'; X.beginPath(); X.arc(mx + R * 0.5, my - R * 0.18, R * 0.82, 0, 7); X.fill(); X.restore();
-  } else if (clear || part) { X.save(); if (part) X.translate(s * 0.22, -s * 0.2); X.rotate(t * 0.8); X.fillStyle = '#FFB020';
-    for (let r = 0; r < 10; r++) { X.rotate(Math.PI / 5); X.beginPath(); X.roundRect(s * 0.38, -s * 0.035, s * 0.16, s * 0.07, s * 0.03); X.fill(); }
-    X.restore(); X.fillStyle = '#FFC94A'; X.beginPath(); X.arc(part ? s * 0.22 : 0, part ? -s * 0.2 : 0, s * 0.3, 0, 7); X.fill(); }
-  if (!clear) { const bob = Math.sin(t * 2.2) * s * 0.03; X.fillStyle = rain || storm || snow ? '#d7e0ea' : '#ffffff';
-    for (const [dx, dy, r] of [[-0.28, 0.08, 0.24], [0.02, -0.06, 0.32], [0.3, 0.1, 0.22], [0.0, 0.16, 0.26]]) { X.beginPath(); X.arc(dx * s, dy * s + bob, r * s, 0, 7); X.fill(); } }
-  if (rain || storm) { X.strokeStyle = '#4ea3ff'; X.lineWidth = s * 0.06; X.lineCap = 'round';
-    for (let j = 0; j < 4; j++) { const ph = (t * 1.6 + j * 0.27) % 1; X.globalAlpha = 1 - ph; X.beginPath(); X.moveTo((-0.3 + 0.2 * j) * s, s * (0.42 + ph * 0.3)); X.lineTo((-0.34 + 0.2 * j) * s, s * (0.56 + ph * 0.3)); X.stroke(); } X.globalAlpha = 1; }
-  if (snow) { X.fillStyle = '#fff'; for (let j = 0; j < 4; j++) { const ph = (t * 0.7 + j * 0.25) % 1; X.globalAlpha = 1 - ph; X.beginPath(); X.arc((-0.3 + 0.2 * j) * s + Math.sin(t * 3 + j) * 4, s * (0.45 + ph * 0.35), s * 0.06, 0, 7); X.fill(); } X.globalAlpha = 1; }
-  if (storm && (t * 2) % 2 < 0.25) { X.fillStyle = '#FFB020'; X.beginPath(); X.moveTo(0, s * 0.25); X.lineTo(-s * 0.12, s * 0.55); X.lineTo(s * 0.02, s * 0.53); X.lineTo(-s * 0.06, s * 0.85); X.lineTo(s * 0.16, s * 0.45); X.lineTo(s * 0.02, s * 0.47); X.fill(); }
-  if (fog) { X.strokeStyle = 'rgba(255,255,255,0.9)'; X.lineWidth = s * 0.07; X.lineCap = 'round'; for (let j = 0; j < 3; j++) { const o = Math.sin(t * 1.5 + j) * s * 0.08; X.beginPath(); X.moveTo(-s * 0.45 + o, s * (0.38 + 0.15 * j)); X.lineTo(s * 0.45 + o, s * (0.38 + 0.15 * j)); X.stroke(); } }
+  if ((clear || part) && night) { const mx = part ? s * 0.2 : 0, my = part ? -s * 0.18 : 0, R = s * 0.3; X.fillStyle = '#e6edff'; X.beginPath(); X.arc(mx, my, R, 0, 7); X.fill();
+    X.save(); X.beginPath(); X.arc(mx, my, R, 0, 7); X.clip(); X.fillStyle = D.theme === 'day' ? '#ffffff' : '#0c1e40'; X.beginPath(); X.arc(mx + R * 0.5, my - R * 0.2, R * 0.82, 0, 7); X.fill(); X.restore(); }
+  else if (clear || part) { X.save(); if (part) X.translate(s * 0.2, -s * 0.18); X.rotate(t * 0.6); X.fillStyle = '#ffa81c';
+    for (let r = 0; r < 10; r++) { X.rotate(Math.PI / 5); X.beginPath(); X.roundRect(s * 0.34, -s * 0.03, s * 0.14, s * 0.06, s * 0.03); X.fill(); }
+    X.restore(); X.fillStyle = '#ffc23a'; X.beginPath(); X.arc(part ? s * 0.2 : 0, part ? -s * 0.18 : 0, s * 0.27, 0, 7); X.fill(); }
+  if (!clear) { X.fillStyle = D.theme === 'day' ? '#b9c7d8' : '#d7e0ea';
+    for (const [dx, dy, r] of [[-0.26, 0.08, 0.22], [0.02, -0.05, 0.29], [0.28, 0.1, 0.2], [0.0, 0.15, 0.24]]) { X.beginPath(); X.arc(dx * s, dy * s, r * s, 0, 7); X.fill(); } }
+  if (rain || storm) { X.strokeStyle = '#2f8ef0'; X.lineWidth = s * 0.06; X.lineCap = 'round';
+    for (let j = 0; j < 3; j++) { const ph = (t * 1.2 + j * 0.33) % 1; X.globalAlpha = 1 - ph; X.beginPath(); X.moveTo((-0.2 + 0.2 * j) * s, s * (0.4 + ph * 0.25)); X.lineTo((-0.24 + 0.2 * j) * s, s * (0.52 + ph * 0.25)); X.stroke(); } X.globalAlpha = 1; }
+  if (snow) { X.fillStyle = D.theme === 'day' ? '#8fb3dc' : '#ffffff'; for (let j = 0; j < 3; j++) { const ph = (t * 0.5 + j * 0.33) % 1; X.globalAlpha = 1 - ph; X.beginPath(); X.arc((-0.2 + 0.2 * j) * s, s * (0.42 + ph * 0.3), s * 0.06, 0, 7); X.fill(); } X.globalAlpha = 1; }
+  if (storm) { X.fillStyle = '#ffb020'; X.beginPath(); X.moveTo(0, s * 0.22); X.lineTo(-s * 0.1, s * 0.5); X.lineTo(s * 0.02, s * 0.48); X.lineTo(-s * 0.05, s * 0.75); X.lineTo(s * 0.14, s * 0.42); X.lineTo(s * 0.02, s * 0.44); X.fill(); }
+  if (fog) { X.strokeStyle = D.theme === 'day' ? '#9fb0c4' : 'rgba(255,255,255,0.85)'; X.lineWidth = s * 0.06; X.lineCap = 'round'; for (let j = 0; j < 3; j++) { X.beginPath(); X.moveTo(-s * 0.4, s * (0.34 + 0.13 * j)); X.lineTo(s * 0.4, s * (0.34 + 0.13 * j)); X.stroke(); } }
   X.restore();
 }
-function header(a) {
-  X.globalAlpha = a; logo(96, 110, 34); X.fillStyle = '#fff'; X.font = '800 46px Inter, sans-serif'; X.fillText('osmon', 150, 126);
-  X.textAlign = 'right'; X.font = '700 30px Inter, sans-serif'; X.fillStyle = '#ffd29c'; X.fillText(D.date, W - 60, 124); X.textAlign = 'left'; X.globalAlpha = 1;
+
+function topbar() {   // the logo and the ONE date (the night: both dates, 22–23.12.2026)
+  logo(78, 88, 30); X.fillStyle = P.head; X.font = '800 44px Inter, sans-serif'; X.textAlign = 'left'; X.fillText('osmon', 124, 104);
+  X.textAlign = 'right'; X.font = '700 32px Inter, sans-serif'; X.fillStyle = P.date; X.fillText(D.date, W - 48, 102); X.textAlign = 'left';
 }
-function footer() {
-  X.textAlign = 'center'; X.font = '600 28px Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.9)';
-  X.save(); X.shadowColor = 'rgba(8,24,52,0.85)'; X.shadowBlur = 10; X.fillStyle = '#fff'; X.fillText(D.foot || 'Bot: @ObHavo_ECMWF_bot · Kanal: @osmon_obhavo', W / 2, H - 70); X.restore(); X.textAlign = 'left';
+function footer(a = 1) {   // the channel and the bot, the update time and the source — small, on the scenery
+  X.globalAlpha = a; X.textAlign = 'center'; X.fillStyle = P.head; X.font = '700 28px Inter, sans-serif'; X.fillText(D.lab.links, W / 2, 1852);
+  X.font = '500 21px Inter, sans-serif'; X.fillStyle = P.mute; X.fillText(`${D.upd} · ${D.src}`, W / 2, 1890); X.textAlign = 'left'; X.globalAlpha = 1;
 }
-// text that always fits: wraps into up to `lines` lines, and shrinks the font until every line is within `maxw`
-function fitText(txt, x, y, maxw, weight, size, lines = 1, lh = 1.12) {
-  let fs = size, L;
-  for (; fs >= 18; fs -= 2) {
-    X.font = `${weight} ${fs}px Inter, sans-serif`;
-    const words = String(txt).split(' '); L = []; let cur = '';
-    for (const w of words) { const t2 = cur ? cur + ' ' + w : w; if (X.measureText(t2).width > maxw && cur) { L.push(cur); cur = w; } else cur = t2; }
-    if (cur) L.push(cur);
-    if (L.length <= lines && L.every(l => X.measureText(l).width <= maxw)) break;
-  }
-  L.forEach((l, i) => X.fillText(l, x, y + i * fs * lh));
-  return L.length * fs * lh;  // the height used
-}
+
 function cover(t) {
-  const a = ease(t / 0.8), out = clamp((T0 - t) / 0.5, 0, 1);
-  if (D.geo) {   // 22.12.2026: the map of Uzbekistan instead of the big logo
-    const g = D.geo, P = q => [g.x0 + (q[0] - g.lon0) * g.k, g.y0 - (q[1] - g.lat0) * g.k * g.ky];
-    X.save(); X.globalAlpha = out; X.lineJoin = 'round';
-    X.strokeStyle = 'rgba(255,255,255,0.18)'; X.lineWidth = 2; g.adm.forEach(r => { X.beginPath(); r.forEach((q, i) => { const [px, py] = P(q); i ? X.lineTo(px, py) : X.moveTo(px, py); }); X.stroke(); });
-    const dr = ease(t / 1.4);
-    g.uz.forEach(r => { const n = Math.max(2, Math.floor(r.length * dr)); X.beginPath(); for (let i = 0; i < n; i++) { const [px, py] = P(r[i]); i ? X.lineTo(px, py) : X.moveTo(px, py); }
-      if (dr >= 1) X.closePath(); X.fillStyle = `rgba(255,255,255,${0.08 * dr})`; if (dr >= 1) X.fill(); X.strokeStyle = '#ffd29c'; X.lineWidth = 5; X.shadowColor = 'rgba(255,200,120,0.7)'; X.shadowBlur = 14; X.stroke(); X.shadowBlur = 0; });
-    g.pts.forEach((q, i) => { const f = ease((t - 0.5 - i * 0.07) / 0.35); if (f <= 0) return; const [px, py] = P(q), pul = 1 + 0.25 * Math.sin(t * 6 + i);
-      X.globalAlpha = out * f; X.fillStyle = 'rgba(255,201,60,0.35)'; X.beginPath(); X.arc(px, py, 18 * pul * f, 0, 7); X.fill(); X.fillStyle = '#FFC93C'; X.beginPath(); X.arc(px, py, 8 * f, 0, 7); X.fill(); });
+  const out = 1 - smooth((t - (T0 - 0.45)) / 0.45);
+  X.globalAlpha = out; topbar();
+  if (D.geo) {   // the map of Uzbekistan (the 14 regions and their outline from one source): the outline draws itself, the 15 cities light up
+    const g = D.geo, Q = q => [g.x0 + (q[0] - g.lon0) * g.k, g.y0 - (q[1] - g.lat0) * g.k * g.ky], dr = ease(t / 1.3);
+    X.save(); X.lineJoin = 'round'; X.strokeStyle = D.theme === 'day' ? 'rgba(20,35,58,0.18)' : 'rgba(255,255,255,0.18)'; X.lineWidth = 2;
+    g.adm.forEach(r => { X.beginPath(); r.forEach((q, i) => { const [px, py] = Q(q); i ? X.lineTo(px, py) : X.moveTo(px, py); }); X.stroke(); });
+    g.uz.forEach(r => { const n = Math.max(2, Math.floor(r.length * dr)); X.beginPath(); for (let i = 0; i < n; i++) { const [px, py] = Q(r[i]); i ? X.lineTo(px, py) : X.moveTo(px, py); }
+      if (dr >= 1) { X.closePath(); X.fillStyle = D.theme === 'day' ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.06)'; X.fill(); }
+      X.strokeStyle = D.theme === 'day' ? '#e0701b' : '#ffd29c'; X.lineWidth = 4; X.stroke(); });
+    g.pts.forEach((q, i) => { const f = ease((t - 0.5 - i * 0.06) / 0.3); if (f <= 0) return; const [px, py] = Q(q); X.globalAlpha = out * f;
+      X.fillStyle = 'rgba(255,190,50,0.35)'; X.beginPath(); X.arc(px, py, 15 * f, 0, 7); X.fill(); X.fillStyle = '#ffb627'; X.beginPath(); X.arc(px, py, 7 * f, 0, 7); X.fill(); });
     X.restore();
-  } else { X.globalAlpha = out; logo(W / 2, H * 0.30 - (1 - a) * 60, 120 * (0.8 + 0.2 * a)); }
-  X.textAlign = 'center'; X.fillStyle = '#fff'; X.globalAlpha = out * a; const th = fitText(D.title, W / 2, H * (D.geo ? 0.545 : 0.47), W - 120, 800, 92, 2), dy = th - 92 * 1.12;
-  X.fillStyle = '#FFB020'; X.globalAlpha = out * ease((t - 0.4) / 0.8); fitText(D.sub, W / 2, H * (D.geo ? 0.605 : 0.53) + dy, W - 120, 700, 54);
-  X.fillStyle = 'rgba(255,255,255,0.85)'; X.globalAlpha = out * ease((t - 0.8) / 0.8); fitText(D.lead, W / 2, H * (D.geo ? 0.66 : 0.585) + dy, W - 120, 600, 34, 2);
-  X.textAlign = 'left'; X.globalAlpha = 1;
+  }
+  X.globalAlpha = out * ease((t - 0.2) / 0.6); X.textAlign = 'center'; X.fillStyle = P.head; const th = fitText(D.title, W / 2, 1060, W - 140, 800, 80, 2);
+  X.fillStyle = P.date; X.font = '700 46px Inter, sans-serif'; X.fillText(D.period, W / 2, 1060 + th + 24);
+  X.fillStyle = P.mute; X.font = '600 32px Inter, sans-serif'; X.fillText(D.lab.lead, W / 2, 1060 + th + 84); X.textAlign = 'left'; X.globalAlpha = 1;
+  sky(940, 220, t); footer(out);
+}
+
+function card(r, x, y, w, h, t, lit) {
+  // the card: solid enough to read on any background; the lit one a thin frame (no heavy glow), the others unchanged
+  X.save(); X.shadowColor = 'rgba(0,0,0,0.18)'; X.shadowBlur = 12; X.shadowOffsetY = 3; X.beginPath(); X.roundRect(x, y, w, h, 26); X.fillStyle = P.card; X.fill(); X.restore();
+  X.beginPath(); X.roundRect(x, y, w, h, 26); X.strokeStyle = lit > 0 ? P.hl : P.edge; X.lineWidth = lit > 0 ? 2 + 2 * lit : 1.5; if (lit > 0) { X.save(); X.shadowColor = P.hl; X.shadowBlur = 6 * lit; X.stroke(); X.restore(); } else X.stroke();
+  // the name (always inside), the conditions with an icon, the second value
+  X.fillStyle = P.ink; fitText(r.name, x + 30, y + 54, w - 330, 800, 40);
+  icon(r.code, x + 52, y + 96, 50, t, D.theme === 'night');
+  X.font = '600 27px Inter, sans-serif'; X.fillStyle = P.ink;
+  const pr = r.p >= 20 ? `${r.snow ? D.lab.snow : D.lab.rain} ${Math.round(r.p)}%` + (r.mm >= 0.1 ? ` · ${r.mm < 1 ? r.mm.toFixed(1).replace('.', ',') : Math.round(r.mm)} ${D.lab.mm}` : '') : D.lab.dry;
+  X.fillText(pr, x + 92, y + 106); X.fillStyle = P.mute; X.font = '500 24px Inter, sans-serif'; X.fillText(`${D.lab.sec} ${fmt(r.sec)}`, x + 92, y + 140);
+  // the main value: the night's minimum / the day's maximum, large, with what it is and when (from the hourly data)
+  const cnt = ease((t - 0.2) / 0.8), mv = r.main * cnt; X.textAlign = 'right'; X.font = '800 70px Inter, sans-serif'; X.fillStyle = tcol(r.main); X.fillText(fmt(mv), x + w - 30, y + 78);
+  X.font = '600 23px Inter, sans-serif'; X.fillStyle = P.mute; X.fillText(`${D.lab.main} · ${r.at}`, x + w - 30, y + 112); X.textAlign = 'left';
+  // the hourly chart: the line through every hour (so it reaches the real extreme), values and HH:MM every 3 hours
+  const hs = r.hours, n = hs.length; if (n < 2) return;
+  const x0 = x + 56, x1 = x + w - 56, yt = y + 186, yb = y + 214, dx = (x1 - x0) / (n - 1), tv = hs.map(q => q.t), mn = Math.min(...tv), mx = Math.max(...tv);
+  const sy = v => mx > mn ? yb - (v - mn) / (mx - mn) * (yb - yt) : (yt + yb) / 2, rev = smooth((t - 0.35) / 1.1);
+  X.strokeStyle = P.grid; X.lineWidth = 1.5; X.setLineDash([5, 6]); X.beginPath(); X.moveTo(x0, yb + 6); X.lineTo(x1, yb + 6); X.stroke(); X.setLineDash([]);
+  X.save(); X.beginPath(); X.rect(x0 - 40, y + 140, (x1 - x0 + 80) * rev, h - 140); X.clip();
+  X.lineWidth = 5; X.lineCap = 'round'; X.lineJoin = 'round';
+  for (let k = 1; k < n; k++) { X.strokeStyle = tcol((tv[k - 1] + tv[k]) / 2); X.beginPath(); X.moveTo(x0 + (k - 1) * dx, sy(tv[k - 1])); X.lineTo(x0 + k * dx, sy(tv[k])); X.stroke(); }
+  hs.forEach((q, k) => { if (k % 3 !== 0 && k !== n - 1) return; const px = x0 + k * dx, py = sy(q.t);
+    X.fillStyle = tcol(q.t); X.beginPath(); X.arc(px, py, 7, 0, 7); X.fill(); X.fillStyle = P.card; X.beginPath(); X.arc(px, py, 3, 0, 7); X.fill();
+    X.textAlign = 'center'; X.font = '800 30px Inter, sans-serif'; X.fillStyle = tcol(q.t); X.fillText(fmt(q.t), px, py - 16);
+    X.font = '600 23px Inter, sans-serif'; X.fillStyle = P.mute; X.fillText(`${q.h}:00`, px, y + h - 14); });
+  // the real extreme when it falls between the 3-hour marks: a small ring on the line, its value and hour
+  const ki = r.ati; if (ki != null && ki % 3 !== 0 && ki !== n - 1) { const px = x0 + ki * dx, py = sy(tv[ki]); X.strokeStyle = tcol(tv[ki]); X.lineWidth = 3; X.beginPath(); X.arc(px, py, 9, 0, 7); X.stroke();
+  }   // its value and hour are written under the big number («Мин. ночью · 05:00»): no second label on the line
+  X.textAlign = 'left'; X.restore();
 }
 function page(pi, t) {
-  const rows = D.rows.slice(pi * 5, pi * 5 + 5), out = clamp((TP - t) / 0.45, 0, 1);
-  X.fillStyle = '#fff'; X.globalAlpha = ease(t / 0.5) * out; fitText(D.title, 60, 260, W - 300, 800, 58);   // short of the sun / moon
-  X.fillStyle = 'rgba(255,255,255,0.8)'; fitText(D.sub, 60, 312, W - 300, 600, 32); X.globalAlpha = 1;
-  rows.forEach((r, j) => {
-    const a = ease((t - 0.15 - j * 0.18) / 0.6), x = 50 + (1 - a) * 600, y = 372 + j * 272, w = W - 100, h = 256;
-    X.globalAlpha = a * out; X.save(); X.beginPath(); X.roundRect(x, y, w, h, 34); X.fillStyle = 'rgba(6,20,48,0.62)'; X.fill(); X.restore(); glass(x, y, w, h);  // a dark glass: readable over the snow too
-    X.fillStyle = '#fff'; fitText(r.name, x + 46, y + 98, w - 470, 800, 54);
-    // the chance of precipitation as a little bar
-    const pc = clamp(r.p, 0, 100), bw = 300 * ease((t - 0.5 - j * 0.18) / 0.8) * pc / 100;
-    X.fillStyle = 'rgba(255,255,255,0.22)'; X.beginPath(); X.roundRect(x + 46, y + 140, 300, 18, 9); X.fill();
-    X.fillStyle = r.snow ? '#c9b8ff' : '#4ea3ff'; if (bw > 1) { X.beginPath(); X.roundRect(x + 46, y + 140, bw, 18, 9); X.fill(); }
-    X.font = '700 28px Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.9)'; X.fillText(pc >= 20 ? `${r.snow ? D.lab.snow : D.lab.rain} ${Math.round(pc)}%` + (r.mm >= 0.1 ? ` · ${r.mm < 1 ? r.mm.toFixed(1).replace('.', ',') : Math.round(r.mm)} ${D.lab.mm}` : '') : D.lab.dry, x + 364, y + 158);
-    icon(r.code, x + w - 330, y + 108, 98, t + j * 0.3, r.night);
-    const cnt = ease((t - 0.3 - j * 0.18) / 0.9);
-    X.textAlign = 'right'; X.font = '800 76px Inter, sans-serif'; X.fillStyle = '#fff'; const hi = Math.round(r.hi * cnt);
-    X.fillText(`${hi > 0 ? '+' : ''}${hi}°`, x + w - 46, y + 118); X.font = '700 36px Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.75)'; const lo = Math.round(r.lo * cnt);
-    X.fillText(`${lo > 0 ? '+' : ''}${lo}°`, x + w - 46, y + 176);
-    X.font = '600 22px Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.6)'; const lw_ = X.measureText(`${lo > 0 ? '+' : ''}${lo}°`).width;   // 22.12.2026: what the numbers are (the big one, the small one)
-    X.font = '700 36px Inter, sans-serif'; const lw2 = X.measureText(`${lo > 0 ? '+' : ''}${lo}°`).width; X.font = '600 22px Inter, sans-serif';
-    X.fillText(D.lab.lo, x + w - 56 - lw2, y + 172); X.fillText(D.lab.hi, x + w - 46, y + 38); X.textAlign = 'left';
-    if (r.hours && r.hours.length > 2) {  // hour by hour: the temperature as a line, the chance of rain or snow as bars, every 3rd hour signed
-      const hs = r.hours, x0 = x + 46, x1 = x + w - 46, yt = y + 202, yb = y + 226, n = hs.length, dx = (x1 - x0) / (n - 1), rev = clamp((t - 0.8 - j * 0.18) / 1.2, 0, 1);
-      const tv = hs.map(q => q.t), tmn = Math.min(...tv), tmx = Math.max(...tv), sy = v => yb - 4 - (tmx > tmn ? (v - tmn) / (tmx - tmn) : 0.5) * (yb - yt - 8);
-      X.save(); X.beginPath(); X.rect(x0 - 30, y + 168, (x1 - x0 + 60) * rev, 90); X.clip();
-      hs.forEach((q, k) => { if (q.p >= 10) { X.fillStyle = r.snow ? `rgba(201,184,255,${0.25 + q.p / 160})` : `rgba(78,163,255,${0.25 + q.p / 160})`; const bh = (yb - yt) * 0.6 * q.p / 100; X.fillRect(x0 + k * dx - dx * 0.35, yb - bh, dx * 0.7, bh); } });
-      X.strokeStyle = '#FFB020'; X.lineWidth = 4; X.lineJoin = 'round'; X.beginPath(); hs.forEach((q, k) => k ? X.lineTo(x0 + k * dx, sy(q.t)) : X.moveTo(x0, sy(q.t))); X.stroke();
-      X.font = '700 21px Inter, sans-serif'; X.textAlign = 'center';
-      hs.forEach((q, k) => { if (k % 3 === 0 || k === n - 1) { const tx = Math.round(q.t); X.textAlign = k === 0 ? 'left' : k === n - 1 ? 'right' : 'center'; const ox = k === 0 ? -6 : k === n - 1 ? 6 : 0; X.lineWidth = 4; X.strokeStyle = 'rgba(6,20,48,0.85)'; X.strokeText(`${tx > 0 ? '+' : ''}${tx}°`, x0 + k * dx + ox, sy(q.t) - 9); X.fillStyle = '#FFD27A'; X.fillText(`${tx > 0 ? '+' : ''}${tx}°`, x0 + k * dx + ox, sy(q.t) - 9); X.fillStyle = 'rgba(255,255,255,0.6)'; X.fillText(q.h, x0 + k * dx + ox, y + 249); X.fillStyle = '#FFB020'; X.beginPath(); X.arc(x0 + k * dx, sy(q.t), 5, 0, 7); X.fill(); } });
-      X.textAlign = 'left'; X.restore();
-    }
-    X.globalAlpha = 1;
+  topbar(); sky(950, 196, t);
+  X.fillStyle = P.head; fitText(D.title, 48, 200, W - 260, 800, 50); X.fillStyle = P.mute; X.font = '600 30px Inter, sans-serif'; X.fillText(D.lab.when, 48, 248);
+  const rows = D.rows.slice(pi * PER, pi * PER + PER), out = smooth((TP - t) / 0.4), hl = Math.floor((t - HL0) / HLD);
+  rows.forEach((r, j) => {   // in: up and in, one after another; out: a soft fade to the next page
+    const a = ease((t - 0.08 * j) / 0.55), y = CY + j * (CH + CG) + (1 - a) * 60;
+    const lit = t >= HL0 && hl === j && t < TP - 0.4 ? smooth(Math.min((t - HL0 - j * HLD) / 0.25, (HL0 + (j + 1) * HLD - t) / 0.25)) : 0;
+    X.globalAlpha = a * out; card(r, 40, y, W - 80, CH, t, lit); X.globalAlpha = 1;
   });
-  // the region in turn: the others dim, the lit one gets a bright frame (one at a time, long enough to read)
-  const hi = Math.floor((t - HL0) / HLD);
-  if (t >= HL0 - 0.2 && t < TP - 0.4) {
-    const cur = clamp(hi, 0, rows.length - 1), f = clamp((t - HL0) / 0.25, 0, 1) * out; if (hi < rows.length) {
-      rows.forEach((r, j) => { const x = 50, y = 372 + j * 272, w = W - 100, h = 256; if (j !== cur) { X.save(); X.globalAlpha = 0.22 * out * Math.min(1, (t - HL0 + 0.2) / 0.3); X.fillStyle = '#04122a'; X.beginPath(); X.roundRect(x, y, w, h, 34); X.fill(); X.restore(); } });
-      const y = 372 + cur * 272; X.save(); X.globalAlpha = out; X.shadowColor = 'rgba(255,200,90,0.9)'; X.shadowBlur = 26; X.strokeStyle = '#FFD27A'; X.lineWidth = 7; X.beginPath(); X.roundRect(50, y, W - 100, 256, 34); X.stroke(); X.restore();
-    }
-  }
+  // the page indicator: 1/3 · Regions of Uzbekistan, and three dots
+  X.globalAlpha = out; X.textAlign = 'center'; X.font = '700 28px Inter, sans-serif'; X.fillStyle = P.head; X.fillText(`${pi + 1}/${pages()} · ${D.lab.page}`, W / 2, 1712);
+  for (let i = 0; i < pages(); i++) { X.fillStyle = i === pi ? P.hl : P.grid; X.beginPath(); X.roundRect(W / 2 - pages() * 22 + i * 44 + 6, 1728, i === pi ? 32 : 12, 10, 5); X.fill(); }
+  X.textAlign = 'left'; X.globalAlpha = 1; footer();
 }
 function outro(t) {
-  const a = ease(t / 0.7); X.globalAlpha = a;
-  logo(W / 2, H * 0.2, 110); X.textAlign = 'center'; X.fillStyle = '#fff'; X.font = '800 96px Inter, sans-serif'; X.fillText('osmon', W / 2, H * 0.33);
-  X.font = '700 34px Inter, sans-serif'; X.fillStyle = 'rgba(255,255,255,0.85)'; X.fillText(D.lab.more, W / 2, H * 0.385);
-  [['@ObHavo_ECMWF_bot', 0], ['@osmon_obhavo', 1]].forEach(([lab, i]) => { const x = W / 2 + (i ? 60 : -420), y = H * 0.44, s = 360;
-    glass(x - 20, y - 20, s + 40, s + 110, 30, 0.95); if (QR[i]) X.drawImage(QR[i], x, y, s, s);
-    X.fillStyle = '#0B2545'; X.font = '800 30px Inter, sans-serif'; X.fillText(lab, x + s / 2, y + s + 60); });
-  X.textAlign = 'left'; X.globalAlpha = 1;
+  const a = ease(t / 0.6); X.globalAlpha = a; topbar(); logo(W / 2, 560, 120 * (0.85 + 0.15 * a));
+  X.textAlign = 'center'; X.fillStyle = P.head; X.font = '800 96px Inter, sans-serif'; X.fillText('osmon', W / 2, 880);
+  X.fillStyle = P.mute; fitText(D.lab.cta, W / 2, 960, W - 160, 700, 40, 2);
+  const s = 230, gap = 90, xs = [W / 2 - s - gap / 2, W / 2 + gap / 2], labs = ['@ObHavo_ECMWF_bot', '@osmon_obhavo'];
+  QR.forEach((im, i) => { if (!im) return; const x = xs[i], y = 1110; X.fillStyle = '#fff'; X.beginPath(); X.roundRect(x - 16, y - 16, s + 32, s + 76, 22); X.fill();
+    X.drawImage(im, x, y, s, s); X.fillStyle = '#14233a'; X.font = '700 24px Inter, sans-serif'; X.fillText(labs[i], x + s / 2, y + s + 44); });
+  X.textAlign = 'left'; X.globalAlpha = 1; footer();
 }
+
 window.init = async (data) => {
-  D = data; SPR.clouds = [0, 1, 2, 3, 4, 5].map(i => cloudSprite(30 + i, 520, 220));
-  { const r = rnd(99); SPR.stars = Array.from({ length: 120 }, () => ({ x: r() * W, y: r() * H * 0.55, r: 0.8 + r() * 1.8, w: 1 + r() * 3, p: r() * 7 }));
-    SPR.snow = Array.from({ length: 170 }, () => { const d = r(); return { x: r() * W, y: r() * H, r: 1.5 + d * 4.5, v: 40 + d * 110, o: 0.35 + d * 0.55, a: 10 + d * 25, w: 0.5 + r(), p: r() * 7 }; });
-    const LC = ['#ff5a5a', '#ffd34d', '#5ab4ff', '#ff8ad8'];
-    SPR.trees = [[60, 1, 120], [160, 1, 90], [945, 1, 135], [1040, 1, 95]].map(([x, _, s]) => ({ x, y: H * 0.95, s, l: Array.from({ length: 9 }, (_, k) => ({ dx: (r() - 0.5) * 0.6 * (1 - k / 12), dy: -0.15 - k * 0.13, c: LC[k % 4], p: r() * 7 })) })); }
-  const load = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+  D = data; P = PAL[D.theme === 'day' ? 'day' : 'night'];
+  const r = rnd(99); SPR.stars = Array.from({ length: 90 }, () => ({ x: r() * W, y: r() * 1700, r: 0.7 + r() * 1.5, w: 0.6 + r() * 2, p: r() * 7 }));
+  SPR.snow = Array.from({ length: 45 }, () => { const d = r(); return { x: r() * W, y: r() * H, r: 1.4 + d * 2.6, v: 22 + d * 40, o: 0.25 + d * 0.35, w: 0.4 + r() * 0.6, p: r() * 7 }; });
+  const load = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
   QR = await Promise.all((D.qr || []).map(load)); MARK = D.mark ? await load(D.mark) : null; await document.fonts.ready; return Math.round(total() * FPS);
 };
-window.frame = (k) => {
-  const t = k / FPS; background(t); header(t < T0 ? 0 : 1);
+window.frame = (k) => {   // no black frame at the start or the end: the first frame is already the scene
+  const t = k / FPS; background(t);
   if (t < T0) cover(t);
   else if (t < total() - TO) { const pi = Math.floor((t - T0) / TP); page(pi, t - T0 - pi * TP); }
   else outro(t - (total() - TO));
-  footer();
-  const N = total(); const fa = Math.min(1, t / 0.4, (N - t) / 0.4); if (fa < 1) { X.fillStyle = `rgba(0,0,0,${1 - fa})`; X.fillRect(0, 0, W, H); }
   return true;
 };
 </script></body></html>
