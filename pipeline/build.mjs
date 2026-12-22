@@ -98,8 +98,11 @@ async function buildClouds(run, runTag, tReg, tGlo) {
   for (const h of steps) {
     const pg = await product(IR_PRODUCT, { base_time: run, step: h }, 'opencharts_global');
     const pr = await product(IR_PRODUCT, { base_time: run, step: h });
-    gG.push(pg ? irGlobal(readPng(await getBuffer(pg.href))) : null);
-    gR.push(pr ? irRegion(readPng(await getBuffer(pr.href))) : null);
+    // 22.12.2026: one image that does not come (charts.ecmwf.int, 22.12 02:42 UTC) is a gap filled from the step before — it no longer fails the whole forecast update
+    const soft = u => getBuffer(u).catch(e => { log(e.message); return null; });
+    const bg_ = pg ? await soft(pg.href) : null, br_ = pr ? await soft(pr.href) : null;
+    gG.push(bg_ ? irGlobal(readPng(bg_)) : null);
+    gR.push(br_ ? irRegion(readPng(br_)) : null);
     log('clouds', '+' + h + 'h', pg ? 'g' : '-', pr ? 'r' : '-');
   }
   const fill = a => a.map((v, i) => v || a.slice(0, i).reverse().find(Boolean) || a.find(Boolean));
@@ -203,9 +206,8 @@ async function main() {
     if (json?.data?.link?.href) {
       const rel = `meteo/${c.id}.png`;
       await fs.mkdir(path.join(OUT, 'meteo'), { recursive: true });
-      await fs.writeFile(path.join(OUT, rel), await getBuffer(json.data.link.href));
-      meteogram = rel;
-      log('meteogram', c.id);
+      const mb = await getBuffer(json.data.link.href).catch(e => { log(e.message); return null; });   // 22.12.2026: a missing meteogram is skipped, not fatal
+      if (mb) { await fs.writeFile(path.join(OUT, rel), mb); meteogram = rel; log('meteogram', c.id); }
     }
     cities.push({ ...c, gx: +gx.toFixed(2), gy: +gy.toFixed(2), meteogram });
   }
