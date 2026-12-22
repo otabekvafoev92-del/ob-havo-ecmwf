@@ -1,13 +1,14 @@
 // The menu of 22.12.2026: Uzbek and Russian × 4 territories × (3 layers × 3 periods + 2 weekly maps); today's weather; the channel album.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import W, { capOne, tgLen, CAP, briefShort, briefWeek, menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
+import W, { postWeek, weekUrls, capOne, tgLen, CAP, briefShort, briefWeek, menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
 
-const calls = []; let have = new Set(), json = null, stored = null, kvs = {}, fileId = null;
+const calls = []; let have = new Set(), wjson = null, json = null, stored = null, kvs = {}, fileId = null;
 globalThis.fetch = async (url, o = {}) => {
   url = String(url);
   if (o.method === 'HEAD') return { ok: have.has(url) };
   if (url.includes('short.json')) return { ok: !!json, json: async () => json };
+  if (url.includes('week.json')) return { ok: !!wjson, json: async () => wjson };
   const m = url.split('/').pop(), body = JSON.parse(o.body || '{}'); calls.push({ m, body });
   return { json: async () => ({ ok: true, result: { message_id: 7, ...(fileId && m === 'sendVideo' ? { video: { file_id: fileId } } : {}) } }) };
 };
@@ -98,4 +99,17 @@ test('under every post: the information block as a quote, inside the caption (�
   const c = capBoth(long); assert.ok(tgLen(c) <= CAP, tgLen(c)); assert.ok(c.includes('<blockquote expandable>') && c.includes('Узгидромет') && c.includes('O‘zgidromet'));
   assert.ok(c.includes('По областям −17°…+3°.') && c.includes('Viloyatlarda harorat −17°…+3°.'));
   for (const L of LANGS) { const o = capOne(long[L], L); assert.ok(tgLen(o) <= CAP && o.includes(L === 'ru' ? 'Узгидромет' : 'O‘zgidromet')); }
+});
+
+test('the weekly forecast: in the bot an album of 3 maps in the user\'s language; in the channel 6 maps (uz, then ru) once a week, only when publish', async () => {
+  assert.deepEqual(menu('ru', 'terr', 'uz').kb[1].map(x => x.text), ['📅 Прогноз на неделю']); assert.deepEqual(menu('uz', 'terr', 'uz').kb[1].map(x => x.text), ['📅 Haftalik prognoz']);
+  wjson = { monday: '2026-12-21', made: '2026-12-22T15:00Z', complete: true, publish: false, caption: '<b>c</b>', caption_one: { uz: 'cu', ru: 'cr' } };
+  for (const L of LANGS) { have = new Set(weekUrls(wjson, L)); calls.length = 0; await onCallback(env, cb(`k:${L}`));
+    const g = calls.find(c => c.m === 'sendMediaGroup'); assert.equal(g.body.media.length, 3); assert.equal(g.body.media[0].caption, L === 'uz' ? 'cu' : 'cr');
+    assert.ok(g.body.media.every((m, i) => m.media.startsWith(weekUrls(wjson, L)[i]))); }
+  have = new Set([...weekUrls(wjson, 'uz'), ...weekUrls(wjson, 'ru')]); calls.length = 0;
+  assert.equal(await postWeek(env), 'not to post'); wjson.publish = true;
+  assert.equal(await postWeek(env), 'posted'); const g = calls.find(c => c.m === 'sendMediaGroup'); assert.equal(g.body.chat_id, CHAN); assert.equal(g.body.media.length, 6);
+  assert.ok(g.body.media[0].media.includes('_uz.png') && g.body.media[3].media.includes('_ru.png') && g.body.media[0].caption === '<b>c</b>');
+  assert.equal(await postWeek(env), 'already'); wjson = null;
 });

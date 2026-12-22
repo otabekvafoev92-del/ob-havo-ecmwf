@@ -1,6 +1,7 @@
 // Osmon ob-havo · the Telegram bot @ObHavo_ECMWF_bot (Cloudflare Worker), the new menu of 22.12.2026 (the owner's prompt «Промт на кнопки»).
 //
 // Main menu:      🇺🇿 Uzbekistan / 🌍 The whole world / 🌍 Europe | 🌏 Asia / 🎬 Today in the regions / 🌐 Language
+// Uzbekistan:     🌤 Today's weather / 📅 Weekly forecast (album: temperature, precipitation, clouds) / 🌡 | 🌧 / 💨 / ⬅️ | 🏠
 // A territory:    🌡 Temperature | 🌧 Precipitation and clouds / 💨 Wind | 📅 Weekly maps / ⬅️ Back | 🏠 Main menu
 // A layer:        🎬 72 hours / 🎬 7 days | 🎬 14 days / ⬅️ Back | 🏠 Main menu          → a video (territory × layer × period × language)
 // Weekly maps:    🌡 Temperature | 🌧 Precipitation / ⬅️ Back | 🏠 Main menu               → a picture for the CALENDAR week Monday–Sunday
@@ -16,7 +17,7 @@ export const LANGS = ['uz', 'ru'];   // 22.12.2026 (the owner): Uzbek and Russia
 export const TERR = ['uz', 'world', 'europe', 'asia'];
 export const LAYERS = ['temp', 'precip', 'wind'];
 export const PERIODS = ['72h', '7d', '14d'];
-export const WLAYERS = ['temp', 'precip'];
+export const WLAYERS = ['temp', 'precip', 'cloud'];
 
 // where each forecast lives: one rule for all, so a new generator only has to write its file under this name
 export const FILES = {
@@ -24,19 +25,20 @@ export const FILES = {
   week: (terr, layer, monday, L) => `${RAW}/week/${terr}/${layer}_${monday}_${L}.png`,        // branch «week», monday = YYYY-MM-DD
   short: L => `${RAW}/short/short_${L}.mp4`,                                                 // branch «short»: today's day or night film
   shortMeta: () => `${RAW}/short/short.json`,                                                // its comment (uz, ru), period and key
+  weekMeta: () => `${RAW}/week/week.json`,                                                   // the week the bot shows: monday, captions, publish (weekly.yml)
 };
 
 export const T = {
   uz: {
     hello: '🌤 <b>Osmon ob-havo</b>\nECMWF prognozlari: video va xaritalar.\nHududni tanlang:', terr: { uz: '🇺🇿 O‘zbekiston', world: '🌍 Butun dunyo', europe: '🌍 Yevropa', asia: '🌏 Osiyo' },
-    layer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in va bulutlilik', wind: '💨 Shamol' }, weekly: '📅 Haftalik xaritalar', wlayer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in' },
+    layer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in va bulutlilik', wind: '💨 Shamol' }, weekly: '📅 Haftalik xaritalar', wk: '📅 Haftalik prognoz', wlayer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in', cloud: '☁️ Bulutlilik' },
     per: { '72h': '🎬 72 soat', '7d': '🎬 7 kun', '14d': '🎬 14 kun' }, back: '⬅️ Orqaga', home: '🏠 Bosh menyu', today: '🌤 Bugungi ob-havo', lang: '🌐 Til · Язык',
     pickLayer: 'Nimani ko‘rsatay?', pickPer: 'Davrni tanlang:', pickW: 'Kalendar hafta (dushanba–yakshanba):', pickLang: 'Tilni tanlang:', langSet: '✅ Til: O‘zbekcha',
     none: '⏳ Bu prognoz hozircha tayyor emas. Birozdan keyin urinib ko‘ring.', week: 'Hafta', vcap: 'Video', src: 'ECMWF IFS · @osmon_obhavo',
   },
   ru: {
     hello: '🌤 <b>Osmon ob-havo</b>\nПрогнозы ECMWF: видео и карты.\nВыберите территорию:', terr: { uz: '🇺🇿 Узбекистан', world: '🌍 Весь мир', europe: '🌍 Европа', asia: '🌏 Азия' },
-    layer: { temp: '🌡 Температура', precip: '🌧 Осадки и облачность', wind: '💨 Ветер' }, weekly: '📅 Недельные карты', wlayer: { temp: '🌡 Температура', precip: '🌧 Осадки' },
+    layer: { temp: '🌡 Температура', precip: '🌧 Осадки и облачность', wind: '💨 Ветер' }, weekly: '📅 Недельные карты', wk: '📅 Прогноз на неделю', wlayer: { temp: '🌡 Температура', precip: '🌧 Осадки', cloud: '☁️ Облачность' },
     per: { '72h': '🎬 72 часа', '7d': '🎬 7 дней', '14d': '🎬 14 дней' }, back: '⬅️ Назад', home: '🏠 Главное меню', today: '🌤 Погода сегодня', lang: '🌐 Til · Язык',
     pickLayer: 'Что показать?', pickPer: 'Выберите период:', pickW: 'Календарная неделя (понедельник–воскресенье):', pickLang: 'Выберите язык:', langSet: '✅ Язык: русский',
     none: '⏳ Этот прогноз пока не готов. Попробуйте чуть позже.', week: 'Неделя', vcap: 'Видео', src: 'ECMWF IFS · @osmon_obhavo',
@@ -49,9 +51,12 @@ const nav = (L, back) => [b(T[L].back, back), b(T[L].home, `h:${L}`)];
 export function menu(L, kind, terr, layer) {
   const X = T[L];
   if (kind === 'main') return { text: X.hello, kb: [[b(X.terr.uz, `t:${L}:uz`)], [b(X.terr.world, `t:${L}:world`)], [b(X.terr.europe, `t:${L}:europe`), b(X.terr.asia, `t:${L}:asia`)], [b(X.lang, `g:${L}`)]] };
-  if (kind === 'terr') return { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [...(terr === 'uz' ? [[b(X.today, `n:${L}`)]] : []),   // Uzbekistan: «today's weather» first, the full width
-    [b(X.layer.temp, `l:${L}:${terr}:temp`), b(X.layer.precip, `l:${L}:${terr}:precip`)],
-    [b(X.layer.wind, `l:${L}:${terr}:wind`), b(X.weekly, `w:${L}:${terr}`)], nav(L, `h:${L}`)] };
+  if (kind === 'terr') return terr === 'uz'
+    ? { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [[b(X.today, `n:${L}`)], [b(X.wk, `k:${L}`)],   // Uzbekistan: «today's weather», then «the weekly forecast» (22.12.2026)
+      [b(X.layer.temp, `l:${L}:${terr}:temp`), b(X.layer.precip, `l:${L}:${terr}:precip`)], [b(X.layer.wind, `l:${L}:${terr}:wind`)], nav(L, `h:${L}`)] }
+    : { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [
+      [b(X.layer.temp, `l:${L}:${terr}:temp`), b(X.layer.precip, `l:${L}:${terr}:precip`)],
+      [b(X.layer.wind, `l:${L}:${terr}:wind`), b(X.weekly, `w:${L}:${terr}`)], nav(L, `h:${L}`)] };
   if (kind === 'layer') return { text: `<b>${X.terr[terr]} · ${X.layer[layer]}</b>\n${X.pickPer}`, kb: [[b(X.per['72h'], `v:${L}:${terr}:${layer}:72h`)],
     [b(X.per['7d'], `v:${L}:${terr}:${layer}:7d`), b(X.per['14d'], `v:${L}:${terr}:${layer}:14d`)], nav(L, `t:${L}:${terr}`)] };
   if (kind === 'week') { const w = calWeek(); return { text: `<b>${X.terr[terr]} · ${X.weekly}</b>\n${X.pickW}\n📅 ${w.label}`,
@@ -161,9 +166,10 @@ export function briefShort(M, channel) {
     `• Данные: ECMWF IFS 0.25° (Open-Meteo)${M.run ? `, прогон ${utc(M.run)}` : ''}\n• Видео собрано: ${tash(M.made)} · uz ${M.files && M.files.uz ? '✓' : '✗'} · ru ${M.files && M.files.ru ? '✓' : '✗'}\n` +
     `• Канал: ${channel}`;
 }
-export function briefWeek(J) {
-  return `🛰 <b>Обновление данных</b> · ${tash(J.made)} (UTC+5)\n\n🗺 <b>Недельные карты (тест)</b> — ${esc(J.week[0])} … ${esc(J.week[1])}\n` +
-    `• Данные: ECMWF Open Data, IFS HRES 0.25°, прогон ${utc(J.run.replace(/T(\d\d)Z$/, 'T$1:00Z'))}\n• Карты собраны: ${tash(J.made)} · ${J.complete ? 'данные полные ✓' : '⚠ данные неполные'}\n• Канал и бот: пока нет (ждут утверждения)`;
+export function briefWeek(J, posted) {
+  return `🛰 <b>Обновление данных</b> · ${tash(J.made)} (UTC+5)\n\n🗺 <b>Прогноз на неделю</b> — ${esc(J.week[0])} … ${esc(J.week[1])}\n` +
+    `• Данные: ECMWF Open Data, IFS HRES 0.25°, прогон ${utc(J.run.replace(/T(\d\d)Z$/, 'T$1:00Z'))}\n• Карты собраны: ${tash(J.made)} · ${J.complete ? 'данные полные ✓' : '⚠ данные неполные'}\n` +
+    `• Бот: обновлено ✓\n• Канал: ${posted ? `✓ опубликовано ${tash(posted)}` : 'не публикуется (обновление недели)'}`;
 }
 async function briefing(env, posted) {
   const admin = await kv(env, 'admin'); if (!admin) return;
@@ -173,11 +179,12 @@ async function briefing(env, posted) {
     if (!(await kv(env, k))) { const ch = M.posted || /^posted/.test(posted || '') || (await kv(env, 'short_post_' + M.key)) ? '✓ опубликовано' : '⏳ ожидает';
       await kv(env, k, '1'); const r = await tg(env, 'sendMessage', { chat_id: admin, text: briefShort(M, ch), parse_mode: 'HTML' }); if (!r.ok) await kv(env, k, ''); }
   }
-  const w = await fetch(`https://raw.githubusercontent.com/${REPO}/weekly-test/week.json?t=${Math.floor(Date.now() / 300e3)}`).catch(() => null);
-  const J = w && w.ok ? await w.json().catch(() => null) : null;
+  const J = await weekMeta();
   if (J && J.made && J.week && J.run) {
-    const k = 'brief_week_' + J.made;
-    if (!(await kv(env, k))) { await kv(env, k, '1'); const r = await tg(env, 'sendMessage', { chat_id: admin, text: briefWeek(J), parse_mode: 'HTML' }); if (!r.ok) await kv(env, k, ''); }
+    const k = 'brief_week_' + J.made + (J.publish ? '_pub' : '');
+    if (!(await kv(env, k))) { const posted = await kv(env, 'week_post_' + J.monday);
+      if (J.publish && !(posted && posted !== 'sending')) return;   // wait for the channel post, then one briefing that says so
+      await kv(env, k, '1'); const r = await tg(env, 'sendMessage', { chat_id: admin, text: briefWeek(J, posted), parse_mode: 'HTML' }); if (!r.ok) await kv(env, k, ''); }
   }
 }
 
@@ -187,6 +194,36 @@ async function botName(env) {
   if ((await kv(env, 'bot_name')) === BOT_NAME) return;
   let ok = true; for (const lc of ['', 'uz', 'ru', 'en']) { const r = await tg(env, 'setMyName', { name: BOT_NAME, ...(lc ? { language_code: lc } : {}) }); ok = ok && r.ok; }
   if (ok) await kv(env, 'bot_name', BOT_NAME);
+}
+
+/* ---------- the weekly forecast (approved 22.12.2026): the album of 3 maps in the user's language + the caption, then the menu again ---------- */
+async function weekMeta() { const r = await fetch(`${FILES.weekMeta()}?t=${Math.floor(Date.now() / 300e3)}`).catch(() => null); return r && r.ok ? r.json().catch(() => null) : null; }
+async function album(env, chat, urls, caption, ver) {   // a media group; Telegram's own copies (file_id) after the first send, like media()
+  const keys = urls.map(u => `fid:${u}:${ver}`), fids = await Promise.all(keys.map(k => kv(env, k)));
+  const group = (ids) => urls.map((u, i) => ({ type: 'photo', media: ids[i] || `${u}?v=${ver}`, ...(i ? {} : { caption, parse_mode: 'HTML' }) }));
+  let r = fids.every(Boolean) ? await tg(env, 'sendMediaGroup', { chat_id: chat, media: group(fids) }) : { ok: false };
+  if (!r.ok) { r = await tg(env, 'sendMediaGroup', { chat_id: chat, media: group([]) });
+    if (r.ok && Array.isArray(r.result)) await Promise.all(r.result.map((m, i) => m.photo && m.photo.length ? kv(env, keys[i], m.photo.slice(-1)[0].file_id) : null)); }
+  return r;
+}
+export const weekUrls = (J, L) => ['temp', 'precip', 'cloud'].map(x => FILES.week('uz', x, J.monday, L));
+async function weekAlbum(env, chat, L) {
+  tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
+  const J = await weekMeta(), back = { chat_id: chat, reply_markup: { inline_keyboard: [nav(L, `t:${L}:uz`)] } };
+  if (!J || !J.monday || !J.caption_one) return tg(env, 'sendMessage', { ...back, text: T[L].none });
+  const r = await album(env, chat, weekUrls(J, L), J.caption_one[L], Math.floor(Date.parse(J.made) / 1000));
+  if (!r.ok) return tg(env, 'sendMessage', { ...back, text: T[L].none });
+  return show(env, chat, L, menu(L, 'terr', 'uz'), 0);   // the menu again, under the album
+}
+// the channel: once per week, when weekly.yml marked the week publish=true (Saturday: the next week) — Uzbek maps first, then Russian, one caption
+export async function postWeek(env) {
+  const J = await weekMeta(); if (!J || !J.publish || !J.monday || !J.caption || !J.complete) return 'not to post';
+  const pk = 'week_post_' + J.monday; if (await kv(env, pk)) return 'already';
+  const urls = [...weekUrls(J, 'uz'), ...weekUrls(J, 'ru')]; for (const u of urls) if (!(await exists(u))) return 'files missing';
+  await kv(env, pk, 'sending');
+  const v = Math.floor(Date.parse(J.made) / 1000), r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media: urls.map((u, i) => ({ type: 'photo', media: `${u}?v=${v}`, ...(i ? {} : { caption: J.caption, parse_mode: 'HTML' }) })) });
+  if (!r.ok) { await kv(env, pk, ''); console.log('week channel', r.description); return 'error: ' + r.description; }
+  await kv(env, pk, new Date().toISOString()); return 'posted';
 }
 
 /* ---------- one callback router ---------- */
@@ -215,6 +252,7 @@ export async function onCallback(env, cb, answered = false) {
     const w = calWeek(); tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
     return media(env, chat, L, 'photo', FILES.week(terr, p[3], w.monday, L), `<b>${X.terr[terr]} · ${X.wlayer[p[3]]}</b>\n📅 ${X.week}: ${w.label}\n<i>${X.src}</i>`, `w:${L}:${terr}`);
   }
+  if (k === 'k') return weekAlbum(env, chat, L);
   if (k === 'n' || k === 's') {   // today's weather: the film already built (day or night), its comment as a quote — nothing is generated on a request
     tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' }); const M = await shortMeta();
     return media(env, chat, L, 'video', FILES.short(L), M && M.comment && M.comment[L] ? capOne(M.comment[L], L) : `<b>${X.today}</b>`, `t:${L}:uz`, M && M.made ? String(Math.floor(Date.parse(M.made) / 1000)) : undefined);
@@ -241,5 +279,5 @@ export default {
     } catch (e) { console.log('bot', e && e.stack); }
     return new Response('ok');
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await botName(env).catch(() => {}); const p = await postShort(env).catch(e => console.log('post', e && e.stack)); await briefing(env, p).catch(e => console.log('brief', e && e.stack)); })()); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await botName(env).catch(() => {}); const p = await postShort(env).catch(e => console.log('post', e && e.stack)); await postWeek(env).catch(e => console.log('week', e && e.stack)); await briefing(env, p).catch(e => console.log('brief', e && e.stack)); })()); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
 };

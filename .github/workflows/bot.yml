@@ -34,3 +34,8 @@ jobs:
                 -F "metadata=@meta.json;type=application/json" -F "worker.js=@telegram/worker.js;type=application/javascript+module")
           echo "$r" | head -c 400; echo
           echo "$r" | grep -q '"success": *true' || exit 1
+          # the bot's clock (22.12.2026): every 10 minutes — the channel posts (today's film, the weekly maps) and the owner's briefings
+          c=$(curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts/osmon-bot/schedules" -H "Authorization: Bearer $CF" \
+                -H "Content-Type: application/json" --data '[{"cron":"*/10 * * * *"}]')
+          echo "schedules: $c" | head -c 400; echo
+          echo "$c" | grep -q '"success": *true' || exit 1

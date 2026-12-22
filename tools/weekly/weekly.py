@@ -336,17 +336,17 @@ def short_lines(W, A, RT, RP, UZD, L, level):
     return t, p, c + '.'
 
 
-def caption(W, A, RT, RP, UZD):
+def caption(W, A, RT, RP, UZD, langs=('uz', 'ru')):
     """the ONE caption under the album (owner, 22.12): both languages as quotes, the information block as a quote under every post, the footer —
     all within Telegram's 1024; if it would not fit, the lines get shorter (never the information block)"""
     import html
     e = html.escape
     for level in range(4):
         parts = []
-        for L, head in (('uz', 'Haftalik prognoz'), ('ru', 'Прогноз на неделю')):   # no flags (owner, 22.12)
+        for L, head in [x for x in (('uz', 'Haftalik prognoz'), ('ru', 'Прогноз на неделю')) if x[0] in langs]:   # no flags (owner, 22.12)
             t, p, c = short_lines(W, A, RT, RP, UZD, L, level)
             parts.append(f"<b>{head} · {e(period(W, L))}</b>\n<blockquote>{e(t)}\n{e(p)}\n{e(c)}</blockquote>")
-        info = f"<blockquote expandable>{e(INFO['uz'].format(src=SRC))}\n\n{e(INFO['ru'].format(src=SRC))}</blockquote>"
+        info = '<blockquote expandable>' + '\n\n'.join(e(INFO[L].format(src=SRC)) for L in langs) + '</blockquote>'
         cap = '\n\n'.join(parts) + '\n\n' + info + '\n' + FOOT
         if tg_len(cap) <= CAP: return cap, level
     return cap, level
@@ -582,8 +582,9 @@ def main():
         draw(W, W['tcc'], 'c', L, R, RC, out / f'week_cloud_{L}.png', SUN)
     txt = post_text(W, C); (out / 'post.html').write_text(txt)
     cap, lvl = caption(W, A, RT, RP, UZD); (out / 'caption.html').write_text(cap); log('caption', tg_len(cap), 'of', CAP, 'level', lvl)
+    one = {L: caption(W, A, RT, RP, UZD, (L,))[0] for L in ('uz', 'ru')}   # the bot: one language
     json.dump(dict(week=[str(W['mon']), str(W['sun'])], run=W['run'].strftime('%Y-%m-%dT%HZ'), complete=W['complete'], missing=W['missing'], made=now.strftime('%Y-%m-%dT%H:%MZ'),
-                   centres_t=CT, centres_p=CP, regions_t=RT, regions_p=RP, regions_cloud=RC, sunny_days=SUN, uz_daytime_cloud=UZD, normals=NT, analysis={k: v for k, v in A.items() if k != 'kinds'} | {'kinds': A['kinds']}, comment=C, post=txt, post_len=len(txt), caption=cap, caption_len=tg_len(cap)),
+                   centres_t=CT, centres_p=CP, regions_t=RT, regions_p=RP, regions_cloud=RC, sunny_days=SUN, uz_daytime_cloud=UZD, normals=NT, analysis={k: v for k, v in A.items() if k != 'kinds'} | {'kinds': A['kinds']}, comment=C, post=txt, post_len=len(txt), caption=cap, caption_len=tg_len(cap), caption_one=one, monday=str(W['mon']), files={L: [f'week_{x}_{L}.png' for x in ('temp', 'precip', 'cloud')] for L in ('uz', 'ru')}),
               open(out / 'week.json', 'w'), ensure_ascii=False, indent=1, default=str)
     log('done', len(txt), 'chars in the comment')
 

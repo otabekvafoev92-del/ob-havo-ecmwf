@@ -1,0 +1,58 @@
+name: Weekly forecast maps (bot + channel)
+# Approved by the owner on 22.12.2026. Six maps (temperature, precipitation, clouds × Uzbek, Russian) for a calendar week Monday–Sunday (UTC+5),
+# from ECMWF IFS open data, with the one caption (both languages as quotes + the information block) — kept on the branch «week»:
+#   week/uz/{temp,precip,cloud}_<monday>_<uz|ru>.png   and   week/week.json (the week shown by the bot, its captions, publish flag)
+# Schedule: every day at 09:10 Tashkent the maps are refreshed with the newest ECMWF run —
+#   Monday–Friday: the current week; Saturday–Sunday: the NEXT week.
+# On Saturday the build is marked publish=true: the bot (Cloudflare Worker, its cron every 10 min) posts the album to @osmon_obhavo once per week
+# and sends the owner a briefing. A manual run can choose the week and whether to publish.
+on:
+  schedule: [{cron: '10 4 * * *'}]
+  workflow_dispatch:
+    inputs:
+      week: {description: 'auto (Mon–Fri current, Sat–Sun next), current or next', type: choice, options: [auto, current, next], default: auto}
+      publish: {description: 'post this week to the channel (once per week)', type: boolean, default: false}
+permissions: {contents: write}
+concurrency: {group: weekly, cancel-in-progress: false}
+jobs:
+  maps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: build
+        run: |
+          (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null
+          pip install -q eccodes numpy requests scipy matplotlib shapely pyproj
+          W="${{ inputs.week }}"; [ -z "$W" ] && W=auto
+          DOW=$(TZ=Asia/Tashkent date +%u)   # 1 = Monday … 6 = Saturday, 7 = Sunday
+          if [ "$W" = auto ]; then if [ "$DOW" -ge 6 ]; then W=next; else W=current; fi; fi
+          PUB=false
+          if [ "${{ github.event_name }}" = schedule ] && [ "$DOW" = 6 ]; then PUB=true; fi
+          if [ "${{ inputs.publish }}" = true ]; then PUB=true; fi
+          echo "week=$W publish=$PUB"
+          python -u tools/weekly/weekly.py new $W
+          # the branch «week»: the previous files are kept (the last 5 weeks), the new ones added, one commit (no history: the repo stays small)
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          mkdir -p site && (git clone -q --depth 1 -b week "$R" old 2>/dev/null && cp -r old/uz site/ 2>/dev/null; cp old/week.json prev.json 2>/dev/null; true)
+          MON=$(python -c "import json;print(json.load(open('new/week.json'))['monday'])")
+          mkdir -p site/uz
+          for L in uz ru; do for X in temp precip cloud; do cp new/week_${X}_${L}.png site/uz/${X}_${MON}_${L}.png; done; done
+          ls site/uz/*.png | sed -E 's/.*_([0-9-]{10})_.*/\1/' | sort -u | head -n -5 | while read d; do rm -f site/uz/*_${d}_*.png; done
+          # publish is kept once set for this week (a later refresh never takes it back before the bot has posted)
+          python - "$PUB" <<'EOF'
+          import json, sys, pathlib
+          j = json.load(open('new/week.json')); pub = sys.argv[1] == 'true'
+          p = pathlib.Path('prev.json')
+          if p.exists():
+              o = json.load(open(p))
+              if o.get('monday') == j['monday'] and o.get('publish'): pub = True
+          j['publish'] = pub
+          json.dump(j, open('site/week.json', 'w'), ensure_ascii=False, indent=1)
+          print('week.json', j['monday'], 'publish', pub, 'complete', j['complete'], 'caption', j['caption_len'])
+          EOF
+          cp new/caption.html site/ ; cp new/post.html site/
+          cd site && git init -q && git checkout -q -b week && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "weekly maps $MON $(date -u +%F' '%H:%M)" && git push -fq "$R" week
