@@ -1,0 +1,25 @@
+name: Mountains · test video (not published)
+# «Tog‘larda ob-havo / Погода в горах», test stage (23.12.2026): Chimgan, Shymbulak, Ala-Archa · 3 days · Uzbek and Russian films → branch mountains-test.
+# The bot, the channel and the schedule are not touched until the owner approves.
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter fonts-noto-color-emoji >/dev/null
+          pip install -q requests pillow playwright && python -m playwright install --with-deps chromium >/dev/null
+          git clone -q --depth 1 -b mtn-photos "https://github.com/${{ github.repository }}" ph
+          cp ph/photos.json ph/photos/photos.json   # the credits (author, licence) next to the photos
+          python -u tools/mountains/mountains.py out --photos ph/photos
+          cp ph/photos.json out/
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,bit_rate,codec_name,profile,color_space,color_primaries,color_transfer -of compact out/mountains_uz.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,bit_rate -of compact out/mountains_ru.mp4
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          cd out && git init -q && git checkout -q -b mountains-test && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "mountains test $(date -u +%F' '%H:%M)" && git push -fq "$R" mountains-test
