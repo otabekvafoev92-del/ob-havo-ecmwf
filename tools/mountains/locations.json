@@ -60,7 +60,29 @@
    "commons_queries": [
     "Amirsoy",
     "Амирсой"
-   ]
+   ],
+   "photos": {
+    "winter": {
+     "title": "File:Вид с горнолыжного комплекса \"Амирсой\" 36.jpg",
+     "focus_x": 0.4,
+     "checked": "by eye 23.12.2026 (taken in spring)"
+    },
+    "spring": {
+     "title": "File:Вид с горнолыжного комплекса \"Амирсой\" 18.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    },
+    "summer": {
+     "title": "File:Вид с горнолыжного комплекса \"Амирсой\" 01.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026 (taken in spring)"
+    },
+    "autumn": {
+     "title": "File:Вид с горнолыжного комплекса \"Амирсой\" 32.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026 (taken in spring)"
+    }
+   }
   },
   {
    "id": "charvak",
@@ -77,7 +99,29 @@
     "Charvak",
     "Chorvoq",
     "Чарвак"
-   ]
+   ],
+   "photos": {
+    "winter": {
+     "title": "File:Chorvoq suv ombori 2.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026 (taken in spring)"
+    },
+    "spring": {
+     "title": "File:Chorvoq suv ombori 2.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    },
+    "summer": {
+     "title": "File:Clouds over the Charvak Reservoir.jpg",
+     "focus_x": 0.3,
+     "checked": "by eye 23.12.2026"
+    },
+    "autumn": {
+     "title": "File:Chorvoq reservoir, UZ.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    }
+   }
   },
   {
    "id": "kamchik",
@@ -94,7 +138,14 @@
     "Kamchik Pass",
     "Qamchiq",
     "Камчик"
-   ]
+   ],
+   "photos": {
+    "winter": {
+     "title": "File:Kamchik Pass 0.jpg",
+     "focus_x": 0.35,
+     "checked": "by eye 23.12.2026"
+    }
+   }
   },
   {
    "id": "zaamin",
@@ -111,7 +162,14 @@
     "Zaamin",
     "Zomin",
     "Заамин"
-   ]
+   ],
+   "photos": {
+    "summer": {
+     "title": "File:Zaamin National Park, Uzbekistan.jpg",
+     "focus_x": 0.6,
+     "checked": "by eye 23.12.2026"
+    }
+   }
   },
   {
    "id": "shymbulak",
@@ -168,7 +226,29 @@
     "Medeu",
     "Medeo",
     "Медеу"
-   ]
+   ],
+   "photos": {
+    "winter": {
+     "title": "File:Almatý 03.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026 (taken in autumn)"
+    },
+    "spring": {
+     "title": "File:Medeu, Almaty (P1180176).jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    },
+    "summer": {
+     "title": "File:Medeu stadium.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    },
+    "autumn": {
+     "title": "File:Medeu- 3.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    }
+   }
   },
   {
    "id": "big_almaty_lake",
@@ -184,7 +264,29 @@
    "commons_queries": [
     "Big Almaty Lake",
     "Большое Алматинское озеро"
-   ]
+   ],
+   "photos": {
+    "winter": {
+     "title": "File:Big Almaty Lake in the Trans-Ili Alatau Mountains, Kazakhstan.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026 (taken in autumn)"
+    },
+    "spring": {
+     "title": "File:Большое Алматинское Озеро (БАО).jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    },
+    "summer": {
+     "title": "File:Lake in Almaty.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026 (taken in autumn)"
+    },
+    "autumn": {
+     "title": "File:Бирюзовое сердце города Алматы.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    }
+   }
   },
   {
    "id": "kolsay",
@@ -201,7 +303,29 @@
     "Kolsai Lakes",
     "Kolsay",
     "Кольсай"
-   ]
+   ],
+   "photos": {
+    "winter": {
+     "title": "File:Kolsay landscape.jpg",
+     "focus_x": 0.45,
+     "checked": "by eye 23.12.2026"
+    },
+    "spring": {
+     "title": "File:KZ Kolsay Lake.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    },
+    "summer": {
+     "title": "File:Kolsai lake.jpg",
+     "focus_x": 0.55,
+     "checked": "by eye 23.12.2026"
+    },
+    "autumn": {
+     "title": "File:05 Нижнее озеро Кольсай (на высоте 1818 метров над уровнем моря).jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    }
+   }
   },
   {
    "id": "oi_qaragai",
@@ -218,7 +342,19 @@
     "Oi-Qaragai",
     "Oi Karagai",
     "Ой-Карагай"
-   ]
+   ],
+   "photos": {
+    "summer": {
+     "title": "File:Плато Актас. Ой-Карагай. Июнь.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    },
+    "autumn": {
+     "title": "File:Ой-Карагай. Осень в Лесной сказке.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    }
+   }
   },
   {
    "id": "ala_archa",
@@ -271,9 +407,10 @@
    "lon": 78.556,
    "elev": 2300,
    "commons_queries": [
-    "Karakol ski",
-    "Karakol ski base",
-    "Karakol Valley"
+    "Karakol Ski Base",
+    "Karakol ski resort",
+    "Каракол горнолыжная",
+    "Karakol Valley Kyrgyzstan"
    ]
   },
   {
@@ -291,7 +428,14 @@
     "Too-Ashuu",
     "Töö-Ashuu",
     "Тоо-Ашуу"
-   ]
+   ],
+   "photos": {
+    "autumn": {
+     "title": "File:Panorama of the Too Ashuu Pass, Kyrgyz Alatau, Kyrgyzstan 02.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    }
+   }
   },
   {
    "id": "song_kol",
@@ -308,7 +452,24 @@
     "Song-Kol",
     "Son-Kul",
     "Сон-Куль"
-   ]
+   ],
+   "photos": {
+    "spring": {
+     "title": "File:Song-Kul, Kyrgyzstan (Unsplash).jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    },
+    "summer": {
+     "title": "File:Song-Kul 2015 02.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026"
+    },
+    "autumn": {
+     "title": "File:Son-Köl lake.jpg",
+     "focus_x": 0.5,
+     "checked": "by eye 23.12.2026 (taken in summer)"
+    }
+   }
   },
   {
    "id": "jeti_oguz",
@@ -325,7 +486,14 @@
     "Jeti-Oguz",
     "Djety-Oguz",
     "Джети-Огуз"
-   ]
+   ],
+   "photos": {
+    "summer": {
+     "title": "File:Jeti-Ögüz Rocks - Issyk-Kul Region, Jeti-Oguz District.jpg",
+     "focus_x": 0.3,
+     "checked": "by eye 23.12.2026"
+    }
+   }
   }
  ]
 }
