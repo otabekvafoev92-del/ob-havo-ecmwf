@@ -160,6 +160,35 @@ export async function postShort(env, now = Date.now()) {
   return M.posted ? 'posted by GitHub' : 'posted';
 }
 
+// On time (23.12.2026, the owner: «видео должно собираться и отправляться вовремя»). GitHub's own schedule can start hours late, so the bot's clock
+// (Cloudflare cron, every 10 minutes, exact) starts the builds itself through the GitHub API — with the GH_DISPATCH secret (a token allowed to run
+// this repository's Actions; the owner adds it, it never passes through chat). Each start once per day (D1 meta «disp_…»); GitHub's schedule
+// stays as a backup, and short.yml's guard makes a second start a no-op.
+export const JOBS = [
+  { id: 'short_day', wf: 'short.yml', at: [5, 40], inputs: { when: 'day' } },      // 05:40 → the film ≈ 05:50, the channel ≈ 06:00
+  { id: 'short_night', wf: 'short.yml', at: [16, 40], inputs: { when: 'night' } },  // 16:40 → ≈ 17:00
+  { id: 'weekly', wf: 'weekly.yml', at: [9, 0], inputs: d => ({ week: 'auto', publish: String(d === 6) }) },   // daily refresh; Saturday = posted
+];
+export function due(job, now = Date.now()) {   // inside the hour after its time, Tashkent
+  const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(), at = job.at[0] * 60 + job.at[1];
+  return m >= at && m < at + 60 ? t.toISOString().slice(0, 10) : null;
+}
+export async function dispatch(env, now = Date.now()) {
+  const tok = env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN; if (!tok) return 'no token';   // an older token of the bot, if it already has one
+  const out = [];
+  for (const j of JOBS) {
+    const day = due(j, now); if (!day) continue;
+    const k = `disp_${j.id}_${day}`; if (await kv(env, k)) continue;
+    const dow = new Date(now + 5 * 3600e3).getUTCDay() || 7, inputs = typeof j.inputs === 'function' ? j.inputs(dow) : j.inputs;
+    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${j.wf}/dispatches`, { method: 'POST',
+      headers: { authorization: `Bearer ${tok}`, accept: 'application/vnd.github+json', 'user-agent': 'osmon-bot', 'content-type': 'application/json' },
+      body: JSON.stringify({ ref: 'main', inputs }) }).catch(e => ({ ok: false, status: String(e) }));
+    if (r.ok) await kv(env, k, new Date(now).toISOString()); else console.log('dispatch', j.id, r.status);
+    out.push(`${j.id}:${r.ok ? 'started' : r.status}`);
+  }
+  return out.join(' ') || 'nothing due';
+}
+
 // The owner's update briefing (22.12.2026: «обновление нужно высылать в бот в виде брифинга — какие данные, во сколько обновились»):
 // one short message to the owner for every new build — today's film (twice a day) and the weekly maps — with the data source, the model run,
 // the build time and whether it went to the channel. Once per build (D1 meta «brief_…»). Nothing goes to the channel.
@@ -283,5 +312,5 @@ export default {
     } catch (e) { console.log('bot', e && e.stack); }
     return new Response('ok');
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await botName(env).catch(() => {}); const p = await postShort(env).catch(e => console.log('post', e && e.stack)); await postWeek(env).catch(e => console.log('week', e && e.stack)); await briefing(env, p).catch(e => console.log('brief', e && e.stack)); })()); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await dispatch(env).catch(e => console.log('dispatch', e && e.stack)); await botName(env).catch(() => {}); const p = await postShort(env).catch(e => console.log('post', e && e.stack)); await postWeek(env).catch(e => console.log('week', e && e.stack)); await briefing(env, p).catch(e => console.log('brief', e && e.stack)); })()); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
 };

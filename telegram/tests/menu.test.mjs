@@ -1,7 +1,7 @@
 // The menu of 22.12.2026: Uzbek and Russian × 4 territories × (3 layers × 3 periods + 2 weekly maps); today's weather; the channel album.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import W, { inWindow, postWeek, weekUrls, capOne, tgLen, CAP, briefShort, briefWeek, menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
+import W, { dispatch, JOBS, due, inWindow, postWeek, weekUrls, capOne, tgLen, CAP, briefShort, briefWeek, menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
 
 const calls = []; let have = new Set(), wjson = null, json = null, stored = null, kvs = {}, fileId = null;
 globalThis.fetch = async (url, o = {}) => {
@@ -120,4 +120,18 @@ test('windows: the day film 05–13, the night film 16–24 (Tashkent)', () => {
   const at = h => Date.UTC(2026, 11, 23, (h + 19) % 24, 0);   // h o'clock in Tashkent
   assert.ok(inWindow(false, at(6)) && !inWindow(false, at(0)) && !inWindow(false, at(14)));
   assert.ok(inWindow(true, at(17)) && inWindow(true, at(23)) && !inWindow(true, at(0)) && !inWindow(true, at(9)));
+});
+
+test('on time: the bot starts the builds at 05:40, 16:40 and 09:00 Tashkent, once a day, Saturday\'s weekly is published', async () => {
+  const at = (d, h, m) => Date.UTC(2026, 11, d, h - 5, m);   // Tashkent → UTC
+  assert.equal(due(JOBS[0], at(23, 5, 50)), '2026-12-23'); assert.equal(due(JOBS[0], at(23, 6, 45)), null); assert.equal(due(JOBS[1], at(23, 16, 40)), '2026-12-23');
+  kvs = {}; const real = globalThis.fetch, sent = [];
+  globalThis.fetch = async (url, o) => { if (String(url).includes('api.github.com')) { sent.push({ url, body: JSON.parse(o.body) }); return { ok: true, status: 204 }; } return real(url, o); };
+  assert.equal(await dispatch({ ...env }, at(23, 5, 50)), 'no token');
+  const e2 = { ...env, GH_DISPATCH: 't' };
+  await dispatch(e2, at(23, 5, 50)); await dispatch(e2, at(23, 6, 0));
+  assert.equal(sent.length, 1); assert.ok(sent[0].url.endsWith('/short.yml/dispatches')); assert.deepEqual(sent[0].body.inputs, { when: 'day' });
+  await dispatch(e2, at(26, 9, 5)); assert.deepEqual(sent.at(-1).body.inputs, { week: 'auto', publish: 'true' });   // Saturday
+  await dispatch(e2, at(24, 9, 5)); assert.deepEqual(sent.at(-1).body.inputs, { week: 'auto', publish: 'false' });
+  globalThis.fetch = real;
 });

@@ -7,7 +7,7 @@ name: Weekly forecast maps (bot + channel)
 # On Saturday the build is marked publish=true: the bot (Cloudflare Worker, its cron every 10 min) posts the album to @osmon_obhavo once per week
 # and sends the owner a briefing. A manual run can choose the week and whether to publish.
 on:
-  schedule: [{cron: '10 4 * * *'}]
+  schedule: [{cron: '30 5 * * *'}]   # a backup: the bot starts it at 09:00 Tashkent (telegram/worker.js dispatch)
   workflow_dispatch:
     inputs:
       week: {description: 'auto (Mon–Fri current, Sat–Sun next), current or next', type: choice, options: [auto, current, next], default: auto}

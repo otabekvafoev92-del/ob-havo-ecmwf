@@ -21,6 +21,7 @@ jobs:
       - name: deploy
         env:
           CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GHD: ${{ secrets.OSMON_GH_DISPATCH }}
         run: |
           if [ -z "$CF" ]; then echo "::error::the CLOUDFLARE_API_TOKEN secret is not set"; exit 1; fi
           A=ed0f287fbf7471f481c3b797c091d6bc
@@ -39,3 +40,11 @@ jobs:
                 -H "Content-Type: application/json" --data '[{"cron":"*/10 * * * *"}]')
           echo "schedules: $c" | head -c 400; echo
           echo "$c" | grep -q '"success": *true' || exit 1
+          # on time (23.12.2026): the token that lets the bot start the builds itself — taken from the repository secret OSMON_GH_DISPATCH
+          # (the owner adds it in Settings → Secrets → Actions; it never appears in logs or chat) and stored as the worker's secret GH_DISPATCH
+          if [ -n "$GHD" ]; then
+            python3 -c "import json,os;print(json.dumps({'name':'GH_DISPATCH','text':os.environ['GHD'],'type':'secret_text'}))" > s.json
+            s=$(curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts/osmon-bot/secrets" -H "Authorization: Bearer $CF" -H "Content-Type: application/json" --data @s.json); rm -f s.json
+            echo "$s" | grep -q '"success": *true' && echo "GH_DISPATCH: set" || { echo "GH_DISPATCH: failed"; exit 1; }
+          else echo "::warning::OSMON_GH_DISPATCH is not set: the builds start only by GitHub's own (late) schedule"; fi
+          curl -sS "https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts/osmon-bot/secrets" -H "Authorization: Bearer $CF" | python3 -c "import json,sys;print('worker secrets:', [x['name'] for x in json.load(sys.stdin).get('result') or []])"

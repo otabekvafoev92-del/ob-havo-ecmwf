@@ -9,11 +9,14 @@ name: Short · today's weather in the regions (video, channel)
 #     the bot posts it (telegram/worker.js postShort, its token and 20-minute schedule); post_channel.py posts from here only if the TELEGRAM_BOT_TOKEN secret is set
 #   → the "short" branch: short_uz.mp4, short_ru.mp4, short.json (the comment, the period, posted). The bot's «🌤 Bugungi ob-havo / Погода сегодня» sends these.
 # Nothing else posts to the channel: the old builds were removed on 22.12.2026.
+# On time (23.12.2026): the bot's own clock (Cloudflare, exact) starts this build at 05:40 and 16:40 Tashkent (telegram/worker.js dispatch()).
+# GitHub's own schedule stays only as a backup (it can be hours late); the «guard» step makes any second or late start a no-op.
 on:
-  schedule: [{cron: '10 1 * * *'}, {cron: '10 12 * * *'}]
+  schedule: [{cron: '50 0 * * *'}, {cron: '50 11 * * *'}]
   workflow_dispatch:
     inputs:
       when: {description: 'day or night (empty: by the time of day)', default: ''}
+      force: {description: 'build even if this period is already built', type: boolean, default: false}
 permissions: {contents: write}
 concurrency: {group: short, cancel-in-progress: false}
 jobs:
@@ -21,17 +24,39 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      - name: guard (once per period, never late)
+        id: guard
+        run: |
+          H=$(TZ=Asia/Tashkent date +%-H); D=$(TZ=Asia/Tashkent date +%F)
+          W="${{ github.event.inputs.when }}"; [ -z "$W" ] && { [ "$H" -ge 12 ] && W=night || W=day; }
+          GO=yes
+          if [ "${{ github.event_name }}" = schedule ]; then   # a late backup start outside the windows builds nothing
+            if ! { [ "$H" -ge 5 ] && [ "$H" -lt 13 ]; } && ! { [ "$H" -ge 16 ]; }; then GO=no; echo "late start ($H:00), skipped"; fi; fi
+          curl -sf -o g.json "https://raw.githubusercontent.com/${{ github.repository }}/short/short.json?t=$(date +%s)" || echo '{}' > g.json
+          # already built for this period, inside its window (a build made before the window — like 00:15 on 23.12 — does not count)
+          DONE=$(python3 -c "
+          import json, datetime as dt
+          j = json.load(open('g.json')); m = j.get('made')
+          ok = j.get('key') == '${D}_$W' and m and (dt.datetime.fromisoformat(m.replace('Z', '+00:00')) + dt.timedelta(hours=5)).hour >= (16 if '$W' == 'night' else 5)
+          print('yes' if ok else 'no')")
+          if [ "$DONE" = yes ] && [ "${{ github.event.inputs.force }}" != true ]; then GO=no; echo "${D}_$W already built"; fi
+          echo "go=$GO" >> $GITHUB_OUTPUT; echo "period ${D}_$W go=$GO"
       - uses: actions/checkout@v4
+        if: steps.guard.outputs.go == 'yes'
       - uses: actions/setup-python@v5
+        if: steps.guard.outputs.go == 'yes'
         with: {python-version: '3.12'}
       - name: tools
+        if: steps.guard.outputs.go == 'yes'
         run: |
           (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null
           pip install -q numpy requests qrcode pillow playwright && python -m playwright install --with-deps chromium >/dev/null
       - name: the films (fresh data, Uzbek and Russian)
         id: films
+        if: steps.guard.outputs.go == 'yes'
         run: W="${{ github.event.inputs.when }}"; python -u tools/short/short_video.py out --langs uz,ru ${W:+--when $W}
       - name: the channel album (once per period)
+        if: steps.guard.outputs.go == 'yes'
         env: {TELEGRAM_BOT_TOKEN: '${{ secrets.TELEGRAM_BOT_TOKEN }}'}
         run: |
           curl -sf -o prev.json "https://raw.githubusercontent.com/${{ github.repository }}/short/short.json?t=$(date +%s)" || true
