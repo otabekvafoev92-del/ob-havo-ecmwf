@@ -1,0 +1,21 @@
+name: Fog · data sources availability (check, read-only; without data.meteo.uz)
+on: {workflow_dispatch: {}}
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          D=$(date -u +%Y%m%d); Y=$(date -u -d '-1 day' +%Y%m%d)
+          echo "##### AIFS"; for d in $D $Y; do for h in 18 12 06 00; do u="https://data.ecmwf.int/forecasts/$d/${h}z/aifs-single/0p25/oper/"; c=$(curl -s -o /dev/null -w '%{http_code}' "$u"); echo "$d ${h}z $c"; if [ "$c" = 200 ]; then f=$(curl -s "$u" | grep -oE 'href="[^"]+-6h-[^"]+\.index"' | head -1 | sed 's/href="//;s/"$//'); echo "file $f"; curl -s "https://data.ecmwf.int$f" | python3 -c "import json,sys; print(sorted({(j['param'],j.get('levtype')) for j in map(json.loads,filter(str.strip,sys.stdin)) if j.get('levtype')=='sfc'}))"; curl -s "$u" | grep -oE '[0-9]+h-oper' | sort -t h -k1n -u | tr '\n' ' ' | head -c 600; echo; break 2; fi; done; done
+          echo "##### GFS 0.25 VIS"; for h in 00 06; do u="https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.$D/$h/atmos/gfs.t${h}z.pgrb2.0p25.f003.idx"; c=$(curl -s -o /tmp/g.idx -w '%{http_code}' "$u"); echo "$h $c"; grep -E 'VIS|TMP:2 m|DPT:2 m|RH:2 m|UGRD:10 m|LCDC|GUST' /tmp/g.idx | head; done
+          echo "##### METAR bbox UZ"; curl -s -m 60 "https://aviationweather.gov/api/data/metar?bbox=37,56,46,74&hours=3&format=raw" | awk '{print $1, $2}' | sort -u | head -60
+          echo "##### METAR UZ ids"; curl -s -m 60 "https://aviationweather.gov/api/data/metar?ids=UTTT,UTFN,UTFA,UTFF,UTKF,UTSS,UTSB,UTSA,UTSK,UTST,UTNU,UTNN,UTSN&hours=6&format=raw" | head; echo "[end]"
+          echo "##### TAF UZ"; curl -s -m 60 "https://aviationweather.gov/api/data/taf?ids=UTTT,UTFN,UTSS,UTST&format=raw" | head; echo "[end]"
+          echo "##### ISD"; for s in 38611099999 38457099999 38618099999; do curl -s -m 60 "https://www.ncei.noaa.gov/data/global-hourly/access/2026/$s.csv" -o /tmp/i.csv -w "$s %{http_code} %{size_download}\n"; tail -2 /tmp/i.csv | cut -c1-250; done
+          echo "##### OGIMET synop (38611)"; curl -s -m 60 "https://www.ogimet.com/cgi-bin/getsynop?block=38611&begin=$(date -u -d '-6 hours' +%Y%m%d%H%M)&end=$(date -u +%Y%m%d%H%M)" | tail -3
+          echo "##### EUMETView WMS"; curl -s -m 90 "https://view.eumetsat.int/geoserver/wms?service=WMS&version=1.3.0&request=GetCapabilities" -o /tmp/cap.xml -w "%{http_code} %{size_download}\n"
+          grep -oE '<Name>[^<]*</Name>' /tmp/cap.xml | grep -iE 'iodc' | sort -u | head -60
+          grep -oiE '<Name>[^<]*(fog|snow|microphys)[^<]*</Name>' /tmp/cap.xml | sort -u | head -30
+          L=$(grep -oE '<Name>[^<]*</Name>' /tmp/cap.xml | grep -iE 'iodc' | grep -iE 'fog' | head -1 | sed 's/<[^>]*>//g'); echo "layer: $L"
+          if [ -n "$L" ]; then curl -s -m 90 "https://view.eumetsat.int/geoserver/wms?service=WMS&version=1.3.0&request=GetMap&layers=$L&styles=&crs=EPSG:4326&bbox=37,55,46,74&width=800&height=380&format=image/png" -o /tmp/f.png -w "getmap %{http_code} %{size_download} %{content_type}\n"; fi
+          grep -oiE '<(AccessConstraints|Fees)>[^<]*' /tmp/cap.xml | head
