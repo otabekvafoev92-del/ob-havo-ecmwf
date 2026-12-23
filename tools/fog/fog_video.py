@@ -392,7 +392,7 @@ def render(args):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--demo', action='store_true'); ap.add_argument('--data', help="fog_data.py's output folder")
     ap.add_argument('--langs', default='ru,uz'); ap.add_argument('--workers', type=int, default=2); ap.add_argument('--day0', default='2026-12-23'); a = ap.parse_args()
-    out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True); G = Geo()
+    out = pathlib.Path(a.out).resolve(); out.mkdir(parents=True, exist_ok=True); G = Geo()
     if a.data:
         D = pathlib.Path(a.data); meta = json.load(open(D / 'fog_meta.json')); npz = np.load(D / 'fog_fields.npz'); V = npz['V']
         start = dt.datetime.fromisoformat(meta['start']); demo = False
