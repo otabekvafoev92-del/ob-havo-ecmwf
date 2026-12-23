@@ -1,0 +1,12 @@
+name: Obs · which open sources carry Uzbek airport reports (check)
+on: {workflow_dispatch: {}}
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for s in UTFN UTFA UTFF UTTT UTSS; do echo "== tgftp $s"; curl -s -m 30 "https://tgftp.nws.noaa.gov/data/observations/metar/stations/$s.TXT" | head -3; done
+          B=$(date -u -d '-6 hours' +%Y%m%d%H%M); E=$(date -u +%Y%m%d%H%M)
+          echo "== ogimet metar"; curl -s -m 60 "https://www.ogimet.com/cgi-bin/getmetar?icao=UTFN&begin=$B&end=$E" | head -20
+          echo "== ogimet synop Namangan 38559? (state UZ)"; curl -s -m 60 "https://www.ogimet.com/cgi-bin/getsynop?block=385&begin=$B&end=$E" | head -40
+          echo "== aviationweather bbox"; curl -s -m 60 "https://aviationweather.gov/api/data/metar?bbox=37,56,46,74&hours=6" | head -20
