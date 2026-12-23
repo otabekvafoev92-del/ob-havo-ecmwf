@@ -985,8 +985,17 @@ export function tomorrowText(P, meta, L) {
 // «Профессиональная метеосводка Osmon» (approved 23.12.2026): the next 48 hours as ONE text message — the brand header, the period (UTC+5), the period's
 // min / max, the precipitation total, the strongest wind and gusts, the dates in bold, a compact monospaced 3-hourly list (time, icon, temperature, and
 // a short note only for real precipitation or dangerous values), an analytical comment as a quote, written from the numbers only, the source line.
-const ICO = { clear: ['☀️', '🌙'], few: ['🌤', '🌙'], partly: ['⛅', '☁️'], cloudy: ['☁️', '☁️'], overcast: ['☁️', '☁️'], rain: ['🌧', '🌧'], drizzle: ['🌦', '🌧'], snow: ['🌨', '🌨'],
-  sleet: ['🌨', '🌨'], frz: ['🧊', '🧊'], hail: ['🌨', '🌨'], fog: ['🌫', '🌫'], ffog: ['🌫', '🌫'], haze: ['🌫', '🌫'] };
+const ICO = { clear: ['☀️', '🌙'], few: ['🌤️', '🌙'], partly: ['⛅', '☁️'], cloudy: ['☁️', '☁️'], overcast: ['☁️', '☁️'], rain: ['🌧️', '🌧️'], drizzle: ['🌦️', '🌧️'], snow: ['🌨️', '🌨️'],
+  sleet: ['🌨️', '🌨️'], frz: ['🧊', '🧊'], hail: ['🌨️', '🌨️'], fog: ['🌫️', '🌫️'], ffog: ['🌫️', '🌫️'], haze: ['🌫️', '🌫️'] };
+// the words of every 3-hourly line: [day, night] — the same decision as the icon (skyKind), so the word always matches the icon
+const WORD = {
+  ru: { clear: ['Ясно', 'Ясная ночь'], few: ['Малооблачно', 'Малооблачно'], partly: ['Переменная облачность', 'Облачно с прояснениями'], cloudy: ['Облачно', 'Облачно'],
+    overcast: ['Пасмурно', 'Пасмурно'], rain: ['Дождь', 'Дождь'], drizzle: ['Морось', 'Морось'], snow: ['Снег', 'Снег'], sleet: ['Мокрый снег', 'Мокрый снег'],
+    frz: ['Ледяной дождь', 'Ледяной дождь'], hail: ['Ледяная крупа', 'Ледяная крупа'], fog: ['Туман', 'Туман'], ffog: ['Замерзающий туман', 'Замерзающий туман'], haze: ['Дымка', 'Дымка'] },
+  uz: { clear: ['Ochiq havo', 'Ochiq osmon'], few: ['Kam bulutli', 'Kam bulutli'], partly: ['Qisman bulutli', 'Qisman bulutli'], cloudy: ['Bulutli', 'Bulutli'],
+    overcast: ['Bulutli', 'Bulutli'], rain: ['Yomg‘ir', 'Yomg‘ir'], drizzle: ['Mayda yomg‘ir', 'Mayda yomg‘ir'], snow: ['Qor', 'Qor'], sleet: ['Qor aralash yomg‘ir', 'Qor aralash yomg‘ir'],
+    frz: ['Muzli yomg‘ir', 'Muzli yomg‘ir'], hail: ['Do‘l', 'Do‘l'], fog: ['Tuman', 'Tuman'], ffog: ['Muzlovchi tuman', 'Muzlovchi tuman'], haze: ['G‘ubor', 'G‘ubor'] },
+};
 const S48 = {
   ru: { t: 'Прогноз на 48 часов', range: 'Температура', pr: 'Осадки', wind: 'Ветер', gust: 'порывы', ms: 'м/с', mm: 'мм', zero: 'без осадков', src: 'Источник: ECMWF Open Data · модель ECMWF IFS',
     run: 'прогон', upd: 'обновлено', res2: '0,25° (резервная сетка)', note: 'Материал подготовлен Osmon на основе численных метеорологических моделей и не является официальным прогнозом Узгидромета.',
@@ -1013,8 +1022,12 @@ export function summary48(P, meta, L) {
     if (d !== cur) { cur = d; const w = new Date(t + TZ * 3600e3).getUTCDay(); out.push('', `<b>${WDN[L][w][0].toUpperCase() + WDN[L][w].slice(1)}, ${ldate(t, L)}</b>`); }
     const v = vis(S.T[i], S.Td[i], S.W[i], S.LC[i]), k = skyKind(S.C[i], S.P[i], S.S[i], S.pt[i], 3, P.elev > 2000 ? null : v, S.T[i]);
     if (v < 1000 && P.elev <= 2000) fogN++; if (S.P[i] >= 0.3 && S.T[i] <= 0 && S.S[i] < 0.7 * S.P[i]) ice = true;
-    const extra = [S.P[i] >= 1 ? `${n1(S.P[i])} ${X.mm}` : '', S.W[i] >= 15 || (S.G[i] || 0) >= 20 ? `💨 ${Math.round(S.W[i])}/${Math.round(S.G[i] || 0)} ${X.ms}` : ''].filter(Boolean).join(' · ');
-    out.push(`<code>${lhm(t)} ${pad(S.T[i])}</code> ${ICO[k][night ? 1 : 0]}${extra ? ' ' + extra : ''}`);
+    const strong = S.W[i] >= 12 || (S.G[i] || 0) >= 17, lowv = P.elev <= 2000 && v < 5000;
+    const extra = [S.P[i] >= 0.1 ? `${n1(S.P[i])} ${X.mm}` : '',
+      strong ? `${X.wind.toLowerCase()} ${Math.round(S.W[i])} ${X.ms}${S.G[i] ? `, ${X.gust} ${Math.round(S.G[i])}` : ''}` : '',
+      lowv ? `${L === 'ru' ? 'видимость' : 'ko‘rinish'} ~${v < 1000 ? Math.round(v / 50) * 50 + (L === 'ru' ? ' м' : ' m') : n1(v / 1000) + (L === 'ru' ? ' км' : ' km')}` : ''].filter(Boolean).join(' · ');
+    const tC = `${dg(S.T[i])}C`.padStart(5, ' ');
+    out.push(`<code>${lhm(t)} · ${tC}</code> ${ICO[k][night ? 1 : 0]} ${WORD[L][k][night ? 1 : 0]}${extra ? ' · ' + extra : ''}`);
   }
   // the comment: from the numbers above only
   const C = X.c, days = {}; for (const i of ix) { const d = S.t[i].slice(0, 10); (days[d] = days[d] || []).push(S.T[i]); }
