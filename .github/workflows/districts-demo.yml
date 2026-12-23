@@ -1,0 +1,20 @@
+name: Districts · demo (not published)
+on:
+  workflow_dispatch:
+    inputs:
+      ids: {description: 'district indices (osmon_districts.json)', default: '181,0,119'}
+permissions: {contents: write}
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter fonts-dejavu >/dev/null || true
+          pip install -q numpy matplotlib eccodes requests
+          python -u tools/districts/demo.py out --ids "${{ inputs.ids }}"
+          cd out && git init -q && git checkout -q -b districts-demo && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "districts demo $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" districts-demo
