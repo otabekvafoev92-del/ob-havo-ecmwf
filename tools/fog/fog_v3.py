@@ -33,15 +33,17 @@ TX = {
     'ru': dict(title='Туман и видимость', run='ECMWF IFS 0,1° · прогон {r}', risk='Риск тумана', lv=['высокий', 'повышенный', 'умеренный'],
                dist='Районы с риском тумана', form='Образование', peak='Максимум', diss='Рассеивание', none='В этом интервале туман не ожидается',
                nofog='Туман в ближайшие 24 часа не ожидается', poss='возможен в интервале', share='Доля территории Узбекистана с риском тумана, %', reg='в области',
-               src='Источник: ECMWF Open Data, IFS 0,1° · риск тумана — расчётная оценка по температуре, точке росы и ветру · не официальный прогноз Узгидромета',
+               src='Источник: ECMWF Open Data, IFS 0,1° · риск тумана — расчётная оценка по температуре, точке росы и ветру · наблюдения: станции Узгидромета (WMO SYNOP) · не официальный прогноз Узгидромета',
                more='и ещё {n}', mon=['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
-               zone='Зона тумана', until='сохраняется после {t}', intervals='интервалы'),
+               zone='Зона тумана', until='сохраняется после {t}', intervals='интервалы', now='Наблюдения станций, {t}', fogw='туман', mist='дымка',
+               obs='👁 Станции Узгидромета, {t}: {s}.', src_obs='наблюдения — станции Узгидромета (WMO SYNOP)'),
     'uz': dict(title='Tuman va ko‘rinish', run='ECMWF IFS 0,1° · {r} hisobi', risk='Tuman xavfi', lv=['yuqori', 'oshgan', 'o‘rtacha'],
                dist='Tuman xavfi bor tumanlar', form='Paydo bo‘lishi', peak='Eng kuchli', diss='Tarqalishi', none='Bu oraliqda tuman kutilmaydi',
                nofog='Yaqin 24 soatda tuman kutilmaydi', poss='oraliqda ehtimol', share='O‘zbekiston hududining tuman xavfi bor qismi, %', reg='viloyatda',
-               src='Manba: ECMWF Open Data, IFS 0,1° · tuman xavfi — harorat, shudring nuqtasi va shamol bo‘yicha hisoblangan baho · O‘zgidrometning rasmiy prognozi emas',
+               src='Manba: ECMWF Open Data, IFS 0,1° · tuman xavfi — harorat, shudring nuqtasi va shamol bo‘yicha hisoblangan baho · kuzatuvlar: O‘zgidromet stansiyalari (WMO SYNOP) · O‘zgidrometning rasmiy prognozi emas',
                more='va yana {n}', mon=['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
-               zone='Tuman hududi', until='{t} dan keyin ham saqlanadi', intervals='oraliqlar'),
+               zone='Tuman hududi', until='{t} dan keyin ham saqlanadi', intervals='oraliqlar', now='Stansiyalar kuzatuvi, {t}', fogw='tuman', mist='yengil tuman',
+               obs='👁 O‘zgidromet stansiyalari, {t}: {s}.', src_obs='kuzatuvlar — O‘zgidromet stansiyalari (WMO SYNOP)'),
 }
 SHORT = re.compile(r' (viloyati|tumani|shahri|район|область|обл\.|Respublikasi|Республика)$')
 ease = lambda x: 0 if x <= 0 else 1 if x >= 1 else x * x * x * (x * (6 * x - 15) + 10)
@@ -54,10 +56,16 @@ def level(v): return 0 if v < 200 else 1 if v < 500 else 2 if v < 1000 else None
 
 
 # ---------------------------------------------------------------- the analysis: intervals × regions × districts
-def analyse(G, V):
-    """V: hourly visibility (25 × lat × lon) starting at the period's first hour; only the model's 3-hourly steps (0, 3, … 24) are used"""
+def analyse(G, V, obs=None):
+    """V: hourly visibility (25 × lat × lon) starting at the period's first hour; only the model's 3-hourly steps (0, 3, … 24) are used.
+    obs: the stations' latest reports — where a station SEES fog (visibility < 1000 m), the first interval takes its visibility within 12 km
+    (the model often misses valley fog), and the second interval half of it (≤ 1000 m only if it stays under); marked as observed."""
     from scipy.ndimage import label
-    S = V[0::3][:9]; Fi = np.minimum(S[:-1], S[1:])            # 8 intervals: the lower of the two bounding steps
+    S = V[0::3][:9]; Fi = np.minimum(S[:-1], S[1:]).copy()     # 8 intervals: the lower of the two bounding steps
+    for o in (obs or []):
+        if o.get('vis') is None or o['vis'] >= 1000: continue
+        d = np.hypot((LAT[:, None] - o['lat']) * 111, (LON[None, :] - o['lon']) * 111 * math.cos(math.radians(o['lat'])))
+        m = d <= 12; Fi[0][m] = np.minimum(Fi[0][m], max(30, o['vis'])); Fi[1][m] = np.minimum(Fi[1][m], max(30, o['vis']) * 2)
     LO, LA = np.meshgrid(LON, LAT); X, Y = G.P.transform(LO, LA); pts = np.column_stack([X.ravel(), Y.ravel()])
     inside = np.zeros(LO.shape, bool)
     for p in G.uzpaths: inside |= p.contains_points(pts).reshape(LO.shape)
@@ -165,7 +173,7 @@ def frames_of(seq):
 
 # ---------------------------------------------------------------- the painter
 class Painter:
-    def __init__(self, G, Fi, I, life, L, start, run_label):
+    def __init__(self, G, Fi, I, life, L, start, run_label, obs=None):
         from shapely.geometry import LineString, MultiLineString
         from shapely.ops import unary_union
         self.G, self.Fi, self.I, self.life, self.L, self.X, self.start, self.run = G, Fi, I, life, L, TX[L], start, run_label
@@ -179,7 +187,7 @@ class Painter:
         self.fi, self.fj = (la - LAT[0]) / 0.1, (lo - LON[0]) / 0.1
         self.mark = cairo.ImageSurface.create_from_png(str(ROOT / 'assets/brand/horizon/mark.png'))
         self.seal = cairo.ImageSurface.create_from_png(str(ROOT / 'assets/brand/horizon/seal.png'))
-        self.cache = {}; self.bcache = {}
+        self.cache = {}; self.bcache = {}; self.obs = [o for o in (obs or []) if o.get('vis') is not None and o['vis'] < 5000]
         self.dname = [SHORT.sub('', d['name'][L]) for d in G.districts]
         self.rname = [r['name'][L] for r in G.regions]
         from shapely.geometry import Polygon
@@ -279,10 +287,22 @@ class Painter:
         c.set_source_rgba(0.33, 0.38, 0.47, 0.95); c.set_line_width(3.0); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
         for l in self.G.state: path(l)
         c.set_source_rgb(*NAVY); c.set_line_width(4.2); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
+        self.stations(c, sx, sy, fr)
         self.labels(c, sx, sy, km, fr, zr)
         c.restore()
         self.top(c, fr); self.panel(c, fr); self.bottom(c, fr)
         return S
+
+    def stations(self, c, sx, sy, fr):   # what the stations see now (the first interval): a marker with the visibility
+        if fr['k'] > 0 or not self.obs: return
+        for o in self.obs:
+            x, y = self.G.P.transform(o['lon'], o['lat']); X, Y = sx(x), sy(y)
+            if not (30 < X < MAPW - 30 and TOP + 30 < Y < H - BOT - 30): continue
+            v = o['vis']; col = RISK[0][1] if v < 200 else RISK[1][1] if v < 500 else (0.42, 0.30, 0.62) if v < 1000 else (0.55, 0.45, 0.70)
+            lab = f"{v} м" if v < 1000 and self.L == 'ru' else f"{v} m" if v < 1000 else (f"{v / 1000:.1f} км" if self.L == 'ru' else f"{v / 1000:.1f} km").replace('.', ',')
+            c.new_path(); c.arc(X, Y, 15, 0, 2 * math.pi); c.set_source_rgb(*col); c.fill_preserve(); c.set_source_rgb(1, 1, 1); c.set_line_width(4); c.stroke()
+            c.select_font_face(F, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(38); w = c.text_extents(lab)[4]
+            c.rectangle(X + 22, Y - 30, w + 24, 50); c.set_source_rgb(*col); c.fill(); self.text(c, lab, X + 34, Y + 8, 38, True)
 
     def labels(self, c, sx, sy, km, fr, zr):
         taken = []; it = self.I[fr['k']]
@@ -332,6 +352,14 @@ class Painter:
         if not it['regions']:
             for ln in self.wrap(c, X['none'], 48, w, True): self.text(c, ln, x, y + 20, 48, True, rgb=(0.10, 0.15, 0.24)); y += 64
             return
+        if z is None and k == 0 and self.obs:   # first: what the stations see now
+            t = dt.datetime.fromisoformat(self.obs[0]['time'].replace('Z', '')) + dt.timedelta(hours=5)
+            self.text(c, X['now'].format(t=f"{t:%H:%M}").upper(), x, y, 30, True, rgb=(0.40, 0.46, 0.55)); y += 58
+            for o in self.obs[:5]:
+                v = o['vis']; vs = (f"{v} м" if self.L == 'ru' else f"{v} m") if v < 1000 else (f"{v / 1000:.1f} км" if self.L == 'ru' else f"{v / 1000:.1f} km").replace('.', ',')
+                wx = X['fogw'] if o['kind'] == 'fog' else X['mist'] if o['kind'] == 'mist' else ''
+                self.text(c, f"{o[self.L]} — {vs}" + (f", {wx}" if wx else ''), x, y, 38, rgb=(0.12, 0.17, 0.26), maxw=w); y += 54
+            y += 30
         if z is None:   # the overview: the list of regions with fog in this interval
             self.text(c, X['zone'].upper(), x, y, 30, True, rgb=(0.40, 0.46, 0.55)); y += 64
             for e in it['regions']:
@@ -389,7 +417,7 @@ class Painter:
 
 
 # ---------------------------------------------------------------- the text under the film (ru, uz; the channel: both ≤ 1024)
-def texts(G, I, life, start, run_local):
+def texts(G, I, life, start, run_local, obs=None):
     sys.path.insert(0, str(HERE)); import fog_text as T
     e = T.e; out = {}
     t = lambda h: start + dt.timedelta(hours=h)
@@ -418,9 +446,15 @@ def texts(G, I, life, start, run_local):
                 full.append(f"• {rn}: {dl}. Tuman xavfi {X['lv'][lv]}, {when}, eng kuchli {pk:%H:%M}–{t(3 * lf['peak'] + 3):%H:%M} atrofida.")
                 short.append(f"• {rn} ({', '.join(dn[d] for d in ds[:2])}{' +' + str(len(ds) - 2) if len(ds) > 2 else ''}): {when}, xavf {X['lv'][lv]}.")
         if not full: full = short = [X['nofog'] + '.']
+        ob = [o for o in (obs or []) if o.get('vis') is not None and o['vis'] < 5000][:4]
+        if ob:
+            tt = dt.datetime.fromisoformat(ob[0]['time'].replace('Z', '')) + dt.timedelta(hours=5)
+            vs = lambda v: (f"{v} м" if L == 'ru' else f"{v} m") if v < 1000 else (f"{v / 1000:.1f} км" if L == 'ru' else f"{v / 1000:.1f} km").replace('.', ',')
+            line = X['obs'].format(t=f"{tt:%H:%M}", s=', '.join(f"{o[L]} {vs(o['vis'])}" + (f" ({X['fogw'] if o['kind'] == 'fog' else X['mist']})" if o['kind'] else '') for o in ob))
+            full = [line] + full; short = [line] + short
         rl = dt.datetime.fromisoformat(run_local) if run_local else None
-        src = (f"ECMWF Open Data, IFS 0,1° (прогон {rl.day} {X['mon'][rl.month - 1]} {rl:%H:%M} по Ташкенту); риск тумана — расчётная оценка по температуре, точке росы и ветру" if L == 'ru'
-               else f"ECMWF Open Data, IFS 0,1° ({rl.day}-{X['mon'][rl.month - 1]} {rl:%H:%M}, Toshkent vaqti hisobi); tuman xavfi — harorat, shudring nuqtasi va shamol bo‘yicha hisoblangan baho") if rl else 'demo'
+        src = (f"ECMWF Open Data, IFS 0,1° (прогон {rl.day} {X['mon'][rl.month - 1]} {rl:%H:%M} по Ташкенту); риск тумана — расчётная оценка по температуре, точке росы и ветру; наблюдения — станции Узгидромета (WMO SYNOP)" if L == 'ru'
+               else f"ECMWF Open Data, IFS 0,1° ({rl.day}-{X['mon'][rl.month - 1]} {rl:%H:%M}, Toshkent vaqti hisobi); tuman xavfi — harorat, shudring nuqtasi va shamol bo‘yicha hisoblangan baho; kuzatuvlar — O‘zgidromet stansiyalari (WMO SYNOP)") if rl else 'demo'
         srs = (f"ECMWF IFS 0,1°, прогон {rl.day} {X['mon'][rl.month - 1]} {rl:%H:%M}; риск тумана — расчётная оценка" if L == 'ru'
                else f"ECMWF IFS 0,1°, {rl.day}-{X['mon'][rl.month - 1]} {rl:%H:%M} hisobi; tuman xavfi — hisoblangan baho") if rl else 'demo'
         period = f"{t(0):%H:%M} {day(t(0).date())} – {t(24):%H:%M} {day(t(24).date())}"
@@ -441,8 +475,8 @@ def texts(G, I, life, start, run_local):
 # ---------------------------------------------------------------- render
 def render(args):
     L, i0, i1, path, data = args
-    G = Geo(); V = np.load(data['V']); Fi, I, life = analyse(G, V)
-    P = Painter(G, Fi, I, life, L, dt.datetime.fromisoformat(data['start']), data['run'][L])
+    G = Geo(); V = np.load(data['V']); Fi, I, life = analyse(G, V, data.get('obs'))
+    P = Painter(G, Fi, I, life, L, dt.datetime.fromisoformat(data['start']), data['run'][L], data.get('obs'))
     P.cells_uz = data['cells_uz']
     seq, ov = script(G, I); P.ov_s = ov[2]; fr = frames_of(seq)[i0:i1]
     enc = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgra', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
@@ -458,7 +492,7 @@ def render(args):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--data'); ap.add_argument('--demo', action='store_true')
-    ap.add_argument('--langs', default='ru,uz'); ap.add_argument('--workers', type=int, default=2); ap.add_argument('--stills', help='test: frame numbers → PNG')
+    ap.add_argument('--langs', default='ru,uz'); ap.add_argument('--workers', type=int, default=2); ap.add_argument('--stills', help='test: frame numbers → PNG'); ap.add_argument('--no-obs', action='store_true')
     a = ap.parse_args(); out = pathlib.Path(a.out).resolve(); out.mkdir(parents=True, exist_ok=True); G = Geo()
     if a.data:
         D = pathlib.Path(a.data); meta = json.load(open(D / 'fog_meta.json')); V = np.load(D / 'fog_fields.npz')['V']
@@ -467,19 +501,24 @@ def main():
         V = demo_fields(); start = dt.datetime(2026, 12, 23, 18); rl = None; meta = {}
     run = {L: TX[L]['run'].format(r=(f"{rl.day}-{TX[L]['mon'][rl.month - 1]} {rl:%H:%M}" if L == 'uz' else f"{rl.day} {TX[L]['mon'][rl.month - 1]} {rl:%H:%M}") if rl else 'DEMO') for L in TX}
     np.save(out / 'V.npy', V)
-    Fi, I, life = analyse(G, V)
+    obs = []
+    if a.data and not a.no_obs:
+        try:
+            import obs as OB; obs = OB.latest(); log('stations:', len(obs), [(o['ru'], o['vis'], o['ww']) for o in obs[:8]])
+        except Exception as e: log('observations unavailable:', e)   # the film is made without them, never with old ones
+    Fi, I, life = analyse(G, V, obs)
     LO, LA = np.meshgrid(LON, LAT); X, Y = G.P.transform(LO, LA); pts = np.column_stack([X.ravel(), Y.ravel()])
     cells_uz = int(sum(p.contains_points(pts).sum() for p in G.uzpaths))
     for it in I: log('interval', it['k'], f"{it['share']:.2f}%", [(G.regions[x['r']]['name']['ru'], x['cells'], x['lv'], len(x['districts'])) for x in it['regions']])
     seq, _ = script(G, I); frames = frames_of(seq); n = len(frames); log(n, 'frames', round(n / FPS, 1), 's')
-    data = dict(V=str(out / 'V.npy'), start=start.isoformat(), run=run, cells_uz=cells_uz)
+    data = dict(V=str(out / 'V.npy'), start=start.isoformat(), run=run, cells_uz=cells_uz, obs=obs)
     if a.stills:
         for L in a.langs.split(','):
-            P = Painter(G, Fi, I, life, L, start, run[L]); P.cells_uz = cells_uz; P.ov_s = script(G, I)[1][2]
+            P = Painter(G, Fi, I, life, L, start, run[L], obs); P.cells_uz = cells_uz; P.ov_s = script(G, I)[1][2]
             for k in map(int, a.stills.split(',')):
                 if k < n: P.frame(frames[k]).write_to_png(str(out / f'still_{L}_{k:04d}.png'))
         return
-    info = texts(G, I, life, start, meta.get('run_local'))
+    info = texts(G, I, life, start, meta.get('run_local'), obs)
     files = {}
     fog = any(it['regions'] for it in I)
     if fog:
@@ -496,7 +535,7 @@ def main():
     (out / 'V.npy').unlink(missing_ok=True)
     slot = 'am' if start.hour < 14 else 'pm'
     zones = [dict(regions=[G.regions[r]['name']['ru']], first=lf['first'], peak=lf['peak'], last=lf['last']) for r, lf in life.items()]
-    json.dump(dict(info, key=f"{start:%Y-%m-%d}_{slot}", slot=slot, start=start.isoformat(timespec='minutes'), demo=not a.data, fog=fog, files=files, zones=zones, version=3,
+    json.dump(dict(info, key=f"{start:%Y-%m-%d}_{slot}", slot=slot, start=start.isoformat(timespec='minutes'), demo=not a.data, fog=fog, files=files, zones=zones, version=3, obs=obs,
                    run=meta.get('run'), run_local=meta.get('run_local'), method=meta.get('method'), made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ')),
               open(out / 'fog.json', 'w'), ensure_ascii=False, indent=1)
 

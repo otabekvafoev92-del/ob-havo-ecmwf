@@ -18,6 +18,7 @@ jobs:
           pip install -q numpy scipy pyproj shapely matplotlib cairocffi eccodes requests
           D=$(TZ=Asia/Tashkent date +%F); [ "${{ inputs.slot }}" = am ] && T="${D}T08:00" || T="${D}T20:00"
           python -u tools/fog/fog_data.py data --start "$T"
+          pip install -q requests
           cd tools/fog && python -u fog_v3.py ../../out --data ../../data --langs ru,uz --workers 4 && cd ../..
           cp data/fog_meta.json data/fog_fields.npz out/
           python3 -c "import json; d=json.load(open('out/fog.json')); print(d['key'], d['fog'], d['caption_len']); print(d['caption'])"
