@@ -1,64 +1,139 @@
-// Osmon ob-havo · the Telegram bot @ObHavo_ECMWF_bot (Cloudflare Worker), the new menu of 22.12.2026 (the owner's prompt «Промт на кнопки»).
+// Osmon ob-havo · the Telegram bot @ObHavo_ECMWF_bot (Cloudflare Worker) — the working control panel of 23.12.2026 (the owner's brief «панель управления»).
 //
-// Main menu:      🇺🇿 Uzbekistan / 🌍 The whole world / 🌍 Europe | 🌏 Asia / 🎬 Today in the regions / 🌐 Language
-// Uzbekistan:     🌤 Today's weather / 📅 Weekly forecast (album: temperature, precipitation, clouds) / 🌡 | 🌧 / 💨 / ⬅️ | 🏠
-// A territory:    🌡 Temperature | 🌧 Precipitation and clouds / 💨 Wind | 📅 Weekly maps / ⬅️ Back | 🏠 Main menu
-// A layer:        🎬 72 hours / 🎬 7 days | 🎬 14 days / ⬅️ Back | 🏠 Main menu          → a video (territory × layer × period × language)
-// Weekly maps:    🌡 Temperature | 🌧 Precipitation / ⬅️ Back | 🏠 Main menu               → a picture for the CALENDAR week Monday–Sunday
-//
-// The territory travels inside every button's data, so it is kept through the nested menus and «Back» always goes one level up.
-// Menus are edited in place; a video or a picture comes as a new message with «⬅️ Back | 🏠 Main menu» under it.
-// The forecasts come from the repository's branches (FILES below): when a file is not built yet, the user gets a short note in his language.
-// The language (uz / ru / en) is kept in D1 (table osmon_lang); the first time it is taken from Telegram's language_code.
+// /start:        a new user → the logo, a greeting by name, the language (asked once) → the channel check (@osmon_obhavo, «Проверить подписку», no «Позже»)
+//                → the main menu; a known user → the main menu in his language after the check. Settings, favourites and notifications are never reset.
+// Main menu:     🇺🇿 Uzbekistan | 📍 Districts / 🌍 World | ⛰️ Mountains / 🌍 Europe | 🌏 Asia / ⭐ My places | 🔔 Notifications / ⚙️ Settings | ℹ️ About
+//                (+ 🛡️ Admin panel for the owner only). Every nested screen has «⬅️ Back | 🏠 Main menu»; menus are edited in place.
+// Channel:       leaving @osmon_obhavo pauses the forecasts and the notifications (settings kept); joining again resumes them, with no backlog.
+//                A temporary Telegram error is never taken for an unsubscription.
+// Commands:      the user list in Russian / Uzbek (per the chosen language); the owner's own list adds the admin commands.
+// Admin:         by Telegram user ID only (the worker's ADMIN_IDS + the owner stored in D1 meta «admin»), checked on every command and every tap;
+//                mass sending, deleting posts and schedule changes need a second confirmation. All numbers come from D1 / Telegram / GitHub / ECMWF —
+//                nothing is invented: what has no data says so.
+// Webhook:       a secret token (Telegram's X-Telegram-Bot-Api-Secret-Token) is set once, so nobody can post fake updates (fake «owner» taps).
 
+export const VERSION = '2026-12-23 · panel 1';
 export const REPO = 'otabekvafoev92-del/ob-havo-ecmwf';
 const RAW = `https://raw.githubusercontent.com/${REPO}`;
-export const LANGS = ['uz', 'ru'];   // 22.12.2026 (the owner): Uzbek and Russian only; those who had English choose again
+export const LANGS = ['uz', 'ru'];
 export const TERR = ['uz', 'world', 'europe', 'asia'];
 export const LAYERS = ['temp', 'precip', 'wind'];
 export const PERIODS = ['72h', '7d', '14d'];
 export const WLAYERS = ['temp', 'precip', 'cloud'];
+export const CHAN = -1005868797289;
+export const CHAN_USER = 'osmon_obhavo';
+export const BOT_USER = 'ObHavo_ECMWF_bot';
+const TZ = 5;
 
-// where each forecast lives: one rule for all, so a new generator only has to write its file under this name
 export const FILES = {
-  video: (terr, layer, per, L) => `${RAW}/video/${terr}/${layer}_${per}_${L}.mp4`,            // branch «video»
-  week: (terr, layer, monday, L) => `${RAW}/week/${terr}/${layer}_${monday}_${L}.png`,        // branch «week», monday = YYYY-MM-DD
-  short: L => `${RAW}/short/short_${L}.mp4`,                                                 // branch «short»: today's day or night film
-  shortMeta: () => `${RAW}/short/short.json`,                                                // its comment (uz, ru), period and key
-  weekMeta: () => `${RAW}/week/week.json`,                                                   // the week the bot shows: monday, captions, publish (weekly.yml)
-  fog: L => `${RAW}/fog/fog_${L}.mp4`,                                                       // branch «fog»: the fog film of the period (fog.yml, ECMWF IFS 0.1°)
-  fogMeta: () => `${RAW}/fog/fog.json`,                                                      // its key (date_am|pm), run, fog yes/no, captions
-  mtn: L => `${RAW}/mountains/mountains_all_${L}.mp4`,                                        // branch «mountains»: the one mountain film (mountains.yml)
-  mtnMeta: () => `${RAW}/mountains/mountains.json`,                                          // its day, run, captions, the photo credits
+  video: (terr, layer, per, L) => `${RAW}/video/${terr}/${layer}_${per}_${L}.mp4`,
+  week: (terr, layer, monday, L) => `${RAW}/week/${terr}/${layer}_${monday}_${L}.png`,
+  short: L => `${RAW}/short/short_${L}.mp4`,
+  shortMeta: () => `${RAW}/short/short.json`,
+  weekMeta: () => `${RAW}/week/week.json`,
+  fog: L => `${RAW}/fog/fog_${L}.mp4`,
+  fogMeta: () => `${RAW}/fog/fog.json`,
+  mtn: L => `${RAW}/mountains/mountains_all_${L}.mp4`,
+  mtnMeta: () => `${RAW}/mountains/mountains.json`,
+  welcome: () => `${RAW}/main/assets/brand/welcome.png`,
 };
 
 export const T = {
   uz: {
-    hello: '🌤 <b>Osmon ob-havo</b>\nECMWF prognozlari: video va xaritalar.\nHududni tanlang:', terr: { uz: '🇺🇿 O‘zbekiston', world: '🌍 Butun dunyo', europe: '🌍 Yevropa', asia: '🌏 Osiyo' },
+    hello: n => `🌤 <b>Osmon ob-havo</b> · bosh menyu\n${n ? esc(n) + ', b' : 'B'}o‘limni tanlang:`, terr: { uz: '🇺🇿 O‘zbekiston', world: '🌍 Butun dunyo', europe: '🌍 Yevropa', asia: '🌏 Osiyo' },
     layer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in va bulutlilik', wind: '💨 Shamol' }, weekly: '📅 Haftalik xaritalar', wk: '📅 Haftalik prognoz', wlayer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in', cloud: '☁️ Bulutlilik' },
     per: { '72h': '🎬 72 soat', '7d': '🎬 7 kun', '14d': '🎬 14 kun' }, back: '⬅️ Orqaga', home: '🏠 Bosh menyu', today: '🌤 Bugungi ob-havo', lang: '🌐 Til · Язык',
     pickLayer: 'Nimani ko‘rsatay?', pickPer: 'Davrni tanlang:', pickW: 'Kalendar hafta (dushanba–yakshanba):', pickLang: 'Tilni tanlang:', langSet: '✅ Til: O‘zbekcha',
     none: '⏳ Bu prognoz hozircha tayyor emas. Birozdan keyin urinib ko‘ring.', week: 'Hafta', vcap: 'Video', src: 'ECMWF IFS · @osmon_obhavo',
     fog: '🌫 Tuman va ko‘rinish', mtn: '🏔 Tog‘larda ob-havo',
+    m: { districts: '📍 Tumanlar bo‘yicha ob-havo', mtn: '⛰️ Tog‘larda ob-havo', favs: '⭐ Mening joylarim', notif: '🔔 Bildirishnomalar', settings: '⚙️ Sozlamalar', about: 'ℹ️ Xizmat haqida', admin: '🛡️ Administrator paneli' },
+    welcome: n => `Assalomu alaykum, ${esc(n)}! 👋\nOsmon ob-havo — ECMWF IFS sonli modeli asosidagi ob-havo prognozlari: video, xaritalar, tuman va tog‘lar.`,
+    gate: '📣 <b>@osmon_obhavo kanaliga obuna bo‘ling</b>\nBot prognozlari kanal obunachilari uchun ochiq. Obuna bo‘lgach, «Obunani tekshirish» tugmasini bosing.',
+    gateNo: '❗ Obuna hali topilmadi. @osmon_obhavo kanaliga obuna bo‘ling va «Obunani tekshirish» tugmasini yana bosing.',
+    gateErr: '⚠️ Telegram hozir obunani tekshirishga javob bermadi. Bir daqiqadan so‘ng qayta urinib ko‘ring.',
+    paused: '⏸ Siz @osmon_obhavo kanalidan chiqdingiz — prognozlar va bildirishnomalar to‘xtatildi. Sozlamalaringiz saqlangan: qayta obuna bo‘lsangiz, hammasi tiklanadi.',
+    goChan: '📣 Kanalga o‘tish', check: '🔄 Obunani tekshirish', thanks: '🎉 Obuna uchun rahmat!',
+    soon: '🛠 <b>Bo‘lim tayyorlanmoqda</b>\n', distSoon: '«Tumanlar bo‘yicha ob-havo» — ECMWF IFS 0,1° asosidagi tuman markazlari prognozi. Bo‘lim namunalari tasdiqlashda; ishga tushgach, shu yerda viloyat va tumanni tanlaysiz.\n\nHozir mavjud: 🇺🇿 O‘zbekiston → bugungi ob-havo, haftalik prognoz, tuman, tog‘lar.',
+    favEmpty: '⭐ <b>Mening joylarim</b>\nHozircha saqlangan joylar yo‘q. «Tumanlar bo‘yicha ob-havo» ishga tushgach, tuman kartasidagi «⭐ Saqlash» tugmasi bilan bir nechta joyni saqlab, asosiysini tanlaysiz.',
+    tomorrow: '🌤 <b>Ertangi ob-havo</b>\nErtangi kun uchun alohida material hali chiqarilmayapti (tumanlar bo‘yicha prognoz bilan birga ishga tushadi). Hozir mavjud: bugungi ob-havo va haftalik prognoz.',
+    settingsT: '⚙️ <b>Sozlamalar</b>', about: 'ℹ️ <b>Osmon ob-havo</b>\nECMWF IFS sonli modeli asosidagi ob-havo prognozlari: video, xaritalar, tuman, tog‘lar. Kanal: @osmon_obhavo.\n\n<i>Material Osmon tomonidan sonli meteorologik modellar asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy ma’lumot uchun O‘zgidrometga murojaat qiling.</i>',
+    help: 'ℹ️ <b>Yordam</b>\n/start — bosh menyu\n/region — tumanlar bo‘yicha ob-havo\n/today — bugungi ob-havo\n/tomorrow — ertangi ob-havo\n/mountains — tog‘larda ob-havo\n/favorites — mening joylarim\n/notifications — bildirishnomalar\n/settings — sozlamalar\n/language — tilni almashtirish',
+    oops: '⚠️ Nimadir xato ketdi. Menyuni qayta oching: /start', stale: '🔄 Menyu yangilandi — yangi menyu quyida.',
   },
   ru: {
-    hello: '🌤 <b>Osmon ob-havo</b>\nПрогнозы ECMWF: видео и карты.\nВыберите территорию:', terr: { uz: '🇺🇿 Узбекистан', world: '🌍 Весь мир', europe: '🌍 Европа', asia: '🌏 Азия' },
+    hello: n => `🌤 <b>Osmon ob-havo</b> · главное меню\n${n ? esc(n) + ', в' : 'В'}ыберите раздел:`, terr: { uz: '🇺🇿 Узбекистан', world: '🌍 Весь мир', europe: '🌍 Европа', asia: '🌏 Азия' },
     layer: { temp: '🌡 Температура', precip: '🌧 Осадки и облачность', wind: '💨 Ветер' }, weekly: '📅 Недельные карты', wk: '📅 Прогноз на неделю', wlayer: { temp: '🌡 Температура', precip: '🌧 Осадки', cloud: '☁️ Облачность' },
     per: { '72h': '🎬 72 часа', '7d': '🎬 7 дней', '14d': '🎬 14 дней' }, back: '⬅️ Назад', home: '🏠 Главное меню', today: '🌤 Погода сегодня', lang: '🌐 Til · Язык',
     pickLayer: 'Что показать?', pickPer: 'Выберите период:', pickW: 'Календарная неделя (понедельник–воскресенье):', pickLang: 'Выберите язык:', langSet: '✅ Язык: русский',
     none: '⏳ Этот прогноз пока не готов. Попробуйте чуть позже.', week: 'Неделя', vcap: 'Видео', src: 'ECMWF IFS · @osmon_obhavo',
     fog: '🌫 Туман и видимость', mtn: '🏔 Погода в горах',
+    m: { districts: '📍 Погода по районам', mtn: '⛰️ Погода в горах', favs: '⭐ Мои места', notif: '🔔 Уведомления', settings: '⚙️ Настройки', about: 'ℹ️ О сервисе', admin: '🛡️ Панель администратора' },
+    welcome: n => `Здравствуйте, ${esc(n)}! 👋\nOsmon ob-havo — прогнозы погоды на основе численной модели ECMWF IFS: видео, карты, туман и горы.`,
+    gate: '📣 <b>Подпишитесь на канал @osmon_obhavo</b>\nПрогнозы бота доступны подписчикам канала. После подписки нажмите «Проверить подписку».',
+    gateNo: '❗ Подписка пока не найдена. Подпишитесь на @osmon_obhavo и нажмите «Проверить подписку» ещё раз.',
+    gateErr: '⚠️ Telegram сейчас не ответил на проверку подписки. Попробуйте ещё раз через минуту.',
+    paused: '⏸ Вы отписались от @osmon_obhavo — прогнозы и уведомления приостановлены. Ваши настройки сохранены: подпишитесь снова, и всё вернётся.',
+    goChan: '📣 Перейти в канал', check: '🔄 Проверить подписку', thanks: '🎉 Спасибо за подписку!',
+    soon: '🛠 <b>Раздел готовится</b>\n', distSoon: '«Погода по районам» — прогноз ECMWF IFS 0,1° для центров районов. Демонстрация раздела на согласовании; после запуска здесь вы выберете область и район.\n\nСейчас доступно: 🇺🇿 Узбекистан → погода сегодня, прогноз на неделю, туман, горы.',
+    favEmpty: '⭐ <b>Мои места</b>\nСохранённых мест пока нет. После запуска «Погоды по районам» кнопкой «⭐ Сохранить» в карточке района можно будет сохранить несколько мест и выбрать основное.',
+    tomorrow: '🌤 <b>Погода на завтра</b>\nОтдельный материал на завтра пока не выпускается (запускается вместе с прогнозом по районам). Сейчас доступны: погода сегодня и прогноз на неделю.',
+    settingsT: '⚙️ <b>Настройки</b>', about: 'ℹ️ <b>Osmon ob-havo</b>\nПрогнозы погоды на основе численной модели ECMWF IFS: видео, карты, туман, горы. Канал: @osmon_obhavo.\n\n<i>Материал подготовлен Osmon на основе численных метеорологических моделей и не является официальным прогнозом Узгидромета. За официальной информацией обращайтесь в Узгидромет.</i>',
+    help: 'ℹ️ <b>Помощь</b>\n/start — главное меню\n/region — погода по районам\n/today — погода на сегодня\n/tomorrow — погода на завтра\n/mountains — погода в горах\n/favorites — мои места\n/notifications — уведомления\n/settings — настройки\n/language — сменить язык',
+    oops: '⚠️ Что-то пошло не так. Откройте меню заново: /start', stale: '🔄 Меню обновилось — новое меню ниже.',
   },
 };
 
-/* ---------- the menus: one builder for all (ISO 9241-110: the same words in the same place; two buttons a row) ---------- */
+/* ---------- notifications: three groups of categories, territories ---------- */
+export const CATS = { base: ['today', 'tomorrow', 'temp', 'precip', 'wind', 'week'], spec: ['fog', 'mtn', 'radar', 'air', 'agro', 'water', 'long'], warn: ['hazard'] };
+export const ALLCATS = [...CATS.base, ...CATS.spec, ...CATS.warn];
+export const LIVE = ['today', 'week', 'fog', 'mtn'];   // the categories the channel publishes today; the others are kept and start with their products
+const CL = {
+  ru: { today: 'Прогноз на сегодня', tomorrow: 'Прогноз на завтра', temp: 'Температура', precip: 'Осадки и облачность', wind: 'Ветер', week: 'Недельный прогноз',
+    fog: 'Туман и видимость', mtn: 'Погода в горах', radar: 'Метеорадар', air: 'Качество воздуха', agro: 'Агропрогноз', water: 'Водные ресурсы', long: 'Месячные и сезонные', hazard: 'Опасные явления' },
+  uz: { today: 'Bugungi prognoz', tomorrow: 'Ertangi prognoz', temp: 'Harorat', precip: 'Yog‘in va bulutlilik', wind: 'Shamol', week: 'Haftalik prognoz',
+    fog: 'Tuman va ko‘rinish', mtn: 'Tog‘larda ob-havo', radar: 'Meteoradar', air: 'Havo sifati', agro: 'Agroprognoz', water: 'Suv resurslari', long: 'Oylik va mavsumiy', hazard: 'Xavfli hodisalar' },
+};
+const CI = { today: '🌤', tomorrow: '🌤', temp: '🌡', precip: '🌧', wind: '💨', week: '📅', fog: '🌫', mtn: '⛰️', radar: '📡', air: '🫁', agro: '🌾', water: '💧', long: '🗓', hazard: '⚠️' };
+const GL = { ru: { base: '📰 Основные прогнозы', spec: '🔬 Специальные материалы', warn: '⚠️ Предупреждения' }, uz: { base: '📰 Asosiy prognozlar', spec: '🔬 Maxsus materiallar', warn: '⚠️ Ogohlantirishlar' } };
+export const REGIONS = [   // the 14 territories of the first level (ids as in tools/geo)
+  ['r0', 'Андижанская обл.', 'Andijon viloyati'], ['r1', 'Наманганская обл.', 'Namangan viloyati'], ['r2', 'Ферганская обл.', 'Farg‘ona viloyati'], ['r3', 'Каракалпакстан', 'Qoraqalpog‘iston'],
+  ['r4', 'Хорезмская обл.', 'Xorazm viloyati'], ['r5', 'Навоийская обл.', 'Navoiy viloyati'], ['r6', 'Сурхандарьинская обл.', 'Surxondaryo viloyati'], ['r7', 'Самаркандская обл.', 'Samarqand viloyati'],
+  ['r8', 'Ташкентская обл.', 'Toshkent viloyati'], ['r9', 'Сырдарьинская обл.', 'Sirdaryo viloyati'], ['r10', 'Джизакская обл.', 'Jizzax viloyati'], ['r11', 'Бухарская обл.', 'Buxoro viloyati'],
+  ['r12', 'Кашкадарьинская обл.', 'Qashqadaryo viloyati'], ['r13', 'г. Ташкент', 'Toshkent shahri']];
+export const TERRS = ['uz', 'world', 'europe', 'asia', 'mtn', ...REGIONS.map(r => r[0])];
+const TL = { ru: { uz: '🇺🇿 Узбекистан', world: '🌍 Весь мир', europe: '🌍 Европа', asia: '🌏 Азия', mtn: '⛰️ Горы' }, uz: { uz: '🇺🇿 O‘zbekiston', world: '🌍 Butun dunyo', europe: '🌍 Yevropa', asia: '🌏 Osiyo', mtn: '⛰️ Tog‘lar' } };
+const terrName = (t, L) => TL[L][t] || ((REGIONS.find(r => r[0] === t) || [])[L === 'ru' ? 1 : 2]) || t;
+const NT = {
+  ru: { head: '🔔 <b>Уведомления</b>\nВыберите материалы канала, о которых сообщать вам в бот. Отметки сохраняются сразу.\n<i>Уведомления приходят, пока вы подписаны на @osmon_obhavo.</i>',
+    all1: '✅ Включить все', all0: '⛔ Отключить все', mine: '📋 Мои подписки', terr: '🗺 Территории', daily: '🕒 Ежедневный прогноз',
+    terrHead: '🗺 <b>Территории уведомлений</b>\nНичего не отмечено — значит, все территории.', mineHead: '📋 <b>Мои подписки</b>', none: 'Подписок нет.', notLive: 'материалы пока не публикуются',
+    hazard: '<i>Оценки Osmon по модели — не официальные штормовые предупреждения Узгидромета.</i>',
+    dHead: h => `🕒 <b>Ежедневный прогноз</b>\nВремя доставки (Ташкент, UTC+5): <b>${h == null ? 'выключен' : hh(h)}</b>.\nПока приходит видео «Погода сегодня» по Узбекистану (утром — день, вечером — ночь); прогноз для выбранного места — после запуска «Погоды по районам».`,
+    off: '⛔ Выключить', deep: c => `🔔 Получать уведомления о публикациях «${c}»?\nДругие настройки не изменятся.`, yes: '✅ Да, подписаться', allN: '⚙️ Все уведомления',
+    already: c => `✅ Вы уже получаете уведомления «${c}».`, done: c => `✅ Готово: уведомления «${c}» включены.`, newPost: '🔔 <b>Новая публикация:', see: '👁 Смотреть публикацию', setup: '⚙️ Настроить уведомления' },
+  uz: { head: '🔔 <b>Bildirishnomalar</b>\nQaysi kanal materiallari haqida botga xabar berishni tanlang. Belgilar darhol saqlanadi.\n<i>Bildirishnomalar @osmon_obhavo kanaliga obuna bo‘lganingizda keladi.</i>',
+    all1: '✅ Hammasini yoqish', all0: '⛔ Hammasini o‘chirish', mine: '📋 Obunalarim', terr: '🗺 Hududlar', daily: '🕒 Kundalik prognoz',
+    terrHead: '🗺 <b>Bildirishnoma hududlari</b>\nHech narsa belgilanmasa — barcha hududlar.', mineHead: '📋 <b>Obunalarim</b>', none: 'Obunalar yo‘q.', notLive: 'materiallar hali chiqmayapti',
+    hazard: '<i>Osmon model baholari O‘zgidrometning rasmiy bo‘ron ogohlantirishlari emas.</i>',
+    dHead: h => `🕒 <b>Kundalik prognoz</b>\nYetkazish vaqti (Toshkent, UTC+5): <b>${h == null ? 'o‘chirilgan' : hh(h)}</b>.\nHozircha O‘zbekiston bo‘yicha «Bugungi ob-havo» videosi keladi (ertalab — kunduz, kechqurun — tun); tanlangan joy prognozi — «Tumanlar bo‘yicha ob-havo» ishga tushgach.`,
+    off: '⛔ O‘chirish', deep: c => `🔔 «${c}» nashrlari haqida bildirishnoma olasizmi?\nBoshqa sozlamalar o‘zgarmaydi.`, yes: '✅ Ha, obuna bo‘lish', allN: '⚙️ Barcha bildirishnomalar',
+    already: c => `✅ Siz «${c}» bildirishnomalarini allaqachon olasiz.`, done: c => `✅ Tayyor: «${c}» bildirishnomalari yoqildi.`, newPost: '🔔 <b>Yangi nashr:', see: '👁 Nashrni ko‘rish', setup: '⚙️ Bildirishnomalarni sozlash' },
+};
+export const DAILY_HOURS = [6, 7, 8, 9, 18, 20];
+const hh = h => `${String(h).padStart(2, '0')}:00`;
+
+/* ---------- the menus ---------- */
 const b = (text, data) => ({ text, callback_data: data });
+const u = (text, url) => ({ text, url });
 const nav = (L, back) => [b(T[L].back, back), b(T[L].home, `h:${L}`)];
-export function menu(L, kind, terr, layer) {
+export function menu(L, kind, terr, layer, o = {}) {
   const X = T[L];
-  if (kind === 'main') return { text: X.hello, kb: [[b(X.terr.uz, `t:${L}:uz`)], [b(X.terr.world, `t:${L}:world`)], [b(X.terr.europe, `t:${L}:europe`), b(X.terr.asia, `t:${L}:asia`)], [b(X.lang, `g:${L}`)]] };
+  if (kind === 'main') return { text: X.hello(o.name), kb: [
+    [b(X.terr.uz, `t:${L}:uz`), b(X.m.districts, `D:${L}`)], [b(X.terr.world, `t:${L}:world`), b(X.m.mtn, `m:${L}`)],
+    [b(X.terr.europe, `t:${L}:europe`), b(X.terr.asia, `t:${L}:asia`)], [b(X.m.favs, `F:${L}`), b(X.m.notif, `N:${L}`)],
+    [b(X.m.settings, `S:${L}`), b(X.m.about, `I:${L}`)], ...(o.admin ? [[b(X.m.admin, 'A:home')]] : [])] };
   if (kind === 'terr') return terr === 'uz'
-    ? { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [[b(X.today, `n:${L}`)], [b(X.wk, `k:${L}`)], [b(X.fog, `f:${L}`), b(X.mtn, `m:${L}`)],   // Uzbekistan: today, the week, fog | mountains (23.12.2026)
+    ? { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [[b(X.today, `n:${L}`)], [b(X.wk, `k:${L}`)], [b(X.fog, `f:${L}`), b(X.mtn, `m:${L}`)],
       [b(X.layer.temp, `l:${L}:${terr}:temp`), b(X.layer.precip, `l:${L}:${terr}:precip`)], [b(X.layer.wind, `l:${L}:${terr}:wind`)], nav(L, `h:${L}`)] }
     : { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [
       [b(X.layer.temp, `l:${L}:${terr}:temp`), b(X.layer.precip, `l:${L}:${terr}:precip`)],
@@ -68,9 +143,33 @@ export function menu(L, kind, terr, layer) {
   if (kind === 'week') { const w = calWeek(); return { text: `<b>${X.terr[terr]} · ${X.weekly}</b>\n${X.pickW}\n📅 ${w.label}`,
     kb: [[b(X.wlayer.temp, `p:${L}:${terr}:temp`), b(X.wlayer.precip, `p:${L}:${terr}:precip`)], nav(L, `t:${L}:${terr}`)] }; }
   if (kind === 'lang') return { text: '🌐 Tilni tanlang · Выберите язык:', kb: [[b('🇺🇿 O‘zbekcha', 'L:uz'), b('🇷🇺 Русский', 'L:ru')]] };
+  if (kind === 'gate') return { text: (o.note ? o.note + '\n\n' : '') + X.gate, kb: [[u(X.goChan, `https://t.me/${CHAN_USER}`)], [b(X.check, `c:${L}`)]] };
+  if (kind === 'districts') return { text: X.soon + X.distSoon, kb: [[b(X.today, `n:${L}`), b(X.wk, `k:${L}`)], [b(X.fog, `f:${L}`), b(X.mtn, `m:${L}`)], nav(L, `h:${L}`)] };
+  if (kind === 'favs') return { text: X.favEmpty, kb: [[b(X.m.districts, `D:${L}`)], nav(L, `h:${L}`)] };
+  if (kind === 'tomorrow') return { text: X.tomorrow, kb: [[b(X.today, `n:${L}`), b(X.wk, `k:${L}`)], nav(L, `h:${L}`)] };
+  if (kind === 'settings') return { text: X.settingsT, kb: [[b(X.lang, `g:${L}`), b(X.m.notif, `N:${L}`)], [b(NT[L].daily, `Nd:${L}`), b(X.m.favs, `F:${L}`)], nav(L, `h:${L}`)] };
+  if (kind === 'about') return { text: X.about, kb: [[u(X.goChan, `https://t.me/${CHAN_USER}`)], nav(L, `h:${L}`)] };
+  if (kind === 'help') return { text: X.help, kb: [nav(L, `h:${L}`)] };
+}
+const on = (P, c) => P.cats.includes(c);
+export function notifMenu(L, kind, P, grp) {
+  const N = NT[L], mark = c => `${on(P, c) ? '✅' : '⬜'} ${CL[L][c]}`, cnt = g => `${CATS[g].filter(c => on(P, c)).length}/${CATS[g].length}`;
+  if (kind === 'home') return { text: N.head, kb: [
+    [b(`${GL[L].base} · ${cnt('base')}`, `Ng:${L}:base`)], [b(`${GL[L].spec} · ${cnt('spec')}`, `Ng:${L}:spec`)], [b(`${GL[L].warn} · ${cnt('warn')}`, `Ng:${L}:warn`)],
+    [b(N.terr, `Nr:${L}`), b(N.daily, `Nd:${L}`)], [b(N.all1, `Na:${L}:1`), b(N.all0, `Na:${L}:0`)], [b(N.mine, `Nm:${L}`)], nav(L, `h:${L}`)] };
+  if (kind === 'group') { const cs = CATS[grp], rows = []; for (let i = 0; i < cs.length; i += 2) rows.push(cs.slice(i, i + 2).map(c => b(mark(c), `Nt:${L}:${c}`)));
+    return { text: `${GL[L][grp]}\n${grp === 'warn' ? N.hazard : ''}`.trim(), kb: [...rows, nav(L, `N:${L}`)] }; }
+  if (kind === 'terr') { const rows = []; for (let i = 0; i < TERRS.length; i += 2) rows.push(TERRS.slice(i, i + 2).map(t => b(`${P.terr.includes(t) ? '✅' : '⬜'} ${terrName(t, L)}`, `Nrt:${L}:${t}`)));
+    return { text: N.terrHead, kb: [...rows, nav(L, `N:${L}`)] }; }
+  if (kind === 'mine') { const cs = ALLCATS.filter(c => on(P, c));
+    const lines = cs.map(c => `${CI[c]} ${CL[L][c]}${LIVE.includes(c) ? '' : ` — <i>${N.notLive}</i>`}`);
+    const t = P.terr.length ? P.terr.map(x => terrName(x, L)).join(', ') : (L === 'ru' ? 'все' : 'barchasi');
+    return { text: `${N.mineHead}\n${lines.join('\n') || N.none}\n\n🗺 ${t}\n🕒 ${P.dh == null ? '—' : hh(P.dh)}`, kb: [nav(L, `N:${L}`)] }; }
+  if (kind === 'daily') return { text: N.dHead(P.dh), kb: [DAILY_HOURS.slice(0, 3).map(h => b(`${P.dh === h ? '✅ ' : ''}${hh(h)}`, `Ndh:${L}:${h}`)),
+    DAILY_HOURS.slice(3).map(h => b(`${P.dh === h ? '✅ ' : ''}${hh(h)}`, `Ndh:${L}:${h}`)), [b(N.off, `Ndh:${L}:off`)], nav(L, `N:${L}`)] };
 }
 
-/* ---------- the calendar week: Monday–Sunday, the next whole week (on 22.12.2026 → 28.12.2026–03.01.2027); never «the next 7 days» ---------- */
+/* ---------- the calendar week: Monday–Sunday, the next whole week ---------- */
 export function calWeek(now = new Date()) {
   const loc = new Date(now.getTime() + 5 * 3600e3), d = new Date(Date.UTC(loc.getUTCFullYear(), loc.getUTCMonth(), loc.getUTCDate()));
   const dow = (d.getUTCDay() + 6) % 7, mon = new Date(d.getTime() + (7 - dow) * 864e5), sun = new Date(mon.getTime() + 6 * 864e5);
@@ -81,29 +180,72 @@ export function calWeek(now = new Date()) {
 /* ---------- Telegram, D1 ---------- */
 async function tg(env, method, body) {
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
-  return r ? r.json().catch(() => ({ ok: false })) : { ok: false };
+  return r ? r.json().catch(() => ({ ok: false })) : { ok: false, description: 'network' };
 }
-let TABLES = null;   // the D1 tables are created once per worker instance, not on every tap
-function tables(env) { return TABLES || (TABLES = Promise.all([env.DB.prepare('CREATE TABLE IF NOT EXISTS osmon_lang (chat_id INTEGER PRIMARY KEY, lang TEXT)').run(),
-  env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)').run()]).catch(e => { TABLES = null; throw e; })); }
+// The schema: the tables of the old bot are kept as they are (users, daily, uses, searches … — the history the admin panel reads);
+// new tables are added; columns are added only if missing. Once per worker instance.
+const TABLES = new WeakMap();   // per database binding
+const SCHEMA = [
+  'CREATE TABLE IF NOT EXISTS osmon_lang (chat_id INTEGER PRIMARY KEY, lang TEXT)',
+  'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)',
+  'CREATE TABLE IF NOT EXISTS users (chat_id INTEGER PRIMARY KEY, lang TEXT, mode TEXT, name TEXT, seen TEXT)',
+  'CREATE TABLE IF NOT EXISTS daily (day TEXT, chat_id INTEGER, PRIMARY KEY (day, chat_id))',
+  'CREATE TABLE IF NOT EXISTS uses (day TEXT, k TEXT, n INTEGER, PRIMARY KEY (day, k))',
+  'CREATE TABLE IF NOT EXISTS searches (day TEXT, q TEXT, found INTEGER, n INTEGER, PRIMARY KEY (day, q))',
+  'CREATE TABLE IF NOT EXISTS prefs (chat_id INTEGER PRIMARY KEY, cats TEXT, terr TEXT, dh INTEGER, dlast TEXT, upd TEXT)',
+  'CREATE TABLE IF NOT EXISTS favs (chat_id INTEGER, pid TEXT, main INTEGER, added TEXT, PRIMARY KEY (chat_id, pid))',
+  'CREATE TABLE IF NOT EXISTS outq (id INTEGER PRIMARY KEY AUTOINCREMENT, dedup TEXT UNIQUE, chat_id INTEGER, kind TEXT, body TEXT, made TEXT, sent TEXT, err TEXT)',
+  'CREATE TABLE IF NOT EXISTS errlog (id INTEGER PRIMARY KEY AUTOINCREMENT, t TEXT, src TEXT, msg TEXT)',
+];
+const USER_COLS = ['region TEXT', 'username TEXT', 'first TEXT', 'sub_ok INTEGER', 'sub_at TEXT', 'sub_chk TEXT', 'rk INTEGER', 'blocked INTEGER', 'left_at TEXT'];
+function tables(env) {
+  if (TABLES.has(env.DB)) return TABLES.get(env.DB);
+  const p = (async () => {
+    for (const q of SCHEMA) await env.DB.prepare(q).run();
+    const have = new Set(((await env.DB.prepare('PRAGMA table_info(users)').all().catch(() => ({ results: [] }))).results || []).map(c => c.name));
+    for (const c of USER_COLS) if (!have.has(c.split(' ')[0])) await env.DB.prepare(`ALTER TABLE users ADD COLUMN ${c}`).run().catch(() => {});
+  })().catch(e => { TABLES.delete(env.DB); throw e; });
+  TABLES.set(env.DB, p); return p;
+}
+async function q1(env, sql, ...a) { try { await tables(env); return await env.DB.prepare(sql).bind(...a).first(); } catch (e) { return null; } }
+async function qa(env, sql, ...a) { try { await tables(env); return ((await env.DB.prepare(sql).bind(...a).all()) || {}).results || []; } catch (e) { return null; } }
+async function qr(env, sql, ...a) { try { await tables(env); await env.DB.prepare(sql).bind(...a).run(); return true; } catch (e) { return false; } }
 async function getLang(env, chat, from) {
-  try { await tables(env); const r = await env.DB.prepare('SELECT lang FROM osmon_lang WHERE chat_id = ?1').bind(chat).first();
-    if (r && LANGS.includes(r.lang)) return r.lang; if (r) return null; } catch (e) { /* no DB: by Telegram */ }   // null: English (or anything gone) was chosen → the language screen
+  const r = await q1(env, 'SELECT lang FROM osmon_lang WHERE chat_id = ?1', chat);
+  if (r && LANGS.includes(r.lang)) return r.lang; if (r) return null;
   const c = (from && from.language_code || '').slice(0, 2); return c === 'uz' ? 'uz' : 'ru';
 }
-async function setLang(env, chat, L) { try { await env.DB.prepare('INSERT INTO osmon_lang (chat_id, lang) VALUES (?1, ?2) ON CONFLICT(chat_id) DO UPDATE SET lang = ?2').bind(chat, L).run(); } catch (e) { /* no DB */ } }
+async function known(env, chat) {   // a user of the earlier bot keeps his language: it is taken from users.lang, never asked again
+  if (await q1(env, 'SELECT lang FROM osmon_lang WHERE chat_id = ?1', chat)) return true;
+  const u = await q1(env, 'SELECT lang FROM users WHERE chat_id = ?1', chat);
+  if (u && LANGS.includes(u.lang)) { await qr(env, 'INSERT OR IGNORE INTO osmon_lang (chat_id, lang) VALUES (?1, ?2)', chat, u.lang); return true; }
+  return false;
+}
+async function setLang(env, chat, L) {
+  await qr(env, 'INSERT INTO osmon_lang (chat_id, lang) VALUES (?1, ?2) ON CONFLICT(chat_id) DO UPDATE SET lang = ?2', chat, L);
+  await qr(env, 'UPDATE users SET lang = ?2 WHERE chat_id = ?1', chat, L);
+}
 async function exists(url) { const r = await fetch(url, { method: 'HEAD' }).catch(() => null); return !!(r && r.ok); }
+async function kv(env, k, v) {
+  if (v === undefined) { const r = await q1(env, 'SELECT v FROM meta WHERE k = ?1', k); return r ? r.v : null; }
+  await qr(env, 'INSERT OR REPLACE INTO meta (k, v) VALUES (?1, ?2)', k, v);
+}
+const iso = (t = Date.now()) => new Date(t).toISOString();
+const tday = now => new Date(now + TZ * 3600e3).toISOString().slice(0, 10);
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+async function logErr(env, src, e) {
+  const msg = String((e && (e.stack || e.message)) || e).slice(0, 600); console.log('err', src, msg);
+  await qr(env, 'INSERT INTO errlog (t, src, msg) VALUES (?1, ?2, ?3)', iso(), src, msg);
+}
 
 async function show(env, chat, L, m, edit) {
-  const body = { chat_id: chat, text: m.text, parse_mode: 'HTML', reply_markup: { inline_keyboard: m.kb } };
+  const body = { chat_id: chat, text: m.text, parse_mode: 'HTML', reply_markup: { inline_keyboard: m.kb }, disable_web_page_preview: true };
   if (edit) { const r = await tg(env, 'editMessageText', { ...body, message_id: edit }); if (r.ok || /not modified/.test(r.description || '')) return r; }
   return tg(env, 'sendMessage', body);
 }
-// Speed (22.12.2026, the owner: «кнопки должны реагировать быстро»): the first send of a file lets Telegram download it from GitHub (seconds);
-// its file_id is then kept in D1 for that version of the file, and every later tap sends Telegram's own copy at once (no download, no HEAD check).
 async function media(env, chat, L, kind, url, caption, back, ver) {
   const X = T[L], kb = { inline_keyboard: [nav(L, back)] }, m = kind === 'photo' ? 'sendPhoto' : 'sendVideo', extra = kind === 'video' ? { supports_streaming: true } : {};
-  ver = ver || String(Math.floor(Date.now() / 1800e3));   // a fresh file at most every 30 minutes, unless the caller knows its version
+  ver = ver || String(Math.floor(Date.now() / 1800e3));
   const key = `fid:${url}:${ver}`, fid = await kv(env, key);
   if (fid) { const r = await tg(env, m, { chat_id: chat, [kind]: fid, caption, parse_mode: 'HTML', reply_markup: kb, ...extra }); if (r.ok) return r; }
   if (!(await exists(url))) return tg(env, 'sendMessage', { chat_id: chat, text: X.none, reply_markup: kb });
@@ -115,7 +257,6 @@ async function media(env, chat, L, kind, url, caption, back, ver) {
 
 /* ---------- today's weather: the comment, the channel album ---------- */
 export const FOOT = '📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot';
-const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // The information block — the owner's text, word for word — goes under EVERY post, as a (collapsed) quote, inside the caption itself:
 // one message, never a second post. Telegram allows 1024 characters in a caption; if the comment would not fit, its last sentences go, never the block.
 export const SRC_SHORT = 'ECMWF IFS 0.25° (Open-Meteo)';
@@ -136,15 +277,9 @@ export const capOne = (c, L = 'ru') => fit(T => `<b>${esc(c.head)}</b>\n<blockqu
 export const capBoth = C => fit(T => `<b>${esc(C.uz.head)}</b>\n<blockquote>${esc(T.uz)}</blockquote>\n\n<b>${esc(C.ru.head)}</b>\n<blockquote>${esc(T.ru)}</blockquote>\n\n` +
   `<blockquote expandable>${esc(INFO.uz(SRC_SHORT))}\n\n${esc(INFO.ru(SRC_SHORT))}</blockquote>\n${FOOT}`, { uz: C.uz.text, ru: C.ru.text });
 async function shortMeta() { const r = await fetch(`${FILES.shortMeta()}?t=${Math.floor(Date.now() / 300e3)}`).catch(() => null); return r && r.ok ? r.json().catch(() => null) : null; }
-async function kv(env, k, v) {
-  try { await tables(env);
-    if (v === undefined) { const r = await env.DB.prepare('SELECT v FROM meta WHERE k = ?1').bind(k).first(); return r ? r.v : null; }
-    await env.DB.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?1, ?2)').bind(k, v).run(); } catch (e) { return null; }
-}
 // The channel album (22.12.2026): the bot posts it, as it always did (its own token and schedule) — ONE album, Uzbek first, Russian second,
 // the comment in both languages under it, only when both films are built, once per period (D1 meta «short_post_<date>_<day|night>»); then a copy to the owner.
 // If GitHub ever posts it itself (the TELEGRAM_BOT_TOKEN secret in post_channel.py), short.json says posted=true and the bot only sends the owner's copy: never a double.
-export const CHAN = -1005868797289;
 // The channel's windows (23.12.2026, after GitHub started an evening build at 00:15): the DAY film goes out only 05:00–13:00 and the NIGHT film
 // only 16:00–24:00 Tashkent time. A build that lands outside its window still updates the bot, but is not posted (a late post is worse than none).
 export function inWindow(night, now = Date.now()) { const h = new Date(now + 5 * 3600e3).getUTCHours(); return night ? h >= 16 : h >= 5 && h < 13; }
@@ -153,13 +288,15 @@ export async function postShort(env, now = Date.now()) {
   if (now - Date.parse(M.made) > 8 * 3600e3) return 'old';
   if (!M.posted && !inWindow(!!M.night, now)) return 'outside window';
   const v = Math.floor(Date.parse(M.made) / 1000);
-  const media = ['uz', 'ru'].map((L, i) => ({ type: 'video', media: `${FILES.short(L)}?v=${v}`, supports_streaming: true, width: 1080, height: 1920, ...(i ? {} : { caption: capBoth(M.comment), parse_mode: 'HTML' }) }));
+  if ((await kv(env, 'post_off_short')) === '1') return 'paused';
+  const media = ['uz', 'ru'].map((L, i) => ({ type: 'video', media: `${FILES.short(L)}?v=${v}`, supports_streaming: true, width: 1080, height: 1920, ...(i ? {} : { caption: addLink(capBoth(M.comment), 'today'), parse_mode: 'HTML' }) }));
   const pk = 'short_post_w_' + M.key;   // «_w_»: posts made inside the windows (the 00:15 post of 23.12 does not block that morning's)
   if (!M.posted && !(await kv(env, pk))) {
     if (!(await exists(FILES.short('uz'))) || !(await exists(FILES.short('ru')))) return 'files missing';
     await kv(env, pk, 'sending'); const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media });
     if (!r.ok) { await kv(env, pk, ''); console.log('channel', r.description); return 'error: ' + r.description; }
-    await kv(env, pk, new Date().toISOString());
+    await kv(env, pk, new Date().toISOString()); await kv(env, 'msg_' + pk.replace('short_post_w_', 'short_'), JSON.stringify(msgIds(r)));
+    await notifyPost(env, { cat: 'today', pk, mid: firstId(r), terr: 'uz', at: now, text: { uz: short(M.comment.uz.text), ru: short(M.comment.ru.text) } }).catch(e => logErr(env, 'notify short', e));
   }
   const ck = 'short_copy_' + M.key, admin = await kv(env, 'admin');
   if (admin && !(await kv(env, ck))) { await kv(env, ck, new Date().toISOString()); const r = await tg(env, 'sendMediaGroup', { chat_id: admin, media }); if (!r.ok) await kv(env, ck, ''); }
@@ -185,7 +322,9 @@ export function due(job, now = Date.now()) {   // inside the hour after its time
 export async function dispatch(env, now = Date.now()) {
   const tok = env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN; if (!tok) return 'no token';   // an older token of the bot, if it already has one
   const out = [];
-  for (const j of JOBS) {
+  for (const j0 of JOBS) {
+    if ((await kv(env, `job_off_${j0.id}`)) === '1') continue;   // paused in the admin panel
+    const o = await kv(env, `job_at_${j0.id}`), j = o && /^\d\d:\d\d$/.test(o) ? { ...j0, at: o.split(':').map(Number) } : j0;
     const day = due(j, now); if (!day) continue;
     const k = `disp_${j.id}_${day}`; if (await kv(env, k)) continue;
     const dow = new Date(now + 5 * 3600e3).getUTCDay() || 7, inputs = typeof j.inputs === 'function' ? j.inputs(dow) : j.inputs;
@@ -263,12 +402,15 @@ async function weekAlbum(env, chat, L) {
 // the channel: once per week, when weekly.yml marked the week publish=true (Saturday: the next week) — the 3 Uzbek maps, one caption in both languages
 export async function postWeek(env) {
   const J = await weekMeta(); if (!J || !J.publish || !J.monday || !J.caption || !J.complete) return 'not to post';
+  if ((await kv(env, 'post_off_week')) === '1') return 'paused';
   const pk = 'week_post_' + J.monday; if (await kv(env, pk)) return 'already';
   const urls = weekUrls(J, 'uz'); for (const u of urls) if (!(await exists(u))) return 'files missing';   // the channel: the 3 Uzbek maps only, the caption in both languages (owner, 23.12)
   await kv(env, pk, 'sending');
-  const v = Math.floor(Date.parse(J.made) / 1000), r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media: urls.map((u, i) => ({ type: 'photo', media: `${u}?v=${v}`, ...(i ? {} : { caption: J.caption, parse_mode: 'HTML' }) })) });
+  const v = Math.floor(Date.parse(J.made) / 1000), r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media: urls.map((u, i) => ({ type: 'photo', media: `${u}?v=${v}`, ...(i ? {} : { caption: addLink(J.caption, 'week'), parse_mode: 'HTML' }) })) });
   if (!r.ok) { await kv(env, pk, ''); console.log('week channel', r.description); return 'error: ' + r.description; }
-  await kv(env, pk, new Date().toISOString()); return 'posted';
+  await kv(env, pk, new Date().toISOString()); await kv(env, 'msg_week_' + J.monday, JSON.stringify(msgIds(r)));
+  await notifyPost(env, { cat: 'week', pk, mid: firstId(r), terr: 'uz', at: Date.now(), text: J.caption_one ? { uz: short(J.caption_one.uz), ru: short(J.caption_one.ru) } : null }).catch(e => logErr(env, 'notify week', e));
+  return 'posted';
 }
 
 /* ---------- fog (08:00 and 20:00) and the mountains (09:00), approved 23.12.2026 ---------- */
@@ -277,7 +419,6 @@ export async function postWeek(env) {
 // as one album with the analysis in both languages under it; no fog → a short text, no empty film. A build that is not this period's is never
 // posted as new (fog.json's key = date_am|pm; mountains.json's today). If nothing is ready by the window's end, the owner is told once.
 async function getJson(url) { const r = await fetch(`${url}?t=${Math.floor(Date.now() / 300e3)}`).catch(() => null); return r && r.ok ? r.json().catch(() => null) : null; }
-const tday = now => new Date(now + 5 * 3600e3).toISOString().slice(0, 10);
 export function fogSlot(now = Date.now()) { const h = new Date(now + 5 * 3600e3).getUTCHours(); return h >= 8 && h < 10 ? 'am' : h >= 20 && h < 22 ? 'pm' : null; }
 export function mtnWindow(now = Date.now()) { const h = new Date(now + 5 * 3600e3).getUTCHours(); return h >= 9 && h < 11; }
 // Telegram takes a file by URL only up to 20 MB: a larger film is downloaded here and uploaded (multipart, up to 50 MB)
@@ -293,6 +434,7 @@ async function sendFilms(env, chat, urls, caption) {
 async function late(env, k, text) { const admin = await kv(env, 'admin'); if (admin && !(await kv(env, k))) { await kv(env, k, '1'); await tg(env, 'sendMessage', { chat_id: admin, text, parse_mode: 'HTML' }); } }
 export async function postFog(env, now = Date.now()) {
   const slot = fogSlot(now); if (!slot) return 'outside window';
+  if ((await kv(env, 'post_off_fog')) === '1') return 'paused';
   const key = `${tday(now)}_${slot}`, pk = 'fog_post_' + key; if (await kv(env, pk)) return 'already';
   const M = await getJson(FILES.fogMeta());
   if (!M || M.demo || M.key !== key || !M.caption) {   // not this period's build: wait; at the window's last half hour, tell the owner
@@ -300,16 +442,18 @@ export async function postFog(env, now = Date.now()) {
     return 'not ready';
   }
   await kv(env, pk, 'sending'); const v = Math.floor(Date.parse(M.made) / 1000);
-  const r = M.fog ? await sendFilms(env, CHAN, ['uz', 'ru'].map(L => `${FILES.fog(L)}?v=${v}`), M.caption)
-    : await tg(env, 'sendMessage', { chat_id: CHAN, text: M.caption, parse_mode: 'HTML' });   // no fog: a short text, no empty film
+  const r = M.fog ? await sendFilms(env, CHAN, ['uz', 'ru'].map(L => `${FILES.fog(L)}?v=${v}`), addLink(M.caption, 'fog'))
+    : await tg(env, 'sendMessage', { chat_id: CHAN, text: addLink(M.caption, 'fog', 4096), parse_mode: 'HTML', disable_web_page_preview: true });   // no fog: a short text, no empty film
   if (!r.ok) { await kv(env, pk, ''); console.log('fog channel', r.description); return 'error: ' + r.description; }
-  await kv(env, pk, new Date(now).toISOString());
+  await kv(env, pk, new Date(now).toISOString()); await kv(env, 'msg_fog_' + key, JSON.stringify(msgIds(r)));
+  await notifyPost(env, { cat: 'fog', pk, mid: firstId(r), terr: 'uz', at: now, text: M.caption_one ? { uz: short(M.caption_one.uz), ru: short(M.caption_one.ru) } : null }).catch(e => logErr(env, 'notify fog', e));
   const admin = await kv(env, 'admin');
   if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🛰 <b>Туман</b> · ${slot === 'am' ? 'утро' : 'вечер'} ${esc(tday(now))}\n• Данные: ECMWF IFS 0,1°, прогон ${utc(M.run)}${M.method && /estimate/.test(M.method) ? ' (видимость — расчётная оценка)' : ''}\n• ${M.fog ? `Зон тумана: ${(M.zones || []).length} — видео в канале ✓` : 'Тумана нет — текст в канале ✓'}` });
   return 'posted';
 }
 export async function postMountains(env, now = Date.now()) {
   if (!mtnWindow(now)) return 'outside window';
+  if ((await kv(env, 'post_off_mtn')) === '1') return 'paused';
   const day = tday(now), pk = 'mtn_post_' + day; if (await kv(env, pk)) return 'already';
   const M = await getJson(FILES.mtnMeta());
   if (!M || M.sample || M.today !== day || !M.caption) {
@@ -317,9 +461,10 @@ export async function postMountains(env, now = Date.now()) {
     return 'not ready';
   }
   await kv(env, pk, 'sending'); const v = Math.floor(Date.parse(M.made) / 1000);
-  const r = await sendFilms(env, CHAN, ['uz', 'ru'].map(L => `${FILES.mtn(L)}?v=${v}`), M.caption);
+  const r = await sendFilms(env, CHAN, ['uz', 'ru'].map(L => `${FILES.mtn(L)}?v=${v}`), addLink(M.caption, 'mtn'));
   if (!r.ok) { await kv(env, pk, ''); console.log('mountains channel', r.description); return 'error: ' + r.description; }
-  await kv(env, pk, new Date(now).toISOString());
+  await kv(env, pk, new Date(now).toISOString()); await kv(env, 'msg_mtn_' + day, JSON.stringify(msgIds(r)));
+  await notifyPost(env, { cat: 'mtn', pk, mid: firstId(r), terr: 'mtn', at: now, text: M.caption_one ? { uz: short(M.caption_one.uz), ru: short(M.caption_one.ru) } : null }).catch(e => logErr(env, 'notify mtn', e));
   const admin = await kv(env, 'admin');
   if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🛰 <b>Погода в горах</b> · ${esc(day)}\n• Данные: ECMWF IFS ${M.res === '0p25' ? '0,25° (резерв)' : '0,1°'}, прогон ${utc(M.run)}\n• Видео uz + ru в канале ✓` });
   return 'posted';
@@ -336,60 +481,524 @@ async function mtnReply(env, chat, L) {
   return media(env, chat, L, 'video', FILES.mtn(L), M && M.caption_one ? M.caption_one[L] : `<b>${T[L].mtn}</b>`, `t:${L}:uz`, M && M.made ? String(Math.floor(Date.parse(M.made) / 1000)) : undefined);
 }
 
+
+/* ---------- the channel post → the subscribers of its category: one short note each, a link to the post, never the media again ---------- */
+export const subLink = cat => `\n<a href="https://t.me/${BOT_USER}?start=sub_${cat}">🔔 Получать такие прогнозы · Bunday prognozlarni olish</a>`;
+export function addLink(caption, cat, limit = CAP) { const c = caption + subLink(cat); return tgLen(c) <= limit ? c : caption; }
+const msgIds = r => (r && r.result ? (Array.isArray(r.result) ? r.result : [r.result]).map(x => x.message_id).filter(Boolean) : []);
+const firstId = r => r && r.result ? (Array.isArray(r.result) ? r.result[0] && r.result[0].message_id : r.result.message_id) : null;
+const plain = h => String(h || '').replace(/<blockquote expandable>[\s\S]*?<\/blockquote>/g, '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+export function short(h, n = 220) {   // the first sentences of a comment, at most n characters, never cut inside a word
+  const t = plain(h).replace(/[ \t]+/g, ' ').split('\n').map(s => s.trim()).filter(s => s && !/^(📣|🤖|ℹ️|🔔)/.test(s)).slice(1).join(' ');
+  if (t.length <= n) return t; const c = t.slice(0, n); const i = Math.max(c.lastIndexOf('. '), c.lastIndexOf('! '));
+  return i > 60 ? c.slice(0, i + 1) : c.slice(0, c.lastIndexOf(' ')) + '…';
+}
+const DATE = { ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+  uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'] };
+const when = (t, L) => { const d = new Date(t + TZ * 3600e3), z = n => String(n).padStart(2, '0');
+  return L === 'ru' ? `${d.getUTCDate()} ${DATE.ru[d.getUTCMonth()]}, ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}` : `${d.getUTCDate()}-${DATE.uz[d.getUTCMonth()]}, ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; };
+export function noteFor(L, cat, terr, at, text, mid) {
+  const N = NT[L], kb = [[...(mid ? [u(N.see, `https://t.me/${CHAN_USER}/${mid}`)] : [])], [b(N.setup, `N:${L}`)]].filter(r => r.length);
+  return { text: `${N.newPost} ${CI[cat]} ${CL[L][cat]}</b>\n📍 ${terrName(terr, L)} · ${when(at, L)}${text ? '\n' + esc(text) : ''}`, kb };
+}
+const matchTerr = (P, terr) => !P.terr.length || P.terr.includes(terr) || (terr === 'uz' && P.terr.some(t => t === 'mtn' || /^r\d+$/.test(t))) || (terr === 'mtn' && P.terr.includes('uz'));
+export async function notifyPost(env, o) {   // o: {cat, pk, mid, terr, text: {uz, ru}, at}
+  const rows = await qa(env, `SELECT p.chat_id, p.cats, p.terr, COALESCE(l.lang, s.lang) AS lang FROM prefs p JOIN users s ON s.chat_id = p.chat_id
+    LEFT JOIN osmon_lang l ON l.chat_id = p.chat_id WHERE s.sub_ok = 1 AND COALESCE(s.blocked, 0) = 0 AND (',' || p.cats || ',') LIKE ?1`, `%,${o.cat},%`) || [];
+  let n = 0;
+  for (const r of rows) {
+    const P = prefsOf(r); if (!matchTerr(P, o.terr || 'uz')) continue;
+    const L = LANGS.includes(r.lang) ? r.lang : 'ru', m = noteFor(L, o.cat, o.terr || 'uz', o.at || Date.now(), o.text && o.text[L], o.mid);
+    const body = { method: 'sendMessage', params: { chat_id: r.chat_id, text: m.text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: m.kb } } };
+    if (await qr(env, 'INSERT OR IGNORE INTO outq (dedup, chat_id, kind, body, made) VALUES (?1, ?2, ?3, ?4, ?5)', `post:${o.pk}:${r.chat_id}`, r.chat_id, 'post', JSON.stringify(body), iso())) n++;
+  }
+  await kv(env, `notified_${o.pk}`, String(n)); return n;
+}
+// the send queue: Telegram's limits (≈25 messages a second, retry_after on 429); a note older than 3 h is dropped (no backlog after a pause);
+// a user who left the channel meanwhile gets nothing; one who blocked the bot is marked and skipped from then on
+export async function drain(env, budget = 20000, pace = 40) {
+  const t0 = Date.now(); let sent = 0;
+  const rows = await qa(env, 'SELECT * FROM outq WHERE sent IS NULL AND err IS NULL ORDER BY id LIMIT 400') || [];
+  for (const r of rows) {
+    if (Date.now() - t0 > budget) break;
+    const age = Date.now() - Date.parse(r.made); if (age > (r.kind === 'bc' ? 24 : 3) * 3600e3) { await qr(env, 'UPDATE outq SET err = ?2 WHERE id = ?1', r.id, 'stale'); continue; }
+    if (r.kind !== 'bc') { const s = await q1(env, 'SELECT sub_ok FROM users WHERE chat_id = ?1', r.chat_id); if (!s || s.sub_ok !== 1) { await qr(env, 'UPDATE outq SET err = ?2 WHERE id = ?1', r.id, 'paused'); continue; } }
+    const B = JSON.parse(r.body); let x = await tg(env, B.method, B.params);
+    if (!x.ok && x.error_code === 429) { await new Promise(z => setTimeout(z, ((x.parameters && x.parameters.retry_after) || 2) * 1000)); x = await tg(env, B.method, B.params); }
+    if (x.ok) { await qr(env, 'UPDATE outq SET sent = ?2 WHERE id = ?1', r.id, iso()); sent++; }
+    else if (x.error_code === 403) { await qr(env, 'UPDATE outq SET err = ?2 WHERE id = ?1', r.id, 'blocked'); await qr(env, 'UPDATE users SET blocked = 1 WHERE chat_id = ?1', r.chat_id); }
+    else if (x.error_code !== 429) await qr(env, 'UPDATE outq SET err = ?2 WHERE id = ?1', r.id, String(x.description || x.error_code || 'error').slice(0, 120));
+    if (pace) await new Promise(z => setTimeout(z, pace));
+  }
+  return sent;
+}
+// the personal daily forecast at the chosen hour (Tashkent): for now the «today» film of Uzbekistan (morning → the day film, evening → the night film)
+export async function dailyTick(env, now = Date.now()) {
+  const t = new Date(now + TZ * 3600e3), h = t.getUTCHours(), day = tday(now); if (!DAILY_HOURS.includes(h)) return 0;
+  const M = await shortMeta(); if (!M || !M.files || !M.made || now - Date.parse(M.made) > 14 * 3600e3) return 0;
+  const rows = await qa(env, `SELECT p.chat_id, COALESCE(l.lang, s.lang) AS lang FROM prefs p JOIN users s ON s.chat_id = p.chat_id LEFT JOIN osmon_lang l ON l.chat_id = p.chat_id
+    WHERE p.dh = ?1 AND COALESCE(p.dlast, '') <> ?2 AND s.sub_ok = 1 AND COALESCE(s.blocked, 0) = 0`, h, day) || [];
+  const v = String(Math.floor(Date.parse(M.made) / 1000));
+  for (const r of rows) {
+    const L = LANGS.includes(r.lang) ? r.lang : 'ru', fid = await kv(env, `fid:${FILES.short(L)}:${v}`);
+    const cap = M.comment && M.comment[L] ? capOne(M.comment[L], L) : `<b>${T[L].today}</b>`;
+    const body = { method: 'sendVideo', params: { chat_id: r.chat_id, video: fid || `${FILES.short(L)}?v=${v}`, caption: cap, parse_mode: 'HTML', supports_streaming: true, reply_markup: { inline_keyboard: [[b(NT[L].setup, `Nd:${L}`), b(T[L].home, `h:${L}`)]] } } };
+    await qr(env, 'INSERT OR IGNORE INTO outq (dedup, chat_id, kind, body, made) VALUES (?1, ?2, ?3, ?4, ?5)', `daily:${day}:${r.chat_id}`, r.chat_id, 'daily', JSON.stringify(body), iso(now));
+    await qr(env, 'UPDATE prefs SET dlast = ?2 WHERE chat_id = ?1', r.chat_id, day);
+  }
+  return rows.length;
+}
+
+/* ---------- users: who, when, what (counters only), the channel check ---------- */
+const fullName = f => [f && f.first_name, f && f.last_name].filter(Boolean).join(' ') || (f && f.username) || '';
+export async function touch(env, chat, from, key) {
+  const now = iso(), d = tday(Date.now());
+  await qr(env, `INSERT INTO users (chat_id, name, username, first, seen) VALUES (?1, ?2, ?3, ?4, ?4)
+    ON CONFLICT(chat_id) DO UPDATE SET name = ?2, username = ?3, seen = ?4, first = COALESCE(first, ?4)`, chat, fullName(from), (from && from.username) || null, now);
+  await qr(env, 'INSERT OR IGNORE INTO daily (day, chat_id) VALUES (?1, ?2)', d, chat);
+  if (key) await qr(env, 'INSERT INTO uses (day, k, n) VALUES (?1, ?2, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1', d, key);
+}
+const MEMBER = ['creator', 'administrator', 'member'];
+// 'ok' | 'no' (never confirmed / not a member) | 'paused' (was a member, left) | 'err' (Telegram did not answer: nothing changes)
+export async function access(env, chat, from, fresh = false) {
+  if (await isAdmin(env, from)) return 'ok';
+  const s = await q1(env, 'SELECT sub_ok, sub_chk, left_at FROM users WHERE chat_id = ?1', chat);
+  if (!fresh && s && s.sub_chk && Date.now() - Date.parse(s.sub_chk) < 10 * 60e3 && s.sub_ok != null) return s.sub_ok === 1 ? 'ok' : s.left_at ? 'paused' : 'no';
+  const r = await tg(env, 'getChatMember', { chat_id: CHAN, user_id: from.id });
+  let member = null;
+  if (r.ok) member = MEMBER.includes(r.result.status) || (r.result.status === 'restricted' && r.result.is_member === true);
+  else if (/user not found|PARTICIPANT_ID_INVALID|member not found/i.test(r.description || '')) member = false;
+  if (member === null) return s && s.sub_ok === 1 ? 'ok' : 'err';   // a temporary error is never an unsubscription
+  await setMember(env, chat, member);
+  return member ? 'ok' : (s && (s.sub_ok === 1 || s.left_at) ? 'paused' : 'no');
+}
+async function setMember(env, chat, member) {
+  await qr(env, `UPDATE users SET sub_ok = ?2, sub_chk = ?3, sub_at = CASE WHEN ?2 = 1 AND COALESCE(sub_ok, 0) <> 1 THEN ?3 ELSE sub_at END,
+    left_at = CASE WHEN ?2 = 0 AND sub_ok = 1 THEN ?3 ELSE left_at END WHERE chat_id = ?1`, chat, member ? 1 : 0, iso());
+}
+export function prefsOf(r) { return { cats: (r && r.cats || '').split(',').filter(c => ALLCATS.includes(c)), terr: (r && r.terr || '').split(',').filter(t => TERRS.includes(t)), dh: r && r.dh != null ? r.dh : null }; }
+const getPrefs = async (env, chat) => prefsOf(await q1(env, 'SELECT * FROM prefs WHERE chat_id = ?1', chat));
+async function savePrefs(env, chat, P) {
+  return qr(env, 'INSERT INTO prefs (chat_id, cats, terr, dh, upd) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(chat_id) DO UPDATE SET cats = ?2, terr = ?3, dh = ?4, upd = ?5',
+    chat, P.cats.join(','), P.terr.join(','), P.dh, iso());
+}
+
+/* ---------- admins: by Telegram user ID ---------- */
+export async function adminIds(env) {
+  const s = new Set(String(env.ADMIN_IDS || '').split(/[,\s]+/).filter(x => /^\d+$/.test(x)));
+  const o = await kv(env, 'admin'); if (o && /^\d+$/.test(o)) s.add(o); return [...s];
+}
+export async function isAdmin(env, from) { return !!(from && from.id && (await adminIds(env)).includes(String(from.id))); }
+
+/* ---------- the command menus of Telegram ---------- */
+export const CMDS = { ru: [['start', 'Главное меню'], ['region', 'Погода по районам'], ['today', 'Погода на сегодня'], ['tomorrow', 'Погода на завтра'], ['mountains', 'Погода в горах'],
+  ['favorites', 'Мои места'], ['notifications', 'Уведомления'], ['settings', 'Настройки'], ['language', 'Сменить язык'], ['help', 'Помощь']],
+uz: [['start', 'Bosh menyu'], ['region', 'Tumanlar bo‘yicha ob-havo'], ['today', 'Bugungi ob-havo'], ['tomorrow', 'Ertangi ob-havo'], ['mountains', 'Tog‘larda ob-havo'],
+  ['favorites', 'Mening joylarim'], ['notifications', 'Bildirishnomalar'], ['settings', 'Sozlamalar'], ['language', 'Tilni almashtirish'], ['help', 'Yordam']] };
+export const ADMIN_CMDS = [['admin', '🛡️ Панель администратора'], ['users', 'Пользователи'], ['dyn', 'Активность по дням'], ['searches', 'Популярные запросы'],
+  ['accuracy', 'Точность прогнозов'], ['chan', 'Публикации канала'], ['schedule', 'Расписание'], ['status', 'Состояние сервера'], ['errors', 'Журнал ошибок'],
+  ['broadcast', 'Рассылка'], ['changes', 'Последние изменения'], ['yt', 'Видеообзор для YouTube']];
+const cmdList = a => a.map(([command, description]) => ({ command, description }));
+export const CMD_VER = 'cmds-2026-12-23-1';
+export async function setupCommands(env, force = false) {
+  if (!force && (await kv(env, 'cmds_ver')) === CMD_VER) return 'kept';
+  const R = [];
+  for (const type of ['all_private_chats', 'all_group_chats', 'all_chat_administrators']) for (const lc of ['', 'uz', 'ru', 'en']) R.push(await tg(env, 'deleteMyCommands', { scope: { type }, ...(lc ? { language_code: lc } : {}) }));
+  R.push(await tg(env, 'deleteMyCommands', { scope: { type: 'default' }, language_code: 'en' }));
+  R.push(await tg(env, 'setMyCommands', { scope: { type: 'default' }, commands: cmdList(CMDS.ru) }));
+  R.push(await tg(env, 'setMyCommands', { scope: { type: 'default' }, language_code: 'ru', commands: cmdList(CMDS.ru) }));
+  R.push(await tg(env, 'setMyCommands', { scope: { type: 'default' }, language_code: 'uz', commands: cmdList(CMDS.uz) }));
+  for (const id of await adminIds(env)) R.push(await adminCommands(env, id));
+  await tg(env, 'setChatMenuButton', { menu_button: { type: 'commands' } });
+  const ok = R.every(r => r && r.ok); if (ok) await kv(env, 'cmds_ver', CMD_VER); return ok ? 'set' : 'partly';
+}
+async function adminCommands(env, id, L = 'ru') { return tg(env, 'setMyCommands', { scope: { type: 'chat', chat_id: Number(id) }, commands: cmdList([...CMDS[L], ...ADMIN_CMDS]) }); }
+async function userCommands(env, chat, L, from) {   // the descriptions follow the language the user chose
+  if (await isAdmin(env, from)) return adminCommands(env, chat, L);
+  return tg(env, 'setMyCommands', { scope: { type: 'chat', chat_id: Number(chat) }, commands: cmdList(CMDS[L]) });
+}
+// the webhook: a secret token, so that only Telegram can call the bot; the channel's join/leave updates (chat_member) for the pause/resume
+export async function setupWebhook(env, force = false) {
+  if (!force && (await kv(env, 'wh_ver')) === 'wh-1') return 'kept';
+  const I = await tg(env, 'getWebhookInfo', {}); if (!I.ok || !I.result.url) return 'no webhook url';
+  const sec = (await kv(env, 'wh_secret')) || [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('');
+  await kv(env, 'wh_secret', sec); WH = null;
+  const r = await tg(env, 'setWebhook', { url: I.result.url, secret_token: sec, allowed_updates: ['message', 'callback_query', 'chat_member', 'my_chat_member'] });
+  if (r.ok) { await kv(env, 'wh_ver', 'wh-1'); return 'set'; }
+  await kv(env, 'wh_secret', ''); WH = null; return 'error: ' + r.description;
+}
+let WH = null;   // the secret, memoised per instance
+async function whSecret(env) { if (WH === null) WH = (await kv(env, 'wh_secret')) || ''; return WH; }
+
+/* ---------- confirmations: a one-time token, 10 minutes ---------- */
+async function confirmBox(env, chat, mid, text, action, arg = '') {
+  const t = [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, '0')).join('');
+  await kv(env, 'cf_' + t, JSON.stringify({ action, arg, exp: Date.now() + 600e3 }));
+  return show(env, chat, 'ru', { text: `❓ <b>Подтвердите действие</b>\n${text}`, kb: [[b('✅ Подтвердить', `AC:${t}`), b('✖ Отмена', 'A:home')]] }, mid);
+}
+
+/* ---------- the admin panel (Russian, the owner's language) ---------- */
+const ADM_KB = [[b('👥 Пользователи', 'A:users'), b('📊 Активность', 'A:act')], [b('🔎 Популярные запросы', 'A:pop'), b('🎯 Точность прогнозов', 'A:acc')],
+  [b('📢 Управление публикациями', 'A:pub'), b('🔔 Рассылка', 'A:bc')], [b('🌐 Данные ECMWF', 'A:data'), b('🔄 Обновить прогнозы', 'A:build')],
+  [b('🗓 Расписание', 'A:sched'), b('🖼 Материалы', 'A:mat')], [b('🖥 Состояние сервера', 'A:srv'), b('⚠️ Журнал ошибок', 'A:err')],
+  [b('📈 Статистика канала', 'A:chan'), b('⚙️ Настройки бота', 'A:set')], [b('🏠 Главное меню', 'h:ru')]];
+const back = [[b('⬅️ Панель', 'A:home'), b('🏠 Главное меню', 'h:ru')]];
+const ago = (d, n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, d ? 10 : 19);
+const num = v => (v == null ? '—' : String(v));
+const WF = { short_day: ['short.yml', { when: 'day' }, 'Погода сегодня · день'], short_night: ['short.yml', { when: 'night' }, 'Погода сегодня · ночь'],
+  fog_am: ['fog.yml', { slot: 'am' }, 'Туман · утро'], fog_pm: ['fog.yml', { slot: 'pm' }, 'Туман · вечер'], mountains: ['mountains.yml', { branch: 'mountains' }, 'Погода в горах'],
+  weekly: ['weekly.yml', { week: 'auto', publish: 'false' }, 'Недельные карты (без публикации)'] };
+const POSTS = [['short', 'Погода сегодня (день/ночь)', 'short_post_w_'], ['fog', 'Туман 08:00 / 20:00', 'fog_post_'], ['mtn', 'Горы 09:00', 'mtn_post_'], ['week', 'Неделя (суббота)', 'week_post_']];
+async function gh(env, path, o = {}) {
+  const tok = env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN;
+  const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, { ...o, headers: { accept: 'application/vnd.github+json', 'user-agent': 'osmon-bot', ...(tok ? { authorization: `Bearer ${tok}` } : {}), ...(o.body ? { 'content-type': 'application/json' } : {}) } }).catch(e => ({ ok: false, status: String(e) }));
+  return r;
+}
+async function runWf(env, wf, inputs) { const r = await gh(env, `actions/workflows/${wf}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main', inputs }) }); return r.ok ? 'запущено ✓' : `ошибка GitHub ${r.status}`; }
+async function lastModified(url) { const r = await fetch(url, { method: 'HEAD' }).catch(() => null); return r && r.ok ? (r.headers.get('last-modified') || 'есть') : null; }
+const ECMWF = 'https://data.ecmwf.int/forecasts';
+export async function ecmwfStatus(now = Date.now()) {   // the newest published runs: IFS 0.1°, IFS 0.25°, AIFS (ECMWF's own server, HEAD of the last step's index)
+  const out = []; let r0 = new Date(now); r0.setUTCMinutes(0, 0, 0); r0 = new Date(r0.getTime() - (r0.getUTCHours() % 6) * 3600e3);
+  const z = n => String(n).padStart(2, '0'), day = d => `${d.getUTCFullYear()}${z(d.getUTCMonth() + 1)}${z(d.getUTCDate())}`;
+  for (const [name, path, last] of [['IFS 0,1°', 'ifs/0p1/oper', h => (h % 12 ? 90 : 360)], ['IFS 0,25°', 'ifs/0p25/oper', h => (h % 12 ? 90 : 360)], ['AIFS 0,25°', 'aifs-single/0p25/oper', () => 360]]) {
+    let found = null;
+    for (let k = 0; k < 8 && !found; k++) {
+      const run = new Date(r0.getTime() - k * 6 * 3600e3), H = run.getUTCHours(), st = last(H);
+      const tail = path.startsWith('ifs/0p1') ? '-oper-fc-sfc' : '-oper-fc';
+      const lm = await lastModified(`${ECMWF}/${day(run)}/${z(H)}z/${path}/${day(run)}${z(H)}0000-${st}h${tail}.index`);
+      if (lm) found = `${z(run.getUTCDate())}.${z(run.getUTCMonth() + 1)} ${z(H)} UTC (до ${st} ч), опубликован ${lm === 'есть' ? '' : tash(new Date(lm).toISOString())}`;
+    }
+    out.push(`• ${name}: ${found || 'не найден за 48 ч'}`);
+  }
+  return out;
+}
+export async function adminView(env, sec, chat, mid, arg) {
+  const S = (text, kb = back) => show(env, chat, 'ru', { text, kb }, mid);
+  if (sec === 'home') return S(`🛡️ <b>Osmon · Панель администратора</b>\nДоступ только владельцу бота · версия ${VERSION}`, ADM_KB);
+  if (sec === 'users') {
+    const n = await q1(env, 'SELECT COUNT(*) AS n FROM users'), lang = await qa(env, 'SELECT lang, COUNT(*) AS n FROM osmon_lang GROUP BY lang') || [];
+    const nw = async d => (await q1(env, 'SELECT COUNT(*) AS n FROM users WHERE first >= ?1', ago(0, d)) || {}).n;
+    const sb = await q1(env, 'SELECT SUM(CASE WHEN sub_ok = 1 THEN 1 ELSE 0 END) AS a, SUM(CASE WHEN sub_ok = 0 THEN 1 ELSE 0 END) AS b, SUM(CASE WHEN sub_ok IS NULL THEN 1 ELSE 0 END) AS c, SUM(CASE WHEN left_at IS NOT NULL AND sub_ok = 0 THEN 1 ELSE 0 END) AS l, SUM(COALESCE(blocked, 0)) AS k FROM users') || {};
+    return S(`👥 <b>Пользователи</b>\nВсего в базе: <b>${num(n && n.n)}</b>\nНовые: за день ${num(await nw(1))} · за неделю ${num(await nw(7))} · за месяц ${num(await nw(30))}\n\n` +
+      `📣 Канал: подписаны ${num(sb.a)} · не подписаны ${num(sb.b)} (из них отписались ${num(sb.l)}) · ещё не проверялись ${num(sb.c)}\n🚫 Заблокировали бота: ${num(sb.k)}\n\n` +
+      `🌐 Язык: ${lang.map(x => `${x.lang === 'uz' ? 'узбекский' : x.lang === 'ru' ? 'русский' : x.lang} ${x.n}`).join(' · ') || '—'}\n<i>«Новые» — по дате первого обращения (у записей до 22.12.2026 она может отсутствовать).</i>`,
+      [[b('📄 Список (CSV, 6 месяцев)', 'A:ucsv')], ...back]);
+  }
+  if (sec === 'ucsv') return usersCsv(env, chat);
+  if (sec === 'act') {
+    const a = async d => (await q1(env, 'SELECT COUNT(DISTINCT chat_id) AS n FROM daily WHERE day >= ?1', ago(1, d - 1)) || {}).n;
+    const days = await qa(env, 'SELECT day, COUNT(*) AS n FROM daily GROUP BY day ORDER BY day DESC LIMIT 14') || [];
+    const mx = Math.max(1, ...days.map(x => x.n));
+    return S(`📊 <b>Активность</b> (уникальные пользователи)\nСегодня ${num(await a(1))} · 7 дней ${num(await a(7))} · 30 дней ${num(await a(30))}\n\n` +
+      (days.map(x => `${x.day.slice(8)}.${x.day.slice(5, 7)} ${'▇'.repeat(Math.max(1, Math.round(x.n / mx * 12)))} ${x.n}`).join('\n') || 'нет данных'));
+  }
+  if (sec === 'pop') {
+    const top = await qa(env, 'SELECT k, SUM(n) AS n FROM uses WHERE day >= ?1 GROUP BY k ORDER BY n DESC LIMIT 15', ago(1, 7)) || [];
+    const se = await qa(env, 'SELECT q, SUM(n) AS n FROM searches WHERE day >= ?1 GROUP BY q ORDER BY n DESC LIMIT 10', ago(1, 7)) || [];
+    return S(`🔎 <b>Популярные запросы</b> · 7 дней\n<b>Кнопки и команды:</b>\n${top.map((x, i) => `${i + 1}. ${esc(USE_NAMES[x.k] || x.k)} — ${x.n}`).join('\n') || 'нет данных'}\n\n` +
+      `<b>Поиск мест:</b>\n${se.map((x, i) => `${i + 1}. ${esc(x.q)} — ${x.n}`).join('\n') || 'нет запросов (поиск по районам ещё не запущен)'}\n\n<b>Популярные районы:</b> появятся после запуска «Погоды по районам».`);
+  }
+  if (sec === 'acc') return S('🎯 <b>Точность прогнозов</b>\nПроверка не ведётся: архив сравнения «прогноз — факт» (prob/verify) удалён при сбросе 22.12.2026, а новый сбор наблюдений (METAR/SYNOP по Узбекистану) ещё не включён.\n\nПосле включения сбора здесь появятся: ошибка температуры, доля верных «осадки / нет», туман по аэропортам — за 7 и 30 дней. Выдуманных значений бот не показывает.');
+  if (sec === 'pub') {
+    const d = tday(Date.now()), L = [];
+    for (const [id, name, pre] of POSTS) {
+      const rows = await qa(env, "SELECT k, v FROM meta WHERE k LIKE ?1 ORDER BY k DESC LIMIT 3", `${pre}%`) || [];
+      const off = (await kv(env, `post_off_${id}`)) === '1';
+      L.push(`${off ? '⏸' : '▶️'} <b>${name}</b>${off ? ' — на паузе' : ''}\n${rows.map(r => `   ${esc(r.k.slice(pre.length))}: ${r.v && r.v !== 'sending' ? '✓ ' + tash(r.v) : r.v === 'sending' ? '⏳ отправляется' : '—'}`).join('\n') || '   публикаций ещё не было'}`);
+    }
+    return S(`📢 <b>Публикации канала</b> · сегодня ${d}\n\n${L.join('\n\n')}`, [[b('🔁 Проверить и опубликовать готовое', 'A:repost')], [b('🗑 Удалить публикацию', 'A:del')], [b('🗓 Пауза / расписание', 'A:sched')], ...back]);
+  }
+  if (sec === 'repost') return confirmBox(env, chat, mid, 'Запустить публикацию готовых материалов сейчас (только в их окна: туман 08–10 / 20–22, горы 09–11, погода сегодня, неделя). Уже опубликованное повторно не уйдёт.', 'repost');
+  if (sec === 'del') {
+    const rows = await qa(env, "SELECT k, v FROM meta WHERE k LIKE 'msg_%' ORDER BY k DESC LIMIT 8") || [];
+    if (!rows.length) return S('🗑 Нет публикаций с сохранёнными номерами сообщений (номера сохраняются для постов, сделанных этой версией бота).', [[b('⬅️ Публикации', 'A:pub')], ...back]);
+    return S('🗑 <b>Удалить публикацию из канала</b>\nВыберите пост (потребуется подтверждение):', [...rows.map(r => [b(`🗑 ${r.k.slice(4)}`, `A:delx:${r.k.slice(4)}`)]), [b('⬅️ Публикации', 'A:pub')], ...back]);
+  }
+  if (sec === 'delx') return confirmBox(env, chat, mid, `Удалить из канала @${CHAN_USER} публикацию <b>${esc(arg)}</b>? Это действие необратимо.`, 'del', arg);
+  if (sec === 'bc') {
+    await qr(env, 'UPDATE users SET mode = ?2 WHERE chat_id = ?1', chat, 'bc');
+    return S('🔔 <b>Рассылка</b>\nОтправьте мне текст рассылки одним сообщением (можно с форматированием). Я покажу предпросмотр и попрошу подтверждение.\n/cancel — отмена.');
+  }
+  if (sec === 'data') {
+    const metas = [['Погода сегодня', FILES.shortMeta()], ['Неделя', FILES.weekMeta()], ['Туман', FILES.fogMeta()], ['Горы', FILES.mtnMeta()]];
+    const L = [];
+    for (const [n, url] of metas) { const M = await getJson(url); L.push(`• ${n}: ${M ? `прогон ${M.run ? esc(utc(String(M.run).replace(/T(\d\d)Z$/, 'T$1:00Z'))) : '—'} · собрано ${M.made ? tash(M.made) : '—'}${M.res ? ` · ${M.res === '0p25' ? '0,25°' : '0,1°'}` : ''}` : 'нет файла'}`); }
+    return S(`🌐 <b>Данные ECMWF</b>\n<b>Последние опубликованные прогоны (data.ecmwf.int):</b>\n${(await ecmwfStatus()).join('\n')}\n\n<b>Что использовано в материалах:</b>\n${L.join('\n')}\n\n<i>AIFS используется в тумане как дополнительная модель (0,25°, шаг 6 ч).</i>`);
+  }
+  if (sec === 'build') return S('🔄 <b>Обновить прогнозы</b>\nСборка на GitHub Actions по свежим данным ECMWF. Сборка не публикует в канал — публикация идёт в своё окно.',
+    [...Object.entries(WF).map(([id, w]) => [b(`▶️ ${w[2]}`, `A:run:${id}`)]), ...back]);
+  if (sec === 'run' && WF[arg]) return S(`🔄 ${WF[arg][2]}: ${await runWf(env, WF[arg][0], WF[arg][1])}\nСостояние — в «🖥 Состояние сервера» / GitHub Actions.`, [[b('⬅️ Обновить прогнозы', 'A:build')], ...back]);
+  if (sec === 'sched') {
+    const L = []; for (const j of JOBS) { const at = await jobAt(env, j), off = (await kv(env, `job_off_${j.id}`)) === '1'; L.push(`${off ? '⏸' : '▶️'} ${j.id} — сборка в ${at}${off ? ' (пауза)' : ''}`); }
+    const P = []; for (const [id, name] of POSTS) P.push(`${(await kv(env, `post_off_${id}`)) === '1' ? '⏸' : '▶️'} ${name}`);
+    return S(`🗓 <b>Расписание</b> (Ташкент)\n<b>Сборки:</b>\n${L.join('\n')}\n\n<b>Публикации:</b>\n${P.join('\n')}\n<i>Окна публикаций утверждены: туман 08:00 и 20:00, горы 09:00.</i>`,
+      [...JOBS.map(j => [b(`⏯ ${j.id}`, `A:jt:${j.id}`), b('−30 мин', `A:jm:${j.id}`), b('+30 мин', `A:jp:${j.id}`)]), ...POSTS.map(([id, name]) => [b(`⏯ Публикация: ${name}`, `A:pt:${id}`)]), ...back]);
+  }
+  if (sec === 'jt' || sec === 'jm' || sec === 'jp' || sec === 'pt') {
+    const j = JOBS.find(x => x.id === arg), p = POSTS.find(x => x[0] === arg); if (!j && !p) return adminView(env, 'sched', chat, mid);
+    if (sec === 'pt') { const off = (await kv(env, `post_off_${arg}`)) === '1'; return confirmBox(env, chat, mid, `${off ? 'Возобновить' : 'Поставить на паузу'} публикацию «${p[1]}»?`, 'post_off', `${arg}:${off ? '0' : '1'}`); }
+    if (sec === 'jt') { const off = (await kv(env, `job_off_${arg}`)) === '1'; return confirmBox(env, chat, mid, `${off ? 'Возобновить' : 'Поставить на паузу'} сборку «${arg}»?`, 'job_off', `${arg}:${off ? '0' : '1'}`); }
+    const at = await jobAt(env, j), [H, M] = at.split(':').map(Number), t = (H * 60 + M + (sec === 'jp' ? 30 : -30) + 1440) % 1440, nt = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+    return confirmBox(env, chat, mid, `Перенести сборку «${arg}» с ${at} на ${nt}?`, 'job_at', `${arg}:${nt}`);
+  }
+  if (sec === 'mat') return S('🖼 <b>Материалы</b>\nПредпросмотр последних собранных материалов (придут сюда, в канал ничего не уходит):',
+    [[b('🌤 Погода сегодня', 'n:ru'), b('📅 Неделя', 'k:ru')], [b('🌫 Туман', 'f:ru'), b('⛰️ Горы', 'm:ru')], [b('🔄 Собрать заново', 'A:build')], ...back]);
+  if (sec === 'srv') {
+    const t0 = Date.now(), ok = await q1(env, 'SELECT 1 AS x'), dbms = Date.now() - t0;
+    const I = await tg(env, 'getWebhookInfo', {}), w = I.ok ? I.result : {};
+    const qn = await q1(env, 'SELECT SUM(CASE WHEN sent IS NULL AND err IS NULL THEN 1 ELSE 0 END) AS w, SUM(CASE WHEN sent >= ?1 THEN 1 ELSE 0 END) AS s FROM outq', ago(0, 1)) || {};
+    const e24 = await q1(env, 'SELECT COUNT(*) AS n FROM errlog WHERE t >= ?1', ago(0, 1)), tick = await kv(env, 'tick');
+    const host = w.url ? (() => { try { return new URL(w.url).host; } catch (e) { return '?'; } })() : '—';
+    return S(`🖥 <b>Состояние сервера</b>\nВерсия бота: <b>${VERSION}</b> (Cloudflare Worker osmon-bot)\nБаза D1: ${ok ? `✓ ${dbms} мс` : '✗ недоступна'}\nПоследний запуск по расписанию: ${tick ? tash(tick) : '—'}\n\n` +
+      `<b>Вебхук Telegram</b>: ${esc(host)}\nВ очереди Telegram: ${num(w.pending_update_count)}\nПоследняя ошибка доставки: ${w.last_error_message ? esc(w.last_error_message) + ' · ' + tash(new Date(w.last_error_date * 1000).toISOString()) : 'нет'}\n` +
+      `Типы обновлений: ${esc((w.allowed_updates || ['все по умолчанию']).join(', '))}\nСекретный токен вебхука: ${(await whSecret(env)) ? '✓ включён' : '✗ не включён'}\n` +
+      `<i>Вебхук и опрос getUpdates не работают одновременно: пока вебхук установлен, второй экземпляр бота с getUpdates получает ошибку и обновлений не получает.</i>\n\n` +
+      `<b>Очередь уведомлений</b>: ждут ${num(qn.w)} · отправлено за сутки ${num(qn.s)}\nОшибок за сутки: ${num(e24 && e24.n)}\nТокен запуска сборок GitHub: ${env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN ? '✓' : '✗ нет'}`);
+  }
+  if (sec === 'err') {
+    const rows = await qa(env, 'SELECT t, src, msg FROM errlog ORDER BY id DESC LIMIT 15') || [];
+    return S(`⚠️ <b>Журнал ошибок</b> (последние 15)\n\n${rows.map(r => `${tash(r.t)} · <b>${esc(r.src)}</b>\n<code>${esc(r.msg.split('\n')[0].slice(0, 180))}</code>`).join('\n\n') || 'Ошибок нет ✓'}`);
+  }
+  if (sec === 'chan') {
+    const mc = await tg(env, 'getChatMemberCount', { chat_id: CHAN }), d7 = ago(0, 7);
+    const posts = await qa(env, "SELECT k, v FROM meta WHERE (k LIKE 'fog_post_%' OR k LIKE 'mtn_post_%' OR k LIKE 'short_post_w_%' OR k LIKE 'week_post_%') AND v >= ?1 ORDER BY v DESC", d7) || [];
+    const sent = await qa(env, 'SELECT kind, COUNT(*) AS n FROM outq WHERE sent >= ?1 GROUP BY kind', d7) || [];
+    const pr = await qa(env, 'SELECT cats, dh FROM prefs') || [], cnt = {}; let dly = 0;
+    for (const r of pr) { for (const c of prefsOf(r).cats) cnt[c] = (cnt[c] || 0) + 1; if (r.dh != null) dly++; }
+    return S(`📈 <b>Статистика канала</b> @${CHAN_USER}\nПодписчиков: <b>${mc.ok ? mc.result : '— (' + esc(mc.description || 'нет ответа') + ')'}</b>\nПубликаций за 7 дней: ${posts.length}\n` +
+      `${posts.slice(0, 10).map(p => `• ${esc(p.k.replace(/_post_(w_)?/, ' '))} — ${tash(p.v)}`).join('\n')}\n\n🔔 <b>Уведомления</b>\nПодписки по категориям: ${ALLCATS.filter(c => cnt[c]).map(c => `${CL.ru[c]} ${cnt[c]}`).join(' · ') || 'пока нет'}\n` +
+      `Ежедневный прогноз: ${dly}\nОтправлено за 7 дней: ${sent.map(s => `${({ post: 'о публикациях', daily: 'ежедневных', bc: 'рассылки' })[s.kind] || s.kind} ${s.n}`).join(' · ') || '0'}`);
+  }
+  if (sec === 'set') {
+    const ids = await adminIds(env);
+    return S(`⚙️ <b>Настройки бота</b>\nАдминистраторы (Telegram user ID): ${ids.map(x => `<code>${x}</code>`).join(', ') || '—'}\n<i>Список задаётся переменной ADMIN_IDS воркера; владелец, сохранённый ранее в базе, остаётся администратором.</i>\nМеню команд: ${(await kv(env, 'cmds_ver')) === CMD_VER ? '✓ актуально' : '⏳ не обновлено'}\nИмя бота: ${BOT_NAME}`,
+      [[b('🔄 Обновить меню команд', 'A:cmds')], [b('🔗 Перенастроить вебхук', 'A:wh')], ...back]);
+  }
+  if (sec === 'cmds') return S(`🔄 Меню команд: ${await setupCommands(env, true)}`, [[b('⬅️ Настройки', 'A:set')], ...back]);
+  if (sec === 'wh') return confirmBox(env, chat, mid, 'Перенастроить вебхук Telegram (тот же адрес, секретный токен, обновления канала)?', 'wh');
+  return adminView(env, 'home', chat, mid);
+}
+const USE_NAMES = { 'cmd:start': '/start', 'cmd:today': '/today', 'cmd:region': '/region', 'cmd:mountains': '/mountains', h: 'Главное меню', t: 'Территория', l: 'Слой', v: 'Видео',
+  w: 'Недельные карты', p: 'Карта недели', k: 'Прогноз на неделю', f: 'Туман', m: 'Горы', n: 'Погода сегодня', D: 'Погода по районам', F: 'Мои места', N: 'Уведомления', S: 'Настройки', I: 'О сервисе' };
+async function usersCsv(env, chat) {
+  const rows = await qa(env, 'SELECT * FROM users WHERE seen > ?1 ORDER BY seen DESC', ago(0, 183)) || [];
+  const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+  const csv = '\ufeff' + [['№', 'Имя', 'Username', 'ID', 'Язык', 'Канал', 'Первый раз', 'Последний раз'].map(q).join(';'),
+    ...rows.map((x, i) => [i + 1, x.name, x.username ? '@' + x.username : '', x.chat_id, x.lang, x.sub_ok === 1 ? 'подписан' : x.sub_ok === 0 ? 'нет' : '', x.first ? tash(x.first) : '', x.seen ? tash(x.seen) : ''].map(q).join(';'))].join('\r\n');
+  const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', `👥 Пользователи за 6 месяцев: ${rows.length}`);
+  fd.append('document', new Blob([csv], { type: 'text/csv' }), `osmon_users_${tday(Date.now())}.csv`);
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendDocument`, { method: 'POST', body: fd }).catch(() => null);
+  return r ? r.json().catch(() => ({ ok: false })) : { ok: false };
+}
+async function jobAt(env, j) { const o = await kv(env, `job_at_${j.id}`); return o && /^\d\d:\d\d$/.test(o) ? o : `${String(j.at[0]).padStart(2, '0')}:${String(j.at[1]).padStart(2, '0')}`; }
+async function doConfirmed(env, chat, mid, token) {
+  const raw = await kv(env, 'cf_' + token); if (raw) await kv(env, 'cf_' + token, '');
+  const c = raw ? JSON.parse(raw) : null; const S = text => show(env, chat, 'ru', { text, kb: back }, mid);
+  if (!c || c.exp < Date.now()) return S('⌛ Подтверждение устарело или уже использовано. Повторите действие.');
+  if (c.action === 'repost') { const r = []; for (const [n, f] of [['погода сегодня', postShort], ['неделя', postWeek], ['туман', postFog], ['горы', postMountains]]) r.push(`${n}: ${await f(env).catch(e => 'ошибка ' + e.message)}`); return S(`🔁 Результат:\n${r.map(x => '• ' + esc(x)).join('\n')}`); }
+  if (c.action === 'del') {
+    const ids = JSON.parse((await kv(env, 'msg_' + c.arg)) || '[]'); let ok = 0;
+    for (const id of ids) { const r = await tg(env, 'deleteMessage', { chat_id: CHAN, message_id: id }); if (r.ok) ok++; }
+    if (ok) await kv(env, 'msg_' + c.arg, ''); await qr(env, "DELETE FROM meta WHERE k = ?1 AND v = ''", 'msg_' + c.arg);
+    return S(`🗑 ${esc(c.arg)}: удалено сообщений ${ok} из ${ids.length}${ok < ids.length ? ' (Telegram разрешает ботам удалять посты канала не старше 48 часов)' : ''}.`);
+  }
+  if (c.action === 'post_off' || c.action === 'job_off') { const [id, v] = c.arg.split(':'); await kv(env, `${c.action === 'post_off' ? 'post_off' : 'job_off'}_${id}`, v); return adminView(env, 'sched', chat, mid); }
+  if (c.action === 'job_at') { const [id, ...t] = c.arg.split(':'); await kv(env, `job_at_${id}`, t.join(':')); return adminView(env, 'sched', chat, mid); }
+  if (c.action === 'wh') { await kv(env, 'wh_ver', ''); return S(`🔗 Вебхук: ${esc(await setupWebhook(env, true))}`); }
+  if (c.action === 'bc') {
+    const B = JSON.parse((await kv(env, 'bc_draft')) || 'null'); if (!B) return S('Черновик рассылки не найден.');
+    const rows = await qa(env, c.arg === 'subs' ? 'SELECT chat_id FROM users WHERE sub_ok = 1 AND COALESCE(blocked, 0) = 0' : 'SELECT chat_id FROM users WHERE COALESCE(blocked, 0) = 0') || [];
+    const id = Date.now().toString(36);
+    for (const r of rows) await qr(env, 'INSERT OR IGNORE INTO outq (dedup, chat_id, kind, body, made) VALUES (?1, ?2, ?3, ?4, ?5)', `bc:${id}:${r.chat_id}`, r.chat_id, 'bc',
+      JSON.stringify({ method: 'copyMessage', params: { chat_id: r.chat_id, from_chat_id: B.chat, message_id: B.mid } }), iso());
+    await kv(env, 'bc_draft', ''); return S(`🔔 Рассылка поставлена в очередь: ${rows.length} получателей. Отправка идёт с соблюдением лимитов Telegram (≈25 сообщений в секунду); итог — в «📈 Статистика канала».`);
+  }
+  return S('Неизвестное действие.');
+}
+
 /* ---------- one callback router ---------- */
-export function answerFor(cb) {   // the tap's answer — returned straight in the webhook's reply, so the button reacts at once
+export function answerFor(cb) {
   const p = (cb.data || '').split(':'); return { method: 'answerCallbackQuery', callback_query_id: cb.id, ...(p[0] === 'L' && LANGS.includes(p[1]) ? { text: T[p[1]].langSet } : {}) };
+}
+const FREE = ['L', 'g', 'c', 'I', 'S', 'AC', 'A', 'X'];   // screens that do not need the channel check
+async function mainFor(env, chat, L, from) { return menu(L, 'main', null, null, { name: from && from.first_name, admin: await isAdmin(env, from) }); }
+async function pending(env, chat) { const r = await q1(env, 'SELECT mode FROM users WHERE chat_id = ?1', chat); return r && /^pend:sub_/.test(r.mode || '') ? r.mode.slice(9) : null; }
+async function afterAccess(env, chat, L, from, edit, note) {   // the channel is confirmed: the category from a channel link (kept through the language and the check), or the main menu
+  const c = await pending(env, chat);
+  if (c && ALLCATS.includes(c)) { await qr(env, 'UPDATE users SET mode = NULL WHERE chat_id = ?1', chat); return deepAsk(env, chat, L, c, edit, note); }
+  const m = await mainFor(env, chat, L, from); if (note) m.text = note + '\n\n' + m.text; return show(env, chat, L, m, edit);
+}
+async function deepAsk(env, chat, L, c, edit, note) {
+  const P = await getPrefs(env, chat), N = NT[L], name = CL[L][c];
+  const m = on(P, c) ? { text: N.already(name), kb: [[b(N.setup, `N:${L}`)], [b(T[L].home, `h:${L}`)]] }
+    : { text: N.deep(name), kb: [[b(N.yes, `Y:${L}:${c}`)], [b(N.allN, `N:${L}`), b(T[L].home, `h:${L}`)]] };
+  if (note) m.text = note + '\n\n' + m.text; return show(env, chat, L, m, edit);
 }
 export async function onCallback(env, cb, answered = false) {
   const chat = cb.message.chat.id, mid = cb.message.message_id, p = (cb.data || '').split(':'), k = p[0];
-  if (!answered) { const { method, ...a } = answerFor(cb); tg(env, method, a); }   // not awaited: the work starts at the same moment
-  if (k === 'L' && LANGS.includes(p[1])) { await Promise.all([setLang(env, chat, p[1]), show(env, chat, p[1], menu(p[1], 'main'), mid)]); return; }
-  const L = LANGS.includes(p[1]) ? p[1] : await getLang(env, chat, cb.from);
-  if (!L) return show(env, chat, 'ru', menu('ru', 'lang'), mid);   // an old English button, or English stored: choose again
-  const X = T[L], terr = TERR.includes(p[2]) ? p[2] : 'uz';
-  const isMedia = !!(cb.message.video || cb.message.photo);   // from under a video or a picture: a new menu message (a caption cannot become a menu)
-  const go = m => show(env, chat, L, m, isMedia ? 0 : mid);
-  if (k === 'h') return go(menu(L, 'main'));
-  if (k === 'g') return go(menu(L, 'lang'));
-  if (k === 't') return go(menu(L, 'terr', terr));
-  if (k === 'l' && LAYERS.includes(p[3])) return go(menu(L, 'layer', terr, p[3]));
-  if (k === 'w') return go(menu(L, 'week', terr));
-  if (k === 'v' && LAYERS.includes(p[3]) && PERIODS.includes(p[4])) {
-    tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
-    return media(env, chat, L, 'video', FILES.video(terr, p[3], p[4], L), `<b>${X.terr[terr]} · ${X.layer[p[3]]} · ${X.per[p[4]].replace('🎬 ', '')}</b>\n<i>${X.src}</i>`, `l:${L}:${terr}:${p[3]}`);
+  if (!answered) { const { method, ...a } = answerFor(cb); tg(env, method, a); }
+  try {
+    await touch(env, chat, cb.from, k.length <= 3 ? k : null);
+    if (k === 'A' || k === 'AC') {   // the admin: checked on every tap
+      if (!(await isAdmin(env, cb.from))) return tg(env, 'sendMessage', { chat_id: chat, text: '⛔ Этот раздел доступен только администратору.' });
+      return k === 'AC' ? doConfirmed(env, chat, mid, p[1]) : adminView(env, p[1] || 'home', chat, cb.message.video || cb.message.photo || cb.message.document ? 0 : mid, p.slice(2).join(':'));
+    }
+    if (k === 'L' && LANGS.includes(p[1])) {
+      await setLang(env, chat, p[1]); userCommands(env, chat, p[1], cb.from).catch(() => {});
+      const a = await access(env, chat, cb.from);
+      if (a === 'ok') return afterAccess(env, chat, p[1], cb.from, cb.message.photo ? 0 : mid);
+      return show(env, chat, p[1], menu(p[1], 'gate', null, null, { note: `${T[p[1]].langSet}${a === 'err' ? '\n' + T[p[1]].gateErr : ''}` }), cb.message.photo ? 0 : mid);
+    }
+    const L = LANGS.includes(p[1]) ? p[1] : await getLang(env, chat, cb.from);
+    if (!L) return show(env, chat, 'ru', menu('ru', 'lang'), mid);
+    const X = T[L], terr = TERR.includes(p[2]) ? p[2] : 'uz';
+    const isMedia = !!(cb.message.video || cb.message.photo || cb.message.document);
+    const go = m => show(env, chat, L, m, isMedia ? 0 : mid);
+    if (k === 'c') { const a = await access(env, chat, cb.from, true);
+      if (a === 'ok') return afterAccess(env, chat, L, cb.from, isMedia ? 0 : mid, X.thanks);
+      return go(menu(L, 'gate', null, null, { note: a === 'err' ? X.gateErr : X.gateNo })); }
+    if (k === 'g') return go(menu(L, 'lang'));
+    if (k === 'I') return go(menu(L, 'about'));
+    if (k === 'S') return go(menu(L, 'settings'));
+    if (!FREE.includes(k)) { const a = await access(env, chat, cb.from);
+      if (a !== 'ok') return go(menu(L, 'gate', null, null, { note: a === 'paused' ? X.paused : a === 'err' ? X.gateErr : '' })); }
+    if (k === 'h') return go(await mainFor(env, chat, L, cb.from));
+    if (k === 't') return go(menu(L, 'terr', terr));
+    if (k === 'l' && LAYERS.includes(p[3])) return go(menu(L, 'layer', terr, p[3]));
+    if (k === 'w') return go(menu(L, 'week', terr));
+    if (k === 'v' && LAYERS.includes(p[3]) && PERIODS.includes(p[4])) {
+      tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+      return media(env, chat, L, 'video', FILES.video(terr, p[3], p[4], L), `<b>${X.terr[terr]} · ${X.layer[p[3]]} · ${X.per[p[4]].replace('🎬 ', '')}</b>\n<i>${X.src}</i>`, `l:${L}:${terr}:${p[3]}`);
+    }
+    if (k === 'p' && WLAYERS.includes(p[3])) {
+      const w = calWeek(); tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
+      return media(env, chat, L, 'photo', FILES.week(terr, p[3], w.monday, L), `<b>${X.terr[terr]} · ${X.wlayer[p[3]]}</b>\n📅 ${X.week}: ${w.label}\n<i>${X.src}</i>`, `w:${L}:${terr}`);
+    }
+    if (k === 'k') return weekAlbum(env, chat, L);
+    if (k === 'f') return fogReply(env, chat, L);
+    if (k === 'm') return mtnReply(env, chat, L);
+    if (k === 'n' || k === 's') return todayReply(env, chat, L);
+    if (k === 'D') return go(menu(L, 'districts'));
+    if (k === 'F') return go(menu(L, 'favs'));
+    // notifications: every tap saves at once and redraws the same message
+    if (k[0] === 'N' || k === 'Y') {
+      const P = await getPrefs(env, chat);
+      if (k === 'Y' && ALLCATS.includes(p[2])) { if (!on(P, p[2])) P.cats.push(p[2]); await savePrefs(env, chat, P);
+        return go({ text: NT[L].done(CL[L][p[2]]), kb: [[b(NT[L].setup, `N:${L}`)], [b(X.home, `h:${L}`)]] }); }
+      if (k === 'Nt' && ALLCATS.includes(p[2])) { P.cats = on(P, p[2]) ? P.cats.filter(c => c !== p[2]) : [...P.cats, p[2]]; await savePrefs(env, chat, P);
+        return go(notifMenu(L, 'group', P, Object.keys(CATS).find(g => CATS[g].includes(p[2])))); }
+      if (k === 'Ng' && CATS[p[2]]) return go(notifMenu(L, 'group', P, p[2]));
+      if (k === 'Na') { P.cats = p[2] === '1' ? [...ALLCATS] : []; await savePrefs(env, chat, P); return go(notifMenu(L, 'home', P)); }
+      if (k === 'Nr') return go(notifMenu(L, 'terr', P));
+      if (k === 'Nrt' && TERRS.includes(p[2])) { P.terr = P.terr.includes(p[2]) ? P.terr.filter(t => t !== p[2]) : [...P.terr, p[2]]; await savePrefs(env, chat, P); return go(notifMenu(L, 'terr', P)); }
+      if (k === 'Nm') return go(notifMenu(L, 'mine', P));
+      if (k === 'Nd') return go(notifMenu(L, 'daily', P));
+      if (k === 'Ndh') { P.dh = p[2] === 'off' ? null : DAILY_HOURS.includes(+p[2]) ? +p[2] : P.dh; await savePrefs(env, chat, P); return go(notifMenu(L, 'daily', P)); }
+      return go(notifMenu(L, 'home', P));
+    }
+    // an unknown button (an old message of the earlier bot): a clear note and the current menu
+    return show(env, chat, L, { ...(await mainFor(env, chat, L, cb.from)), text: X.stale + '\n\n' + X.hello(cb.from && cb.from.first_name) }, isMedia ? 0 : mid);
+  } catch (e) {
+    await logErr(env, `tap ${k}`, e);
+    const L = LANGS.includes(p[1]) ? p[1] : 'ru'; return tg(env, 'sendMessage', { chat_id: chat, text: T[L].oops, reply_markup: { inline_keyboard: [[b(T[L].home, `h:${L}`)]] } });
   }
-  if (k === 'p' && WLAYERS.includes(p[3])) {
-    const w = calWeek(); tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
-    return media(env, chat, L, 'photo', FILES.week(terr, p[3], w.monday, L), `<b>${X.terr[terr]} · ${X.wlayer[p[3]]}</b>\n📅 ${X.week}: ${w.label}\n<i>${X.src}</i>`, `w:${L}:${terr}`);
+}
+async function todayReply(env, chat, L) {
+  tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' }); const M = await shortMeta(), X = T[L];
+  return media(env, chat, L, 'video', FILES.short(L), M && M.comment && M.comment[L] ? capOne(M.comment[L], L) : `<b>${X.today}</b>`, `t:${L}:uz`, M && M.made ? String(Math.floor(Date.parse(M.made) / 1000)) : undefined);
+}
+
+/* ---------- messages: /start (with a channel link's category), the user commands, the admin commands, the broadcast draft ---------- */
+const ADMIN_CMD_SEC = { admin: 'home', users: 'users', dyn: 'act', searches: 'pop', accuracy: 'acc', chan: 'pub', schedule: 'sched', status: 'srv', errors: 'err', broadcast: 'bc' };
+export async function onMessage(env, m) {
+  const chat = m.chat.id, from = m.from || {}, text = m.text || '', cm = text.match(/^\/([a-z_]+)(?:@\w+)?(?:\s+(.*))?$/i), cmd = cm ? cm[1].toLowerCase() : '', arg = cm ? (cm[2] || '').trim() : '';
+  await touch(env, chat, from, cmd ? 'cmd:' + cmd : null);
+  const urow = await q1(env, 'SELECT mode, rk FROM users WHERE chat_id = ?1', chat);
+  if (!urow || !urow.rk) {   // the old reply keyboard of the earlier bot goes away, once per user
+    const r = await tg(env, 'sendMessage', { chat_id: chat, text: '🌤', reply_markup: { remove_keyboard: true } }); if (r.ok) tg(env, 'deleteMessage', { chat_id: chat, message_id: r.result.message_id });
+    await qr(env, 'UPDATE users SET rk = 1 WHERE chat_id = ?1', chat);
   }
-  if (k === 'k') return weekAlbum(env, chat, L);
-  if (k === 'f') return fogReply(env, chat, L);
-  if (k === 'm') return mtnReply(env, chat, L);
-  if (k === 'n' || k === 's') {   // today's weather: the film already built (day or night), its comment as a quote — nothing is generated on a request
-    tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' }); const M = await shortMeta();
-    return media(env, chat, L, 'video', FILES.short(L), M && M.comment && M.comment[L] ? capOne(M.comment[L], L) : `<b>${X.today}</b>`, `t:${L}:uz`, M && M.made ? String(Math.floor(Date.parse(M.made) / 1000)) : undefined);
+  const admin = await isAdmin(env, from);
+  if (cmd === 'cancel') { await qr(env, 'UPDATE users SET mode = NULL WHERE chat_id = ?1', chat); const L = (await getLang(env, chat, from)) || 'ru'; return show(env, chat, L, await mainFor(env, chat, L, from), 0); }
+  // the admin commands (checked on every call; to anyone else they do not exist)
+  if (ADMIN_CMD_SEC[cmd] || ['changes', 'yt'].includes(cmd)) {
+    if (!admin) return tg(env, 'sendMessage', { chat_id: chat, text: '⛔ Команда доступна только администратору.' });
+    if (cmd === 'users' && arg === 'csv') return usersCsv(env, chat);
+    if (cmd === 'changes') { const r = await gh(env, 'commits?per_page=10&sha=main'); const C = r.ok ? await r.json() : [];
+      return tg(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true, text: `🆕 <b>Последние изменения</b> (main)\n\n${C.map(c => `• ${tash(c.commit.author.date)} — ${esc(c.commit.message.split('\n')[0].slice(0, 140))}`).join('\n') || 'GitHub не ответил'}` }); }
+    if (cmd === 'yt') return tg(env, 'sendMessage', { chat_id: chat, text: '📺 Видеообзор для YouTube: генератор обзора был в старой сборке и удалён при сбросе 22.12.2026. Новых данных для обзора нет — команда сохранена и заработает, когда обзор будет сделан заново.' });
+    return adminView(env, ADMIN_CMD_SEC[cmd], chat, 0);
   }
-  return go(menu(L, 'main'));
+  if (admin && urow && urow.mode === 'bc' && !cmd) {   // the broadcast draft: a preview (the very message, copied) and the confirmation
+    await qr(env, 'UPDATE users SET mode = NULL WHERE chat_id = ?1', chat); await kv(env, 'bc_draft', JSON.stringify({ chat, mid: m.message_id }));
+    const a = await q1(env, 'SELECT SUM(CASE WHEN sub_ok = 1 AND COALESCE(blocked, 0) = 0 THEN 1 ELSE 0 END) AS s, SUM(CASE WHEN COALESCE(blocked, 0) = 0 THEN 1 ELSE 0 END) AS n FROM users') || {};
+    await tg(env, 'copyMessage', { chat_id: chat, from_chat_id: chat, message_id: m.message_id });
+    const t1 = [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, '0')).join(''), t2 = [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, '0')).join('');
+    await kv(env, 'cf_' + t1, JSON.stringify({ action: 'bc', arg: 'subs', exp: Date.now() + 600e3 })); await kv(env, 'cf_' + t2, JSON.stringify({ action: 'bc', arg: 'all', exp: Date.now() + 600e3 }));
+    return show(env, chat, 'ru', { text: '👆 Предпросмотр рассылки.\n❓ <b>Подтвердите отправку</b>:', kb: [[b(`✅ Подписчикам канала (${num(a.s)})`, `AC:${t1}`)], [b(`✅ Всем пользователям бота (${num(a.n)})`, `AC:${t2}`)], [b('✖ Отмена', 'A:home')]] }, 0);
+  }
+  const isNew = !(await known(env, chat));
+  if (cmd === 'start' && /^sub_[a-z]+$/.test(arg)) await qr(env, 'UPDATE users SET mode = ?2 WHERE chat_id = ?1', chat, 'pend:' + arg);
+  if (isNew || cmd === 'language') {   // the first time: the logo, a greeting by name in both languages, the language (asked once)
+    const name = from.first_name || '';
+    const cap = `${T.uz.welcome(name)}\n\n${T.ru.welcome(name)}\n\nTilni tanlang · Выберите язык:`;
+    if (cmd === 'language' && !isNew) return show(env, chat, 'ru', menu('ru', 'lang'), 0);
+    const r = await tg(env, 'sendPhoto', { chat_id: chat, photo: (await kv(env, 'fid:welcome')) || FILES.welcome(), caption: cap, parse_mode: 'HTML', reply_markup: { inline_keyboard: menu('ru', 'lang').kb } });
+    if (r.ok && r.result.photo) await kv(env, 'fid:welcome', r.result.photo.slice(-1)[0].file_id);
+    if (!r.ok) return show(env, chat, 'ru', { text: cap, kb: menu('ru', 'lang').kb }, 0);
+    return r;
+  }
+  const L = (await getLang(env, chat, from)) || 'ru', X = T[L];
+  if (['help', 'settings'].includes(cmd)) return show(env, chat, L, menu(L, cmd), 0);
+  const a = await access(env, chat, from);
+  if (a !== 'ok') return show(env, chat, L, menu(L, 'gate', null, null, { note: a === 'paused' ? X.paused : a === 'err' ? X.gateErr : '' }), 0);
+  if (cmd === 'start' && /^sub_[a-z]+$/.test(arg)) return afterAccess(env, chat, L, from, 0);
+  if (cmd === 'today') return todayReply(env, chat, L);
+  if (cmd === 'tomorrow') return show(env, chat, L, menu(L, 'tomorrow'), 0);
+  if (cmd === 'mountains') return mtnReply(env, chat, L);
+  if (cmd === 'region') return show(env, chat, L, menu(L, 'districts'), 0);
+  if (cmd === 'favorites') return show(env, chat, L, menu(L, 'favs'), 0);
+  if (cmd === 'notifications') return show(env, chat, L, notifMenu(L, 'home', await getPrefs(env, chat)), 0);
+  return afterAccess(env, chat, L, from, 0);   // /start and anything else: the main menu (or the category from a channel link)
+}
+// the channel's member updates: leaving pauses, joining resumes (no backlog: the queue drops notes older than 3 h and skips the paused)
+export async function onMember(env, cm) {
+  if (!cm || !cm.chat || cm.chat.id !== CHAN || !cm.new_chat_member || !cm.new_chat_member.user) return;
+  const st = cm.new_chat_member.status, id = cm.new_chat_member.user.id, member = MEMBER.includes(st) || (st === 'restricted' && cm.new_chat_member.is_member === true);
+  if (await q1(env, 'SELECT chat_id FROM users WHERE chat_id = ?1', id)) await setMember(env, id, member);
 }
 
 export default {
   async fetch(req, env, ctx) {
     if (req.method !== 'POST') return new Response('Osmon bot');
-    const u = await req.json().catch(() => null); if (!u) return new Response('ok');
-    if (u.callback_query && u.callback_query.message) {   // the answer goes back in this very reply (no extra request); the work runs after it
-      const work = onCallback(env, u.callback_query, true).catch(e => console.log('bot', e && e.stack));
+    const sec = await whSecret(env).catch(() => '');
+    if (sec && (req.headers && req.headers.get ? req.headers.get('x-telegram-bot-api-secret-token') : null) !== sec) return new Response('forbidden', { status: 403 });
+    const upd = await req.json().catch(() => null); if (!upd) return new Response('ok');
+    if (upd.callback_query && upd.callback_query.message) {
+      const work = onCallback(env, upd.callback_query, true).catch(e => logErr(env, 'callback', e));
       if (ctx && ctx.waitUntil) ctx.waitUntil(work); else await work;
-      return new Response(JSON.stringify(answerFor(u.callback_query)), { headers: { 'content-type': 'application/json' } });
+      return new Response(JSON.stringify(answerFor(upd.callback_query)), { headers: { 'content-type': 'application/json' } });
     }
-    try {
-      const m = u.message;
-      if (m && m.chat && m.chat.type === 'private') {
-        const L = await getLang(env, m.chat.id, m.from);
-        await tg(env, 'sendMessage', { chat_id: m.chat.id, text: '🌤', reply_markup: { remove_keyboard: true } }).then(r => r.ok && tg(env, 'deleteMessage', { chat_id: m.chat.id, message_id: r.result.message_id }));   // the old keyboard goes away
-        await show(env, m.chat.id, L || 'ru', menu(L || 'ru', L ? 'main' : 'lang'), 0);
+    const work = (async () => {
+      try {
+        if (upd.chat_member) return onMember(env, upd.chat_member);
+        const m = upd.message; if (m && m.chat && m.chat.type === 'private') return await onMessage(env, m);
+      } catch (e) {
+        await logErr(env, 'message', e);
+        const m = upd.message; if (m && m.chat) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: T.ru.oops + '\n' + T.uz.oops });
       }
-    } catch (e) { console.log('bot', e && e.stack); }
+    })();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(work); else await work;
     return new Response('ok');
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await dispatch(env).catch(e => console.log('dispatch', e && e.stack)); await botName(env).catch(() => {}); const p = await postShort(env).catch(e => console.log('post', e && e.stack)); await postWeek(env).catch(e => console.log('week', e && e.stack)); await postFog(env).catch(e => console.log('fog', e && e.stack)); await postMountains(env).catch(e => console.log('mountains', e && e.stack)); await briefing(env, p).catch(e => console.log('brief', e && e.stack)); })()); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
+  async scheduled(ev, env, ctx) {
+    ctx.waitUntil((async () => {
+      const step = async (n, f) => { try { return await f(); } catch (e) { await logErr(env, n, e); } };
+      await kv(env, 'tick', iso());
+      await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
+      await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
+      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env));
+      await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
+    })());
+  },
 };

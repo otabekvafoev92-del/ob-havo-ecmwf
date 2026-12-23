@@ -1,7 +1,8 @@
 // Fog (08:00 / 20:00) and the mountains (09:00), 23.12.2026: the windows, this period's build only, film album or text, once; the bot's buttons.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { postFog, postMountains, fogSlot, mtnWindow, menu, onCallback, JOBS, FILES, CHAN } from '../worker.js';
+import { d1, member5 } from './d1.mjs';
+import { addLink, postFog, postMountains, fogSlot, mtnWindow, menu, onCallback, JOBS, FILES, CHAN } from '../worker.js';
 
 const calls = []; let fog = null, mtn = null, kvs = {};
 globalThis.fetch = async (url, o = {}) => {
@@ -12,11 +13,9 @@ globalThis.fetch = async (url, o = {}) => {
   const m = url.split('/').pop(), body = o.body && typeof o.body === 'string' ? JSON.parse(o.body) : {}; calls.push({ m, body });
   return { json: async () => ({ ok: true, result: { message_id: 7 } }) };
 };
-const env = { BOT_TOKEN: 'x', DB: { prepare: q => ({ run: async () => ({}), bind: (a, b) => ({
-  first: async () => (q.includes('osmon_lang') ? null : (kvs[a] !== undefined ? { v: kvs[a] } : null)),
-  run: async () => { if (q.includes('meta')) kvs[a] = b; return {}; } }) }) } };
+const { db, D1 } = d1(member5()); const env = { BOT_TOKEN: 'x', DB: D1 };
 const at = (d, hh, mm = 0) => Date.parse(`${d}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00+05:00`);
-const reset = () => { calls.length = 0; kvs = {}; };
+const reset = () => { calls.length = 0; db.exec("DELETE FROM meta"); };
 
 test('windows: fog 08–10 and 20–22, mountains 09–11 (Tashkent)', () => {
   assert.equal(fogSlot(at('2026-12-24', 7, 59)), null); assert.equal(fogSlot(at('2026-12-24', 8)), 'am'); assert.equal(fogSlot(at('2026-12-24', 10)), null);
@@ -29,7 +28,7 @@ test('fog: this period\'s film → one album (uz, ru) with the caption, once; an
   assert.equal(await postFog(env, at('2026-12-24', 7, 50)), 'outside window');
   assert.equal(await postFog(env, at('2026-12-24', 8, 0)), 'posted');
   const g = calls.find(c => c.m === 'sendMediaGroup'); assert.equal(g.body.chat_id, CHAN); assert.equal(g.body.media.length, 2);
-  assert.ok(g.body.media[0].media.startsWith(FILES.fog('uz'))); assert.ok(g.body.media[1].media.startsWith(FILES.fog('ru'))); assert.equal(g.body.media[0].caption, 'C');
+  assert.ok(g.body.media[0].media.startsWith(FILES.fog('uz'))); assert.ok(g.body.media[1].media.startsWith(FILES.fog('ru'))); assert.equal(g.body.media[0].caption, addLink('C', 'fog'));
   assert.equal(await postFog(env, at('2026-12-24', 8, 20)), 'already');
   reset(); fog = { ...fog, key: '2026-12-23_pm' }; assert.equal(await postFog(env, at('2026-12-24', 8, 10)), 'not ready'); assert.equal(calls.length, 0);
 });
@@ -37,7 +36,7 @@ test('fog: this period\'s film → one album (uz, ru) with the caption, once; an
 test('fog: no fog → a text post, no film', async () => {
   reset(); fog = { key: '2026-12-24_pm', fog: false, caption: 'Тумана нет', made: '2026-12-24T14:20Z', run: '2026-12-24T06:00Z' };
   assert.equal(await postFog(env, at('2026-12-24', 20, 0)), 'posted');
-  assert.ok(!calls.some(c => c.m === 'sendMediaGroup')); assert.equal(calls.find(c => c.m === 'sendMessage').body.text, 'Тумана нет');
+  assert.ok(!calls.some(c => c.m === 'sendMediaGroup')); assert.equal(calls.find(c => c.m === 'sendMessage').body.text, addLink('Тумана нет', 'fog', 4096));
 });
 
 test('mountains: today\'s one film per language as one album at 09:00, once; yesterday\'s never', async () => {
