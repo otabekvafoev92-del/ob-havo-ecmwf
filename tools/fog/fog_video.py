@@ -126,7 +126,8 @@ def zones_of(G, V, t0):
             if 0 <= ii < len(LAT) and 0 <= jj < len(LON) and m[ii, jj] and map_coordinates(Vp, [[fi], [fj]], order=1)[0] < 1000: pl.append(p)   # in THIS zone
         x0, y0 = pts.min(0); x1, y1 = pts.max(0)
         Z.append(dict(bb=(x0 - 6, y0 - 6, x1 + 6, y1 + 6), regions=sorted(regs, key=lambda r: -regs[r]), districts=[i for _, i in dist], places=pl[:12],
-                      vmin=float(vmin), form=hours[0], peak=(peak[0], peak[-1] + 1), diss=hours[-1] + 1, area=int(m.sum())))
+                      vmin=float(vmin), form=hours[0], peak=(peak[0], min(peak[-1] + 1, V.shape[0] - 1)), diss=min(hours[-1] + 1, V.shape[0] - 1), area=int(m.sum()),
+                      already=hours[0] == 0, persists=hours[-1] >= V.shape[0] - 1))   # fog at the start / still there at the end of the 24 hours
     Z.sort(key=lambda z: -z['area'])
     return Z
 
@@ -168,7 +169,8 @@ class Painter:
 
     def fog_rgba(self, hour):
         from scipy.ndimage import map_coordinates
-        h0 = int(math.floor(hour)); h1 = min(h0 + 1, self.V.shape[0] - 1); f = hour - h0
+        hour = min(max(hour, 0.0), self.V.shape[0] - 1.0)
+        h0 = min(int(math.floor(hour)), self.V.shape[0] - 1); h1 = min(h0 + 1, self.V.shape[0] - 1); f = hour - h0
         Vg = np.log10(self.V[h0]) * (1 - f) + np.log10(self.V[h1]) * f          # in log space: the classes move smoothly
         lv = map_coordinates(Vg, [self.fi, self.fj], order=1, mode='nearest')
         # colour: a plateau inside each class, a short blend at the class edges; alpha grows with density (none at ≥ 1000 m)
@@ -303,7 +305,8 @@ class Painter:
         vcls = next(i for i, (b, _) in enumerate(CLS) if z['vmin'] < b); vtxt = X['legend'][vcls]
         rows = [(X['dist'], dtxt), (X['places'], ptxt or '—')]
         hh = lambda h: f"{self.clock(h):%H}:00"
-        times = [(X['form'], hh(z['form'])), (X['peak'], f"{hh(z['peak'][0])}–{hh(z['peak'][1])}"), (X['diss'], hh(z['diss']))]
+        times = [(X['form'], ('≤ ' if z.get('already') else '') + hh(z['form'])), (X['peak'], f"{hh(z['peak'][0])}–{hh(z['peak'][1])}"),
+                 (X['diss'], ('> ' if z.get('persists') else '') + hh(z['diss']))]   # ≤: already there when the period begins; >: not gone by its end
         # height by the wrapped text
         def wrap(s, size, maxw):
             c.select_font_face(F, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL); c.set_font_size(size); out, cur = [], ''
@@ -344,8 +347,9 @@ def script(G, Z, hmax=11.0):
         # the card goes to the side away from the zone's place in the overview
         z['side'] = -1 if (x0 + x1) / 2 > (G.bb[0] + G.bb[2]) / 2 else 1
         cam = fit((x0, y0, x1, y1), z['side'])
-        seq.append((2.4, 'fly', dict(a=prev, b=cam, h0=None, h1=z['form'] - 0.5)))
-        seq.append((6.5, 'hold', dict(cam=cam, h0=z['form'] - 0.5, h1=z['diss'] + 0.5, card=z)))
+        f0, f1 = max(0.0, z['form'] - 0.5), min(24.0, z['diss'] + 0.5)   # the zone's life, inside the 24 hours shown
+        seq.append((2.4, 'fly', dict(a=prev, b=cam, h0=None, h1=f0)))
+        seq.append((6.5, 'hold', dict(cam=cam, h0=f0, h1=f1, card=z)))
         prev = cam
     seq.append((2.4, 'fly', dict(a=prev, b=ov, h0=None, h1=hmax)))
     seq.append((2.6, 'hold', dict(cam=ov, h0=hmax, h1=min(24.0, hmax + 0.5), card=None)))

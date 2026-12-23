@@ -45,12 +45,14 @@ def build(G, Z, V, npz, meta, start, demo):
         ds = {L: [G.districts[i]['name'][L] for i in z['districts']] for L in ('ru', 'uz')}
         dtx = {L: ', '.join(ds[L][:3]) + ((f" и ещё {len(ds[L]) - 3}" if L == 'ru' else f" va yana {len(ds[L]) - 3}") if len(ds[L]) > 3 else '') for L in ds}
         vc = vcls(z['vmin']); f, p0, p1, d = hh(z['form']), hh(z['peak'][0]), hh(z['peak'][1]), hh(z['diss'])
-        zl['ru'].append(f"• {reg['ru']}: {dtx['ru']}. С {f} до {d}, сильнее всего {p0}–{p1}; видимость {'(оценка) ' if est else ''}местами {VCLS['ru'][vc]}.")
-        zl['uz'].append(f"• {reg['uz']}: {dtx['uz']}. {f} dan {d} gacha, eng kuchli {p0}–{p1}; ko‘rinish {'(baho) ' if est else ''}ayrim joylarda {VCLS['uz'][vc]}.")
+        fr = {'ru': f"уже с {f}" if z.get('already') else f"с {f}", 'uz': f"{f} dan (boshidanoq)" if z.get('already') else f"{f} dan"}
+        to = {'ru': f"сохраняется после {d}" if z.get('persists') else f"до {d}", 'uz': f"{d} dan keyin ham saqlanadi" if z.get('persists') else f"{d} gacha"}
+        zl['ru'].append(f"• {reg['ru']}: {dtx['ru']}. {fr['ru'][0].upper() + fr['ru'][1:]} {to['ru']}, сильнее всего {p0}–{p1}; видимость {'(оценка) ' if est else ''}местами {VCLS['ru'][vc]}.")
+        zl['uz'].append(f"• {reg['uz']}: {dtx['uz']}. {fr['uz']} {to['uz']}, eng kuchli {p0}–{p1}; ko‘rinish {'(baho) ' if est else ''}ayrim joylarda {VCLS['uz'][vc]}.")
         for L in ('ru', 'uz'):
             rs = ', '.join(short(G.regions[r]['name'][L]) for r in z['regions'][:2]); dd = ', '.join(short(x) for x in ds[L][:2])
             more = (f" +{len(ds[L]) - 2}" if len(ds[L]) > 2 else '')
-            zs[L].append(f"• {rs} ({dd}{more}): {f}–{d}, " + (f"пик {p0}–{p1}, видимость ≈{VCLS['ru'][vc]}." if L == 'ru' else f"eng kuchli {p0}–{p1}, ko‘rinish ≈{VCLS['uz'][vc]}."))
+            zs[L].append(f"• {rs} ({dd}{more}): {'≤' if z.get('already') else ''}{f}–{d}{'+' if z.get('persists') else ''}, " + (f"пик {p0}–{p1}, видимость ≈{VCLS['ru'][vc]}." if L == 'ru' else f"eng kuchli {p0}–{p1}, ko‘rinish ≈{VCLS['uz'][vc]}."))
     # the weather behind it: the wind and the humidity in the fog at its peak
     why = {'ru': '', 'uz': ''}
     if Z and RH is not None:
