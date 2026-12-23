@@ -27,7 +27,7 @@ jobs:
           if [ "$S" = auto ]; then if [ $((10#$H)) -lt 14 ]; then S=am; else S=pm; fi; fi
           D=$(TZ=Asia/Tashkent date +%F); [ "$S" = am ] && T="${D}T08:00" || T="${D}T20:00"
           if [ "${{ inputs.force }}" != yes ] && git fetch -q origin fog 2>/dev/null && git show origin/fog:fog.json > /tmp/old.json 2>/dev/null; then
-            python3 -c "import json,sys; d=json.load(open('/tmp/old.json')); sys.exit(0 if d.get('key')=='${D}_${S}' and d.get('version')==5 and not d.get('demo') else 1)" && echo "skip=1" >> $GITHUB_OUTPUT
+            python3 -c "import json,sys; d=json.load(open('/tmp/old.json')); import datetime as dt; fresh=(dt.datetime.utcnow()-dt.datetime.fromisoformat(d.get('made','2000-01-01T00:00Z').replace('Z',''))).total_seconds()<3*3600; sys.exit(0 if d.get('key')=='${D}_${S}' and d.get('version')==5 and not d.get('demo') and fresh else 1)" && echo "skip=1" >> $GITHUB_OUTPUT
           fi
           echo "start=$T" >> $GITHUB_OUTPUT; echo "slot=$S start=$T"
       - name: Build
