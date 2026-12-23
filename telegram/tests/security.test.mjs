@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { d1 } from './d1.mjs';
-import W, { setupWebhook, makeBackup, isOwner } from '../worker.js';
+import W, { setupWebhook, makeBackup, isOwner, backupTick } from '../worker.js';
 
 let calls = [], docs = [];
 globalThis.fetch = async (url, o = {}) => {
@@ -26,7 +26,7 @@ test('webhook: the secret is set once with the same address; forged requests are
   const s = calls.find(c => c.m === 'setWebhook').body; assert.equal(s.url, 'https://osmon-bot.example.workers.dev/'); assert.ok(s.secret_token.length >= 32);
   assert.equal((await W.fetch(req(msg(111, '/backup'), undefined), env, null)).status, 403);
   assert.equal((await W.fetch(req(msg(111, '/backup'), 'wrong'), env, null)).status, 403);
-  docs = []; assert.equal((await W.fetch(req(msg(111, '/backup'), s.secret_token), env, null)).status, 200); assert.equal(docs.length, 1);
+  docs = []; assert.equal((await W.fetch(req(msg(111, '/backup'), s.secret_token), env, null)).status, 200); assert.equal(docs.length, 0, 'queued, not in the reply'); await backupTick(env); assert.equal(docs.length, 1); assert.equal(await backupTick(env), 'none', 'once');
 });
 
 test('/backup: the owner only (by user ID); every table and row in the file; the restore check; nothing changes in the database', async () => {
@@ -34,7 +34,7 @@ test('/backup: the owner only (by user ID); every table and row in the file; the
   assert.ok(await isOwner(env, { id: 111 })); assert.ok(!(await isOwner(env, { id: 222 }))); assert.ok(await isOwner({ ...env, ADMIN_IDS: '555' }, { id: 555 }));
   docs = []; calls = []; await W.fetch(req(msg(222, '/backup')), env, null); assert.equal(docs.length, 0, 'not for a user'); assert.ok(calls.some(c => c.m === 'sendMessage'));
   const before = JSON.stringify(db.prepare('SELECT * FROM users').all()), metaN = db.prepare('SELECT COUNT(*) AS n FROM meta').get().n;
-  docs = []; await W.fetch(req(msg(111, '/backup')), env, null); const d = docs[0];
+  docs = []; await W.fetch(req(msg(111, '/backup')), env, null); assert.ok(calls.some(c => c.m === 'sendMessage' && /в очередь/.test(c.body.text))); await backupTick(env); const d = docs[0];
   assert.equal(d.to, '111'); assert.match(d.name, /^osmon_db_.*_part1\.jsonl\.gz$/); assert.ok(calls.some(c => c.m === 'sendMessage' && /Проверка восстановления: ✓/.test(c.body.text)));
   const lines = gunzipSync(Buffer.from(d.bytes)).toString().trim().split('\n').map(JSON.parse);
   const rows = t => lines.filter(l => l.t === t).length;
@@ -50,7 +50,7 @@ test('big rows: D1 pages shrink by themselves; the copy is split into parts; all
   const big = { prepare: sql => { const st = D1.prepare(sql); const lim = /FROM "bgimg" LIMIT (\d+)/.exec(sql);
     if (lim && +lim[1] > 4) return { ...st, all: async () => { throw new Error('D1_ERROR: D1 query result exceeded the maximum response size limit of 50 MB'); } }; return st; } };
   const env = { BOT_TOKEN: 'x', DB: big, BACKUP_PART_TEXT: '40000' };
-  docs = []; calls = []; await W.fetch(req(msg(111, '/backup')), env, null);
+  docs = []; calls = []; await W.fetch(req(msg(111, '/backup')), env, null); await backupTick(env);
   assert.ok(docs.length >= 3, `parts: ${docs.length}`);
   const lines = docs.flatMap(d => gunzipSync(Buffer.from(d.bytes)).toString().trim().split('\n').map(JSON.parse));
   assert.equal(lines.filter(l => l.t === 'bgimg').length, 30); assert.equal(lines.filter(l => l.t === 'users').length, db.prepare('SELECT COUNT(*) AS n FROM users').get().n);

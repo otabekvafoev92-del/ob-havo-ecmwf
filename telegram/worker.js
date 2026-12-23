@@ -774,8 +774,12 @@ export async function adminView(env, sec, chat, mid, arg) {
     return S(`⚙️ <b>Настройки бота</b>\nАдминистраторы (Telegram user ID): ${ids.map(x => `<code>${x}</code>`).join(', ') || '—'}\n<i>Список задаётся переменной ADMIN_IDS воркера; владелец, сохранённый ранее в базе, остаётся администратором.</i>\nМеню команд: ${(await kv(env, 'cmds_ver')) === CMD_VER ? '✓ актуально' : '⏳ не обновлено'}\nИмя бота: ${BOT_NAME}`,
       [[b('🔄 Обновить меню команд', 'A:cmds')], [b('🔗 Перенастроить вебхук', 'A:wh')], ...back]);
   }
-  if (sec === 'bk') { await tg(env, 'sendMessage', { chat_id: chat, text: '💾 Делаю резервную копию базы…' }); const r = await sendBackup(env, chat).catch(e => ({ error: String(e && e.message) }));
-    return S(r.sent ? `💾 Копия отправлена: таблиц ${r.tables}, ${(r.size / 1e6).toFixed(2)} МБ, проверка восстановления ${r.ok ? '✓' : '✗'}.` : `⚠️ Копия не отправлена: ${esc(r.error || 'Telegram не принял файл')}`); }
+  if (sec === 'bk') {   // the copy runs in the bot's background schedule (up to 15 minutes there), never inside a reply to Telegram
+    const q = JSON.parse((await kv(env, 'backup_req')) || 'null'), last = JSON.parse((await kv(env, 'backup_last')) || 'null');
+    if (!q) await kv(env, 'backup_req', JSON.stringify({ chat, at: iso() }));
+    return S(`💾 <b>Резервная копия базы</b>\n${q ? 'Копия уже в очереди' : 'Копия поставлена в очередь'}: файлы придут сюда в течение 10 минут (по частям до 50 МБ), затем итог с проверкой восстановления.` +
+      (last ? `\n\nПоследняя копия: ${tash(last.made)} · ${last.ok ? '✓ проверена' : '✗ расхождение'} · файлов ${(last.parts || []).length}` : ''));
+  }
   if (sec === 'cmds') return S(`🔄 Меню команд: ${await setupCommands(env, true)}`, [[b('⬅️ Настройки', 'A:set')], ...back]);
   if (sec === 'wh') return confirmBox(env, chat, mid, 'Перенастроить вебхук Telegram (тот же адрес, секретный токен, обновления канала)?', 'wh');
   return adminView(env, 'home', chat, mid);
@@ -880,6 +884,11 @@ export async function sendBackup(env, chat) {
 }
 
 export const isOwner = isAdmin;
+export async function backupTick(env) {   // a queued /backup: taken once (cleared first, so a failure never loops), then made and sent
+  const q = JSON.parse((await kv(env, 'backup_req')) || 'null'); if (!q) return 'none';
+  await qr(env, "DELETE FROM meta WHERE k = 'backup_req'"); const r = await sendBackup(env, q.chat);
+  if (!r.sent) await tg(env, 'sendMessage', { chat_id: q.chat, text: `⚠️ Копия не отправлена: ${r.error || 'Telegram не принял файл'}` }); return r;
+}
 
 /* ---------- one callback router ---------- */
 export function answerFor(cb) {
@@ -1063,6 +1072,7 @@ export default {
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
       const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env));
+      await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());
   },
