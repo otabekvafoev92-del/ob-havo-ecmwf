@@ -305,7 +305,8 @@ class Painter:
             fs = 32 if zr <= 1.6 else 38; lab = f"{o[self.L]} {lab}" if zr > 1.6 else lab
             c.new_path(); c.arc(X, Y, 14, 0, 2 * math.pi); c.set_source_rgb(*col); c.fill_preserve(); c.set_source_rgb(1, 1, 1); c.set_line_width(4); c.stroke()
             c.select_font_face(F, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(fs); w = c.text_extents(lab)[4]
-            c.rectangle(X + 22, Y - fs * 0.8, w + 22, fs * 1.3); c.set_source_rgb(*col); c.fill(); self.text(c, lab, X + 33, Y + fs * 0.3, fs, True)
+            lx = X + 22 if X + 22 + w + 22 < MAPW - 10 else X - 22 - w - 22   # near the right edge: the label to the left of the dot
+            c.rectangle(lx, Y - fs * 0.8, w + 22, fs * 1.3); c.set_source_rgb(*col); c.fill(); self.text(c, lab, lx + 11, Y + fs * 0.3, fs, True)
 
     def labels(self, c, sx, sy, km, fr, zr):
         taken = []; it = self.I[fr['k']]
