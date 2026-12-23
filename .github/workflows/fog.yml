@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       slot: {description: 'am (08:00) · pm (20:00) · auto (by the hour)', default: auto}
+      force: {description: 'build even if this run was already built', default: 'no'}
   schedule:
     - cron: '25 2 * * *'    # backup: 07:25 Tashkent (the bot starts it at 07:05)
     - cron: '25 14 * * *'   # backup: 19:25 Tashkent (the bot starts it at 19:05)
@@ -35,7 +36,7 @@ jobs:
           timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null || { (timeout 240 sudo apt-get update -qq >/dev/null || true); timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null; }
           pip install -q numpy scipy pyproj shapely matplotlib cairocffi eccodes requests
           python -u tools/fog/fog_data.py data --start "${{ steps.slot.outputs.start }}"
-          if [ -n "${{ steps.slot.outputs.skip }}" ] && [ "$(python3 -c "import json; print(json.load(open('data/fog_meta.json'))['run'])")" = "${{ steps.slot.outputs.skip }}" ]; then echo "already built from this run"; exit 0; fi
+          if [ "${{ inputs.force }}" != yes ] && [ -n "${{ steps.slot.outputs.skip }}" ] && [ "$(python3 -c "import json; print(json.load(open('data/fog_meta.json'))['run'])")" = "${{ steps.slot.outputs.skip }}" ]; then echo "already built from this run"; exit 0; fi
           cd tools/fog && python -u fog_video.py ../../out --data ../../data --langs ru,uz --workers 4 && cd ../..
           cp data/fog_meta.json out/
           python3 -c "import json; d=json.load(open('out/fog.json')); print(d['key'], d['fog'], d['run'], d['caption_len']); print(d['caption'])"
