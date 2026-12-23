@@ -1027,6 +1027,10 @@ export async function onMessage(env, m) {
   const a = await access(env, chat, from);
   if (a !== 'ok') return show(env, chat, L, menu(L, 'gate', null, null, { note: a === 'paused' ? X.paused : a === 'err' ? X.gateErr : '' }), 0);
   if (cmd === 'start' && /^sub_[a-z]+$/.test(arg)) return afterAccess(env, chat, L, from, 0);
+  if (cmd === 'start') {   // every /start: the logo and the greeting by name in the user's language (the language is not asked again), then the menu
+    const r = await tg(env, 'sendPhoto', { chat_id: chat, photo: (await kv(env, 'fid:welcome')) || FILES.welcome(), caption: X.welcome(from.first_name || ''), parse_mode: 'HTML' });
+    if (r.ok && r.result && r.result.photo) await kv(env, 'fid:welcome', r.result.photo.slice(-1)[0].file_id);
+  }
   if (cmd === 'today') return todayReply(env, chat, L);
   if (cmd === 'tomorrow') return show(env, chat, L, menu(L, 'tomorrow'), 0);
   if (cmd === 'mountains') return mtnReply(env, chat, L);

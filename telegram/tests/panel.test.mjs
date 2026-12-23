@@ -69,13 +69,13 @@ test('new user: logo + greeting by name + language; then the channel; no «later
   status[444] = 'member'; calls = []; await onCallback(env, cb(444, 'c:ru'));
   assert.match(lastText(), /Спасибо за подписку/); assert.match(lastText(), /Ali, выберите раздел/);
   assert.deepEqual(lastKb().map(r => r.length), [2, 2, 2, 2, 2], 'five pairs, no admin row for a user');
-  calls = []; await onMessage(env, msg(444, '/start')); assert.ok(!sent('sendPhoto').length, 'the language is never asked again');
+  calls = []; await onMessage(env, msg(444, '/start')); assert.ok(!JSON.stringify(sent('sendPhoto')).includes('L:ru'), 'the language is never asked again'); assert.match(sent('sendPhoto')[0].body.caption, /Здравствуйте, Ali/);
   assert.match(lastText(), /главное меню/);
 });
 
 test('a user of the earlier bot keeps his language (users.lang) and is not asked again', async () => {
   const { db, env } = fresh(); status[222] = 'member';
-  await onMessage(env, msg(222, '/start')); assert.ok(!sent('sendPhoto').length); assert.match(lastText(), /bosh menyu/);
+  await onMessage(env, msg(222, '/start')); assert.match(sent('sendPhoto')[0].body.caption, /Assalomu alaykum/); assert.ok(!JSON.stringify(sent('sendPhoto')).includes('L:uz')); assert.match(lastText(), /bosh menyu/);
   const r = db.prepare('SELECT * FROM users WHERE chat_id = 222').get(); assert.equal(r.city, 'Namangan', 'old data kept'); assert.equal(r.lang, 'uz');
 });
 
