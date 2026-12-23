@@ -795,7 +795,7 @@ export async function adminView(env, sec, chat, mid, arg) {
   if (sec === 'bk') {   // the copy runs in the bot's background schedule (up to 15 minutes there), never inside a reply to Telegram
     const q = JSON.parse((await kv(env, 'backup_req')) || 'null'), last = JSON.parse((await kv(env, 'backup_last')) || 'null');
     if (!q) await kv(env, 'backup_req', JSON.stringify({ chat, at: iso() }));
-    return S(`💾 <b>Резервная копия базы</b>\n${q ? 'Копия уже в очереди' : 'Копия поставлена в очередь'}: файлы придут сюда в течение 10 минут (по частям до 50 МБ), затем итог с проверкой восстановления.` +
+    return S(`💾 <b>Резервная копия базы</b>\n${q ? 'Копия уже в очереди' : 'Копия поставлена в очередь'}: файлы придут сюда в течение 10 минут (по частям до 50 МБ), затем итог с проверкой восстановления.\n🔄 Автоматическая копия: каждый день в ${String(AUTO_BACKUP_HOUR).padStart(2, '0')}:00 (Ташкент), приходит сюда же.` +
       (last ? `\n\nПоследняя копия: ${tash(last.made)} · ${last.ok ? '✓ проверена' : '✗ расхождение'} · файлов ${(last.parts || []).length}` : ''));
   }
   if (sec === 'cmds') return S(`🔄 Меню команд: ${await setupCommands(env, true)}`, [[b('⬅️ Настройки', 'A:set')], ...back]);
@@ -1151,7 +1151,7 @@ async function check(file) {   // the restore check of one part: decompressed ag
     if (done) break; }
   return { size: file.length, rows };
 }
-export async function sendBackup(env, chat) {
+export async function sendBackup(env, chat, auto = false) {
   const stamp = new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', '-'); let sent = 0, fail = '';
   const B = await makeBackup(env, async (f, k, p) => {
     const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', `💾 Часть ${k} · ${(p.size / 1e6).toFixed(1)} МБ`);
@@ -1161,15 +1161,25 @@ export async function sendBackup(env, chat) {
   });
   const lines = Object.entries(B.counts).map(([n, c]) => `${c.check === c.db ? '✓' : '✗'} ${n}: ${c.db}`);
   const all = sent === B.parts.length;
-  await tg(env, 'sendMessage', { chat_id: chat, text: `💾 <b>Резервная копия базы osmon</b> · ${tash(B.made)} (UTC+5)\nФайлов: ${sent} из ${B.parts.length}${fail ? ` (ошибка: ${esc(fail)})` : ''} · ${(B.parts.reduce((a, x) => a + x, 0) / 1e6).toFixed(1)} МБ\nПроверка восстановления: ${B.ok ? '✓ файлы открыты, все строки на месте' : '✗ расхождение'}\n\n${lines.join('\n')}`.slice(0, 4000), parse_mode: 'HTML' });
+  await tg(env, 'sendMessage', { chat_id: chat, text: `💾 <b>Резервная копия базы osmon</b> · ${tash(B.made)} (UTC+5)${auto ? ' · автоматическая' : ''}\nФайлов: ${sent} из ${B.parts.length}${fail ? ` (ошибка: ${esc(fail)})` : ''} · ${(B.parts.reduce((a, x) => a + x, 0) / 1e6).toFixed(1)} МБ\nПроверка восстановления: ${B.ok ? '✓ файлы открыты, все строки на месте' : '✗ расхождение'}\n\n${lines.join('\n')}`.slice(0, 4000), parse_mode: 'HTML' });
   if (all) await kv(env, 'backup_last', JSON.stringify({ made: B.made, ok: B.ok, parts: B.parts, counts: B.counts }));
   return { sent: all, ok: B.ok, size: B.parts.reduce((a, x) => a + x, 0), tables: lines.length, error: fail };
 }
 
 export const isOwner = isAdmin;
+// the automatic copy (the owner, 23.12.2026: «резервную кнопку автоматизировать»): every day at 04:00 Tashkent (the quietest hour) the copy is queued
+// for the owner once; the next tick makes and sends it (the same files and the same restore check as the button)
+export const AUTO_BACKUP_HOUR = 4;
+export async function autoBackup(env, now = Date.now()) {
+  const t = new Date(now + TZ * 3600e3), day = tday(now); if (t.getUTCHours() < AUTO_BACKUP_HOUR) return 'not yet';
+  if ((await kv(env, 'backup_auto_day')) === day) return 'done today';
+  const owner = (await adminIds(env))[0]; if (!owner) return 'no owner';
+  if (!(await kv(env, 'backup_req'))) await kv(env, 'backup_req', JSON.stringify({ chat: Number(owner), at: iso(now), auto: true }));
+  await kv(env, 'backup_auto_day', day); return 'queued';
+}
 export async function backupTick(env) {   // a queued /backup: taken once (cleared first, so a failure never loops), then made and sent
   const q = JSON.parse((await kv(env, 'backup_req')) || 'null'); if (!q) return 'none';
-  await qr(env, "DELETE FROM meta WHERE k = 'backup_req'"); const r = await sendBackup(env, q.chat);
+  await qr(env, "DELETE FROM meta WHERE k = 'backup_req'"); const r = await sendBackup(env, q.chat, !!q.auto);
   if (!r.sent) await tg(env, 'sendMessage', { chat_id: q.chat, text: `⚠️ Копия не отправлена: ${r.error || 'Telegram не принял файл'}` }); return r;
 }
 
@@ -1372,7 +1382,7 @@ export default {
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
       const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env));
-      await step('backup', () => backupTick(env));
+      await step('autobackup', () => autoBackup(env)); await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());
   },

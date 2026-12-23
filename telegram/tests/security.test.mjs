@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { d1 } from './d1.mjs';
-import W, { setupWebhook, makeBackup, isOwner, backupTick } from '../worker.js';
+import W, { setupWebhook, makeBackup, isOwner, backupTick, autoBackup } from '../worker.js';
 
 let calls = [], docs = [];
 globalThis.fetch = async (url, o = {}) => {
@@ -55,4 +55,13 @@ test('big rows: D1 pages shrink by themselves; the copy is split into parts; all
   const lines = docs.flatMap(d => gunzipSync(Buffer.from(d.bytes)).toString().trim().split('\n').map(JSON.parse));
   assert.equal(lines.filter(l => l.t === 'bgimg').length, 30); assert.equal(lines.filter(l => l.t === 'users').length, db.prepare('SELECT COUNT(*) AS n FROM users').get().n);
   assert.ok(calls.some(c => c.m === 'sendMessage' && /Файлов: (\d+) из \1/.test(c.body.text) && /✓ bgimg: 30/.test(c.body.text)));
+});
+
+test('the automatic copy: every day at 04:00 Tashkent, to the owner, once a day', async () => {
+  const { db, D1 } = d1(seed); const env = { BOT_TOKEN: 'x', DB: D1 }; const at = (d, h, m = 0) => Date.parse(`${d}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00+05:00`);
+  assert.equal(await autoBackup(env, at('2026-12-24', 3, 50)), 'not yet');
+  assert.equal(await autoBackup(env, at('2026-12-24', 4, 0)), 'queued'); assert.equal(await autoBackup(env, at('2026-12-24', 4, 10)), 'done today');
+  docs = []; calls = []; await backupTick(env); assert.equal(docs.length >= 1, true); assert.equal(docs[0].to, '111');
+  assert.ok(calls.some(c => c.m === 'sendMessage' && /автоматическая/.test(c.body.text)));
+  assert.equal(await autoBackup(env, at('2026-12-25', 4, 0)), 'queued', 'the next day again');
 });
