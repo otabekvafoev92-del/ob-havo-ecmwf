@@ -1,5 +1,5 @@
 name: Districts · demo (not published)
-# branch radar-v2: Osmon Weather Radar demo — precipitation and cloud, 72 h / 7 / 14 days, uz + ru → branch «radar-demo-out»
+# branch tempmap: the air temperature map of Uzbekistan (uz / ru / en, real IFS 2t) → branch «tempmap-out»
 on:
   workflow_dispatch:
     inputs:
@@ -8,16 +8,15 @@ permissions: {contents: write}
 jobs:
   demo:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: |
-          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter ffmpeg >/dev/null || true
-          pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
-          python3 -u tools/radar/fetch.py /tmp/f.npz
-          python3 -u tools/radar/render.py /tmp/f.npz out --workers 4
-          ls -la out/uz
-          cd out && git init -q && git checkout -q -b radar-demo-out && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar demo $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar-demo-out
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || true
+          pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj shapely cartopy
+          python3 -u tools/tempmap/make.py out
+          mkdir -p out/cache && cp tools/tempmap/cache/dem.npz out/cache/ 2>/dev/null || true
+          cd out && git init -q && git checkout -q -b tempmap-out && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "temperature map demo $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tempmap-out
