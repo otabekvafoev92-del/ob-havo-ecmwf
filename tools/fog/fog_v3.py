@@ -125,24 +125,21 @@ def script(G, I):
     add(3.5, kind='hold', cam=ov, k=0, f0=0, f1=0, reg=None, note=None if I[0]['regions'] else ('none' if any_fog else 'nofog'))
     if not any_fog:
         add(3.0, kind='hold', cam=ov, k=7, f0=0, f1=7, reg=None, note='nofog'); return seq, ov
-    shown = set()
+    visited = set()   # each region is zoomed into ONCE: later its fog is followed in place (while the camera is on it) or on the overview
     for it in I:
-        k = it['k']; R = it['regions']
-        # at most two regions per interval: the main one, and another not shown in the previous interval (its development stays visible on the overview)
-        R = R[:1] + [x for x in R[1:] if x['r'] not in shown][:1]; shown = {x['r'] for x in R}
+        k = it['k']; R = it['regions']; here = next((x for x in R if x['r'] == cur), None)
+        new = [x for x in R if x['r'] not in visited][:2 if here is None else 1]
         if k > 0:
-            if R and cur is not None and R[0]['r'] == cur:                 # the same region again: shown in place, the field moves on
-                add(1.5, kind='hold', cam=cam, k=k, f0=k - 1, f1=k, reg=R[0])
+            if here is not None:                                            # the camera is on a region that still has fog: the time moves on in place
+                add(1.5, kind='hold', cam=cam, k=k, f0=k - 1, f1=k, reg=here); add(3.5, kind='hold', cam=cam, k=k, f0=k, f1=k, reg=here)
             else:
                 if cur is not None: add(2.0, kind='fly', a=cam, b=ov, k=k, f0=k - 1, f1=k, reg=None); cam = ov; cur = None
                 else: add(1.2, kind='hold', cam=ov, k=k, f0=k - 1, f1=k, reg=None)
-                add(2.6 if R else 2.2, kind='hold', cam=ov, k=k, f0=k, f1=k, reg=None, note=None if R else 'none')
-        for j, x in enumerate(R):
-            if cur == x['r'] and j == 0 and k > 0:
-                add(3.5, kind='hold', cam=cam, k=k, f0=k, f1=k, reg=x); continue
+                add(2.6 if new else (3.2 if R else 2.2), kind='hold', cam=ov, k=k, f0=k, f1=k, reg=None, note=None if R else 'none')
+        for x in new:
             c = cam_region(G, x)
             add(2.2 if cur is None else 2.0, kind='fly', a=cam, b=c, k=k, f0=k, f1=k, reg=None)
-            add(5.0, kind='hold', cam=c, k=k, f0=k, f1=k, reg=x); cam = c; cur = x['r']
+            add(5.0, kind='hold', cam=c, k=k, f0=k, f1=k, reg=x); cam = c; cur = x['r']; visited.add(x['r'])
     if cur is not None: add(2.2, kind='fly', a=cam, b=ov, k=7, f0=7, f1=7, reg=None)
     add(3.0, kind='hold', cam=ov, k=7, f0=7, f1=7, reg=None, end=True)
     return seq, ov
