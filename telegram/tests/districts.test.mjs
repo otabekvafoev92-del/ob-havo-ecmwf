@@ -26,28 +26,30 @@ const txt = () => calls.filter(c => c.body.text || c.body.caption).map(c => c.bo
 const kbs = () => calls.flatMap(c => ((c.body.reply_markup || {}).inline_keyboard || []).flat().map(x => x.callback_data).filter(Boolean));
 const bad = s => /undefined|NaN|null|\[object/.test(s);
 
-test('the path: main menu → districts → region → place → card with the approved button panel (both languages)', async () => {
+test('the path: main menu → districts → region (by plate codes) → place → the 14-day picture at once, with the approved panel (both languages)', async () => {
   const { env: E } = env();
   for (const L of LANGS) {
     calls = []; await onCallback(E, cb(`D:${L}`)); assert.ok(kbs().includes(`Dr:${L}:r1`), 'regions'); assert.ok(!/готовится|tayyorlanmoqda/i.test(txt()));
-    calls = []; await onCallback(E, cb(`Dr:${L}:r1`)); assert.ok(kbs().includes(`Dp:${L}:r1-city_andijon`), 'places');
-    calls = []; await onCallback(E, cb(`Dp:${L}:r1-city_andijon`)); const t = txt(), kb = calls.at(-1).body.reply_markup.inline_keyboard;
-    assert.ok(!bad(t), t); assert.match(t, L === 'ru' ? /Андижан[\s\S]*ощущается[\s\S]*Ветер[\s\S]*порывы[\s\S]*Влажность[\s\S]*Давление на уровне моря[\s\S]*Облачность[\s\S]*Осадки за сегодня[\s\S]*Снежный покров/ : /Andijon[\s\S]*his qilinadi[\s\S]*Shamol/);
-    assert.ok(!/ECMWF|Узгидромет|O‘zgidromet/.test(t), 'the model line and the note: not for users');
-    assert.deepEqual(kb.map(r => r.length), [3, 2, 2, 2, 2, 2]);
-    assert.deepEqual(kb.slice(0, 4).flat().map(x => x.callback_data.split(':').pop()), ['h72', 'd7', 'd14', 'mg', 'pr', 'wd', 'fg', 'sn', 's48']);
-    assert.deepEqual(kb[5].map(x => x.callback_data), [`Dr:${L}:r1`, `h:${L}`]);
+    calls = []; await onCallback(E, cb(`Dr:${L}:r1`)); const order = kbs().filter(x => x.startsWith('Dp:')).map(x => x.split(':')[2]);
+    assert.deepEqual(order, L === 'ru' ? ['r1-city_andijon', 'r1-city_nurafshon', 'r1-city_toshkent'] : ['r1-city_andijon', 'r1-city_nurafshon', 'r1-city_toshkent'], 'alphabetical');
+    calls = []; await onCallback(E, cb(`Dp:${L}:r1-city_andijon`)); const ph = calls.find(c => c.m === 'sendPhoto');
+    assert.ok(ph.body.photo.includes(`r1-city_andijon_a14_${L}.jpg`), 'the 14 days at once'); assert.ok(!ph.body.caption, 'no caption');
+    assert.ok(!calls.some(c => c.m === 'sendMessage'), 'no other message'); const kb = ph.body.reply_markup.inline_keyboard;
+    assert.deepEqual(kb.map(r => r.length), [1, 2, 2, 1, 2]);
+    assert.deepEqual(kb.flat().map(x => x.callback_data.split(':').slice(0, 1).concat(x.callback_data.split(':').slice(3)).join(':')), ['Dk:a14', 'Dk:s48', 'Dk:mg', 'Dk:fg', 'Ds', 'Dd', 'Dr', 'h']);
+    assert.equal(kb[0][0].text, L === 'ru' ? '📅 Прогноз на 14 дней' : '📅 14 kunlik prognoz'); assert.equal(kb[1][0].text, L === 'ru' ? '🕐 Прогноз на 48 часов' : '🕐 48 soatlik prognoz');
   }
 });
 
-test('every button of the card answers, with real values and the right media', async () => {
+test('every button of the panel answers; the buttons of earlier messages lead to the 14 days', async () => {
   const { env: E } = env();
-  for (const L of LANGS) for (const k of ['h72', 'd7', 'd14', 'mg', 'pr', 'wd', 'fg', 'sn', 's48']) {
+  for (const L of LANGS) for (const k of ['a14', 's48', 'mg', 'fg', 'h72', 'd7', 'd14', 'pr', 'wd', 'sn']) {
     calls = []; await onCallback(E, cb(`Dk:${L}:r1-city_andijon:${k}`)); const t = txt();
     assert.ok(calls.length && !bad(t), `${L} ${k}: ${t.slice(0, 300)}`);
-    if (['h72', 'd7', 'mg'].includes(k)) assert.ok(calls.some(c => c.m === 'sendPhoto' && c.body.photo.includes(`r1-city_andijon_${k}_${L}.jpg`)), k);
-    if (k === 'd14') { const g = calls.find(c => c.m === 'sendMediaGroup'); assert.ok(g.body.media[0].media.includes('_d7_') && g.body.media[1].media.includes('_w2_')); assert.ok(!g.body.media[0].caption); }
-    if (['h72', 'd7', 'mg', 'd14'].includes(k)) { assert.ok(!calls.some(c => c.m === 'sendPhoto' && c.body.caption), 'no caption under the picture'); assert.ok(!calls.some(c => c.m === 'sendMessage' && /ECMWF|прогон|hisob/.test(c.body.text)), 'no technical message'); }
+    const sentPic = kk => calls.some(c => c.m === 'sendPhoto' && (c.body.photo.includes(`_${kk}_${L}.jpg`) || c.body.photo === 'P'));   // the URL the first time, Telegram's file_id after
+    if (k === 'mg') assert.ok(sentPic('mg'));
+    else if (!['s48', 'fg'].includes(k)) assert.ok(sentPic('a14'), k);
+    assert.ok(!calls.some(c => c.m === 'sendPhoto' && c.body.caption), 'no caption under pictures');
   }
 });
 
@@ -74,7 +76,7 @@ test('the personal daily forecast: the main place\'s card and 7 days at the chos
   const at = Date.parse(new Date().toISOString().slice(0, 10) + 'T08:05:00+05:00');
   await dailyTick(E, at); await dailyTick(E, at);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM outq WHERE kind = 'daily'").get().n, 1); db.exec(`UPDATE outq SET made = '${new Date().toISOString()}'`);
-  calls = []; await drain(E, 20000, 0); const p = calls.find(c => c.m === 'sendPhoto'); assert.ok(p.body.photo.includes('r1-city_andijon_d7_ru.jpg')); assert.ok(p.body.caption.length <= 1024 && /Андижан/.test(p.body.caption));
+  calls = []; await drain(E, 20000, 0); const p = calls.find(c => c.m === 'sendPhoto'); assert.ok(p.body.photo.includes('r1-city_andijon_a14_ru.jpg')); assert.ok(p.body.caption.length <= 1024 && /Андижан/.test(p.body.caption));
 });
 
 test('no data: a clear message, never «in preparation»', async () => {
@@ -90,12 +92,13 @@ test('the 48-hour professional summary: one text message, the approved structure
     assert.match(t, L === 'ru' ? /^<b>OSMON · Андижан<\/b>\n<b>Прогноз на 48 часов<\/b>\n.+\(UTC\+5\)/ : /^<b>OSMON · Andijon<\/b>\n<b>48 soatlik prognoz<\/b>/);
     assert.ok((t.match(/<code>\d\d:\d\d · +[−+]?\d+°C<\/code> \S+ [A-ZА-ЯЁa-z]/g) || []).length >= 16, '3-hourly lines: time · temperature, icon, words'); assert.match(t, /<blockquote>.+<\/blockquote>/); assert.match(t, /ECMWF IFS[^\n]*0,1°/);
     assert.match(t, /Узгидромет|O‘zgidromet/); assert.match(t, /@osmon_obhavo$/); assert.ok(!bad(t), t); assert.ok(t.length < 4096);
-    const kb = c.body.reply_markup.inline_keyboard; assert.deepEqual(kb.map(r => r.map(x => x.callback_data)), [[`Dk:${L}:r1-city_andijon:d7`], [`Dp:${L}:r1-city_andijon`, `h:${L}`]]);
+    const kb = c.body.reply_markup.inline_keyboard; assert.deepEqual(kb.map(r => r.map(x => x.callback_data)), [[`Dk:${L}:r1-city_andijon:a14`], [`Dp:${L}:r1-city_andijon`, `h:${L}`]]);
   }
 });
 
 test('the model line and the Uzhydromet note under the texts: for the admin only', async () => {
   const { db, env: E } = env(); db.exec("INSERT INTO meta VALUES ('admin', '5')");
-  calls = []; await onCallback(E, cb('Dp:uz:r1-city_andijon')); assert.match(txt(), /ECMWF IFS modeli 0,1° · hisob[\s\S]*O‘zgidromet/);
-  calls = []; await onCallback(E, cb('Dk:ru:r1-city_andijon:pr')); assert.match(txt(), /Модель ECMWF IFS 0,1°/);
+  calls = []; await onCallback(E, cb('Dk:uz:r1-city_andijon:fg')); assert.match(txt(), /ECMWF IFS modeli 0,1° · hisob/);
+  calls = []; await onCallback(E, cb('Dk:ru:r1-city_andijon:fg')); assert.match(txt(), /Модель ECMWF IFS 0,1°/);
+  db.exec("DELETE FROM meta WHERE k = 'admin'"); calls = []; await onCallback(E, cb('Dk:ru:r1-city_andijon:fg')); assert.ok(!/ECMWF/.test(txt()), 'not for users');
 });

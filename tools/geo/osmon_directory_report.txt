@@ -1,9 +1,13 @@
-places: 202 · r0 16, r1 13, r2 20, r3 17, r4 12, r5 11, r6 15, r7 16, r8 19, r9 10, r10 13, r11 13, r12 15, r13 12 · kinds: 161 districts, 29 cities, 12 Tashkent districts
+places: 205 · r0 16, r1 12, r2 19, r3 18, r4 12, r5 11, r6 15, r7 16, r8 22, r9 11, r10 13, r11 13, r12 15, r13 12 · kinds: 161 districts, 32 cities, 12 Tashkent districts
 region items: Риштан, Узбекская ССР, Бухарский округ, Бухарский эмират, Андижанский округ, Самаркандский округ ← not matched
 regions matched: ['r0', 'r1', 'r10', 'r11', 'r12', 'r13', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9']
 region by the point: Риштанский район → r2
-parent r0 in Wikidata, the point lies in r1: Янгикурганский район → r1
-parent r7 in Wikidata, the point lies in r10: Шараф-Рашидовский район → r10
+parent r2 in Wikidata, the point lies in r1: Янгикурганский район → r1
+parent r11 in Wikidata, the point lies in r5: Карманинский район → r5
+parent r11 in Wikidata, the point lies in r5: Тамдынский район → r5
+parent r6 in Wikidata, the point lies in r12: Китабский район → r12
+parent r11 in Wikidata, the point lies in r5: Кызылтепинский район → r5
+parent r11 in Wikidata, the point lies in r5: Зарафшан → r5
 district without a centre in Wikidata, its own point used: Наманганский район (Q1646771)
 parent r11 in Wikidata, the point lies in r5: Каган → r5
 district without a centre in Wikidata, its own point used: Фуркатский район (Q3710903)
@@ -16,4 +20,16 @@ outside its region (r4): district Тупроккалинский район (43.
 no coordinates: district None (Q135945231)
 district without a centre in Wikidata, its own point used: Кувинский район (Q3711396)
 no coordinates: district Бахористанский район (Q12819216)
+not a city of regional subordination (dropped from the list): Риштан (r2)
+not a city of regional subordination (dropped from the list): Касансай (r1)
+not a city of regional subordination (dropped from the list): Каган (r5)
+not a city of regional subordination (dropped from the list): Эскиараб (r2)
+not a city of regional subordination (dropped from the list): None (r4)
+official city added by name: Кувасай (r2) (40.297222222, 71.980277777)
+official city added by name: Тахиаташ (r3) (42.333333333, 59.566666666)
+official city added by name: Нурафшан (r8) (41.040277777, 69.358333333)
+official city added by name: Ахангаран (r8) (40.913888888, 69.633888888)
+official city added by name: Янгиюль (r8) (41.1125, 69.046666666)
+official city added by name: Ширин (r9) (40.22694444, 69.13444444)
+official city added by name: Каган (r11) (39.722777777, 64.551666666)
 fixed by hand: Каган → r11 (39.7225, 64.5517)

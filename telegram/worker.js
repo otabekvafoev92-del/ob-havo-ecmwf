@@ -108,14 +108,14 @@ const NT = {
     all1: '✅ Включить все', all0: '⛔ Отключить все', mine: '📋 Мои подписки', terr: '🗺 Территории', daily: '🕒 Ежедневный прогноз',
     terrHead: '🗺 <b>Территории уведомлений</b>\nНичего не отмечено — значит, все территории.', mineHead: '📋 <b>Мои подписки</b>', none: 'Подписок нет.', notLive: 'материалы пока не публикуются',
     hazard: '<i>Оценки Osmon по модели — не официальные штормовые предупреждения Узгидромета.</i>',
-    dHead: h => `🕒 <b>Ежедневный прогноз</b>\nВремя доставки (Ташкент, UTC+5): <b>${h == null ? 'выключен' : hh(h)}</b>.\nПриходит прогноз для вашего основного места из «⭐ Мои места» (карточка и 7 дней). Если место не выбрано — видео «Погода сегодня» по Узбекистану.`,
+    dHead: h => `🕒 <b>Ежедневный прогноз</b>\nВремя доставки (Ташкент, UTC+5): <b>${h == null ? 'выключен' : hh(h)}</b>.\nПриходит прогноз для вашего основного места из «⭐ Мои места» (14 дней и погода на сегодня). Если место не выбрано — видео «Погода сегодня» по Узбекистану.`,
     off: '⛔ Выключить', deep: c => `🔔 Получать уведомления о публикациях «${c}»?\nДругие настройки не изменятся.`, yes: '✅ Да, подписаться', allN: '⚙️ Все уведомления',
     already: c => `✅ Вы уже получаете уведомления «${c}».`, done: c => `✅ Готово: уведомления «${c}» включены.`, newPost: '🔔 <b>Новая публикация:', see: '👁 Смотреть публикацию', setup: '⚙️ Настроить уведомления' },
   uz: { head: '🔔 <b>Bildirishnomalar</b>\nQaysi kanal materiallari haqida botga xabar berishni tanlang. Belgilar darhol saqlanadi.\n<i>Bildirishnomalar @osmon_obhavo kanaliga obuna bo‘lganingizda keladi.</i>',
     all1: '✅ Hammasini yoqish', all0: '⛔ Hammasini o‘chirish', mine: '📋 Obunalarim', terr: '🗺 Hududlar', daily: '🕒 Kundalik prognoz',
     terrHead: '🗺 <b>Bildirishnoma hududlari</b>\nHech narsa belgilanmasa — barcha hududlar.', mineHead: '📋 <b>Obunalarim</b>', none: 'Obunalar yo‘q.', notLive: 'materiallar hali chiqmayapti',
     hazard: '<i>Osmon model baholari O‘zgidrometning rasmiy bo‘ron ogohlantirishlari emas.</i>',
-    dHead: h => `🕒 <b>Kundalik prognoz</b>\nYetkazish vaqti (Toshkent, UTC+5): <b>${h == null ? 'o‘chirilgan' : hh(h)}</b>.\n«⭐ Mening joylarim»dagi asosiy joyingiz uchun prognoz keladi (karta va 7 kun). Joy tanlanmagan bo‘lsa — O‘zbekiston bo‘yicha «Bugungi ob-havo» videosi.`,
+    dHead: h => `🕒 <b>Kundalik prognoz</b>\nYetkazish vaqti (Toshkent, UTC+5): <b>${h == null ? 'o‘chirilgan' : hh(h)}</b>.\n«⭐ Mening joylarim»dagi asosiy joyingiz uchun prognoz keladi (14 kun va bugungi ob-havo). Joy tanlanmagan bo‘lsa — O‘zbekiston bo‘yicha «Bugungi ob-havo» videosi.`,
     off: '⛔ O‘chirish', deep: c => `🔔 «${c}» nashrlari haqida bildirishnoma olasizmi?\nBoshqa sozlamalar o‘zgarmaydi.`, yes: '✅ Ha, obuna bo‘lish', allN: '⚙️ Barcha bildirishnomalar',
     already: c => `✅ Siz «${c}» bildirishnomalarini allaqachon olasiz.`, done: c => `✅ Tayyor: «${c}» bildirishnomalari yoqildi.`, newPost: '🔔 <b>Yangi nashr:', see: '👁 Nashrni ko‘rish', setup: '⚙️ Bildirishnomalarni sozlash' },
 };
@@ -552,7 +552,7 @@ export async function dailyTick(env, now = Date.now()) {
     if (got && got.p) {   // the personal forecast for the saved main place
       let cap = cardText(got.p, got.meta, L); if (tgLen(cap) > 1024) cap = cap.split('\n').filter(l => !/^<i>(Прогноз для центра|Prognoz markaz)/.test(l) && !/Узгидромет|O‘zgidromet/.test(l)).join('\n');
       if (tgLen(cap) > 1024) cap = cap.slice(0, 1000);
-      const url = `${DFC}/img/${mp}_d7_${L}.jpg`, ver = String(Date.parse(got.meta.made) / 1000 | 0), fid2 = await kv(env, `fid:${url}:${ver}`);
+      const url = `${DFC}/img/${mp}_a14_${L}.jpg`, ver = String(Date.parse(got.meta.made) / 1000 | 0), fid2 = await kv(env, `fid:${url}:${ver}`);
       const body = { method: 'sendPhoto', params: { chat_id: r.chat_id, photo: fid2 || `${url}?v=${ver}`, caption: cap, parse_mode: 'HTML', reply_markup: { inline_keyboard: [[b(DT[L].b.toPlace, `Dp:${L}:${mp}`), b(NT[L].setup, `Nd:${L}`)]] } } };
       await qr(env, 'INSERT OR IGNORE INTO outq (dedup, chat_id, kind, body, made) VALUES (?1, ?2, ?3, ?4, ?5)', `daily:${day}:${r.chat_id}`, r.chat_id, 'daily', JSON.stringify(body), iso(now));
       await qr(env, 'UPDATE prefs SET dlast = ?2 WHERE chat_id = ?1', r.chat_id, day); continue;
@@ -846,6 +846,10 @@ async function doConfirmed(env, chat, mid, token) {
 // 6 days and the 14 days), img/<id>_<kind>_<L>.jpg (7 days, the second week, 72 hours, meteogram). The texts are written here at the moment of the
 // request, so the card's «now» is always now. Everything is the model's forecast for the centre's point — never observations, never the whole district.
 const DFC = `${RAW}/dfc`;
+export const REGION_ORDER = ['r13', 'r8', 'r9', 'r10', 'r7', 'r2', 'r1', 'r0', 'r12', 'r6', 'r11', 'r5', 'r4', 'r3'];   // by the car plate codes 01, 10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 85, 90, 95 (used for the order only)
+const CENTRE = { r8: 'Нурафшан', r9: 'Гулистан', r10: 'Джизак', r7: 'Самарканд', r2: 'Фергана', r1: 'Наманган', r0: 'Андижан', r12: 'Карши', r6: 'Термез', r11: 'Бухара', r5: 'Навои', r4: 'Ургенч', r3: 'Нукус' };
+const akey = s => String(s || '').toLowerCase().replace(/[‘ʻ'’`]/g, '').replace(/ё/g, 'е');
+export function placesOrdered(r, L) { const c = r.places.filter(x => x.ru === CENTRE[r.id]); return [...c, ...r.places.filter(x => x.ru !== CENTRE[r.id]).sort((a, z) => akey(a[L]).localeCompare(akey(z[L]), L === 'ru' ? 'ru' : 'uz'))]; }
 const DMEMO = new WeakMap();   // per database binding (one in production), two minutes
 async function dget(env, path) {
   if (!DMEMO.has(env.DB)) DMEMO.set(env.DB, new Map()); const M = DMEMO.get(env.DB), m = M.get(path); if (m && Date.now() - m.t < 120e3) return m.v;
@@ -856,7 +860,7 @@ async function dPlace(env, id) { const r = await dget(env, `${String(id).split('
 const DT = {
   ru: { pick: '📍 <b>Погода по районам</b>\nВыберите область, Республику Каракалпакстан или город Ташкент:', pickD: r => `📍 <b>${esc(r)}</b>\nВыберите район или город:`, search: '🔎 Поиск',
     searchAsk: '🔎 Напишите название района или города (по-русски или по-узбекски).', found: 'Найдено:', notFound: 'Ничего не найдено. Попробуйте другое написание или выберите область.',
-    noData: '⚠️ Прогноз по районам сейчас недоступен: данные модели не загрузились. Попробуйте через несколько минут.', b: { s48: '📝 Метеосводка 48 ч', h72: '🕒 72 часа', d7: '📅 7 дней', d14: '📆 14 дней', mg: '📊 Метеограмма', pr: '🌧 Осадки', wd: '💨 Ветер', fg: '🌫 Туман и видимость', sn: '❄️ Снежный покров', save: '⭐ Сохранить', saved: '⭐ Сохранено ✓', daily: '🔔 Ежедневный прогноз', toPlace: '📍 К карточке' },
+    noData: '⚠️ Прогноз по районам сейчас недоступен: данные модели не загрузились. Попробуйте через несколько минут.', b: { a14: '📅 Прогноз на 14 дней', s48: '🕐 Прогноз на 48 часов', h72: '🕒 72 часа', d7: '📅 7 дней', d14: '📆 14 дней', mg: '📊 Метеограмма', pr: '🌧 Осадки', wd: '💨 Ветер', fg: '🌫 Туман и видимость', sn: '❄️ Снежный покров', save: '⭐ Сохранить', saved: '⭐ Сохранено ✓', daily: '🔔 Ежедневный прогноз', toPlace: '📍 К району' },
     centre: 'Прогноз для центра', model: 'модельные значения, не наблюдения', at: 'На', feels: 'ощущается', dayTo: 'Днём до', nightTo: 'ночью до', tmrDay: 'Завтра днём до',
     wind: 'Ветер', gust: 'порывы до', hum: 'Влажность', pres: 'Давление на уровне моря', mmhg: 'мм рт. ст.', cloud: 'Облачность', low: 'нижняя', prDay: 'Осадки за сегодня', none: 'нет',
     snow: 'Снежный покров', cm: 'см', mm: 'мм', ms: 'м/с', hpa: 'гПа', src: 'Модель ECMWF IFS', run: 'прогон', upd: 'обновлено', old: '⚠️ Новые данные модели задерживаются — показан последний доступный прогноз.',
@@ -870,7 +874,7 @@ const DT = {
     sn: { head: '❄️ <b>Снежный покров</b>', now: 'Сейчас (модель)', fall: 'Снегопад по дням (водный эквивалент)', no: 'Снежного покрова нет и снегопада не ожидается.', depth: 'высота' } },
   uz: { pick: '📍 <b>Tumanlar bo‘yicha ob-havo</b>\nViloyatni, Qoraqalpog‘iston Respublikasini yoki Toshkent shahrini tanlang:', pickD: r => `📍 <b>${esc(r)}</b>\nTuman yoki shaharni tanlang:`, search: '🔎 Qidirish',
     searchAsk: '🔎 Tuman yoki shahar nomini yozing (o‘zbekcha yoki ruscha).', found: 'Topildi:', notFound: 'Hech narsa topilmadi. Boshqacha yozib ko‘ring yoki viloyatni tanlang.',
-    noData: '⚠️ Tumanlar bo‘yicha prognoz hozir mavjud emas: model ma’lumotlari yuklanmadi. Bir necha daqiqadan so‘ng urinib ko‘ring.', b: { s48: '📝 48 soatlik svodka', h72: '🕒 72 soat', d7: '📅 7 kun', d14: '📆 14 kun', mg: '📊 Meteogramma', pr: '🌧 Yog‘in', wd: '💨 Shamol', fg: '🌫 Tuman va ko‘rinish', sn: '❄️ Qor qoplami', save: '⭐ Saqlash', saved: '⭐ Saqlandi ✓', daily: '🔔 Kundalik prognoz', toPlace: '📍 Kartaga' },
+    noData: '⚠️ Tumanlar bo‘yicha prognoz hozir mavjud emas: model ma’lumotlari yuklanmadi. Bir necha daqiqadan so‘ng urinib ko‘ring.', b: { a14: '📅 14 kunlik prognoz', s48: '🕐 48 soatlik prognoz', h72: '🕒 72 soat', d7: '📅 7 kun', d14: '📆 14 kun', mg: '📊 Meteogramma', pr: '🌧 Yog‘in', wd: '💨 Shamol', fg: '🌫 Tuman va ko‘rinish', sn: '❄️ Qor qoplami', save: '⭐ Saqlash', saved: '⭐ Saqlandi ✓', daily: '🔔 Kundalik prognoz', toPlace: '📍 Tumanga' },
     centre: 'Prognoz markaz uchun', model: 'model qiymatlari, kuzatuv emas', at: 'Soat', feels: 'his qilinadi', dayTo: 'Kunduzi', nightTo: 'kechasi', tmrDay: 'Ertaga kunduzi',
     wind: 'Shamol', gust: 'kuchayishi', hum: 'Namlik', pres: 'Dengiz sathidagi bosim', mmhg: 'mm sim. ust.', cloud: 'Bulutlilik', low: 'past', prDay: 'Bugungi yog‘in', none: 'yo‘q',
     snow: 'Qor qoplami', cm: 'sm', mm: 'mm', ms: 'm/s', hpa: 'gPa', src: 'ECMWF IFS modeli', run: 'hisob', upd: 'yangilandi', old: '⚠️ Modelning yangi ma’lumotlari kechikmoqda — oxirgi mavjud prognoz ko‘rsatilgan.',
@@ -929,9 +933,9 @@ export function cardText(P, meta, L, admin = false) {
     `❄️ ${D.snow}: ${S.SD[j] >= 1 ? `${S.SD[j]} ${D.cm}` : D.none}`, ...(admin ? ['', footerLine(meta, L), D.note] : [])];
   return lines.join('\n');
 }
-function cardKb(L, id, saved) {
+function cardKb(L, id, saved) {   // the approved panel under the 14-day picture (23.12.2026)
   const B = DT[L].b, c = k => b(B[k], `Dk:${L}:${id}:${k}`);
-  return [[c('h72'), c('d7'), c('d14')], [c('mg'), c('pr')], [c('wd'), c('fg')], [c('sn'), c('s48')], [b(saved ? B.saved : B.save, `Ds:${L}:${id}`), b(B.daily, `Dd:${L}:${id}`)], nav(L, `Dr:${L}:${id.split('-')[0]}`)];
+  return [[c('a14')], [c('s48'), c('mg')], [c('fg'), b(saved ? B.saved : B.save, `Ds:${L}:${id}`)], [b(B.daily, `Dd:${L}:${id}`)], nav(L, `Dr:${L}:${id.split('-')[0]}`)];
 }
 function h72Text(P, meta, L, admin = false) {
   const S = P.series, j = nowIdx(S), out = [`🕒 <b>${esc(P.name[L])}</b> · ${L === 'ru' ? '72 часа, шаг 3 часа' : '72 soat, qadam 3 soat'}`]; let cur = '';
@@ -1002,13 +1006,13 @@ const S48 = {
     c: { warm: d => `Потепление: дневной максимум растёт с ${d[0]} до ${d[1]}.`, cool: d => `Похолодание: дневной максимум снижается с ${d[0]} до ${d[1]}.`, steady: 'Температура без больших изменений.',
       frost: t => `Ночью мороз до ${t}.`, dry: 'Осадков не ожидается.', wet: (x, k) => `Осадки ${x} мм — ${k}.`, kinds: { rain: 'дождь', snow: 'снег', mix: 'дождь со снегом' },
       windS: (w, g) => `Сильный ветер до ${w} м/с${g ? `, порывы до ${g} м/с` : ''}.`, windL: 'Ветер слабый.', fog: n => `Возможен туман (расчётная оценка) — ${n}.`, ice: 'Возможен гололёд: осадки при отрицательной температуре.' },
-    b7: '📅 Прогноз на 7 дней' },
+    b7: '📅 Прогноз на 14 дней' },
   uz: { t: '48 soatlik prognoz', range: 'Harorat', pr: 'Yog‘in', wind: 'Shamol', gust: 'kuchayishi', ms: 'm/s', mm: 'mm', zero: 'yog‘insiz', src: 'Manba: ECMWF Open Data · ECMWF IFS modeli',
     run: 'hisob', upd: 'yangilandi', res2: '0,25° (zaxira to‘ri)', note: 'Material Osmon tomonidan sonli meteorologik modellar asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi.',
     c: { warm: d => `Iliqlashish: kunduzgi maksimum ${d[0]} dan ${d[1]} gacha ko‘tariladi.`, cool: d => `Sovish: kunduzgi maksimum ${d[0]} dan ${d[1]} gacha pasayadi.`, steady: 'Harorat katta o‘zgarishsiz.',
       frost: t => `Kechasi ${t} gacha sovuq.`, dry: 'Yog‘in kutilmaydi.', wet: (x, k) => `Yog‘in ${x} mm — ${k}.`, kinds: { rain: 'yomg‘ir', snow: 'qor', mix: 'qor aralash yomg‘ir' },
       windS: (w, g) => `Kuchli shamol ${w} m/s gacha${g ? `, kuchayishi ${g} m/s gacha` : ''}.`, windL: 'Shamol kuchsiz.', fog: n => `Tuman ehtimoli bor (hisobiy baho) — ${n}.`, ice: 'Muzlash ehtimoli: manfiy haroratda yog‘in.' },
-    b7: '📅 7 kunlik prognoz' },
+    b7: '📅 14 kunlik prognoz' },
 };
 export function summary48(P, meta, L) {
   const X = S48[L], S = P.series, j = nowIdx(S), ix = []; for (let i = j; i < S.t.length && i <= j + 16; i++) ix.push(i);
@@ -1050,44 +1054,40 @@ async function mainPlace(env, chat) { const f = await favs(env, chat); return f.
 async function placeName(env, id, L) { const I = await dIndex(env); for (const r of (I && I.regions) || []) for (const p of r.places) if (p.id === id) return p[L]; return id; }
 export async function districtView(env, chat, L, k, p, mid, isMedia) {
   const D = DT[L], X = T[L], go = m => show(env, chat, L, m, isMedia ? 0 : mid), err = () => go({ text: D.noData, kb: [nav(L, `h:${L}`)] });
-  if (k === 'D') { const I = await dIndex(env); if (!I) return err(); const rows = []; const R = I.regions.filter(r => r.places.length);
+  if (k === 'D') { const I = await dIndex(env); if (!I) return err(); const rows = []; const R = REGION_ORDER.map(id => I.regions.find(r => r.id === id)).filter(r => r && r.places.length);
     for (let i = 0; i < R.length; i += 2) rows.push(R.slice(i, i + 2).map(r => b(r[L], `Dr:${L}:${r.id}`)));
     return go({ text: D.pick, kb: [...rows, [b(D.search, `Dq:${L}`)], nav(L, `h:${L}`)] }); }
   if (k === 'Dq') { await qr(env, 'UPDATE users SET mode = ?2 WHERE chat_id = ?1', chat, 'search:' + L); return go({ text: D.searchAsk, kb: [nav(L, `D:${L}`)] }); }
   if (k === 'Dr') { const I = await dIndex(env); if (!I) return err(); const r = I.regions.find(x => x.id === p[2]); if (!r) return districtView(env, chat, L, 'D', p, mid, isMedia);
-    const rows = []; for (let i = 0; i < r.places.length; i += 2) rows.push(r.places.slice(i, i + 2).map(x => b(x[L], `Dp:${L}:${x.id}`)));
+    const ps = placesOrdered(r, L), rows = []; for (let i = 0; i < ps.length; i += 2) rows.push(ps.slice(i, i + 2).map(x => b(x[L], `Dp:${L}:${x.id}`)));
     return go({ text: D.pickD(r[L]), kb: [...rows, nav(L, `D:${L}`)] }); }
   const id = p[2], got = await dPlace(env, id); if (!got || !got.p) return err(); const P = got.p, meta = got.meta;
   await qr(env, 'INSERT INTO uses (day, k, n) VALUES (?1, ?2, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1', tday(Date.now()), 'district:' + id);
   const saved = !!(await q1(env, 'SELECT 1 AS x FROM favs WHERE chat_id = ?1 AND pid = ?2', chat, id)), adm = await isAdmin(env, { id: chat });
-  if (k === 'Dp') return go({ text: cardText(P, meta, L, adm), kb: cardKb(L, id, saved) });
+  const ver = String(Date.parse(meta.made) / 1000 | 0), img = kk => `${DFC}/img/${id}_${kk}_${L}.jpg`;
+  const photo = async (kk, kb) => { tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' }); const url = img(kk), key = `fid:${url}:${ver}`, fid = await kv(env, key);
+    const body = { chat_id: chat, reply_markup: { inline_keyboard: kb } };
+    let r = await tg(env, 'sendPhoto', { ...body, photo: fid || `${url}?v=${ver}` });
+    if (!r.ok && fid) r = await tg(env, 'sendPhoto', { ...body, photo: `${url}?v=${ver}` });
+    if (r.ok && r.result.photo) await kv(env, key, r.result.photo.slice(-1)[0].file_id); else if (!r.ok) await tg(env, 'sendMessage', { chat_id: chat, text: D.noData, reply_markup: { inline_keyboard: kb } }); return r; };
+  if (k === 'Dp') return photo('a14', cardKb(L, id, saved));   // the place: the 14 days in Arctic Blue at once (approved 23.12.2026)
   if (k === 'Ds') { if (saved) await qr(env, 'DELETE FROM favs WHERE chat_id = ?1 AND pid = ?2', chat, id);
     else { const n = (await favs(env, chat)).length; await qr(env, 'INSERT OR IGNORE INTO favs (chat_id, pid, main, added) VALUES (?1, ?2, ?3, ?4)', chat, id, n ? 0 : 1, iso()); }
-    return go({ text: cardText(P, meta, L, adm), kb: cardKb(L, id, !saved) }); }
+    const r = await tg(env, 'editMessageReplyMarkup', { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: cardKb(L, id, !saved) } });   // only the button changes
+    return r.ok ? r : photo('a14', cardKb(L, id, !saved)); }
   if (k === 'Dd') { if (!saved) await qr(env, 'INSERT OR IGNORE INTO favs (chat_id, pid, main, added) VALUES (?1, ?2, 0, ?3)', chat, id, iso());
     await qr(env, 'UPDATE favs SET main = CASE WHEN pid = ?2 THEN 1 ELSE 0 END WHERE chat_id = ?1', chat, id);
     const Pr = await getPrefs(env, chat); const m = notifMenu(L, 'daily', Pr); m.text = `${D.dailyFor(P.name[L])}\n\n${m.text}`; m.kb[m.kb.length - 1] = nav(L, `Dp:${L}:${id}`); return go(m); }
   if (k === 'Dk') {
-    const kind = p[3], back = [[b(D.b.toPlace, `Dp:${L}:${id}`), b(X.home, `h:${L}`)]], ver = String(Date.parse(meta.made) / 1000 | 0), img = kk => `${DFC}/img/${id}_${kk}_${L}.jpg`;
-    const txt = s => tg(env, 'sendMessage', { chat_id: chat, text: s, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: back } });
-    const photo = async (kk, cap) => { tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' }); const url = img(kk), key = `fid:${url}:${ver}`, fid = await kv(env, key);
-      const body = { chat_id: chat, reply_markup: { inline_keyboard: back }, ...(cap ? { caption: cap, parse_mode: 'HTML' } : {}) };
-      let r = await tg(env, 'sendPhoto', { ...body, photo: fid || `${url}?v=${ver}` });
-      if (!r.ok && fid) r = await tg(env, 'sendPhoto', { ...body, photo: `${url}?v=${ver}` });
-      if (r.ok && r.result.photo) await kv(env, key, r.result.photo.slice(-1)[0].file_id); else if (!r.ok) await txt(D.noData); return r; };
-    // the pictures go alone, with the navigation only: the name, the period, the model and the update time are printed on the picture itself
-    if (kind === 'h72' || kind === 'd7' || kind === 'mg') return photo(kind, '');
-    if (kind === 'd14') { tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
-      const r = await album(env, chat, [img('d7'), img('w2')], '', ver); if (!r.ok) return txt(D.noData);
-      return tg(env, 'sendMessage', { chat_id: chat, text: '⬆️', reply_markup: { inline_keyboard: back } }); }   // an album cannot carry buttons
+    const kind = p[3], back = [[b(D.b.toPlace, `Dp:${L}:${id}`), b(X.home, `h:${L}`)]];
+    const txt = t => tg(env, 'sendMessage', { chat_id: chat, text: t, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: back } });
+    if (kind === 'mg') return photo('mg', back);
     if (kind === 's48') return tg(env, 'sendMessage', { chat_id: chat, text: summary48(P, meta, L), parse_mode: 'HTML', disable_web_page_preview: true,
-      reply_markup: { inline_keyboard: [[b(S48[L].b7, `Dk:${L}:${id}:d7`)], [b(X.back, `Dp:${L}:${id}`), b(X.home, `h:${L}`)]] } });
-    if (kind === 'pr') return txt(prText(P, meta, L, adm));
-    if (kind === 'wd') return txt(wdText(P, meta, L, adm));
+      reply_markup: { inline_keyboard: [[b(D.b.a14, `Dk:${L}:${id}:a14`)], [b(X.back, `Dp:${L}:${id}`), b(X.home, `h:${L}`)]] } });
     if (kind === 'fg') return txt(fgText(P, meta, L, adm));
-    if (kind === 'sn') return txt(snText(P, meta, L, adm));
+    return photo('a14', cardKb(L, id, saved));   // a14, and the buttons of earlier messages (72 h, 7 days, precipitation, wind, snow): the 14 days
   }
-  return go({ text: cardText(P, meta, L, adm), kb: cardKb(L, id, saved) });
+  return photo('a14', cardKb(L, id, saved));
 }
 export async function favView(env, chat, L, k, p, mid, isMedia) {
   const D = DT[L], go = m => show(env, chat, L, m, isMedia ? 0 : mid);
@@ -1318,7 +1318,8 @@ export async function onMessage(env, m) {
   }
   if (a !== 'ok') return show(env, chat, L, menu(L, 'gate', null, null, { note: a === 'paused' ? X.paused : a === 'err' ? X.gateErr : '' }), 0);
   if (cmd === 'start') return afterAccess(env, chat, L, from, 0);   // /start sub_<category>: the channel link's category
-  if (cmd === 'today') { const mp = await mainPlace(env, chat); return mp ? districtView(env, chat, L, 'Dp', [null, L, mp], 0, true) : todayReply(env, chat, L); }
+  if (cmd === 'today') { const mp = await mainPlace(env, chat), got = mp && await dPlace(env, mp);
+    if (got && got.p) return show(env, chat, L, { text: cardText(got.p, got.meta, L, admin), kb: cardKb(L, mp, true) }, 0); return todayReply(env, chat, L); }
   if (cmd === 'tomorrow') { const mp = await mainPlace(env, chat), got = mp && await dPlace(env, mp);
     if (got && got.p) return show(env, chat, L, { text: tomorrowText(got.p, got.meta, L, await isAdmin(env, from)), kb: [[b(DT[L].b.toPlace, `Dp:${L}:${mp}`)], nav(L, `h:${L}`)] }, 0);
     return show(env, chat, L, { text: `🌤 <b>${DT[L].tmr}</b>\n${DT[L].chooseFirst}`, kb: [[b(T[L].m.districts, `D:${L}`)], nav(L, `h:${L}`)] }, 0); }

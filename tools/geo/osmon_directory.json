@@ -1,6 +1,6 @@
 {
 "source": "Wikidata (CC0) + Copernicus GLO-90 DEM",
-"built": "2026-12-23 11:31 UTC",
+"built": "2026-12-23 12:58 UTC",
 "regions": [
 {
 "id": "r0",
@@ -12,19 +12,19 @@
 "id": "r1",
 "ru": "Наманганская область",
 "uz": "Namangan viloyati",
-"n": 13
+"n": 12
 },
 {
 "id": "r2",
 "ru": "Ферганская область",
 "uz": "Farg‘ona viloyati",
-"n": 20
+"n": 19
 },
 {
 "id": "r3",
 "ru": "Республика Каракалпакстан",
 "uz": "Qoraqalpog‘iston Respublikasi",
-"n": 17
+"n": 18
 },
 {
 "id": "r4",
@@ -54,13 +54,13 @@
 "id": "r8",
 "ru": "Ташкентская область",
 "uz": "Toshkent viloyati",
-"n": 19
+"n": 22
 },
 {
 "id": "r9",
 "ru": "Сырдарьинская область",
 "uz": "Sirdaryo viloyati",
-"n": 10
+"n": 11
 },
 {
 "id": "r10",
@@ -313,20 +313,6 @@
 "id": "r0-Q926306"
 },
 {
-"q": "Q609892",
-"region": "r1",
-"kind": "city",
-"ru": "Касансай",
-"uz": "Kosonsoy",
-"lat": 41.24917,
-"lon": 71.54583,
-"centre_ru": "Касансай",
-"centre_uz": "Kosonsoy",
-"pop": 31217,
-"elev": 888,
-"id": "r1-Q609892"
-},
-{
 "q": "Q492552",
 "region": "r1",
 "kind": "city",
@@ -509,6 +495,20 @@
 "id": "r2-Q489890"
 },
 {
+"q": "Q650660",
+"region": "r2",
+"kind": "city",
+"ru": "Кувасай",
+"uz": "Quvasoy",
+"lat": 40.29722,
+"lon": 71.98028,
+"centre_ru": "Кувасай",
+"centre_uz": "Quvasoy",
+"pop": 74500,
+"elev": 813,
+"id": "r2-Q650660"
+},
+{
 "q": "Q261076",
 "region": "r2",
 "kind": "city",
@@ -523,20 +523,6 @@
 "id": "r2-Q261076"
 },
 {
-"q": "Q250276",
-"region": "r2",
-"kind": "city",
-"ru": "Риштан",
-"uz": "Rishton",
-"lat": 40.35667,
-"lon": 71.28472,
-"centre_ru": "Риштан",
-"centre_uz": "Rishton",
-"pop": 23706,
-"elev": 475,
-"id": "r2-Q250276"
-},
-{
 "q": "Q486329",
 "region": "r2",
 "kind": "city",
@@ -549,20 +535,6 @@
 "pop": 288850,
 "elev": 579,
 "id": "r2-Q486329"
-},
-{
-"q": "Q65282138",
-"region": "r2",
-"kind": "city",
-"ru": "Эскиараб",
-"uz": "Eskiarab",
-"lat": 40.36861,
-"lon": 71.42306,
-"centre_ru": "Эскиараб",
-"centre_uz": "Eskiarab",
-"pop": null,
-"elev": 462,
-"id": "r2-Q65282138"
 },
 {
 "q": "Q1122222",
@@ -787,6 +759,20 @@
 "pop": 319583,
 "elev": 76,
 "id": "r3-Q489898"
+},
+{
+"q": "Q951239",
+"region": "r3",
+"kind": "city",
+"ru": "Тахиаташ",
+"uz": "Taxiatosh",
+"lat": 42.33333,
+"lon": 59.56667,
+"centre_ru": "Тахиаташ",
+"centre_uz": "Taxiatosh",
+"pop": 42960,
+"elev": 78,
+"id": "r3-Q951239"
 },
 {
 "q": "Q2603639",
@@ -1797,6 +1783,20 @@
 "id": "r8-Q542966"
 },
 {
+"q": "Q769537",
+"region": "r8",
+"kind": "city",
+"ru": "Ахангаран",
+"uz": "Ohangaron",
+"lat": 40.91389,
+"lon": 69.63389,
+"centre_ru": "Ахангаран",
+"centre_uz": "Ohangaron",
+"pop": 31135,
+"elev": 566,
+"id": "r8-Q769537"
+},
+{
 "q": "Q815053",
 "region": "r8",
 "kind": "city",
@@ -1811,6 +1811,20 @@
 "id": "r8-Q815053"
 },
 {
+"q": "Q891949",
+"region": "r8",
+"kind": "city",
+"ru": "Нурафшан",
+"uz": "Nurafshon",
+"lat": 41.04028,
+"lon": 69.35833,
+"centre_ru": "Нурафшан",
+"centre_uz": "Nurafshon",
+"pop": 17586,
+"elev": 396,
+"id": "r8-Q891949"
+},
+{
 "q": "Q913406",
 "region": "r8",
 "kind": "city",
@@ -1823,6 +1837,20 @@
 "pop": 159400,
 "elev": 599,
 "id": "r8-Q913406"
+},
+{
+"q": "Q384774",
+"region": "r8",
+"kind": "city",
+"ru": "Янгиюль",
+"uz": "Yangiyoʻl",
+"lat": 41.1125,
+"lon": 69.04667,
+"centre_ru": "Янгиюль",
+"centre_uz": "Yangiyoʻl",
+"pop": 72500,
+"elev": 341,
+"id": "r8-Q384774"
 },
 {
 "q": "Q3711295",
@@ -2047,6 +2075,20 @@
 "pop": 55600,
 "elev": 274,
 "id": "r9-Q609649"
+},
+{
+"q": "Q500208",
+"region": "r9",
+"kind": "city",
+"ru": "Ширин",
+"uz": "Shirin",
+"lat": 40.22694,
+"lon": 69.13444,
+"centre_ru": "Ширин",
+"centre_uz": "Shirin",
+"pop": 12298,
+"elev": 313,
+"id": "r9-Q500208"
 },
 {
 "q": "Q1658420",
