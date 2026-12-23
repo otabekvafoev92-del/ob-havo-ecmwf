@@ -26,6 +26,10 @@ export const FILES = {
   short: L => `${RAW}/short/short_${L}.mp4`,                                                 // branch «short»: today's day or night film
   shortMeta: () => `${RAW}/short/short.json`,                                                // its comment (uz, ru), period and key
   weekMeta: () => `${RAW}/week/week.json`,                                                   // the week the bot shows: monday, captions, publish (weekly.yml)
+  fog: L => `${RAW}/fog/fog_${L}.mp4`,                                                       // branch «fog»: the fog film of the period (fog.yml, ECMWF IFS 0.1°)
+  fogMeta: () => `${RAW}/fog/fog.json`,                                                      // its key (date_am|pm), run, fog yes/no, captions
+  mtn: L => `${RAW}/mountains/mountains_all_${L}.mp4`,                                        // branch «mountains»: the one mountain film (mountains.yml)
+  mtnMeta: () => `${RAW}/mountains/mountains.json`,                                          // its day, run, captions, the photo credits
 };
 
 export const T = {
@@ -35,6 +39,7 @@ export const T = {
     per: { '72h': '🎬 72 soat', '7d': '🎬 7 kun', '14d': '🎬 14 kun' }, back: '⬅️ Orqaga', home: '🏠 Bosh menyu', today: '🌤 Bugungi ob-havo', lang: '🌐 Til · Язык',
     pickLayer: 'Nimani ko‘rsatay?', pickPer: 'Davrni tanlang:', pickW: 'Kalendar hafta (dushanba–yakshanba):', pickLang: 'Tilni tanlang:', langSet: '✅ Til: O‘zbekcha',
     none: '⏳ Bu prognoz hozircha tayyor emas. Birozdan keyin urinib ko‘ring.', week: 'Hafta', vcap: 'Video', src: 'ECMWF IFS · @osmon_obhavo',
+    fog: '🌫 Tuman va ko‘rinish', mtn: '🏔 Tog‘larda ob-havo',
   },
   ru: {
     hello: '🌤 <b>Osmon ob-havo</b>\nПрогнозы ECMWF: видео и карты.\nВыберите территорию:', terr: { uz: '🇺🇿 Узбекистан', world: '🌍 Весь мир', europe: '🌍 Европа', asia: '🌏 Азия' },
@@ -42,6 +47,7 @@ export const T = {
     per: { '72h': '🎬 72 часа', '7d': '🎬 7 дней', '14d': '🎬 14 дней' }, back: '⬅️ Назад', home: '🏠 Главное меню', today: '🌤 Погода сегодня', lang: '🌐 Til · Язык',
     pickLayer: 'Что показать?', pickPer: 'Выберите период:', pickW: 'Календарная неделя (понедельник–воскресенье):', pickLang: 'Выберите язык:', langSet: '✅ Язык: русский',
     none: '⏳ Этот прогноз пока не готов. Попробуйте чуть позже.', week: 'Неделя', vcap: 'Видео', src: 'ECMWF IFS · @osmon_obhavo',
+    fog: '🌫 Туман и видимость', mtn: '🏔 Погода в горах',
   },
 };
 
@@ -52,7 +58,7 @@ export function menu(L, kind, terr, layer) {
   const X = T[L];
   if (kind === 'main') return { text: X.hello, kb: [[b(X.terr.uz, `t:${L}:uz`)], [b(X.terr.world, `t:${L}:world`)], [b(X.terr.europe, `t:${L}:europe`), b(X.terr.asia, `t:${L}:asia`)], [b(X.lang, `g:${L}`)]] };
   if (kind === 'terr') return terr === 'uz'
-    ? { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [[b(X.today, `n:${L}`)], [b(X.wk, `k:${L}`)],   // Uzbekistan: «today's weather», then «the weekly forecast» (22.12.2026)
+    ? { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [[b(X.today, `n:${L}`)], [b(X.wk, `k:${L}`)], [b(X.fog, `f:${L}`), b(X.mtn, `m:${L}`)],   // Uzbekistan: today, the week, fog | mountains (23.12.2026)
       [b(X.layer.temp, `l:${L}:${terr}:temp`), b(X.layer.precip, `l:${L}:${terr}:precip`)], [b(X.layer.wind, `l:${L}:${terr}:wind`)], nav(L, `h:${L}`)] }
     : { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [
       [b(X.layer.temp, `l:${L}:${terr}:temp`), b(X.layer.precip, `l:${L}:${terr}:precip`)],
@@ -168,6 +174,9 @@ export const JOBS = [
   { id: 'short_day', wf: 'short.yml', at: [5, 40], inputs: { when: 'day' } },      // 05:40 → the film ≈ 05:50, the channel ≈ 06:00
   { id: 'short_night', wf: 'short.yml', at: [16, 40], inputs: { when: 'night' } },  // 16:40 → ≈ 17:00
   { id: 'weekly', wf: 'weekly.yml', at: [9, 0], inputs: d => ({ week: 'auto', publish: String(d === 6) }) },   // daily refresh; Saturday = posted
+  { id: 'fog_am', wf: 'fog.yml', at: [7, 5], inputs: { slot: 'am' } },                // → the film ≈ 07:25, the channel at 08:00
+  { id: 'fog_pm', wf: 'fog.yml', at: [19, 5], inputs: { slot: 'pm' } },               // → ≈ 19:25, the channel at 20:00
+  { id: 'mountains', wf: 'mountains.yml', at: [8, 0], inputs: { branch: 'mountains' } },   // → ≈ 08:40, the channel at 09:00
 ];
 export function due(job, now = Date.now()) {   // inside the hour after its time, Tashkent
   const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(), at = job.at[0] * 60 + job.at[1];
@@ -262,6 +271,71 @@ export async function postWeek(env) {
   await kv(env, pk, new Date().toISOString()); return 'posted';
 }
 
+/* ---------- fog (08:00 and 20:00) and the mountains (09:00), approved 23.12.2026 ---------- */
+// Both are built on GitHub (fog.yml, mountains.yml — the bot starts them, JOBS) from ECMWF IFS 0.1° and posted here, in their windows only:
+// fog 08:00–10:00 (the morning period) and 20:00–22:00 (the night); the mountains 09:00–11:00. One post each: the Uzbek and the Russian film
+// as one album with the analysis in both languages under it; no fog → a short text, no empty film. A build that is not this period's is never
+// posted as new (fog.json's key = date_am|pm; mountains.json's today). If nothing is ready by the window's end, the owner is told once.
+async function getJson(url) { const r = await fetch(`${url}?t=${Math.floor(Date.now() / 300e3)}`).catch(() => null); return r && r.ok ? r.json().catch(() => null) : null; }
+const tday = now => new Date(now + 5 * 3600e3).toISOString().slice(0, 10);
+export function fogSlot(now = Date.now()) { const h = new Date(now + 5 * 3600e3).getUTCHours(); return h >= 8 && h < 10 ? 'am' : h >= 20 && h < 22 ? 'pm' : null; }
+export function mtnWindow(now = Date.now()) { const h = new Date(now + 5 * 3600e3).getUTCHours(); return h >= 9 && h < 11; }
+// Telegram takes a file by URL only up to 20 MB: a larger film is downloaded here and uploaded (multipart, up to 50 MB)
+async function sendFilms(env, chat, urls, caption) {
+  const media = urls.map((u, i) => ({ type: 'video', media: u, supports_streaming: true, ...(i ? {} : { caption, parse_mode: 'HTML' }) }));
+  let r = await tg(env, 'sendMediaGroup', { chat_id: chat, media }); if (r.ok) return r;
+  const fd = new FormData(); fd.append('chat_id', String(chat));
+  for (let i = 0; i < urls.length; i++) { const f = await fetch(urls[i]).catch(() => null); if (!f || !f.ok) return r; fd.append(`f${i}`, new Blob([await f.arrayBuffer()], { type: 'video/mp4' }), `film_${i}.mp4`); }
+  fd.append('media', JSON.stringify(media.map((m, i) => ({ ...m, media: `attach://f${i}` }))));
+  const x = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMediaGroup`, { method: 'POST', body: fd }).catch(() => null);
+  return x ? x.json().catch(() => ({ ok: false })) : { ok: false };
+}
+async function late(env, k, text) { const admin = await kv(env, 'admin'); if (admin && !(await kv(env, k))) { await kv(env, k, '1'); await tg(env, 'sendMessage', { chat_id: admin, text, parse_mode: 'HTML' }); } }
+export async function postFog(env, now = Date.now()) {
+  const slot = fogSlot(now); if (!slot) return 'outside window';
+  const key = `${tday(now)}_${slot}`, pk = 'fog_post_' + key; if (await kv(env, pk)) return 'already';
+  const M = await getJson(FILES.fogMeta());
+  if (!M || M.demo || M.key !== key || !M.caption) {   // not this period's build: wait; at the window's last half hour, tell the owner
+    if (new Date(now + 5 * 3600e3).getUTCHours() % 2 === 1 && new Date(now + 5 * 3600e3).getUTCMinutes() >= 30) await late(env, 'fog_late_' + key, `⚠️ <b>Туман</b> (${slot === 'am' ? '08:00' : '20:00'}): сборка этого периода не готова — пост не опубликован.`);
+    return 'not ready';
+  }
+  await kv(env, pk, 'sending'); const v = Math.floor(Date.parse(M.made) / 1000);
+  const r = M.fog ? await sendFilms(env, CHAN, ['uz', 'ru'].map(L => `${FILES.fog(L)}?v=${v}`), M.caption)
+    : await tg(env, 'sendMessage', { chat_id: CHAN, text: M.caption, parse_mode: 'HTML' });   // no fog: a short text, no empty film
+  if (!r.ok) { await kv(env, pk, ''); console.log('fog channel', r.description); return 'error: ' + r.description; }
+  await kv(env, pk, new Date(now).toISOString());
+  const admin = await kv(env, 'admin');
+  if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🛰 <b>Туман</b> · ${slot === 'am' ? 'утро' : 'вечер'} ${esc(tday(now))}\n• Данные: ECMWF IFS 0,1°, прогон ${utc(M.run)}${M.method && /estimate/.test(M.method) ? ' (видимость — расчётная оценка)' : ''}\n• ${M.fog ? `Зон тумана: ${(M.zones || []).length} — видео в канале ✓` : 'Тумана нет — текст в канале ✓'}` });
+  return 'posted';
+}
+export async function postMountains(env, now = Date.now()) {
+  if (!mtnWindow(now)) return 'outside window';
+  const day = tday(now), pk = 'mtn_post_' + day; if (await kv(env, pk)) return 'already';
+  const M = await getJson(FILES.mtnMeta());
+  if (!M || M.sample || M.today !== day || !M.caption) {
+    if (new Date(now + 5 * 3600e3).getUTCHours() === 10 && new Date(now + 5 * 3600e3).getUTCMinutes() >= 30) await late(env, 'mtn_late_' + day, '⚠️ <b>Погода в горах</b>: сегодняшнее видео не готово — пост не опубликован.');
+    return 'not ready';
+  }
+  await kv(env, pk, 'sending'); const v = Math.floor(Date.parse(M.made) / 1000);
+  const r = await sendFilms(env, CHAN, ['uz', 'ru'].map(L => `${FILES.mtn(L)}?v=${v}`), M.caption);
+  if (!r.ok) { await kv(env, pk, ''); console.log('mountains channel', r.description); return 'error: ' + r.description; }
+  await kv(env, pk, new Date(now).toISOString());
+  const admin = await kv(env, 'admin');
+  if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🛰 <b>Погода в горах</b> · ${esc(day)}\n• Данные: ECMWF IFS ${M.res === '0p25' ? '0,25° (резерв)' : '0,1°'}, прогон ${utc(M.run)}\n• Видео uz + ru в канале ✓` });
+  return 'posted';
+}
+async function fogReply(env, chat, L) {
+  const M = await getJson(FILES.fogMeta()), back = `t:${L}:uz`;
+  if (!M || !M.caption_one) return tg(env, 'sendMessage', { chat_id: chat, text: T[L].none, reply_markup: { inline_keyboard: [nav(L, back)] } });
+  if (!M.fog) return tg(env, 'sendMessage', { chat_id: chat, text: M.caption_one[L], parse_mode: 'HTML', reply_markup: { inline_keyboard: [nav(L, back)] } });
+  tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+  return media(env, chat, L, 'video', FILES.fog(L), M.caption_one[L], back, String(Math.floor(Date.parse(M.made) / 1000)));
+}
+async function mtnReply(env, chat, L) {
+  const M = await getJson(FILES.mtnMeta()); tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+  return media(env, chat, L, 'video', FILES.mtn(L), M && M.caption_one ? M.caption_one[L] : `<b>${T[L].mtn}</b>`, `t:${L}:uz`, M && M.made ? String(Math.floor(Date.parse(M.made) / 1000)) : undefined);
+}
+
 /* ---------- one callback router ---------- */
 export function answerFor(cb) {   // the tap's answer — returned straight in the webhook's reply, so the button reacts at once
   const p = (cb.data || '').split(':'); return { method: 'answerCallbackQuery', callback_query_id: cb.id, ...(p[0] === 'L' && LANGS.includes(p[1]) ? { text: T[p[1]].langSet } : {}) };
@@ -289,6 +363,8 @@ export async function onCallback(env, cb, answered = false) {
     return media(env, chat, L, 'photo', FILES.week(terr, p[3], w.monday, L), `<b>${X.terr[terr]} · ${X.wlayer[p[3]]}</b>\n📅 ${X.week}: ${w.label}\n<i>${X.src}</i>`, `w:${L}:${terr}`);
   }
   if (k === 'k') return weekAlbum(env, chat, L);
+  if (k === 'f') return fogReply(env, chat, L);
+  if (k === 'm') return mtnReply(env, chat, L);
   if (k === 'n' || k === 's') {   // today's weather: the film already built (day or night), its comment as a quote — nothing is generated on a request
     tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' }); const M = await shortMeta();
     return media(env, chat, L, 'video', FILES.short(L), M && M.comment && M.comment[L] ? capOne(M.comment[L], L) : `<b>${X.today}</b>`, `t:${L}:uz`, M && M.made ? String(Math.floor(Date.parse(M.made) / 1000)) : undefined);
@@ -315,5 +391,5 @@ export default {
     } catch (e) { console.log('bot', e && e.stack); }
     return new Response('ok');
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await dispatch(env).catch(e => console.log('dispatch', e && e.stack)); await botName(env).catch(() => {}); const p = await postShort(env).catch(e => console.log('post', e && e.stack)); await postWeek(env).catch(e => console.log('week', e && e.stack)); await briefing(env, p).catch(e => console.log('brief', e && e.stack)); })()); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await dispatch(env).catch(e => console.log('dispatch', e && e.stack)); await botName(env).catch(() => {}); const p = await postShort(env).catch(e => console.log('post', e && e.stack)); await postWeek(env).catch(e => console.log('week', e && e.stack)); await postFog(env).catch(e => console.log('fog', e && e.stack)); await postMountains(env).catch(e => console.log('mountains', e && e.stack)); await briefing(env, p).catch(e => console.log('brief', e && e.stack)); })()); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
 };
