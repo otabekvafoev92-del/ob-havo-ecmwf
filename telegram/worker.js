@@ -1071,15 +1071,15 @@ export async function districtView(env, chat, L, k, p, mid, isMedia) {
     const kind = p[3], back = [[b(D.b.toPlace, `Dp:${L}:${id}`), b(X.home, `h:${L}`)]], ver = String(Date.parse(meta.made) / 1000 | 0), img = kk => `${DFC}/img/${id}_${kk}_${L}.jpg`;
     const txt = s => tg(env, 'sendMessage', { chat_id: chat, text: s, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: back } });
     const photo = async (kk, cap) => { tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' }); const url = img(kk), key = `fid:${url}:${ver}`, fid = await kv(env, key);
-      let r = await tg(env, 'sendPhoto', { chat_id: chat, photo: fid || `${url}?v=${ver}`, caption: cap, parse_mode: 'HTML', reply_markup: { inline_keyboard: back } });
-      if (!r.ok && fid) r = await tg(env, 'sendPhoto', { chat_id: chat, photo: `${url}?v=${ver}`, caption: cap, parse_mode: 'HTML', reply_markup: { inline_keyboard: back } });
+      const body = { chat_id: chat, reply_markup: { inline_keyboard: back }, ...(cap ? { caption: cap, parse_mode: 'HTML' } : {}) };
+      let r = await tg(env, 'sendPhoto', { ...body, photo: fid || `${url}?v=${ver}` });
+      if (!r.ok && fid) r = await tg(env, 'sendPhoto', { ...body, photo: `${url}?v=${ver}` });
       if (r.ok && r.result.photo) await kv(env, key, r.result.photo.slice(-1)[0].file_id); else if (!r.ok) await txt(D.noData); return r; };
-    const nm = `<b>${esc(P.name[L])}</b>`;
-    if (kind === 'h72') { await photo('h72', `${nm} · ${D.b.h72.slice(3)}`); return txt(h72Text(P, meta, L)); }
-    if (kind === 'd7') return photo('d7', `${nm} · ${D.b.d7.slice(3)}`);
-    if (kind === 'mg') return photo('mg', `${nm} · ${D.b.mg.slice(3)}`);
+    // the pictures go alone, with the navigation only: the name, the period, the model and the update time are printed on the picture itself
+    if (kind === 'h72' || kind === 'd7' || kind === 'mg') return photo(kind, '');
     if (kind === 'd14') { tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
-      const r = await album(env, chat, [img('d7'), img('w2')], `${nm} · ${D.b.d14.slice(3)}`, ver); if (!r.ok) return txt(D.noData); return txt(`${nm} · ${D.b.d14.slice(3)}\n${footerLine(meta, L)}`); }
+      const r = await album(env, chat, [img('d7'), img('w2')], '', ver); if (!r.ok) return txt(D.noData);
+      return tg(env, 'sendMessage', { chat_id: chat, text: '⬆️', reply_markup: { inline_keyboard: back } }); }   // an album cannot carry buttons
     if (kind === 's48') return tg(env, 'sendMessage', { chat_id: chat, text: summary48(P, meta, L), parse_mode: 'HTML', disable_web_page_preview: true,
       reply_markup: { inline_keyboard: [[b(S48[L].b7, `Dk:${L}:${id}:d7`)], [b(X.back, `Dp:${L}:${id}`), b(X.home, `h:${L}`)]] } });
     if (kind === 'pr') return txt(prText(P, meta, L));

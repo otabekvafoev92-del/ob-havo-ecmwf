@@ -45,7 +45,8 @@ test('every button of the card answers, with real values and the right media', a
     calls = []; await onCallback(E, cb(`Dk:${L}:r1-city_andijon:${k}`)); const t = txt();
     assert.ok(calls.length && !bad(t), `${L} ${k}: ${t.slice(0, 300)}`);
     if (['h72', 'd7', 'mg'].includes(k)) assert.ok(calls.some(c => c.m === 'sendPhoto' && c.body.photo.includes(`r1-city_andijon_${k}_${L}.jpg`)), k);
-    if (k === 'd14') { const g = calls.find(c => c.m === 'sendMediaGroup'); assert.ok(g.body.media[0].media.includes('_d7_') && g.body.media[1].media.includes('_w2_')); }
+    if (k === 'd14') { const g = calls.find(c => c.m === 'sendMediaGroup'); assert.ok(g.body.media[0].media.includes('_d7_') && g.body.media[1].media.includes('_w2_')); assert.ok(!g.body.media[0].caption); }
+    if (['h72', 'd7', 'mg', 'd14'].includes(k)) { assert.ok(!calls.some(c => c.m === 'sendPhoto' && c.body.caption), 'no caption under the picture'); assert.ok(!calls.some(c => c.m === 'sendMessage' && /ECMWF|прогон|hisob/.test(c.body.text)), 'no technical message'); }
   }
 });
 
