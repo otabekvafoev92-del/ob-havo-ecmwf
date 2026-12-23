@@ -59,7 +59,7 @@ test('the bot: Uzbekistan menu has «fog | mountains»; each answers in the user
   assert.ok(calls.some(c => c.m === 'sendMessage' && c.body.text === 'Tuman yo‘q'));
 });
 
-test('on time: fog builds start 07:05 and 19:05, the mountains 08:00', () => {
+test('on time: fog builds start 06:30 and 18:30, the mountains 08:00', () => {
   const j = Object.fromEntries(JOBS.map(x => [x.id, x]));
-  assert.deepEqual(j.fog_am.at, [7, 5]); assert.deepEqual(j.fog_pm.at, [19, 5]); assert.deepEqual(j.mountains.at, [8, 0]);
+  assert.deepEqual(j.fog_am.at, [6, 30]); assert.deepEqual(j.fog_pm.at, [18, 30]); assert.deepEqual(j.mountains.at, [8, 0]);
 });

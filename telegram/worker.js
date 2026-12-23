@@ -174,8 +174,8 @@ export const JOBS = [
   { id: 'short_day', wf: 'short.yml', at: [5, 40], inputs: { when: 'day' } },      // 05:40 → the film ≈ 05:50, the channel ≈ 06:00
   { id: 'short_night', wf: 'short.yml', at: [16, 40], inputs: { when: 'night' } },  // 16:40 → ≈ 17:00
   { id: 'weekly', wf: 'weekly.yml', at: [9, 0], inputs: d => ({ week: 'auto', publish: String(d === 6) }) },   // daily refresh; Saturday = posted
-  { id: 'fog_am', wf: 'fog.yml', at: [7, 5], inputs: { slot: 'am' } },                // → the film ≈ 07:25, the channel at 08:00
-  { id: 'fog_pm', wf: 'fog.yml', at: [19, 5], inputs: { slot: 'pm' } },               // → ≈ 19:25, the channel at 20:00
+  { id: 'fog_am', wf: 'fog.yml', at: [6, 30], inputs: { slot: 'am' } },               // V5: ≈ 25 min → ≈ 07:00, the channel at 08:00
+  { id: 'fog_pm', wf: 'fog.yml', at: [18, 30], inputs: { slot: 'pm' } },              // V5: ≈ 19:00, the channel at 20:00
   { id: 'mountains', wf: 'mountains.yml', at: [8, 0], inputs: { branch: 'mountains' } },   // → ≈ 08:40, the channel at 09:00
 ];
 export function due(job, now = Date.now()) {   // inside the hour after its time, Tashkent

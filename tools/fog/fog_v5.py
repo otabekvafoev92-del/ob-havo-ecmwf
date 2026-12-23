@@ -276,7 +276,7 @@ def render(args):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--data', required=True); ap.add_argument('--langs', default='ru,uz')
-    ap.add_argument('--workers', type=int, default=2); ap.add_argument('--stills')
+    ap.add_argument('--workers', type=int, default=2); ap.add_argument('--stills'); ap.add_argument('--prod', action='store_true', help='the working release: fog_{lang}.mp4, demo=false')
     a = ap.parse_args(); out = pathlib.Path(a.out).resolve(); out.mkdir(parents=True, exist_ok=True); G = Geo(); D = pathlib.Path(a.data)
     meta = json.load(open(D / 'fog_meta.json')); npz = np.load(D / 'fog_fields.npz'); V = npz['V']; Z = npz['Z'] if 'Z' in npz and npz['Z'].ndim == 2 else None
     start = dt.datetime.fromisoformat(meta['start']); rl = dt.datetime.fromisoformat(meta['run_local'])
@@ -318,17 +318,20 @@ def main():
         return
     from multiprocessing import Pool
     files = {}
-    for L in a.langs.split(','):
+    quiet = not episodes(G, I, facts)   # no forecast fog and nothing observed: a short text, no empty film
+    for L in ([] if quiet else a.langs.split(',')):
         k = a.workers; cut = [n * i // k for i in range(k + 1)]; parts = [str(out / f'part_{L}_{i}.mp4') for i in range(k)]
         with Pool(k) as pool: pool.map(render, [(L, cut[i], cut[i + 1], parts[i], data) for i in range(k)])
         (out / 'list.txt').write_text(''.join(f"file '{p}'\n" for p in parts))
-        name = f'fog_v5_demo_{L}.mp4'
+        name = f'fog_{L}.mp4' if a.prod else f'fog_v5_demo_{L}.mp4'
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', str(out / 'list.txt'), '-c', 'copy', '-movflags', '+faststart', str(out / name)], check=True)
         for p in parts: os.remove(p)
         files[L] = name; log('done', L, (out / name).stat().st_size // 1024, 'KB')
     for f in ('list.txt', 'V.npy', 'Z.npy', 'gfs.npy', 'aifs.npy'): (out / f).unlink(missing_ok=True)
     info = V3.texts(G, I, life, start, meta.get('run_local'), [o for o in facts if o['kind'] in ('fog', 'mist')])
-    json.dump(dict(info, key=f"{start:%Y-%m-%d}_{'am' if start.hour < 14 else 'pm'}", start=start.isoformat(timespec='minutes'), demo=True, files=files, version=5, facts=facts,
+    zones = [dict(regions=[G.regions[r]['name']['ru']], first=lf['first'], last=lf['last']) for r, lf in life.items()]
+    json.dump(dict(info, key=f"{start:%Y-%m-%d}_{'am' if start.hour < 14 else 'pm'}", start=start.isoformat(timespec='minutes'), demo=not a.prod, fog=bool(files), zones=zones,
+                   method=meta.get('method'), files=files, version=5, facts=facts,
                    models=mj, sat_time=fj.get('sat_time'), run=meta.get('run'), run_local=meta.get('run_local'), made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ')),
               open(out / 'fog.json', 'w'), ensure_ascii=False, indent=1)
 
