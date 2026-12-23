@@ -49,7 +49,7 @@ test('mountains: today\'s one film per language as one album at 09:00, once; yes
 });
 
 test('the bot: Uzbekistan menu has «fog | mountains»; each answers in the user\'s language', async () => {
-  for (const L of ['uz', 'ru']) { const row = menu(L, 'terr', 'uz').kb[2].map(x => x.callback_data); assert.deepEqual(row, [`f:${L}`, `m:${L}`]); }
+  for (const L of ['uz', 'ru']) { const row = menu(L, 'terr', 'uz').kb[3].map(x => x.callback_data); assert.deepEqual(row, [`f:${L}`, `m:${L}`]); }
   reset(); fog = { fog: true, caption_one: { uz: 'U', ru: 'R' }, made: '2026-12-24T02:20Z' };
   await onCallback(env, { id: '1', data: 'f:ru', from: {}, message: { chat: { id: 5 }, message_id: 9 } });
   const v = calls.find(c => c.m === 'sendVideo'); assert.ok(v.body.video.startsWith(FILES.fog('ru'))); assert.equal(v.body.caption, 'R');

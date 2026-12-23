@@ -1,0 +1,36 @@
+name: Temperature map of Uzbekistan
+# ECMWF IFS 2 m temperature (0.1°) → three PNGs (uz / ru / en) on branch «tempmap-live», for the bot's «🌡 Текущая температура» and the channel.
+# Started by the bot at 07:40 and 19:40 Tashkent (the 08:00 and 20:00 maps, posted 08:30 / 20:30) and by GitHub every 3 hours (the bot's map).
+# A map with the same run and valid time as the one already published is not rebuilt; a failed build leaves the last good map in place.
+on:
+  workflow_dispatch:
+    inputs:
+      force: {description: 'rebuild even if the same run / time is already published', default: 'no'}
+  schedule:
+    - cron: '35 */3 * * *'
+permissions: {contents: write}
+concurrency: {group: tempmap, cancel-in-progress: false}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || true
+          pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj shapely cartopy
+          git fetch -q origin tempmap-live 2>/dev/null && git show origin/tempmap-live:temp_meta.json > /tmp/live.json 2>/dev/null || echo '{}' > /tmp/live.json
+          python3 -u tools/tempmap/make.py out
+          python3 - <<'PY'
+          import json, sys
+          a, b = json.load(open('/tmp/live.json')), json.load(open('out/temp_meta.json'))
+          same = a.get('run') == b['run'] and a.get('valid') == b['valid']
+          hist = (a.get('history') or [])[-60:] + [dict(run=b['run'], valid=b['valid'], made=b['made'], res=b['res'])]
+          b['history'] = hist; json.dump(b, open('out/temp_meta.json', 'w'), ensure_ascii=False, indent=1)
+          open('/tmp/same', 'w').write('1' if same else '0'); print('same as published:', same)
+          PY
+          if [ "$(cat /tmp/same)" = 1 ] && [ "${{ inputs.force }}" != yes ]; then echo 'nothing new'; exit 0; fi
+          cd out && git init -q && git checkout -q -b tempmap-live && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "temperature map $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tempmap-live

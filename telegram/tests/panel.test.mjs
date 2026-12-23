@@ -220,3 +220,10 @@ test('webhook: a secret token is set once; a request without it is refused', asy
   const ok = await W.fetch({ method: 'POST', headers: { get: () => sw.secret_token }, json: async () => ({ message: msg(333, '/start') }) }, env, null);
   assert.equal(ok.status, 200);
 });
+
+test('the temperature map: a slot only at 08:30–10:00 and 20:30–22:00 Tashkent', async () => {
+  const { tempSlot } = await import('../worker.js');
+  const at = (h, m) => Date.parse('2026-12-24T00:00:00Z') + ((h - 5) * 60 + m) * 60e3;
+  assert.equal(tempSlot(at(8, 29)), null); assert.equal(tempSlot(at(8, 30)), 8); assert.equal(tempSlot(at(9, 59)), 8); assert.equal(tempSlot(at(10, 0)), null);
+  assert.equal(tempSlot(at(20, 30)), 20); assert.equal(tempSlot(at(21, 59)), 20); assert.equal(tempSlot(at(22, 0)), null);
+});

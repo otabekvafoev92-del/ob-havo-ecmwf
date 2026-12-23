@@ -36,11 +36,13 @@ export const FILES = {
   mtn: L => `${RAW}/mountains/mountains_all_${L}.mp4`,
   mtnMeta: () => `${RAW}/mountains/mountains.json`,
   welcome: () => `${RAW}/main/assets/brand/welcome.png`,
+  tempNow: L => `${RAW}/tempmap-live/temp_${L}.png`,
+  tempMeta: () => `${RAW}/tempmap-live/temp_meta.json`,
 };
 
 export const T = {
   uz: {
-    hello: n => `🌤 <b>Osmon ob-havo</b> · bosh menyu\n${n ? esc(n) + ', b' : 'B'}o‘limni tanlang:`, terr: { uz: '🇺🇿 O‘zbekiston', world: '🌍 Butun dunyo', europe: '🌍 Yevropa', asia: '🌏 Osiyo' },
+    hello: n => `🌤 <b>Osmon ob-havo</b> · bosh menyu\n${n ? esc(n) + ', b' : 'B'}o‘limni tanlang:`, terr: { uz: '🇺🇿 O‘zbekiston', world: '🌍 Butun dunyo', europe: '🌍 Yevropa', asia: '🌏 Osiyo' }, tnow: '🌡 Hozirgi havo harorati',
     layer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in va bulutlilik', wind: '💨 Shamol' }, weekly: '📅 Haftalik xaritalar', wk: '📅 Haftalik prognoz', wlayer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in', cloud: '☁️ Bulutlilik' },
     per: { '72h': '🎬 72 soat', '7d': '🎬 7 kun', '14d': '🎬 14 kun' }, back: '⬅️ Orqaga', home: '🏠 Bosh menyu', today: '🌤 Bugungi ob-havo', lang: '🌐 Til · Язык',
     pickLayer: 'Nimani ko‘rsatay?', pickPer: 'Davrni tanlang:', pickW: 'Kalendar hafta (dushanba–yakshanba):', pickLang: 'Tilni tanlang:', langSet: '✅ Til: O‘zbekcha',
@@ -61,7 +63,7 @@ export const T = {
     oops: '⚠️ Nimadir xato ketdi. Menyuni qayta oching: /start', stale: '🔄 Menyu yangilandi — yangi menyu quyida.',
   },
   ru: {
-    hello: n => `🌤 <b>Osmon ob-havo</b> · главное меню\n${n ? esc(n) + ', в' : 'В'}ыберите раздел:`, terr: { uz: '🇺🇿 Узбекистан', world: '🌍 Весь мир', europe: '🌍 Европа', asia: '🌏 Азия' },
+    hello: n => `🌤 <b>Osmon ob-havo</b> · главное меню\n${n ? esc(n) + ', в' : 'В'}ыберите раздел:`, terr: { uz: '🇺🇿 Узбекистан', world: '🌍 Весь мир', europe: '🌍 Европа', asia: '🌏 Азия' }, tnow: '🌡 Текущая температура',
     layer: { temp: '🌡 Температура', precip: '🌧 Осадки и облачность', wind: '💨 Ветер' }, weekly: '📅 Недельные карты', wk: '📅 Прогноз на неделю', wlayer: { temp: '🌡 Температура', precip: '🌧 Осадки', cloud: '☁️ Облачность' },
     per: { '72h': '🎬 72 часа', '7d': '🎬 7 дней', '14d': '🎬 14 дней' }, back: '⬅️ Назад', home: '🏠 Главное меню', today: '🌤 Погода сегодня', lang: '🌐 Til · Язык',
     pickLayer: 'Что показать?', pickPer: 'Выберите период:', pickW: 'Календарная неделя (понедельник–воскресенье):', pickLang: 'Выберите язык:', langSet: '✅ Язык: русский',
@@ -139,7 +141,7 @@ export function menu(L, kind, terr, layer, o = {}) {
     [b(X.terr.europe, `t:${L}:europe`), b(X.terr.asia, `t:${L}:asia`)], [b(X.m.favs, `F:${L}`), b(X.m.notif, `N:${L}`)],
     [b(X.m.settings, `S:${L}`), b(X.m.about, `I:${L}`)], ...(o.admin ? [[b(X.m.admin, 'A:home')]] : [])] };
   if (kind === 'terr') return terr === 'uz'
-    ? { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [[b(X.today, `n:${L}`)], [b(X.wk, `k:${L}`)], [b(X.fog, `f:${L}`), b(X.mtn, `m:${L}`)],
+    ? { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [[b(X.tnow, `Tn:${L}`)], [b(X.today, `n:${L}`)], [b(X.wk, `k:${L}`)], [b(X.fog, `f:${L}`), b(X.mtn, `m:${L}`)],
       [b(X.layer.temp, `l:${L}:${terr}:temp`), b(X.layer.precip, `l:${L}:${terr}:precip`)], [b(X.layer.wind, `l:${L}:${terr}:wind`)], nav(L, `h:${L}`)] }
     : { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [
       [b(X.layer.temp, `l:${L}:${terr}:temp`), b(X.layer.precip, `l:${L}:${terr}:precip`)],
@@ -321,7 +323,9 @@ export const JOBS = [
   { id: 'fog_pm', wf: 'fog.yml', at: [18, 30], inputs: { slot: 'pm' } },              // V5: ≈ 19:00, the channel at 20:00
   { id: 'mountains', wf: 'mountains.yml', at: [8, 0], inputs: { branch: 'mountains' } },
   { id: 'districts_00', wf: 'districts.yml', at: [14, 50], inputs: { force: 'no' } },   // «Погода по районам»: the 00 UTC run (0.1° published ≈ 14:35 Tashkent)
-  { id: 'districts_12', wf: 'districts.yml', at: [2, 50], inputs: { force: 'no' } },    // the 12 UTC run (≈ 02:35)   // → ≈ 08:40, the channel at 09:00
+  { id: 'districts_12', wf: 'districts.yml', at: [2, 50], inputs: { force: 'no' } },
+  { id: 'temp_am', wf: 'tempmap.yml', at: [7, 40], inputs: { force: 'no' } },          // the 08:00 temperature map → the channel at 08:30
+  { id: 'temp_pm', wf: 'tempmap.yml', at: [19, 40], inputs: { force: 'no' } },         // the 20:00 map → the channel at 20:30    // the 12 UTC run (≈ 02:35)   // → ≈ 08:40, the channel at 09:00
 ];
 export function due(job, now = Date.now()) {   // inside the hour after its time, Tashkent
   const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(), at = job.at[0] * 60 + job.at[1];
@@ -457,6 +461,35 @@ export async function postFog(env, now = Date.now()) {
   await notifyPost(env, { cat: 'fog', pk, mid: firstId(r), terr: 'uz', at: now, text: M.caption_one ? { uz: short(M.caption_one.uz), ru: short(M.caption_one.ru) } : null }).catch(e => logErr(env, 'notify fog', e));
   const admin = await kv(env, 'admin');
   if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🛰 <b>Туман</b> · ${slot === 'am' ? 'утро' : 'вечер'} ${esc(tday(now))}\n• Данные: ECMWF IFS 0,1°, прогон ${utc(M.run)}${M.method && /estimate/.test(M.method) ? ' (видимость — расчётная оценка)' : ''}\n• ${M.fog ? `Зон тумана: ${(M.zones || []).length} — видео в канале ✓` : 'Тумана нет — текст в канале ✓'}` });
+  return 'posted';
+}
+/* ---------- the temperature map (approved 24.12.2026): 08:30 and 20:30, the 08:00 / 20:00 map, uz + ru as one album ---------- */
+// Posted only when the map's valid time is this slot's (today 08:00 or 20:00 Tashkent): an older map is never posted as new; once per slot.
+export function tempSlot(now = Date.now()) { const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(); return m >= 510 && m < 600 ? 8 : m >= 1230 && m < 1320 ? 20 : null; }
+const TCAP = {
+  uz: (d, c) => `🌡 <b>Havo harorati · ${d}</b>\nToshkent ${c.tc} · Samarqand ${c.sa} · Farg‘ona ${c.fe} · Nukus ${c.qq} · Termiz ${c.su}`,
+  ru: (d, c) => `🌡 <b>Температура воздуха · ${d}</b>\nТашкент ${c.tc} · Самарканд ${c.sa} · Фергана ${c.fe} · Нукус ${c.qq} · Термез ${c.su}`,
+};
+const tdeg = v => { const r = Math.round(v); return r > 0 ? `+${r}°` : r < 0 ? `−${-r}°` : '0°'; };
+export async function postTemp(env, now = Date.now()) {
+  const slot = tempSlot(now); if (!slot) return 'outside window';
+  if ((await kv(env, 'post_off_temp')) === '1') return 'paused';
+  const day = tday(now), pk = `temp_post_${day}_${slot}`; if (await kv(env, pk)) return 'already';
+  const M = await getJson(FILES.tempMeta()), want = new Date(Date.parse(`${day}T${String(slot).padStart(2, '0')}:00:00Z`) - 5 * 3600e3).toISOString().slice(0, 16) + 'Z';
+  if (!M || M.valid !== want || !M.centres) {
+    const t = new Date(now + 5 * 3600e3); if (t.getUTCMinutes() >= 30 && t.getUTCHours() === slot + 1) await late(env, 'temp_late_' + day + slot, `⚠️ <b>Карта температуры</b> (${slot}:00): карта этого срока не готова — пост не опубликован.`);
+    return 'not ready';
+  }
+  const c = Object.fromEntries(Object.entries(M.centres).map(([k, v]) => [k, tdeg(v)]));
+  const d = new Date(Date.parse(M.valid) + 5 * 3600e3), MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+    MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], hh = String(d.getUTCHours()).padStart(2, '0') + ':00';
+  const cap = `${TCAP.uz(`${d.getUTCDate()}-${MU[d.getUTCMonth()]}, ${hh}`, c)}\n\n${TCAP.ru(`${d.getUTCDate()} ${MR[d.getUTCMonth()]}, ${hh}`, c)}\n\n${FOOT}`;
+  await kv(env, pk, 'sending'); const v = Math.floor(Date.parse(M.made) / 1000);
+  const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media: ['uz', 'ru'].map((L, i) => ({ type: 'photo', media: `${FILES.tempNow(L)}?v=${v}`, ...(i ? {} : { caption: cap, parse_mode: 'HTML' }) })) });
+  if (!r.ok) { await kv(env, pk, ''); console.log('temp channel', r.description); return 'error: ' + r.description; }
+  await kv(env, pk, new Date(now).toISOString()); await kv(env, `msg_temp_${day}_${slot}`, JSON.stringify(msgIds(r)));
+  const admin = await kv(env, 'admin');
+  if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🌡 <b>Карта температуры</b> · ${esc(day)} ${slot}:00 — в канале ✓\n• ECMWF IFS ${M.res === '0p1' ? '0,1°' : '0,25°'}, прогон ${esc(M.run)}` });
   return 'posted';
 }
 export async function postMountains(env, now = Date.now()) {
@@ -666,7 +699,7 @@ const num = v => (v == null ? '—' : String(v));
 const WF = { districts: ['districts.yml', { force: 'yes' }, 'Погода по районам (все районы)'], short_day: ['short.yml', { when: 'day' }, 'Погода сегодня · день'], short_night: ['short.yml', { when: 'night' }, 'Погода сегодня · ночь'],
   fog_am: ['fog.yml', { slot: 'am' }, 'Туман · утро'], fog_pm: ['fog.yml', { slot: 'pm' }, 'Туман · вечер'], mountains: ['mountains.yml', { branch: 'mountains' }, 'Погода в горах'],
   weekly: ['weekly.yml', { week: 'auto', publish: 'false' }, 'Недельные карты (без публикации)'] };
-const POSTS = [['short', 'Погода сегодня (день/ночь)', 'short_post_w_'], ['fog', 'Туман 08:00 / 20:00', 'fog_post_'], ['mtn', 'Горы 09:00', 'mtn_post_'], ['week', 'Неделя (суббота)', 'week_post_']];
+const POSTS = [['temp', 'Карта температуры 08:30 / 20:30', 'temp_post_'], ['short', 'Погода сегодня (день/ночь)', 'short_post_w_'], ['fog', 'Туман 08:00 / 20:00', 'fog_post_'], ['mtn', 'Горы 09:00', 'mtn_post_'], ['week', 'Неделя (суббота)', 'week_post_']];
 async function gh(env, path, o = {}) {
   const tok = env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN;
   const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, { ...o, headers: { accept: 'application/vnd.github+json', 'user-agent': 'osmon-bot', ...(tok ? { authorization: `Bearer ${tok}` } : {}), ...(o.body ? { 'content-type': 'application/json' } : {}) } }).catch(e => ({ ok: false, status: String(e) }));
@@ -1231,6 +1264,10 @@ export async function onCallback(env, cb, answered = false) {
     if (k === 'h') return go(await mainFor(env, chat, L, cb.from));
     if (k === 't') return go(menu(L, 'terr', terr));
     if (k === 'l' && LAYERS.includes(p[3])) return go(menu(L, 'layer', terr, p[3]));
+    if (k === 'Tn') {   // the latest temperature map (all its information is on the picture: no caption, no technical message)
+      const M = await getJson(FILES.tempMeta()); tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
+      return media(env, chat, L, 'photo', FILES.tempNow(L), '', `t:${L}:uz`, M ? `${M.run}_${M.valid}` : undefined);
+    }
     if (k === 'w') return go(menu(L, 'week', terr));
     if (k === 'v' && LAYERS.includes(p[3]) && PERIODS.includes(p[4])) {
       tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
@@ -1380,7 +1417,7 @@ export default {
       await kv(env, 'tick', iso());
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
-      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env));
+      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env));
       await step('autobackup', () => autoBackup(env)); await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());
