@@ -196,9 +196,10 @@ def draw(F, L, out, relief, made):
         for l in seq: a = np.asarray(l); ax.plot(a[:, 0], a[:, 1], transform=PC, solid_capstyle='round', solid_joinstyle='round', **kw)
     # the Osmon border standard (tools/geo, 22.12.2026), widths scaled to the 2880 px page: neighbours #b4bcc8, regions #7d8796,
     # the state border #14233a — here doubled with a white line under it, as the brief asks
-    lines(B['lines']['neighbours'], color='#b4bcc8', lw=1.0, zorder=3)
-    lines(B['lines']['adm1'], color='#7d8796', lw=1.0, zorder=3.1)
-    lines(B['lines']['state'], color='white', lw=4.6, zorder=3.2); lines(B['lines']['state'], color='#14233a', lw=2.0, zorder=3.3)
+    # every border is a dark line on a light halo: it stays visible on the darkest purple and on the palest yellow (the owner, 24.12 01:05)
+    lines(B['lines']['neighbours'], color='white', lw=3.4, alpha=0.75, zorder=3); lines(B['lines']['neighbours'], color='#1B2A3A', lw=1.5, zorder=3.05)
+    lines(B['lines']['adm1'], color='white', lw=3.0, alpha=0.8, zorder=3.1); lines(B['lines']['adm1'], color='#2B3B4D', lw=1.3, zorder=3.15)
+    lines(B['lines']['state'], color='white', lw=6.5, zorder=3.2); lines(B['lines']['state'], color='#0B1A2C', lw=3.0, zorder=3.3)
     # graticule (semi-transparent), countries, water names
     gl = ax.gridlines(crs=PC, xlocs=range(50, 81, 2), ylocs=range(32, 50, 2), color='#14233A', alpha=0.13, lw=0.7, zorder=2.5)
     halo = [pe.withStroke(linewidth=5, foreground='white', alpha=0.85)]
