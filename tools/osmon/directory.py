@@ -106,7 +106,8 @@ def main():
         if not rid: rep.append(f"no region: {kind} {it.get('ru')} ({it['q']})"); continue
         if kind == 'district' and not it.get('capCoord'): rep.append(f"district without a centre in Wikidata, its own point used: {it.get('ru')} ({it['q']})")
         P = poly.get(rid); inside = bool(P and P.buffer(0.02).contains(Point(p[1], p[0])))
-        if not inside and kind == 'district':   # Wikidata's parent is wrong but the centre's point is right (e.g. Sharof Rashidov → Jizzakh)
+        from_centre = kind != 'district' or bool(it.get('capCoord'))
+        if not inside and from_centre:   # Wikidata's parent is wrong but the centre's point is right (e.g. Sharof Rashidov → Jizzakh, Zarafshan → Navoi)
             r2 = region_of(*p)
             if r2: rep.append(f"parent {rid} in Wikidata, the point lies in {r2}: {it.get('ru')} → {r2}"); rid, inside = r2, True
         if not inside: rep.append(f"outside its region ({rid}): {kind} {it.get('ru')} {p} ({it['q']}) — dropped"); continue
