@@ -35,11 +35,24 @@ test('/backup: the owner only (by user ID); every table and row in the file; the
   docs = []; calls = []; await W.fetch(req(msg(222, '/backup')), env, null); assert.equal(docs.length, 0, 'not for a user'); assert.ok(calls.some(c => c.m === 'sendMessage'));
   const before = JSON.stringify(db.prepare('SELECT * FROM users').all()), metaN = db.prepare('SELECT COUNT(*) AS n FROM meta').get().n;
   docs = []; await W.fetch(req(msg(111, '/backup')), env, null); const d = docs[0];
-  assert.equal(d.to, '111'); assert.match(d.name, /^osmon_db_.*\.json\.gz$/); assert.match(d.caption, /проверка восстановления: ✓/);
+  assert.equal(d.to, '111'); assert.match(d.name, /^osmon_db_.*_part1\.jsonl\.gz$/); assert.ok(calls.some(c => c.m === 'sendMessage' && /Проверка восстановления: ✓/.test(c.body.text)));
   const lines = gunzipSync(Buffer.from(d.bytes)).toString().trim().split('\n').map(JSON.parse);
   const rows = t => lines.filter(l => l.t === t).length;
   const N = t => db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n; assert.equal(rows('users'), N('users')); assert.equal(rows('meta'), metaN); assert.equal(rows('searches'), N('searches')); assert.equal(rows('daily'), N('daily'));
   assert.ok(lines.find(l => l.table === 'users').schema.startsWith('CREATE TABLE users'));
   assert.equal(N('users'), JSON.parse(before).length, 'no user lost');
   const B = await makeBackup(env); assert.ok(B.ok); assert.ok(Object.values(B.counts).every(c => c.db === c.file && c.file === c.check));
+});
+
+test('big rows: D1 pages shrink by themselves; the copy is split into parts; all rows in the parts', async () => {
+  const { db, D1 } = d1(seed); db.exec("CREATE TABLE bgimg (k TEXT PRIMARY KEY, b TEXT, t INTEGER)");
+  for (let i = 0; i < 30; i++) db.prepare('INSERT INTO bgimg VALUES (?1, ?2, ?3)').run('k' + i, 'x'.repeat(5000) + i, i);
+  const big = { prepare: sql => { const st = D1.prepare(sql); const lim = /FROM "bgimg" LIMIT (\d+)/.exec(sql);
+    if (lim && +lim[1] > 4) return { ...st, all: async () => { throw new Error('D1_ERROR: D1 query result exceeded the maximum response size limit of 50 MB'); } }; return st; } };
+  const env = { BOT_TOKEN: 'x', DB: big, BACKUP_PART_TEXT: '40000' };
+  docs = []; calls = []; await W.fetch(req(msg(111, '/backup')), env, null);
+  assert.ok(docs.length >= 3, `parts: ${docs.length}`);
+  const lines = docs.flatMap(d => gunzipSync(Buffer.from(d.bytes)).toString().trim().split('\n').map(JSON.parse));
+  assert.equal(lines.filter(l => l.t === 'bgimg').length, 30); assert.equal(lines.filter(l => l.t === 'users').length, db.prepare('SELECT COUNT(*) AS n FROM users').get().n);
+  assert.ok(calls.some(c => c.m === 'sendMessage' && /Файлов: (\d+) из \1/.test(c.body.text) && /✓ bgimg: 30/.test(c.body.text)));
 });
