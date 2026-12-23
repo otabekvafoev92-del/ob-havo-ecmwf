@@ -372,9 +372,69 @@ export async function onCallback(env, cb, answered = false) {
   return go(menu(L, 'main'));
 }
 
+
+/* ---------- security and backup (23.12.2026, the owner: «приоритетно устранить уязвимость … перед обновлением создать резервную копию») ---------- */
+// 1) The webhook gets a secret token (Telegram sends it in X-Telegram-Bot-Api-Secret-Token with every update); any request without it is refused,
+//    so nobody can post a forged update «from the owner». The secret is made here once and never leaves Telegram and D1.
+// 2) The owner is recognised by his Telegram user ID only (ADMIN_IDS of the worker + the owner already stored in D1 meta «admin»), on every command.
+// 3) /backup (owner only): every table of the database → one gzip JSON file sent to the owner's private chat (Telegram keeps it), with the row
+//    count of every table; the file is decompressed and recounted before it is sent (the restore check). Nothing in the database changes.
+export async function ownerIds(env) {
+  const s = new Set(String(env.ADMIN_IDS || '').split(/[,\s]+/).filter(x => /^\d+$/.test(x)));
+  const o = await kv(env, 'admin'); if (o && /^\d+$/.test(o)) s.add(o); return [...s];
+}
+export async function isOwner(env, from) { return !!(from && from.id && (await ownerIds(env)).includes(String(from.id))); }
+const WH_SECRET = new WeakMap();   // per database binding, memoised per worker instance
+export async function whSecret(env) { if (!WH_SECRET.has(env.DB)) WH_SECRET.set(env.DB, (await kv(env, 'wh_secret')) || ''); return WH_SECRET.get(env.DB); }
+export async function setupWebhook(env, force = false) {
+  if (!force && (await kv(env, 'wh_ver')) === 'wh-1') return 'kept';
+  const I = await tg(env, 'getWebhookInfo', {}); if (!I.ok || !I.result || !I.result.url) return 'no webhook url';
+  const sec = (await kv(env, 'wh_secret')) || [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('');
+  await kv(env, 'wh_secret', sec); WH_SECRET.delete(env.DB);
+  const r = await tg(env, 'setWebhook', { url: I.result.url, secret_token: sec, allowed_updates: ['message', 'callback_query', 'chat_member', 'my_chat_member'] });
+  if (r.ok) { await kv(env, 'wh_ver', 'wh-1'); return 'set'; }
+  await kv(env, 'wh_secret', ''); WH_SECRET.delete(env.DB); return 'error: ' + r.description;
+}
+// the file: gzip JSON Lines — {"table", "schema"} then one {"t", "r"} line per row; written and checked as streams (the worker's memory stays small)
+export async function makeBackup(env) {
+  const tabs = ((await env.DB.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").all()).results || []);
+  const cs = new CompressionStream('gzip'), w = cs.writable.getWriter(), enc = new TextEncoder(), counts = {}, made = new Date().toISOString();
+  const outP = new Response(cs.readable).arrayBuffer();
+  await w.write(enc.encode(JSON.stringify({ osmon_backup: 1, made }) + '\n'));
+  for (const t of tabs) {
+    await w.write(enc.encode(JSON.stringify({ table: t.name, schema: t.sql }) + '\n')); let n = 0;
+    for (let off = 0; ; off += 1000) {
+      const r = ((await env.DB.prepare(`SELECT * FROM "${t.name}" LIMIT 1000 OFFSET ${off}`).all()).results || []);
+      for (const row of r) { await w.write(enc.encode(JSON.stringify({ t: t.name, r: row }) + '\n')); n++; }
+      if (r.length < 1000) break;
+    }
+    counts[t.name] = { db: (await env.DB.prepare(`SELECT COUNT(*) AS n FROM "${t.name}"`).first()).n, file: n };
+  }
+  await w.close(); const file = new Uint8Array(await outP);
+  // the restore check: the file is decompressed again and every row line is counted per table
+  const rd = new Blob([file]).stream().pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TextDecoderStream()).getReader(); let buf = '', seen = {};
+  for (;;) { const { value, done } = await rd.read(); if (value) buf += value;
+    let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line.startsWith('{"t":')) { const o = JSON.parse(line); seen[o.t] = (seen[o.t] || 0) + 1; } }
+    if (done) break; }
+  let ok = true; for (const [n, c] of Object.entries(counts)) { c.check = seen[n] || 0; if (c.check !== c.file || c.file !== c.db) ok = false; }
+  return { file, counts, ok, made };
+}
+export async function sendBackup(env, chat) {
+  const B = await makeBackup(env), d = B.made.slice(0, 16).replace('T', '_').replace(':', '-');
+  const lines = Object.entries(B.counts).map(([n, c]) => `${c.check === c.db ? '✓' : '✗'} ${n}: ${c.db}`);
+  const cap = `💾 Резервная копия базы osmon · ${tash(B.made)} (UTC+5)\nТаблиц: ${lines.length} · проверка восстановления: ${B.ok ? '✓ файл открыт, все строки на месте' : '✗ расхождение'}\n${lines.join('\n')}`.slice(0, 1024);
+  const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', cap);
+  fd.append('document', new Blob([B.file], { type: 'application/gzip' }), `osmon_db_${d}.json.gz`);
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendDocument`, { method: 'POST', body: fd }).then(x => x.json()).catch(() => ({ ok: false }));
+  if (r.ok) await kv(env, 'backup_last', JSON.stringify({ made: B.made, ok: B.ok, size: B.file.length, file_id: r.result.document.file_id, counts: B.counts }));
+  return { sent: r.ok, ok: B.ok, size: B.file.length, tables: lines.length };
+}
+
 export default {
   async fetch(req, env, ctx) {
     if (req.method !== 'POST') return new Response('Osmon bot');
+    const sec = await whSecret(env).catch(() => '');   // the secret header: only Telegram knows it
+    if (sec && (req.headers && req.headers.get ? req.headers.get('x-telegram-bot-api-secret-token') : null) !== sec) return new Response('forbidden', { status: 403 });
     const u = await req.json().catch(() => null); if (!u) return new Response('ok');
     if (u.callback_query && u.callback_query.message) {   // the answer goes back in this very reply (no extra request); the work runs after it
       const work = onCallback(env, u.callback_query, true).catch(e => console.log('bot', e && e.stack));
@@ -384,6 +444,14 @@ export default {
     try {
       const m = u.message;
       if (m && m.chat && m.chat.type === 'private') {
+        if (/^\/backup(@\w+)?$/.test(m.text || '')) {   // the owner only, checked by his user ID; to anyone else the command does not exist
+          if (await isOwner(env, m.from)) {
+            await tg(env, 'sendMessage', { chat_id: m.chat.id, text: '💾 Делаю резервную копию базы…' });
+            const r = await sendBackup(env, m.chat.id).catch(e => ({ error: String(e && e.message) }));
+            if (!r.sent) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: `⚠️ Копия не отправлена: ${r.error || 'Telegram не принял файл'}` });
+            return new Response('ok');
+          }
+        }
         const L = await getLang(env, m.chat.id, m.from);
         await tg(env, 'sendMessage', { chat_id: m.chat.id, text: '🌤', reply_markup: { remove_keyboard: true } }).then(r => r.ok && tg(env, 'deleteMessage', { chat_id: m.chat.id, message_id: r.result.message_id }));   // the old keyboard goes away
         await show(env, m.chat.id, L || 'ru', menu(L || 'ru', L ? 'main' : 'lang'), 0);
@@ -391,5 +459,5 @@ export default {
     } catch (e) { console.log('bot', e && e.stack); }
     return new Response('ok');
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await dispatch(env).catch(e => console.log('dispatch', e && e.stack)); await botName(env).catch(() => {}); const p = await postShort(env).catch(e => console.log('post', e && e.stack)); await postWeek(env).catch(e => console.log('week', e && e.stack)); await postFog(env).catch(e => console.log('fog', e && e.stack)); await postMountains(env).catch(e => console.log('mountains', e && e.stack)); await briefing(env, p).catch(e => console.log('brief', e && e.stack)); })()); },   // every cron run (every 20 min): the channel album once both films are out, then the owner's copy
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await setupWebhook(env).catch(e => console.log('webhook', e && e.stack)); await dispatch(env).catch(e => console.log('dispatch', e && e.stack)); await botName(env).catch(() => {}); const p = await postShort(env).catch(e => console.log('post', e && e.stack)); await postWeek(env).catch(e => console.log('week', e && e.stack)); await postFog(env).catch(e => console.log('fog', e && e.stack)); await postMountains(env).catch(e => console.log('mountains', e && e.stack)); await briefing(env, p).catch(e => console.log('brief', e && e.stack)); })()); },
 };
