@@ -139,7 +139,7 @@ def days14(P, L, path):
     d0, d1 = dt.date.fromisoformat(D[0]['d']), dt.date.fromisoformat(D[-1]['d'])
     brand_panel(ctx, W, P, L, X['d14'], f"{dname(d0, L)} – {dname(d1, L)} · UTC+5")
     lo = math.floor(min(d['tmin'] for d in D) - 1); hi = math.ceil(max(d['tmax'] for d in D) + 1)
-    x0, x1 = 420, 590; sx = lambda v: x0 + (v - lo) / (hi - lo) * (x1 - x0)
+    x0, x1 = 448, 600; sx = lambda v: x0 + (v - lo) / (hi - lo) * (x1 - x0)
     y = 330; RH_ = 112
     for blk, rows in ((1, D[:7]), (2, D[7:14])):
         if not rows: continue
@@ -149,12 +149,12 @@ def days14(P, L, path):
             rrect(ctx, bx, y + 8, wbadge, 34, 17); ctx.set_source_rgb(1.0, 0.93, 0.80); ctx.fill(); text(ctx, X['unc'], bx + 14, y + 32, 22, (0.62, 0.38, 0.02), True)
         y += 58
         if blk == 1:
-            for xx, tt in ((420, ('Мин' if L == 'ru' else 'Min')), (612, ('Макс' if L == 'ru' else 'Maks')), (700, ('Осадки' if L == 'ru' else 'Yog‘in')), (900, ('Ветер' if L == 'ru' else 'Shamol'))):
-                text(ctx, tt, xx if xx != 420 else xx - 12, y - 10, 18, GREY, False, 'r' if xx == 420 else 'l')
+            for xx, tt in ((448, ('Мин' if L == 'ru' else 'Min')), (612, ('Макс' if L == 'ru' else 'Maks')), (700, ('Осадки' if L == 'ru' else 'Yog‘in')), (900, ('Ветер' if L == 'ru' else 'Shamol'))):
+                text(ctx, tt, xx if xx != 448 else xx - 12, y - 10, 18, GREY, False, 'r' if xx == 448 else 'l')
         for d in rows:
             dd = dt.date.fromisoformat(d['d']); card(ctx, 32, y, W - 64, RH_ - 12, CARD if blk == 1 else (1.0, 0.988, 0.965)); cy = y + (RH_ - 12) / 2
             text(ctx, WDL[L][dd.weekday()], 60, cy - 6, 29, INK, True); text(ctx, dname(dd, L), 60, cy + 28, 23, GREY)
-            k = WX.kind_of(d['c'], d['p'], d['s'], False, hours=24, ptype=d.get('pt'), wind_ms=d.get('w')); WX.draw(ctx, k, 300, cy, 80, 'light')
+            k = WX.kind_of(d['c'], d['p'], d['s'], False, hours=24, ptype=d.get('pt'), wind_ms=d.get('w')); WX.draw(ctx, k, 330, cy, 76, 'light')
             text(ctx, deg(d['tmin']), x0 - 12, cy + 11, 30, tcol(d['tmin']), True, 'r')
             rrect(ctx, x0, cy - 6, x1 - x0, 12, 6); ctx.set_source_rgb(*LIGHT); ctx.fill()
             a, b_ = sx(d['tmin']), max(sx(d['tmax']), sx(d['tmin']) + 12); g = cairo.LinearGradient(x0, 0, x1, 0); z = (0 - lo) / (hi - lo)
@@ -280,12 +280,13 @@ def meteogram(P, L, path):
             ctx.set_source_rgba(0.30, 0.36, 0.46, 0.08 + 0.80 * vq / 100); ctx.rectangle(xi(i - 1), yy + 3, xi(i) - xi(i - 1), rh_ - 6); ctx.fill()
         ctx.set_source_rgb(0.90, 0.92, 0.95); ctx.rectangle(L0, yy + rh_, R0 - L0, 1); ctx.fill()
     # 8. snow depth (cm, physical depth from the model's snow water and density)
-    title('p8'); a8, b8 = boxes['p8']; sdmax = max(S['SD'])
+    title('p8'); a8, b8 = boxes['p8']; sdv = [v for v in S['SD'] if v is not None]; sdmax = max(sdv) if sdv else 0
     if sdmax < 0.5: text(ctx, X['nosnow'], (L0 + R0) / 2, (a8 + b8) / 2 + 8, 20, GREY, False, 'c'); ctx.set_source_rgb(0.80, 0.84, 0.89); ctx.rectangle(L0, b8, R0 - L0, 1.2); ctx.fill()
     else:
-        Y = grid('p8', 0, max(2, sdmax * 1.2), max(1, round(sdmax / 3))); ctx.move_to(xi(0), b8)
-        for i in range(n): ctx.line_to(xi(i), Y(S['SD'][i]))
-        ctx.line_to(xi(n - 1), b8); ctx.close_path(); ctx.set_source_rgba(*SNOW, 0.6); ctx.fill(); poly(S['SD'], Y, (0.35, 0.55, 0.85), 2.5)
+        Y = grid('p8', 0, max(2, sdmax * 1.2), max(1, round(sdmax / 3))); ix = [i for i in range(n) if S['SD'][i] is not None]
+        ctx.move_to(xi(ix[0]), b8)
+        for i in ix: ctx.line_to(xi(i), Y(S['SD'][i]))
+        ctx.line_to(xi(ix[-1]), b8); ctx.close_path(); ctx.set_source_rgba(*SNOW, 0.6); ctx.fill(); poly(S['SD'], Y, (0.35, 0.55, 0.85), 2.5)
     card_bottom = bot_all + 22 + 316 - 316
     text(ctx, X['steps'], R0, bot_all + 60, 16, GREY, False, 'r')
     Hf = bot_all + 80 + 200; footer(ctx, W, Hf, P, L, Hf - 196); save_cropped(surf, W, Hf, path); return True
