@@ -144,6 +144,9 @@ def main():
     for f in FIX:   # the hand fix replaces whatever Wikidata gave for that item
         ents = [e for e in ents if e['q'] != f['q']]; ents.append(f); rep.append(f"fixed by hand: {f['ru']} → {f['region']} ({f['lat']}, {f['lon']})")
     ents = [e for e in ents if e.get('ru')]   # an item without a Russian name is not shown
+    for e in ents:   # one form for the Uzbek names of districts: «… tumani» (Wikidata has «Yakkasaroy», «Mirobod» next to «Olmazor tumani»)
+        if e['kind'] in ('district', 'city_district') and e['ru'].endswith(' район') and not re.search(r'tumani$', e['uz'] or ''):
+            e['uz'] = re.sub(r'\s+(tumani|tuman)$', '', (e['uz'] or e['ru']).strip()) + ' tumani'
     # 3. the elevation of every point: Copernicus GLO-90 (AWS open data)
     import rasterio
     cache = {}
