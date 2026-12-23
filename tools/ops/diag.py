@@ -108,6 +108,16 @@ def diag():
         by = {}
         for x in rows: d = x['dimensions']['date']; by.setdefault(d, {}); by[d][x['dimensions']['status']] = by[d].get(x['dimensions']['status'], 0) + x['sum']['requests']
         for d in sorted(by): print(f'  {d}: ' + ', '.join(f'{k} {v}' for k, v in sorted(by[d].items())))
+    section('Workers analytics: the last 3 hours by 10 minutes (requests by status, errors)')
+    q2 = {'query': '''query($a:String!,$s:Time!,$u:Time!){viewer{accounts(filter:{accountTag:$a}){workersInvocationsAdaptive(limit:500,filter:{scriptName:"osmon-bot",datetime_geq:$s,datetime_leq:$u},orderBy:[datetimeTenMinutes_ASC]){sum{requests errors} dimensions{datetimeTenMinutes status}}}}}''',
+          'variables': {'a': A, 's': (now - dt.timedelta(hours=3)).strftime('%Y-%m-%dT%H:%M:%SZ'), 'u': until}}
+    g2 = requests.post(CF + '/graphql', headers=H, json=q2, timeout=60).json()
+    rows2 = (((g2.get('data') or {}).get('viewer') or {}).get('accounts') or [{}])[0].get('workersInvocationsAdaptive') if g2.get('data') else None
+    if rows2 is None: print('  analytics:', str(g2.get('errors'))[:300])
+    else:
+        by = {}
+        for x in rows2: d = x['dimensions']['datetimeTenMinutes'][11:16]; by.setdefault(d, []).append(f"{x['dimensions']['status']} {x['sum']['requests']}" + (f" (errors {x['sum']['errors']})" if x['sum']['errors'] else ''))
+        for d in sorted(by): print(f'  {d} UTC: ' + ', '.join(by[d]))
     section('Telegram')
     if not TT: print('  no bot token secret in GitHub (TELEGRAM_BOT_TOKEN): the webhook and the command lists are checked by the bot itself after the update'); return
     tg = lambda m, **b: requests.post(f'https://api.telegram.org/bot{TT}/{m}', json=b, timeout=30).json()
