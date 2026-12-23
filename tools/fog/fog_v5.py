@@ -23,11 +23,11 @@ from fog_v4 import W, H, FPS, TOP, BOT, PANEL, MAPW, VALLEY, fit_bb, region_bb, 
 
 NOTE = {'ru': 'Материал подготовлен Osmon на основе метеорологических моделей и доступных наблюдений. Не является официальным прогнозом Узгидромета.',
         'uz': 'Material Osmon tomonidan meteorologik modellar va mavjud kuzatuvlar asosida tayyorlangan. O‘zgidrometning rasmiy prognozi hisoblanmaydi.'}
-X5 = {'ru': dict(vis_fc='Видимость по прогнозу GFS', ifs='IFS: риск', aifs='AIFS', aifs_no='AIFS: нет шага (6 ч)', gfs_no='GFS: нет данных', yes='туман', no='нет тумана',
-                 upd='Обновление данных', fc_lbl='ПРОГНОЗ', sat_leg='Спутник Meteosat-9 «Туман»: светлые и жёлто-зелёные участки — туман или низкая облачность',
+X5 = {'ru': dict(vis_fc='Видимость по прогнозу GFS', gfs_clear='более 10 км (тумана нет)', ifs='IFS: риск', aifs='AIFS', aifs_no='AIFS: нет шага (6 ч)', gfs_no='GFS: нет данных', yes='туман', no='нет тумана',
+                 upd='Обновление данных', fc_lbl='ПРОГНОЗ', sat_leg='Спутник Meteosat-9 «Туман»: светлые и жёлто-зелёные — туман или низкая облачность; розовые — ясно',
                  st='станция', ap='аэропорт', obs_only='Наблюдается, но модель туман не прогнозирует'),
-      'uz': dict(vis_fc='GFS prognozi bo‘yicha ko‘rinish', ifs='IFS: xavf', aifs='AIFS', aifs_no='AIFS: qadam yo‘q (6 soat)', gfs_no='GFS: ma’lumot yo‘q', yes='tuman', no='tuman yo‘q',
-                 upd='Ma’lumotlar yangilanishi', fc_lbl='PROGNOZ', sat_leg='Meteosat-9 «Tuman»: och va sariq-yashil joylar — tuman yoki past bulutlar',
+      'uz': dict(vis_fc='GFS prognozi bo‘yicha ko‘rinish', gfs_clear='10 km dan ortiq (tuman yo‘q)', ifs='IFS: xavf', aifs='AIFS', aifs_no='AIFS: qadam yo‘q (6 soat)', gfs_no='GFS: ma’lumot yo‘q', yes='tuman', no='tuman yo‘q',
+                 upd='Ma’lumotlar yangilanishi', fc_lbl='PROGNOZ', sat_leg='Meteosat-9 «Tuman»: och va sariq-yashil — tuman yoki past bulutlar; pushti — ochiq osmon',
                  st='stansiya', ap='aeroport', obs_only='Kuzatilmoqda, lekin model tuman bashorat qilmayapti')}
 TASHKENT = (69.28, 41.31)
 
@@ -93,7 +93,7 @@ class Painter(V4.Painter):
             h = map_coordinates(hs, [fi, fj], order=1, mode='nearest'); h0 = math.sin(alt)
             shade = np.clip((h0 - h) * 1.6, 0, 1); light = np.clip((h - h0) * 1.2, 0, 1)
             out = np.zeros(h.shape + (4,), np.uint8)
-            a = (shade * 0.22 * 255).astype(np.uint8); out[..., 0] = (0.30 * a).astype(np.uint8); out[..., 1] = (0.25 * a).astype(np.uint8); out[..., 2] = (0.20 * a).astype(np.uint8); out[..., 3] = a
+            a = (shade * 0.13 * 255).astype(np.uint8); out[..., 0] = (0.30 * a).astype(np.uint8); out[..., 1] = (0.25 * a).astype(np.uint8); out[..., 2] = (0.20 * a).astype(np.uint8); out[..., 3] = a
             self.relief = np.ascontiguousarray(out)
 
     def under(self, c, sx, sy, s):
@@ -107,7 +107,7 @@ class Painter(V4.Painter):
         if fr['part'] == 1 and self.sat is not None:   # the satellite's own legend, on the map
             w = 1300; x0, y0 = 50, H - BOT - 110; c.rectangle(x0, y0, w, 74); c.set_source_rgba(1, 1, 1, 0.92); c.fill()
             ims = cairo.ImageSurface.create_for_data(bytearray(self.sat[:40, :120].copy().tobytes()), cairo.FORMAT_ARGB32, 120, 40, 120 * 4) if False else None
-            for i, col in enumerate([(0.93, 0.93, 0.80), (0.80, 0.85, 0.45), (0.85, 0.45, 0.60)]):
+            for i, col in enumerate([(0.93, 0.93, 0.80), (0.80, 0.85, 0.45), (0.85, 0.55, 0.65)]):
                 c.rectangle(x0 + 16 + i * 44, y0 + 18, 38, 38); c.set_source_rgb(*col); c.fill()
             for j, ln in enumerate(self.wrap(c, self.X5['sat_leg'], 26, w - 180)[:2]): self.text(c, ln, x0 + 160, y0 + 32 + j * 32, 26, rgb=(0.20, 0.25, 0.33))
 
@@ -141,7 +141,8 @@ class Painter(V4.Painter):
         self.text(c, 'ECMWF IFS 0,1° · ' + X['poss'], x + 52, y, 26, rgb=(0.40, 0.46, 0.55), maxw=w - 52); y += 54
         g, a = self.region_stats(z, k)
         self.text(c, X5['vis_fc'], x, y, 26, True, rgb=(0.40, 0.46, 0.55)); y += 42
-        self.text(c, (f"{self.vs(int(round(g[0], -1)))} … {self.vs(int(round(g[1], -1)))}" if g else X5['gfs_no']), x, y, 34, True, rgb=(0.08, 0.14, 0.23)); y += 44
+        gt = X5['gfs_no'] if not g else (X5['gfs_clear'] if g[0] >= 10000 else f"{self.vs(int(round(g[0], -1)))} … {self.vs(int(round(min(g[1], 10000), -1)))}" + (' +' if g[1] > 10000 else ''))
+        self.text(c, gt, x, y, 34, True, rgb=(0.08, 0.14, 0.23), maxw=w); y += 44
         self.text(c, (f"{X5['aifs']}: {X5['yes'] if a else X5['no']}" if a is not None else X5['aifs_no']), x, y, 28, rgb=(0.30, 0.36, 0.45)); y += 56
         self.text(c, X['dist'], x, y, 26, True, rgb=(0.40, 0.46, 0.55)); y += 44
         ds = [self.dname[d] for d in z['districts']]; txt = ', '.join(ds[:8]) + (' ' + X['more'].format(n=len(ds) - 8) if len(ds) > 8 else '')
