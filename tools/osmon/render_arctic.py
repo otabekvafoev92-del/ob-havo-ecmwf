@@ -15,10 +15,10 @@ COLD = (0.13, 0.47, 0.80); COLD2 = (0.29, 0.62, 0.88); GOLD = (0.95, 0.70, 0.22)
 MON = {'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
        'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr']}
 WDL = {'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], 'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba']}
-TX = {'ru': dict(t='Прогноз на 14 дней', day='День', mm_='Мин. / макс., °C', night='Ночью', dayt='Днём', pr='Осадки', wind='Ветер', unc='Повышенная неопределённость', mm='мм', ms='м/с',
+TX = {'ru': dict(t='Прогноз на 14 дней', day='День', mm_='Мин. / макс., °C', night='Ночью', dayt='Днём', win='Ночью — с 21:00 до 09:00, днём — с 09:00 до 21:00 (UTC+5); прочерк — ночь уже прошла', pr='Осадки', wind='Ветер', unc='Повышенная неопределённость', mm='мм', ms='м/с',
                  below='Ниже 0 °C', above='Выше 0 °C', scale='Единая шкала', src='ECMWF IFS', run='прогон', upd='обновлено', res2='резервная сетка',
                  note='Модельный прогноз для центра района. Не является официальным прогнозом Узгидромета.'),
-      'uz': dict(t='14 kunlik prognoz', day='Kun', mm_='Min. / maks., °C', night='Kechasi', dayt='Kunduzi', pr='Yog‘in', wind='Shamol', unc='Noaniqlik yuqoriroq', mm='mm', ms='m/s',
+      'uz': dict(t='14 kunlik prognoz', day='Kun', mm_='Min. / maks., °C', night='Kechasi', dayt='Kunduzi', win='Kechasi — 21:00 dan 09:00 gacha, kunduzi — 09:00 dan 21:00 gacha (UTC+5); chiziqcha — tun o‘tib ketgan', pr='Yog‘in', wind='Shamol', unc='Noaniqlik yuqoriroq', mm='mm', ms='m/s',
                  below='0 °C dan past', above='0 °C dan yuqori', scale='Umumiy shkala', src='ECMWF IFS', run='hisob', upd='yangilandi', res2='zaxira to‘ri',
                  note='Tuman markazi uchun model prognozi. O‘zgidrometning rasmiy prognozi hisoblanmaydi.')}
 
@@ -132,9 +132,10 @@ def frame(P, L, t=None):
     # the legend and the source
     rrect(ctx, 36, 1400, W - 72, 86, 22); ctx.set_source_rgba(1, 1, 1, 0.65); ctx.fill()
     ctx.set_line_cap(cairo.LINE_CAP_ROUND); ctx.set_line_width(8)
-    ctx.set_source_rgb(*COLD2); ctx.move_to(72, 1443); ctx.line_to(112, 1443); ctx.stroke(); text(ctx, X['below'], 124, 1450, 19, (0.20, 0.36, 0.55), True)
-    ctx.set_source_rgb(*GOLD); ctx.move_to(292, 1443); ctx.line_to(332, 1443); ctx.stroke(); text(ctx, X['above'], 344, 1450, 19, (0.20, 0.36, 0.55), True)
-    text(ctx, f"{X['scale']}: {deg(lo).rstrip('°')}…{deg(hi).rstrip('°')} °C", W - 66, 1450, 19, SUB, False, 'r')
+    ctx.set_source_rgb(*COLD2); ctx.move_to(72, 1431); ctx.line_to(112, 1431); ctx.stroke(); text(ctx, X['below'], 124, 1438, 19, (0.20, 0.36, 0.55), True)
+    ctx.set_source_rgb(*GOLD); ctx.move_to(292, 1431); ctx.line_to(332, 1431); ctx.stroke(); text(ctx, X['above'], 344, 1438, 19, (0.20, 0.36, 0.55), True)
+    text(ctx, f"{X['scale']}: {deg(lo).rstrip('°')}…{deg(hi).rstrip('°')} °C", W - 66, 1438, 19, SUB, False, 'r')
+    text(ctx, X['win'], 72, 1471, 16, SUB)
     m = P['meta']; run = dt.datetime.fromisoformat(m['run'].replace('Z', '')); made = dt.datetime.fromisoformat(m['made'].replace('Z', '')) + dt.timedelta(hours=5)
     res = '0,1°' if m['res'] == '0p1' else f"0,25° ({X['res2']})"
     text(ctx, f"{X['src']} {res} · {X['run']} {dname(run.date(), L)} {run:%H} UTC · {X['upd']} {dname(made.date(), L)} {made:%H:%M} (UTC+5)", 54, 1526, 18, INK, True)
