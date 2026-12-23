@@ -94,7 +94,7 @@ def analyse(G, V, obs=None, Z=None):
             regs.append(dict(r=rid, cells=int(m.sum()), lv=int(lv), districts=[d for d, _ in sorted(ds.items(), key=lambda x: -x[1])],
                              xy=np.column_stack([X[m], Y[m]]).tolist()))
         regs.sort(key=lambda x: -x['cells'])
-        I.append(dict(k=k, share=float(100 * keep.sum() / inside.sum()), regions=regs[:3], cells={x['r']: x['cells'] for x in regs}))
+        I.append(dict(k=k, share=float(100 * keep.sum() / inside.sum()), regions=regs[:3], all=regs, cells={x['r']: x['cells'] for x in regs}))
     # per region over the 24 h: first interval, the interval of most fog, the end of the last one
     life = {}
     for it in I:
@@ -259,14 +259,14 @@ class Painter:
         cx, cy, s = fr['cam']; S = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); c = cairo.Context(S)
         mx, my = MAPW / 2, TOP + (H - TOP - BOT) / 2
         sx = lambda x: mx + (x - cx) * s; sy = lambda y: my - (y - cy) * s
-        c.set_source_rgb(0.905, 0.922, 0.937); c.paint()
+        c.set_source_rgb(*getattr(self, 'BG', (0.905, 0.922, 0.937))); c.paint()
         c.save(); c.rectangle(0, TOP, MAPW, H - TOP - BOT); c.clip()
         def path(xy, close=False):
             c.move_to(sx(xy[0, 0]), sy(xy[0, 1]))
             for x, y in xy[1:]: c.line_to(sx(x), sy(y))
             if close: c.close_path()
         for r in self.G.uz: path(r, True)
-        c.set_source_rgb(0.985, 0.985, 0.98); c.fill()
+        c.set_source_rgb(*getattr(self, 'LAND', (0.985, 0.985, 0.98))); c.fill()
         if hasattr(self, 'under'): self.under(c, sx, sy, s)   # v5: the relief
         # the fog (inside Uzbekistan)
         c.save()
@@ -276,7 +276,9 @@ class Painter:
         for lvl, polys in enumerate(self.fog_bands(fr['fld'])):
             if lvl > 2 or not polys: continue
             for p in polys: path(p, True)
-            _, col, al = RISK[lvl]; c.set_source_rgba(*col, al); c.fill()
+            _, col, al = RISK[lvl]; c.set_source_rgba(*col, al); c.fill_preserve()
+            if getattr(self, 'SOFT', False): c.set_source_rgba(*col, al * 0.35); c.set_line_width(10); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()   # a soft edge: a veil, not a stamp
+            else: c.new_path()
         c.set_fill_rule(cairo.FILL_RULE_WINDING)
         c.restore()
         km = 1 / s; zr = s / self.ov_s

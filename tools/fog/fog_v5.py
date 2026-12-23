@@ -25,60 +25,106 @@ NOTE = {'ru': 'Материал подготовлен Osmon на основе �
         'uz': 'Material Osmon tomonidan meteorologik modellar va mavjud kuzatuvlar asosida tayyorlangan. O‘zgidrometning rasmiy prognozi hisoblanmaydi.'}
 X5 = {'ru': dict(vis_fc='Видимость по прогнозу GFS', gfs_clear='более 10 км (тумана нет)', ifs='IFS: риск', aifs='AIFS', aifs_no='AIFS: нет шага (6 ч)', gfs_no='GFS: нет данных', yes='туман', no='нет тумана',
                  upd='Обновление данных', fc_lbl='ПРОГНОЗ', sat_leg='Спутник Meteosat-9 «Туман»: светлые и жёлто-зелёные — туман или низкая облачность; розовые — ясно',
-                 st='станция', ap='аэропорт', obs_only='Наблюдается, но модель туман не прогнозирует'),
+                 st='станция', ap='аэропорт', obs_only='Наблюдается, но модель туман не прогнозирует', lg_fog='Подтверждённый туман — наблюдение (FG)', lg_mist='Дымка — наблюдение (BR), не туман', lg_sat='Низкая облачность или туман — спутник', lg_risk='Риск тумана — прогноз ECMWF IFS', none_here='В этом интервале туман не ожидается'),
       'uz': dict(vis_fc='GFS prognozi bo‘yicha ko‘rinish', gfs_clear='10 km dan ortiq (tuman yo‘q)', ifs='IFS: xavf', aifs='AIFS', aifs_no='AIFS: qadam yo‘q (6 soat)', gfs_no='GFS: ma’lumot yo‘q', yes='tuman', no='tuman yo‘q',
                  upd='Ma’lumotlar yangilanishi', fc_lbl='PROGNOZ', sat_leg='Meteosat-9 «Tuman»: och va sariq-yashil — tuman yoki past bulutlar; pushti — ochiq osmon',
-                 st='stansiya', ap='aeroport', obs_only='Kuzatilmoqda, lekin model tuman bashorat qilmayapti')}
+                 st='stansiya', ap='aeroport', obs_only='Kuzatilmoqda, lekin model tuman bashorat qilmayapti', lg_fog='Tasdiqlangan tuman — kuzatuv (FG)', lg_mist='Yengil tuman — kuzatuv (BR), tuman emas', lg_sat='Past bulutlar yoki tuman — sun’iy yo‘ldosh', lg_risk='Tuman xavfi — ECMWF IFS prognozi', none_here='Bu oraliqda tuman kutilmaydi')}
 TASHKENT = (69.28, 41.31)
+hexc = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+V3.RISK[:] = [(200, hexc('#72879D'), 0.85), (500, hexc('#A3B5C7'), 0.80), (1000, hexc('#D6E0E9'), 0.90)]   # high · elevated · moderate (owner's palette, 23.12)
+LOWC = hexc('#FFFFFF')   # the satellite's low cloud / fog: white veil
 
 
-# ---------------------------------------------------------------- the camera: fog regions only, every interval
-def script(G, I, facts):
-    ov = fit_bb(G.bb, pad=0.03); seq = []; cam = ov; cur = None; seen_reg = {}
-    add = lambda dur, **d: seq.append(dict(dur=dur, **d))
-    vr = [rid_of(G, n) for n in VALLEY]; vwhole = fit_bb(region_bb(G, vr))
+# ---------------------------------------------------------------- the camera: one continuous episode per region (owner, 23.12 12:38)
+def episodes(G, I, facts):
+    """the regions to visit, in order: the Fergana valley (one zone) if it has observed fog/mist or forecast fog; then Surkhandarya; then the others
+    with forecast fog or reported fog — each once. Max 4 episodes (the rest stays on the overview)."""
+    vr = [rid_of(G, n) for n in VALLEY]
     def where(o):
         x, y = G.P.transform(o['lon'], o['lat'])
         return next((rid for rid, ps in G.paths.items() if any(p.contains_point((x, y)) for p in ps)), None)
-    obs = [o for o in facts if o['kind'] in ('fog', 'mist')]
-    # PART 1 — facts
-    add(3.5, kind='hold', cam=ov, k=0, f0=0, f1=0, reg=None, part=1)
-    if any(where(o) in vr for o in obs):
-        add(2.4, kind='fly', a=ov, b=vwhole, k=0, f0=0, f1=0, reg=None, part=1); add(5.5, kind='hold', cam=vwhole, k=0, f0=0, f1=0, reg=None, part=1, view='valley'); cam = vwhole
-    for r in [r for r in dict.fromkeys(where(o) for o in obs if o['kind'] == 'fog') if r is not None and r not in vr][:2]:
-        c = fit_bb(region_bb(G, [r])); add(2.2, kind='fly', a=cam, b=c, k=0, f0=0, f1=0, reg=None, part=1); add(4.0, kind='hold', cam=c, k=0, f0=0, f1=0, reg=None, part=1, view=r); cam = c
-    if cam != ov: add(2.0, kind='fly', a=cam, b=ov, k=0, f0=0, f1=0, reg=None, part=1); cam = ov
-    # PART 2 — forecast
-    add(2.0, kind='hold', cam=ov, k=0, f0=0, f1=0, reg=None, part=2, banner=True)
+    fc = {}
     for it in I:
-        k = it['k']; R = it['regions'][:2]
-        if k > 0:   # the interval changes where the camera is
-            add(1.4, kind='hold', cam=cam, k=k, f0=k - 1, f1=k, reg=next((x for x in R if x['r'] == cur), None), part=2)
-        if not R:
-            if cur is not None: add(2.0, kind='fly', a=cam, b=ov, k=k, f0=k, f1=k, reg=None, part=2); cam = ov; cur = None
-            add(2.0, kind='hold', cam=ov, k=k, f0=k, f1=k, reg=None, part=2, note='none'); continue
-        R = sorted(R, key=lambda x: x['r'] != cur)   # the region the camera is on first
-        for x in R:
-            inv = x['r'] in vr; dc = fit_bb(detail_bb(G, x), pad=0.18, minw=70, minh=50)
-            if x['r'] == cur:
-                add(3.6, kind='hold', cam=cam, k=k, f0=k, f1=k, reg=x, part=2); continue
-            if x['r'] in seen_reg:   # seen before: straight to its districts
-                add(2.0, kind='fly', a=cam, b=dc, k=k, f0=k, f1=k, reg=None, part=2); add(3.8, kind='hold', cam=dc, k=k, f0=k, f1=k, reg=x, part=2)
-            else:                    # new: the whole region (the valley whole), then its districts
-                rc = vwhole if inv else fit_bb(region_bb(G, [x['r']]))
-                add(2.2 if cur is None else 2.0, kind='fly', a=cam, b=rc, k=k, f0=k, f1=k, reg=None, part=2); add(2.4, kind='hold', cam=rc, k=k, f0=k, f1=k, reg=x, part=2)
-                if dc[2] > rc[2] * 1.25: add(1.8, kind='fly', a=rc, b=dc, k=k, f0=k, f1=k, reg=x, part=2); add(4.0, kind='hold', cam=dc, k=k, f0=k, f1=k, reg=x, part=2)
-                else: dc = rc
-            cam = dc; cur = x['r']; seen_reg[x['r']] = dc
-    if cur is not None: add(2.2, kind='fly', a=cam, b=ov, k=7, f0=7, f1=7, reg=None, part=2)
-    add(3.0, kind='hold', cam=ov, k=7, f0=7, f1=7, reg=None, part=2, end=True)
+        for x in it['all']: fc[x['r']] = fc.get(x['r'], 0) + x['cells']
+    obs = {where(o) for o in facts if o['kind'] in ('fog', 'mist')}; obsfog = {where(o) for o in facts if o['kind'] == 'fog'}
+    eps = []
+    if any(r in fc or r in obs for r in vr): eps.append(('valley', vr))
+    sur = rid_of(G, 'Сурхандарьинская обл.')
+    if sur in fc or sur in obsfog: eps.append((sur, [sur]))
+    rest = sorted([r for r in set(fc) | obsfog if r is not None and r not in vr and r != sur], key=lambda r: -fc.get(r, 0))
+    eps += [(r, [r]) for r in rest]
+    return eps[:4]
+
+
+def zone(G, I, rids, k):
+    """the episode's zone in interval k: its foggy cells, districts and the highest risk (merged over its regions)"""
+    xs = [x for x in I[k]['all'] if x['r'] in rids]
+    if not xs: return None
+    ds = []
+    for x in sorted(xs, key=lambda x: -x['cells']): ds += [d for d in x['districts'] if d not in ds]
+    return dict(r=xs[0]['r'], rids=rids, lv=min(x['lv'] for x in xs), districts=ds, xy=sum((x['xy'] for x in xs), []), cells=sum(x['cells'] for x in xs))
+
+
+def script(G, I, facts):
+    ov = fit_bb(G.bb, pad=0.03); seq = []; cam = ov
+    add = lambda dur, **d: seq.append(dict(dur=dur, **d))
+    add(3.5, kind='hold', cam=ov, k=0, f0=0, f1=0, reg=None, part=1, ep=None)                       # Uzbekistan: the facts
+    for key, rids in episodes(G, I, facts):
+        whole = fit_bb(region_bb(G, rids)); allxy = sum((x['xy'] for it in I for x in it['all'] if x['r'] in rids), [])
+        if allxy:   # the closer view: where the fog of the whole 24 h is, with its districts — one framing for the episode
+            P = np.array(allxy); det = fit_bb((P[:, 0].min(), P[:, 1].min(), P[:, 0].max(), P[:, 1].max()), pad=0.20, minw=80, minh=55)
+            if det[2] < whole[2] * 1.3: det = whole
+        else: det = whole
+        ep = dict(key=key, rids=rids)
+        add(2.4, kind='fly', a=cam, b=whole, k=0, f0=0, f1=0, reg=None, part=1, ep=ep)
+        add(3.2, kind='hold', cam=whole, k=0, f0=0, f1=0, reg=None, part=1, ep=ep, view=key)          # the facts in the region
+        if det is not whole: add(1.8, kind='fly', a=whole, b=det, k=0, f0=0, f1=0, reg=zone(G, I, rids, 0), part=2, ep=ep)
+        for k in range(8):                                                                             # the 24 hours, in place
+            z = zone(G, I, rids, k)
+            add(1.0 if k else 0.6, kind='hold', cam=det, k=k, f0=max(0, k - 1), f1=k, reg=z, part=2, ep=ep, note=None if z else 'none')
+            add(1.9, kind='hold', cam=det, k=k, f0=k, f1=k, reg=z, part=2, ep=ep, note=None if z else 'none')
+        cam = det
+    add(2.4, kind='fly', a=cam, b=ov, k=7, f0=7, f1=7, reg=None, part=2, ep=None)
+    add(3.0, kind='hold', cam=ov, k=7, f0=7, f1=7, reg=None, part=2, ep=None, end=True)                # the final map
     return seq, ov
+
+
+def frames_of(seq):
+    out = []; per = {}
+    for j, s in enumerate(seq):
+        if s['part'] == 2 and s.get('ep') is not None: per[(id(s['ep']), s['k'])] = per.get((id(s['ep']), s['k']), 0) + int(round(s['dur'] * FPS))
+    done = {}
+    for s in seq:
+        n = int(round(s['dur'] * FPS))
+        for i in range(n):
+            f = i / max(1, n - 1); e = ease(f)
+            cam = s['cam'] if s['kind'] == 'hold' else lerp_cam(s['a'], s['b'], e)
+            fld = s['f0'] + (s['f1'] - s['f0']) * ease(min(1, i / max(1, min(n, FPS) - 1)))
+            key = (id(s['ep']), s['k']) if s.get('ep') is not None else None
+            if s['part'] == 2 and key in per: dk = done.get(key, 0); done[key] = dk + 1; ptr = s['k'] + dk / max(1, per[key])
+            else: ptr = 8.0 if s.get('end') or (s['part'] == 2 and s.get('ep') is None) else 0.0
+            out.append(dict(cam=cam, fld=fld, k=s['k'], reg=s['reg'], ra=1.0, note=s.get('note'), ptr=ptr, part=s['part'], view=s.get('view'),
+                            banner=False, bf=f, ep=s.get('ep'), end=s.get('end', False) or (s['part'] == 2 and s.get('ep') is None)))
+    return out
 
 
 class Painter(V4.Painter):
     def __init__(self, G, Fi, I, life, L, start, run_label, facts, sat, sat_time, obs_time, Z, gfs, aifs, mm):
         super().__init__(G, Fi, I, life, L, start, run_label, facts, sat, sat_time, obs_time)
         self.X5 = X5[L]; self.gfs, self.aifs, self.mm = gfs, aifs, mm; self._rs = {}
+        self.BG, self.LAND, self.SOFT = hexc('#E9ECF0'), hexc('#F5F6F8'), True
+        self.sat = None
+        if sat is not None:   # the satellite INTERPRETED: only the low cloud / fog signature of the «Fog» RGB (aqua to yellow-green), not every cloud
+            from scipy.ndimage import map_coordinates, gaussian_filter
+            R, Gc, B, A = [sat[..., i].astype(float) for i in range(4)]
+            m = (A > 0) & (Gc > R + 10) & (Gc >= B - 10) & (Gc > 110)
+            m = gaussian_filter(m.astype(float), 1.0)
+            RX, RY = np.meshgrid(self.rx, self.ry); lo, la = G.P.transform(RX, RY, direction='INVERSE')
+            la0, lo0, la1, lo1 = 36.0, 55.0, 46.5, 75.0; hh, ww = m.shape
+            mm_ = map_coordinates(m, [(la1 - la) / (la1 - la0) * (hh - 1), (lo - lo0) / (lo1 - lo0) * (ww - 1)], order=1, mode='constant')
+            a = np.clip((mm_ - 0.25) / 0.5, 0, 1) * 0.70; out = np.zeros(mm_.shape + (4,), np.uint8)
+            for ch in range(3): out[..., ch] = (255 * a).astype(np.uint8)
+            out[..., 3] = (255 * a).astype(np.uint8); self.sat = np.ascontiguousarray(out); self.sat_share = float((m > 0.5).mean())
         for r in G.regions:   # a region without its own polygon (Tashkent city): its real place, never the frame's centre
             if not r['rings'] and r['name']['ru'].startswith('Ташкент'): self.rlab[r['id']] = tuple(G.P.transform(*TASHKENT))
         self.marks = [o for o in self.marks if True]
@@ -104,12 +150,22 @@ class Painter(V4.Painter):
 
     def stations(self, c, sx, sy, fr, zr=1.0):
         super().stations(c, sx, sy, fr, zr)
-        if fr['part'] == 1 and self.sat is not None:   # the satellite's own legend, on the map
-            w = 1300; x0, y0 = 50, H - BOT - 110; c.rectangle(x0, y0, w, 74); c.set_source_rgba(1, 1, 1, 0.92); c.fill()
-            ims = cairo.ImageSurface.create_for_data(bytearray(self.sat[:40, :120].copy().tobytes()), cairo.FORMAT_ARGB32, 120, 40, 120 * 4) if False else None
-            for i, col in enumerate([(0.93, 0.93, 0.80), (0.80, 0.85, 0.45), (0.85, 0.55, 0.65)]):
-                c.rectangle(x0 + 16 + i * 44, y0 + 18, 38, 38); c.set_source_rgb(*col); c.fill()
-            for j, ln in enumerate(self.wrap(c, self.X5['sat_leg'], 26, w - 180)[:2]): self.text(c, ln, x0 + 160, y0 + 32 + j * 32, 26, rgb=(0.20, 0.25, 0.33))
+        X5 = self.X5; items = [('fog', X5['lg_fog']), ('mist', X5['lg_mist'])] + ([('sat', X5['lg_sat'])] if fr['part'] == 1 and self.sat is not None else []) + ([('risk', X5['lg_risk'])] if fr['part'] == 2 else [])
+        x0, y0 = 40, H - BOT - 30 - 52 * len(items); c.rectangle(x0, y0 - 14, 760, 52 * len(items) + 20); c.set_source_rgba(1, 1, 1, 0.9); c.fill()
+        for i, (kd, t) in enumerate(items):
+            yy = y0 + 22 + 52 * i; c.new_path()
+            if kd == 'fog': c.rectangle(x0 + 20, yy - 13, 26, 26); c.set_source_rgb(0.05, 0.16, 0.42); c.fill()
+            elif kd == 'mist': c.arc(x0 + 33, yy, 13, 0, 2 * math.pi); c.set_source_rgb(0.45, 0.52, 0.62); c.fill()
+            elif kd == 'sat': c.rectangle(x0 + 14, yy - 16, 40, 32); c.set_source_rgb(1, 1, 1); c.fill_preserve(); c.set_source_rgb(0.62, 0.66, 0.72); c.set_line_width(2); c.set_dash([6, 4]); c.stroke(); c.set_dash([])
+            else:
+                for j, (_, col, al) in enumerate(reversed(V3.RISK)): c.rectangle(x0 + 10 + j * 18, yy - 14, 18, 28); c.set_source_rgb(*col); c.fill()
+            self.text(c, t, x0 + 76, yy + 10, 28, rgb=(0.15, 0.20, 0.30), maxw=670)
+
+    def ep_life(self, rids):
+        ks = [it['k'] for it in self.I if any(x['r'] in rids for x in it['all'])]
+        if not ks: return dict(first=0, last=0, peak=0)
+        pk = max(ks, key=lambda k: sum(x['cells'] for x in self.I[k]['all'] if x['r'] in rids))
+        return dict(first=ks[0], last=ks[-1], peak=pk)
 
     def wxname(self, o):
         n = super().wxname(o); code = (o.get('wx') or '').strip()
@@ -129,13 +185,21 @@ class Painter(V4.Painter):
         self._rs[key] = (g, a); return g, a
 
     def panel_fc(self, c, fr):
-        X, X5 = self.X, self.X5; z = fr['reg']; k = fr['k']
-        if z is None: return super().panel_fc(c, fr)
+        X, X5 = self.X, self.X5; z = fr['reg']; k = fr['k']; ep = fr.get('ep')
+        if z is None and ep is None: return super().panel_fc(c, fr)
+        title = self.X4['valley'] if ep and ep['key'] == 'valley' else self.rname[(z or {'r': ep['rids'][0]})['r']]
+        if z is None:
+            x0 = MAPW; c.rectangle(x0, TOP, PANEL, H - TOP - BOT); c.set_source_rgb(1, 1, 1); c.fill()
+            x = x0 + 44; y = TOP + 76; w = PANEL - 88
+            self.text(c, self.span(k), x, y, 36, True, rgb=(0.86, 0.33, 0.13), maxw=w); y += 64
+            for ln in self.wrap(c, title, 44, w, True)[:2]: self.text(c, ln, x, y, 44, True, rgb=(0.08, 0.14, 0.23)); y += 54
+            for ln in self.wrap(c, X5['none_here'], 34, w): self.text(c, ln, x, y + 20, 34, rgb=(0.30, 0.36, 0.45)); y += 46
+            return
         x0 = MAPW; c.rectangle(x0, TOP, PANEL, H - TOP - BOT); c.set_source_rgb(1, 1, 1); c.fill()
         c.move_to(x0, TOP); c.line_to(x0, H - BOT); c.set_source_rgba(*NAVY, 0.15); c.set_line_width(3); c.stroke()
         x = x0 + 44; y = TOP + 76; w = PANEL - 88
         self.text(c, self.span(k), x, y, 36, True, rgb=(0.86, 0.33, 0.13), maxw=w); y += 64
-        for ln in self.wrap(c, self.rname[z['r']], 44, w, True)[:2]: self.text(c, ln, x, y, 44, True, rgb=(0.08, 0.14, 0.23)); y += 54
+        for ln in self.wrap(c, title, 44, w, True)[:2]: self.text(c, ln, x, y, 44, True, rgb=(0.08, 0.14, 0.23)); y += 54
         y += 6; c.rectangle(x, y - 30, 38, 34); c.set_source_rgb(*RISK[z['lv']][1]); c.fill()
         self.text(c, f"{X['risk']}: {X['lv'][z['lv']]}", x + 52, y, 34, True, rgb=(0.08, 0.14, 0.23), maxw=w - 52); y += 40
         self.text(c, 'ECMWF IFS 0,1° · ' + X['poss'], x + 52, y, 26, rgb=(0.40, 0.46, 0.55), maxw=w - 52); y += 54
@@ -147,11 +211,11 @@ class Painter(V4.Painter):
         self.text(c, X['dist'], x, y, 26, True, rgb=(0.40, 0.46, 0.55)); y += 44
         ds = [self.dname[d] for d in z['districts']]; txt = ', '.join(ds[:8]) + (' ' + X['more'].format(n=len(ds) - 8) if len(ds) > 8 else '')
         for ln in self.wrap(c, txt, 32, w)[:5]: self.text(c, ln, x, y, 32, rgb=(0.12, 0.17, 0.26)); y += 42
-        y += 22; lf = self.life[z['r']]
+        y += 22; lf = self.ep_life(z.get('rids', [z['r']]))
         rows = [(X['form'], self.span(lf['first']) if lf['first'] > 0 else f"≤ {self.t(0):%H:%M}"),
                 (X['diss'], X['until'].format(t=f"{self.t(24):%H:%M} {self.day(self.t(24))}") if lf['last'] == 7 else f"{self.t(3 * lf['last'] + 3):%H:%M}")]
         for kn, v in rows: self.text(c, kn, x, y, 24, rgb=(0.40, 0.46, 0.55)); y += 36; self.text(c, v, x, y, 32, True, rgb=(0.08, 0.14, 0.23), maxw=w); y += 50
-        near = [o for o in self.facts if self.region_of(o) == z['r'] and (o['kind'] or (o.get('vis') or 1e9) < 5000)]
+        near = [o for o in self.facts if self.region_of(o) in z.get('rids', [z['r']]) and (o['kind'] or (o.get('vis') or 1e9) < 5000)]
         if near:
             y += 8; self.text(c, self.X4['near'].upper() + ' · ' + self.ttime(self.obs_time), x, y, 24, True, rgb=(0.80, 0.45, 0.10)); y += 40
             for o in sorted(near, key=lambda o: o['vis'] or 1e9)[:2]:
@@ -163,7 +227,18 @@ class Painter(V4.Painter):
         for t in self.mm: self.text(c, t, x, y, 22, rgb=(0.45, 0.50, 0.58), maxw=w); y += 30
 
     def bottom(self, c, fr):
+        ep = fr.get('ep'); keep = fr['reg']
+        if ep is not None and fr['reg'] is None: fr = dict(fr, reg=dict(r=ep['rids'][0], rids=ep['rids']))
+        if fr['reg'] is not None:   # the share of the episode's own territory (the valley = its three regions)
+            rids = fr['reg'].get('rids', [fr['reg']['r']]); tot = sum(self.rcells.get(r, 0) for r in rids) or 1
+            self._rc_backup = self.rcells; self.rcells = dict(self.rcells, **{rids[0]: tot})
+            for it in self.I: it['_c'] = it['cells']; it['cells'] = dict(it['cells'], **{rids[0]: sum(it['cells'].get(r, 0) for r in rids)})
+            if len(rids) > 1: self._nm = self.rname[rids[0]]; self.rname[rids[0]] = self.X4['valley']
         super().bottom(c, fr)
+        if fr['reg'] is not None:
+            self.rcells = self._rc_backup
+            for it in self.I: it['cells'] = it.pop('_c')
+            if len(rids) > 1: self.rname[rids[0]] = self._nm
         X5 = self.X5; y0 = H - BOT; x0, x1 = 560, W - 330; base, topy = y0 + 285, y0 + 100
         mx = max(0.5, max(it['share'] for it in self.I) * 1.2)
         for v in (0, mx / 2, mx):   # a percent scale on the left of the bars
@@ -182,7 +257,7 @@ def render(args):
     gfs = np.load(data['gfs']) if data.get('gfs') else None; aifs = np.load(data['aifs']) if data.get('aifs') else None
     P = Painter(G, Fi, I, life, L, dt.datetime.fromisoformat(data['start']), data['run'][L], data['facts'], sat, data.get('sat_time'), data.get('obs_time'), Z, gfs, aifs, data['mm'][L])
     P.cells_uz = data['cells_uz']; P.rcells = {int(k): v for k, v in data['rcells'].items()}; P.src4 = data['src'][L]
-    seq, ov = script(G, I, data['facts']); P.ov_s = ov[2]; fr = V4.frames_of(seq)[i0:i1]
+    seq, ov = script(G, I, data['facts']); P.ov_s = ov[2]; fr = frames_of(seq)[i0:i1]
     enc = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgra', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                             '-vf', 'scale=1920:1080:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-maxrate', '1600k', '-bufsize', '3200k',
                             '-profile:v', 'high', '-g', '60', '-an', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
@@ -220,7 +295,7 @@ def main():
     LO, LA = np.meshgrid(LON, LAT); X, Y = G.P.transform(LO, LA); pts = np.column_stack([X.ravel(), Y.ravel()])
     cells_uz = int(sum(p.contains_points(pts).sum() for p in G.uzpaths)); rcells = {rid: int(sum(p.contains_points(pts).sum() for p in ps)) for rid, ps in G.paths.items()}
     for it in I: log('interval', it['k'], f"{it['share']:.2f}%", [(G.regions[x['r']]['name']['ru'], x['cells'], x['lv']) for x in it['regions']])
-    seq, ov = script(G, I, facts); frames = V4.frames_of(seq); n = len(frames); log(n, 'frames', round(n / FPS, 1), 's')
+    seq, ov = script(G, I, facts); frames = frames_of(seq); n = len(frames); log(n, 'frames', round(n / FPS, 1), 's')
     gfs = str(D / 'gfs.npz') if (D / 'gfs.npz').exists() else None; aifs = str(D / 'aifs.npz') if (D / 'aifs.npz').exists() else None
     if gfs: np.save(out / 'gfs.npy', np.load(gfs)['VIS']); gfs = str(out / 'gfs.npy')
     if aifs: np.save(out / 'aifs.npy', np.load(aifs)['V']); aifs = str(out / 'aifs.npy')
@@ -234,7 +309,7 @@ def main():
             P.cells_uz = cells_uz; P.rcells = rcells; P.src4 = src[L]; P.ov_s = ov[2]
             for k in map(int, a.stills.split(',')):
                 if k < n: P.frame(frames[k]).write_to_png(str(out / f'still_{L}_{k:04d}.png'))
-        json.dump([dict(i=i, part=f['part'], k=f['k'], view=f['view'], reg=f['reg']['r'] if f['reg'] else None) for i, f in enumerate(frames) if i % 30 == 0], open(out / 'timeline.json', 'w'))
+        json.dump([dict(i=i, part=f['part'], k=f['k'], ep=f['ep']['key'] if f['ep'] else None, reg=f['reg']['r'] if f['reg'] else None) for i, f in enumerate(frames) if i % 30 == 0], open(out / 'timeline.json', 'w'))
         return
     from multiprocessing import Pool
     files = {}
