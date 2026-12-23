@@ -32,7 +32,8 @@ test('the path: main menu → districts → region → place → card with the a
     calls = []; await onCallback(E, cb(`D:${L}`)); assert.ok(kbs().includes(`Dr:${L}:r1`), 'regions'); assert.ok(!/готовится|tayyorlanmoqda/i.test(txt()));
     calls = []; await onCallback(E, cb(`Dr:${L}:r1`)); assert.ok(kbs().includes(`Dp:${L}:r1-city_andijon`), 'places');
     calls = []; await onCallback(E, cb(`Dp:${L}:r1-city_andijon`)); const t = txt(), kb = calls.at(-1).body.reply_markup.inline_keyboard;
-    assert.ok(!bad(t), t); assert.match(t, L === 'ru' ? /Андижан[\s\S]*ощущается[\s\S]*Ветер[\s\S]*порывы[\s\S]*Влажность[\s\S]*Давление на уровне моря[\s\S]*Облачность[\s\S]*Осадки за сегодня[\s\S]*Снежный покров[\s\S]*ECMWF IFS 0,1°[\s\S]*прогон/ : /Andijon[\s\S]*his qilinadi[\s\S]*Shamol/);
+    assert.ok(!bad(t), t); assert.match(t, L === 'ru' ? /Андижан[\s\S]*ощущается[\s\S]*Ветер[\s\S]*порывы[\s\S]*Влажность[\s\S]*Давление на уровне моря[\s\S]*Облачность[\s\S]*Осадки за сегодня[\s\S]*Снежный покров/ : /Andijon[\s\S]*his qilinadi[\s\S]*Shamol/);
+    assert.ok(!/ECMWF|Узгидромет|O‘zgidromet/.test(t), 'the model line and the note: not for users');
     assert.deepEqual(kb.map(r => r.length), [3, 2, 2, 2, 2, 2]);
     assert.deepEqual(kb.slice(0, 4).flat().map(x => x.callback_data.split(':').pop()), ['h72', 'd7', 'd14', 'mg', 'pr', 'wd', 'fg', 'sn', 's48']);
     assert.deepEqual(kb[5].map(x => x.callback_data), [`Dr:${L}:r1`, `h:${L}`]);
@@ -91,4 +92,10 @@ test('the 48-hour professional summary: one text message, the approved structure
     assert.match(t, /Узгидромет|O‘zgidromet/); assert.match(t, /@osmon_obhavo$/); assert.ok(!bad(t), t); assert.ok(t.length < 4096);
     const kb = c.body.reply_markup.inline_keyboard; assert.deepEqual(kb.map(r => r.map(x => x.callback_data)), [[`Dk:${L}:r1-city_andijon:d7`], [`Dp:${L}:r1-city_andijon`, `h:${L}`]]);
   }
+});
+
+test('the model line and the Uzhydromet note under the texts: for the admin only', async () => {
+  const { db, env: E } = env(); db.exec("INSERT INTO meta VALUES ('admin', '5')");
+  calls = []; await onCallback(E, cb('Dp:uz:r1-city_andijon')); assert.match(txt(), /ECMWF IFS modeli 0,1° · hisob[\s\S]*O‘zgidromet/);
+  calls = []; await onCallback(E, cb('Dk:ru:r1-city_andijon:pr')); assert.match(txt(), /Модель ECMWF IFS 0,1°/);
 });

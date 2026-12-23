@@ -909,7 +909,7 @@ function footerLine(meta, L) {
   const z = n => String(n).padStart(2, '0'), r = new Date(run);
   return `<i>${D.src} ${res} · ${D.run} ${ldate(run - TZ * 3600e3 + TZ * 3600e3, L)} ${z(r.getUTCHours())} UTC · ${D.upd} ${ldate(made, L)} ${lhm(made)}</i>` + (Date.now() - made > 30 * 3600e3 ? '\n' + D.old : '');
 }
-export function cardText(P, meta, L) {
+export function cardText(P, meta, L, admin = false) {
   const D = DT[L], S = P.series, j = nowIdx(S), t = locMs(S.t[j]), T = S.T[j], W = S.W[j];
   const loc = new Date(Date.now() + TZ * 3600e3), today = loc.toISOString().slice(0, 10), h = loc.getUTCHours();
   const inWin = (i, a, b) => { const x = locMs(S.t[i]); return x > a && x <= b; };
@@ -926,14 +926,14 @@ export function cardText(P, meta, L) {
     `💧 ${D.hum} ${S.RH[j]} %`, `🧭 ${D.pres}: ${Math.round(S.MSL[j])} ${D.hpa} (${Math.round(S.MSL[j] * 0.75006)} ${D.mmhg})`,
     `☁️ ${D.cloud} ${S.C[j]} % (${D.low} ${S.LC[j]} %)`,
     `🌧 ${D.prDay}: ${n1(pToday)} ${D.mm}${pToday >= 0.1 ? (sToday >= 0.7 * pToday ? ` (${DT[L].pr.snow})` : sToday >= 0.2 * pToday ? ` (${DT[L].pr.mix})` : ` (${DT[L].pr.rain})`) : ''}`,
-    `❄️ ${D.snow}: ${S.SD[j] >= 1 ? `${S.SD[j]} ${D.cm}` : D.none}`, '', footerLine(meta, L), D.note];
+    `❄️ ${D.snow}: ${S.SD[j] >= 1 ? `${S.SD[j]} ${D.cm}` : D.none}`, ...(admin ? ['', footerLine(meta, L), D.note] : [])];
   return lines.join('\n');
 }
 function cardKb(L, id, saved) {
   const B = DT[L].b, c = k => b(B[k], `Dk:${L}:${id}:${k}`);
   return [[c('h72'), c('d7'), c('d14')], [c('mg'), c('pr')], [c('wd'), c('fg')], [c('sn'), c('s48')], [b(saved ? B.saved : B.save, `Ds:${L}:${id}`), b(B.daily, `Dd:${L}:${id}`)], nav(L, `Dr:${L}:${id.split('-')[0]}`)];
 }
-function h72Text(P, meta, L) {
+function h72Text(P, meta, L, admin = false) {
   const S = P.series, j = nowIdx(S), out = [`🕒 <b>${esc(P.name[L])}</b> · ${L === 'ru' ? '72 часа, шаг 3 часа' : '72 soat, qadam 3 soat'}`]; let cur = '';
   for (let i = j; i < Math.min(S.t.length, j + 25); i++) {
     const t = locMs(S.t[i]), d = S.t[i].slice(0, 10);
@@ -941,37 +941,37 @@ function h72Text(P, meta, L) {
     const k = skyKind(S.C[i], S.P[i], S.S[i], S.pt[i], 3, vis(S.T[i], S.Td[i], S.W[i], S.LC[i]), S.T[i]);
     out.push(`${lhm(t)}  ${dg(S.T[i])}  ${SKYN[L][k].split(' ')[0]} ${S.P[i] >= 0.1 ? n1(S.P[i]) + ' ' + DT[L].mm + ', ' : ''}${Math.round(S.W[i])} ${DT[L].ms}`);
   }
-  return out.join('\n') + '\n\n' + footerLine(meta, L);
+  return out.join('\n') + (admin ? '\n\n' + footerLine(meta, L) : '');
 }
-function prText(P, meta, L) {
+function prText(P, meta, L, admin = false) {
   const D = DT[L], S = P.series, j = nowIdx(S), by = {};
   for (let i = j + 1; i < Math.min(S.t.length, j + 25); i++) { const d = S.t[i].slice(0, 10); const o = by[d] || (by[d] = { p: 0, s: 0, mx: 0, t: locMs(S.t[i]) }); o.p += S.P[i]; o.s += S.S[i]; o.mx = Math.max(o.mx, S.P[i]); }
   const typ = (p, s) => p < 0.1 ? D.pr.no : s >= 0.7 * p ? D.pr.snow : s >= 0.2 * p ? D.pr.mix : D.pr.rain;
   const a = Object.values(by).map(o => `• ${ldate(o.t, L)}: ${n1(o.p)} ${D.mm} — ${typ(o.p, o.s)}${o.mx >= 0.1 ? ` (${D.pr.max3} ${n1(o.mx)})` : ''}`);
   const b7 = P.days.slice(0, 7).map(d => `• ${ldate(Date.parse(d.d + 'T12:00:00Z') - TZ * 3600e3, L)}: ${n1(d.p)} ${D.mm}${d.p >= 0.1 ? ' — ' + typ(d.p, d.s) : ''}`);
-  return `${D.pr.head} · ${esc(P.name[L])}\n\n${D.pr.h72}\n${a.join('\n')}\n\n${D.pr.d7}\n${b7.join('\n')}\n\n${footerLine(meta, L)}`;
+  return `${D.pr.head} · ${esc(P.name[L])}\n\n${D.pr.h72}\n${a.join('\n')}\n\n${D.pr.d7}\n${b7.join('\n')}${admin ? '\n\n' + footerLine(meta, L) : ''}`;
 }
-function wdText(P, meta, L) {
+function wdText(P, meta, L, admin = false) {
   const D = DT[L], S = P.series, j = nowIdx(S), by = {};
   for (let i = j; i < Math.min(S.t.length, j + 25); i++) { const d = S.t[i].slice(0, 10); const o = by[d] || (by[d] = { w: 0, g: 0, dir: 0, t: locMs(S.t[i]) }); if (S.W[i] > o.w) { o.w = S.W[i]; o.dir = S.D[i]; } o.g = Math.max(o.g, S.G[i] || 0); }
   const a = Object.values(by).map(o => `• ${ldate(o.t, L)}: ${L === 'ru' ? 'до' : 'gacha'} ${Math.round(o.w)} ${D.ms}, ${DIRS[L][Math.round((o.dir % 360) / 45) % 8]}, ${D.gust} ${Math.round(o.g)} ${D.ms}${o.w >= 15 || o.g >= 20 ? ' ⚠️' : ''}`);
-  return `${D.wd.head} · ${esc(P.name[L])}\n${a.join('\n')}\n\n<i>${D.wd.note}</i>\n\n${footerLine(meta, L)}`;
+  return `${D.wd.head} · ${esc(P.name[L])}\n${a.join('\n')}\n\n<i>${D.wd.note}</i>${admin ? '\n\n' + footerLine(meta, L) : ''}`;
 }
-function fgText(P, meta, L) {
+function fgText(P, meta, L, admin = false) {
   const D = DT[L], S = P.series, j = nowIdx(S), out = [];
   for (let i = j; i < Math.min(S.t.length, j + 25); i++) {
     if (P.elev > 2000) break; const v = vis(S.T[i], S.Td[i], S.W[i], S.LC[i]); const lv = v < 200 ? 0 : v < 500 ? 1 : v < 1000 ? 2 : -1;
     if (lv >= 0) out.push(`• ${ldate(locMs(S.t[i]), L)} ${lhm(locMs(S.t[i]))}: ${L === 'ru' ? 'риск' : 'xavf'} ${D.fg.lv[lv]}, ~${v < 1000 ? Math.round(v / 50) * 50 + ' m' : ''}`.replace(/, ~$/, ''));
   }
-  return `${D.fg.head} · ${esc(P.name[L])}\n\n${out.length ? out.join('\n') : D.fg.none}\n\n<i>${D.fg.how}</i>\n\n${footerLine(meta, L)}`;
+  return `${D.fg.head} · ${esc(P.name[L])}\n\n${out.length ? out.join('\n') : D.fg.none}\n\n<i>${D.fg.how}</i>${admin ? '\n\n' + footerLine(meta, L) : ''}`;
 }
-function snText(P, meta, L) {
+function snText(P, meta, L, admin = false) {
   const D = DT[L], S = P.series, j = nowIdx(S), dd = P.days.slice(0, 7);
-  if (S.SD[j] < 1 && dd.every(d => d.s < 0.1 && d.sd < 1)) return `${D.sn.head} · ${esc(P.name[L])}\n\n${D.sn.no}\n\n${footerLine(meta, L)}`;
+  if (S.SD[j] < 1 && dd.every(d => d.s < 0.1 && d.sd < 1)) return `${D.sn.head} · ${esc(P.name[L])}\n\n${D.sn.no}${admin ? '\n\n' + footerLine(meta, L) : ''}`;
   const a = dd.map(d => `• ${ldate(Date.parse(d.d + 'T12:00:00Z') - TZ * 3600e3, L)}: ${n1(d.s)} ${D.mm} · ${D.sn.depth} ${d.sd} ${D.cm}`);
-  return `${D.sn.head} · ${esc(P.name[L])}\n${D.sn.now}: ${S.SD[j]} ${D.cm}\n\n${D.sn.fall}:\n${a.join('\n')}\n\n${footerLine(meta, L)}`;
+  return `${D.sn.head} · ${esc(P.name[L])}\n${D.sn.now}: ${S.SD[j]} ${D.cm}\n\n${D.sn.fall}:\n${a.join('\n')}${admin ? '\n\n' + footerLine(meta, L) : ''}`;
 }
-export function tomorrowText(P, meta, L) {
+export function tomorrowText(P, meta, L, admin = false) {
   const D = DT[L], S = P.series, loc = new Date(Date.now() + TZ * 3600e3 + 864e5), d = loc.toISOString().slice(0, 10);
   const per = [['night', 0, 6], ['morning', 6, 12], ['day', 12, 18], ['evening', 18, 24]].map(([k, a, z]) => {
     const ix = S.t.map((s, i) => i).filter(i => S.t[i].slice(0, 10) === d && +S.t[i].slice(11, 13) >= a && +S.t[i].slice(11, 13) < z); if (!ix.length) return null;
@@ -979,7 +979,7 @@ export function tomorrowText(P, meta, L) {
     return `${D.periods[k]}: ${dg(Math.min(...T))}…${dg(Math.max(...T))}, ${SKYN[L][skyKind(C, p, s, null, 6, null, 0)].replace(/ \(.+\)/, '')}${p >= 0.1 ? `, ${n1(p)} ${D.mm}` : ''}, ${Math.round(Math.max(...ix.map(i => S.W[i])))} ${D.ms}`;
   }).filter(Boolean);
   const day = P.days.find(x => x.d === d);
-  return `🌤 <b>${D.tmr} · ${esc(P.name[L])}</b>, ${ldate(Date.parse(d + 'T12:00:00Z') - TZ * 3600e3, L)}\n${day ? `↕️ ${dg(day.tmin)} … ${dg(day.tmax)}, ${n1(day.p)} ${D.mm}\n` : ''}\n${per.join('\n')}\n\n${footerLine(meta, L)}\n${D.note}`;
+  return `🌤 <b>${D.tmr} · ${esc(P.name[L])}</b>, ${ldate(Date.parse(d + 'T12:00:00Z') - TZ * 3600e3, L)}\n${day ? `↕️ ${dg(day.tmin)} … ${dg(day.tmax)}, ${n1(day.p)} ${D.mm}\n` : ''}\n${per.join('\n')}${admin ? `\n\n${footerLine(meta, L)}\n${D.note}` : ''}`;
 }
 
 // «Профессиональная метеосводка Osmon» (approved 23.12.2026): the next 48 hours as ONE text message — the brand header, the period (UTC+5), the period's
@@ -1059,11 +1059,11 @@ export async function districtView(env, chat, L, k, p, mid, isMedia) {
     return go({ text: D.pickD(r[L]), kb: [...rows, nav(L, `D:${L}`)] }); }
   const id = p[2], got = await dPlace(env, id); if (!got || !got.p) return err(); const P = got.p, meta = got.meta;
   await qr(env, 'INSERT INTO uses (day, k, n) VALUES (?1, ?2, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1', tday(Date.now()), 'district:' + id);
-  const saved = !!(await q1(env, 'SELECT 1 AS x FROM favs WHERE chat_id = ?1 AND pid = ?2', chat, id));
-  if (k === 'Dp') return go({ text: cardText(P, meta, L), kb: cardKb(L, id, saved) });
+  const saved = !!(await q1(env, 'SELECT 1 AS x FROM favs WHERE chat_id = ?1 AND pid = ?2', chat, id)), adm = await isAdmin(env, { id: chat });
+  if (k === 'Dp') return go({ text: cardText(P, meta, L, adm), kb: cardKb(L, id, saved) });
   if (k === 'Ds') { if (saved) await qr(env, 'DELETE FROM favs WHERE chat_id = ?1 AND pid = ?2', chat, id);
     else { const n = (await favs(env, chat)).length; await qr(env, 'INSERT OR IGNORE INTO favs (chat_id, pid, main, added) VALUES (?1, ?2, ?3, ?4)', chat, id, n ? 0 : 1, iso()); }
-    return go({ text: cardText(P, meta, L), kb: cardKb(L, id, !saved) }); }
+    return go({ text: cardText(P, meta, L, adm), kb: cardKb(L, id, !saved) }); }
   if (k === 'Dd') { if (!saved) await qr(env, 'INSERT OR IGNORE INTO favs (chat_id, pid, main, added) VALUES (?1, ?2, 0, ?3)', chat, id, iso());
     await qr(env, 'UPDATE favs SET main = CASE WHEN pid = ?2 THEN 1 ELSE 0 END WHERE chat_id = ?1', chat, id);
     const Pr = await getPrefs(env, chat); const m = notifMenu(L, 'daily', Pr); m.text = `${D.dailyFor(P.name[L])}\n\n${m.text}`; m.kb[m.kb.length - 1] = nav(L, `Dp:${L}:${id}`); return go(m); }
@@ -1082,12 +1082,12 @@ export async function districtView(env, chat, L, k, p, mid, isMedia) {
       return tg(env, 'sendMessage', { chat_id: chat, text: '⬆️', reply_markup: { inline_keyboard: back } }); }   // an album cannot carry buttons
     if (kind === 's48') return tg(env, 'sendMessage', { chat_id: chat, text: summary48(P, meta, L), parse_mode: 'HTML', disable_web_page_preview: true,
       reply_markup: { inline_keyboard: [[b(S48[L].b7, `Dk:${L}:${id}:d7`)], [b(X.back, `Dp:${L}:${id}`), b(X.home, `h:${L}`)]] } });
-    if (kind === 'pr') return txt(prText(P, meta, L));
-    if (kind === 'wd') return txt(wdText(P, meta, L));
-    if (kind === 'fg') return txt(fgText(P, meta, L));
-    if (kind === 'sn') return txt(snText(P, meta, L));
+    if (kind === 'pr') return txt(prText(P, meta, L, adm));
+    if (kind === 'wd') return txt(wdText(P, meta, L, adm));
+    if (kind === 'fg') return txt(fgText(P, meta, L, adm));
+    if (kind === 'sn') return txt(snText(P, meta, L, adm));
   }
-  return go({ text: cardText(P, meta, L), kb: cardKb(L, id, saved) });
+  return go({ text: cardText(P, meta, L, adm), kb: cardKb(L, id, saved) });
 }
 export async function favView(env, chat, L, k, p, mid, isMedia) {
   const D = DT[L], go = m => show(env, chat, L, m, isMedia ? 0 : mid);
@@ -1320,7 +1320,7 @@ export async function onMessage(env, m) {
   if (cmd === 'start') return afterAccess(env, chat, L, from, 0);   // /start sub_<category>: the channel link's category
   if (cmd === 'today') { const mp = await mainPlace(env, chat); return mp ? districtView(env, chat, L, 'Dp', [null, L, mp], 0, true) : todayReply(env, chat, L); }
   if (cmd === 'tomorrow') { const mp = await mainPlace(env, chat), got = mp && await dPlace(env, mp);
-    if (got && got.p) return show(env, chat, L, { text: tomorrowText(got.p, got.meta, L), kb: [[b(DT[L].b.toPlace, `Dp:${L}:${mp}`)], nav(L, `h:${L}`)] }, 0);
+    if (got && got.p) return show(env, chat, L, { text: tomorrowText(got.p, got.meta, L, await isAdmin(env, from)), kb: [[b(DT[L].b.toPlace, `Dp:${L}:${mp}`)], nav(L, `h:${L}`)] }, 0);
     return show(env, chat, L, { text: `🌤 <b>${DT[L].tmr}</b>\n${DT[L].chooseFirst}`, kb: [[b(T[L].m.districts, `D:${L}`)], nav(L, `h:${L}`)] }, 0); }
   if (cmd === 'mountains') return mtnReply(env, chat, L);
   if (cmd === 'region') return districtView(env, chat, L, 'D', [null, L], 0, true);
