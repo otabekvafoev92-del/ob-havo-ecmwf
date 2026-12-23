@@ -48,6 +48,18 @@ def place(rec, p):
     for i in range(1, len(steps)):
         h = steps[i] - steps[i - 1]; mid = run + dt.timedelta(hours=steps[i] - h / 2 + TZ)
         by.setdefault(mid.date(), []).append((i, h))
+    # night (21:00 the day before → 09:00) and day (09:00 → 21:00), local time, by the middle of each model interval (the owner, 23.12.2026)
+    nmin, dmax = {}, {}
+    for i in range(1, len(steps)):
+        h = steps[i] - steps[i - 1]; mid = run + dt.timedelta(hours=steps[i] - h / 2 + TZ)
+        if 9 <= mid.hour < 21:
+            if np.isfinite(TX[i]): dmax[mid.date()] = max(dmax.get(mid.date(), -999), float(TX[i]))
+        else:
+            k = mid.date() + dt.timedelta(days=1) if mid.hour >= 21 else mid.date()
+            if np.isfinite(TN[i]): nmin.setdefault(k, []).append((steps[i] - h, float(TN[i])))
+    first = run + dt.timedelta(hours=steps[0] + TZ)   # a night or a day the run started inside of is not complete: left out (never half a night)
+    nmin = {k: min(v for _, v in vv) for k, vv in nmin.items() if dt.datetime.combine(k, dt.time(0)) - dt.timedelta(hours=3) >= first}
+    dmax = {k: v for k, v in dmax.items() if dt.datetime.combine(k, dt.time(9)) >= first}
     today = (UTCNOW() + dt.timedelta(hours=TZ)).date(); days = []
     for dd in sorted(by):
         ix = by[dd]; cover = sum(h for _, h in ix)
@@ -60,7 +72,8 @@ def place(rec, p):
         gs = [G[i] for i in I if np.isfinite(G[i])]
         days.append(dict(d=dd.isoformat(), tmax=round(max(tx), 1), tmin=round(min(tn), 1), p=round(float(sum(P[i] for i in I)), 1), s=round(float(sum(S[i] for i in I)), 1),
                          w=round(float(Wd[iw]), 1), dir=int(Dir[iw]), g=round(float(max(gs)), 1) if gs else None, c=int(np.nanmean([C[i] for i in I])),
-                         pt=max(set(pts), key=pts.count) if pts else None, sd=round(float(SD[I[-1]])), part=cover < 24))
+                         pt=max(set(pts), key=pts.count) if pts else None, sd=round(float(SD[I[-1]])), part=cover < 24,
+                         tn_n=round(nmin[dd], 1) if dd in nmin else None, tx_d=round(dmax[dd], 1) if dd in dmax and dmax[dd] > -999 else None))
     now = UTCNOW() + dt.timedelta(hours=TZ)
     j0 = min(range(len(i3)), key=lambda k: abs((loc[i3[k]] - now).total_seconds()))
     h72 = {k: v[j0:j0 + 25] for k, v in ser.items()}; mg = {k: v[j0:j0 + 41] for k, v in ser.items()}
