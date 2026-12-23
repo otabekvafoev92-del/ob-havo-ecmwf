@@ -370,7 +370,7 @@ class Painter:
             self.text(c, X['lv'][i], 150, yy, 40, rgb=(0.15, 0.20, 0.30))
         x0, x1 = 620, W - 330; base, topy = y0 + 320, y0 + 110; bw = (x1 - x0) / 8
         self.text(c, X['share'], x0, y0 + 62, 36, True, rgb=(0.25, 0.31, 0.40))
-        mx = max(5.0, max(it['share'] for it in self.I) * 1.15)
+        mx = max(0.5, max(it['share'] for it in self.I) * 1.2)   # the scale follows the day's fog: small shares stay readable
         zr = fr['reg']['r'] if fr['reg'] else None
         for it in self.I:
             k = it['k']; bx = x0 + k * bw
