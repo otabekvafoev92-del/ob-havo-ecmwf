@@ -1,0 +1,44 @@
+name: Fog · ECMWF IFS 0.1° film (am 08:00 / pm 20:00)
+# «Туман и видимость»: the latest ECMWF IFS 0.1° run that covers the next 24 hours → the film (ru, uz) + the analysis → branch «fog».
+# The bot posts it to the channel at 08:00 and 20:00 Tashkent time (telegram/worker.js); this workflow only builds.
+# No fog → fog.json says fog=false and carries the short text (no film).
+on:
+  workflow_dispatch:
+    inputs:
+      slot: {description: 'am (08:00) · pm (20:00) · auto (by the hour)', default: auto}
+  schedule:
+    - cron: '25 2 * * *'    # backup: 07:25 Tashkent (the bot starts it at 07:05)
+    - cron: '25 14 * * *'   # backup: 19:25 Tashkent (the bot starts it at 19:05)
+permissions: {contents: write}
+concurrency: {group: fog, cancel-in-progress: false}
+jobs:
+  fog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Which period
+        id: slot
+        run: |
+          S="${{ inputs.slot || 'auto' }}"; H=$(TZ=Asia/Tashkent date +%H)
+          if [ "$S" = auto ]; then if [ $((10#$H)) -lt 14 ]; then S=am; else S=pm; fi; fi
+          D=$(TZ=Asia/Tashkent date +%F); [ "$S" = am ] && T="${D}T08:00" || T="${D}T20:00"
+          # guard: the same period already built from the same run → nothing to do (the bot's start and the backup cron)
+          if git fetch -q origin fog 2>/dev/null && git show origin/fog:fog.json > /tmp/old.json 2>/dev/null; then
+            python3 -c "import json,sys; d=json.load(open('/tmp/old.json')); sys.exit(0 if d.get('key')=='${D}_${S}' and not d.get('demo') else 1)" && echo "skip=$(python3 -c "import json; print(json.load(open('/tmp/old.json')).get('run',''))")" >> $GITHUB_OUTPUT
+          fi
+          echo "start=$T" >> $GITHUB_OUTPUT; echo "slot=$S start=$T"
+      - name: Build
+        run: |
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null || { (timeout 240 sudo apt-get update -qq >/dev/null || true); timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null; }
+          pip install -q numpy scipy pyproj shapely matplotlib cairocffi eccodes requests
+          python -u tools/fog/fog_data.py data --start "${{ steps.slot.outputs.start }}"
+          if [ -n "${{ steps.slot.outputs.skip }}" ] && [ "$(python3 -c "import json; print(json.load(open('data/fog_meta.json'))['run'])")" = "${{ steps.slot.outputs.skip }}" ]; then echo "already built from this run"; exit 0; fi
+          cd tools/fog && python -u fog_video.py ../../out --data ../../data --langs ru,uz --workers 4 && cd ../..
+          cp data/fog_meta.json out/
+          python3 -c "import json; d=json.load(open('out/fog.json')); print(d['key'], d['fog'], d['run'], d['caption_len']); print(d['caption'])"
+          for f in out/*.mp4; do [ -e "$f" ] && ffprobe -v error -show_entries stream=width,height,r_frame_rate -show_entries format=duration,size -of compact "$f"; done
+          cd out && git init -q && git checkout -q -b fog && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "fog $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" fog
