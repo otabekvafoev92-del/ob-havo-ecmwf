@@ -35,28 +35,33 @@ def clean(s):
     return html.unescape(re.sub(r'<[^>]+>', '', s or '')).strip()
 
 
-def find(out):
+def find(out, winter=False):
+    """winter=True: only the places with no winter photo yet, searched with winter words; their sheets are sheet_winter_<id>.jpg"""
     L = json.load(open(HERE / 'locations.json'))['locations']; out.mkdir(parents=True, exist_ok=True)
     res = json.load(open(out / 'candidates.json')) if (out / 'candidates.json').exists() else {}
     for loc in L:
-        if loc.get('photos') or res.get(loc['id']): continue   # already chosen or already searched
+        if winter:
+            if 'winter' in (loc.get('photos') or {}): continue
+        elif loc.get('photos') or res.get(loc['id']): continue   # already chosen or already searched
         seen = {}
-        for q in loc['commons_queries']:
+        qs = [f'{q} {w}' for q in loc['commons_queries'] for w in ('winter', 'snow', 'зима')] + loc['commons_queries'] if winter else loc['commons_queries']
+        for q in qs:
             for pg in search(q):
                 ii = (pg.get('imageinfo') or [{}])[0]; md = ii.get('extmetadata') or {}
                 lic = clean((md.get('LicenseShortName') or {}).get('value'))
                 if ii.get('mime') != 'image/jpeg' or not OK.match(lic): continue
                 w, h = ii.get('width', 0), ii.get('height', 0)
-                if max(w, h) < 2400: continue
+                if max(w, h) < (1800 if winter else 2400): continue
                 dto = clean((md.get('DateTimeOriginal') or {}).get('value'))
                 m = re.search(r'\d{4}[-:](\d{2})', dto); mon = int(m.group(1)) if m else None
                 seen[pg['title']] = dict(title=pg['title'], page=ii.get('descriptionurl'), url=ii.get('url'), thumb=ii.get('thumburl'), w=w, h=h,
                                          license=lic, license_url=clean((md.get('LicenseUrl') or {}).get('value')),
                                          author=clean((md.get('Artist') or {}).get('value'))[:120], date=dto[:10],
                                          season=season(mon) if mon else None, desc=clean((md.get('ImageDescription') or {}).get('value'))[:200])
-            time.sleep(3)
-        c = sorted(seen.values(), key=lambda x: (x['season'] != 'winter', -x['w'] * x['h']))[:24]
-        res[loc['id']] = c; print(loc['id'], len(seen), 'free large jpegs;', sum(1 for x in c if x['season'] == 'winter'), 'winter in the top', len(c))
+            time.sleep(2)
+        snowy = lambda x: x['season'] == 'winter' or bool(re.search(r'winter|snow|зим|снег|qish', (x['title'] + x['desc']).lower()))
+        c = sorted(seen.values(), key=lambda x: (not snowy(x), -x['w'] * x['h']))[:32 if winter else 24]
+        res[('winter_' if winter else '') + loc['id']] = c; print(loc['id'], len(seen), 'free large jpegs;', sum(1 for x in c if x['season'] == 'winter'), 'winter in the top', len(c))
         # the contact sheet: numbered thumbnails with season, size and licence, to check by eye that they show the place
         tiles = []
         for i, x in enumerate(c):
@@ -69,7 +74,7 @@ def find(out):
         if tiles:
             cols = 4; rows = (len(tiles) + cols - 1) // cols; S = Image.new('RGB', (cols * 400, rows * 340), 'white')
             for i, t in enumerate(tiles): S.paste(t, ((i % cols) * 400, (i // cols) * 340))
-            S.save(out / f"sheet_{loc['id']}.jpg", quality=85)
+            S.save(out / f"sheet_{'winter_' if winter else ''}{loc['id']}.jpg", quality=85)
     json.dump(res, open(out / 'candidates.json', 'w'), ensure_ascii=False, indent=1)
 
 
@@ -96,4 +101,4 @@ def fetch(out):
 
 
 if __name__ == '__main__':
-    {'find': find, 'fetch': fetch}[sys.argv[1]](pathlib.Path(sys.argv[2]))
+    {'find': find, 'find_winter': lambda o: find(o, True), 'fetch': fetch}[sys.argv[1]](pathlib.Path(sys.argv[2]))

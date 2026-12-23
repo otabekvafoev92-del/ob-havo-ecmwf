@@ -4,7 +4,7 @@ name: Mountains · photos (Wikimedia Commons)
 on:
   workflow_dispatch:
     inputs:
-      step: {description: 'find or fetch', type: choice, options: [find, fetch], default: find}
+      step: {description: 'find or fetch', type: choice, options: [find, find_winter, fetch], default: find}
 permissions: {contents: write}
 jobs:
   photos:
