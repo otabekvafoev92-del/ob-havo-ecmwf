@@ -1,22 +1,25 @@
 name: Districts · demo (not published)
-# «Погода по районам» (approved 23.12.2026): after every new ECMWF IFS 0.1° run (00 and 12 UTC, published ≈ 09:35 / 21:35 UTC) → branch dfc.
-# Started by the bot's clock (JOBS in telegram/worker.js) at 14:50 and 02:50 Tashkent; GitHub's schedule below is the backup. A finished run is not rebuilt.
+# branch pro-demo: the professional 14 days and meteogram for Bagdad district → branch «pro-demo-out»
 on:
   workflow_dispatch:
     inputs:
-      force: {description: 'rebuild even if the run is already built (yes/no)', default: 'no'}
-
+      force: {description: 'unused', default: 'no'}
 permissions: {contents: write}
-concurrency: {group: districts, cancel-in-progress: false}
 jobs:
-  build:
+  demo:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: |
-          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || { (timeout 240 sudo apt-get update -qq >/dev/null || true); timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null; }
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || true
           pip install -q numpy eccodes requests cairocffi pillow
-          bash tools/osmon/build_dfc.sh "${{ github.repository }}" "${{ github.token }}" "${{ inputs.force || 'no' }}"
+          python3 -c "
+          import json; D = json.load(open('tools/geo/osmon_directory.json'))
+          json.dump({'points': [p for p in D['places'] if p['id'] == 'r2-Q3710677']}, open('/tmp/pts.json', 'w'), ensure_ascii=False)"
+          python3 -u tools/osmon/data.py /tmp/dd --points /tmp/pts.json --no-probe
+          python3 -u tools/osmon/demo_pro.py /tmp/dd/ifs_points.json tools/geo/osmon_directory.json out
+          cd out && git init -q && git checkout -q -b pro-demo-out && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "pro demo $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pro-demo-out
