@@ -116,6 +116,30 @@ def main():
         seen.add(key)
         ents.append(dict(q=it['q'], region=rid, kind=kind, ru=it.get('ru'), uz=it.get('uz') or it.get('ru'), lat=round(p[0], 5), lon=round(p[1], 5),
                          centre_ru=cen[0], centre_uz=cen[1] or cen[0], pop=int(float(it['pop'])) if it.get('pop') else None))
+    OFFICIAL = {'r0': ['Андижан', 'Ханабад'], 'r1': ['Наманган'], 'r2': ['Фергана', 'Коканд', 'Маргилан', 'Кувасай'], 'r3': ['Нукус', 'Тахиаташ'],
+                'r4': ['Ургенч', 'Хива'], 'r5': ['Навои', 'Зарафшан', 'Газган'], 'r6': ['Термез'], 'r7': ['Самарканд', 'Каттакурган'],
+                'r8': ['Нурафшан', 'Алмалык', 'Ангрен', 'Ахангаран', 'Бекабад', 'Чирчик', 'Янгиюль'], 'r9': ['Гулистан', 'Ширин', 'Янгиер'], 'r10': ['Джизак'],
+                'r11': ['Бухара', 'Каган'], 'r12': ['Карши', 'Шахрисабз'], 'r13': []}
+    ALT = {'Нурафшан': ['Нурафшан', 'Нурафшон', 'Тойтепа'], 'Ханабад': ['Ханабад', 'Ханабад (Андижанская область)'], 'Ахангаран': ['Ахангаран'], 'Кувасай': ['Кувасай'],
+           'Тахиаташ': ['Тахиаташ'], 'Янгиер': ['Янгиер'], 'Ширин': ['Ширин'], 'Газган': ['Газган', 'Гозган'], 'Каттакурган': ['Каттакурган'], 'Шахрисабз': ['Шахрисабз'], 'Янгиюль': ['Янгиюль']}
+    drop = [e for e in ents if e['kind'] == 'city' and e['ru'] not in OFFICIAL[e['region']]]
+    for e in drop: rep.append(f"not a city of regional subordination (dropped from the list): {e['ru']} ({e['region']})")
+    ents = [e for e in ents if not (e['kind'] == 'city' and e['ru'] not in OFFICIAL[e['region']])]
+    have = {(e['region'], e['ru']) for e in ents if e['kind'] == 'city'}
+    for rid, names in OFFICIAL.items():
+        for nm in names:
+            if (rid, nm) in have: continue
+            labs = ' '.join(f'"{x}"@ru' for x in ALT.get(nm, [nm]))
+            got = sparql(f'''SELECT ?x ?uz ?coord ?pop WHERE {{ VALUES ?l {{ {labs} }} ?x rdfs:label ?l; wdt:P17 wd:Q265; wdt:P625 ?coord.
+                               OPTIONAL {{ ?x rdfs:label ?uz FILTER(lang(?uz)="uz") }} OPTIONAL {{ ?x wdt:P1082 ?pop }} }}''')
+            ok = None
+            for b in got:
+                p_ = pt(V(b, 'coord'))
+                if p_ and poly[rid].buffer(0.02).contains(Point(p_[1], p_[0])): ok = (b, p_); break
+            if ok:
+                b, p_ = ok; ents.append(dict(q=QID(V(b, 'x')), region=rid, kind='city', ru=nm, uz=V(b, 'uz') or nm, lat=round(p_[0], 5), lon=round(p_[1], 5), centre_ru=nm, centre_uz=V(b, 'uz') or nm,
+                                             pop=int(float(V(b, 'pop'))) if V(b, 'pop') else None)); rep.append(f"official city added by name: {nm} ({rid}) {p_}")
+            else: rep.append(f"MISSING official city (no point inside its region in Wikidata): {nm} ({rid})")
     FIX = [dict(q='Q1658752', region='r11', kind='city', ru='Каган', uz='Kogon', lat=39.7225, lon=64.5517, centre_ru='Каган', centre_uz='Kogon', pop=None)]
     for f in FIX:   # the hand fix replaces whatever Wikidata gave for that item
         ents = [e for e in ents if e['q'] != f['q']]; ents.append(f); rep.append(f"fixed by hand: {f['ru']} → {f['region']} ({f['lat']}, {f['lon']})")
