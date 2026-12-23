@@ -26,6 +26,7 @@ sys.path.insert(0, str(HERE))
 from fog_video import Geo, LON, LAT, ROOT, NAVY, F, demo_fields   # the same geometry and grid as before
 
 W, H, FPS = 3840, 2160, 30
+HIGH = 2000   # m: no fog shown above it (cloud on the slopes)
 TOP, BOT, PANEL = 150, 430, 1180            # the navy bar, the bottom panel, the information panel (right) — 4K px
 MAPW = W - PANEL                             # the map: x 0 … MAPW, y TOP … H − BOT
 RISK = [(200, (0.06, 0.22, 0.52), 0.80), (500, (0.16, 0.45, 0.80), 0.68), (1000, (0.50, 0.76, 0.95), 0.55)]   # upper bound (m), colour, alpha: high, elevated, moderate
@@ -56,12 +57,13 @@ def level(v): return 0 if v < 200 else 1 if v < 500 else 2 if v < 1000 else None
 
 
 # ---------------------------------------------------------------- the analysis: intervals × regions × districts
-def analyse(G, V, obs=None):
+def analyse(G, V, obs=None, Z=None):
     """V: hourly visibility (25 × lat × lon) starting at the period's first hour; only the model's 3-hourly steps (0, 3, … 24) are used.
     obs: the stations' latest reports — where a station SEES fog (visibility < 1000 m), the first interval takes its visibility within 12 km
     (the model often misses valley fog), and the second interval half of it (≤ 1000 m only if it stays under); marked as observed."""
     from scipy.ndimage import label
     S = V[0::3][:9]; Fi = np.minimum(S[:-1], S[1:]).copy()     # 8 intervals: the lower of the two bounding steps
+    if Z is not None and Z.ndim == 2: Fi[:, Z > HIGH] = 20000      # above 2000 m (the model's terrain) it is cloud on the mountains, not fog
     for o in (obs or []):
         if o.get('vis') is None or o['vis'] >= 1000: continue
         d = np.hypot((LAT[:, None] - o['lat']) * 111, (LON[None, :] - o['lon']) * 111 * math.cos(math.radians(o['lat'])))
@@ -287,22 +289,23 @@ class Painter:
         c.set_source_rgba(0.33, 0.38, 0.47, 0.95); c.set_line_width(3.0); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
         for l in self.G.state: path(l)
         c.set_source_rgb(*NAVY); c.set_line_width(4.2); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
-        self.stations(c, sx, sy, fr)
         self.labels(c, sx, sy, km, fr, zr)
+        self.stations(c, sx, sy, fr, zr)
         c.restore()
         self.top(c, fr); self.panel(c, fr); self.bottom(c, fr)
         return S
 
-    def stations(self, c, sx, sy, fr):   # what the stations see now (the first interval): a marker with the visibility
+    def stations(self, c, sx, sy, fr, zr=1.0):   # what the stations see now (the first interval): a marker with the visibility
         if fr['k'] > 0 or not self.obs: return
         for o in self.obs:
             x, y = self.G.P.transform(o['lon'], o['lat']); X, Y = sx(x), sy(y)
             if not (30 < X < MAPW - 30 and TOP + 30 < Y < H - BOT - 30): continue
             v = o['vis']; col = RISK[0][1] if v < 200 else RISK[1][1] if v < 500 else (0.42, 0.30, 0.62) if v < 1000 else (0.55, 0.45, 0.70)
             lab = f"{v} м" if v < 1000 and self.L == 'ru' else f"{v} m" if v < 1000 else (f"{v / 1000:.1f} км" if self.L == 'ru' else f"{v / 1000:.1f} km").replace('.', ',')
-            c.new_path(); c.arc(X, Y, 15, 0, 2 * math.pi); c.set_source_rgb(*col); c.fill_preserve(); c.set_source_rgb(1, 1, 1); c.set_line_width(4); c.stroke()
-            c.select_font_face(F, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(38); w = c.text_extents(lab)[4]
-            c.rectangle(X + 22, Y - 30, w + 24, 50); c.set_source_rgb(*col); c.fill(); self.text(c, lab, X + 34, Y + 8, 38, True)
+            fs = 32 if zr <= 1.6 else 38; lab = f"{o[self.L]} {lab}" if zr > 1.6 else lab
+            c.new_path(); c.arc(X, Y, 14, 0, 2 * math.pi); c.set_source_rgb(*col); c.fill_preserve(); c.set_source_rgb(1, 1, 1); c.set_line_width(4); c.stroke()
+            c.select_font_face(F, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(fs); w = c.text_extents(lab)[4]
+            c.rectangle(X + 22, Y - fs * 0.8, w + 22, fs * 1.3); c.set_source_rgb(*col); c.fill(); self.text(c, lab, X + 33, Y + fs * 0.3, fs, True)
 
     def labels(self, c, sx, sy, km, fr, zr):
         taken = []; it = self.I[fr['k']]
@@ -379,7 +382,7 @@ class Painter:
         y += 40; lf = self.life[z['r']]
         hh = lambda kk: f"{self.t(3 * kk):%H:%M}"
         rows = [(X['form'], self.span(lf['first']) if lf['first'] > 0 else f"≤ {hh(0)}"), (X['peak'], self.span(lf['peak'])),
-                (X['diss'], (X['until'].format(t=hh(8)) if lf['last'] == 7 else self.span(lf['last'] + 1).split('–')[0].strip() if lf['last'] < 7 else hh(lf['last'] + 1)))]
+                (X['diss'], (X['until'].format(t=f"{self.t(24):%H:%M} {self.day(self.t(24))}") if lf['last'] == 7 else self.span(lf['last'] + 1).split('–')[0].strip() if lf['last'] < 7 else hh(lf['last'] + 1)))]
         for kname, v in rows:
             self.text(c, kname, x, y, 30, rgb=(0.40, 0.46, 0.55)); y += 50
             self.text(c, v, x, y, 40, True, rgb=(0.08, 0.14, 0.23), maxw=w); y += 70
@@ -475,7 +478,7 @@ def texts(G, I, life, start, run_local, obs=None):
 # ---------------------------------------------------------------- render
 def render(args):
     L, i0, i1, path, data = args
-    G = Geo(); V = np.load(data['V']); Fi, I, life = analyse(G, V, data.get('obs'))
+    G = Geo(); V = np.load(data['V']); Z = np.load(data['Z']) if data.get('Z') else None; Fi, I, life = analyse(G, V, data.get('obs'), Z)
     P = Painter(G, Fi, I, life, L, dt.datetime.fromisoformat(data['start']), data['run'][L], data.get('obs'))
     P.cells_uz = data['cells_uz']
     seq, ov = script(G, I); P.ov_s = ov[2]; fr = frames_of(seq)[i0:i1]
@@ -495,10 +498,10 @@ def main():
     ap.add_argument('--langs', default='ru,uz'); ap.add_argument('--workers', type=int, default=2); ap.add_argument('--stills', help='test: frame numbers → PNG'); ap.add_argument('--no-obs', action='store_true')
     a = ap.parse_args(); out = pathlib.Path(a.out).resolve(); out.mkdir(parents=True, exist_ok=True); G = Geo()
     if a.data:
-        D = pathlib.Path(a.data); meta = json.load(open(D / 'fog_meta.json')); V = np.load(D / 'fog_fields.npz')['V']
+        D = pathlib.Path(a.data); meta = json.load(open(D / 'fog_meta.json')); npz = np.load(D / 'fog_fields.npz'); V = npz['V']; Z = npz['Z'] if 'Z' in npz and npz['Z'].ndim == 2 else None
         start = dt.datetime.fromisoformat(meta['start']); rl = dt.datetime.fromisoformat(meta['run_local'])
     else:
-        V = demo_fields(); start = dt.datetime(2026, 12, 23, 18); rl = None; meta = {}
+        V = demo_fields(); start = dt.datetime(2026, 12, 23, 18); rl = None; meta = {}; Z = None
     run = {L: TX[L]['run'].format(r=(f"{rl.day}-{TX[L]['mon'][rl.month - 1]} {rl:%H:%M}" if L == 'uz' else f"{rl.day} {TX[L]['mon'][rl.month - 1]} {rl:%H:%M}") if rl else 'DEMO') for L in TX}
     np.save(out / 'V.npy', V)
     obs = []
@@ -507,12 +510,13 @@ def main():
             import obs as OB   # the reports up to the period's start (+ 1 h), never later ones
             obs = OB.latest(min(dt.datetime.utcnow(), start - dt.timedelta(hours=4))); log('stations:', len(obs), [(o['ru'], o['vis'], o['ww']) for o in obs[:8]])
         except Exception as e: log('observations unavailable:', e)   # the film is made without them, never with old ones
-    Fi, I, life = analyse(G, V, obs)
+    Fi, I, life = analyse(G, V, obs, Z)
+    if Z is not None: np.save(out / 'Z.npy', Z)
     LO, LA = np.meshgrid(LON, LAT); X, Y = G.P.transform(LO, LA); pts = np.column_stack([X.ravel(), Y.ravel()])
     cells_uz = int(sum(p.contains_points(pts).sum() for p in G.uzpaths))
     for it in I: log('interval', it['k'], f"{it['share']:.2f}%", [(G.regions[x['r']]['name']['ru'], x['cells'], x['lv'], len(x['districts'])) for x in it['regions']])
     seq, _ = script(G, I); frames = frames_of(seq); n = len(frames); log(n, 'frames', round(n / FPS, 1), 's')
-    data = dict(V=str(out / 'V.npy'), start=start.isoformat(), run=run, cells_uz=cells_uz, obs=obs)
+    data = dict(V=str(out / 'V.npy'), Z=str(out / 'Z.npy') if Z is not None else None, start=start.isoformat(), run=run, cells_uz=cells_uz, obs=obs)
     if a.stills:
         for L in a.langs.split(','):
             P = Painter(G, Fi, I, life, L, start, run[L], obs); P.cells_uz = cells_uz; P.ov_s = script(G, I)[1][2]
@@ -533,7 +537,7 @@ def main():
             for p in parts: os.remove(p)
             files[L] = name; log('done', L, (out / name).stat().st_size // 1024, 'KB')
         (out / 'list.txt').unlink(missing_ok=True)
-    (out / 'V.npy').unlink(missing_ok=True)
+    (out / 'V.npy').unlink(missing_ok=True); (out / 'Z.npy').unlink(missing_ok=True)
     slot = 'am' if start.hour < 14 else 'pm'
     zones = [dict(regions=[G.regions[r]['name']['ru']], first=lf['first'], peak=lf['peak'], last=lf['last']) for r, lf in life.items()]
     json.dump(dict(info, key=f"{start:%Y-%m-%d}_{slot}", slot=slot, start=start.isoformat(timespec='minutes'), demo=not a.data, fog=fog, files=files, zones=zones, version=3, obs=obs,
