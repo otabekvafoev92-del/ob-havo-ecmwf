@@ -49,14 +49,15 @@ def fold(s): return unicodedata.normalize('NFKD', (s or '').lower()).replace('ʻ
 def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); rep = []
     # 1. the 14 first-level territories as Wikidata items (by their Russian label)
-    regs = sparql('''SELECT ?r ?ru WHERE { ?r wdt:P31 ?c; wdt:P17 wd:Q265. VALUES ?c { wd:Q842876 wd:Q1149652 wd:Q5119 wd:Q10864048 wd:Q209465 }
-                     ?r rdfs:label ?ru FILTER(lang(?ru)="ru") }''')
+    regs = sparql('''SELECT DISTINCT ?r ?ru WHERE { ?x wdt:P31 wd:Q2631599; wdt:P131 ?r. ?r rdfs:label ?ru FILTER(lang(?ru)="ru") }''')
+    regs += [{'r': {'value': 'http://www.wikidata.org/entity/Q269'}, 'ru': {'value': 'Ташкент'}}]
     reg_q = {}
     for b in regs:
         ru = V(b, 'ru')
         for rid, key, _ in REG:
             if rid == 'r13' and ru == 'Ташкент': reg_q[QID(V(b, 'r'))] = rid
             elif rid != 'r13' and ru.startswith(key): reg_q[QID(V(b, 'r'))] = rid
+    rep.append('region items: ' + ', '.join(f"{V(b, 'ru')}" for b in regs if QID(V(b, 'r')) not in reg_q)[:400] + ' ← not matched')
     rep.append(f'regions matched: {sorted(set(reg_q.values()))}')
     # 2. districts, cities, the districts of Tashkent: label ru/uz, the place it belongs to, its centre, coordinates, dissolution
     rows = sparql('''SELECT ?x ?cls ?ru ?uz ?up ?coord ?cap ?capRu ?capUz ?capCoord ?end ?pop WHERE {
