@@ -82,7 +82,7 @@ def main():
     run, st = latest_run(s_utc, now); log('run', f'{run:%Y-%m-%d %H}z', 'steps', st)
     F = {}; params = None
     for step in st:
-        f, params = fields(run, step, ['vis', '2t', '2d', '10u', '10v'])
+        f, params = fields(run, step, ['vis', '2t', '2d', '10u', '10v', 'lcc'])
         F[step] = f; log('step', step, sorted(f))
     log('parameters in the 0.1° sfc files:', params)
     try: Zf = fields(run, 0, ['z'])[0].get('z'); Zf = Zf / 9.80665 if Zf is not None else None   # the model's terrain (m): fog above 2000 m is cloud on the slopes
@@ -102,12 +102,14 @@ def main():
             w = np.hypot(at('10u', h), at('10v', h))
             v = 1609.34 * 6000 * (T - Td) / RH ** 1.75
             v = v * np.where(w > 3, 1 + (w - 3), 1)
+            if all('lcc' in F[s] for s in st):   # low cloud down to the ground with near-saturated, calm air: at least a moderate fog risk (stratus/fog)
+                lc = at('lcc', h); v = np.where((RH >= 95) & (w <= 2) & (lc >= 0.8), np.minimum(v, 900), v)
             v = np.clip(v, 30, 20000); RHs.append(RH); WS.append(w)
         V.append(v.astype(np.float32))
     V = np.array(V)
     np.savez_compressed(out / 'fog_fields.npz', V=V, RH=np.array(RHs) if RHs else np.zeros(1), W=np.array(WS) if WS else np.zeros(1), Z=Zf if Zf is not None else np.zeros(1))
     meta = dict(run=f'{run:%Y-%m-%dT%H}:00Z', run_local=f'{run + dt.timedelta(hours=TZ):%Y-%m-%dT%H:%M}', start=f'{s_loc:%Y-%m-%dT%H:%M}', steps=st,
-                method='model visibility' if direct else 'estimate: FSL relation from 2 m T, Td and 10 m wind', direct=direct, params=params,
+                method='model visibility' if direct else 'estimate: FSL relation from 2 m T, Td and 10 m wind; + low cloud ≥ 0.8 with RH ≥ 95 % and wind ≤ 2 m/s → moderate risk', direct=direct, params=params,
                 made=f'{now:%Y-%m-%dT%H:%M}Z', fog_cells_min=int((V < 1000).sum(axis=(1, 2)).min()), fog_cells_max=int((V < 1000).sum(axis=(1, 2)).max()))
     json.dump(meta, open(out / 'fog_meta.json', 'w'), ensure_ascii=False, indent=1); log(meta)
 

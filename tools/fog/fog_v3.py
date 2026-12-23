@@ -267,6 +267,7 @@ class Painter:
             if close: c.close_path()
         for r in self.G.uz: path(r, True)
         c.set_source_rgb(0.985, 0.985, 0.98); c.fill()
+        if hasattr(self, 'under'): self.under(c, sx, sy, s)   # v5: the relief
         # the fog (inside Uzbekistan)
         c.save()
         for r in self.G.uz: path(r, True)
