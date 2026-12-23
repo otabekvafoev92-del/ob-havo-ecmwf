@@ -1,26 +1,20 @@
 name: Districts · demo (not published)
-# branch daynight: the 14 days with night / day temperatures for Shayxontohur and Bagdad → branch «daynight-out»
 on:
   workflow_dispatch:
     inputs:
-      force: {description: 'unused', default: 'no'}
+      ids: {description: 'district indices (osmon_districts.json)', default: '181,0,119'}
 permissions: {contents: write}
 jobs:
   demo:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: |
-          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || true
-          pip install -q numpy eccodes requests cairocffi pillow
-          python3 -c "
-          import json; D = json.load(open('tools/geo/osmon_directory.json'))
-          json.dump({'points': [p for p in D['places'] if p['id'] in ('r13-Q7491682', 'r2-Q3710677')]}, open('/tmp/pts.json', 'w'), ensure_ascii=False)"
-          python3 -u tools/osmon/data.py /tmp/dd --points /tmp/pts.json --no-probe
-          python3 -u tools/osmon/products.py /tmp/dd/ifs_points.json tools/geo/osmon_directory.json out --workers 2 || true
-          ls out/img
-          cd out && git init -q && git checkout -q -b daynight-out && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "day/night demo $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" daynight-out
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter fonts-dejavu >/dev/null || true
+          pip install -q numpy matplotlib eccodes requests
+          python -u tools/districts/demo.py out --ids "${{ inputs.ids }}"
+          cd out && git init -q && git checkout -q -b districts-demo && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "districts demo $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" districts-demo
