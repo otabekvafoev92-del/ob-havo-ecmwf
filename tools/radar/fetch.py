@@ -1,0 +1,56 @@
+"""Osmon Weather Radar · the fields of one IFS run for one box, downloaded ONCE per run and reused by every video of the box.
+
+  python3 tools/radar/fetch.py out.npz [--box 44,30,86,52]
+  → npz: run (ISO), res, steps (h), lat, lon (ascending), tp (m, accumulated from the run start), tcc (%), ptype (WMO code table 4.201),
+         params (what the run really had at step 3 — so a missing field is reported, never invented)
+The run: the newest 00/12 UTC run complete to 360 h at 0.1° (else 0.25°) — data.choose(). Only the byte ranges of the needed fields."""
+import argparse, datetime as dt, json, pathlib, sys, time
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+
+R = pathlib.Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R / 'ecmwf'), str(R / 'osmon')]
+import ifs, data
+
+WANT = ['tp', 'tcc', 'ptype']
+
+
+def decode(msg, box):
+    import eccodes
+    g = eccodes.codes_new_from_message(msg)
+    try:
+        ni, nj = eccodes.codes_get(g, 'Ni'), eccodes.codes_get(g, 'Nj')
+        la1, la2 = eccodes.codes_get(g, 'latitudeOfFirstGridPointInDegrees'), eccodes.codes_get(g, 'latitudeOfLastGridPointInDegrees')
+        lo1, dlo = eccodes.codes_get(g, 'longitudeOfFirstGridPointInDegrees'), eccodes.codes_get(g, 'iDirectionIncrementInDegrees')
+        v = eccodes.codes_get_values(g).reshape(nj, ni)
+        miss = eccodes.codes_get(g, 'missingValue') if eccodes.codes_is_defined(g, 'missingValue') else None
+    finally: eccodes.codes_release(g)
+    lats = np.linspace(la1, la2, nj); lons = (lo1 + dlo * np.arange(ni) + 180) % 360 - 180
+    ix = np.where((lons >= box[0]) & (lons <= box[2]))[0]; iy = np.where((lats >= box[1]) & (lats <= box[3]))[0]
+    ix = ix[np.argsort(lons[ix])]; iy = iy[np.argsort(lats[iy])]
+    out = v[np.ix_(iy, ix)].astype(np.float32)
+    if miss is not None: out[out == miss] = np.nan
+    return lats[iy], lons[ix], out
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--box', default='44,30,86,52'); a = ap.parse_args()
+    box = [float(x) for x in a.box.split(',')]; now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    run, res = data.choose(now); steps = ifs.all_steps(run); t0 = time.time()
+    idx = dict(zip(steps, ThreadPoolExecutor(8).map(lambda s: ifs._index(run, s, res), steps)))
+    have = sorted(idx[steps[1]]); print('run', run, res, '· the fields at step', steps[1], ':', ' '.join(have), flush=True)
+    jobs = [(i, s, p, idx[s][p]) for i, s in enumerate(steps) for p in WANT if p in idx[s]]
+    F = {}; lat = lon = None
+
+    def one(j):
+        i, s, p, e = j; return i, p, decode(ifs._field(run, s, res, e), box)
+    for i, p, (la, lo, v) in ThreadPoolExecutor(8).map(one, jobs):
+        if p not in F: F[p] = np.full((len(steps),) + v.shape, np.nan, np.float32); lat, lon = la, lo
+        F[p][i] = v
+    if 'tcc' in F and np.nanmax(F['tcc']) <= 1.01: F['tcc'] *= 100   # a fraction in some files: always % here
+    np.savez_compressed(a.out, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res, steps=np.array(steps), lat=lat, lon=lon, params=np.array(have), made=f'{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%MZ}',
+                        **{p: F.get(p, np.full((len(steps), len(lat), len(lon)), np.nan, np.float32)) for p in WANT})
+    print(f'saved {a.out}: {len(steps)} steps, grid {len(lat)}×{len(lon)}, {time.time() - t0:.0f} s', flush=True)
+
+
+if __name__ == '__main__':
+    main()
