@@ -100,12 +100,13 @@ def zones_of(G, V, t0):
     inside = np.zeros(LO.shape, bool)
     for p in G.uzpaths: inside |= p.contains_points(np.column_stack([X.ravel(), Y.ravel()])).reshape(LO.shape)
     fog = (V < 1000) & inside[None]
-    lab, n = label(binary_dilation(fog.any(0), iterations=2)); Z = []
+    lab, n = label(binary_dilation(fog.any(0), iterations=1)); Z = []   # neighbouring cells only: scattered dots are not one zone
     for k in range(1, n + 1):
         m = (lab == k) & fog.any(0)
         if m.sum() < 3: continue
-        hours = [h for h in range(V.shape[0]) if (fog[h] & m).any()]
-        mins = [V[h][m].min() for h in hours]; vmin = min(mins)
+        hours = [h for h in range(V.shape[0]) if (fog[h] & m).sum() >= 2]   # an hour counts when ≥ 2 cells of the zone are foggy
+        if not hours or max((fog[h] & m).sum() for h in hours) < 4: continue   # at its peak the fog covers ≥ 4 cells (≈ 40 km²) at once
+        mins = [float(np.percentile(V[h][m & fog[h]], 10)) for h in hours]; vmin = min(mins)   # the zone's visibility: its 10th percentile, not one cell
         peak = [h for h, x in zip(hours, mins) if x <= vmin * 1.35]
         pts = np.column_stack([X[m], Y[m]])
         regs = {}
@@ -299,6 +300,7 @@ class Painter:
     def card(self, c, z, a):
         X, L = self.X, self.L; side = z['side']; w = 1040; x = 60 if side < 0 else W - w - 60; y = TOP + 60
         reg = ', '.join(self.G.regions[r]['name'][L] for r in z['regions'][:2])
+        c.select_font_face(F, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(54); rs = min(54, 54 * (w - 80) / max(1, c.text_extents(reg)[4]))   # the title fits the card
         ds = [self.G.districts[i]['name'][L] for i in z['districts']]
         dtxt = ', '.join(ds[:4]) + (f" {X['more']} {len(ds) - 4}" if len(ds) > 4 else '')
         ps = [p['name'][L] for p in z['places']]; ptxt = ', '.join(ps[:6]) + (f" {X['more']} {len(ps) - 6}" if len(ps) > 6 else '')
@@ -321,7 +323,7 @@ class Painter:
         c.set_source_rgba(1, 1, 1, 0.93); c.fill_preserve(); c.set_source_rgba(*NAVY, 0.14); c.set_line_width(2); c.stroke()
         c.rectangle(x, y + 24, 10, 80); c.set_source_rgb(*CLS[vcls][1]); c.fill()
         self.text(c, X['zone'].upper(), x + 40, y + 62, 30, cairo.FONT_WEIGHT_BOLD, rgb=(0.40, 0.46, 0.55))
-        self.text(c, reg, x + 40, y + 122, 54, cairo.FONT_WEIGHT_BOLD, rgb=(0.08, 0.14, 0.23))
+        self.text(c, reg, x + 40, y + 122, rs, cairo.FONT_WEIGHT_BOLD, rgb=(0.08, 0.14, 0.23))
         c.rectangle(x + 40, y + 152, 50, 34); c.set_source_rgb(*CLS[vcls][1]); c.fill()
         self.text(c, f"{X['vis']}: {vtxt}", x + 106, y + 182, 40, cairo.FONT_WEIGHT_BOLD, rgb=(0.08, 0.14, 0.23))
         yy = y + 250
@@ -402,7 +404,7 @@ def main():
         V = demo_fields(); start = dt.datetime.combine(dt.date.fromisoformat(a.day0), dt.time(18)); demo = True; meta = {}; npz = None
         badge = {L: TX[L]['demo'] for L in TX}; src = {L: TX[L]['src'] for L in TX}
     np.save(out / 'V.npy', V)
-    Z = [z for z in zones_of(G, V, 0) if z['area'] >= 4 and z['diss'] - z['form'] >= 2][:5]   # real zones only: ≥ 4 cells (≈ 40 km²), ≥ 2 hours
+    Z = [z for z in zones_of(G, V, 0) if z['area'] >= 6 and len(set(range(z['form'], z['diss']))) >= 3][:5]   # real zones only: ≥ 6 cells (≈ 60 km²), ≥ 3 hours
     log(len(Z), 'zones:', [(round(z['vmin']), z['form'], z['peak'], z['diss'], z['area']) for z in Z])
     for z in Z: z['places'] = [dict(name=p['name'], lat=p['lat'], lon=p['lon']) for p in z['places']]
     import fog_text

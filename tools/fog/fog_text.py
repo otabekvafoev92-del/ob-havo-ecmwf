@@ -52,7 +52,9 @@ def build(G, Z, V, npz, meta, start, demo):
         for L in ('ru', 'uz'):
             rs = ', '.join(short(G.regions[r]['name'][L]) for r in z['regions'][:2]); dd = ', '.join(short(x) for x in ds[L][:2])
             more = (f" +{len(ds[L]) - 2}" if len(ds[L]) > 2 else '')
-            zs[L].append(f"• {rs} ({dd}{more}): {'≤' if z.get('already') else ''}{f}–{d}{'+' if z.get('persists') else ''}, " + (f"пик {p0}–{p1}, видимость ≈{VCLS['ru'][vc]}." if L == 'ru' else f"eng kuchli {p0}–{p1}, ko‘rinish ≈{VCLS['uz'][vc]}."))
+            span = (('весь период' if L == 'ru' else 'butun davr') if z.get('already') and z.get('persists') else
+                    (f"до {d}" if L == 'ru' else f"{d} gacha") if z.get('already') else (f"с {f}" if L == 'ru' else f"{f} dan") if z.get('persists') else f"{f}–{d}")
+            zs[L].append(f"• {rs} ({dd}{more}): {span}, " + (f"пик {p0}–{p1}, видимость ≈ {VCLS['ru'][vc]}." if L == 'ru' else f"eng kuchli {p0}–{p1}, ko‘rinish ≈ {VCLS['uz'][vc]}."))
     # the weather behind it: the wind and the humidity in the fog at its peak
     why = {'ru': '', 'uz': ''}
     if Z and RH is not None:
