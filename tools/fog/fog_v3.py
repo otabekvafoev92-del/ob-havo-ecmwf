@@ -504,7 +504,8 @@ def main():
     obs = []
     if a.data and not a.no_obs:
         try:
-            import obs as OB; obs = OB.latest(); log('stations:', len(obs), [(o['ru'], o['vis'], o['ww']) for o in obs[:8]])
+            import obs as OB   # the reports up to the period's start (+ 1 h), never later ones
+            obs = OB.latest(min(dt.datetime.utcnow(), start - dt.timedelta(hours=4))); log('stations:', len(obs), [(o['ru'], o['vis'], o['ww']) for o in obs[:8]])
         except Exception as e: log('observations unavailable:', e)   # the film is made without them, never with old ones
     Fi, I, life = analyse(G, V, obs)
     LO, LA = np.meshgrid(LON, LAT); X, Y = G.P.transform(LO, LA); pts = np.column_stack([X.ravel(), Y.ravel()])
