@@ -88,8 +88,8 @@ def main():
     s_utc = s_loc - dt.timedelta(hours=TZ)
     run, st = latest_run(s_utc, now); log('run', f'{run:%Y-%m-%d %H}z', 'steps', st)
     F = {}; params = None
-    for step in st:
-        f, params = fields(run, step, ['vis', '2t', '2d', '10u', '10v', 'lcc'])
+    from concurrent.futures import ThreadPoolExecutor   # the steps in parallel (the server is slow one by one)
+    for step, (f, params) in zip(st, ThreadPoolExecutor(6).map(lambda x: fields(run, x, ['vis', '2t', '2d', '10u', '10v', 'lcc']), st)):
         F[step] = f; log('step', step, sorted(f))
     log('parameters in the 0.1° sfc files:', params)
     try: Zf = fields(run, 0, ['z'])[0].get('z'); Zf = Zf / 9.80665 if Zf is not None else None   # the model's terrain (m): fog above 2000 m is cloud on the slopes

@@ -55,10 +55,12 @@ def gfs(s_utc):
         run -= dt.timedelta(hours=6)
     else: raise RuntimeError('no GFS run covers the period')
     out = []
-    for f in st:
+    def one(f):
         idx = requests.get(u(f) + '.idx', headers=UA, timeout=60).text.splitlines()
         i = next(k for k, l in enumerate(idx) if ':VIS:surface:' in l); off = int(idx[i].split(':')[1]); end = int(idx[i + 1].split(':')[1])
-        out.append(decode(rng(u(f), off, end - off)))
+        return decode(rng(u(f), off, end - off))
+    from concurrent.futures import ThreadPoolExecutor
+    out = list(ThreadPoolExecutor(6).map(one, st))
     return np.array(out), dict(model='NOAA GFS', grid='0.25°', step='3 h', run=f'{run:%Y-%m-%dT%H}:00Z', steps=st, param='VIS (surface), m')
 
 
@@ -75,9 +77,11 @@ def aifs(s_utc):
         run -= dt.timedelta(hours=6)
     else: raise RuntimeError('no AIFS run covers the period')
     F = {}
-    for f in st:
+    def one(f):
         idx = {e['param']: e for e in map(json.loads, filter(str.strip, requests.get(u(run, f) + '.index', headers=UA, timeout=60).text.splitlines())) if e.get('levtype') == 'sfc'}
-        F[f] = {p: decode(rng(u(run, f) + '.grib2', idx[p]['_offset'], idx[p]['_length'])) for p in ('2t', '2d', '10u', '10v', 'lcc') if p in idx}
+        return {p: decode(rng(u(run, f) + '.grib2', idx[p]['_offset'], idx[p]['_length'])) for p in ('2t', '2d', '10u', '10v', 'lcc') if p in idx}
+    from concurrent.futures import ThreadPoolExecutor
+    F = dict(zip(st, ThreadPoolExecutor(6).map(one, st)))
     a = (s_utc - run).total_seconds() / 3600; V = np.full((9, len(LAT), len(LON)), np.nan, np.float32); have = []
     for k in range(9):
         f = a + 3 * k
