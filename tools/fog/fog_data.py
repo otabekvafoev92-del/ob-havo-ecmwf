@@ -39,7 +39,8 @@ def latest_run(s_utc, now):
     for _ in range(12):   # back up to three days
         st = steps_for(run, s_utc)
         if st:
-            r = requests.get(url(run, st[-1], 'sfc') + '.index', timeout=60)
+            try: r = requests.get(url(run, st[-1], 'sfc') + '.index', timeout=60)
+            except requests.RequestException: time.sleep(10); continue
             if r.ok and r.text.strip(): return run, st
             log('not yet published:', f'{run:%Y-%m-%d %H}z')
         run -= dt.timedelta(hours=6)
@@ -49,15 +50,21 @@ def latest_run(s_utc, now):
 def fields(run, step, want):
     """the wanted parameters of one step, by byte ranges from the .index (only what we need is downloaded)"""
     import eccodes
-    idx = [json.loads(l) for l in requests.get(url(run, step, 'sfc') + '.index', timeout=60).text.splitlines() if l.strip()]
+    for k in range(5):   # the server sometimes drops a connection: try again
+        try: txt = requests.get(url(run, step, 'sfc') + '.index', timeout=60).text; break
+        except requests.RequestException: time.sleep(5 * (k + 1))
+    else: raise RuntimeError(f'index unavailable: step {step}')
+    idx = [json.loads(l) for l in txt.splitlines() if l.strip()]
     have = {e['param']: e for e in idx if e.get('levtype') == 'sfc'}
     out = {}
     for p in want:
         e = have.get(p)
         if not e: continue
-        for k in range(4):
-            r = requests.get(url(run, step, 'sfc') + '.grib2', headers={'Range': f"bytes={e['_offset']}-{e['_offset'] + e['_length'] - 1}"}, timeout=180)
-            if r.status_code in (200, 206): break
+        for k in range(5):
+            try:
+                r = requests.get(url(run, step, 'sfc') + '.grib2', headers={'Range': f"bytes={e['_offset']}-{e['_offset'] + e['_length'] - 1}"}, timeout=180)
+                if r.status_code in (200, 206): break
+            except requests.RequestException: pass
             time.sleep(5 * (k + 1))
         r.raise_for_status()
         g = eccodes.codes_new_from_message(r.content)
