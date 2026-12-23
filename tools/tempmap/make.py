@@ -172,8 +172,8 @@ def draw(F, L, out, relief, made):
     # the relief: hillshade — shadows darken, sunny slopes lighten, the flat lowlands untouched
     if relief is not None:
         from matplotlib.colors import LightSource
-        rl, ra, Z = relief; hs = LightSource(azdeg=315, altdeg=40).hillshade(Z, vert_exag=0.035, dx=1, dy=1)
-        flat = 0.70; sh = np.clip((flat - hs) * 1.25, 0, 0.42); hl = np.clip((hs - flat) * 0.9, 0, 0.22)
+        rl, ra, Z = relief; hs = LightSource(azdeg=315, altdeg=45).hillshade(Z, vert_exag=0.02, dx=1, dy=1)
+        flat = 0.71; sh = np.clip((flat - hs) * 0.7, 0, 0.24); hl = np.clip((hs - flat) * 0.6, 0, 0.14)   # gentle: the colours stay readable
         rgba = np.zeros(Z.shape + (4,), np.float32); w = sh > hl
         rgba[w, 3] = sh[w]; rgba[~w, :3] = 1.0; rgba[~w, 3] = hl[~w]
         ax.imshow(rgba, extent=[rl[0], rl[-1], ra[0], ra[-1]], origin='lower', transform=PC, zorder=1.5, interpolation='bilinear', regrid_shape=2400)
@@ -187,7 +187,7 @@ def draw(F, L, out, relief, made):
         for l in seq: a = np.asarray(l); ax.plot(a[:, 0], a[:, 1], transform=PC, solid_capstyle='round', solid_joinstyle='round', **kw)
     lines(B['lines']['neighbours'], color='#4C6275', lw=1.1, zorder=3)
     lines(B['lines']['adm1'], color='#2F4558', lw=0.8, alpha=0.75, zorder=3.1)
-    lines(B['lines']['state'], color='white', lw=4.2, zorder=3.2); lines(B['lines']['state'], color='#0F2238', lw=1.9, zorder=3.3)
+    lines(B['lines']['state'], color='white', lw=5.0, zorder=3.2); lines(B['lines']['state'], color='#0F2238', lw=2.3, zorder=3.3)
     # graticule (semi-transparent), countries, water names
     gl = ax.gridlines(crs=PC, xlocs=range(50, 81, 2), ylocs=range(32, 50, 2), color='#14233A', alpha=0.13, lw=0.7, zorder=2.5)
     halo = [pe.withStroke(linewidth=5, foreground='white', alpha=0.85)]
