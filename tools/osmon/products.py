@@ -78,15 +78,15 @@ def place(rec, p):
 
 def pics(args):
     P, outdir = args
-    import render
+    import render, render_pro
     from PIL import Image
     done = []
     for L in ('ru', 'uz'):
         for kind, f in (('d7', lambda q: render.days(P, L, q)), ('w2', lambda q: render.days(P, L, q, 2)),
-                        ('h72', lambda q: render.h72(P, L, q)), ('mg', lambda q: render.meteogram(P, L, q))):
+                        ('h72', lambda q: render.h72(P, L, q)), ('mg', lambda q: render_pro.meteogram(P, L, q))):   # the meteogram: the approved professional design (23.12.2026)
             png = pathlib.Path(outdir) / 'img' / f"{P['id']}_{kind}_{L}.png"; jpg = png.with_suffix('.jpg')
             try:
-                if f(png): Image.open(png).convert('RGB').save(jpg, quality=74, optimize=True, progressive=True); png.unlink(); done.append(jpg.name)
+                if f(png): Image.open(png).convert('RGB').save(jpg, quality=74 if kind != 'mg' else 82, optimize=True, progressive=True); png.unlink(); done.append(jpg.name)
             except Exception as e: print('picture failed', P['id'], kind, L, repr(e)[:200], flush=True)
     return done
 
