@@ -1014,7 +1014,7 @@ const S48 = {
       windS: (w, g) => `Kuchli shamol ${w} m/s gacha${g ? `, kuchayishi ${g} m/s gacha` : ''}.`, windL: 'Shamol kuchsiz.', fog: n => `Tuman ehtimoli bor (hisobiy baho) — ${n}.`, ice: 'Muzlash ehtimoli: manfiy haroratda yog‘in.' },
     b7: '📅 14 kunlik prognoz' },
 };
-export function summary48(P, meta, L) {
+export function summary48(P, meta, L, admin = false) {
   const X = S48[L], S = P.series, j = nowIdx(S), ix = []; for (let i = j; i < S.t.length && i <= j + 16; i++) ix.push(i);
   const T = ix.map(i => S.T[i]), lo = Math.min(...T), hi = Math.max(...T), pr = ix.slice(1).reduce((a, i) => a + S.P[i], 0), sn = ix.slice(1).reduce((a, i) => a + S.S[i], 0);
   const wmax = Math.max(...ix.map(i => S.W[i])), gmax = Math.max(...ix.map(i => S.G[i] || 0)), t0 = locMs(S.t[ix[0]]), t1 = locMs(S.t[ix[ix.length - 1]]);
@@ -1044,7 +1044,7 @@ export function summary48(P, meta, L) {
   if (fogN) com.push(C.fog(L === 'ru' ? `${fogN * 3} ч из 48` : `48 soatdan ${fogN * 3} soat`));
   const run = new Date(Date.parse(meta.run)), z = n => String(n).padStart(2, '0'), made = Date.parse(meta.made);
   out.push('', `<blockquote>${com.filter(Boolean).join(' ')}</blockquote>`,
-    `<i>${X.src} ${meta.res === '0p1' ? '0,1°' : X.res2} · ${X.run} ${z(run.getUTCDate())}.${z(run.getUTCMonth() + 1)} ${z(run.getUTCHours())} UTC · ${X.upd} ${ldate(made, L)} ${lhm(made)}</i>`,
+    ...(admin ? [`<i>${X.src} ${meta.res === '0p1' ? '0,1°' : X.res2} · ${X.run} ${z(run.getUTCDate())}.${z(run.getUTCMonth() + 1)} ${z(run.getUTCHours())} UTC · ${X.upd} ${ldate(made, L)} ${lhm(made)}</i>`] : []),   // the source line: for the admins only (the owner, 23.12.2026)
     `<i>${X.note}</i>`, '📣 @osmon_obhavo');
   return out.join('\n');
 }
@@ -1082,7 +1082,7 @@ export async function districtView(env, chat, L, k, p, mid, isMedia) {
     const kind = p[3], back = [[b(D.b.toPlace, `Dp:${L}:${id}`), b(X.home, `h:${L}`)]];
     const txt = t => tg(env, 'sendMessage', { chat_id: chat, text: t, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: back } });
     if (kind === 'mg') return photo('mg', back);
-    if (kind === 's48') return tg(env, 'sendMessage', { chat_id: chat, text: summary48(P, meta, L), parse_mode: 'HTML', disable_web_page_preview: true,
+    if (kind === 's48') return tg(env, 'sendMessage', { chat_id: chat, text: summary48(P, meta, L, adm), parse_mode: 'HTML', disable_web_page_preview: true,
       reply_markup: { inline_keyboard: [[b(D.b.a14, `Dk:${L}:${id}:a14`)], [b(X.back, `Dp:${L}:${id}`), b(X.home, `h:${L}`)]] } });
     if (kind === 'fg') return txt(fgText(P, meta, L, adm));
     return photo('a14', cardKb(L, id, saved));   // a14, and the buttons of earlier messages (72 h, 7 days, precipitation, wind, snow): the 14 days

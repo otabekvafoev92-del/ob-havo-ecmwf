@@ -90,7 +90,7 @@ test('the 48-hour professional summary: one text message, the approved structure
     calls = []; await onCallback(E, cb(`Dk:${L}:r1-city_andijon:s48`)); const c = calls.find(x => x.m === 'sendMessage'), t = c.body.text;
     assert.ok(!calls.some(x => x.m === 'sendPhoto' || x.m === 'sendVideo'), 'text only');
     assert.match(t, L === 'ru' ? /^<b>OSMON · Андижан<\/b>\n<b>Прогноз на 48 часов<\/b>\n.+\(UTC\+5\)/ : /^<b>OSMON · Andijon<\/b>\n<b>48 soatlik prognoz<\/b>/);
-    assert.ok((t.match(/<code>\d\d:\d\d · +[−+]?\d+°C<\/code> \S+ [A-ZА-ЯЁa-z]/g) || []).length >= 16, '3-hourly lines: time · temperature, icon, words'); assert.match(t, /<blockquote>.+<\/blockquote>/); assert.match(t, /ECMWF IFS[^\n]*0,1°/);
+    assert.ok((t.match(/<code>\d\d:\d\d · +[−+]?\d+°C<\/code> \S+ [A-ZА-ЯЁa-z]/g) || []).length >= 16, '3-hourly lines: time · temperature, icon, words'); assert.match(t, /<blockquote>.+<\/blockquote>/); assert.ok(!/ECMWF/.test(t), 'the source line: admins only');
     assert.match(t, /Узгидромет|O‘zgidromet/); assert.match(t, /@osmon_obhavo$/); assert.ok(!bad(t), t); assert.ok(t.length < 4096);
     const kb = c.body.reply_markup.inline_keyboard; assert.deepEqual(kb.map(r => r.map(x => x.callback_data)), [[`Dk:${L}:r1-city_andijon:a14`], [`Dp:${L}:r1-city_andijon`, `h:${L}`]]);
   }
