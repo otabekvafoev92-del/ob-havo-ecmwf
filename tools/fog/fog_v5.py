@@ -231,8 +231,8 @@ class Painter(V4.Painter):
         if ep is not None and fr['reg'] is None: fr = dict(fr, reg=dict(r=ep['rids'][0], rids=ep['rids']))
         if fr['reg'] is not None:   # the share of the episode's own territory (the valley = its three regions)
             rids = fr['reg'].get('rids', [fr['reg']['r']]); tot = sum(self.rcells.get(r, 0) for r in rids) or 1
-            self._rc_backup = self.rcells; self.rcells = dict(self.rcells, **{rids[0]: tot})
-            for it in self.I: it['_c'] = it['cells']; it['cells'] = dict(it['cells'], **{rids[0]: sum(it['cells'].get(r, 0) for r in rids)})
+            self._rc_backup = self.rcells; self.rcells = {**self.rcells, rids[0]: tot}
+            for it in self.I: it['_c'] = it['cells']; it['cells'] = {**it['cells'], rids[0]: sum(it['cells'].get(r, 0) for r in rids)}
             if len(rids) > 1: self._nm = self.rname[rids[0]]; self.rname[rids[0]] = self.X4['valley']
         super().bottom(c, fr)
         if fr['reg'] is not None:
