@@ -141,6 +141,35 @@ def ifs_days(locs, today):
     return P, f'{run:%Y-%m-%dT%H}:00Z', res
 
 
+INFO = {'uz': 'ℹ️ Manba: {src}. Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.',
+        'ru': 'ℹ️ Источник: {src}. Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.'}
+FOOT = '📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot'
+CREDITS = 'https://github.com/otabekvafoev92-del/ob-havo-ecmwf/blob/mountains/credits.md'
+
+
+def captions(P, today, res, run):
+    """the analysis under the film: ru, uz, and both in one (≤ 1024); the photo credits by a link (CC BY / BY-SA ask for the author and licence)"""
+    import html, re
+    e = html.escape; d3 = today + dt.timedelta(days=2); g = '0,1°' if res == '0p1' else '0,25°'
+    rt = dt.datetime.fromisoformat(run.replace('Z', '')) + dt.timedelta(hours=TZ) if run else None
+    src = {'ru': f"ECMWF Open Data, IFS {g}" + (f", прогон {rt:%d.%m %H:%M} по Ташкенту" if rt else ''), 'uz': f"ECMWF Open Data, IFS {g}" + (f", {rt:%d.%m %H:%M} hisobi" if rt else '')}
+    rng = {'ru': f"{today.day}–{d3.day} {MON['ru'][d3.month - 1]}", 'uz': f"{today.day}–{d3.day}-{MON['uz'][d3.month - 1]}"}
+    head = {L: f"🏔 {TX[L]['title']} · {rng[L]}" for L in ('ru', 'uz')}
+    ph = {'ru': f'📷 Фото: Wikimedia Commons — <a href="{CREDITS}">авторы и лицензии</a>', 'uz': f'📷 Foto: Wikimedia Commons — <a href="{CREDITS}">mualliflar va litsenziyalar</a>'}
+    tl = lambda h: len(html.unescape(re.sub(r'<[^>]+>', '', h)).encode('utf-16-le')) // 2
+    lines = {L: comment(P, L, today) for L in ('ru', 'uz')}
+    one, both = {}, None
+    for L in ('ru', 'uz'):
+        for n in range(len(lines[L]), 0, -1):
+            one[L] = f"<b>{e(head[L])}</b>\n<blockquote>{e(chr(10).join(lines[L][:n]))}</blockquote>\n{ph[L]}\n<blockquote expandable>{e(INFO[L].format(src=src[L]))}</blockquote>\n{FOOT}"
+            if tl(one[L]) <= 1024: break
+    for n in range(3, 0, -1):
+        both = ('\n\n'.join(f"<b>{e(head[L])}</b>\n<blockquote>{e(chr(10).join(lines[L][:n]))}</blockquote>" for L in ('uz', 'ru')) + f"\n\n{ph['ru']}\n\n<blockquote expandable>" +
+                '\n\n'.join(e(INFO[L].format(src=src[L])) for L in ('uz', 'ru')) + f"</blockquote>\n{FOOT}")
+        if tl(both) <= 1024: break
+    return dict(caption=both, caption_len=tl(both), caption_one=one)
+
+
 def season(d):
     return {12: 'winter', 1: 'winter', 2: 'winter', 3: 'spring', 4: 'spring', 5: 'spring', 6: 'summer', 7: 'summer', 8: 'summer'}.get(d.month, 'autumn')
 
@@ -238,7 +267,10 @@ def main():
                           '-crf', str(a.crf), '-maxrate', '5M', '-bufsize', '10M', '-g', '60', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
                           '-color_range', 'tv', '-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709', '-movflags', '+faststart', '-an', str(f)], check=True)
           shutil.rmtree(tmp); log('done', f.name, f.stat().st_size // 1024, 'KB', round(n / 30, 1), 's')
-    json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), today=str(today), run=run, res=res, sample=bool(a.data), places=P,
+    caps = captions(P, today, res, run)
+    (out / 'credits.md').write_text('# Osmon · Погода в горах — фото / Tog‘larda ob-havo — foto\n\nWikimedia Commons:\n\n' +
+                                    '\n'.join(f"- {p['name']['ru']} / {p['name']['uz']}: {p['credit']}" for p in P if p.get('photo')) + '\n')
+    json.dump(dict(caps, made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), today=str(today), run=run, res=res, sample=bool(a.data), places=P,
                    comment={L: comment(P, L, today) for L in a.langs.split(',')},
                    credits=sorted({p['credit'] for p in P if p.get('photo')}), groups=a.groups.split(',')), open(out / 'mountains.json', 'w'), ensure_ascii=False, indent=1)
 
