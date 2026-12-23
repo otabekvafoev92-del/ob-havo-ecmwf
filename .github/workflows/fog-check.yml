@@ -1,0 +1,14 @@
+name: Fog · model vs airports (check)
+on: {workflow_dispatch: {}}
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install -q numpy requests eccodes
+          D=$(TZ=Asia/Tashkent date +%F)
+          python -u tools/fog/fog_data.py data --start "${D}T08:00"
+          python -u tools/fog/check_obs.py data
