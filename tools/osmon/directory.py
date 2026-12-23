@@ -117,8 +117,9 @@ def main():
         ents.append(dict(q=it['q'], region=rid, kind=kind, ru=it.get('ru'), uz=it.get('uz') or it.get('ru'), lat=round(p[0], 5), lon=round(p[1], 5),
                          centre_ru=cen[0], centre_uz=cen[1] or cen[0], pop=int(float(it['pop'])) if it.get('pop') else None))
     FIX = [dict(q='Q1658752', region='r11', kind='city', ru='Каган', uz='Kogon', lat=39.7225, lon=64.5517, centre_ru='Каган', centre_uz='Kogon', pop=None)]
-    for f in FIX:
-        if not any(e['q'] == f['q'] for e in ents): ents.append(f); rep.append(f"fixed by hand: {f['ru']} ({f['lat']}, {f['lon']})")
+    for f in FIX:   # the hand fix replaces whatever Wikidata gave for that item
+        ents = [e for e in ents if e['q'] != f['q']]; ents.append(f); rep.append(f"fixed by hand: {f['ru']} → {f['region']} ({f['lat']}, {f['lon']})")
+    ents = [e for e in ents if e.get('ru')]   # an item without a Russian name is not shown
     # 3. the elevation of every point: Copernicus GLO-90 (AWS open data)
     import rasterio
     cache = {}
