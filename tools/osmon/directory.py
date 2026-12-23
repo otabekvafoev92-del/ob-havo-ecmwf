@@ -106,12 +106,18 @@ def main():
         if not rid: rep.append(f"no region: {kind} {it.get('ru')} ({it['q']})"); continue
         if kind == 'district' and not it.get('capCoord'): rep.append(f"district without a centre in Wikidata, its own point used: {it.get('ru')} ({it['q']})")
         P = poly.get(rid); inside = bool(P and P.buffer(0.02).contains(Point(p[1], p[0])))
+        if not inside and kind == 'district':   # Wikidata's parent is wrong but the centre's point is right (e.g. Sharof Rashidov → Jizzakh)
+            r2 = region_of(*p)
+            if r2: rep.append(f"parent {rid} in Wikidata, the point lies in {r2}: {it.get('ru')} → {r2}"); rid, inside = r2, True
         if not inside: rep.append(f"outside its region ({rid}): {kind} {it.get('ru')} {p} ({it['q']}) — dropped"); continue
         key = (rid, kind, fold(it.get('ru')))
         if key in seen: rep.append(f"duplicate: {it.get('ru')} ({it['q']})"); continue
         seen.add(key)
         ents.append(dict(q=it['q'], region=rid, kind=kind, ru=it.get('ru'), uz=it.get('uz') or it.get('ru'), lat=round(p[0], 5), lon=round(p[1], 5),
                          centre_ru=cen[0], centre_uz=cen[1] or cen[0], pop=int(float(it['pop'])) if it.get('pop') else None))
+    FIX = [dict(q='Q1658752', region='r11', kind='city', ru='Каган', uz='Kogon', lat=39.7225, lon=64.5517, centre_ru='Каган', centre_uz='Kogon', pop=None)]
+    for f in FIX:
+        if not any(e['q'] == f['q'] for e in ents): ents.append(f); rep.append(f"fixed by hand: {f['ru']} ({f['lat']}, {f['lon']})")
     # 3. the elevation of every point: Copernicus GLO-90 (AWS open data)
     import rasterio
     cache = {}
