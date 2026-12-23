@@ -21,6 +21,10 @@ SRC = {'ru': 'Источник: ECMWF Open Data. Модель: ECMWF IFS. Про
        'uz': 'Manba: ECMWF Open Data. Model: ECMWF IFS. Prognoz sonli meteorologik model asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy ma’lumot uchun O‘zgidrometga murojaat qiling.'}
 
 
+def deg(t):
+    r = int(round(float(t))); return '0°' if r == 0 else f'{r:+d}°'
+
+
 def log(*a): print(time.strftime('%H:%M:%S'), *a, flush=True)
 
 
@@ -44,7 +48,7 @@ def sky(c, pr, sn, L):
 
 
 def fetch(pts):
-    now = dt.datetime.utcnow()
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     t72 = now + dt.timedelta(hours=72 + 6)
     run, st = ifs.latest_run(t72, res='0p1'); off = int((now - run).total_seconds() // 3600 // 3 * 3); st = [s for s in st if off <= s <= off + 72]   # from now on, 72 h
     log('0.1°', run, st[0], '…', st[-1])
@@ -80,8 +84,9 @@ def daily(run, st, B, j, elev, z, ndays, today):
 
 
 # ---------------------------------------------------------------- pictures
-def icon(ax, x, y, c, p, s, r=0.32):
+def icon(host, box, c, p, s):
     from matplotlib.patches import Circle, Ellipse
+    ax = host.inset_axes(box); ax.set_xlim(-1, 1); ax.set_ylim(-1, 1); ax.set_aspect('equal', adjustable='box'); ax.axis('off'); x = y = 0; r = 0.9
     if c < 40 and p < 0.3: ax.add_patch(Circle((x, y), r * 0.55, color='#f6b73c', zorder=3))
     if c >= 15 or p >= 0.3:
         if c < 75 and p < 0.3: ax.add_patch(Circle((x + r * 0.35, y + r * 0.3), r * 0.42, color='#f6b73c', zorder=3))
@@ -89,30 +94,35 @@ def icon(ax, x, y, c, p, s, r=0.32):
     if p >= 0.3:
         for k in range(3):
             xx = x - r * 0.45 + k * r * 0.45
-            if s >= 0.6 * p: ax.plot([xx], [y - r * 0.85], marker=(6, 2, 0), ms=8, color='#5b8dd8', mew=1.6, zorder=5)
+            if s >= 0.6 * p: ax.plot([xx], [y - r * 0.85], marker=(6, 2, 0), ms=7, color='#5b8dd8', mew=1.6, zorder=5)
             else: ax.plot([xx, xx - r * 0.12], [y - r * 0.6, y - r * 1.0], color='#3d7ad6', lw=2.2, zorder=5)
 
 
+def font():
+    import matplotlib; matplotlib.rcParams['font.family'] = ['Inter', 'DejaVu Sans']
+
+
 def header(fig, title, sub, L):
-    fig.text(0.03, 0.955, title, fontsize=22, weight='bold', color=NAVY, va='top'); fig.text(0.03, 0.905, sub, fontsize=13, color=MUTE, va='top')
-    fig.text(0.97, 0.955, 'osmon', fontsize=22, weight='bold', color=NAVY, ha='right', va='top')
+    H = fig.get_size_inches()[1]
+    fig.text(0.03, 1 - 0.28 / H, title, fontsize=22, weight='bold', color=NAVY, va='top'); fig.text(0.03, 1 - 0.72 / H, sub, fontsize=13, color=MUTE, va='top')
+    fig.text(0.97, 1 - 0.28 / H, 'osmon', fontsize=22, weight='bold', color=NAVY, ha='right', va='top')
     fig.text(0.03, 0.02, SRC[L], fontsize=8.5, color=MUTE, wrap=True)
 
 
 def days_png(D, L, name, f, title, sub):
-    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt; font()
     n = len(D); rows = 1 if n <= 7 else 2; cols = 7
     fig = plt.figure(figsize=(12, 6.2 if rows == 1 else 10.5), dpi=150); fig.patch.set_facecolor('#f5f6f8')
     header(fig, title, sub, L)
     for i, d in enumerate(D):
-        r, k = divmod(i, cols); h = (0.74 if rows == 1 else 0.40); y0 = (0.10 if rows == 1 else 0.50 - r * 0.43)
+        r, k = divmod(i, cols); h = (0.70 if rows == 1 else 0.385); y0 = (0.10 if rows == 1 else 0.475 - r * 0.41)
         ax = fig.add_axes([0.03 + k * 0.137, y0, 0.128, h]); ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis('off')
         ax.add_patch(matplotlib.patches.FancyBboxPatch((0.02, 0.02), 0.96, 0.96, boxstyle='round,pad=0.0,rounding_size=0.06', fc='white', ec='#dbe2ea'))
         ax.text(0.5, 0.92, WD[L][d['d'].weekday()].capitalize(), ha='center', fontsize=10.5, weight='bold', color=NAVY)
         ax.text(0.5, 0.85, day(d['d'], L), ha='center', fontsize=9.5, color=ACC)
-        icon(ax, 0.5, 0.66, d['c'], d['p'], d['s'], 0.16)
-        ax.text(0.5, 0.44, f"{d['tmax']:+.0f}°", ha='center', fontsize=17, weight='bold', color='#c0392b' if d['tmax'] > 0 else '#2c5aa0')
-        ax.text(0.5, 0.34, f"{d['tmin']:+.0f}°", ha='center', fontsize=13, color=MUTE)
+        icon(ax, [0.15, 0.53, 0.7, 0.26], d['c'], d['p'], d['s'])
+        ax.text(0.5, 0.44, deg(d['tmax']), ha='center', fontsize=17, weight='bold', color='#c0392b' if d['tmax'] > 0 else '#2c5aa0')
+        ax.text(0.5, 0.34, deg(d['tmin']), ha='center', fontsize=13, color=MUTE)
         ax.text(0.5, 0.21, f"{d['p']:.1f} {'мм' if L == 'ru' else 'mm'}".replace('.', ','), ha='center', fontsize=10, color='#2a6fb8', weight='bold')
         ax.text(0.5, 0.15, 'осадки' if L == 'ru' else 'yog‘in', ha='center', fontsize=7.5, color=MUTE)
         ax.text(0.5, 0.08, f"{d['w']:.0f} {'м/с' if L == 'ru' else 'm/s'}", ha='center', fontsize=10, color=NAVY, weight='bold')
@@ -121,14 +131,16 @@ def days_png(D, L, name, f, title, sub):
 
 
 def h72_png(s, L, f, title, sub):
-    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt; import matplotlib.dates as md
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(12, 7.2), dpi=150, sharex=True, gridspec_kw=dict(height_ratios=[2.2, 1], hspace=0.08, top=0.84, bottom=0.12, left=0.07, right=0.97))
+    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt; import matplotlib.dates as md; font()
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(12, 7.2), dpi=150, sharex=True, gridspec_kw=dict(height_ratios=[2.2, 1], hspace=0.08, top=0.85, bottom=0.12, left=0.07, right=0.97))
     fig.patch.set_facecolor('#f5f6f8'); header(fig, title, sub, L)
     x = s['loc']
     a1.plot(x, s['T'], color=ACC, lw=2.6, marker='o', ms=4); a1.fill_between(x, s['T'], s['T'].min() - 2, color=ACC, alpha=0.08)
-    for xi, ti in zip(x[::2], s['T'][::2]): a1.text(xi, ti + 0.6, f"{ti:+.0f}°", ha='center', fontsize=9, color=NAVY)
+    for xi, ti in zip(x[::2], s['T'][::2]): a1.text(xi, ti + 0.35, deg(ti), ha='center', fontsize=9, color=NAVY)
+    a1.set_ylim(s['T'].min() - 1.5, s['T'].max() + 1.5)
     a1.set_ylabel('°C'); a1.grid(color=GRID)
-    a2.bar(x, s['P'], width=0.1, color='#3d7ad6', label='мм / 3 ч' if L == 'ru' else 'mm / 3 soat'); a2b = a2.twinx(); a2b.plot(x, s['W'], color=NAVY, lw=1.8)
+    a2.bar(x, s['P'], width=0.1, color='#3d7ad6', label='мм / 3 ч' if L == 'ru' else 'mm / 3 soat'); a2b = a2.twinx(); a2b.plot(x, s['W'], color=NAVY, lw=1.8); a2b.set_ylim(0, max(4, np.nanmax(s['W']) * 1.3))
+    a2.set_title(('Осадки, мм за 3 ч (столбики) · ветер, м/с (линия)' if L == 'ru' else 'Yog‘in, mm / 3 soat (ustunlar) · shamol, m/s (chiziq)'), loc='left', fontsize=10, color=NAVY)
     a2.set_ylabel('мм / 3 ч' if L == 'ru' else 'mm / 3 soat', color='#3d7ad6'); a2b.set_ylabel('м/с' if L == 'ru' else 'm/s'); a2.set_ylim(0, max(1, s['P'].max() * 1.3)); a2.grid(color=GRID)
     a2.xaxis.set_major_formatter(md.DateFormatter('%H:%M\n%d.%m')); a2.xaxis.set_major_locator(md.HourLocator(byhour=[0, 6, 12, 18]))
     for d in sorted({v.date() for v in x})[1:]: [a.axvline(dt.datetime.combine(d, dt.time()), color='#9aa6b4', lw=1, ls='--') for a in (a1, a2)]
@@ -136,21 +148,21 @@ def h72_png(s, L, f, title, sub):
 
 
 def meteogram_png(s, L, f, title, sub):
-    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt; import matplotlib.dates as md
+    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt; import matplotlib.dates as md; font()
     ru = L == 'ru'
     rows = [('T', '°C'), ('P', 'мм/3 ч' if ru else 'mm/3 s'), ('W', 'м/с' if ru else 'm/s'), ('MSL', 'гПа' if ru else 'gPa'), ('RH', '%'), ('C', '%')]
     names = dict(T=('Температура и точка росы', 'Harorat va shudring nuqtasi'), P=('Осадки (снег — голубым)', 'Yog‘in (qor — havorang)'), W=('Ветер и порывы', 'Shamol va kuchayishi'),
                  MSL=('Давление на уровне моря', 'Dengiz sathidagi bosim'), RH=('Влажность', 'Namlik'), C=('Облачность: общая и нижняя', 'Bulutlilik: umumiy va past'))
-    fig, ax = plt.subplots(len(rows), 1, figsize=(12, 15), dpi=150, sharex=True, gridspec_kw=dict(hspace=0.32, top=0.90, bottom=0.07, left=0.08, right=0.97))
+    fig, ax = plt.subplots(len(rows), 1, figsize=(12, 15), dpi=150, sharex=True, gridspec_kw=dict(hspace=0.36, top=0.91, bottom=0.07, left=0.08, right=0.97))
     fig.patch.set_facecolor('#f5f6f8'); header(fig, title, sub, L); x = s['loc']
     for a, (k, u) in zip(ax, rows):
         a.set_title(names[k][0 if ru else 1], loc='left', fontsize=11, color=NAVY, weight='bold'); a.grid(color=GRID); a.set_ylabel(u, color=MUTE)
         if k == 'T': a.plot(x, s['T'], color=ACC, lw=2.4, label='T'); a.plot(x, s['Td'], color='#3d9a6b', lw=1.8, ls='--', label='Td'); a.legend(loc='upper right', fontsize=9)
-        elif k == 'P': a.bar(x, s['P'], width=0.1, color='#3d7ad6'); a.bar(x, s['S'], width=0.1, color='#8fc3ff'); a.set_ylim(0, max(1, s['P'].max() * 1.3))
-        elif k == 'W': a.plot(x, s['W'], color=NAVY, lw=2); a.plot(x, s['G'], color=NAVY, lw=1.2, ls=':'); a.set_ylim(0, max(5, np.nanmax(s['G']) * 1.2))
+        elif k == 'P': a.bar(x, s['P'], width=0.1, color='#3d7ad6', label='всего' if ru else 'jami'); a.bar(x, s['S'], width=0.1, color='#8fc3ff', label='снег' if ru else 'qor'); a.legend(loc='upper right', fontsize=9); a.set_ylim(0, max(1, s['P'].max() * 1.3))
+        elif k == 'W': a.plot(x, s['W'], color=NAVY, lw=2, label='ветер' if ru else 'shamol'); a.plot(x, s['G'], color=NAVY, lw=1.2, ls=':', label='порывы' if ru else 'kuchayishi'); a.legend(loc='upper right', fontsize=9); a.set_ylim(0, max(5, np.nanmax(s['G']) * 1.2))
         elif k == 'MSL': a.plot(x, s['MSL'], color='#6a4c93', lw=2)
         elif k == 'RH': a.fill_between(x, s['RH'], color='#3d9a6b', alpha=0.25); a.plot(x, s['RH'], color='#3d9a6b', lw=1.6); a.set_ylim(0, 100)
-        else: a.fill_between(x, s['C'], color='#9aa6b4', alpha=0.45); a.fill_between(x, s['LC'], color='#5c6b7c', alpha=0.45); a.set_ylim(0, 100)
+        else: a.fill_between(x, s['C'], color='#9aa6b4', alpha=0.45, label='общая' if ru else 'umumiy'); a.fill_between(x, s['LC'], color='#5c6b7c', alpha=0.45, label='нижняя' if ru else 'past'); a.set_ylim(0, 100); a.legend(loc='upper right', fontsize=9)
         for d in sorted({v.date() for v in x})[1:]: a.axvline(dt.datetime.combine(d, dt.time()), color='#9aa6b4', lw=1, ls='--')
     ax[-1].xaxis.set_major_formatter(md.DateFormatter('%H:%M\n%d.%m')); ax[-1].xaxis.set_major_locator(md.HourLocator(byhour=[0, 6, 12, 18]))
     fig.savefig(f, dpi=150, facecolor=fig.get_facecolor()); plt.close(fig)
@@ -158,7 +170,7 @@ def meteogram_png(s, L, f, title, sub):
 
 # ---------------------------------------------------------------- the texts
 def card(s, d7, L, name, region, place, elev, run, made):
-    ru = L == 'ru'; now = dt.datetime.utcnow() + dt.timedelta(hours=TZ)
+    ru = L == 'ru'; now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) + dt.timedelta(hours=TZ)
     i = int(np.argmin([abs((x - now).total_seconds()) for x in s['loc']])); today = now.date()
     dd = d7[0] if d7 else None
     wd = DIRS[L][int(((s['D'][i] + 22.5) % 360) // 45)]
@@ -168,9 +180,11 @@ def card(s, d7, L, name, region, place, elev, run, made):
     lines = [f"📍 <b>{name}</b> · {region}",
              (f"Прогноз для районного центра: {place} ({s['lat']:.2f}° с. ш., {s['lon']:.2f}° в. д., {elev} м)" if ru else f"Tuman markazi uchun prognoz: {place} ({s['lat']:.2f}° sh. k., {s['lon']:.2f}° sh. u., {elev} m)"),
              f"<i>{'Модель ECMWF IFS 0,1°, прогон' if ru else 'ECMWF IFS 0,1° modeli,'} {day(rl.date(), L)} {rl:%H:%M}{'' if ru else ' hisobi'} — {'модельные значения, не наблюдения станции' if ru else 'model qiymatlari, stansiya kuzatuvi emas'}</i>", '',
-             f"🌡 {'Около' if ru else 'Taxminan'} {s['loc'][i]:%H:%M}: <b>{s['T'][i]:+.0f}°</b>, {'ощущается' if ru else 'his qilinadi'} {feels(s['T'][i], s['W'][i]):+.0f}°",
+             f"🌡 {'Около' if ru else 'Taxminan'} {s['loc'][i]:%H:%M}: <b>{deg(s['T'][i])}</b>, {'ощущается' if ru else 'his qilinadi'} {deg(feels(s['T'][i], s['W'][i]))}",
              f"☁️ {sky(s['C'][i], s['P'][i], s['S'][i], L).capitalize()}"]
-    if dd: lines.append(f"↕️ {'Днём до' if ru else 'Kunduzi'} {dd['tmax']:+.0f}°, {'ночью до' if ru else 'tunda'} {dd['tmin']:+.0f}°")
+    loc = s['loc']; dm = np.array([x.date() == (today if now.hour < 15 else today + dt.timedelta(days=1)) and 9 <= x.hour <= 18 for x in loc])
+    n0 = dt.datetime.combine(today if now.hour >= 6 else today - dt.timedelta(days=1), dt.time(21)); nm = np.array([n0 <= x <= n0 + dt.timedelta(hours=12) for x in loc])
+    if dm.any() and nm.any(): lines.append(f"↕️ {('Днём' if now.hour < 15 else 'Завтра днём') if ru else ('Kunduzi' if now.hour < 15 else 'Ertaga kunduzi')} {'до' if ru else ''} {deg(s['T'][dm].max())}, {'ночью до' if ru else 'tunda'} {deg(s['T'][nm].min())}".replace('  ', ' '))
     lines += [f"💨 {'Ветер' if ru else 'Shamol'} {s['W'][i]:.0f} {'м/с' if ru else 'm/s'}, {wd}, {'порывы до' if ru else 'kuchayishi'} {s['G'][i]:.0f} {'м/с' if ru else 'm/s'}",
               f"💧 {'Влажность' if ru else 'Namlik'} {s['RH'][i]:.0f} % · 🧭 {s['MSL'][i]:.0f} {'гПа' if ru else 'gPa'} ({s['MSL'][i] * 0.75006:.0f} {'мм рт. ст.' if ru else 'mm sim. ust.'})",
               f"☁️ {'Облачность' if ru else 'Bulutlilik'} {s['C'][i]:.0f} %",
@@ -184,7 +198,7 @@ def h72_text(s, L):
     ru = L == 'ru'; out = []; cur = None
     for x, T, P, S, W, C in zip(s['loc'], s['T'], s['P'], s['S'], s['W'], s['C']):
         if x.date() != cur: cur = x.date(); out.append(f"\n<b>{WD[L][cur.weekday()].capitalize()}, {day(cur, L)}</b>")
-        out.append(f"{x:%H:%M}  {T:+.0f}°  {sky(C, P, S, L)}" + (f", {P:.1f} {'мм' if ru else 'mm'}".replace('.', ',') if P >= 0.1 else '') + f", {W:.0f} {'м/с' if ru else 'm/s'}")
+        out.append(f"{x:%H:%M}  {deg(T)}  {sky(C, P, S, L)}" + (f", {P:.1f} {'мм' if ru else 'mm'}".replace('.', ',') if P >= 0.1 else '') + f", {W:.0f} {'м/с' if ru else 'm/s'}")
     return (('🕒 <b>72 часа</b> · шаг модели 3 ч' if ru else '🕒 <b>72 soat</b> · model qadami 3 soat') + '\n'.join(out)).strip()
 
 
@@ -199,10 +213,12 @@ def main():
         pl = c[0] if c else None
         sel.append(dict(i=i, d=D[i], place=pl, lat=pl['lat'] if pl else D[i]['c'][1], lon=pl['lon'] if pl else D[i]['c'][0], elev=pl['elev'] if pl else None))
     pts = [(x['lat'], x['lon']) for x in sel]
-    run, st, A, Z, run2, st2, Bd = fetch(pts); made = dt.datetime.utcnow() + dt.timedelta(hours=TZ); today = made.date()
+    run, st, A, Z, run2, st2, Bd = fetch(pts); made = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) + dt.timedelta(hours=TZ); today = made.date()
     for j, x in enumerate(sel):
         elev = x['elev'] if x['elev'] is not None else float(Z[j]); s = series(run, st, A, j, elev, Z[j]); s['lat'], s['lon'] = x['lat'], x['lon']
         d14 = daily(run2, st2, Bd, j, elev, Z[j], 14, today)
+        m0 = np.array([x.date() == today for x in s['loc']])
+        if d14 and m0.any(): d14[0]['tmax'] = max(d14[0]['tmax'], float(s['T'][m0].max())); d14[0]['tmin'] = min(d14[0]['tmin'], float(s['T'][m0].min()))
         for L in ('ru', 'uz'):
             name = x['d']['name'][L]; reg = B[x['d']['region']]['name'][L]; place = x['place']['name'][L] if x['place'] else name
             sub = (f"{reg} · {'центр' if L == 'ru' else 'markaz'}: {place}, {elev} {'м' if L == 'ru' else 'm'}")
