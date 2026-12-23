@@ -1044,7 +1044,6 @@ export function summary48(P, meta, L, admin = false) {
   if (fogN) com.push(C.fog(L === 'ru' ? `${fogN * 3} ч из 48` : `48 soatdan ${fogN * 3} soat`));
   const run = new Date(Date.parse(meta.run)), z = n => String(n).padStart(2, '0'), made = Date.parse(meta.made);
   out.push('', `<blockquote>${com.filter(Boolean).join(' ')}</blockquote>`,
-    ...(admin ? [`<i>${X.src} ${meta.res === '0p1' ? '0,1°' : X.res2} · ${X.run} ${z(run.getUTCDate())}.${z(run.getUTCMonth() + 1)} ${z(run.getUTCHours())} UTC · ${X.upd} ${ldate(made, L)} ${lhm(made)}</i>`] : []),   // the source line: for the admins only (the owner, 23.12.2026)
     `<i>${X.note}</i>`, '📣 @osmon_obhavo');
   return out.join('\n');
 }
