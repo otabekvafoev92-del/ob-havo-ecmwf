@@ -232,7 +232,9 @@ def meteogram(P, L, path, arctic=False, land=False):
         xa = xi(ix[0]) if ts[ix[0]].hour <= 3 else None
         if xa is not None: ctx.set_source_rgba(*NAVY, 0.30); ctx.rectangle(xa - 0.75, top_all - 6, 1.5, bot_all - top_all + 6); ctx.fill()
         xs = [xi(i) for i in ix]; xm = (min(xs) + max(xs)) / 2; span = max(xs) - min(xs)
-        if land and span > 120: text(ctx, f"{WDL[L][d.weekday()]}, {dname(d, L)}", xm, top_all + 16, 16, INK, True, 'c')
+        if land and span > 120:   # the label kept inside the panel (the last day is often short)
+            lab = f"{WDL[L][d.weekday()]}, {dname(d, L)}"; hw = tw(ctx, lab, 16, True) / 2 + 6
+            text(ctx, lab, min(max(xm, L0 + hw), R0 - hw), top_all + 16, 16, INK, True, 'c')
         elif not land and span > 80:
             text(ctx, WDL[L][d.weekday()], xm, top_all - 2 + 22, 17, INK, True, 'c'); text(ctx, dname(d, L), xm, top_all + 42, 16, GREY, False, 'c')
     def title(k): text(ctx, X[k], L0, boxes[k][0] - 12, 20, INK, True)
