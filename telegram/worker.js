@@ -395,39 +395,64 @@ export async function setupWebhook(env, force = false) {
   if (r.ok) { await kv(env, 'wh_ver', 'wh-1'); return 'set'; }
   await kv(env, 'wh_secret', ''); WH_SECRET.delete(env.DB); return 'error: ' + r.description;
 }
-// the file: gzip JSON Lines — {"table", "schema"} then one {"t", "r"} line per row; written and checked as streams (the worker's memory stays small)
-export async function makeBackup(env) {
-  const tabs = ((await env.DB.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").all()).results || []);
-  const cs = new CompressionStream('gzip'), w = cs.writable.getWriter(), enc = new TextEncoder(), counts = {}, made = new Date().toISOString();
-  const outP = new Response(cs.readable).arrayBuffer();
-  await w.write(enc.encode(JSON.stringify({ osmon_backup: 1, made }) + '\n'));
-  for (const t of tabs) {
-    await w.write(enc.encode(JSON.stringify({ table: t.name, schema: t.sql }) + '\n')); let n = 0;
-    for (let off = 0; ; off += 1000) {
-      const r = ((await env.DB.prepare(`SELECT * FROM "${t.name}" LIMIT 1000 OFFSET ${off}`).all()).results || []);
-      for (const row of r) { await w.write(enc.encode(JSON.stringify({ t: t.name, r: row }) + '\n')); n++; }
-      if (r.length < 1000) break;
-    }
-    counts[t.name] = { db: (await env.DB.prepare(`SELECT COUNT(*) AS n FROM "${t.name}"`).first()).n, file: n };
+// the file: gzip JSON Lines — {"table", "schema"} then one {"t", "r"} line per row. Written as streams in PARTS: a part closes after ~50 MB of text
+// (Telegram takes a document up to 50 MB), so a table of big rows (the old bot's cached pictures) never fills the memory or one file.
+// D1 answers at most 50 MB per query: the pages shrink by themselves for heavy tables (1000 → 1 row).
+const PART_TEXT = 50e6;
+function partWriter() {
+  const cs = new CompressionStream('gzip'), w = cs.writable.getWriter(), out = new Response(cs.readable).arrayBuffer();
+  return { w, out, text: 0 };
+}
+async function page(env, t, off, n) {
+  for (;;) {
+    try { return { rows: ((await env.DB.prepare(`SELECT * FROM "${t}" LIMIT ${n} OFFSET ${off}`).all()).results || []), n }; }
+    catch (e) { if (n > 1 && /exceeded|too large|maximum/i.test(String(e && e.message))) { n = Math.max(1, Math.floor(n / 4)); continue; } throw e; }
   }
-  await w.close(); const file = new Uint8Array(await outP);
-  // the restore check: the file is decompressed again and every row line is counted per table
-  const rd = new Blob([file]).stream().pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TextDecoderStream()).getReader(); let buf = '', seen = {};
-  for (;;) { const { value, done } = await rd.read(); if (value) buf += value;
-    let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line.startsWith('{"t":')) { const o = JSON.parse(line); seen[o.t] = (seen[o.t] || 0) + 1; } }
-    if (done) break; }
+}
+export async function makeBackup(env, onPart) {
+  const tabs = ((await env.DB.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").all()).results || []);
+  const enc = new TextEncoder(), counts = {}, made = new Date().toISOString(), parts = []; let P = partWriter(), k = 1;
+  const put = async s => { const b = enc.encode(s + '\n'); await P.w.write(b); P.text += b.length; };
+  const close = async () => { await P.w.close(); const f = new Uint8Array(await P.out); parts.push(await check(f)); if (onPart) await onPart(f, k, parts[parts.length - 1]); k++; };
+  await put(JSON.stringify({ osmon_backup: 1, made, part: k }));
+  for (const t of tabs) {
+    counts[t.name] = { db: (await env.DB.prepare(`SELECT COUNT(*) AS n FROM "${t.name}"`).first()).n, file: 0 };
+    await put(JSON.stringify({ table: t.name, schema: t.sql }));
+    let off = 0, n = 1000;
+    for (;;) {
+      const pg = await page(env, t.name, off, n), r = pg.rows; n = pg.n; if (!r.length) break;
+      for (const row of r) {
+        await put(JSON.stringify({ t: t.name, r: row })); counts[t.name].file++;
+        if (P.text >= (+env.BACKUP_PART_TEXT || PART_TEXT)) { await close(); P = partWriter(); await put(JSON.stringify({ osmon_backup: 1, made, part: k })); }
+      }
+      off += r.length; if (r.length < n) break;
+    }
+  }
+  await close();
+  const seen = {}; for (const p of parts) for (const [t, n] of Object.entries(p.rows)) seen[t] = (seen[t] || 0) + n;
   let ok = true; for (const [n, c] of Object.entries(counts)) { c.check = seen[n] || 0; if (c.check !== c.file || c.file !== c.db) ok = false; }
-  return { file, counts, ok, made };
+  return { counts, ok, made, parts: parts.map(p => p.size) };
+}
+async function check(file) {   // the restore check of one part: decompressed again, every row line counted per table
+  const rd = new Blob([file]).stream().pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TextDecoderStream()).getReader(); let buf = '', rows = {};
+  for (;;) { const { value, done } = await rd.read(); if (value) buf += value;
+    let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line.startsWith('{"t":')) { const t = JSON.parse(line).t; rows[t] = (rows[t] || 0) + 1; } }
+    if (done) break; }
+  return { size: file.length, rows };
 }
 export async function sendBackup(env, chat) {
-  const B = await makeBackup(env), d = B.made.slice(0, 16).replace('T', '_').replace(':', '-');
+  const stamp = new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', '-'); let sent = 0, fail = '';
+  const B = await makeBackup(env, async (f, k, p) => {
+    const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', `💾 Часть ${k} · ${(p.size / 1e6).toFixed(1)} МБ`);
+    fd.append('document', new Blob([f], { type: 'application/gzip' }), `osmon_db_${stamp}_part${k}.jsonl.gz`);
+    const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendDocument`, { method: 'POST', body: fd }).then(x => x.json()).catch(e => ({ ok: false, description: String(e) }));
+    if (r.ok) sent++; else fail = r.description || 'Telegram не принял файл';
+  });
   const lines = Object.entries(B.counts).map(([n, c]) => `${c.check === c.db ? '✓' : '✗'} ${n}: ${c.db}`);
-  const cap = `💾 Резервная копия базы osmon · ${tash(B.made)} (UTC+5)\nТаблиц: ${lines.length} · проверка восстановления: ${B.ok ? '✓ файл открыт, все строки на месте' : '✗ расхождение'}\n${lines.join('\n')}`.slice(0, 1024);
-  const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', cap);
-  fd.append('document', new Blob([B.file], { type: 'application/gzip' }), `osmon_db_${d}.json.gz`);
-  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendDocument`, { method: 'POST', body: fd }).then(x => x.json()).catch(() => ({ ok: false }));
-  if (r.ok) await kv(env, 'backup_last', JSON.stringify({ made: B.made, ok: B.ok, size: B.file.length, file_id: r.result.document.file_id, counts: B.counts }));
-  return { sent: r.ok, ok: B.ok, size: B.file.length, tables: lines.length };
+  const all = sent === B.parts.length;
+  await tg(env, 'sendMessage', { chat_id: chat, text: `💾 <b>Резервная копия базы osmon</b> · ${tash(B.made)} (UTC+5)\nФайлов: ${sent} из ${B.parts.length}${fail ? ` (ошибка: ${esc(fail)})` : ''} · ${(B.parts.reduce((a, x) => a + x, 0) / 1e6).toFixed(1)} МБ\nПроверка восстановления: ${B.ok ? '✓ файлы открыты, все строки на месте' : '✗ расхождение'}\n\n${lines.join('\n')}`.slice(0, 4000), parse_mode: 'HTML' });
+  if (all) await kv(env, 'backup_last', JSON.stringify({ made: B.made, ok: B.ok, parts: B.parts, counts: B.counts }));
+  return { sent: all, ok: B.ok, size: B.parts.reduce((a, x) => a + x, 0), tables: lines.length, error: fail };
 }
 
 export default {
