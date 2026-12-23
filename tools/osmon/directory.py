@@ -67,6 +67,10 @@ def main():
         OPTIONAL { ?x rdfs:label ?ru FILTER(lang(?ru)="ru") } OPTIONAL { ?x rdfs:label ?uz FILTER(lang(?uz)="uz") }
         OPTIONAL { ?x wdt:P131 ?up } OPTIONAL { ?x wdt:P625 ?coord } OPTIONAL { ?x wdt:P576 ?end } OPTIONAL { ?x wdt:P1082 ?pop }
         OPTIONAL { ?x wdt:P36 ?cap. ?cap wdt:P625 ?capCoord. OPTIONAL { ?cap rdfs:label ?capRu FILTER(lang(?capRu)="ru") } OPTIONAL { ?cap rdfs:label ?capUz FILTER(lang(?capUz)="uz") } } }''')
+    rows += sparql('''SELECT ?x ?ru ?uz ?up ?coord ?cap ?capRu ?capUz ?capCoord ?end WHERE {
+        ?x wdt:P17 wd:Q265; rdfs:label ?ru. FILTER(lang(?ru)="ru" && STRENDS(?ru, " район"))
+        OPTIONAL { ?x rdfs:label ?uz FILTER(lang(?uz)="uz") } OPTIONAL { ?x wdt:P131 ?up } OPTIONAL { ?x wdt:P625 ?coord } OPTIONAL { ?x wdt:P576 ?end }
+        OPTIONAL { ?x wdt:P36 ?cap. ?cap wdt:P625 ?capCoord. OPTIONAL { ?cap rdfs:label ?capRu FILTER(lang(?capRu)="ru") } OPTIONAL { ?cap rdfs:label ?capUz FILTER(lang(?capUz)="uz") } } }''')
     items = {}
     for b in rows:
         q = QID(V(b, 'x')); it = items.setdefault(q, {'q': q, 'cls': set(), 'up': set()})
@@ -78,19 +82,28 @@ def main():
     from shapely.geometry import Polygon, Point
     from shapely.ops import unary_union
     poly = {f"r{r['id']}": unary_union([Polygon(ring).buffer(0) for ring in r['r'] if len(ring) >= 3]) for r in B['regions']}
+    from shapely.geometry import box
+    poly['r13'] = box(69.12, 41.18, 69.45, 41.43)   # Tashkent city: osmon_borders keeps it inside the region's polygon
+    def region_of(lat, lon):
+        for rid in ['r13'] + [f'r{i}' for i in range(13)]:
+            if poly[rid] and not poly[rid].is_empty and poly[rid].contains(Point(lon, lat)): return rid
     ents, seen = [], set()
     for it in items.values():
         cls, ups = it['cls'], {u for u in it['up'] if u}
         rid = next((reg_q[u] for u in ups if u in reg_q), None)
-        if 'Q2631599' in cls: kind = 'district'
-        elif 'Q269' in ups and not cls & {'Q515', 'Q3957'}: kind, rid = 'city_district', 'r13'
+        ru = it.get('ru') or ''
+        if 'Q269' in ups and ru.endswith(' район'): kind, rid = 'city_district', 'r13'
+        elif 'Q2631599' in cls or ru.endswith(' район'): kind = 'district'
         elif cls & {'Q515', 'Q3957', 'Q1549591'} and rid: kind = 'city'        # a city whose parent is the region itself = of regional subordination
         else: continue
         if it.get('end'): rep.append(f"dissolved: {it.get('ru')} ({it['q']})"); continue
-        if not rid: rep.append(f"no region: {kind} {it.get('ru')} ({it['q']})"); continue
         if kind == 'district' and it.get('capCoord'): p, cen = pt(it['capCoord']), (it.get('capRu'), it.get('capUz'))
         elif it.get('coord'): p, cen = pt(it['coord']), (it.get('ru'), it.get('uz'))
         else: rep.append(f"no coordinates: {kind} {it.get('ru')} ({it['q']})"); continue
+        if not rid and kind == 'district':   # the parent is not a region item (e.g. the district's own centre): the region of its point
+            rid = region_of(*p)
+            if rid: rep.append(f"region by the point: {it.get('ru')} → {rid}")
+        if not rid: rep.append(f"no region: {kind} {it.get('ru')} ({it['q']})"); continue
         if kind == 'district' and not it.get('capCoord'): rep.append(f"district without a centre in Wikidata, its own point used: {it.get('ru')} ({it['q']})")
         P = poly.get(rid); inside = bool(P and P.buffer(0.02).contains(Point(p[1], p[0])))
         if not inside: rep.append(f"outside its region ({rid}): {kind} {it.get('ru')} {p} ({it['q']}) — dropped"); continue
