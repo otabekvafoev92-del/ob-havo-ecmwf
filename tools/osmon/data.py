@@ -12,7 +12,7 @@ import numpy as np, requests
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'ecmwf')); import ifs
 
-PARAMS = ['2t', '2d', '10u', '10v', '10fg', 'mx2t', 'mn2t', 'tcc', 'lcc', 'tp', 'sf', 'sd', 'rsn', 'msl', 'ptype']
+PARAMS = ['2t', '2d', '10u', '10v', '10fg', 'mx2t', 'mn2t', 'tcc', 'lcc', 'mcc', 'hcc', 'tp', 'sf', 'sd', 'rsn', 'msl', 'ptype']
 ALIAS = {'10fg': ['10fg3', '10fg6', '10fg'], 'mx2t': ['mx2t3', 'mx2t6'], 'mn2t': ['mn2t3', 'mn2t6']}
 
 
