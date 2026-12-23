@@ -1,0 +1,304 @@
+{
+ "about": "Osmon demo points: the 14 regional centres (cities, not districts) and 4 mountain points in Uzbekistan",
+ "points": [
+  {
+   "id": "city_toshkent",
+   "kind": "city",
+   "name": {
+    "ru": "Ташкент",
+    "uz": "Toshkent"
+   },
+   "region": {
+    "ru": "город Ташкент",
+    "uz": "Toshkent shahri"
+   },
+   "lat": 41.2647,
+   "lon": 69.2163,
+   "elev": 424,
+   "centre": true
+  },
+  {
+   "id": "city_nurafshon",
+   "kind": "city",
+   "name": {
+    "ru": "Нурафшон",
+    "uz": "Nurafshon"
+   },
+   "region": {
+    "ru": "Ташкентская обл.",
+    "uz": "Toshkent viloyati",
+    "tr": "Taşkent bölgesi",
+    "en": "Tashkent Region"
+   },
+   "lat": 41.04,
+   "lon": 69.358,
+   "elev": null,
+   "verify": "координаты центра Ташкентской обл. уточнить",
+   "centre": true
+  },
+  {
+   "id": "city_andijon",
+   "kind": "city",
+   "name": {
+    "uz": "Andijon",
+    "ru": "Андижан"
+   },
+   "region": {
+    "ru": "Андижанская обл.",
+    "uz": "Andijon viloyati",
+    "tr": "Andican",
+    "en": "Andijan Region"
+   },
+   "lat": 40.7834,
+   "lon": 72.3507,
+   "elev": 497,
+   "centre": true
+  },
+  {
+   "id": "city_namangan",
+   "kind": "city",
+   "name": {
+    "uz": "Namangan",
+    "ru": "Наманган"
+   },
+   "region": {
+    "ru": "Наманганская обл.",
+    "uz": "Namangan viloyati",
+    "tr": "Namangan",
+    "en": "Namangan Region"
+   },
+   "lat": 40.9983,
+   "lon": 71.6726,
+   "elev": 442,
+   "centre": true
+  },
+  {
+   "id": "city_fargona",
+   "kind": "city",
+   "name": {
+    "uz": "Farg‘ona",
+    "ru": "Фергана"
+   },
+   "region": {
+    "ru": "Ферганская обл.",
+    "uz": "Farg‘ona viloyati",
+    "tr": "Fergana",
+    "en": "Fergana Region"
+   },
+   "lat": 40.3842,
+   "lon": 71.7843,
+   "elev": 580,
+   "centre": true
+  },
+  {
+   "id": "city_guliston",
+   "kind": "city",
+   "name": {
+    "uz": "Guliston",
+    "ru": "Гулистан"
+   },
+   "region": {
+    "ru": "Сырдарьинская обл.",
+    "uz": "Sirdaryo viloyati",
+    "tr": "Sirderya",
+    "en": "Sirdaryo Region"
+   },
+   "lat": 40.4954,
+   "lon": 68.7754,
+   "elev": 272,
+   "centre": true
+  },
+  {
+   "id": "city_jizzax",
+   "kind": "city",
+   "name": {
+    "uz": "Jizzax",
+    "ru": "Джизак"
+   },
+   "region": {
+    "ru": "Джизакская обл.",
+    "uz": "Jizzax viloyati",
+    "tr": "Cizzak",
+    "en": "Jizzakh Region"
+   },
+   "lat": 40.1335,
+   "lon": 67.8296,
+   "elev": 365,
+   "centre": true
+  },
+  {
+   "id": "city_samarqand",
+   "kind": "city",
+   "name": {
+    "uz": "Samarqand",
+    "ru": "Самарканд"
+   },
+   "region": {
+    "ru": "Самаркандская обл.",
+    "uz": "Samarqand viloyati",
+    "tr": "Semerkant",
+    "en": "Samarqand Region"
+   },
+   "lat": 39.6546,
+   "lon": 66.9644,
+   "elev": 703,
+   "centre": true
+  },
+  {
+   "id": "city_qarshi",
+   "kind": "city",
+   "name": {
+    "uz": "Qarshi",
+    "ru": "Карши"
+   },
+   "region": {
+    "ru": "Кашкадарьинская обл.",
+    "uz": "Qashqadaryo viloyati",
+    "tr": "Kaşkaderya",
+    "en": "Qashqadaryo Region"
+   },
+   "lat": 38.8606,
+   "lon": 65.7891,
+   "elev": 383,
+   "centre": true
+  },
+  {
+   "id": "city_termiz",
+   "kind": "city",
+   "name": {
+    "uz": "Termiz",
+    "ru": "Термез"
+   },
+   "region": {
+    "ru": "Сурхандарьинская обл.",
+    "uz": "Surxondaryo viloyati",
+    "tr": "Surhanderya",
+    "en": "Surxondaryo Region"
+   },
+   "lat": 37.2242,
+   "lon": 67.2783,
+   "elev": 304,
+   "centre": true
+  },
+  {
+   "id": "city_buxoro",
+   "kind": "city",
+   "name": {
+    "uz": "Buxoro",
+    "ru": "Бухара"
+   },
+   "region": {
+    "ru": "Бухарская обл.",
+    "uz": "Buxoro viloyati",
+    "tr": "Buhara",
+    "en": "Bukhara Region"
+   },
+   "lat": 39.7703,
+   "lon": 64.4307,
+   "elev": 220,
+   "centre": true
+  },
+  {
+   "id": "city_navoiy",
+   "kind": "city",
+   "name": {
+    "uz": "Navoiy",
+    "ru": "Навои"
+   },
+   "region": {
+    "ru": "Навоийская обл.",
+    "uz": "Navoiy viloyati",
+    "tr": "Navoi",
+    "en": "Navoiy Region"
+   },
+   "lat": 40.0844,
+   "lon": 65.3792,
+   "elev": 392,
+   "centre": true
+  },
+  {
+   "id": "city_urganch",
+   "kind": "city",
+   "name": {
+    "uz": "Urganch",
+    "ru": "Ургенч"
+   },
+   "region": {
+    "ru": "Хорезмская обл.",
+    "uz": "Xorazm viloyati",
+    "tr": "Harezm",
+    "en": "Xorazm Region"
+   },
+   "lat": 41.5518,
+   "lon": 60.6314,
+   "elev": 94,
+   "centre": true
+  },
+  {
+   "id": "city_nukus",
+   "kind": "city",
+   "name": {
+    "uz": "Nukus",
+    "ru": "Нукус"
+   },
+   "region": {
+    "ru": "Каракалпакстан",
+    "uz": "Qoraqalpog‘iston",
+    "tr": "Karakalpakistan",
+    "en": "Republic of Karakalpakstan"
+   },
+   "lat": 42.4586,
+   "lon": 59.6058,
+   "elev": 67,
+   "centre": true
+  },
+  {
+   "id": "mtn_chimgan",
+   "kind": "mountain",
+   "name": {
+    "uz": "Chimyon",
+    "ru": "Чимган"
+   },
+   "region": null,
+   "lat": 41.4944,
+   "lon": 70.0578,
+   "elev": 1620
+  },
+  {
+   "id": "mtn_amirsoy",
+   "kind": "mountain",
+   "name": {
+    "uz": "Amirsoy",
+    "ru": "Амирсой"
+   },
+   "region": null,
+   "lat": 41.4867,
+   "lon": 69.9423,
+   "elev": 1630
+  },
+  {
+   "id": "mtn_kamchik",
+   "kind": "mountain",
+   "name": {
+    "uz": "Qamchiq dovoni",
+    "ru": "Перевал Камчик"
+   },
+   "region": null,
+   "lat": 41.1,
+   "lon": 70.5181,
+   "elev": 2268
+  },
+  {
+   "id": "mtn_zaamin",
+   "kind": "mountain",
+   "name": {
+    "uz": "Zomin",
+    "ru": "Заамин"
+   },
+   "region": null,
+   "lat": 39.613,
+   "lon": 68.501,
+   "elev": 2000
+  }
+ ]
+}
