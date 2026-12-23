@@ -31,7 +31,7 @@ X5 = {'ru': dict(vis_fc='Видимость по прогнозу GFS', gfs_clea
                  st='stansiya', ap='aeroport', obs_only='Kuzatilmoqda, lekin model tuman bashorat qilmayapti', lg_fog='Tasdiqlangan tuman — kuzatuv (FG)', lg_mist='Yengil tuman — kuzatuv (BR), tuman emas', lg_sat='Past bulutlar yoki tuman — sun’iy yo‘ldosh', lg_risk='Tuman xavfi — ECMWF IFS prognozi', none_here='Bu oraliqda tuman kutilmaydi')}
 TASHKENT = (69.28, 41.31)
 hexc = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
-V3.RISK[:] = [(200, hexc('#72879D'), 0.85), (500, hexc('#A3B5C7'), 0.80), (1000, hexc('#D6E0E9'), 0.90)]   # high · elevated · moderate (owner's palette, 23.12)
+V3.RISK[:] = [(200, hexc('#72879D'), 0.90), (500, hexc('#A3B5C7'), 0.90), (1000, hexc('#D6E0E9'), 1.0)]   # high · elevated · moderate (owner's palette, 23.12)
 LOWC = hexc('#FFFFFF')   # the satellite's low cloud / fog: white veil
 
 
@@ -112,7 +112,7 @@ class Painter(V4.Painter):
     def __init__(self, G, Fi, I, life, L, start, run_label, facts, sat, sat_time, obs_time, Z, gfs, aifs, mm):
         super().__init__(G, Fi, I, life, L, start, run_label, facts, sat, sat_time, obs_time)
         self.X5 = X5[L]; self.gfs, self.aifs, self.mm = gfs, aifs, mm; self._rs = {}
-        self.BG, self.LAND, self.SOFT = hexc('#E9ECF0'), hexc('#F5F6F8'), True
+        self.BG, self.LAND, self.SOFT = hexc('#E9ECF0'), hexc('#F5F6F8'), True; self.EDGE = hexc('#8A9BAE')
         self.sat = None
         if sat is not None:   # the satellite INTERPRETED: only the low cloud / fog signature of the «Fog» RGB (aqua to yellow-green), not every cloud
             from scipy.ndimage import map_coordinates, gaussian_filter
@@ -144,7 +144,12 @@ class Painter(V4.Painter):
 
     def under(self, c, sx, sy, s):
         if self.relief is None: return
-        c.save(); c.rectangle(0, TOP, MAPW, H - TOP - BOT); c.clip()
+        c.save()
+        for r in self.G.uz:   # the relief only on Uzbekistan's land: outside it, shading could pass for cloud
+            c.move_to(sx(r[0, 0]), sy(r[0, 1]))
+            for xx, yy in r[1:]: c.line_to(sx(xx), sy(yy))
+            c.close_path()
+        c.clip()
         fs = cairo.ImageSurface.create_for_data(bytearray(self.relief.tobytes()), cairo.FORMAT_ARGB32, self.relief.shape[1], self.relief.shape[0], self.relief.shape[1] * 4)
         c.translate(sx(self.rx[0] - 0.75), sy(self.ry[0] + 0.75)); c.scale(1.5 * s, 1.5 * s); c.set_source_surface(fs, 0, 0); c.get_source().set_filter(cairo.FILTER_BILINEAR); c.paint(); c.restore()
 

@@ -277,7 +277,9 @@ class Painter:
             if lvl > 2 or not polys: continue
             for p in polys: path(p, True)
             _, col, al = RISK[lvl]; c.set_source_rgba(*col, al); c.fill_preserve()
-            if getattr(self, 'SOFT', False): c.set_source_rgba(*col, al * 0.35); c.set_line_width(10); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()   # a soft edge: a veil, not a stamp
+            if getattr(self, 'SOFT', False):   # a soft veil with a fine edge: light fog stays visible on the light map
+                c.set_source_rgba(*col, al * 0.35); c.set_line_width(10); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke_preserve()
+                c.set_source_rgba(*getattr(self, 'EDGE', col), 0.55 if lvl == 2 else 0.0); c.set_line_width(1.6); c.stroke()
             else: c.new_path()
         c.set_fill_rule(cairo.FILL_RULE_WINDING)
         c.restore()

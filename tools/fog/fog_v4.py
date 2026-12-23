@@ -27,10 +27,10 @@ VALLEY = {'Наманганская обл.', 'Андижанская обл.', 
 X4 = {
     'ru': dict(fact='Фактическая обстановка', fc='Прогноз на 24 часа', sat='Спутник Meteosat-9, RGB «Туман» — туман или низкая облачность', obs='Наблюдения',
                fogw='туман', mist='дымка', haze='мгла', ap='аэропорт', st='станция', none_fc='Модель туман не прогнозирует', valley='Ферганская долина',
-               nofact='Туман и дымка не наблюдаются', share_uz='% территории Узбекистана', share_reg='% территории области', near='Факт рядом'),
+               nofact='Туман и дымка не наблюдаются', share_uz='% территории Узбекистана', share_reg='% территории области', share_val='% территории долины', near='Факт рядом'),
     'uz': dict(fact='Haqiqiy holat', fc='24 soatlik prognoz', sat='Meteosat-9 sun’iy yo‘ldoshi, «Tuman» RGB — tuman yoki past bulutlar', obs='Kuzatuvlar',
                fogw='tuman', mist='yengil tuman', haze='g‘ubor', ap='aeroport', st='stansiya', none_fc='Model tuman bashorat qilmayapti', valley='Farg‘ona vodiysi',
-               nofact='Tuman kuzatilmayapti', share_uz='O‘zbekiston hududining %', share_reg='viloyat hududining %', near='Yaqin kuzatuv'),
+               nofact='Tuman kuzatilmayapti', share_uz='O‘zbekiston hududining %', share_reg='viloyat hududining %', share_val='vodiy hududining %', near='Yaqin kuzatuv'),
 }
 
 
@@ -322,7 +322,7 @@ class Painter(V3.Painter):
         if zr is not None:
             rc = self.rcells.get(zr, 1); rs = [100 * it['cells'].get(zr, 0) / rc for it in self.I]; mr = max(5.0, max(rs) * 1.2)
             lx = x0 + 760; c.move_to(lx, y0 + 47); c.line_to(lx + 40, y0 + 47); c.set_source_rgb(0.86, 0.33, 0.13); c.set_line_width(6); c.stroke()
-            self.text(c, f"{SHORT.sub('', self.rname[zr])}: {X4['share_reg']}", lx + 52, y0 + 58, 30, True, rgb=(0.86, 0.33, 0.13))
+            self.text(c, f"{SHORT.sub('', self.rname[zr])}: " + (X4['share_val'] if self.rname[zr] == X4['valley'] else X4['share_reg']), lx + 52, y0 + 58, 30, True, rgb=(0.86, 0.33, 0.13))
         for it in self.I:
             k = it['k']; bx = x0 + k * bw
             if fr['part'] == 2 and k == fr['k']: c.rectangle(bx + 4, topy - 14, bw - 8, base - topy + 14); c.set_source_rgba(1.0, 0.82, 0.61, 0.35); c.fill()
