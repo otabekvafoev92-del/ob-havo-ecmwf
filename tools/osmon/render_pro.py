@@ -112,6 +112,20 @@ def brand_panel(ctx, W, P, L, title, sub):
     text(ctx, sub, 56, 252, 24, (0.80, 0.86, 0.94))
 
 
+def arctic_head(ctx, W, H, P, L, title, sub):
+    """the Arctic Blue page and header (the approved 14-day style): the icy gradient, the light-blue header card, the stacked Osmon logo"""
+    import render_arctic as A
+    g = cairo.LinearGradient(0, 0, W * 0.3, H); g.add_color_stop_rgb(0, 0.90, 0.95, 0.99); g.add_color_stop_rgb(1, 0.95, 0.97, 0.99); ctx.set_source(g); ctx.paint()
+    ctx.save(); A.rrect(ctx, 36, 32, W - 72, 238, 30); ctx.clip()
+    hg = cairo.LinearGradient(36, 32, W - 36, 270); hg.add_color_stop_rgb(0, 0.80, 0.91, 0.98); hg.add_color_stop_rgb(1, 0.88, 0.95, 0.99); ctx.set_source(hg); ctx.paint()
+    ctx.arc(W + 120, 440, 420, 0, 2 * math.pi); ctx.set_source_rgba(1, 1, 1, 0.45); ctx.fill(); ctx.restore()
+    text(ctx, P['region'][L].upper(), 72, 82, 21, A.BLUE_T, True)
+    size = 54
+    while tw(ctx, P['name'][L], size, True) > W - 144 - 230 and size > 36: size -= 2
+    text(ctx, P['name'][L], 72, 142, size, A.INK, True); text(ctx, title, 72, 190, 32, A.BLUE_T, True); text(ctx, sub, 72, 232, 22, A.SUB)
+    A.logo(ctx, W - 160, 52, 1.0)
+
+
 def footer(ctx, W, H, P, L, y):
     X = TX[L]; m = P['meta']; run = dt.datetime.fromisoformat(m['run'].replace('Z', '')); made = dt.datetime.fromisoformat(m['made'].replace('Z', '')) + dt.timedelta(hours=5)
     res = '0,1°' if m['res'] == '0p1' else f"0,25° ({X['res2']})"
@@ -177,12 +191,14 @@ def days14(P, L, path):
     Hf = y + 210; footer(ctx, W, Hf, P, L, Hf - 196); save_cropped(surf, W, Hf, path); return True
 
 
-def meteogram(P, L, path):
+def meteogram(P, L, path, arctic=False):
     X = TX[L]; S = P['pro']; n = len(S['t'])
     if n < 6: return False
-    W, H = 1080, 3000; surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); ctx = cairo.Context(surf); ctx.set_source_rgb(*PAGE); ctx.paint()
+    W, H = 1080, 3000; surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); ctx = cairo.Context(surf)
     ts = [dt.datetime.fromisoformat(t) for t in S['t']]; h = S['h']
-    brand_panel(ctx, W, P, L, f"{X['mg']} · {X['period']}", f"{num(P['lat'], 2)}° N, {num(P['lon'], 2)}° E · {P['elev']} {X['m']} · {dname(ts[0].date(), L)} – {dname(ts[-1].date(), L)} · UTC+5")
+    sub = f"{num(P['lat'], 2)}° N, {num(P['lon'], 2)}° E · {P['elev']} {X['m']} · {dname(ts[0].date(), L)} – {dname(ts[-1].date(), L)} · UTC+5"
+    if arctic: arctic_head(ctx, W, H, P, L, f"{X['mg']} · {X['period']}", sub)
+    else: ctx.set_source_rgb(*PAGE); ctx.paint(); brand_panel(ctx, W, P, L, f"{X['mg']} · {X['period']}", sub)
     L0, R0 = 112, W - 44; t0, t1 = h[0], h[-1]; x = lambda hh: L0 + (hh - t0) / (t1 - t0) * (R0 - L0); xi = lambda i: x(h[i])
     PAN = [('p1', 132), ('p2', 300), ('p3', 210), ('p4', 280), ('p5', 170), ('p6', 150), ('p7', 190), ('p8', 140)]
     y = 330; boxes = {}

@@ -4,7 +4,7 @@
   → out/index.json              run, resolution, made, the regions and their places (ids, names) — the bot's menus
   → out/r<N>.json               per place: the 3-hourly series of the next 6 days (card, 48 h, 72 h, precipitation, wind, fog, snow — the bot writes
                                  the texts itself at the moment of the request, so «now» is always now) and the 14 days
-  → out/img/<id>_<kind>_<L>.jpg kinds: d7 (7 days), w2 (the second week of the 14 days), h72, mg (meteogram) — ru and uz
+  → out/img/<id>_<kind>_<L>.jpg kinds: a14 (the 14 days, Arctic Blue), mg (the meteogram, Arctic Blue) — ru and uz
 
 Units: °C (2 m, corrected from the model's terrain to the place's height by 6.5 °C/km), m/s, mm, hPa (at sea level), %, cm of snow.
 Daily values: the minimum and the maximum of the local day (Tashkent time) from the model's 3 h (to 144 h) / 6 h interval extremes (mn2t/mx2t);
@@ -78,15 +78,14 @@ def place(rec, p):
 
 def pics(args):
     P, outdir = args
-    import render, render_pro
+    import render_pro, render_arctic
     from PIL import Image
     done = []
-    for L in ('ru', 'uz'):
-        for kind, f in (('d7', lambda q: render.days(P, L, q)), ('w2', lambda q: render.days(P, L, q, 2)),
-                        ('h72', lambda q: render.h72(P, L, q)), ('mg', lambda q: render_pro.meteogram(P, L, q))):   # the meteogram: the approved professional design (23.12.2026)
+    for L in ('ru', 'uz'):   # the approved designs (23.12.2026): the 14 days and the meteogram in Arctic Blue, photos only
+        for kind, f in (('a14', lambda q: render_arctic.still(P, L, q)), ('mg', lambda q: render_pro.meteogram(P, L, q, arctic=True))):
             png = pathlib.Path(outdir) / 'img' / f"{P['id']}_{kind}_{L}.png"; jpg = png.with_suffix('.jpg')
             try:
-                if f(png): Image.open(png).convert('RGB').save(jpg, quality=74 if kind != 'mg' else 82, optimize=True, progressive=True); png.unlink(); done.append(jpg.name)
+                if f(png): Image.open(png).convert('RGB').save(jpg, quality=86, optimize=True, progressive=True); png.unlink(); done.append(jpg.name)
             except Exception as e: print('picture failed', P['id'], kind, L, repr(e)[:200], flush=True)
     return done
 
@@ -109,7 +108,7 @@ def main():
         n = sum(len(x) for x in ex.map(pics, [(q, str(out)) for q in places]))
     sz = sum(f.stat().st_size for f in (out / 'img').glob('*.jpg'))
     print(f'places {len(places)} · pictures {n} · {sz / 1e6:.1f} MB · run {meta["run"]} {meta["res"]}', flush=True)
-    return 0 if places and n >= len(places) * 6 else 1
+    return 0 if places and n >= len(places) * 3 else 1
 
 
 if __name__ == '__main__':
