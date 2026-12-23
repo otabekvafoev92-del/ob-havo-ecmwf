@@ -11,7 +11,7 @@ import numpy as np
 R = pathlib.Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R / 'ecmwf'), str(R / 'osmon')]
 import ifs, data
 
-WANT = ['tp', 'sf', 'tcc', 'ptype', 'cp', 'mucape']
+WANT = ['tp', 'sf', 'tcc', 'ptype', 'cp', 'mucape', '2t']
 
 
 def decode(msg, box):
