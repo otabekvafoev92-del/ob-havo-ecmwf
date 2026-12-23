@@ -1,0 +1,360 @@
+{
+ "caption": "<b>🌫 Tuman va ko‘rinish · ertalab va kunduzi, 23-dekabr</b>\n<blockquote>👁 O‘zgidromet stansiyalari, 08:00: Namangan 1,0 km (yengil tuman), Andijon 2,0 km (yengil tuman), Qarshi 2,0 km, Termiz 2,9 km (yengil tuman).</blockquote>\n\n<b>🌫 Туман и видимость · утро и день, 23 декабря</b>\n<blockquote>👁 Станции Узгидромета, 08:00: Наманган 1,0 км (дымка), Андижан 2,0 км (дымка), Карши 2,0 км, Термез 2,9 км (дымка).</blockquote>\n\n<blockquote expandable>ℹ️ Manba: ECMWF IFS 0,1°, 22-dekabr 23:00 hisobi; tuman xavfi — hisoblangan baho. Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.\n\nℹ️ Источник: ECMWF IFS 0,1°, прогон 22 декабря 23:00; риск тумана — расчётная оценка. Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+ "caption_len": 944,
+ "caption_one": {
+  "ru": "<b>🌫 Туман и видимость · утро и день, 23 декабря</b>\n🕒 08:00 23 декабря – 08:00 24 декабря\n<blockquote>👁 Станции Узгидромета, 08:00: Наманган 1,0 км (дымка), Андижан 2,0 км (дымка), Карши 2,0 км, Термез 2,9 км (дымка).\n• Сурхандарьинская обл.: Шерабадский, Байсунский, Кумкурганский, Узунский и ещё 4. Риск тумана высокий, весь период (с перерывами), сильнее всего около 08:00–11:00.\n• Кашкадарьинская обл.: Дехканабадский, Гузарский, Чиракчинский. Риск тумана умеренный, весь период (с перерывами), сильнее всего около 08:00–11:00.</blockquote>\n<blockquote expandable>ℹ️ Источник: ECMWF Open Data, IFS 0,1° (прогон 22 декабря 23:00 по Ташкенту); риск тумана — расчётная оценка по температуре, точке росы и ветру; наблюдения — станции Узгидромета (WMO SYNOP). Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+  "uz": "<b>🌫 Tuman va ko‘rinish · ertalab va kunduzi, 23-dekabr</b>\n🕒 08:00 23-dekabr – 08:00 24-dekabr\n<blockquote>👁 O‘zgidromet stansiyalari, 08:00: Namangan 1,0 km (yengil tuman), Andijon 2,0 km (yengil tuman), Qarshi 2,0 km, Termiz 2,9 km (yengil tuman).\n• Surxondaryo: Sherobod, Boysun, Qumqo‘rg‘on, Uzun va yana 4. Tuman xavfi yuqori, butun davr (uzilishlar bilan), eng kuchli 08:00–11:00 atrofida.\n• Qashqadaryo: Dehqonobod, G‘uzor, Chiroqchi. Tuman xavfi o‘rtacha, butun davr (uzilishlar bilan), eng kuchli 08:00–11:00 atrofida.</blockquote>\n<blockquote expandable>ℹ️ Manba: ECMWF Open Data, IFS 0,1° (22-dekabr 23:00, Toshkent vaqti hisobi); tuman xavfi — harorat, shudring nuqtasi va shamol bo‘yicha hisoblangan baho; kuzatuvlar — O‘zgidromet stansiyalari (WMO SYNOP). Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+ },
+ "comment": {
+  "ru": {
+   "head": "🌫 Туман и видимость · утро и день, 23 декабря",
+   "text": "👁 Станции Узгидромета, 08:00: Наманган 1,0 км (дымка), Андижан 2,0 км (дымка), Карши 2,0 км, Термез 2,9 км (дымка).\n• Сурхандарьинская обл.: Шерабадский, Байсунский, Кумкурганский, Узунский и ещё 4. Риск тумана высокий, весь период (с перерывами), сильнее всего около 08:00–11:00.\n• Кашкадарьинская обл.: Дехканабадский, Гузарский, Чиракчинский. Риск тумана умеренный, весь период (с перерывами), сильнее всего около 08:00–11:00."
+  },
+  "uz": {
+   "head": "🌫 Tuman va ko‘rinish · ertalab va kunduzi, 23-dekabr",
+   "text": "👁 O‘zgidromet stansiyalari, 08:00: Namangan 1,0 km (yengil tuman), Andijon 2,0 km (yengil tuman), Qarshi 2,0 km, Termiz 2,9 km (yengil tuman).\n• Surxondaryo: Sherobod, Boysun, Qumqo‘rg‘on, Uzun va yana 4. Tuman xavfi yuqori, butun davr (uzilishlar bilan), eng kuchli 08:00–11:00 atrofida.\n• Qashqadaryo: Dehqonobod, G‘uzor, Chiroqchi. Tuman xavfi o‘rtacha, butun davr (uzilishlar bilan), eng kuchli 08:00–11:00 atrofida."
+  }
+ },
+ "key": "2026-12-23_am",
+ "slot": "am",
+ "start": "2026-12-23T08:00",
+ "demo": false,
+ "fog": true,
+ "files": {
+  "ru": "fog_ru.mp4",
+  "uz": "fog_uz.mp4"
+ },
+ "zones": [
+  {
+   "regions": [
+    "Сурхандарьинская обл."
+   ],
+   "first": 0,
+   "peak": 0,
+   "last": 7
+  },
+  {
+   "regions": [
+    "Кашкадарьинская обл."
+   ],
+   "first": 0,
+   "peak": 0,
+   "last": 7
+  }
+ ],
+ "version": 3,
+ "obs": [
+  {
+   "id": "38611",
+   "ru": "Наманган",
+   "uz": "Namangan",
+   "lat": 40.983333333333334,
+   "lon": 71.58333333333333,
+   "time": "2026-12-23T03:00Z",
+   "vis": 1000,
+   "ww": "10",
+   "kind": "mist"
+  },
+  {
+   "id": "38475",
+   "ru": "Андижан",
+   "uz": "Andijon",
+   "lat": 40.733333333333334,
+   "lon": 72.33333333333333,
+   "time": "2026-12-23T03:00Z",
+   "vis": 2000,
+   "ww": "10",
+   "kind": "mist"
+  },
+  {
+   "id": "38812",
+   "ru": "Карши",
+   "uz": "Qarshi",
+   "lat": 38.8,
+   "lon": 65.71666666666667,
+   "time": "2026-12-23T03:00Z",
+   "vis": 2000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38927",
+   "ru": "Термез",
+   "uz": "Termiz",
+   "lat": 37.233333333333334,
+   "lon": 67.26666666666667,
+   "time": "2026-12-23T03:00Z",
+   "vis": 2900,
+   "ww": "10",
+   "kind": "mist"
+  },
+  {
+   "id": "38696",
+   "ru": "Самарканд",
+   "uz": "Samarqand",
+   "lat": 39.56666666666667,
+   "lon": 66.95,
+   "time": "2026-12-23T03:00Z",
+   "vis": 4000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38921",
+   "ru": "Шерабад",
+   "uz": "Sherobod",
+   "lat": 37.666666666666664,
+   "lon": 67.01666666666667,
+   "time": "2026-12-23T03:00Z",
+   "vis": 4000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38396",
+   "ru": "Ургенч",
+   "uz": "Urganch",
+   "lat": 41.56666666666667,
+   "lon": 60.56666666666667,
+   "time": "2026-12-23T03:00Z",
+   "vis": 10000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38403",
+   "ru": "Бузаубай",
+   "uz": "Buzaubay",
+   "lat": 41.75,
+   "lon": 62.46666666666667,
+   "time": "2026-12-23T03:00Z",
+   "vis": 10000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38457",
+   "ru": "Ташкент",
+   "uz": "Tashkent",
+   "lat": 41.266666666666666,
+   "lon": 69.26666666666667,
+   "time": "2026-12-23T03:00Z",
+   "vis": 10000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38567",
+   "ru": "Навои",
+   "uz": "Navoiy",
+   "lat": 40.13333333333333,
+   "lon": 65.35,
+   "time": "2026-12-23T03:00Z",
+   "vis": 10000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38579",
+   "ru": "Джизак",
+   "uz": "Jizzax",
+   "lat": 40.11666666666667,
+   "lon": 67.83333333333333,
+   "time": "2026-12-23T03:00Z",
+   "vis": 10000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38583",
+   "ru": "Сырдарья",
+   "uz": "Sirdaryo",
+   "lat": 40.81666666666667,
+   "lon": 68.68333333333334,
+   "time": "2026-12-23T03:00Z",
+   "vis": 10000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38606",
+   "ru": "Коканд",
+   "uz": "Qo‘qon",
+   "lat": 40.55,
+   "lon": 70.95,
+   "time": "2026-12-23T03:00Z",
+   "vis": 10000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38683",
+   "ru": "Бухара",
+   "uz": "Buxoro",
+   "lat": 39.71666666666667,
+   "lon": 64.61666666666666,
+   "time": "2026-12-23T03:00Z",
+   "vis": 10000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38829",
+   "ru": "Денау",
+   "uz": "Denov",
+   "lat": 38.266666666666666,
+   "lon": 67.9,
+   "time": "2026-12-23T03:00Z",
+   "vis": 10000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38339",
+   "ru": "Olgaing",
+   "uz": "Olgaing",
+   "lat": 42.166666666666664,
+   "lon": 70.88333333333334,
+   "time": "2026-12-23T03:00Z",
+   "vis": 20000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38413",
+   "ru": "Тамдыбулак",
+   "uz": "Tomdibuloq",
+   "lat": 41.733333333333334,
+   "lon": 64.61666666666666,
+   "time": "2026-12-23T03:00Z",
+   "vis": 20000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38427",
+   "ru": "Mashikuduk",
+   "uz": "Mashikuduk",
+   "lat": 41.05,
+   "lon": 65.28333333333333,
+   "time": "2026-12-23T03:00Z",
+   "vis": 20000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38551",
+   "ru": "Джангельды",
+   "uz": "Jangeldi",
+   "lat": 40.85,
+   "lon": 63.333333333333336,
+   "time": "2026-12-23T03:00Z",
+   "vis": 20000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38553",
+   "ru": "Аякагитма",
+   "uz": "Ayoqog‘itma",
+   "lat": 40.68333333333333,
+   "lon": 64.48333333333333,
+   "time": "2026-12-23T03:00Z",
+   "vis": 20000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38565",
+   "ru": "Нурата",
+   "uz": "Nurota",
+   "lat": 40.55,
+   "lon": 65.68333333333334,
+   "time": "2026-12-23T03:00Z",
+   "vis": 20000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38589",
+   "ru": "Янгиер",
+   "uz": "Yangiyer",
+   "lat": 40.21666666666667,
+   "lon": 68.83333333333333,
+   "time": "2026-12-23T03:00Z",
+   "vis": 20000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38618",
+   "ru": "Фергана",
+   "uz": "Farg‘ona",
+   "lat": 40.36666666666667,
+   "lon": 71.75,
+   "time": "2026-12-23T03:00Z",
+   "vis": 20000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38815",
+   "ru": "Гузар",
+   "uz": "G‘uzor",
+   "lat": 38.61666666666667,
+   "lon": 66.26666666666667,
+   "time": "2026-12-23T03:00Z",
+   "vis": 20000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38462",
+   "ru": "Pskem",
+   "uz": "Pskem",
+   "lat": 41.9,
+   "lon": 70.36666666666666,
+   "time": "2026-12-23T03:00Z",
+   "vis": 50000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38816",
+   "ru": "Minchukur",
+   "uz": "Minchukur",
+   "lat": 38.65,
+   "lon": 66.93333333333334,
+   "time": "2026-12-23T03:00Z",
+   "vis": 50000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38818",
+   "ru": "Akrabat",
+   "uz": "Akrabat",
+   "lat": 38.25,
+   "lon": 66.83333333333333,
+   "time": "2026-12-23T03:00Z",
+   "vis": 50000,
+   "ww": null,
+   "kind": null
+  },
+  {
+   "id": "38685",
+   "ru": "Каракуль",
+   "uz": "Karakul‘",
+   "lat": 39.5,
+   "lon": 63.85,
+   "time": "2026-12-23T04:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null
+  }
+ ],
+ "run": "2026-12-22T18:00Z",
+ "run_local": "2026-12-22T23:00",
+ "method": "estimate: FSL relation from 2 m T, Td and 10 m wind",
+ "made": "2026-12-23T05:42Z"
+}
