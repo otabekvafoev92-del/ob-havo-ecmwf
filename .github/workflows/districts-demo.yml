@@ -1,20 +1,22 @@
 name: Districts · demo (not published)
+# «Погода по районам» (approved 23.12.2026): after every new ECMWF IFS 0.1° run (00 and 12 UTC, published ≈ 09:35 / 21:35 UTC) → branch dfc.
+# Started by the bot's clock (JOBS in telegram/worker.js) at 14:50 and 02:50 Tashkent; GitHub's schedule below is the backup. A finished run is not rebuilt.
 on:
   workflow_dispatch:
     inputs:
-      ids: {description: 'district indices (osmon_districts.json)', default: '181,0,119'}
+      force: {description: 'rebuild even if the run is already built (yes/no)', default: 'no'}
+
 permissions: {contents: write}
+concurrency: {group: districts, cancel-in-progress: false}
 jobs:
-  demo:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: |
-          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter fonts-dejavu >/dev/null || true
-          pip install -q numpy matplotlib eccodes requests
-          python -u tools/districts/demo.py out --ids "${{ inputs.ids }}"
-          cd out && git init -q && git checkout -q -b districts-demo && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "districts demo $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" districts-demo
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || { (timeout 240 sudo apt-get update -qq >/dev/null || true); timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null; }
+          pip install -q numpy eccodes requests cairocffi pillow
+          bash tools/osmon/build_dfc.sh "${{ github.repository }}" "${{ github.token }}" "${{ inputs.force || 'no' }}"
