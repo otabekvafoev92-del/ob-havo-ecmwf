@@ -439,7 +439,7 @@ def texts(G, I, life, start, run_local, obs=None):
                     if x['r'] == r: ds += [d for d in x['districts'] if d not in ds]
             lv = min(x['lv'] for it in I for x in it['regions'] if x['r'] == r)
             a, b = t(3 * ks[0]), t(3 * ks[-1] + 3)
-            when = f"{a:%H:%M}–{b:%H:%M}" + ('' if len(ks) == ks[-1] - ks[0] + 1 else (' (с перерывами)' if L == 'ru' else ' (uzilishlar bilan)'))
+            when = (('весь период' if L == 'ru' else 'butun davr') if ks[0] == 0 and ks[-1] == 7 else f"{a:%H:%M}–{b:%H:%M}") + ('' if len(ks) == ks[-1] - ks[0] + 1 else (' (с перерывами)' if L == 'ru' else ' (uzilishlar bilan)'))
             rn = SHORT.sub('', G.regions[r]['name'][L]) if L == 'uz' else G.regions[r]['name'][L]
             dl = ', '.join(dn[d] for d in ds[:4]) + (f" {X['more'].format(n=len(ds) - 4)}" if len(ds) > 4 else '')
             pk = t(3 * lf['peak'])
