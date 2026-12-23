@@ -221,7 +221,7 @@ def b64(p, mime='image/jpeg'): return f'data:{mime};base64,' + base64.b64encode(
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--ids', default='chimgan,shymbulak,ala_archa'); ap.add_argument('--photos', default='photos')
-    ap.add_argument('--data'); ap.add_argument('--chrome'); ap.add_argument('--crf', type=int, default=21); ap.add_argument('--frames', help='test: only these frames, as PNG stills'); ap.add_argument('--langs', default='uz,ru')
+    ap.add_argument('--data'); ap.add_argument('--chrome'); ap.add_argument('--crf', type=int, default=22); ap.add_argument('--frames', help='test: only these frames, as PNG stills'); ap.add_argument('--langs', default='uz,ru')
     ap.add_argument('--groups', default='all', help='all,UZ,KZ,KG: one film per group (the bot lets the user pick a country)'); a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True); ph = pathlib.Path(a.photos)
     now = dt.datetime.utcnow() + dt.timedelta(hours=TZ); today = now.date()
@@ -261,11 +261,18 @@ def main():
               continue
           n = render(data, fr, a.chrome); log(L, n, 'frames in', round(time.time() - t0), 's')
           f = out / f'mountains_{grp}_{L}.mp4'
-          # 4K frames → Full HD 9:16, H.264 High, 30 fps, CRF 21 (quality first; the size follows), capped peaks, Rec.709, no audio, faststart
-          subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'),
-                          '-vf', 'scale=1080:1920:flags=lanczos:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slower',
-                          '-crf', str(a.crf), '-maxrate', '5M', '-bufsize', '10M', '-g', '60', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
-                          '-color_range', 'tv', '-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709', '-movflags', '+faststart', '-an', str(f)], check=True)
+          # 4K frames → Full HD 9:16, H.264 High, 30 fps, yuv420p, Rec.709, no audio, faststart. Quality first: CRF 22; if the film is over 19.5 MB
+          # (Telegram takes a file by URL only up to 20 MB), it is encoded again in two passes to just under 19.5 MB — the best quality that size allows.
+          base = ['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'), '-vf', 'scale=1080:1920:flags=lanczos:out_color_matrix=bt709,format=yuv420p',
+                  '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slower', '-g', '60', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+                  '-color_range', 'tv', '-an']
+          tail = ['-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709', '-movflags', '+faststart']
+          subprocess.run(base + ['-crf', str(a.crf)] + tail + [str(f)], check=True)
+          if f.stat().st_size > 19.5e6:
+              br = int(19.0e6 * 8 / (n / 30) / 1000); log('over 19.5 MB at CRF', a.crf, f'→ two passes at {br} kbit/s')
+              pl = str(tmp / 'pass')
+              subprocess.run(base + ['-b:v', f'{br}k', '-pass', '1', '-passlogfile', pl, '-f', 'mp4', '/dev/null'], check=True)
+              subprocess.run(base + ['-b:v', f'{br}k', '-maxrate', f'{int(br * 1.6)}k', '-bufsize', f'{br * 3}k', '-pass', '2', '-passlogfile', pl] + tail + [str(f)], check=True)
           shutil.rmtree(tmp); log('done', f.name, f.stat().st_size // 1024, 'KB', round(n / 30, 1), 's')
     caps = captions(P, today, res, run)
     (out / 'credits.md').write_text('# Osmon · Погода в горах — фото / Tog‘larda ob-havo — foto\n\nWikimedia Commons:\n\n' +
