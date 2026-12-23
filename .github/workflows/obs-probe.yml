@@ -1,8 +1,12 @@
-name: Obs · fog now at the Uzhydromet stations (SYNOP via OGIMET)
+name: Obs · Uzhydromet open data on data.gov.uz (check)
 on: {workflow_dispatch: {}}
 jobs:
   c:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: pip install -q requests && python tools/fog/synop_now.py
+      - run: |
+          for id in 60faa5632a2e256d868e823f 61111fecdb32b99538e08260; do
+            echo "=== $id"; curl -sL -m 60 "https://data.gov.uz/rus/data/$id" -o p.html; wc -c p.html
+            grep -oiE '(href|src)="[^"]+"' p.html | grep -iE 'xls|csv|json|xml|api|download|file' | sort -u | head -30
+            python3 -c "import re,html;t=html.unescape(re.sub(r'<[^>]+>',' ',open('p.html',encoding='utf-8',errors='replace').read()));t=re.sub(r'\s+',' ',t);i=t.find('Описание');print(t[max(0,i-200):i+1500])"
+          done
