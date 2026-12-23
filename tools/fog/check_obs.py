@@ -5,7 +5,9 @@ AP = {'UTFN': ('Наманган', 40.984, 71.557), 'UTFA': ('Андижан', 4
       'UTTT': ('Ташкент', 41.258, 69.281), 'UTSS': ('Самарканд', 39.700, 66.984), 'UTSB': ('Бухара', 39.775, 64.483), 'UTSA': ('Навои', 40.117, 65.171),
       'UTSK': ('Карши', 38.803, 65.774), 'UTST': ('Термез', 37.287, 67.310), 'UTNU': ('Ургенч', 41.584, 60.642), 'UTNN': ('Нукус', 42.488, 59.623)}
 r = requests.get('https://aviationweather.gov/api/data/metar', params=dict(ids=','.join(AP), format='json', hours=8), headers={'User-Agent': 'osmon-check'}, timeout=60)
-M = r.json() if r.ok else []
+print('METAR http', r.status_code, len(r.text)); M = r.json() if r.ok and r.text.strip() else []
+raw = requests.get('https://aviationweather.gov/api/data/metar', params=dict(ids=','.join(AP), hours=8), headers={'User-Agent': 'osmon-check'}, timeout=60)
+print('raw http', raw.status_code); print(raw.text[:4000])
 print('METAR rows:', len(M))
 for m in sorted(M, key=lambda x: (x['icaoId'], x.get('obsTime', 0))):
     print(m['icaoId'], AP.get(m['icaoId'], ('?',))[0], dt.datetime.utcfromtimestamp(m['obsTime']).strftime('%d %H:%MZ'), 'vis', m.get('visib'), 'wx', m.get('wxString'), '|', m.get('rawOb'))
