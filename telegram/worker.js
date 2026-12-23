@@ -122,6 +122,12 @@ const NT = {
 export const DAILY_HOURS = [6, 7, 8, 9, 18, 20];
 const hh = h => `${String(h).padStart(2, '0')}:00`;
 
+// the greeting of /start (the owner's text, 23.12.2026), in the user's saved language
+export const HELLO = {
+  ru: n => `Здравствуйте, ${esc(n)}! 👋\nДобро пожаловать в Osmon — ваш персональный метеорологический помощник.\nВыберите интересующий раздел`,
+  uz: n => `Assalomu alaykum, ${esc(n)}! 👋\nOsmon — sizning shaxsiy meteorologik yordamchingiz.\nKerakli bo‘limni tanlang`,
+};
+
 /* ---------- the menus ---------- */
 const b = (text, data) => ({ text, callback_data: data });
 const u = (text, url) => ({ text, url });
@@ -1289,12 +1295,16 @@ export async function onMessage(env, m) {
   const L = (await getLang(env, chat, from)) || 'ru', X = T[L];
   if (['help', 'settings'].includes(cmd)) return show(env, chat, L, menu(L, cmd), 0);
   const a = await access(env, chat, from);
-  if (a !== 'ok') return show(env, chat, L, menu(L, 'gate', null, null, { note: a === 'paused' ? X.paused : a === 'err' ? X.gateErr : '' }), 0);
-  if (cmd === 'start' && /^sub_[a-z]+$/.test(arg)) return afterAccess(env, chat, L, from, 0);
-  if (cmd === 'start') {   // every /start: the logo and the greeting by name in the user's language (the language is not asked again), then the menu
-    const r = await tg(env, 'sendPhoto', { chat_id: chat, photo: (await kv(env, 'fid:welcome')) || FILES.welcome(), caption: X.welcome(from.first_name || ''), parse_mode: 'HTML' });
+  if (cmd === 'start' && !/^sub_[a-z]+$/.test(arg)) {   // every /start of a known user: the Osmon banner, the greeting by name in his saved language, the channel check, the menu
+    const greet = HELLO[L](from.first_name || ''), ok = a === 'ok', kb = ok ? (await mainFor(env, chat, L, from)).kb : null;
+    const r = await tg(env, 'sendPhoto', { chat_id: chat, photo: (await kv(env, 'fid:welcome')) || FILES.welcome(), caption: greet, parse_mode: 'HTML', ...(kb ? { reply_markup: { inline_keyboard: kb } } : {}) });
     if (r.ok && r.result && r.result.photo) await kv(env, 'fid:welcome', r.result.photo.slice(-1)[0].file_id);
+    if (!ok) return show(env, chat, L, menu(L, 'gate', null, null, { note: a === 'paused' ? X.paused : a === 'err' ? X.gateErr : '' }), 0);
+    if (!r.ok) return show(env, chat, L, { text: greet, kb }, 0);   // the banner could not be sent: the same greeting and menu as text
+    return r;
   }
+  if (a !== 'ok') return show(env, chat, L, menu(L, 'gate', null, null, { note: a === 'paused' ? X.paused : a === 'err' ? X.gateErr : '' }), 0);
+  if (cmd === 'start') return afterAccess(env, chat, L, from, 0);   // /start sub_<category>: the channel link's category
   if (cmd === 'today') { const mp = await mainPlace(env, chat); return mp ? districtView(env, chat, L, 'Dp', [null, L, mp], 0, true) : todayReply(env, chat, L); }
   if (cmd === 'tomorrow') { const mp = await mainPlace(env, chat), got = mp && await dPlace(env, mp);
     if (got && got.p) return show(env, chat, L, { text: tomorrowText(got.p, got.meta, L), kb: [[b(DT[L].b.toPlace, `Dp:${L}:${mp}`)], nav(L, `h:${L}`)] }, 0);
