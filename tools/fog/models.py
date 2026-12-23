@@ -26,6 +26,7 @@ def decode(msg):
     finally: eccodes.codes_release(g)
     lats = np.linspace(la1, la2, nj); lons = (lo1 + dlo * np.arange(ni)) % 360
     if lats[0] > lats[-1]: lats, v = lats[::-1], v[::-1]
+    o = np.argsort(lons); lons, v = lons[o], v[:, o]   # a grid that starts at −180° (AIFS) is put in 0…360 order
     from scipy.interpolate import RegularGridInterpolator
     f = RegularGridInterpolator((lats, lons), v, bounds_error=False, fill_value=np.nan)
     LA, LO = np.meshgrid(LAT, LON % 360, indexing='ij')
