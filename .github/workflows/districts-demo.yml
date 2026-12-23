@@ -1,19 +1,20 @@
 name: Districts · demo (not published)
+# branch districts-v1: the directory of the territories (Wikidata + DEM) → branch «dfc-dir»
 on:
   workflow_dispatch:
     inputs:
-      ids: {description: 'unused on osmon-v2', default: ''}
+      ids: {description: 'directory', default: 'directory'}
 permissions: {contents: write}
 jobs:
-  demo:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: |
-          pip install -q numpy eccodes requests
-          python -u tools/osmon/data.py out
-          cd out && git init -q && git checkout -q -b osmon-data && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "osmon data $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" osmon-data
+          pip install -q requests shapely rasterio
+          python -u tools/osmon/directory.py out
+          cd out && git init -q && git checkout -q -b dfc-dir && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "directory $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dfc-dir
