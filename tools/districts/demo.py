@@ -178,10 +178,10 @@ def card(s, d7, L, name, region, place, elev, run, made):
     pr24 = float(s['P'][(np.array([x.date() for x in s['loc']]) == today)].sum())
     rl = run + dt.timedelta(hours=TZ)
     lines = [f"📍 <b>{name}</b> · {region}",
-             (f"Прогноз для районного центра: {place} ({s['lat']:.2f}° с. ш., {s['lon']:.2f}° в. д., {elev} м)" if ru else f"Tuman markazi uchun prognoz: {place} ({s['lat']:.2f}° sh. k., {s['lon']:.2f}° sh. u., {elev} m)"),
-             f"<i>{'Модель ECMWF IFS 0,1°, прогон' if ru else 'ECMWF IFS 0,1° modeli,'} {day(rl.date(), L)} {rl:%H:%M}{'' if ru else ' hisobi'} — {'модельные значения, не наблюдения станции' if ru else 'model qiymatlari, stansiya kuzatuvi emas'}</i>", '',
+             (f"Прогноз для районного центра: {place} ({s['lat']:.2f}° с. ш., {s['lon']:.2f}° в. д., {elev} м)".replace('.', ',') if ru else f"Tuman markazi uchun prognoz: {place} ({s['lat']:.2f}° sh. k., {s['lon']:.2f}° sh. u., {elev} m)".replace('.', ',')),
+             f"<i>{'Модель ECMWF IFS 0,1°, прогон' if ru else 'ECMWF IFS 0,1° modeli,'} {day(run.date(), L)} {run:%H} UTC{'' if ru else ' hisobi'} — {'модельные значения, не наблюдения станции' if ru else 'model qiymatlari, stansiya kuzatuvi emas'}</i>", '',
              f"🌡 {'Около' if ru else 'Taxminan'} {s['loc'][i]:%H:%M}: <b>{deg(s['T'][i])}</b>, {'ощущается' if ru else 'his qilinadi'} {deg(feels(s['T'][i], s['W'][i]))}",
-             f"☁️ {sky(s['C'][i], s['P'][i], s['S'][i], L).capitalize()}"]
+             f"{'☀️' if s['C'][i] < 15 and s['P'][i] < 0.3 else '🌤' if s['C'][i] < 40 and s['P'][i] < 0.3 else '⛅' if s['C'][i] < 75 and s['P'][i] < 0.3 else '☁️' if s['P'][i] < 0.3 else '🌨' if s['S'][i] >= 0.6 * s['P'][i] else '🌧'} {sky(s['C'][i], s['P'][i], s['S'][i], L).capitalize()}"]
     loc = s['loc']; dm = np.array([x.date() == (today if now.hour < 15 else today + dt.timedelta(days=1)) and 9 <= x.hour <= 18 for x in loc])
     n0 = dt.datetime.combine(today if now.hour >= 6 else today - dt.timedelta(days=1), dt.time(21)); nm = np.array([n0 <= x <= n0 + dt.timedelta(hours=12) for x in loc])
     if dm.any() and nm.any(): lines.append(f"↕️ {('Днём' if now.hour < 15 else 'Завтра днём') if ru else ('Kunduzi' if now.hour < 15 else 'Ertaga kunduzi')} {'до' if ru else ''} {deg(s['T'][dm].max())}, {'ночью до' if ru else 'tunda'} {deg(s['T'][nm].min())}".replace('  ', ' '))
