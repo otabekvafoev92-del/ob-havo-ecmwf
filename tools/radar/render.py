@@ -138,9 +138,10 @@ def overlay_layer(M, L):
     def lines(seq, **kw):
         for l in seq:
             a = np.asarray(l); x, y = M.p(a[:, 0], a[:, 1]); ax.plot(x, y, solid_capstyle='round', solid_joinstyle='round', **kw)
-    lines(B['lines']['neighbours'], color=BORDER, lw=1.3 * pt, zorder=3)
-    lines(B['lines']['adm1'], color='#9AABBA', lw=0.9 * pt, zorder=3.1)
-    lines(B['lines']['state'], color='#4F6577', lw=3.0 * pt, zorder=3.2)
+    # visible on every colour (the owner, 24.12.2026): a dark line on a light halo; the state border doubled, white under navy
+    lines(B['lines']['neighbours'], color='white', lw=3.0 * pt, alpha=0.7, zorder=3); lines(B['lines']['neighbours'], color='#1B2A3A', lw=1.3 * pt, zorder=3.05)
+    lines(B['lines']['adm1'], color='white', lw=2.6 * pt, alpha=0.75, zorder=3.1); lines(B['lines']['adm1'], color='#2B3B4D', lw=1.1 * pt, zorder=3.15)
+    lines(B['lines']['state'], color='white', lw=5.5 * pt, zorder=3.2); lines(B['lines']['state'], color='#0B1A2C', lw=2.6 * pt, zorder=3.3)
     halo = [pe.withStroke(linewidth=3.2, foreground='white')]
     P = json.load(open(ROOT / 'tools' / 'geo' / 'osmon_places.json'))['places']
     FIXN = {'Tashkent': 'Toshkent'}                                               # the Uzbek spelling; «Amir Timur» is a wrong region centre in the source
@@ -522,7 +523,7 @@ def main():
             for f in range(nf):
                 pos = min(n - 1, f / FPS / hold); k = min(n - 1, int(pos)); jobs.append((k, pos - k if k < n - 1 else 0.0))
             procs = {L: subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                                          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
+                                          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
                                           str(out / f'{kind}_{per}_{L}.part.mp4')], stdin=subprocess.PIPE) for L in langs}
             span = (t1 - t0).total_seconds()
             # the time on the track: the real step times at the anchors, linear between them
