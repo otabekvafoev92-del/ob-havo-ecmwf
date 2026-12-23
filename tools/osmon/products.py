@@ -71,7 +71,7 @@ def place(rec, p):
     pro = dict(t=[loc[i].isoformat(timespec='minutes') for i in iP], h=[steps[i] for i in iP], T=[r1(T, i) for i in iP], Td=[r1(Td, i) for i in iP], W=[r1(Wd, i) for i in iP],
                D=[ii(Dir, i) for i in iP], G=[r1(G, i) for i in iP], C=[ii(C, i) for i in iP], LC=[ii(LC, i) for i in iP], MC=[ii(MC, i) for i in iP], HC=[ii(HC, i) for i in iP],
                P=[round(float(P[i]), 1) for i in iP], S=[round(float(S[i]), 1) for i in iP], MSL=[r1(MSL, i) for i in iP], RH=[ii(RH, i) for i in iP],
-               SD=[round(float(SD[i]), 1) for i in iP], pt=[ii(PT, i) for i in iP])
+               SD=[round(float(SD[i]), 1) if np.isfinite(sd[i]) else None for i in iP], pt=[ii(PT, i) for i in iP])   # a missing snow value stays missing, never 0
     return dict(id=p['id'], name={'ru': p['ru'], 'uz': p['uz']}, centre={'ru': p['centre_ru'], 'uz': p['centre_uz']}, kind=p['kind'], region_id=p['region'],
                 lat=p['lat'], lon=p['lon'], elev=p.get('elev'), z=None if z is None else round(z), series=ser, days=days, h72=h72, mg=mg, pro=pro)
 
