@@ -77,9 +77,10 @@ def script(G, I, facts):
     if cam != ov: add(2.0, kind='fly', a=cam, b=ov, k=0, f0=0, f1=0, reg=None, part=1); cam = ov
     # PART 2 — the forecast, interval by interval
     add(2.0, kind='hold', cam=ov, k=0, f0=0, f1=0, reg=None, part=2, banner=True)
+    fogr = {where(o) for o in facts if o['kind'] == 'fog'}
     for it in I:
-        k = it['k']; R = it['regions']; here = next((x for x in R if x['r'] == cur or (cur == 'valley' and x['r'] in vr)), None)
-        new = [x for x in R if x['r'] not in visited][:2 if here is None else 1]
+        k = it['k']; R = sorted(it['regions'], key=lambda x: (x['r'] not in fogr, -x['cells'])); here = next((x for x in R if x['r'] == cur or (cur == 'valley' and x['r'] in vr)), None)
+        new = [x for x in R if x['r'] not in visited][:(3 if k == 0 else 2) if here is None else 1]
         if k > 0:
             if here is not None: add(1.5, kind='hold', cam=cam, k=k, f0=k - 1, f1=k, reg=here, part=2); add(3.5, kind='hold', cam=cam, k=k, f0=k, f1=k, reg=here, part=2)
             else:
@@ -124,6 +125,10 @@ class Painter(V3.Painter):
     def __init__(self, G, Fi, I, life, L, start, run_label, facts, sat, sat_time, obs_time):
         super().__init__(G, Fi, I, life, L, start, run_label, None)
         self.X4 = X4[L]; self.facts = facts; self.sat_time = sat_time; self.obs_time = obs_time
+        seen = [o for o in facts if o['kind'] in ('fog', 'mist') or (o.get('vis') is not None and o['vis'] < 5000)]
+        ap = [o for o in seen if o['src'] == 'METAR']
+        near = lambda a, b: math.hypot(a['lat'] - b['lat'], (a['lon'] - b['lon']) * 0.76) * 111 < 15
+        self.marks = ap + [o for o in seen if o['src'] != 'METAR' and not any(near(o, q) for q in ap)]   # one marker per place
         from shapely.geometry import Polygon
         from shapely.ops import polylabel
         self.dlab = []   # per district: the label point (inside it) and its width (km) at that point
@@ -140,7 +145,7 @@ class Painter(V3.Painter):
         if sat is not None:   # the satellite image (lat/lon frame) resampled onto the map's 1.5 km raster
             from scipy.ndimage import map_coordinates
             RX, RY = np.meshgrid(self.rx, self.ry); lo, la = G.P.transform(RX, RY, direction='INVERSE')
-            la0, lo0, la1, lo1 = 37.0, 55.8, 45.7, 73.3; hh, ww = sat.shape[:2]
+            la0, lo0, la1, lo1 = 36.0, 55.0, 46.5, 75.0; hh, ww = sat.shape[:2]   # facts.BBOX
             fi, fj = (la1 - la) / (la1 - la0) * (hh - 1), (lo - lo0) / (lo1 - lo0) * (ww - 1)
             out = np.zeros(lo.shape + (4,), np.uint8)
             for ch, cj in ((0, 2), (1, 1), (2, 0), (3, 3)): out[..., ch] = map_coordinates(sat[..., cj].astype(float), [fi, fj], order=1, mode='constant')
@@ -164,12 +169,16 @@ class Painter(V3.Painter):
 
     def stations(self, c, sx, sy, fr, zr=1.0):
         if fr['part'] == 1 and self.sat is not None:   # the satellite under the markers
-            c.save(); fs = cairo.ImageSurface.create_for_data(bytearray(self.sat.tobytes()), cairo.FORMAT_ARGB32, self.sat.shape[1], self.sat.shape[0], self.sat.shape[1] * 4)
-            c.translate(sx(self.rx[0] - 0.75), sy(self.ry[0] + 0.75)); c.scale(1.5 * self._fr['cam'][2], 1.5 * self._fr['cam'][2]); c.set_source_surface(fs, 0, 0); c.get_source().set_filter(cairo.FILTER_BILINEAR); c.paint_with_alpha(0.75); c.restore()
+            c.save()
+            for r in self.G.uz:
+                c.move_to(sx(r[0, 0]), sy(r[0, 1]))
+                for xx, yy in r[1:]: c.line_to(sx(xx), sy(yy))
+                c.close_path()
+            c.clip(); fs = cairo.ImageSurface.create_for_data(bytearray(self.sat.tobytes()), cairo.FORMAT_ARGB32, self.sat.shape[1], self.sat.shape[0], self.sat.shape[1] * 4)
+            c.translate(sx(self.rx[0] - 0.75), sy(self.ry[0] + 0.75)); c.scale(1.5 * self._fr['cam'][2], 1.5 * self._fr['cam'][2]); c.set_source_surface(fs, 0, 0); c.get_source().set_filter(cairo.FILTER_BILINEAR); c.paint_with_alpha(0.45); c.restore()
         show = fr['part'] == 1 or fr['k'] == 0
         if not show: return
-        for o in self.facts:
-            if not (o['kind'] in ('fog', 'mist') or (o.get('vis') is not None and o['vis'] < 5000)): continue
+        for o in self.marks:
             x, y = self.G.P.transform(o['lon'], o['lat']); X, Y = sx(x), sy(y)
             if not (30 < X < MAPW - 30 and TOP + 30 < Y < H - BOT - 30): continue
             col = (0.05, 0.16, 0.42) if o['kind'] == 'fog' else (0.45, 0.52, 0.62) if o['kind'] == 'mist' else (0.62, 0.55, 0.40)
@@ -217,7 +226,7 @@ class Painter(V3.Painter):
         super().top(c, fr)
         lab = (self.X4['fact'] + ' · ' + self.ttime(self.obs_time)) if fr['part'] == 1 else self.X4['fc']
         c.select_font_face(F, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(36); w = c.text_extents(lab)[4]
-        x0 = 1240 + c.text_extents(self.run)[4] * 0 + 760
+        x0 = 1240 + c.text_extents(self.run)[4] + 44 + 24; c.set_font_size(36)
         c.rectangle(x0, 44, w + 44, 62); c.set_source_rgb(*((0.80, 0.45, 0.10) if fr['part'] == 1 else (0.12, 0.42, 0.40))); c.fill(); self.text(c, lab, x0 + 22, 88, 36, True)
         if fr['part'] == 1:   # the clock shows the observation time, not an interval
             c.rectangle(W - 900, 0, 900, TOP); c.set_source_rgb(*NAVY); c.fill()
@@ -296,7 +305,8 @@ class Painter(V3.Painter):
         if near:   # the facts nearby — kept apart from the forecast
             y += 16; self.text(c, X4['near'].upper() + ' · ' + self.ttime(self.obs_time), x, y, 26, True, rgb=(0.80, 0.45, 0.10)); y += 44
             for o in sorted(near, key=lambda o: o['vis'])[:2]:
-                self.text(c, f"{re.sub(r' [(].*[)]', '', o[self.L])}: {self.vs(o['vis'])}" + (f", {self.wxname(o)}" if o['kind'] else ''), x, y, 32, rgb=(0.12, 0.17, 0.26), maxw=w); y += 44
+                nm = re.sub(r' \((аэропорт|aeroport)\)', '', o[self.L]) + (f" ({X4['ap']})" if o['src'] == 'METAR' else '')
+                self.text(c, f"{nm}: {self.vs(o['vis'])}" + (f", {self.wxname(o)}" if o['kind'] else ''), x, y, 32, rgb=(0.12, 0.17, 0.26), maxw=w); y += 44
         c.pop_group_to_source(); c.paint_with_alpha(fr['ra'])
 
     def bottom(self, c, fr):   # the shares: Uzbekistan (bars) and the current region (line), each named with its own territory

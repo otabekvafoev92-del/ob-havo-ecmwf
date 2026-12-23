@@ -15,7 +15,7 @@ AIRPORTS = {   # ICAO (since 2025: UZ**), ru, uz, lat, lon
     'UZSA': ('Навои (аэропорт)', 'Navoiy (aeroport)', 40.117, 65.171), 'UZSK': ('Карши (аэропорт)', 'Qarshi (aeroport)', 38.803, 65.774),
     'UZST': ('Термез (аэропорт)', 'Termiz (aeroport)', 37.287, 67.310), 'UZNU': ('Ургенч (аэропорт)', 'Urganch (aeroport)', 41.584, 60.642),
     'UZNN': ('Нукус (аэропорт)', 'Nukus (aeroport)', 42.488, 59.623)}
-BBOX = (37.0, 55.8, 45.7, 73.3)   # lat0, lon0, lat1, lon1 — the same frame as the model grid
+BBOX = (36.0, 55.0, 46.5, 75.0)   # lat0, lon0, lat1, lon1 — a little wider than Uzbekistan (the valley's east edge)
 
 
 def metar(until, hours=4):
