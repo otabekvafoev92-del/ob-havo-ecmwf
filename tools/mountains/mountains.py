@@ -1,12 +1,11 @@
 """Osmon «Tog‘larda ob-havo / Погода в горах» — the mountains of Uzbekistan, Kazakhstan and Kyrgyzstan, three days: today, tomorrow, the day after.
 
-Data: ECMWF IFS 0.25° (via Open-Meteo, hourly), for each place at ITS OWN HEIGHT: Open-Meteo is given the place's elevation and corrects the
-temperature from the model's (smoothed) terrain to it with the standard lapse rate — a 0.25° grid cell in the mountains can be hundreds of metres
-off. Nothing is invented: a value the model does not give stays empty («—»).
-  · fresh snow, cm — the model's snowfall (water equivalent) × Open-Meteo's 7 cm per mm water: an ESTIMATE, marked «≈»;
-  · snow depth, cm — the model's snow depth (physical depth, not its water equivalent); shown only if the model gives it;
-  · snow line — from the freezing level (≈ 300 m below it), only if the model gives it.
-Video: tools/mountains/mountains_scene.html (canvas, frame by frame in Chromium) → ffmpeg H.264, 1080×1920, 30 fps, 8–12 Mbit/s, Rec.709.
+Data: ECMWF IFS 0.1° open data, read directly from data.ecmwf.int (tools/ecmwf/ifs.py; 0.25° only if 0.1° is missing), for each place at its
+nearest 0.1° grid node and at ITS OWN HEIGHT (the temperature corrected from the model's terrain, 'z', with 6.5 °C/km). Details: ifs_days().
+Nothing is invented: a value the model does not give stays empty («—»). The 0.1° files have no freezing level: no snow line.
+Video: tools/mountains/mountains_scene.html (canvas drawn in 4K, frame by frame in Chromium) → ffmpeg H.264 1080×1920, 30 fps, CRF 21, yuv420p,
+Rec.709, no audio, faststart — ONE film per language: Uzbekistan → Kazakhstan → Kyrgyzstan (owner, 23.12: not a film per country).
+  · snow depth is shown only where the model's terrain is within 400 m of the place (otherwise its snow lies on other ground).
 
   python mountains.py out [--ids chimgan,shymbulak,ala_archa] [--photos DIR] [--data sample.json] [--chrome /usr/bin/google-chrome]
 """
@@ -16,6 +15,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 TZ = 5
 HOURLY = ['temperature_2m', 'precipitation', 'rain', 'snowfall', 'snow_depth', 'weather_code', 'cloud_cover', 'wind_speed_10m', 'wind_gusts_10m', 'freezing_level_height']
+SECTION = {'UZ': {'uz': 'O‘zbekiston tog‘lari', 'ru': 'Горы Узбекистана'}, 'KZ': {'uz': 'Qozog‘iston tog‘lari', 'ru': 'Горы Казахстана'},
+           'KG': {'uz': 'Qirg‘iziston tog‘lari', 'ru': 'Горы Кыргызстана'}}
 COUNTRY = {'UZ': {'uz': 'O‘zbekiston', 'ru': 'Узбекистан'}, 'KZ': {'uz': 'Qozog‘iston', 'ru': 'Казахстан'}, 'KG': {'uz': 'Qirg‘iziston', 'ru': 'Кыргызстан'}}
 WD = {'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],   # in full (owner, 23.12)
       'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']}
@@ -23,11 +24,11 @@ MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgus
        'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']}
 TX = {
     'uz': dict(title='Tog‘larda ob-havo', sub='3 kunlik prognoz', alt='m dengiz sathidan', dn='Kunduz / tun', fresh='Yangi qor', depth='Qor qalinligi', wind='Shamol',
-               gust='zarbi', cloud='Bulutlilik', line='Qor chizig‘i', mm='mm', cm='sm', ms='m/s', m='m', none='yog‘insiz', snow='qor', rain='yomg‘ir', sleet='qor-yomg‘ir',
-               photo='Foto', src='Manba: ECMWF IFS 0.25° (Open-Meteo) · harorat joy balandligiga keltirilgan', today='Bugun', cta='Har kuni 09:00 da'),
+               gust='Kuchayishi {g} gacha', cloud='Bulutlilik', line='Qor chizig‘i', mm='mm', cm='sm', ms='m/s', m='m', none='Yog‘insiz', snow='qor', rain='yomg‘ir', sleet='qor-yomg‘ir',
+               photo='Foto', src='Manba: ECMWF Open Data, IFS 0,1° · harorat joy balandligiga keltirilgan', today='Bugun', cta='Har kuni 09:00 da'),
     'ru': dict(title='Погода в горах', sub='прогноз на 3 дня', alt='м над уровнем моря', dn='День / ночь', fresh='Свежий снег', depth='Глубина снега', wind='Ветер',
-               gust='порывы', cloud='Облачность', line='Граница снега', mm='мм', cm='см', ms='м/с', m='м', none='без осадков', snow='снег', rain='дождь', sleet='снег с дождём',
-               photo='Фото', src='Источник: ECMWF IFS 0.25° (Open-Meteo) · температура приведена к высоте места', today='Сегодня', cta='Каждый день в 09:00'),
+               gust='Порывы до {g}', cloud='Облачность', line='Граница снега', mm='мм', cm='см', ms='м/с', m='м', none='Без осадков', snow='снег', rain='дождь', sleet='снег с дождём',
+               photo='Фото', src='Источник: ECMWF Open Data, IFS 0,1° · температура приведена к высоте места', today='Сегодня', cta='Каждый день в 09:00'),
 }
 
 
@@ -95,6 +96,51 @@ def days(js, today):
     return out
 
 
+def ifs_days(locs, today):
+    """the three days from ECMWF IFS 0.1° open data (0.25° if 0.1° is missing), at each place's nearest grid node, corrected to its height.
+    tmax/tmin: the model's 3-hour max/min of 2 m temperature (mx2t3/mn2t3) — day 06–21, night 21–09 local — + 6.5 °C/km × (model terrain − place);
+    precipitation and snowfall: the accumulations' 3-hour increments, each counted on the local day of its middle; fresh snow ≈ 1 cm per mm of
+    water (10:1, an estimate «≈»); snow depth: sd (water equivalent) / rsn (density) at the day's last step, shown only where the model terrain is
+    within 400 m of the place; wind: the 3-hourly 10 m speed (max), gusts: 10fg; cloud: tcc by day."""
+    sys.path.insert(0, str(ROOT / 'tools' / 'ecmwf')); import ifs, numpy as np
+    t0 = dt.datetime.combine(today, dt.time(0)) - dt.timedelta(hours=TZ); t1 = t0 + dt.timedelta(days=3, hours=9)
+    pts = [(l['lat'], l['lon']) for l in locs]; params = ['mx2t3', 'mn2t3', '10u', '10v', '10fg', 'tcc', 'tp', 'sf', 'sd', 'rsn']
+    for res in ('0p1', '0p25'):
+        try:
+            run, st = ifs.latest_run(t1, res=res, from_utc=t0); log('ECMWF IFS', res, f'{run:%Y-%m-%d %H}z', st[0], '…', st[-1])
+            F = ifs.points(run, st, params, pts, res, alias={'10fg': ['10fg', '10fg3']}); Z = ifs.orography(run, pts, res); break
+        except Exception as e: log('ECMWF IFS', res, 'failed:', e)
+    else: raise SystemExit('no ECMWF IFS data')
+    valid = [run + dt.timedelta(hours=x) for x in st]; loc_t = [v + dt.timedelta(hours=TZ) for v in valid]
+    P = []
+    for j, l in enumerate(locs):
+        dz = (Z[j] - l['elev']) if Z is not None else 0.0; corr = 0.0065 * dz   # warmer below the model's terrain, colder above it
+        out = []
+        for n in range(3):
+            D = today + dt.timedelta(days=n)
+            iv = [(k, loc_t[k] - dt.timedelta(hours=1.5)) for k in range(1, len(st))]   # each 3-hour interval and its middle (local)
+            dayk = [k for k, m in iv if m.date() == D and 6 <= m.hour < 21]
+            nigk = [k for k, m in iv if (m.date() == D and m.hour >= 21) or (m.date() == D + dt.timedelta(days=1) and m.hour < 9)]
+            allk = [k for k, m in iv if m.date() == D]
+            f = lambda p, K: [F[p][k][j] for k in K if not np.isnan(F[p][k][j])]
+            tx = f('mx2t3', dayk); tn = f('mn2t3', nigk)
+            inc = lambda p: sum(max(0.0, F[p][k][j] - F[p][k - 1][j]) for k in allk if not np.isnan(F[p][k][j]) and not np.isnan(F[p][k - 1][j])) * 1000   # m → mm
+            pr, swe = inc('tp'), inc('sf'); rn = max(0.0, pr - swe)
+            pts_d = [k for k in range(len(st)) if loc_t[k].date() == D]
+            ws = [math.hypot(F['10u'][k][j], F['10v'][k][j]) for k in pts_d if not np.isnan(F['10u'][k][j])]
+            gu = f('10fg', pts_d); cl = [100 * F['tcc'][k][j] for k in pts_d if 9 <= loc_t[k].hour <= 18 and not np.isnan(F['tcc'][k][j])]
+            last = max(pts_d) if pts_d else None; sd, rs = (F['sd'][last][j], F['rsn'][last][j]) if last is not None else (np.nan, np.nan)
+            depth = None if np.isnan(sd) or np.isnan(rs) or rs <= 0 or abs(dz) > 400 else round(sd * 1000 / rs * 100)
+            ptype = None if pr < 0.2 else ('snow' if swe >= 0.7 * pr else 'rain' if rn >= 0.7 * pr else 'sleet')
+            cloud = round(sum(cl) / len(cl)) if cl else None
+            out.append(dict(date=str(D), wd=D.weekday(), tmax=max(tx) - 273.15 + corr if tx else None, tmin=min(tn) - 273.15 + corr if tn else None,
+                            precip=round(pr, 1), ptype=ptype, fresh=round(swe), depth=depth, wind=round(max(ws)) if ws else None, gust=round(max(gu)) if gu else None,
+                            cloud=cloud, line=None, kind=kind_of(0, swe if pr >= 0.2 else 0, rn if pr >= 0.2 else 0, cloud or 0, max(ws) if ws else 0)))
+        log(l['id'], f"model terrain {Z[j]:.0f} m, place {l['elev']} m → {corr:+.1f} °C" if Z is not None else 'no terrain')
+        P.append(dict(id=l['id'], country=l['country'], name=l['name'], elev=l['elev'], days=out, grid=float(Z[j]) if Z is not None else None))
+    return P, f'{run:%Y-%m-%dT%H}:00Z', res
+
+
 def season(d):
     return {12: 'winter', 1: 'winter', 2: 'winter', 3: 'spring', 4: 'spring', 5: 'spring', 6: 'summer', 7: 'summer', 8: 'summer'}.get(d.month, 'autumn')
 
@@ -128,14 +174,15 @@ def comment(P, L, today):
     return lines
 
 
-def render(data, fr, chrome=None):
+def render(data, fr, chrome=None, only=None):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
         br = pw.chromium.launch(**({'executable_path': chrome} if chrome else {})); pg = br.new_page(viewport={'width': 1080, 'height': 1920})
         pg.goto((HERE / 'mountains_scene.html').as_uri()); pg.wait_for_timeout(500)
         n = pg.evaluate('d => window.init(d)', data); pg.wait_for_function('window.ready === true', timeout=60000)
-        for k in range(n):
-            pg.evaluate(f'window.frame({k})'); pg.screenshot(path=str(fr / f'{k:04d}.jpg'), type='jpeg', quality=94)
+        for k in (only if only is not None else range(n)):
+            u = pg.evaluate(f"(window.frame({k}), document.getElementById('c').toDataURL('image/jpeg', 0.93))")   # the 4K canvas itself
+            (fr / f'{k:04d}.jpg').write_bytes(base64.b64decode(u.split(',', 1)[1]))
         br.close()
     return n
 
@@ -145,21 +192,18 @@ def b64(p, mime='image/jpeg'): return f'data:{mime};base64,' + base64.b64encode(
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--ids', default='chimgan,shymbulak,ala_archa'); ap.add_argument('--photos', default='photos')
-    ap.add_argument('--data'); ap.add_argument('--chrome'); ap.add_argument('--langs', default='uz,ru')
+    ap.add_argument('--data'); ap.add_argument('--chrome'); ap.add_argument('--crf', type=int, default=21); ap.add_argument('--frames', help='test: only these frames, as PNG stills'); ap.add_argument('--langs', default='uz,ru')
     ap.add_argument('--groups', default='all', help='all,UZ,KZ,KG: one film per group (the bot lets the user pick a country)'); a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True); ph = pathlib.Path(a.photos)
     now = dt.datetime.utcnow() + dt.timedelta(hours=TZ); today = now.date()
     LOC = {x['id']: x for x in json.load(open(HERE / 'locations.json'))['locations']}
     meta = json.load(open(ph / 'photos.json')) if (ph / 'photos.json').exists() else {}
-    if a.data: S = json.load(open(a.data)); today = dt.date.fromisoformat(S['today']); P = S['places']; run = S.get('run')
+    if a.data: S = json.load(open(a.data)); today = dt.date.fromisoformat(S['today']); P = S['places']; run = S.get('run'); res = S.get('res', '0p1')
     else:
-        P = []
         ids = [x['id'] for x in LOC.values()] if a.ids == 'ALL' else a.ids.split(',')
-        for i in ids:
-            L = LOC[i]; js = fetch(L); log(i, 'grid elevation used by Open-Meteo:', js.get('elevation'), 'm; place:', L['elev'], 'm')
-            P.append(dict(id=i, country=L['country'], name=L['name'], elev=L['elev'], days=days(js, today), grid=js.get('elevation')))
-        run = model_run()
+        P, run, res = ifs_days([LOC[i] for i in ids], today)
     sea = season(today)
+    order = {'UZ': 0, 'KZ': 1, 'KG': 2}; P.sort(key=lambda p: order.get(p['country'], 9))   # Uzbekistan → Kazakhstan → Kyrgyzstan
     for p in P:   # the photo of this season (or the nearest one we have), with its credit
         f = next((ph / f"{p['id']}_{s}.jpg" for s in [sea, 'winter', 'spring', 'autumn', 'summer'] if (ph / f"{p['id']}_{s}.jpg").exists()), None)
         p['photo'] = f.name if f else None; m = meta.get(p['photo'], {}); p['credit'] = f"{m.get('author', '?')} · {m.get('license', '?')} · Wikimedia Commons"
@@ -171,25 +215,30 @@ def main():
      PG = P_all if grp == 'all' else [p for p in P_all if p['country'] == grp]
      if not PG: continue
      for L in a.langs.split(','):
-          X = TX[L]; d3 = today + dt.timedelta(days=2)
+          X = dict(TX[L]); d3 = today + dt.timedelta(days=2)
+          if res != '0p1': X['src'] = X['src'].replace('0,1°', '0,25°')   # the reserve grid is named as such
           rng = f"{today.day}–{d3.day} {MON[L][d3.month - 1]}" if today.month == d3.month else f"{today.day} {MON[L][today.month - 1]} – {d3.day} {MON[L][d3.month - 1]}"
           if L == 'uz': rng = f"{today.day}–{d3.day}-{MON[L][d3.month - 1]}" if today.month == d3.month else f"{today.day}-{MON[L][today.month - 1]} – {d3.day}-{MON[L][d3.month - 1]}"
           places = []
           for p in PG:
-              places.append(dict(view=LOC.get(p['id'], {}).get('view', {}), country=COUNTRY[p['country']][L], name=p['name'][L], alt=f"{fmt_alt(p['elev'])} {X['alt']}", photo=b64(ph / p['photo']) if p['photo'] else None,
+              places.append(dict(view=LOC.get(p['id'], {}).get('view', {}), country=COUNTRY[p['country']][L], section=SECTION[p['country']][L], name=p['name'][L], alt=f"{fmt_alt(p['elev'])} {X['alt']}", photo=b64(ph / p['photo']) if p['photo'] else None,
                                  credit=f"{X['photo']}: {p['credit']}", days=[dict(d, label=WD[L][d['wd']], dlabel=f"{dt.date.fromisoformat(d['date']):%d.%m.%Y}",
                                                                                  t=f"{deg(d['tmax'])} / {deg(d['tmin'])}") for d in p['days']]))
-          data = dict(lang=L, X=X, range=rng, places=places, per=7.0 if len(PG) > 6 else 8.0, mark=b64(BR / 'mark.png', 'image/png'), seal=b64(BR / 'seal.png', 'image/png'))
+          data = dict(lang=L, X=X, range=rng, places=places, per=6.5 if len(PG) > 6 else 8.0, mark=b64(BR / 'mark.png', 'image/png'), seal=b64(BR / 'seal.png', 'image/png'))
           tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir(); t0 = time.time()
+          if a.frames:   # a test: a few stills, no film
+              render(data, out, a.chrome, [int(x) for x in a.frames.split(',')])
+              for x in a.frames.split(','): (out / f'{int(x):04d}.jpg').rename(out / f'still_{L}_{int(x):04d}.jpg')
+              continue
           n = render(data, fr, a.chrome); log(L, n, 'frames in', round(time.time() - t0), 's')
           f = out / f'mountains_{grp}_{L}.mp4'
-          # Full HD 9:16, H.264 High, 30 fps, 10 Mbit/s (max 12), Rec.709 tags; the same settings for both languages
+          # 4K frames → Full HD 9:16, H.264 High, 30 fps, CRF 21 (quality first; the size follows), capped peaks, Rec.709, no audio, faststart
           subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'),
-                          '-vf', 'scale=1080:1920:flags=lanczos:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow',
-                          '-b:v', '10M', '-maxrate', '12M', '-bufsize', '20M', '-g', '60', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+                          '-vf', 'scale=1080:1920:flags=lanczos:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slower',
+                          '-crf', str(a.crf), '-maxrate', '5M', '-bufsize', '10M', '-g', '60', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
                           '-color_range', 'tv', '-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709', '-movflags', '+faststart', '-an', str(f)], check=True)
           shutil.rmtree(tmp); log('done', f.name, f.stat().st_size // 1024, 'KB', round(n / 30, 1), 's')
-    json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), today=str(today), run=run, sample=bool(a.data), places=P,
+    json.dump(dict(made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), today=str(today), run=run, res=res, sample=bool(a.data), places=P,
                    comment={L: comment(P, L, today) for L in a.langs.split(',')},
                    credits=sorted({p['credit'] for p in P if p.get('photo')}), groups=a.groups.split(',')), open(out / 'mountains.json', 'w'), ensure_ascii=False, indent=1)
 

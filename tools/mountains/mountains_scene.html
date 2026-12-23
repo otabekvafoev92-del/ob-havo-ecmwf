@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
-<body><canvas id="c" width="1080" height="1920"></canvas>
+<body><canvas id="c" width="2160" height="3840"></canvas>
 <script>
-// Osmon «Tog‘larda ob-havo / Погода в горах» — 1080×1920, 30 fps, drawn frame by frame (window.frame(k)).
+// Osmon «Tog‘larda ob-havo / Погода в горах» — drawn in 4K (2160×3840), delivered 1080×1920, 30 fps, frame by frame (window.frame(k)).
 // Each place 8 s: its real photo (Commons, credited) full-bleed with a slow cinematic push-in, the weather of TODAY as a light effect over the
 // mountains (never snow without forecast snowfall), the place card, and three glass cards — today, tomorrow, the day after.
-const C = document.getElementById('c'), X = C.getContext('2d'), W = 1080, H = 1920, FPS = 30;
-const INTRO = 1.6, OUTRO = 2.6, FADE = 0.9; let PER = 8.0;   // PER: seconds per place (7–9; the data may set it)
+const C = document.getElementById('c'), X = C.getContext('2d'), W = 1080, H = 1920, FPS = 30, SS = 2;   // drawn in 4K (2160×3840), laid out in 1080×1920 units
+const INTRO = 1.6, OUTRO = 2.6, FADE = 0.9; let PER = 6.5;   // PER: seconds per place (7–9; the data may set it)
 let D, imgs = [], blurs = [], mark, seal, N = 0;
 window.ready = false;
 const F = 'Inter, "Segoe UI", sans-serif';
@@ -21,8 +21,8 @@ window.init = function (d) {
     mark = await load(d.mark); seal = await load(d.seal);
     for (const p of d.places) {
       const im = await load(p.photo); imgs.push(im);
-      const b = document.createElement('canvas'); b.width = 540; b.height = 960; const bx = b.getContext('2d');   // the glass: a blurred copy, made once
-      if (im) { bx.filter = 'blur(18px) saturate(1.1)'; cover(bx, im, 540, 960, 1.0, 0, 0); }
+      const b = document.createElement('canvas'); b.width = 1080; b.height = 1920; const bx = b.getContext('2d');   // the glass: a blurred copy, made once
+      if (im) { bx.filter = 'blur(36px) saturate(1.1)'; cover(bx, im, 1080, 1920, 1.0, 0, 0); }
       blurs.push(b);
     }
     window.ready = true;
@@ -43,17 +43,17 @@ function txt(s, x, y, size, weight, color, align = 'left', shadow = true) {
 
 /* ---------- 3D weather icons (gradients and soft shadows; animated) ---------- */
 function sun(x, y, r, t, alpha = 1) {
-  X.save(); X.globalAlpha = alpha;
+  X.save(); X.globalAlpha *= alpha;
   const g = X.createRadialGradient(x, y, r * 0.4, x, y, r * 2.1); g.addColorStop(0, 'rgba(255,214,90,0.55)'); g.addColorStop(1, 'rgba(255,170,40,0)');
   X.fillStyle = g; X.beginPath(); X.arc(x, y, r * 2.1, 0, 7); X.fill();
-  X.translate(x, y); X.rotate(t * 0.9);
+  X.translate(x, y); X.rotate(t * 0.35);   // t is the film's own clock: one smooth turn, never reset between places
   for (let i = 0; i < 12; i++) { X.rotate(Math.PI / 6); X.fillStyle = 'rgba(255,196,60,0.9)'; X.beginPath(); X.moveTo(r * 1.18, -r * 0.13); X.lineTo(r * 1.55, 0); X.lineTo(r * 1.18, r * 0.13); X.fill(); }
-  X.rotate(-t * 0.9);
+  X.rotate(-t * 0.35);
   const s = X.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); s.addColorStop(0, '#fff6c4'); s.addColorStop(0.45, '#ffc93a'); s.addColorStop(1, '#f08a00');
   X.fillStyle = s; X.beginPath(); X.arc(0, 0, r, 0, 7); X.fill(); X.restore();
 }
 function cloud(x, y, s, dark = false, alpha = 1) {
-  X.save(); X.globalAlpha = alpha; X.translate(x, y); X.scale(s, s);
+  X.save(); X.globalAlpha *= alpha; X.translate(x, y); X.scale(s, s);
   X.shadowColor = 'rgba(10,20,40,0.35)'; X.shadowBlur = 18; X.shadowOffsetY = 8;
   const g = X.createLinearGradient(0, -48, 0, 36); g.addColorStop(0, dark ? '#9aa6bb' : '#ffffff'); g.addColorStop(1, dark ? '#4e5a70' : '#c7cfe3');
   X.fillStyle = g; X.beginPath();
@@ -70,23 +70,29 @@ function drop(x, y, r, a = 0.95) {
   const g = X.createLinearGradient(x, y - r * 2, x, y + r); g.addColorStop(0, `rgba(150,210,255,${a * 0.3})`); g.addColorStop(1, `rgba(90,170,255,${a})`);
   X.fillStyle = g; X.beginPath(); X.moveTo(x, y - r * 2.2); X.quadraticCurveTo(x + r, y - r * 0.2, x, y + r); X.quadraticCurveTo(x - r, y - r * 0.2, x, y - r * 2.2); X.fill();
 }
-function icon(kind, x, y, t) {   // ≈ 120 px; everything moves: the sun turns and breathes, the clouds float, the snow and the rain fall
-  const bob = Math.sin(t * 2.4) * 7, sway = Math.sin(t * 1.3) * 9, pulse = 1 + 0.06 * Math.sin(t * 3.1);
-  if (kind === 'clear') return sun(x, y + bob * 0.5, 34 * pulse, t * 1.8);
-  if (kind === 'partly') { sun(x + 22, y - 18, 26 * pulse, t * 1.8); return cloud(x - 8 + sway, y + 14 + bob, 0.95); }
-  if (kind === 'cloudy') { cloud(x + 18 - sway, y - 8 + bob * 0.4, 0.7, true, 0.9); return cloud(x - 6 + sway, y + 10 + bob, 1.05); }
-  if (kind === 'fog') { cloud(x, y - 8 + bob, 0.95); X.fillStyle = 'rgba(230,236,245,0.8)'; for (let i = 0; i < 3; i++) { const o = Math.sin(t * 1.5 + i) * 10; rr(X, x - 46 + o, y + 30 + i * 13, 92, 7, 4); X.fill(); } return; }
-  if (kind === 'wind') { X.strokeStyle = 'rgba(230,240,255,0.95)'; X.lineWidth = 6; X.lineCap = 'round';
-    for (let i = 0; i < 3; i++) { const o = (t * 40 + i * 30) % 30 - 15; X.beginPath(); X.moveTo(x - 50 + o, y - 22 + i * 22); X.bezierCurveTo(x - 10 + o, y - 34 + i * 22, x + 30 + o, y - 10 + i * 22, x + 50 + o, y - 26 + i * 22); X.stroke(); } return; }
-  const dark = kind === 'storm' || kind === 'rain';
-  cloud(x + sway * 0.5, y - 14 + bob * 0.5, 1.0, dark);
-  for (let i = 0; i < 6; i++) {
-    const ph = (t * 1.1 + i * 0.37) % 1, px = x - 34 + (i % 3) * 30 + (i > 2 ? 14 : 0) + sway * 0.5, py = y + 18 + ph * 40, a = Math.sin(ph * Math.PI);
-    if (kind === 'snow' || (kind === 'sleet' && i % 2 === 0)) flake(px, py, 7, a);
-    else if (kind === 'rain' || kind === 'sleet' || kind === 'storm') drop(px, py, 5, a);
+function icon(kind, x, y, t) {   // ≈ 120 px. t = the film's clock (continuous). The sun is fixed (only its rays turn); clouds drift a few px; snow, rain and wind are clipped to the block
+  const drift = Math.sin(t * 0.9) * 5, drift2 = Math.sin(t * 0.7 + 1.3) * 4;   // slow and small: no jumps
+  X.save(); X.beginPath(); X.rect(x - 92, y - 84, 184, 168); X.clip();
+  if (kind === 'clear') sun(x, y, 34, t);
+  else if (kind === 'partly') { sun(x + 22, y - 18, 26, t); cloud(x - 8 + drift, y + 14, 0.95); }
+  else if (kind === 'cloudy') { cloud(x + 18 - drift2, y - 8, 0.7, true, 0.9); cloud(x - 6 + drift, y + 10, 1.05); }
+  else if (kind === 'fog') { cloud(x + drift * 0.5, y - 8, 0.95); for (let i = 0; i < 3; i++) { const o = Math.sin(t * 0.8 + i * 2.1) * 8; X.fillStyle = 'rgba(230,236,245,0.8)'; rr(X, x - 46 + o, y + 30 + i * 13, 92, 7, 4); X.fill(); } }
+  else if (kind === 'wind') {   // three streams: each one slides in, fades out and starts again — seamless (the alpha is 0 at the loop point)
+    X.strokeStyle = 'rgba(230,240,255,0.95)'; X.lineWidth = 6; X.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { const ph = (t * 0.45 + i / 3) % 1, o = -24 + ph * 48, a = Math.sin(ph * Math.PI);
+      X.globalAlpha = a; X.beginPath(); X.moveTo(x - 50 + o, y - 22 + i * 22); X.bezierCurveTo(x - 10 + o, y - 34 + i * 22, x + 30 + o, y - 10 + i * 22, x + 50 + o, y - 26 + i * 22); X.stroke(); }
+  } else {
+    const dark = kind === 'storm' || kind === 'rain';
+    cloud(x + drift * 0.6, y - 14, 1.0, dark);
+    for (let i = 0; i < 6; i++) {   // evenly spaced phases: an even fall, faded in and out (seamless)
+      const ph = (t * (kind === 'snow' ? 0.55 : 1.1) + i / 6) % 1, px = x - 34 + (i % 3) * 30 + (i > 2 ? 14 : 0) + drift * 0.6, py = y + 18 + ph * 44, a = Math.sin(ph * Math.PI);
+      if (kind === 'snow' || (kind === 'sleet' && i % 2 === 0)) flake(px + Math.sin(t * 1.5 + i) * 3, py, 7, a);
+      else if (kind === 'rain' || kind === 'sleet' || kind === 'storm') drop(px - ph * 6, py, 5, a);
+    }
+    if (kind === 'storm') { const ph = t % 3.2, f = ph > 1.6 && ph < 1.75 ? 1 : 0.85;
+      X.fillStyle = `rgba(255,214,60,${f})`; X.beginPath(); X.moveTo(x + 4, y + 2); X.lineTo(x - 12, y + 34); X.lineTo(x + 2, y + 34); X.lineTo(x - 8, y + 62); X.lineTo(x + 18, y + 24); X.lineTo(x + 4, y + 24); X.closePath(); X.fill(); }
   }
-  if (kind === 'storm') { const f = (Math.floor(t * 30) % 45) < 4 ? 1 : 0.85;
-    X.fillStyle = `rgba(255,214,60,${f})`; X.beginPath(); X.moveTo(x + 4, y + 2); X.lineTo(x - 12, y + 34); X.lineTo(x + 2, y + 34); X.lineTo(x - 8, y + 62); X.lineTo(x + 18, y + 24); X.lineTo(x + 4, y + 24); X.closePath(); X.fill(); }
+  X.restore();
 }
 
 /* ---------- the weather over the mountains (behind every panel) ---------- */
@@ -107,11 +113,11 @@ function effect(kind, t, seed) {
   }
   if (kind === 'clear' || kind === 'partly') {   // light from the upper right: soft rays and a glow
     X.save(); X.globalCompositeOperation = 'lighter'; X.translate(W * 0.86, H * 0.08);
-    const g = X.createRadialGradient(0, 0, 10, 0, 0, 520); g.addColorStop(0, 'rgba(255,230,170,0.35)'); g.addColorStop(1, 'rgba(255,230,170,0)');
+    const g = X.createRadialGradient(0, 0, 10, 0, 0, 520); g.addColorStop(0, 'rgba(255,230,170,0.22)'); g.addColorStop(1, 'rgba(255,230,170,0)');
     X.fillStyle = g; X.beginPath(); X.arc(0, 0, 520, 0, 7); X.fill();
     X.rotate(0.62 + Math.sin(t * 0.6) * 0.07);
     for (let i = 0; i < 6; i++) { const a = (i - 2.5) * 0.13, w = 0.035 + 0.02 * Math.sin(t * 0.7 + i);
-      const lg = X.createLinearGradient(0, 0, 0, 1500); lg.addColorStop(0, `rgba(255,236,190,${0.10 + 0.04 * Math.sin(t + i)})`); lg.addColorStop(1, 'rgba(255,236,190,0)');
+      const lg = X.createLinearGradient(0, 0, 0, 1500); lg.addColorStop(0, `rgba(255,236,190,${0.055 + 0.015 * Math.sin(t * 0.5 + i)})`); lg.addColorStop(1, 'rgba(255,236,190,0)');
       X.fillStyle = lg; X.beginPath(); X.moveTo(0, 0); X.lineTo(Math.tan(a - w) * 1500, 1500); X.lineTo(Math.tan(a + w) * 1500, 1500); X.closePath(); X.fill(); }
     X.restore();
   }
@@ -131,7 +137,7 @@ function effect(kind, t, seed) {
 
 /* ---------- one place at local time u (0…PER) ---------- */
 const CY = 1040, CH = 690, CW = 330, GAP = 15, CX0 = (W - 3 * CW - 2 * GAP) / 2;
-function place(i, u, inA) {
+function place(i, u, inA, gt) {
   const p = D.places[i], im = imgs[i], L = D.X, d0 = p.days[0];
   const v = p.view || {}, z = (v.zoom || 1) * (1.03 + 0.07 * (u / PER)), px = -14 + 28 * (u / PER), py = (v.y || 0) * H;   // a slow push-in and drift; view: the place's framing
   if (im) cover(X, im, W, H, z, px, py); else { X.fillStyle = '#1b2b45'; X.fillRect(0, 0, W, H); }
@@ -142,18 +148,32 @@ function place(i, u, inA) {
   const a = inA === undefined ? 1 : inA;
   // the place
   const e1 = ease((u - 0.15) / 0.7) * a;
-  X.save(); X.globalAlpha = e1; X.translate(0, (1 - e1) * 24);
-  glass(40, 200, 640, 230, 30, i, z, px, 0.42, py);
+  X.save(); X.globalAlpha *= e1; X.translate(0, (1 - e1) * 24);
+  const nf = fitName(p.name), cw = Math.max(640, Math.min(W - 80, nf.w + 72)), chh = 160 + nf.lines.length * nf.lh;
+  glass(40, 200, cw, chh, 30, i, z, px, 0.42, py);
   txt(p.country.toUpperCase(), 76, 262, 28, 600, 'rgba(255,255,255,0.85)', 'left', false);
-  txt(p.name, 72, 350, 88, 800, '#ffffff', 'left', false);
-  mountainGlyph(82, 392); txt(p.alt, 116, 402, 30, 500, 'rgba(255,255,255,0.92)', 'left', false);
+  nf.lines.forEach((ln, j) => txt(ln, 72, 262 + nf.lh * (j + 1) - 4, nf.size, 800, '#ffffff', 'left', false));
+  const ay = 262 + nf.lh * nf.lines.length + 48;
+  mountainGlyph(82, ay - 10); txt(p.alt, 116, ay, 30, 500, 'rgba(255,255,255,0.92)', 'left', false);
   X.restore();
 
   // three days
   for (let k = 0; k < 3; k++) {
     const e = ease((u - 0.45 - k * 0.18) / 0.65) * a, x = CX0 + k * (CW + GAP), y = CY + (1 - e) * 60;
-    X.save(); X.globalAlpha = e; card(p.days[k], x, y, u, k, i, z, px, py); X.restore();
+    X.save(); X.globalAlpha *= e; card(p.days[k], x, y, gt === undefined ? u : gt, k, i, z, px, py); X.restore();
   }
+}
+const NAME_MAX = W - 80 - 72;   // the widest a name may be (the place card spans the frame at most)
+function fitName(s) {   // one line from 88 down to 66 px; else two balanced lines (≤ 76 px, down to 50); never cut
+  for (let size = 88; size >= 66; size -= 2) { X.font = `800 ${size}px ${F}`; const w = X.measureText(s).width; if (w <= NAME_MAX) return { lines: [s], size, lh: size * 1.08, w }; }
+  const ws = s.split(' '); let best = null;
+  for (let size = 76; size >= 50; size -= 2) {
+    X.font = `800 ${size}px ${F}`;
+    for (let k = 1; k < ws.length; k++) { const a = ws.slice(0, k).join(' '), b = ws.slice(k).join(' '), w = Math.max(X.measureText(a).width, X.measureText(b).width);
+      if (w <= NAME_MAX && (!best || w < best.w)) best = { lines: [a, b], size, lh: size * 1.08, w }; }
+    if (best) return best;
+  }
+  X.font = `800 50px ${F}`; return { lines: [s], size: Math.floor(50 * NAME_MAX / X.measureText(s).width), lh: 54, w: NAME_MAX };
 }
 function glass(x, y, w, h, r, i, z, px, tint, py = 0) {
   X.save(); rr(X, x, y, w, h, r); X.clip();
@@ -186,10 +206,19 @@ function card(d, x, y, u, k, i, z, px, py) {
     [ic.drop, d.precip === null ? '—' : `${d.ptype ? mm(d.precip) : 0} ${L.mm}`, d.ptype ? pt : L.none],
     [ic.snow, d.fresh === null ? '—' : `${d.fresh ? '≈' : ''}${d.fresh} ${L.cm}`, L.fresh],
     [ic.depth, fmt(d.depth, ' ' + L.cm), L.depth],
-    [ic.wind, d.wind === null ? '—' : `${d.wind} ${L.ms}`, d.gust === null ? L.wind : `${L.gust} ${d.gust}`],
+    [ic.wind, d.wind === null ? '—' : `${d.wind} ${L.ms}`, d.gust === null ? L.wind : L.gust.replace('{g}', `${d.gust} ${L.ms}`)],
     d.line !== null && d.line !== undefined ? [ic.line, `${d.line} ${L.m}`, L.line] : [ic.cloud, fmt(d.cloud, ' %'), L.cloud],
   ];
   rows.forEach((r, j) => row(r[0], r[1], r[2], x + 18, y + 372 + j * 64));
+}
+
+/* ---------- the country sections: Uzbekistan → Kazakhstan → Kyrgyzstan ---------- */
+function section(t, i, u, intro) {   // the first place of each country opens with «Горы Узбекистана» for 1.6 s
+  if (intro) return; const p = D.places[i]; if (i > 0 && D.places[i - 1].country === p.country) return;
+  const a = ease(u / 0.35) * (1 - ease((u - 1.3) / 0.4)); if (a <= 0) return;
+  X.save(); X.globalAlpha = a; X.font = `700 40px ${F}`; const s = p.section || p.country, w = X.measureText(s).width + 64;
+  rr(X, (W - w) / 2, 760, w, 74, 37); X.fillStyle = 'rgba(255,210,156,0.92)'; X.fill();
+  txt(s, W / 2, 810, 40, 700, '#13213a', 'center', false); X.restore();
 }
 
 /* ---------- the frame ---------- */
@@ -205,17 +234,18 @@ function chrome(t, a) {   // the top bar and the footer, always on
 }
 window.frame = function (k) {
   const t = k / FPS, n = D.places.length, T1 = INTRO + n * PER;
-  X.clearRect(0, 0, W, H);
+  X.setTransform(SS, 0, 0, SS, 0, 0); X.globalAlpha = 1; X.clearRect(0, 0, W, H);
   const pt = Math.max(0, t - INTRO), i = Math.min(n - 1, Math.floor(pt / PER)), u = t < INTRO ? 0 : pt - i * PER;
   const intro = t < INTRO, inA = intro ? ease((t - INTRO + 0.45) / 0.45) : 1;
   if (!intro && i < n - 1 && u > PER - FADE / 2) {   // a cinematic cross-dissolve with a push into the next place
     const f = ease((u - (PER - FADE / 2)) / FADE * 1.0);
-    place(i, u, 1 - f * 0.6);
-    const tmp = X.globalAlpha; X.globalAlpha = f; X.save(); place(i + 1, u - PER, f); X.restore(); X.globalAlpha = tmp;   // its own clock keeps running: nothing freezes
+    place(i, u, 1 - f * 0.6, t);
+    X.save(); X.globalAlpha = f; place(i + 1, u - PER, 1, t); X.restore();   // its own clock keeps running: nothing freezes
   } else if (!intro && i > 0 && u < FADE / 2) {
     const f = ease((u + FADE / 2) / FADE);
-    place(i - 1, PER + u, 1 - f); X.save(); X.globalAlpha = f; place(i, u, f); X.restore();
-  } else place(i, intro ? t - INTRO : u, inA);
+    place(i - 1, PER + u, 1 - f, t); X.save(); X.globalAlpha = f; place(i, u, 1, t); X.restore();
+  } else place(i, intro ? t - INTRO : u, inA, t);
+  section(t, i, u, intro);
   chrome(t, ease(t / 0.5));
   if (intro) {   // the product's title
     const a = 1 - ease((t - 1.05) / 0.5);

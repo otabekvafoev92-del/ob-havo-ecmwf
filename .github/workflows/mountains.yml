@@ -1,0 +1,36 @@
+name: Mountains · daily film (09:00)
+# «Tog‘larda ob-havo / Погода в горах»: ONE film per language — Uzbekistan → Kazakhstan → Kyrgyzstan, 3 days, drawn in 4K → 1080×1920, CRF 21.
+# → branch «mountains» (mountains_all_uz.mp4, mountains_all_ru.mp4, mountains.json with the analysis and the photo credits).
+# The bot starts it at 08:05 and posts at 09:00 Tashkent time (telegram/worker.js); this workflow only builds.
+on:
+  workflow_dispatch:
+    inputs:
+      branch: {description: 'where to put it (mountains = the bot reads it; mountains-test = for a look)', default: mountains}
+  schedule:
+    - cron: '25 3 * * *'   # backup: 08:25 Tashkent
+permissions: {contents: write}
+concurrency: {group: mountains, cancel-in-progress: false}
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Guard (one build a day)
+        id: g
+        run: |
+          B="${{ inputs.branch || 'mountains' }}"; echo "branch=$B" >> $GITHUB_OUTPUT; D=$(TZ=Asia/Tashkent date +%F)
+          if [ "$B" = mountains ] && git fetch -q origin mountains 2>/dev/null && [ "$(git show origin/mountains:mountains.json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("today",""))' 2>/dev/null)" = "$D" ]; then echo "skip=1" >> $GITHUB_OUTPUT; echo "already built today"; fi
+      - name: Build
+        if: steps.g.outputs.skip != '1'
+        run: |
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter fonts-noto-color-emoji >/dev/null || { (timeout 240 sudo apt-get update -qq >/dev/null || true); timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter fonts-noto-color-emoji >/dev/null; }
+          pip install -q requests pillow numpy eccodes playwright && python -m playwright install --with-deps chromium >/dev/null
+          git clone -q --depth 1 -b mtn-photos "https://github.com/${{ github.repository }}" ph
+          cp ph/photos.json ph/photos/photos.json
+          python -u tools/mountains/mountains.py out --photos ph/photos --ids ALL --groups all --langs uz,ru
+          for f in out/*.mp4; do ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,pix_fmt -show_entries format=duration,size -of compact "$f"; done
+          cd out && git init -q && git checkout -q -b "${{ steps.g.outputs.branch }}" && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "mountains $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "${{ steps.g.outputs.branch }}"
