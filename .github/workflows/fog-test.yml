@@ -1,0 +1,26 @@
+name: Fog · v3 test film (not published)
+# «Туман и видимость» v3 (brief 23.12.2026 08:37) on the real ECMWF IFS 0.1° data → branch fog-test (the bot reads «fog», not this).
+on:
+  workflow_dispatch:
+    inputs:
+      slot: {description: 'am (08:00) · pm (20:00)', default: pm}
+permissions: {contents: write}
+jobs:
+  fog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null || { (timeout 240 sudo apt-get update -qq >/dev/null || true); timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null; }
+          pip install -q numpy scipy pyproj shapely matplotlib cairocffi eccodes requests
+          D=$(TZ=Asia/Tashkent date +%F); [ "${{ inputs.slot }}" = am ] && T="${D}T08:00" || T="${D}T20:00"
+          python -u tools/fog/fog_data.py data --start "$T"
+          cd tools/fog && python -u fog_v3.py ../../out --data ../../data --langs ru,uz --workers 4 && cd ../..
+          cp data/fog_meta.json data/fog_fields.npz out/
+          python3 -c "import json; d=json.load(open('out/fog.json')); print(d['key'], d['fog'], d['caption_len']); print(d['caption'])"
+          for f in out/*.mp4; do [ -e "$f" ] && ffprobe -v error -show_entries stream=width,height,r_frame_rate -show_entries format=duration,size -of compact "$f"; done
+          cd out && git init -q && git checkout -q -b fog-test && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "fog v3 test $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" fog-test
