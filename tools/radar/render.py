@@ -29,7 +29,7 @@ CLEV = [10, 25, 50, 75, 90]                                                     
 TOP = 1e6                                                                              # the upper edge of the open last class
 LAND, SEA, BORDER = '#F8FAFC', '#DDEAF3', '#698091'
 PTYPE = {'snow': (5, 6), 'mix': (7, 8), 'frz': (3, 12)}                                # rain (1) has no hatching
-HATCH = {'snow': '..', 'mix': '//', 'frz': 'xx'}
+HATCH = {'snow': '..', 'mix': '//', 'frz': 'xx', 'tstm': '+'}
 PER = {'72h': dict(dt=3, n=24, hold=1.0), '7d': dict(dt=6, n=28, hold=1.1), '14d': dict(dt=6, n=56, hold=0.8)}
 
 WD = {'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
@@ -39,14 +39,14 @@ MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgus
 T = {'uz': dict(terr={'uz': 'O‘zbekiston'}, precip='Yog‘in', cloud='Umumiy bulutlilik', per={'72h': '72 soatlik prognoz', '7d': '7 kunlik prognoz', '14d': '14 kunlik prognoz'},
                 radar='Modelning radarga o‘xshash animatsiyasi — haqiqiy radar kuzatuvi emas', model='Model prognozi',
                 unit_p=lambda h: f'mm / {h} soat', unit_c='%', tot=lambda h: f'{h} soatlik yog‘in miqdori', cc='bulutlilik, %',
-                kinds={'snow': 'qor', 'mix': 'aralash', 'frz': 'muzli yomg‘ir'}, rain='yomg‘ir — rang bilan',
+                kinds={'snow': 'qor', 'mix': 'aralash', 'frz': 'muzli yomg‘ir', 'tstm': 'momaqaldiroq'}, rain='yomg‘ir — rang bilan',
                 unc='Noaniqlik yuqoriroq', unc_note='Birinchi haftadan keyin noaniqlik oshadi',
                 src=lambda res, run: f"Manba: ECMWF IFS {res} · hisob {run.day}-{MON['uz'][run.month - 1]} {run:%H} UTC",
                 note='Sonli model prognozi, O‘zgidrometning rasmiy prognozi emas', at='holat'),
      'ru': dict(terr={'uz': 'Узбекистан'}, precip='Осадки', cloud='Общая облачность', per={'72h': 'Прогноз на 72 часа', '7d': 'Прогноз на 7 дней', '14d': 'Прогноз на 14 дней'},
                 radar='Модельная радароподобная анимация — не наблюдения реального радара', model='Модельный прогноз',
                 unit_p=lambda h: f'мм / {h} ч', unit_c='%', tot=lambda h: f'количество осадков за {h} ч', cc='облачность, %',
-                kinds={'snow': 'снег', 'mix': 'смешанные', 'frz': 'ледяной дождь'}, rain='дождь — цветом',
+                kinds={'snow': 'снег', 'mix': 'смешанные', 'frz': 'ледяной дождь', 'tstm': 'гроза'}, rain='дождь — цветом',
                 unc='Повышенная неопределённость', unc_note='После первой недели неопределённость прогноза повышается',
                 src=lambda res, run: f"Источник: ECMWF IFS {res} · прогон {run.day} {MON['ru'][run.month - 1]} {run:%H} UTC",
                 note='Численный модельный прогноз, не официальный прогноз Узгидромета', at='на')}
@@ -152,11 +152,12 @@ def field_layer(M, lon, lat, v, kind, h, types=None):
     else: lev, hx = CLEV + [TOP], CHEX
     cm = ListedColormap(hx); nm = BoundaryNorm(lev, cm.N)
     ax.contourf(Xz, Yz, Z, levels=lev, cmap=cm, norm=nm, antialiased=True, zorder=2)
+    ax.contour(Xz, Yz, Z, levels=lev[:-1], colors='#22374B', linewidths=0.45, alpha=0.55, zorder=2.2)   # the class borders as thin isolines
     if kind == 'precip' and types is not None:
-        mpl.rcParams['hatch.color'] = '#14233A'; mpl.rcParams['hatch.linewidth'] = 0.9
-        wet = np.where(fin, v, 0) >= LEV[h][0]
-        for k, codes in PTYPE.items():
-            m = (wet & np.isin(np.round(np.nan_to_num(types, nan=0)), codes)).astype(np.float32)
+        mpl.rcParams['hatch.color'] = '#22374B'; mpl.rcParams['hatch.linewidth'] = 0.7
+        wet = np.where(fin, v, 0) >= LEV[h][0]; ty, conv = types
+        for k, codes in list(PTYPE.items()) + [('tstm', None)]:
+            m = ((wet & conv) if codes is None else (wet & np.isin(np.round(np.nan_to_num(ty, nan=0)), codes))).astype(np.float32)
             if m.sum() < 3: continue
             mz = zoom(m, 2, order=1)
             ax.contourf(Xz, Yz, mz, levels=[0.5, 1.5], colors='none', hatches=[HATCH[k]], zorder=2.5)
@@ -217,7 +218,7 @@ def panels(L, kind, per, h, run, res, t0, t1, frames, k, unc_from):
         # footer: the legend (from the same hex list), the types, the timeline, the source
         card(24, 874, W - 48, 186)
         lev = LEV[h] if kind == 'precip' else CLEV; hx = HEX if kind == 'precip' else CHEX
-        x = 56; bw = 150 if kind == 'precip' else 170; y = 902
+        x = 56; bw = 134 if kind == 'precip' else 170; y = 902
         text(X['unit_p'](h) if kind == 'precip' else X['unit_c'], x, y - 4 + 0, 17, SUB, True)
         y += 10
         for i, hcol in enumerate(hx):
@@ -227,9 +228,9 @@ def panels(L, kind, per, h, run, res, t0, t1, frames, k, unc_from):
             text(lab, x + i * bw + (bw - 4) / 2, y + 50, 17, INK, True, 'c')
         xr = x + len(hx) * bw + 30
         if kind == 'precip':
-            text(X['rain'], xr, y + 18, 16, SUB)
-            for j, kk in enumerate(('snow', 'mix', 'frz')):
-                xx = xr + j * 150; yy = y + 32
+            text(X['rain'], xr, y + 8, 16, SUB)
+            for j, kk in enumerate(('snow', 'mix', 'frz', 'tstm')):
+                xx = xr + j * 150 + (20 if kk == 'tstm' else 0); yy = y + 32
                 c.rectangle(xx, yy, 34, 22); c.set_source_rgb(*hexrgb(HEX[1])); c.fill_preserve(); c.save(); c.clip()
                 c.set_source_rgb(*INK); c.set_line_width(1.1)
                 if kk == 'snow':
@@ -238,7 +239,11 @@ def panels(L, kind, per, h, run, res, t0, t1, frames, k, unc_from):
                 else:
                     for d in range(-30, 40, 7):
                         c.move_to(xx + d, yy + 22); c.line_to(xx + d + 22, yy); c.stroke()
-                        if kk == 'frz': c.move_to(xx + d, yy); c.line_to(xx + d + 22, yy + 22); c.stroke()
+                        if kk in ('frz',): c.move_to(xx + d, yy); c.line_to(xx + d + 22, yy + 22); c.stroke()
+                if kk == 'tstm':
+                    c.set_source_rgb(*hexrgb(HEX[1])); c.rectangle(xx, yy, 34, 22); c.fill(); c.set_source_rgb(*INK)
+                    for gx in range(int(xx) + 4, int(xx) + 34, 9):
+                        for gy in range(int(yy) + 4, int(yy) + 22, 9): c.move_to(gx - 3, gy); c.line_to(gx + 3, gy); c.move_to(gx, gy - 3); c.line_to(gx, gy + 3); c.stroke()
                 c.restore(); text(X['kinds'][kk], xx + 42, yy + 17, 16, INK, True)
         # timeline track with day ticks
         tx0, tx1, ty = 56, W - 56, 990
@@ -270,78 +275,121 @@ def build_steps(Dz, per, now):
     return run, h, ends
 
 
-def frame_rgb(args):
-    (npz, kind, per, L, k, outpng) = args
-    Dz = np.load(npz, allow_pickle=False); M = Map()
-    run, h, ends = build_steps(Dz, per, NOW); steps = list(map(int, Dz['steps'])); s = ends[k]
-    i, j = steps.index(s), steps.index(s - h)
-    if kind == 'precip':
-        v = (Dz['tp'][i] - Dz['tp'][j]) * 1000.0; v[v < 0] = 0; types = Dz['ptype'][i]
-        fld = field_layer(M, Dz['lon'], Dz['lat'], v, 'precip', h, types)
+
+# ── the motion between real steps ─────────────────────────────────────────────────────────────────────────────────────────────────
+# The model steps are the anchors: the video shows step k exactly at its moment. Between two steps the zones are MOVED along the
+# optical flow found between the two real fields (as radar loops are interpolated), then re-drawn on the same fixed classes — the classes
+# never fade or mix colours; only their outlines travel. The header names the real step the picture is closest to.
+def smooth(v):
+    from scipy.ndimage import gaussian_filter
+    fin = np.isfinite(v); a = gaussian_filter(np.where(fin, v, 0), 0.8); w = gaussian_filter(fin.astype(np.float32), 0.8)
+    return np.where(fin, a / np.maximum(w, 1e-6), np.nan)
+
+
+def flow(a, b):
+    import cv2
+    def u8(x): x = np.log1p(np.nan_to_num(np.clip(x, 0, None))); return np.clip(x / max(1e-6, np.nanmax([x.max(), 1e-3])) * 255, 0, 255).astype(np.uint8)
+    return cv2.calcOpticalFlowFarneback(u8(a), u8(b), None, 0.5, 4, 21, 3, 7, 1.5, 0)
+
+
+def warp(a, f, q):
+    import cv2
+    hh, ww = a.shape; gx, gy = np.meshgrid(np.arange(ww, dtype=np.float32), np.arange(hh, dtype=np.float32))
+    return cv2.remap(np.nan_to_num(a).astype(np.float32), gx - q * f[..., 0], gy - q * f[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+
+def between(A, B, F, q):
+    if q <= 0 or B is None: return A
+    import cv2
+    a = warp(A, F, q); b = warp(B, -F, 1 - q); out = (1 - q) * a + q * b
+    nan = np.isnan(A) if q < 0.5 else np.isnan(B)
+    return np.where(nan, np.nan, out)
+
+
+CTX = {}
+
+
+def render_frame(job):
+    """one video frame for every language: the moved field, the base, the borders and cities, the panels of the nearest real step"""
+    k, q = job; C = CTX; n = len(C['F'])
+    B = C['F'][k + 1] if k + 1 < n else None
+    v = between(C['F'][k], B, C['FL'][k] if B is not None else None, q)
+    near = k + 1 if (q >= 0.5 and B is not None) else k
+    if C['kind'] == 'precip':
+        lay = field_layer(C['M'], C['lon'], C['lat'], v, 'precip', C['h'], C['types'][near])
     else:
-        fld = field_layer(M, Dz['lon'], Dz['lat'], Dz['tcc'][i], 'cloud', h)
-    np.save(outpng, fld)
-    return outpng
+        lay = field_layer(C['M'], C['lon'], C['lat'], v, 'cloud', C['h'])
+    m = over(C['base'], lay, False)
+    return [over(m, C['top'][L][near], True) for L in C['langs']], near
 
 
 def main():
-    global NOW
+    global NOW, CTX
+    import multiprocessing as mp, cv2
     ap = argparse.ArgumentParser(); ap.add_argument('npz'); ap.add_argument('out'); ap.add_argument('--layers', default='precip,cloud')
     ap.add_argument('--periods', default='72h,7d,14d'); ap.add_argument('--langs', default='uz,ru'); ap.add_argument('--terr', default='uz')
-    ap.add_argument('--workers', type=int, default=max(1, (os.cpu_count() or 2) - 0)); ap.add_argument('--now', default='')
-    a = ap.parse_args()
+    ap.add_argument('--workers', type=int, default=os.cpu_count() or 2); ap.add_argument('--now', default='')
+    a = ap.parse_args(); langs = a.langs.split(',')
     NOW = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
-    os.environ['OSMON_NOW'] = NOW.isoformat()
-    Dz = np.load(a.npz); res = str(Dz['res']); out = pathlib.Path(a.out) / a.terr; (out / 'check').mkdir(parents=True, exist_ok=True); tmp = out / 'tmp'; tmp.mkdir(exist_ok=True)
-    print('fields:', ' '.join(map(str, Dz['params'])), flush=True)
-    M = Map(); base = base_layer(M); ovl = {L: overlay_layer(M, L) for L in a.langs.split(',')}
+    Dz = np.load(a.npz); res = str(Dz['res']); out = pathlib.Path(a.out) / a.terr; (out / 'check').mkdir(parents=True, exist_ok=True)
+    have = set(map(str, Dz['params'])); print('fields:', ' '.join(sorted(have)), flush=True)
+    M = Map(); base = base_layer(M); ovl = {L: overlay_layer(M, L) for L in langs}
+    steps = list(map(int, Dz['steps']))
     for kind in a.layers.split(','):
         for per in a.periods.split(','):
-            run, h, ends = build_steps(Dz, per, NOW)
-            if len(ends) < PER[per]['n']: print('WARNING', kind, per, 'only', len(ends), 'steps', flush=True)
-            jobs = [(a.npz, kind, per, None, k, str(tmp / f'{kind}_{per}_{k}.npy')) for k in range(len(ends))]
-            with ProcessPoolExecutor(a.workers, initializer=_init, initargs=(NOW,)) as ex: files = list(ex.map(frame_rgb, jobs))
+            run, h, ends = build_steps(Dz, per, NOW); n = len(ends)
+            if n < PER[per]['n']: print('WARNING', kind, per, 'only', n, 'steps', flush=True)
+            F, TY = [], []
+            for s in ends:
+                i, j = steps.index(s), steps.index(s - h)
+                if kind == 'precip':
+                    v = (Dz['tp'][i] - Dz['tp'][j]) * 1000.0; v[v < 0] = 0
+                    conv = np.zeros(v.shape, bool)
+                    if 'cp' in have and 'mucape' in have:   # convective: most of the total from the convection scheme, with instability (a model diagnosis)
+                        c = (Dz['cp'][i] - Dz['cp'][j]) * 1000.0; conv = (c >= 0.5 * np.maximum(v, 1e-6)) & (np.nan_to_num(Dz['mucape'][i]) >= 300) & (v >= 1)
+                    F.append(smooth(v)); TY.append((Dz['ptype'][i], conv))
+                else:
+                    F.append(smooth(Dz['tcc'][i]))
+            FL = [flow(F[k], F[k + 1]) for k in range(n - 1)]
             frames = [(run + dt.timedelta(hours=s - h), run + dt.timedelta(hours=s)) for s in ends] if kind == 'precip' else \
                      [(run + dt.timedelta(hours=s), run + dt.timedelta(hours=s)) for s in ends]
             t0, t1 = (frames[0][0], frames[-1][1]) if kind == 'precip' else (frames[0][1], frames[-1][1])
             unc_from = next((k for k, f in enumerate(frames) if (f[1] - frames[0][0]).total_seconds() > 7 * 86400), None) if per == '14d' else None
-            maps = []
-            for f in files:
-                m = over(base, np.load(f), False); maps.append(m)
-            for L in a.langs.split(','):
-                imgs = []
-                for k, m in enumerate(maps):
-                    img = over(m, ovl[L], False); img = over(img, panels(L, kind, per, h, run, res, t0, t1, frames, k, unc_from), True); imgs.append(img)
-                encode(imgs, out / f'{kind}_{per}_{L}.mp4', PER[per]['hold'], frames, t0, t1)
-                for kk in sorted({0, len(imgs) // 2, len(imgs) - 1}):
-                    import PIL.Image as I; I.fromarray(imgs[kk]).save(out / 'check' / f'{kind}_{per}_{L}_{kk}.png')
-                print('video', kind, per, L, len(imgs), 'steps', flush=True)
-            for f in files: os.remove(f)
-
-
-def _init(now):
-    global NOW; NOW = now
-
-
-def encode(imgs, path, hold, frames, t0, t1):
-    """each model step held `hold` s (a hard cut to the next: no blending), the time marker moving smoothly along the track"""
-    import cv2
-    n = len(imgs); total = n * hold + 1.5; nf = int(round(total * FPS)); tx0, tx1, ty = 56, W - 56, 990
-    tmpp = path.with_suffix('.part.mp4')
-    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(tmpp)], stdin=subprocess.PIPE)
-    span = (t1 - t0).total_seconds()
-    for f in range(nf):
-        t = f / FPS; k = min(n - 1, int(t / hold)); fr = imgs[k].copy()
-        a_, b_ = frames[k]; q = min(1.0, (t - k * hold) / hold) if t < n * hold else 1.0
-        tt = a_ + (b_ - a_) * q if a_ != b_ else (a_ if k == 0 else frames[k - 1][1] + (b_ - frames[k - 1][1]) * q)
-        x = tx0 + (tt - t0).total_seconds() / span * (tx1 - tx0)
-        cv2.rectangle(fr, (tx0, ty - 4), (int(x), ty + 4), (25, 117, 172), -1, cv2.LINE_AA)
-        cv2.circle(fr, (int(x), ty), 11, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(fr, (int(x), ty), 8, (20, 35, 58), -1, cv2.LINE_AA)
-        p.stdin.write(fr.tobytes())
-    p.stdin.close()
-    if p.wait() == 0: os.replace(tmpp, path)
-    else: raise RuntimeError('ffmpeg failed: ' + str(path))
+            top = {}
+            for L in langs:
+                top[L] = []
+                for k in range(n):
+                    pnl = panels(L, kind, per, h, run, res, t0, t1, frames, k, unc_from); o = ovl[L]
+                    al = pnl[..., 3:4].astype(np.float32) / 255   # the borders/cities layer under the panels, merged once: premultiplied RGBA
+                    oa = o[..., 3:4].astype(np.float32) / 255; orgb = o[..., :3].astype(np.float32) * oa
+                    rgb = pnl[..., :3].astype(np.float32) + orgb * (1 - al); aa = al + oa * (1 - al)
+                    top[L].append(np.dstack([np.clip(rgb, 0, 255), np.clip(aa * 255, 0, 255)]).astype(np.uint8))
+            CTX = dict(F=F, FL=FL, types=TY, kind=kind, h=h, M=M, lon=Dz['lon'], lat=Dz['lat'], base=base, top=top, langs=langs)
+            hold = PER[per]['hold']; total = (n - 1) * hold + 2.0; nf = int(round(total * FPS))
+            jobs = []
+            for f in range(nf):
+                pos = min(n - 1, f / FPS / hold); k = min(n - 1, int(pos)); jobs.append((k, pos - k if k < n - 1 else 0.0))
+            procs = {L: subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
+                                          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
+                                          str(out / f'{kind}_{per}_{L}.part.mp4')], stdin=subprocess.PIPE) for L in langs}
+            tx0, tx1, ty = 56, W - 56, 990; span = (t1 - t0).total_seconds()
+            # the time on the track: the real step times at the anchors, linear between them
+            anchors = [frames[k][1] for k in range(n)]
+            with mp.get_context('fork').Pool(a.workers) as pool:
+                for f, (imgs, near) in enumerate(pool.imap(render_frame, jobs, chunksize=4)):
+                    k, q = jobs[f]; tt = anchors[k] + (anchors[k + 1] - anchors[k]) * q if k + 1 < n else anchors[k]
+                    x = tx0 + (tt - t0).total_seconds() / span * (tx1 - tx0)
+                    for L, im in zip(langs, imgs):
+                        cv2.rectangle(im, (tx0, ty - 4), (int(x), ty + 4), (25, 117, 172), -1, cv2.LINE_AA)
+                        cv2.circle(im, (int(x), ty), 11, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(im, (int(x), ty), 8, (20, 35, 58), -1, cv2.LINE_AA)
+                        procs[L].stdin.write(im.tobytes())
+                        if f in (0, nf // 3, nf // 2, nf - 1) or (q and abs(q - 0.5) < 1 / (FPS * hold) and k == n // 2):
+                            import PIL.Image as I; I.fromarray(im).save(out / 'check' / f'{kind}_{per}_{L}_{f}.png')
+            for L in langs:
+                procs[L].stdin.close()
+                if procs[L].wait() != 0: raise RuntimeError('ffmpeg failed')
+                os.replace(out / f'{kind}_{per}_{L}.part.mp4', out / f'{kind}_{per}_{L}.mp4')
+            print('video', kind, per, n, 'real steps,', nf, 'frames,', f'{total:.1f} s', flush=True)
 
 
 NOW = None
