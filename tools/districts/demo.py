@@ -51,8 +51,8 @@ def fetch(pts):
     P = ['2t', '2d', '10u', '10v', '10fg', 'tcc', 'lcc', 'tp', 'sf', 'sd', 'rsn', 'msl', 'ptype']
     A = ifs.points(run, st, P, pts, '0p1', alias={'10fg': ['10fg', '10fg3']})
     Z = ifs.orography(run, pts, '0p1')
-    run2, st2 = ifs.latest_run(now + dt.timedelta(days=15), res='0p25')
-    st2 = [s for s in st2 if s % 6 == 0 and s <= 360]
+    run2, _ = ifs.latest_run(now + dt.timedelta(days=9), res='0p25')          # the newest 00/12 run; then all its 6-hourly steps from now to 360 h
+    off2 = int((now - run2).total_seconds() // 3600 // 6 * 6); st2 = [s for s in ifs.all_steps(run2) if s % 6 == 0 and off2 <= s <= 360]
     log('0.25°', run2, st2[0], '…', st2[-1])
     B = ifs.points(run2, st2, ['2t', '10u', '10v', 'tp', 'sf', 'tcc'], pts, '0p25')
     return run, st, A, Z, run2, st2, B
