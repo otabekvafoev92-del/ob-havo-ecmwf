@@ -597,9 +597,9 @@ uz: [['start', 'Bosh menyu'], ['region', 'Tumanlar bo‘yicha ob-havo'], ['today
   ['favorites', 'Mening joylarim'], ['notifications', 'Bildirishnomalar'], ['settings', 'Sozlamalar'], ['language', 'Tilni almashtirish'], ['help', 'Yordam']] };
 export const ADMIN_CMDS = [['admin', '🛡️ Панель администратора'], ['users', 'Пользователи'], ['dyn', 'Активность по дням'], ['searches', 'Популярные запросы'],
   ['accuracy', 'Точность прогнозов'], ['chan', 'Публикации канала'], ['schedule', 'Расписание'], ['status', 'Состояние сервера'], ['errors', 'Журнал ошибок'],
-  ['broadcast', 'Рассылка'], ['changes', 'Последние изменения'], ['yt', 'Видеообзор для YouTube']];
+  ['broadcast', 'Рассылка'], ['changes', 'Последние изменения'], ['yt', 'Видеообзор для YouTube'], ['backup', 'Резервная копия базы']];
 const cmdList = a => a.map(([command, description]) => ({ command, description }));
-export const CMD_VER = 'cmds-2026-12-23-1';
+export const CMD_VER = 'cmds-2026-12-23-2';
 export async function setupCommands(env, force = false) {
   if (!force && (await kv(env, 'cmds_ver')) === CMD_VER) return 'kept';
   const R = [];
@@ -622,13 +622,13 @@ export async function setupWebhook(env, force = false) {
   if (!force && (await kv(env, 'wh_ver')) === 'wh-1') return 'kept';
   const I = await tg(env, 'getWebhookInfo', {}); if (!I.ok || !I.result.url) return 'no webhook url';
   const sec = (await kv(env, 'wh_secret')) || [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('');
-  await kv(env, 'wh_secret', sec); WH = null;
+  await kv(env, 'wh_secret', sec); WH.delete(env.DB);
   const r = await tg(env, 'setWebhook', { url: I.result.url, secret_token: sec, allowed_updates: ['message', 'callback_query', 'chat_member', 'my_chat_member'] });
   if (r.ok) { await kv(env, 'wh_ver', 'wh-1'); return 'set'; }
-  await kv(env, 'wh_secret', ''); WH = null; return 'error: ' + r.description;
+  await kv(env, 'wh_secret', ''); WH.delete(env.DB); return 'error: ' + r.description;
 }
-let WH = null;   // the secret, memoised per instance
-async function whSecret(env) { if (WH === null) WH = (await kv(env, 'wh_secret')) || ''; return WH; }
+const WH = new WeakMap();   // the secret, memoised per instance and database binding
+async function whSecret(env) { if (!WH.has(env.DB)) WH.set(env.DB, (await kv(env, 'wh_secret')) || ''); return WH.get(env.DB); }
 
 /* ---------- confirmations: a one-time token, 10 minutes ---------- */
 async function confirmBox(env, chat, mid, text, action, arg = '') {
@@ -641,7 +641,7 @@ async function confirmBox(env, chat, mid, text, action, arg = '') {
 const ADM_KB = [[b('👥 Пользователи', 'A:users'), b('📊 Активность', 'A:act')], [b('🔎 Популярные запросы', 'A:pop'), b('🎯 Точность прогнозов', 'A:acc')],
   [b('📢 Управление публикациями', 'A:pub'), b('🔔 Рассылка', 'A:bc')], [b('🌐 Данные ECMWF', 'A:data'), b('🔄 Обновить прогнозы', 'A:build')],
   [b('🗓 Расписание', 'A:sched'), b('🖼 Материалы', 'A:mat')], [b('🖥 Состояние сервера', 'A:srv'), b('⚠️ Журнал ошибок', 'A:err')],
-  [b('📈 Статистика канала', 'A:chan'), b('⚙️ Настройки бота', 'A:set')], [b('🏠 Главное меню', 'h:ru')]];
+  [b('📈 Статистика канала', 'A:chan'), b('⚙️ Настройки бота', 'A:set')], [b('💾 Резервная копия базы', 'A:bk')], [b('🏠 Главное меню', 'h:ru')]];
 const back = [[b('⬅️ Панель', 'A:home'), b('🏠 Главное меню', 'h:ru')]];
 const ago = (d, n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, d ? 10 : 19);
 const num = v => (v == null ? '—' : String(v));
@@ -774,6 +774,8 @@ export async function adminView(env, sec, chat, mid, arg) {
     return S(`⚙️ <b>Настройки бота</b>\nАдминистраторы (Telegram user ID): ${ids.map(x => `<code>${x}</code>`).join(', ') || '—'}\n<i>Список задаётся переменной ADMIN_IDS воркера; владелец, сохранённый ранее в базе, остаётся администратором.</i>\nМеню команд: ${(await kv(env, 'cmds_ver')) === CMD_VER ? '✓ актуально' : '⏳ не обновлено'}\nИмя бота: ${BOT_NAME}`,
       [[b('🔄 Обновить меню команд', 'A:cmds')], [b('🔗 Перенастроить вебхук', 'A:wh')], ...back]);
   }
+  if (sec === 'bk') { await tg(env, 'sendMessage', { chat_id: chat, text: '💾 Делаю резервную копию базы…' }); const r = await sendBackup(env, chat).catch(e => ({ error: String(e && e.message) }));
+    return S(r.sent ? `💾 Копия отправлена: таблиц ${r.tables}, ${(r.size / 1e6).toFixed(2)} МБ, проверка восстановления ${r.ok ? '✓' : '✗'}.` : `⚠️ Копия не отправлена: ${esc(r.error || 'Telegram не принял файл')}`); }
   if (sec === 'cmds') return S(`🔄 Меню команд: ${await setupCommands(env, true)}`, [[b('⬅️ Настройки', 'A:set')], ...back]);
   if (sec === 'wh') return confirmBox(env, chat, mid, 'Перенастроить вебхук Telegram (тот же адрес, секретный токен, обновления канала)?', 'wh');
   return adminView(env, 'home', chat, mid);
@@ -815,6 +817,44 @@ async function doConfirmed(env, chat, mid, token) {
   }
   return S('Неизвестное действие.');
 }
+
+/* ---------- the database backup (owner only): every table → gzip JSON Lines to the owner, checked before sending ---------- */
+// the file: gzip JSON Lines — {"table", "schema"} then one {"t", "r"} line per row; written and checked as streams (the worker's memory stays small)
+export async function makeBackup(env) {
+  const tabs = ((await env.DB.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").all()).results || []);
+  const cs = new CompressionStream('gzip'), w = cs.writable.getWriter(), enc = new TextEncoder(), counts = {}, made = new Date().toISOString();
+  const outP = new Response(cs.readable).arrayBuffer();
+  await w.write(enc.encode(JSON.stringify({ osmon_backup: 1, made }) + '\n'));
+  for (const t of tabs) {
+    await w.write(enc.encode(JSON.stringify({ table: t.name, schema: t.sql }) + '\n')); let n = 0;
+    for (let off = 0; ; off += 1000) {
+      const r = ((await env.DB.prepare(`SELECT * FROM "${t.name}" LIMIT 1000 OFFSET ${off}`).all()).results || []);
+      for (const row of r) { await w.write(enc.encode(JSON.stringify({ t: t.name, r: row }) + '\n')); n++; }
+      if (r.length < 1000) break;
+    }
+    counts[t.name] = { db: (await env.DB.prepare(`SELECT COUNT(*) AS n FROM "${t.name}"`).first()).n, file: n };
+  }
+  await w.close(); const file = new Uint8Array(await outP);
+  // the restore check: the file is decompressed again and every row line is counted per table
+  const rd = new Blob([file]).stream().pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TextDecoderStream()).getReader(); let buf = '', seen = {};
+  for (;;) { const { value, done } = await rd.read(); if (value) buf += value;
+    let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line.startsWith('{"t":')) { const o = JSON.parse(line); seen[o.t] = (seen[o.t] || 0) + 1; } }
+    if (done) break; }
+  let ok = true; for (const [n, c] of Object.entries(counts)) { c.check = seen[n] || 0; if (c.check !== c.file || c.file !== c.db) ok = false; }
+  return { file, counts, ok, made };
+}
+export async function sendBackup(env, chat) {
+  const B = await makeBackup(env), d = B.made.slice(0, 16).replace('T', '_').replace(':', '-');
+  const lines = Object.entries(B.counts).map(([n, c]) => `${c.check === c.db ? '✓' : '✗'} ${n}: ${c.db}`);
+  const cap = `💾 Резервная копия базы osmon · ${tash(B.made)} (UTC+5)\nТаблиц: ${lines.length} · проверка восстановления: ${B.ok ? '✓ файл открыт, все строки на месте' : '✗ расхождение'}\n${lines.join('\n')}`.slice(0, 1024);
+  const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', cap);
+  fd.append('document', new Blob([B.file], { type: 'application/gzip' }), `osmon_db_${d}.json.gz`);
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendDocument`, { method: 'POST', body: fd }).then(x => x.json()).catch(() => ({ ok: false }));
+  if (r.ok) await kv(env, 'backup_last', JSON.stringify({ made: B.made, ok: B.ok, size: B.file.length, file_id: r.result.document.file_id, counts: B.counts }));
+  return { sent: r.ok, ok: B.ok, size: B.file.length, tables: lines.length };
+}
+
+export const isOwner = isAdmin;
 
 /* ---------- one callback router ---------- */
 export function answerFor(cb) {
@@ -909,7 +949,7 @@ async function todayReply(env, chat, L) {
 }
 
 /* ---------- messages: /start (with a channel link's category), the user commands, the admin commands, the broadcast draft ---------- */
-const ADMIN_CMD_SEC = { admin: 'home', users: 'users', dyn: 'act', searches: 'pop', accuracy: 'acc', chan: 'pub', schedule: 'sched', status: 'srv', errors: 'err', broadcast: 'bc' };
+const ADMIN_CMD_SEC = { admin: 'home', users: 'users', dyn: 'act', searches: 'pop', accuracy: 'acc', chan: 'pub', schedule: 'sched', status: 'srv', errors: 'err', broadcast: 'bc', backup: 'bk' };
 export async function onMessage(env, m) {
   const chat = m.chat.id, from = m.from || {}, text = m.text || '', cm = text.match(/^\/([a-z_]+)(?:@\w+)?(?:\s+(.*))?$/i), cmd = cm ? cm[1].toLowerCase() : '', arg = cm ? (cm[2] || '').trim() : '';
   await touch(env, chat, from, cmd ? 'cmd:' + cmd : null);

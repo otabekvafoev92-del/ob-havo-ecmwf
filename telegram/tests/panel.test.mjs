@@ -140,7 +140,7 @@ test('admin: only the owner by user ID — commands and taps; the panel and ever
   calls = []; await onCallback(env, cb(333, 'A:users')); assert.match(lastText(), /только администратору/);
   calls = []; await onMessage(env, msg(333, '/admin')); assert.match(lastText(), /только администратору/);
   calls = []; await onMessage(env, msg(111, '/start')); assert.ok(JSON.stringify(lastKb()).includes('A:home'), 'the owner sees the admin button');
-  calls = []; await onMessage(env, msg(111, '/admin')); assert.match(lastText(), /Панель администратора/); assert.equal(datas(lastKb()).length, 15);
+  calls = []; await onMessage(env, msg(111, '/admin')); assert.match(lastText(), /Панель администратора/); assert.equal(datas(lastKb()).length, 16);
   for (const s of ['users', 'act', 'pop', 'acc', 'pub', 'del', 'bc', 'data', 'build', 'sched', 'mat', 'srv', 'err', 'chan', 'set', 'cmds']) {
     calls = []; await onCallback(env, cb(111, `A:${s}`)); const t = lastText();
     assert.ok(t && !/undefined|NaN|\[object/.test(t), `${s}: ${t}`);
