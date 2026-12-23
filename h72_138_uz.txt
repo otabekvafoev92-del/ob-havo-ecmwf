@@ -1,0 +1,33 @@
+🕒 <b>72 soat</b> · model qadami 3 soat
+<b>Chorshanba, 23-dekabr</b>
+14:00  0°  ochiq, 1 m/s
+17:00  -3°  ochiq, 1 m/s
+20:00  -5°  ochiq, 0 m/s
+23:00  -6°  ochiq, 1 m/s
+
+<b>Payshanba, 24-dekabr</b>
+02:00  -8°  ochiq, 1 m/s
+05:00  -9°  ochiq, 0 m/s
+08:00  -9°  ochiq, 1 m/s
+11:00  -3°  ochiq, 0 m/s
+14:00  0°  ochiq, 1 m/s
+17:00  -3°  ochiq, 1 m/s
+20:00  -5°  ochiq, 1 m/s
+23:00  -6°  ochiq, 0 m/s
+
+<b>Juma, 25-dekabr</b>
+02:00  -8°  ochiq, 0 m/s
+05:00  -8°  ochiq, 1 m/s
+08:00  -8°  ochiq, 1 m/s
+11:00  -3°  ochiq, 1 m/s
+14:00  0°  ochiq, 0 m/s
+17:00  -3°  kam bulutli, 0 m/s
+20:00  -4°  kam bulutli, 0 m/s
+23:00  -6°  kam bulutli, 1 m/s
+
+<b>Shanba, 26-dekabr</b>
+02:00  -7°  bulutli, 1 m/s
+05:00  -7°  bulutli, 1 m/s
+08:00  -7°  bulutli, 1 m/s
+11:00  -3°  kam bulutli, 1 m/s
+14:00  -1°  bulutli, 1 m/s

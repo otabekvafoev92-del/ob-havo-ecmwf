@@ -1,0 +1,33 @@
+🕒 <b>72 soat</b> · model qadami 3 soat
+<b>Chorshanba, 23-dekabr</b>
+14:00  +2°  bulutli, 1 m/s
+17:00  +2°  bulutli, 1 m/s
+20:00  +2°  bulutli, 2 m/s
+23:00  0°  o‘zgaruvchan bulutli, 2 m/s
+
+<b>Payshanba, 24-dekabr</b>
+02:00  +1°  bulutli, 1 m/s
+05:00  +1°  bulutli, 1 m/s
+08:00  0°  bulutli, 2 m/s
+11:00  +2°  o‘zgaruvchan bulutli, 2 m/s
+14:00  +3°  bulutli, 3 m/s
+17:00  +3°  bulutli, 2 m/s
+20:00  +2°  bulutli, 2 m/s
+23:00  0°  bulutli, 1 m/s
+
+<b>Juma, 25-dekabr</b>
+02:00  0°  bulutli, 1 m/s
+05:00  0°  bulutli, 2 m/s
+08:00  -1°  bulutli, 2 m/s
+11:00  +1°  bulutli, 2 m/s
+14:00  +2°  bulutli, 3 m/s
+17:00  +1°  bulutli, 4 m/s
+20:00  0°  bulutli, 4 m/s
+23:00  -2°  o‘zgaruvchan bulutli, 2 m/s
+
+<b>Shanba, 26-dekabr</b>
+02:00  -3°  bulutli, 2 m/s
+05:00  -3°  bulutli, 0,2 mm, 2 m/s
+08:00  -3°  bulutli, 2 m/s
+11:00  0°  o‘zgaruvchan bulutli, 0,2 mm, 2 m/s
+14:00  +2°  bulutli, 3 m/s

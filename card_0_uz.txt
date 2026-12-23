@@ -1,0 +1,15 @@
+📍 <b>Termiz tumani</b> · Surxondaryo viloyati
+Tuman markazi uchun prognoz: Termiz (37.22° sh. k., 67.28° sh. u., 304 m)
+<i>ECMWF IFS 0,1° modeli, 22-dekabr 17:00 hisobi — model qiymatlari, stansiya kuzatuvi emas</i>
+
+🌡 Taxminan 14:00: <b>+2°</b>, his qilinadi +2°
+☁️ Bulutli
+↕️ Kunduzi +2°, tunda 0°
+💨 Shamol 1 m/s, janubiy, kuchayishi 4 m/s
+💧 Namlik 78 % · 🧭 1035 gPa (776 mm sim. ust.)
+☁️ Bulutlilik 100 %
+🌧 Bugungi yog‘in: 0,0 mm
+❄️ Qor qoplami: yo‘q
+🕒 Yangilandi: 23-dekabr 14:33
+
+<i>Manba: ECMWF Open Data. Model: ECMWF IFS. Prognoz sonli meteorologik model asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy ma’lumot uchun O‘zgidrometga murojaat qiling.</i>

@@ -1,0 +1,15 @@
+📍 <b>Namangan shahri</b> · Namangan viloyati
+Tuman markazi uchun prognoz: Namangan (41.00° sh. k., 71.67° sh. u., 442 m)
+<i>ECMWF IFS 0,1° modeli, 22-dekabr 17:00 hisobi — model qiymatlari, stansiya kuzatuvi emas</i>
+
+🌡 Taxminan 14:00: <b>+2°</b>, his qilinadi +2°
+☁️ Ochiq
+↕️ Kunduzi +2°, tunda -6°
+💨 Shamol 1 m/s, janubiy, kuchayishi 4 m/s
+💧 Namlik 50 % · 🧭 1038 gPa (779 mm sim. ust.)
+☁️ Bulutlilik 0 %
+🌧 Bugungi yog‘in: 0,0 mm
+❄️ Qor qoplami: yo‘q
+🕒 Yangilandi: 23-dekabr 14:33
+
+<i>Manba: ECMWF Open Data. Model: ECMWF IFS. Prognoz sonli meteorologik model asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy ma’lumot uchun O‘zgidrometga murojaat qiling.</i>

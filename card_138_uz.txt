@@ -1,0 +1,15 @@
+📍 <b>Chilonzor tumani</b> · Toshkent viloyati
+Tuman markazi uchun prognoz: Tashkent (41.26° sh. k., 69.22° sh. u., 424 m)
+<i>ECMWF IFS 0,1° modeli, 22-dekabr 17:00 hisobi — model qiymatlari, stansiya kuzatuvi emas</i>
+
+🌡 Taxminan 14:00: <b>0°</b>, his qilinadi 0°
+☁️ Ochiq
+↕️ Kunduzi 0°, tunda -9°
+💨 Shamol 1 m/s, shimoli-g‘arbiy, kuchayishi 5 m/s
+💧 Namlik 37 % · 🧭 1039 gPa (779 mm sim. ust.)
+☁️ Bulutlilik 0 %
+🌧 Bugungi yog‘in: 0,0 mm
+❄️ Qor qoplami: yo‘q
+🕒 Yangilandi: 23-dekabr 14:33
+
+<i>Manba: ECMWF Open Data. Model: ECMWF IFS. Prognoz sonli meteorologik model asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy ma’lumot uchun O‘zgidrometga murojaat qiling.</i>

@@ -1,0 +1,15 @@
+📍 <b>Farg‘ona shahri</b> · Farg‘ona viloyati
+Tuman markazi uchun prognoz: Farg‘ona (40.38° sh. k., 71.78° sh. u., 580 m)
+<i>ECMWF IFS 0,1° modeli, 22-dekabr 17:00 hisobi — model qiymatlari, stansiya kuzatuvi emas</i>
+
+🌡 Taxminan 14:00: <b>+1°</b>, his qilinadi +1°
+☁️ Ochiq
+↕️ Kunduzi +1°, tunda -4°
+💨 Shamol 1 m/s, shimoliy, kuchayishi 4 m/s
+💧 Namlik 54 % · 🧭 1038 gPa (779 mm sim. ust.)
+☁️ Bulutlilik 0 %
+🌧 Bugungi yog‘in: 0,0 mm
+❄️ Qor qoplami: yo‘q
+🕒 Yangilandi: 23-dekabr 14:33
+
+<i>Manba: ECMWF Open Data. Model: ECMWF IFS. Prognoz sonli meteorologik model asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy ma’lumot uchun O‘zgidrometga murojaat qiling.</i>
