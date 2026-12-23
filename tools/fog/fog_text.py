@@ -46,7 +46,7 @@ def build(G, Z, V, npz, meta, start, demo):
         dtx = {L: ', '.join(ds[L][:3]) + ((f" и ещё {len(ds[L]) - 3}" if L == 'ru' else f" va yana {len(ds[L]) - 3}") if len(ds[L]) > 3 else '') for L in ds}
         vc = vcls(z['vmin']); f, p0, p1, d = hh(z['form']), hh(z['peak'][0]), hh(z['peak'][1]), hh(z['diss'])
         fr = {'ru': f"уже с {f}" if z.get('already') else f"с {f}", 'uz': f"{f} dan (boshidanoq)" if z.get('already') else f"{f} dan"}
-        to = {'ru': f"сохраняется после {d}" if z.get('persists') else f"до {d}", 'uz': f"{d} dan keyin ham saqlanadi" if z.get('persists') else f"{d} gacha"}
+        to = {'ru': f"и сохраняется после {d}" if z.get('persists') else f"до {d}", 'uz': f"va {d} dan keyin ham saqlanadi" if z.get('persists') else f"{d} gacha"}
         zl['ru'].append(f"• {reg['ru']}: {dtx['ru']}. {fr['ru'][0].upper() + fr['ru'][1:]} {to['ru']}, сильнее всего {p0}–{p1}; видимость {'(оценка) ' if est else ''}местами {VCLS['ru'][vc]}.")
         zl['uz'].append(f"• {reg['uz']}: {dtx['uz']}. {fr['uz']} {to['uz']}, eng kuchli {p0}–{p1}; ko‘rinish {'(baho) ' if est else ''}ayrim joylarda {VCLS['uz'][vc]}.")
         for L in ('ru', 'uz'):
