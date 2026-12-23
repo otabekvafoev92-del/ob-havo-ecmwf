@@ -15,10 +15,10 @@ COLD = (0.13, 0.47, 0.80); COLD2 = (0.29, 0.62, 0.88); GOLD = (0.95, 0.70, 0.22)
 MON = {'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
        'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr']}
 WDL = {'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], 'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba']}
-TX = {'ru': dict(t='Прогноз на 14 дней', day='День', mm_='Мин. / макс., °C', pr='Осадки', wind='Ветер', unc='Повышенная неопределённость', mm='мм', ms='м/с',
+TX = {'ru': dict(t='Прогноз на 14 дней', day='День', mm_='Мин. / макс., °C', night='Ночью', dayt='Днём', pr='Осадки', wind='Ветер', unc='Повышенная неопределённость', mm='мм', ms='м/с',
                  below='Ниже 0 °C', above='Выше 0 °C', scale='Единая шкала', src='ECMWF IFS', run='прогон', upd='обновлено', res2='резервная сетка',
                  note='Модельный прогноз для центра района. Не является официальным прогнозом Узгидромета.'),
-      'uz': dict(t='14 kunlik prognoz', day='Kun', mm_='Min. / maks., °C', pr='Yog‘in', wind='Shamol', unc='Noaniqlik yuqoriroq', mm='mm', ms='m/s',
+      'uz': dict(t='14 kunlik prognoz', day='Kun', mm_='Min. / maks., °C', night='Kechasi', dayt='Kunduzi', pr='Yog‘in', wind='Shamol', unc='Noaniqlik yuqoriroq', mm='mm', ms='m/s',
                  below='0 °C dan past', above='0 °C dan yuqori', scale='Umumiy shkala', src='ECMWF IFS', run='hisob', upd='yangilandi', res2='zaxira to‘ri',
                  note='Tuman markazi uchun model prognozi. O‘zgidrometning rasmiy prognozi hisoblanmaydi.')}
 
@@ -86,7 +86,11 @@ def frame(P, L, t=None):
     text(ctx, f"{yr(d0)} — {yr(d1)}", 72, 226, 23, SUB)
     logo(ctx, W - 160, 52, 1.0)
     # one scale for all 14 days, from the forecast itself
-    lo = math.floor(min(d['tmin'] for d in D) - 1); hi = math.ceil(max(d['tmax'] for d in D) + 1); lo = min(lo, -1); hi = max(hi, 1)
+    # night (21:00 → 09:00) and day (09:00 → 21:00) temperatures (the owner, 23.12.2026); the older files have only min / max
+    NT = lambda d: d.get('tn_n') if 'tn_n' in d or 'tx_d' in d else d['tmin']
+    DT = lambda d: d.get('tx_d') if 'tn_n' in d or 'tx_d' in d else d['tmax']
+    vals = [v for d in D for v in (NT(d), DT(d)) if v is not None]
+    lo = math.floor(min(vals) - 1); hi = math.ceil(max(vals) + 1); lo = min(lo, -1); hi = max(hi, 1)
     bx0, bx1 = 450, 694; sx = lambda v: bx0 + (v - lo) / (hi - lo) * (bx1 - bx0); x0 = sx(0)
     def week(y, rows, title, unc, k0):
         card(ctx, 36, y, W - 72, 548)
@@ -94,7 +98,7 @@ def frame(P, L, t=None):
         if unc:
             w_ = (lambda s: (font(ctx, 18, True), ctx.text_extents(s)[4])[1])(X['unc']) + 30
             rrect(ctx, W - 66 - w_, y + 18, w_, 38, 19); ctx.set_source_rgb(0.88, 0.93, 0.98); ctx.fill(); text(ctx, X['unc'], W - 66 - w_ / 2, y + 43, 18, (0.20, 0.36, 0.55), True, 'c')
-        hy = y + 84; text(ctx, X['day'], 66, hy, 19, SUB, True); text(ctx, X['mm_'], 572, hy, 19, SUB, True, 'c'); text(ctx, X['pr'], 834, hy, 19, SUB, True, 'c'); text(ctx, X['wind'], 968, hy, 19, SUB, True, 'c')
+        hy = y + 84; text(ctx, X['day'], 66, hy, 19, SUB, True); text(ctx, X['night'], 400, hy, 19, SUB, True, 'c'); text(ctx, '°C', 572, hy, 19, SUB, True, 'c'); text(ctx, X['dayt'], 742, hy, 19, SUB, True, 'c'); text(ctx, X['pr'], 834, hy, 19, SUB, True, 'c'); text(ctx, X['wind'], 968, hy, 19, SUB, True, 'c')
         ctx.set_source_rgb(*TRACK); ctx.rectangle(66, hy + 14, W - 132, 1.5); ctx.fill()
         ry = hy + 24
         for k, d in enumerate(rows):
@@ -102,17 +106,20 @@ def frame(P, L, t=None):
             if k % 2 == 0: rrect(ctx, 56, ry, W - 112, 60, 12); ctx.set_source_rgb(*ROW); ctx.fill()
             text(ctx, WDL[L][dd.weekday()], 68, cy - 2, 23, INK, True); text(ctx, dname(dd, L), 68, cy + 20, 16, SUB)
             kk = WX.kind_of(d['c'], d['p'], d['s'], False, hours=24, ptype=d.get('pt'), wind_ms=d.get('w')); WX.draw(ctx, kk, 334, cy, 62, 'light')
-            text(ctx, deg(d['tmin']), 432, cy + 9, 25, tcol(d['tmin']), True, 'r')
+            tn, tx = NT(d), DT(d)
+            text(ctx, deg(tn) if tn is not None else '—', 432, cy + 9, 25, tcol(tn) if tn is not None else SUB, True, 'r')
             rrect(ctx, bx0, cy - 4, bx1 - bx0, 8, 4); ctx.set_source_rgb(*TRACK); ctx.fill()
             ctx.set_source_rgba(*SUB, 0.55); ctx.rectangle(x0 - 1, cy - 11, 2, 22); ctx.fill()   # 0 °C
             f = 1.0 if t is None else ease((t - 0.25 - (k0 + k) * 0.13) / 0.9)   # the ranges grow from 0 °C, row after row, within 3 s
-            if f > 0:
-                a = x0 + (sx(d['tmin']) - x0) * f; b_ = x0 + (sx(d['tmax']) - x0) * f
+            vv = [v for v in (tn, tx) if v is not None]
+            if f > 0 and vv:
+                a = x0 + (sx(min(vv)) - x0) * f; b_ = x0 + (sx(max(vv)) - x0) * f
                 if a < x0: ctx.set_source_rgb(*COLD2); rrect(ctx, a, cy - 4, min(b_, x0) - a, 8, 4); ctx.fill()
                 if b_ > x0: ctx.set_source_rgb(*GOLD); rrect(ctx, max(a, x0), cy - 4, b_ - max(a, x0), 8, 4); ctx.fill()
-                for v, xv in ((d['tmin'], a), (d['tmax'], b_)):
+                for v in vv:
+                    xv = x0 + (sx(v) - x0) * f
                     ctx.arc(xv, cy, 6.5, 0, 2 * math.pi); ctx.set_source_rgb(*(COLD if v < 0 else GOLD if v > 0 else SUB)); ctx.fill()
-            text(ctx, deg(d['tmax']), 718, cy + 9, 25, tcol(d['tmax']), True)
+            text(ctx, deg(tx) if tx is not None else '—', 718, cy + 9, 25, tcol(tx) if tx is not None else SUB, True)
             pr = d['p']; text(ctx, f"{'0' if pr < 0.05 else num(pr)} {X['mm']}", 834, cy + 8, 23, RAIN if pr >= 0.05 else SUB, pr >= 0.05, 'c')
             text(ctx, f"{d['w']:.0f} {X['ms']}", 968, cy + 8, 23, INK, False, 'c')
             ry += 63
