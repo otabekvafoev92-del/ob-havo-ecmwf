@@ -1,0 +1,19 @@
+places: 202 · r0 16, r1 13, r2 20, r3 17, r4 12, r5 11, r6 15, r7 16, r8 19, r9 10, r10 13, r11 13, r12 15, r13 12 · kinds: 161 districts, 29 cities, 12 Tashkent districts
+region items: Риштан, Узбекская ССР, Бухарский округ, Бухарский эмират, Андижанский округ, Самаркандский округ ← not matched
+regions matched: ['r0', 'r1', 'r10', 'r11', 'r12', 'r13', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9']
+region by the point: Риштанский район → r2
+parent r0 in Wikidata, the point lies in r1: Янгикурганский район → r1
+parent r7 in Wikidata, the point lies in r10: Шараф-Рашидовский район → r10
+district without a centre in Wikidata, its own point used: Наманганский район (Q1646771)
+parent r11 in Wikidata, the point lies in r5: Каган → r5
+district without a centre in Wikidata, its own point used: Фуркатский район (Q3710903)
+district without a centre in Wikidata, its own point used: Бандиханский район (Q12819335)
+no coordinates: district None (Q17053190)
+no coordinates: district Сохский район (Q65282864)
+no coordinates: district Комсомольский район (Q109311872)
+district without a centre in Wikidata, its own point used: Тупроккалинский район (Q111937661)
+outside its region (r4): district Тупроккалинский район (43.02, 59.35) (Q111937661) — dropped
+no coordinates: district None (Q135945231)
+district without a centre in Wikidata, its own point used: Кувинский район (Q3711396)
+no coordinates: district Бахористанский район (Q12819216)
+fixed by hand: Каган → r11 (39.7225, 64.5517)

@@ -108,14 +108,14 @@ const NT = {
     all1: '✅ Включить все', all0: '⛔ Отключить все', mine: '📋 Мои подписки', terr: '🗺 Территории', daily: '🕒 Ежедневный прогноз',
     terrHead: '🗺 <b>Территории уведомлений</b>\nНичего не отмечено — значит, все территории.', mineHead: '📋 <b>Мои подписки</b>', none: 'Подписок нет.', notLive: 'материалы пока не публикуются',
     hazard: '<i>Оценки Osmon по модели — не официальные штормовые предупреждения Узгидромета.</i>',
-    dHead: h => `🕒 <b>Ежедневный прогноз</b>\nВремя доставки (Ташкент, UTC+5): <b>${h == null ? 'выключен' : hh(h)}</b>.\nПока приходит видео «Погода сегодня» по Узбекистану (утром — день, вечером — ночь); прогноз для выбранного места — после запуска «Погоды по районам».`,
+    dHead: h => `🕒 <b>Ежедневный прогноз</b>\nВремя доставки (Ташкент, UTC+5): <b>${h == null ? 'выключен' : hh(h)}</b>.\nПриходит прогноз для вашего основного места из «⭐ Мои места» (карточка и 7 дней). Если место не выбрано — видео «Погода сегодня» по Узбекистану.`,
     off: '⛔ Выключить', deep: c => `🔔 Получать уведомления о публикациях «${c}»?\nДругие настройки не изменятся.`, yes: '✅ Да, подписаться', allN: '⚙️ Все уведомления',
     already: c => `✅ Вы уже получаете уведомления «${c}».`, done: c => `✅ Готово: уведомления «${c}» включены.`, newPost: '🔔 <b>Новая публикация:', see: '👁 Смотреть публикацию', setup: '⚙️ Настроить уведомления' },
   uz: { head: '🔔 <b>Bildirishnomalar</b>\nQaysi kanal materiallari haqida botga xabar berishni tanlang. Belgilar darhol saqlanadi.\n<i>Bildirishnomalar @osmon_obhavo kanaliga obuna bo‘lganingizda keladi.</i>',
     all1: '✅ Hammasini yoqish', all0: '⛔ Hammasini o‘chirish', mine: '📋 Obunalarim', terr: '🗺 Hududlar', daily: '🕒 Kundalik prognoz',
     terrHead: '🗺 <b>Bildirishnoma hududlari</b>\nHech narsa belgilanmasa — barcha hududlar.', mineHead: '📋 <b>Obunalarim</b>', none: 'Obunalar yo‘q.', notLive: 'materiallar hali chiqmayapti',
     hazard: '<i>Osmon model baholari O‘zgidrometning rasmiy bo‘ron ogohlantirishlari emas.</i>',
-    dHead: h => `🕒 <b>Kundalik prognoz</b>\nYetkazish vaqti (Toshkent, UTC+5): <b>${h == null ? 'o‘chirilgan' : hh(h)}</b>.\nHozircha O‘zbekiston bo‘yicha «Bugungi ob-havo» videosi keladi (ertalab — kunduz, kechqurun — tun); tanlangan joy prognozi — «Tumanlar bo‘yicha ob-havo» ishga tushgach.`,
+    dHead: h => `🕒 <b>Kundalik prognoz</b>\nYetkazish vaqti (Toshkent, UTC+5): <b>${h == null ? 'o‘chirilgan' : hh(h)}</b>.\n«⭐ Mening joylarim»dagi asosiy joyingiz uchun prognoz keladi (karta va 7 kun). Joy tanlanmagan bo‘lsa — O‘zbekiston bo‘yicha «Bugungi ob-havo» videosi.`,
     off: '⛔ O‘chirish', deep: c => `🔔 «${c}» nashrlari haqida bildirishnoma olasizmi?\nBoshqa sozlamalar o‘zgarmaydi.`, yes: '✅ Ha, obuna bo‘lish', allN: '⚙️ Barcha bildirishnomalar',
     already: c => `✅ Siz «${c}» bildirishnomalarini allaqachon olasiz.`, done: c => `✅ Tayyor: «${c}» bildirishnomalari yoqildi.`, newPost: '🔔 <b>Yangi nashr:', see: '👁 Nashrni ko‘rish', setup: '⚙️ Bildirishnomalarni sozlash' },
 };
@@ -313,7 +313,9 @@ export const JOBS = [
   { id: 'weekly', wf: 'weekly.yml', at: [9, 0], inputs: d => ({ week: 'auto', publish: String(d === 6) }) },   // daily refresh; Saturday = posted
   { id: 'fog_am', wf: 'fog.yml', at: [6, 30], inputs: { slot: 'am' } },               // V5: ≈ 25 min → ≈ 07:00, the channel at 08:00
   { id: 'fog_pm', wf: 'fog.yml', at: [18, 30], inputs: { slot: 'pm' } },              // V5: ≈ 19:00, the channel at 20:00
-  { id: 'mountains', wf: 'mountains.yml', at: [8, 0], inputs: { branch: 'mountains' } },   // → ≈ 08:40, the channel at 09:00
+  { id: 'mountains', wf: 'mountains.yml', at: [8, 0], inputs: { branch: 'mountains' } },
+  { id: 'districts_00', wf: 'districts.yml', at: [14, 50], inputs: { force: 'no' } },   // «Погода по районам»: the 00 UTC run (0.1° published ≈ 14:35 Tashkent)
+  { id: 'districts_12', wf: 'districts.yml', at: [2, 50], inputs: { force: 'no' } },    // the 12 UTC run (≈ 02:35)   // → ≈ 08:40, the channel at 09:00
 ];
 export function due(job, now = Date.now()) {   // inside the hour after its time, Tashkent
   const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(), at = job.at[0] * 60 + job.at[1];
@@ -535,12 +537,22 @@ export async function drain(env, budget = 20000, pace = 40) {
 // the personal daily forecast at the chosen hour (Tashkent): for now the «today» film of Uzbekistan (morning → the day film, evening → the night film)
 export async function dailyTick(env, now = Date.now()) {
   const t = new Date(now + TZ * 3600e3), h = t.getUTCHours(), day = tday(now); if (!DAILY_HOURS.includes(h)) return 0;
-  const M = await shortMeta(); if (!M || !M.files || !M.made || now - Date.parse(M.made) > 14 * 3600e3) return 0;
+  const M = await shortMeta(), filmOk = !!(M && M.files && M.made && now - Date.parse(M.made) <= 14 * 3600e3);
   const rows = await qa(env, `SELECT p.chat_id, COALESCE(l.lang, s.lang) AS lang FROM prefs p JOIN users s ON s.chat_id = p.chat_id LEFT JOIN osmon_lang l ON l.chat_id = p.chat_id
     WHERE p.dh = ?1 AND COALESCE(p.dlast, '') <> ?2 AND s.sub_ok = 1 AND COALESCE(s.blocked, 0) = 0`, h, day) || [];
-  const v = String(Math.floor(Date.parse(M.made) / 1000));
+  const v = filmOk ? String(Math.floor(Date.parse(M.made) / 1000)) : '';
   for (const r of rows) {
-    const L = LANGS.includes(r.lang) ? r.lang : 'ru', fid = await kv(env, `fid:${FILES.short(L)}:${v}`);
+    const L = LANGS.includes(r.lang) ? r.lang : 'ru', mp = await mainPlace(env, r.chat_id), got = mp ? await dPlace(env, mp) : null;
+    if (got && got.p) {   // the personal forecast for the saved main place
+      let cap = cardText(got.p, got.meta, L); if (tgLen(cap) > 1024) cap = cap.split('\n').filter(l => !/^<i>(Прогноз для центра|Prognoz markaz)/.test(l) && !/Узгидромет|O‘zgidromet/.test(l)).join('\n');
+      if (tgLen(cap) > 1024) cap = cap.slice(0, 1000);
+      const url = `${DFC}/img/${mp}_d7_${L}.jpg`, ver = String(Date.parse(got.meta.made) / 1000 | 0), fid2 = await kv(env, `fid:${url}:${ver}`);
+      const body = { method: 'sendPhoto', params: { chat_id: r.chat_id, photo: fid2 || `${url}?v=${ver}`, caption: cap, parse_mode: 'HTML', reply_markup: { inline_keyboard: [[b(DT[L].b.toPlace, `Dp:${L}:${mp}`), b(NT[L].setup, `Nd:${L}`)]] } } };
+      await qr(env, 'INSERT OR IGNORE INTO outq (dedup, chat_id, kind, body, made) VALUES (?1, ?2, ?3, ?4, ?5)', `daily:${day}:${r.chat_id}`, r.chat_id, 'daily', JSON.stringify(body), iso(now));
+      await qr(env, 'UPDATE prefs SET dlast = ?2 WHERE chat_id = ?1', r.chat_id, day); continue;
+    }
+    if (!filmOk) continue;   // no place and no fresh film: nothing to send (tried again at the next tick of this hour)
+    const fid = await kv(env, `fid:${FILES.short(L)}:${v}`);
     const cap = M.comment && M.comment[L] ? capOne(M.comment[L], L) : `<b>${T[L].today}</b>`;
     const body = { method: 'sendVideo', params: { chat_id: r.chat_id, video: fid || `${FILES.short(L)}?v=${v}`, caption: cap, parse_mode: 'HTML', supports_streaming: true, reply_markup: { inline_keyboard: [[b(NT[L].setup, `Nd:${L}`), b(T[L].home, `h:${L}`)]] } } };
     await qr(env, 'INSERT OR IGNORE INTO outq (dedup, chat_id, kind, body, made) VALUES (?1, ?2, ?3, ?4, ?5)', `daily:${day}:${r.chat_id}`, r.chat_id, 'daily', JSON.stringify(body), iso(now));
@@ -645,7 +657,7 @@ const ADM_KB = [[b('👥 Пользователи', 'A:users'), b('📊 Акти
 const back = [[b('⬅️ Панель', 'A:home'), b('🏠 Главное меню', 'h:ru')]];
 const ago = (d, n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, d ? 10 : 19);
 const num = v => (v == null ? '—' : String(v));
-const WF = { short_day: ['short.yml', { when: 'day' }, 'Погода сегодня · день'], short_night: ['short.yml', { when: 'night' }, 'Погода сегодня · ночь'],
+const WF = { districts: ['districts.yml', { force: 'yes' }, 'Погода по районам (все районы)'], short_day: ['short.yml', { when: 'day' }, 'Погода сегодня · день'], short_night: ['short.yml', { when: 'night' }, 'Погода сегодня · ночь'],
   fog_am: ['fog.yml', { slot: 'am' }, 'Туман · утро'], fog_pm: ['fog.yml', { slot: 'pm' }, 'Туман · вечер'], mountains: ['mountains.yml', { branch: 'mountains' }, 'Погода в горах'],
   weekly: ['weekly.yml', { week: 'auto', publish: 'false' }, 'Недельные карты (без публикации)'] };
 const POSTS = [['short', 'Погода сегодня (день/ночь)', 'short_post_w_'], ['fog', 'Туман 08:00 / 20:00', 'fog_post_'], ['mtn', 'Горы 09:00', 'mtn_post_'], ['week', 'Неделя (суббота)', 'week_post_']];
@@ -822,6 +834,258 @@ async function doConfirmed(env, chat, mid, token) {
   return S('Неизвестное действие.');
 }
 
+
+/* ---------- «Погода по районам» (approved 23.12.2026): region → district or city → the card; my places; the personal daily forecast ---------- */
+// The data: branch «dfc», rebuilt after every new ECMWF IFS run (districts.yml): index.json (the menus), r<N>.json (per place the 3-hourly series of
+// 6 days and the 14 days), img/<id>_<kind>_<L>.jpg (7 days, the second week, 72 hours, meteogram). The texts are written here at the moment of the
+// request, so the card's «now» is always now. Everything is the model's forecast for the centre's point — never observations, never the whole district.
+const DFC = `${RAW}/dfc`;
+const DMEMO = new WeakMap();   // per database binding (one in production), two minutes
+async function dget(env, path) {
+  if (!DMEMO.has(env.DB)) DMEMO.set(env.DB, new Map()); const M = DMEMO.get(env.DB), m = M.get(path); if (m && Date.now() - m.t < 120e3) return m.v;
+  const v = await getJson(`${DFC}/${path}`); if (v) M.set(path, { t: Date.now(), v }); return v;
+}
+const dIndex = env => dget(env, 'index.json');
+async function dPlace(env, id) { const r = await dget(env, `${String(id).split('-')[0]}.json`); return r ? { meta: r.meta, p: (r.places || []).find(x => x.id === id) } : null; }
+const DT = {
+  ru: { pick: '📍 <b>Погода по районам</b>\nВыберите область, Республику Каракалпакстан или город Ташкент:', pickD: r => `📍 <b>${esc(r)}</b>\nВыберите район или город:`, search: '🔎 Поиск',
+    searchAsk: '🔎 Напишите название района или города (по-русски или по-узбекски).', found: 'Найдено:', notFound: 'Ничего не найдено. Попробуйте другое написание или выберите область.',
+    noData: '⚠️ Прогноз по районам сейчас недоступен: данные модели не загрузились. Попробуйте через несколько минут.', b: { s48: '📝 Метеосводка 48 ч', h72: '🕒 72 часа', d7: '📅 7 дней', d14: '📆 14 дней', mg: '📊 Метеограмма', pr: '🌧 Осадки', wd: '💨 Ветер', fg: '🌫 Туман и видимость', sn: '❄️ Снежный покров', save: '⭐ Сохранить', saved: '⭐ Сохранено ✓', daily: '🔔 Ежедневный прогноз', toPlace: '📍 К карточке' },
+    centre: 'Прогноз для центра', model: 'модельные значения, не наблюдения', at: 'На', feels: 'ощущается', dayTo: 'Днём до', nightTo: 'ночью до', tmrDay: 'Завтра днём до',
+    wind: 'Ветер', gust: 'порывы до', hum: 'Влажность', pres: 'Давление на уровне моря', mmhg: 'мм рт. ст.', cloud: 'Облачность', low: 'нижняя', prDay: 'Осадки за сегодня', none: 'нет',
+    snow: 'Снежный покров', cm: 'см', mm: 'мм', ms: 'м/с', hpa: 'гПа', src: 'Модель ECMWF IFS', run: 'прогон', upd: 'обновлено', old: '⚠️ Новые данные модели задерживаются — показан последний доступный прогноз.',
+    note: '<i>Материал подготовлен Osmon на основе численных метеорологических моделей и не является официальным прогнозом Узгидромета. За официальной информацией обращайтесь в Узгидромет.</i>',
+    favHead: '⭐ <b>Мои места</b>', favNone: 'Сохранённых мест пока нет. Откройте «📍 Погода по районам», выберите район и нажмите «⭐ Сохранить».', favMain: '✅ основное', makeMain: 'Сделать основным', del: '✖',
+    favNote: 'Основное место используется для /today, /tomorrow и ежедневного прогноза.', dailyFor: n => `Ежедневный прогноз придёт для: <b>${esc(n)}</b> (основное место).`,
+    tmr: 'Погода на завтра', periods: { night: 'Ночь', morning: 'Утро', day: 'День', evening: 'Вечер' }, chooseFirst: 'Сначала выберите место: «📍 Погода по районам» → район → «⭐ Сохранить».',
+    pr: { head: '🌧 <b>Осадки</b>', h72: 'Ближайшие 72 часа:', d7: 'По дням (7 дней):', rain: 'дождь', snow: 'снег', mix: 'дождь со снегом', no: 'без осадков', max3: 'макс. за 3 ч' },
+    wd: { head: '💨 <b>Ветер</b>', note: 'Сильный ветер — от 15 м/с (оценка модели, не штормовое предупреждение).' },
+    fg: { head: '🌫 <b>Туман и видимость</b> · расчётная оценка', none: 'По модели риска тумана в ближайшие 72 часа нет.', how: 'Видимость оценена по температуре, точке росы, ветру и нижней облачности (метод FSL); модель IFS видимость не выдаёт. Это не наблюдения.', lv: ['высокий (< 200 м)', 'повышенный (< 500 м)', 'умеренный (< 1 км)'] },
+    sn: { head: '❄️ <b>Снежный покров</b>', now: 'Сейчас (модель)', fall: 'Снегопад по дням (водный эквивалент)', no: 'Снежного покрова нет и снегопада не ожидается.', depth: 'высота' } },
+  uz: { pick: '📍 <b>Tumanlar bo‘yicha ob-havo</b>\nViloyatni, Qoraqalpog‘iston Respublikasini yoki Toshkent shahrini tanlang:', pickD: r => `📍 <b>${esc(r)}</b>\nTuman yoki shaharni tanlang:`, search: '🔎 Qidirish',
+    searchAsk: '🔎 Tuman yoki shahar nomini yozing (o‘zbekcha yoki ruscha).', found: 'Topildi:', notFound: 'Hech narsa topilmadi. Boshqacha yozib ko‘ring yoki viloyatni tanlang.',
+    noData: '⚠️ Tumanlar bo‘yicha prognoz hozir mavjud emas: model ma’lumotlari yuklanmadi. Bir necha daqiqadan so‘ng urinib ko‘ring.', b: { s48: '📝 48 soatlik svodka', h72: '🕒 72 soat', d7: '📅 7 kun', d14: '📆 14 kun', mg: '📊 Meteogramma', pr: '🌧 Yog‘in', wd: '💨 Shamol', fg: '🌫 Tuman va ko‘rinish', sn: '❄️ Qor qoplami', save: '⭐ Saqlash', saved: '⭐ Saqlandi ✓', daily: '🔔 Kundalik prognoz', toPlace: '📍 Kartaga' },
+    centre: 'Prognoz markaz uchun', model: 'model qiymatlari, kuzatuv emas', at: 'Soat', feels: 'his qilinadi', dayTo: 'Kunduzi', nightTo: 'kechasi', tmrDay: 'Ertaga kunduzi',
+    wind: 'Shamol', gust: 'kuchayishi', hum: 'Namlik', pres: 'Dengiz sathidagi bosim', mmhg: 'mm sim. ust.', cloud: 'Bulutlilik', low: 'past', prDay: 'Bugungi yog‘in', none: 'yo‘q',
+    snow: 'Qor qoplami', cm: 'sm', mm: 'mm', ms: 'm/s', hpa: 'gPa', src: 'ECMWF IFS modeli', run: 'hisob', upd: 'yangilandi', old: '⚠️ Modelning yangi ma’lumotlari kechikmoqda — oxirgi mavjud prognoz ko‘rsatilgan.',
+    note: '<i>Material Osmon tomonidan sonli meteorologik modellar asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy ma’lumot uchun O‘zgidrometga murojaat qiling.</i>',
+    favHead: '⭐ <b>Mening joylarim</b>', favNone: 'Saqlangan joylar hozircha yo‘q. «📍 Tumanlar bo‘yicha ob-havo»ni oching, tumanni tanlang va «⭐ Saqlash»ni bosing.', favMain: '✅ asosiy', makeMain: 'Asosiy qilish', del: '✖',
+    favNote: 'Asosiy joy /today, /tomorrow va kundalik prognoz uchun ishlatiladi.', dailyFor: n => `Kundalik prognoz quyidagi joy uchun keladi: <b>${esc(n)}</b> (asosiy joy).`,
+    tmr: 'Ertangi ob-havo', periods: { night: 'Tun', morning: 'Ertalab', day: 'Kunduz', evening: 'Kechqurun' }, chooseFirst: 'Avval joyni tanlang: «📍 Tumanlar bo‘yicha ob-havo» → tuman → «⭐ Saqlash».',
+    pr: { head: '🌧 <b>Yog‘in</b>', h72: 'Yaqin 72 soat:', d7: 'Kunlar bo‘yicha (7 kun):', rain: 'yomg‘ir', snow: 'qor', mix: 'qor aralash yomg‘ir', no: 'yog‘insiz', max3: '3 soatda maks.' },
+    wd: { head: '💨 <b>Shamol</b>', note: 'Kuchli shamol — 15 m/s dan (model bahosi, bo‘ron ogohlantirishi emas).' },
+    fg: { head: '🌫 <b>Tuman va ko‘rinish</b> · hisob-kitob bahosi', none: 'Model bo‘yicha yaqin 72 soatda tuman xavfi yo‘q.', how: 'Ko‘rinish harorat, shudring nuqtasi, shamol va past bulutlilik bo‘yicha baholangan (FSL usuli); IFS modeli ko‘rinishni bermaydi. Bu kuzatuv emas.', lv: ['yuqori (< 200 m)', 'oshgan (< 500 m)', 'o‘rtacha (< 1 km)'] },
+    sn: { head: '❄️ <b>Qor qoplami</b>', now: 'Hozir (model)', fall: 'Kunlar bo‘yicha qor yog‘ishi (suv ekvivalenti)', no: 'Qor qoplami yo‘q va qor yog‘ishi kutilmaydi.', depth: 'balandligi' } },
+};
+const DIRS = { ru: ['северный', 'северо-восточный', 'восточный', 'юго-восточный', 'южный', 'юго-западный', 'западный', 'северо-западный'], uz: ['shimoliy', 'shimoli-sharqiy', 'sharqiy', 'janubi-sharqiy', 'janubiy', 'janubi-g‘arbiy', 'g‘arbiy', 'shimoli-g‘arbiy'] };
+const WDN = { ru: ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'], uz: ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'] };
+const dg = t => { const r = Math.round(t); return r === 0 ? '0°' : r > 0 ? `+${r}°` : `−${-r}°`; };
+const n1 = x => String(Math.round(x * 10) / 10).replace('.', ',');
+const locMs = s => Date.parse(s + ':00Z') - TZ * 3600e3;          // a local «YYYY-MM-DDTHH:MM» of the series → UTC ms
+const ldate = (ms, L) => { const d = new Date(ms + TZ * 3600e3); return L === 'ru' ? `${d.getUTCDate()} ${DATE.ru[d.getUTCMonth()]}` : `${d.getUTCDate()}-${DATE.uz[d.getUTCMonth()]}`; };
+const lhm = ms => { const d = new Date(ms + TZ * 3600e3), z = n => String(n).padStart(2, '0'); return `${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; };
+function vis(T, Td, W, LC) {   // FSL visibility estimate (m) — the same method as the fog product
+  const es = x => 6.112 * Math.exp(17.62 * x / (243.12 + x)), RH = Math.min(100, Math.max(1, 100 * es(Td) / es(T)));
+  let v = 1609 * 6000 * (T - Td) / Math.pow(RH, 1.75); if (W > 3) v *= 1 + (W - 3); v = Math.min(20000, Math.max(30, v));
+  if (LC >= 80 && RH >= 95 && W <= 2) v = Math.min(v, 900); return v;
+}
+function skyKind(C, P, S, pt, hours, v, T) {
+  if (P >= 0.3) { if (pt === 3 || pt === 12) return 'frz'; if (pt === 8) return 'hail'; if (S >= 0.7 * P) return 'snow'; if (S >= 0.2 * P || pt === 6 || pt === 7) return 'sleet'; return P / hours < 0.08 && C >= 80 ? 'drizzle' : 'rain'; }
+  if (v != null && v < 1000) return T < 0 ? 'ffog' : 'fog'; if (v != null && v < 5000) return 'haze';
+  return C < 15 ? 'clear' : C < 40 ? 'few' : C < 70 ? 'partly' : C < 90 ? 'cloudy' : 'overcast';
+}
+const SKYN = { ru: { clear: '☀️ Ясно', few: '🌤 Малооблачно', partly: '⛅ Переменная облачность', cloudy: '☁️ Облачно', overcast: '☁️ Пасмурно', rain: '🌧 Дождь', drizzle: '🌦 Морось', snow: '🌨 Снег', sleet: '🌨 Мокрый снег', frz: '🧊 Ледяной дождь', hail: '🌨 Ледяная крупа', fog: '🌫 Туман (расчётный)', ffog: '🌫 Замерзающий туман (расчётный)', haze: '🌫 Дымка (расчётная)' },
+  uz: { clear: '☀️ Ochiq havo', few: '🌤 Kam bulutli', partly: '⛅ Qisman bulutli', cloudy: '☁️ Bulutli', overcast: '☁️ Bulutli', rain: '🌧 Yomg‘ir', drizzle: '🌦 Mayda yomg‘ir', snow: '🌨 Qor', sleet: '🌨 Qor aralash yomg‘ir', frz: '🧊 Muzli yomg‘ir', hail: '🌨 Do‘l', fog: '🌫 Tuman (hisobiy)', ffog: '🌫 Muzlovchi tuman (hisobiy)', haze: '🌫 G‘ubor (hisobiy)' } };
+function feels(T, W) { const v = W * 3.6; return T <= 10 && v > 4.8 ? 13.12 + 0.6215 * T - 11.37 * Math.pow(v, 0.16) + 0.3965 * T * Math.pow(v, 0.16) : T; }
+const nowIdx = S => { const t = Date.now(); let j = 0, b = 1e15; S.t.forEach((s, i) => { const d = Math.abs(locMs(s) - t); if (d < b) { b = d; j = i; } }); return j; };
+function footerLine(meta, L) {
+  const D = DT[L], run = Date.parse(meta.run), made = Date.parse(meta.made), res = meta.res === '0p1' ? '0,1°' : (L === 'ru' ? '0,25° (резервная сетка)' : '0,25° (zaxira to‘ri)');
+  const z = n => String(n).padStart(2, '0'), r = new Date(run);
+  return `<i>${D.src} ${res} · ${D.run} ${ldate(run - TZ * 3600e3 + TZ * 3600e3, L)} ${z(r.getUTCHours())} UTC · ${D.upd} ${ldate(made, L)} ${lhm(made)}</i>` + (Date.now() - made > 30 * 3600e3 ? '\n' + D.old : '');
+}
+export function cardText(P, meta, L) {
+  const D = DT[L], S = P.series, j = nowIdx(S), t = locMs(S.t[j]), T = S.T[j], W = S.W[j];
+  const loc = new Date(Date.now() + TZ * 3600e3), today = loc.toISOString().slice(0, 10), h = loc.getUTCHours();
+  const inWin = (i, a, b) => { const x = locMs(S.t[i]); return x > a && x <= b; };
+  const base = Date.parse(today + 'T00:00:00Z') - TZ * 3600e3, dayStart = base + (h < 18 ? 0 : 864e5);
+  const dayIx = S.t.map((_, i) => i).filter(i => inWin(i, dayStart + 9 * 3600e3, dayStart + 21 * 3600e3) && S.TX[i] != null);
+  const nightIx = S.t.map((_, i) => i).filter(i => inWin(i, dayStart + 21 * 3600e3, dayStart + 33 * 3600e3) && S.TN[i] != null);
+  const tx = dayIx.length ? Math.max(...dayIx.map(i => S.TX[i])) : null, tn = nightIx.length ? Math.min(...nightIx.map(i => S.TN[i])) : null;
+  const pToday = S.t.reduce((a, s, i) => a + (s.slice(0, 10) === today ? S.P[i] : 0), 0), sToday = S.t.reduce((a, s, i) => a + (s.slice(0, 10) === today ? S.S[i] : 0), 0);
+  const v = vis(T, S.Td[j], W, S.LC[j]), k = skyKind(S.C[j], S.P[j] || 0, S.S[j] || 0, S.pt[j], 3, v, T), dir = DIRS[L][Math.round(((S.D[j] || 0) % 360) / 45) % 8];
+  const lines = [`📍 <b>${esc(P.name[L])}</b>`, `<i>${D.centre}: ${esc(P.centre[L])} (${n1(P.lat)}°, ${n1(P.lon)}°, ${P.elev} ${L === 'ru' ? 'м' : 'm'}) — ${D.model}</i>`, '',
+    `🌡 ${D.at} ${lhm(t)} (${ldate(t, L)}): <b>${dg(T)}</b>, ${D.feels} ${dg(feels(T, W))}`, SKYN[L][k],
+    ...(tx != null && tn != null ? [`↕️ ${h < 18 ? D.dayTo : D.tmrDay} ${dg(tx)}, ${D.nightTo} ${dg(tn)}`] : []),
+    `💨 ${D.wind} ${Math.round(W)} ${D.ms}, ${dir}${S.G[j] != null ? `, ${D.gust} ${Math.round(S.G[j])} ${D.ms}` : ''}`,
+    `💧 ${D.hum} ${S.RH[j]} %`, `🧭 ${D.pres}: ${Math.round(S.MSL[j])} ${D.hpa} (${Math.round(S.MSL[j] * 0.75006)} ${D.mmhg})`,
+    `☁️ ${D.cloud} ${S.C[j]} % (${D.low} ${S.LC[j]} %)`,
+    `🌧 ${D.prDay}: ${n1(pToday)} ${D.mm}${pToday >= 0.1 ? (sToday >= 0.7 * pToday ? ` (${DT[L].pr.snow})` : sToday >= 0.2 * pToday ? ` (${DT[L].pr.mix})` : ` (${DT[L].pr.rain})`) : ''}`,
+    `❄️ ${D.snow}: ${S.SD[j] >= 1 ? `${S.SD[j]} ${D.cm}` : D.none}`, '', footerLine(meta, L), D.note];
+  return lines.join('\n');
+}
+function cardKb(L, id, saved) {
+  const B = DT[L].b, c = k => b(B[k], `Dk:${L}:${id}:${k}`);
+  return [[c('h72'), c('d7'), c('d14')], [c('mg'), c('pr')], [c('wd'), c('fg')], [c('sn'), c('s48')], [b(saved ? B.saved : B.save, `Ds:${L}:${id}`), b(B.daily, `Dd:${L}:${id}`)], nav(L, `Dr:${L}:${id.split('-')[0]}`)];
+}
+function h72Text(P, meta, L) {
+  const S = P.series, j = nowIdx(S), out = [`🕒 <b>${esc(P.name[L])}</b> · ${L === 'ru' ? '72 часа, шаг 3 часа' : '72 soat, qadam 3 soat'}`]; let cur = '';
+  for (let i = j; i < Math.min(S.t.length, j + 25); i++) {
+    const t = locMs(S.t[i]), d = S.t[i].slice(0, 10);
+    if (d !== cur) { cur = d; const w = new Date(t + TZ * 3600e3).getUTCDay(); out.push(`\n<b>${WDN[L][w][0].toUpperCase() + WDN[L][w].slice(1)}, ${ldate(t, L)}</b>`); }
+    const k = skyKind(S.C[i], S.P[i], S.S[i], S.pt[i], 3, vis(S.T[i], S.Td[i], S.W[i], S.LC[i]), S.T[i]);
+    out.push(`${lhm(t)}  ${dg(S.T[i])}  ${SKYN[L][k].split(' ')[0]} ${S.P[i] >= 0.1 ? n1(S.P[i]) + ' ' + DT[L].mm + ', ' : ''}${Math.round(S.W[i])} ${DT[L].ms}`);
+  }
+  return out.join('\n') + '\n\n' + footerLine(meta, L);
+}
+function prText(P, meta, L) {
+  const D = DT[L], S = P.series, j = nowIdx(S), by = {};
+  for (let i = j + 1; i < Math.min(S.t.length, j + 25); i++) { const d = S.t[i].slice(0, 10); const o = by[d] || (by[d] = { p: 0, s: 0, mx: 0, t: locMs(S.t[i]) }); o.p += S.P[i]; o.s += S.S[i]; o.mx = Math.max(o.mx, S.P[i]); }
+  const typ = (p, s) => p < 0.1 ? D.pr.no : s >= 0.7 * p ? D.pr.snow : s >= 0.2 * p ? D.pr.mix : D.pr.rain;
+  const a = Object.values(by).map(o => `• ${ldate(o.t, L)}: ${n1(o.p)} ${D.mm} — ${typ(o.p, o.s)}${o.mx >= 0.1 ? ` (${D.pr.max3} ${n1(o.mx)})` : ''}`);
+  const b7 = P.days.slice(0, 7).map(d => `• ${ldate(Date.parse(d.d + 'T12:00:00Z') - TZ * 3600e3, L)}: ${n1(d.p)} ${D.mm}${d.p >= 0.1 ? ' — ' + typ(d.p, d.s) : ''}`);
+  return `${D.pr.head} · ${esc(P.name[L])}\n\n${D.pr.h72}\n${a.join('\n')}\n\n${D.pr.d7}\n${b7.join('\n')}\n\n${footerLine(meta, L)}`;
+}
+function wdText(P, meta, L) {
+  const D = DT[L], S = P.series, j = nowIdx(S), by = {};
+  for (let i = j; i < Math.min(S.t.length, j + 25); i++) { const d = S.t[i].slice(0, 10); const o = by[d] || (by[d] = { w: 0, g: 0, dir: 0, t: locMs(S.t[i]) }); if (S.W[i] > o.w) { o.w = S.W[i]; o.dir = S.D[i]; } o.g = Math.max(o.g, S.G[i] || 0); }
+  const a = Object.values(by).map(o => `• ${ldate(o.t, L)}: ${L === 'ru' ? 'до' : 'gacha'} ${Math.round(o.w)} ${D.ms}, ${DIRS[L][Math.round((o.dir % 360) / 45) % 8]}, ${D.gust} ${Math.round(o.g)} ${D.ms}${o.w >= 15 || o.g >= 20 ? ' ⚠️' : ''}`);
+  return `${D.wd.head} · ${esc(P.name[L])}\n${a.join('\n')}\n\n<i>${D.wd.note}</i>\n\n${footerLine(meta, L)}`;
+}
+function fgText(P, meta, L) {
+  const D = DT[L], S = P.series, j = nowIdx(S), out = [];
+  for (let i = j; i < Math.min(S.t.length, j + 25); i++) {
+    if (P.elev > 2000) break; const v = vis(S.T[i], S.Td[i], S.W[i], S.LC[i]); const lv = v < 200 ? 0 : v < 500 ? 1 : v < 1000 ? 2 : -1;
+    if (lv >= 0) out.push(`• ${ldate(locMs(S.t[i]), L)} ${lhm(locMs(S.t[i]))}: ${L === 'ru' ? 'риск' : 'xavf'} ${D.fg.lv[lv]}, ~${v < 1000 ? Math.round(v / 50) * 50 + ' m' : ''}`.replace(/, ~$/, ''));
+  }
+  return `${D.fg.head} · ${esc(P.name[L])}\n\n${out.length ? out.join('\n') : D.fg.none}\n\n<i>${D.fg.how}</i>\n\n${footerLine(meta, L)}`;
+}
+function snText(P, meta, L) {
+  const D = DT[L], S = P.series, j = nowIdx(S), dd = P.days.slice(0, 7);
+  if (S.SD[j] < 1 && dd.every(d => d.s < 0.1 && d.sd < 1)) return `${D.sn.head} · ${esc(P.name[L])}\n\n${D.sn.no}\n\n${footerLine(meta, L)}`;
+  const a = dd.map(d => `• ${ldate(Date.parse(d.d + 'T12:00:00Z') - TZ * 3600e3, L)}: ${n1(d.s)} ${D.mm} · ${D.sn.depth} ${d.sd} ${D.cm}`);
+  return `${D.sn.head} · ${esc(P.name[L])}\n${D.sn.now}: ${S.SD[j]} ${D.cm}\n\n${D.sn.fall}:\n${a.join('\n')}\n\n${footerLine(meta, L)}`;
+}
+export function tomorrowText(P, meta, L) {
+  const D = DT[L], S = P.series, loc = new Date(Date.now() + TZ * 3600e3 + 864e5), d = loc.toISOString().slice(0, 10);
+  const per = [['night', 0, 6], ['morning', 6, 12], ['day', 12, 18], ['evening', 18, 24]].map(([k, a, z]) => {
+    const ix = S.t.map((s, i) => i).filter(i => S.t[i].slice(0, 10) === d && +S.t[i].slice(11, 13) >= a && +S.t[i].slice(11, 13) < z); if (!ix.length) return null;
+    const T = ix.map(i => S.T[i]), p = ix.reduce((x, i) => x + S.P[i], 0), s = ix.reduce((x, i) => x + S.S[i], 0), C = ix.reduce((x, i) => x + S.C[i], 0) / ix.length;
+    return `${D.periods[k]}: ${dg(Math.min(...T))}…${dg(Math.max(...T))}, ${SKYN[L][skyKind(C, p, s, null, 6, null, 0)].replace(/ \(.+\)/, '')}${p >= 0.1 ? `, ${n1(p)} ${D.mm}` : ''}, ${Math.round(Math.max(...ix.map(i => S.W[i])))} ${D.ms}`;
+  }).filter(Boolean);
+  const day = P.days.find(x => x.d === d);
+  return `🌤 <b>${D.tmr} · ${esc(P.name[L])}</b>, ${ldate(Date.parse(d + 'T12:00:00Z') - TZ * 3600e3, L)}\n${day ? `↕️ ${dg(day.tmin)} … ${dg(day.tmax)}, ${n1(day.p)} ${D.mm}\n` : ''}\n${per.join('\n')}\n\n${footerLine(meta, L)}\n${D.note}`;
+}
+
+// «Профессиональная метеосводка Osmon» (approved 23.12.2026): the next 48 hours as ONE text message — the brand header, the period (UTC+5), the period's
+// min / max, the precipitation total, the strongest wind and gusts, the dates in bold, a compact monospaced 3-hourly list (time, icon, temperature, and
+// a short note only for real precipitation or dangerous values), an analytical comment as a quote, written from the numbers only, the source line.
+const ICO = { clear: ['☀️', '🌙'], few: ['🌤', '🌙'], partly: ['⛅', '☁️'], cloudy: ['☁️', '☁️'], overcast: ['☁️', '☁️'], rain: ['🌧', '🌧'], drizzle: ['🌦', '🌧'], snow: ['🌨', '🌨'],
+  sleet: ['🌨', '🌨'], frz: ['🧊', '🧊'], hail: ['🌨', '🌨'], fog: ['🌫', '🌫'], ffog: ['🌫', '🌫'], haze: ['🌫', '🌫'] };
+const S48 = {
+  ru: { t: 'Прогноз на 48 часов', range: 'Температура', pr: 'Осадки', wind: 'Ветер', gust: 'порывы', ms: 'м/с', mm: 'мм', zero: 'без осадков', src: 'Источник: ECMWF Open Data · модель ECMWF IFS',
+    run: 'прогон', upd: 'обновлено', res2: '0,25° (резервная сетка)', note: 'Материал подготовлен Osmon на основе численных метеорологических моделей и не является официальным прогнозом Узгидромета.',
+    c: { warm: d => `Потепление: дневной максимум растёт с ${d[0]} до ${d[1]}.`, cool: d => `Похолодание: дневной максимум снижается с ${d[0]} до ${d[1]}.`, steady: 'Температура без больших изменений.',
+      frost: t => `Ночью мороз до ${t}.`, dry: 'Осадков не ожидается.', wet: (x, k) => `Осадки ${x} мм — ${k}.`, kinds: { rain: 'дождь', snow: 'снег', mix: 'дождь со снегом' },
+      windS: (w, g) => `Сильный ветер до ${w} м/с${g ? `, порывы до ${g} м/с` : ''}.`, windL: 'Ветер слабый.', fog: n => `Возможен туман (расчётная оценка) — ${n}.`, ice: 'Возможен гололёд: осадки при отрицательной температуре.' },
+    b7: '📅 Прогноз на 7 дней' },
+  uz: { t: '48 soatlik prognoz', range: 'Harorat', pr: 'Yog‘in', wind: 'Shamol', gust: 'kuchayishi', ms: 'm/s', mm: 'mm', zero: 'yog‘insiz', src: 'Manba: ECMWF Open Data · ECMWF IFS modeli',
+    run: 'hisob', upd: 'yangilandi', res2: '0,25° (zaxira to‘ri)', note: 'Material Osmon tomonidan sonli meteorologik modellar asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi.',
+    c: { warm: d => `Iliqlashish: kunduzgi maksimum ${d[0]} dan ${d[1]} gacha ko‘tariladi.`, cool: d => `Sovish: kunduzgi maksimum ${d[0]} dan ${d[1]} gacha pasayadi.`, steady: 'Harorat katta o‘zgarishsiz.',
+      frost: t => `Kechasi ${t} gacha sovuq.`, dry: 'Yog‘in kutilmaydi.', wet: (x, k) => `Yog‘in ${x} mm — ${k}.`, kinds: { rain: 'yomg‘ir', snow: 'qor', mix: 'qor aralash yomg‘ir' },
+      windS: (w, g) => `Kuchli shamol ${w} m/s gacha${g ? `, kuchayishi ${g} m/s gacha` : ''}.`, windL: 'Shamol kuchsiz.', fog: n => `Tuman ehtimoli bor (hisobiy baho) — ${n}.`, ice: 'Muzlash ehtimoli: manfiy haroratda yog‘in.' },
+    b7: '📅 7 kunlik prognoz' },
+};
+export function summary48(P, meta, L) {
+  const X = S48[L], S = P.series, j = nowIdx(S), ix = []; for (let i = j; i < S.t.length && i <= j + 16; i++) ix.push(i);
+  const T = ix.map(i => S.T[i]), lo = Math.min(...T), hi = Math.max(...T), pr = ix.slice(1).reduce((a, i) => a + S.P[i], 0), sn = ix.slice(1).reduce((a, i) => a + S.S[i], 0);
+  const wmax = Math.max(...ix.map(i => S.W[i])), gmax = Math.max(...ix.map(i => S.G[i] || 0)), t0 = locMs(S.t[ix[0]]), t1 = locMs(S.t[ix[ix.length - 1]]);
+  const pad = v => dg(v).padStart(4, ' '), out = [`<b>OSMON · ${esc(P.name[L])}</b>`, `<b>${X.t}</b>`, `${ldate(t0, L)} ${lhm(t0)} — ${ldate(t1, L)} ${lhm(t1)} (UTC+5)`, '',
+    `🌡 ${X.range}: ${dg(lo)} … ${dg(hi)}`, `🌧 ${X.pr}: ${pr >= 0.1 ? `${n1(pr)} ${X.mm}` : X.zero}`, `💨 ${X.wind}: ${L === 'ru' ? 'до' : ''} ${Math.round(wmax)} ${X.ms}${gmax ? `, ${X.gust} ${Math.round(gmax)} ${X.ms}` : ''}`.replace('  ', ' ')];
+  let cur = '', fogN = 0, ice = false;
+  for (const i of ix) {
+    const t = locMs(S.t[i]), d = S.t[i].slice(0, 10), hr = +S.t[i].slice(11, 13), night = hr >= 18 || hr < 6;
+    if (d !== cur) { cur = d; const w = new Date(t + TZ * 3600e3).getUTCDay(); out.push('', `<b>${WDN[L][w][0].toUpperCase() + WDN[L][w].slice(1)}, ${ldate(t, L)}</b>`); }
+    const v = vis(S.T[i], S.Td[i], S.W[i], S.LC[i]), k = skyKind(S.C[i], S.P[i], S.S[i], S.pt[i], 3, P.elev > 2000 ? null : v, S.T[i]);
+    if (v < 1000 && P.elev <= 2000) fogN++; if (S.P[i] >= 0.3 && S.T[i] <= 0 && S.S[i] < 0.7 * S.P[i]) ice = true;
+    const extra = [S.P[i] >= 1 ? `${n1(S.P[i])} ${X.mm}` : '', S.W[i] >= 15 || (S.G[i] || 0) >= 20 ? `💨 ${Math.round(S.W[i])}/${Math.round(S.G[i] || 0)} ${X.ms}` : ''].filter(Boolean).join(' · ');
+    out.push(`<code>${lhm(t)} ${pad(S.T[i])}</code> ${ICO[k][night ? 1 : 0]}${extra ? ' ' + extra : ''}`);
+  }
+  // the comment: from the numbers above only
+  const C = X.c, days = {}; for (const i of ix) { const d = S.t[i].slice(0, 10); (days[d] = days[d] || []).push(S.T[i]); }
+  const dmax = Object.values(days).filter(a => a.length >= 4).map(a => Math.max(...a)), com = [];
+  if (dmax.length >= 2) { const dd = dmax[dmax.length - 1] - dmax[0]; com.push(dd >= 3 ? C.warm([dg(dmax[0]), dg(dmax[dmax.length - 1])]) : dd <= -3 ? C.cool([dg(dmax[0]), dg(dmax[dmax.length - 1])]) : C.steady); }
+  if (lo < 0) com.push(C.frost(dg(lo)));
+  com.push(pr < 0.1 ? C.dry : C.wet(n1(pr), sn >= 0.7 * pr ? C.kinds.snow : sn >= 0.2 * pr ? C.kinds.mix : C.kinds.rain));
+  if (ice) com.push(C.ice);
+  com.push(wmax >= 15 || gmax >= 20 ? C.windS(Math.round(wmax), Math.round(gmax)) : wmax < 5 ? C.windL : '');
+  if (fogN) com.push(C.fog(L === 'ru' ? `${fogN * 3} ч из 48` : `48 soatdan ${fogN * 3} soat`));
+  const run = new Date(Date.parse(meta.run)), z = n => String(n).padStart(2, '0'), made = Date.parse(meta.made);
+  out.push('', `<blockquote>${com.filter(Boolean).join(' ')}</blockquote>`,
+    `<i>${X.src} ${meta.res === '0p1' ? '0,1°' : X.res2} · ${X.run} ${z(run.getUTCDate())}.${z(run.getUTCMonth() + 1)} ${z(run.getUTCHours())} UTC · ${X.upd} ${ldate(made, L)} ${lhm(made)}</i>`,
+    `<i>${X.note}</i>`, '📣 @osmon_obhavo');
+  return out.join('\n');
+}
+
+async function favs(env, chat) { return (await qa(env, 'SELECT pid, main FROM favs WHERE chat_id = ?1 ORDER BY main DESC, added', chat)) || []; }
+async function mainPlace(env, chat) { const f = await favs(env, chat); return f.length ? (f.find(x => x.main === 1) || f[0]).pid : null; }
+async function placeName(env, id, L) { const I = await dIndex(env); for (const r of (I && I.regions) || []) for (const p of r.places) if (p.id === id) return p[L]; return id; }
+export async function districtView(env, chat, L, k, p, mid, isMedia) {
+  const D = DT[L], X = T[L], go = m => show(env, chat, L, m, isMedia ? 0 : mid), err = () => go({ text: D.noData, kb: [nav(L, `h:${L}`)] });
+  if (k === 'D') { const I = await dIndex(env); if (!I) return err(); const rows = []; const R = I.regions.filter(r => r.places.length);
+    for (let i = 0; i < R.length; i += 2) rows.push(R.slice(i, i + 2).map(r => b(r[L], `Dr:${L}:${r.id}`)));
+    return go({ text: D.pick, kb: [...rows, [b(D.search, `Dq:${L}`)], nav(L, `h:${L}`)] }); }
+  if (k === 'Dq') { await qr(env, 'UPDATE users SET mode = ?2 WHERE chat_id = ?1', chat, 'search:' + L); return go({ text: D.searchAsk, kb: [nav(L, `D:${L}`)] }); }
+  if (k === 'Dr') { const I = await dIndex(env); if (!I) return err(); const r = I.regions.find(x => x.id === p[2]); if (!r) return districtView(env, chat, L, 'D', p, mid, isMedia);
+    const rows = []; for (let i = 0; i < r.places.length; i += 2) rows.push(r.places.slice(i, i + 2).map(x => b(x[L], `Dp:${L}:${x.id}`)));
+    return go({ text: D.pickD(r[L]), kb: [...rows, nav(L, `D:${L}`)] }); }
+  const id = p[2], got = await dPlace(env, id); if (!got || !got.p) return err(); const P = got.p, meta = got.meta;
+  await qr(env, 'INSERT INTO uses (day, k, n) VALUES (?1, ?2, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1', tday(Date.now()), 'district:' + id);
+  const saved = !!(await q1(env, 'SELECT 1 AS x FROM favs WHERE chat_id = ?1 AND pid = ?2', chat, id));
+  if (k === 'Dp') return go({ text: cardText(P, meta, L), kb: cardKb(L, id, saved) });
+  if (k === 'Ds') { if (saved) await qr(env, 'DELETE FROM favs WHERE chat_id = ?1 AND pid = ?2', chat, id);
+    else { const n = (await favs(env, chat)).length; await qr(env, 'INSERT OR IGNORE INTO favs (chat_id, pid, main, added) VALUES (?1, ?2, ?3, ?4)', chat, id, n ? 0 : 1, iso()); }
+    return go({ text: cardText(P, meta, L), kb: cardKb(L, id, !saved) }); }
+  if (k === 'Dd') { if (!saved) await qr(env, 'INSERT OR IGNORE INTO favs (chat_id, pid, main, added) VALUES (?1, ?2, 0, ?3)', chat, id, iso());
+    await qr(env, 'UPDATE favs SET main = CASE WHEN pid = ?2 THEN 1 ELSE 0 END WHERE chat_id = ?1', chat, id);
+    const Pr = await getPrefs(env, chat); const m = notifMenu(L, 'daily', Pr); m.text = `${D.dailyFor(P.name[L])}\n\n${m.text}`; m.kb[m.kb.length - 1] = nav(L, `Dp:${L}:${id}`); return go(m); }
+  if (k === 'Dk') {
+    const kind = p[3], back = [[b(D.b.toPlace, `Dp:${L}:${id}`), b(X.home, `h:${L}`)]], ver = String(Date.parse(meta.made) / 1000 | 0), img = kk => `${DFC}/img/${id}_${kk}_${L}.jpg`;
+    const txt = s => tg(env, 'sendMessage', { chat_id: chat, text: s, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: back } });
+    const photo = async (kk, cap) => { tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' }); const url = img(kk), key = `fid:${url}:${ver}`, fid = await kv(env, key);
+      let r = await tg(env, 'sendPhoto', { chat_id: chat, photo: fid || `${url}?v=${ver}`, caption: cap, parse_mode: 'HTML', reply_markup: { inline_keyboard: back } });
+      if (!r.ok && fid) r = await tg(env, 'sendPhoto', { chat_id: chat, photo: `${url}?v=${ver}`, caption: cap, parse_mode: 'HTML', reply_markup: { inline_keyboard: back } });
+      if (r.ok && r.result.photo) await kv(env, key, r.result.photo.slice(-1)[0].file_id); else if (!r.ok) await txt(D.noData); return r; };
+    const nm = `<b>${esc(P.name[L])}</b>`;
+    if (kind === 'h72') { await photo('h72', `${nm} · ${D.b.h72.slice(3)}`); return txt(h72Text(P, meta, L)); }
+    if (kind === 'd7') return photo('d7', `${nm} · ${D.b.d7.slice(3)}`);
+    if (kind === 'mg') return photo('mg', `${nm} · ${D.b.mg.slice(3)}`);
+    if (kind === 'd14') { tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
+      const r = await album(env, chat, [img('d7'), img('w2')], `${nm} · ${D.b.d14.slice(3)}`, ver); if (!r.ok) return txt(D.noData); return txt(`${nm} · ${D.b.d14.slice(3)}\n${footerLine(meta, L)}`); }
+    if (kind === 's48') return tg(env, 'sendMessage', { chat_id: chat, text: summary48(P, meta, L), parse_mode: 'HTML', disable_web_page_preview: true,
+      reply_markup: { inline_keyboard: [[b(S48[L].b7, `Dk:${L}:${id}:d7`)], [b(X.back, `Dp:${L}:${id}`), b(X.home, `h:${L}`)]] } });
+    if (kind === 'pr') return txt(prText(P, meta, L));
+    if (kind === 'wd') return txt(wdText(P, meta, L));
+    if (kind === 'fg') return txt(fgText(P, meta, L));
+    if (kind === 'sn') return txt(snText(P, meta, L));
+  }
+  return go({ text: cardText(P, meta, L), kb: cardKb(L, id, saved) });
+}
+export async function favView(env, chat, L, k, p, mid, isMedia) {
+  const D = DT[L], go = m => show(env, chat, L, m, isMedia ? 0 : mid);
+  if (k === 'Fm') await qr(env, 'UPDATE favs SET main = CASE WHEN pid = ?2 THEN 1 ELSE 0 END WHERE chat_id = ?1', chat, p[2]);
+  if (k === 'Fx') { await qr(env, 'DELETE FROM favs WHERE chat_id = ?1 AND pid = ?2', chat, p[2]); const f = await favs(env, chat); if (f.length && !f.some(x => x.main === 1)) await qr(env, 'UPDATE favs SET main = 1 WHERE chat_id = ?1 AND pid = ?2', chat, f[0].pid); }
+  const f = await favs(env, chat); if (!f.length) return go({ text: `${D.favHead}\n${D.favNone}`, kb: [[b(T[L].m.districts, `D:${L}`)], nav(L, `h:${L}`)] });
+  const rows = []; for (const x of f) { const n = await placeName(env, x.pid, L); rows.push([b(`${x.main ? '✅ ' : '📍 '}${n}`, `Dp:${L}:${x.pid}`), ...(x.main ? [] : [b('✅', `Fm:${L}:${x.pid}`)]), b(D.del, `Fx:${L}:${x.pid}`)]); }
+  return go({ text: `${D.favHead}\n${D.favNote}`, kb: [...rows, [b(T[L].m.districts, `D:${L}`), b(NT[L].daily, `Nd:${L}`)], nav(L, `h:${L}`)] });
+}
+const fold = s => String(s || '').toLowerCase().replace(/[ʻ'`’‘]/g, '‘').replace(/ё/g, 'е').replace(/\s+(район|tumani|shahri|г\.)/g, '').trim();
+export async function searchPlaces(env, q) {
+  const I = await dIndex(env); if (!I) return null; const f = fold(q); if (f.length < 2) return [];
+  const out = []; for (const r of I.regions) for (const p of r.places) if (fold(p.ru).includes(f) || fold(p.uz).includes(f)) out.push({ ...p, region: r });
+  await qr(env, 'INSERT INTO searches (day, q, found, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(day, q) DO UPDATE SET n = n + 1', tday(Date.now()), q.slice(0, 60), out.length ? 1 : 0);
+  return out.slice(0, 12);
+}
+
 /* ---------- the database backup (owner only): every table → gzip JSON Lines to the owner, checked before sending ---------- */
 // the file: gzip JSON Lines — {"table", "schema"} then one {"t", "r"} line per row. Written as streams in PARTS: a part closes after ~50 MB of text
 // (Telegram takes a document up to 50 MB), so a table of big rows (the old bot's cached pictures) never fills the memory or one file.
@@ -952,8 +1216,8 @@ export async function onCallback(env, cb, answered = false) {
     if (k === 'f') return fogReply(env, chat, L);
     if (k === 'm') return mtnReply(env, chat, L);
     if (k === 'n' || k === 's') return todayReply(env, chat, L);
-    if (k === 'D') return go(menu(L, 'districts'));
-    if (k === 'F') return go(menu(L, 'favs'));
+    if (['D', 'Dq', 'Dr', 'Dp', 'Dk', 'Ds', 'Dd'].includes(k)) return districtView(env, chat, L, k, p, mid, isMedia);
+    if (['F', 'Fm', 'Fx'].includes(k)) return favView(env, chat, L, k, p, mid, isMedia);
     // notifications: every tap saves at once and redraws the same message
     if (k[0] === 'N' || k === 'Y') {
       const P = await getPrefs(env, chat);
@@ -1031,11 +1295,19 @@ export async function onMessage(env, m) {
     const r = await tg(env, 'sendPhoto', { chat_id: chat, photo: (await kv(env, 'fid:welcome')) || FILES.welcome(), caption: X.welcome(from.first_name || ''), parse_mode: 'HTML' });
     if (r.ok && r.result && r.result.photo) await kv(env, 'fid:welcome', r.result.photo.slice(-1)[0].file_id);
   }
-  if (cmd === 'today') return todayReply(env, chat, L);
-  if (cmd === 'tomorrow') return show(env, chat, L, menu(L, 'tomorrow'), 0);
+  if (cmd === 'today') { const mp = await mainPlace(env, chat); return mp ? districtView(env, chat, L, 'Dp', [null, L, mp], 0, true) : todayReply(env, chat, L); }
+  if (cmd === 'tomorrow') { const mp = await mainPlace(env, chat), got = mp && await dPlace(env, mp);
+    if (got && got.p) return show(env, chat, L, { text: tomorrowText(got.p, got.meta, L), kb: [[b(DT[L].b.toPlace, `Dp:${L}:${mp}`)], nav(L, `h:${L}`)] }, 0);
+    return show(env, chat, L, { text: `🌤 <b>${DT[L].tmr}</b>\n${DT[L].chooseFirst}`, kb: [[b(T[L].m.districts, `D:${L}`)], nav(L, `h:${L}`)] }, 0); }
   if (cmd === 'mountains') return mtnReply(env, chat, L);
-  if (cmd === 'region') return show(env, chat, L, menu(L, 'districts'), 0);
-  if (cmd === 'favorites') return show(env, chat, L, menu(L, 'favs'), 0);
+  if (cmd === 'region') return districtView(env, chat, L, 'D', [null, L], 0, true);
+  if (cmd === 'favorites') return favView(env, chat, L, 'F', [null, L], 0, true);
+  if (!cmd && text.trim().length >= 2) {   // a typed name: the search of districts and cities (also after «🔎 Поиск»)
+    if (urow && /^search:/.test(urow.mode || '')) await qr(env, 'UPDATE users SET mode = NULL WHERE chat_id = ?1', chat);
+    const f = await searchPlaces(env, text.trim());
+    if (f && f.length) return show(env, chat, L, { text: DT[L].found, kb: [...f.map(x => [b(`📍 ${x[L]} · ${x.region[L]}`, `Dp:${L}:${x.id}`)]), nav(L, `D:${L}`)] }, 0);
+    if (f || (urow && /^search:/.test(urow.mode || ''))) return show(env, chat, L, { text: DT[L].notFound, kb: [[b(T[L].m.districts, `D:${L}`)], nav(L, `h:${L}`)] }, 0);
+  }
   if (cmd === 'notifications') return show(env, chat, L, notifMenu(L, 'home', await getPrefs(env, chat)), 0);
   return afterAccess(env, chat, L, from, 0);   // /start and anything else: the main menu (or the category from a channel link)
 }
