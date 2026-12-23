@@ -126,6 +126,19 @@ def arctic_head(ctx, W, H, P, L, title, sub):
     A.logo(ctx, W - 160, 52, 1.0)
 
 
+def land_head(ctx, W, H, P, L, title, sub):
+    """the Arctic Blue header for the landscape meteogram: one low card — region, name, then the title and period on one line"""
+    import render_arctic as A
+    g = cairo.LinearGradient(0, 0, W * 0.3, H); g.add_color_stop_rgb(0, 0.90, 0.95, 0.99); g.add_color_stop_rgb(1, 0.95, 0.97, 0.99); ctx.set_source(g); ctx.paint()
+    ctx.save(); A.rrect(ctx, 16, 16, W - 32, 140, 24); ctx.clip()
+    hg = cairo.LinearGradient(16, 16, W - 16, 156); hg.add_color_stop_rgb(0, 0.80, 0.91, 0.98); hg.add_color_stop_rgb(1, 0.88, 0.95, 0.99); ctx.set_source(hg); ctx.paint()
+    ctx.arc(W + 60, 330, 380, 0, 2 * math.pi); ctx.set_source_rgba(1, 1, 1, 0.45); ctx.fill(); ctx.restore()
+    text(ctx, P['region'][L].upper(), 44, 50, 17, A.BLUE_T, True)
+    text(ctx, P['name'][L], 44, 96, 40, A.INK, True)
+    x = 44 + tw(ctx, title, 24, True); text(ctx, title, 44, 136, 24, A.BLUE_T, True); text(ctx, '  ·  ' + sub, x, 136, 18, A.SUB)
+    A.logo(ctx, W - 120, 28, 0.82)
+
+
 def footer(ctx, W, H, P, L, y):
     X = TX[L]; m = P['meta']; run = dt.datetime.fromisoformat(m['run'].replace('Z', '')); made = dt.datetime.fromisoformat(m['made'].replace('Z', '')) + dt.timedelta(hours=5)
     res = '0,1°' if m['res'] == '0p1' else f"0,25° ({X['res2']})"
@@ -191,20 +204,24 @@ def days14(P, L, path):
     Hf = y + 210; footer(ctx, W, Hf, P, L, Hf - 196); save_cropped(surf, W, Hf, path); return True
 
 
-def meteogram(P, L, path, arctic=False):
+def meteogram(P, L, path, arctic=False, land=False):
+    """land: the landscape page (the owner, 23.12.2026) — drawn at 1920 wide and saved ×1.25 (2400 px), the same 8 panels on one wide time axis"""
     X = TX[L]; S = P['pro']; n = len(S['t'])
     if n < 6: return False
-    W, H = 1080, 3000; surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); ctx = cairo.Context(surf)
+    SC = 1.25 if land else 1
+    W, H = (1920, 1500) if land else (1080, 3000); surf = cairo.ImageSurface(cairo.FORMAT_RGB24, int(W * SC), int(H * SC)); ctx = cairo.Context(surf); ctx.scale(SC, SC)
     ts = [dt.datetime.fromisoformat(t) for t in S['t']]; h = S['h']
     sub = f"{num(P['lat'], 2)}° N, {num(P['lon'], 2)}° E · {P['elev']} {X['m']} · {dname(ts[0].date(), L)} – {dname(ts[-1].date(), L)} · UTC+5"
-    if arctic: arctic_head(ctx, W, H, P, L, f"{X['mg']} · {X['period']}", sub)
+    if land: land_head(ctx, W, H, P, L, f"{X['mg']} · {X['period']}", sub)
+    elif arctic: arctic_head(ctx, W, H, P, L, f"{X['mg']} · {X['period']}", sub)
     else: ctx.set_source_rgb(*PAGE); ctx.paint(); brand_panel(ctx, W, P, L, f"{X['mg']} · {X['period']}", sub)
-    L0, R0 = 112, W - 44; t0, t1 = h[0], h[-1]; x = lambda hh: L0 + (hh - t0) / (t1 - t0) * (R0 - L0); xi = lambda i: x(h[i])
-    PAN = [('p1', 132), ('p2', 300), ('p3', 210), ('p4', 280), ('p5', 170), ('p6', 150), ('p7', 190), ('p8', 140)]
-    y = 330; boxes = {}
-    for k, hh in PAN: boxes[k] = (y + 34, y + 34 + hh); y += 34 + hh + 30
+    L0, R0 = (100, W - 36) if land else (112, W - 44); t0, t1 = h[0], h[-1]; x = lambda hh: L0 + (hh - t0) / (t1 - t0) * (R0 - L0); xi = lambda i: x(h[i])
+    if land: PAN = [('p1', 96), ('p2', 140), ('p3', 70), ('p4', 120), ('p5', 60), ('p6', 54), ('p7', 72), ('p8', 40)]; y, TS, GAP, C0 = 176, 26, 10, 168
+    else: PAN = [('p1', 132), ('p2', 300), ('p3', 210), ('p4', 280), ('p5', 170), ('p6', 150), ('p7', 190), ('p8', 140)]; y, TS, GAP, C0 = 330, 34, 30, 316
+    boxes = {}
+    for k, hh in PAN: boxes[k] = (y + TS, y + TS + hh); y += TS + hh + GAP
     top_all, bot_all = boxes['p1'][0], boxes['p8'][1]
-    card(ctx, 24, 316, W - 48, bot_all - 316 + 22, CARD, 22)
+    card(ctx, 16 if land else 24, C0, W - (32 if land else 48), bot_all - C0 + (14 if land else 22), CARD, 22)
     # day / night: night shaded across every panel; the days' full names over panel 1
     for i in range(n - 1):
         if ts[i].hour >= 18 or ts[i].hour < 6:
@@ -215,7 +232,8 @@ def meteogram(P, L, path, arctic=False):
         xa = xi(ix[0]) if ts[ix[0]].hour <= 3 else None
         if xa is not None: ctx.set_source_rgba(*NAVY, 0.30); ctx.rectangle(xa - 0.75, top_all - 6, 1.5, bot_all - top_all + 6); ctx.fill()
         xs = [xi(i) for i in ix]; xm = (min(xs) + max(xs)) / 2; span = max(xs) - min(xs)
-        if span > 80:
+        if land and span > 120: text(ctx, f"{WDL[L][d.weekday()]}, {dname(d, L)}", xm, top_all + 16, 16, INK, True, 'c')
+        elif not land and span > 80:
             text(ctx, WDL[L][d.weekday()], xm, top_all - 2 + 22, 17, INK, True, 'c'); text(ctx, dname(d, L), xm, top_all + 42, 16, GREY, False, 'c')
     def title(k): text(ctx, X[k], L0, boxes[k][0] - 12, 20, INK, True)
     def grid(k, lo, hi, step, fmt=lambda v: f'{v:.0f}'):
@@ -237,7 +255,7 @@ def meteogram(P, L, path, arctic=False):
         if ts[i].hour not in (2, 14) and not (h[i] - h[i - 1] == 6 and ts[i].hour in (5, 17)): continue
         if xi(i) < L0 + 20 or xi(i) > R0 - 20: continue
         night = ts[i].hour < 6
-        k = WX.kind_of(S['C'][i] or 0, S['P'][i], S['S'][i], night, hours=h[i] - h[i - 1], ptype=S['pt'][i]); WX.draw(ctx, k, xi(i), a + 86, 52, 'light')
+        k = WX.kind_of(S['C'][i] or 0, S['P'][i], S['S'][i], night, hours=h[i] - h[i - 1], ptype=S['pt'][i]); WX.draw(ctx, k, xi(i), a + (50 if land else 86), 40 if land else 52, 'light')
     for i in range(n):
         if ts[i].hour in (0, 12) and L0 <= xi(i) <= R0: text(ctx, f"{ts[i]:%H}", xi(i), b_ - 2, 14, GREY, False, 'c')
     # 2. temperature
@@ -270,20 +288,20 @@ def meteogram(P, L, path, arctic=False):
     ctx.set_source_rgb(*SNOW); ctx.rectangle(lx + 110, boxes['p3'][0] - 22, 14, 14); ctx.fill(); text(ctx, X['snow'], lx + 130, boxes['p3'][0] - 10, 15, GREY)
     text(ctx, f"{X['tot']}: {num(tp)} {X['mm']}" + (f" ({X['incl']} {num(ts_)} {X['mm']})" if ts_ >= 0.1 else ''), L0 + 8, boxes['p3'][0] + 20, 17, INK, True)
     # 4. wind
-    title('p4'); mx = max(6, max((g or 0) for g in S['G'] + S['W']) * 1.15); a4, b4 = boxes['p4']; Yw = lambda v: b4 - v / mx * (b4 - a4 - 56)
+    title('p4'); mx = max(6, max((g or 0) for g in S['G'] + S['W']) * 1.15); a4, b4 = boxes['p4']; Yw = lambda v: b4 - v / mx * (b4 - a4 - (50 if land else 56))
     v = 0; step = 5 if mx > 14 else 2
     while v <= mx: yy = Yw(v); ctx.set_source_rgb(0.90, 0.92, 0.95); ctx.rectangle(L0, yy, R0 - L0, 1); ctx.fill(); text(ctx, f'{v}', L0 - 10, yy + 6, 16, GREY, False, 'r'); v += step
     poly(S['G'], Yw, (0.55, 0.60, 0.68), 2, [5, 4]); poly(S['W'], Yw, NAVY, 3)
     last = -99
     for i in range(n):
-        if xi(i) - last >= 40 and L0 + 14 < xi(i) < R0 - 14 and S['W'][i] is not None and S['D'][i] is not None: barb(ctx, xi(i), a4 + 40, S['W'][i], S['D'][i], 30, NAVY); last = xi(i)
+        if xi(i) - last >= 40 and L0 + 14 < xi(i) < R0 - 14 and S['W'][i] is not None and S['D'][i] is not None: barb(ctx, xi(i), a4 + (24 if land else 40), S['W'][i], S['D'][i], 24 if land else 30, NAVY); last = xi(i)
     lx = R0 - 300; ctx.set_source_rgb(*NAVY); ctx.rectangle(lx, a4 - 20, 26, 4); ctx.fill(); text(ctx, X['ws'], lx + 32, a4 - 13, 15, GREY)
     ctx.set_source_rgb(0.55, 0.60, 0.68); ctx.rectangle(lx + 130, a4 - 20, 26, 3); ctx.fill(); text(ctx, X['wg'], lx + 162, a4 - 13, 15, GREY)
-    wrap(ctx, X['barbs'], L0, b4 + 22, 14, R0 - L0, GREY)
+    if not land: wrap(ctx, X['barbs'], L0, b4 + 22, 14, R0 - L0, GREY)
     # 5. pressure
-    title('p5'); vv = [v for v in S['MSL'] if v is not None]; lo = math.floor(min(vv) - 1); hi = math.ceil(max(vv) + 1); Y = grid('p5', lo, hi, max(1, round((hi - lo) / 3))); poly(S['MSL'], Y, PRES, 3)
+    title('p5'); vv = [v for v in S['MSL'] if v is not None]; lo = math.floor(min(vv) - 1); hi = math.ceil(max(vv) + 1); Y = grid('p5', lo, hi, max(1, round((hi - lo) / (2 if land else 3)))); poly(S['MSL'], Y, PRES, 3)
     # 6. humidity
-    title('p6'); Y = grid('p6', 0, 100, 25); a6, b6 = boxes['p6']; ctx.move_to(xi(0), b6)
+    title('p6'); Y = grid('p6', 0, 100, 50 if land else 25); a6, b6 = boxes['p6']; ctx.move_to(xi(0), b6)
     for i in range(n): ctx.line_to(xi(i), Y(S['RH'][i] or 0))
     ctx.line_to(xi(n - 1), b6); ctx.close_path(); ctx.set_source_rgba(*RH, 0.16); ctx.fill(); poly(S['RH'], Y, RH, 2.5)
     # 7. cloud by level: three strips (high, mid, low; the darker the cover) and the total as its own strip — never summed
@@ -304,5 +322,8 @@ def meteogram(P, L, path, arctic=False):
         for i in ix: ctx.line_to(xi(i), Y(S['SD'][i]))
         ctx.line_to(xi(ix[-1]), b8); ctx.close_path(); ctx.set_source_rgba(*SNOW, 0.6); ctx.fill(); poly(S['SD'], Y, (0.35, 0.55, 0.85), 2.5)
     card_bottom = bot_all + 22 + 316 - 316
+    if land:   # one compact footer: the barbs key and the model steps, then the centre, the source and the note
+        text(ctx, X['barbs'], 28, bot_all + 46, 15, GREY); text(ctx, X['steps'], W - 28, bot_all + 46, 15, GREY, False, 'r')
+        Hf = bot_all + 60 + 140; footer(ctx, W, Hf, P, L, bot_all + 60); save_cropped(surf, int(W * SC), int(Hf * SC), path); return True
     text(ctx, X['steps'], R0, bot_all + 60, 16, GREY, False, 'r')
     Hf = bot_all + 80 + 200; footer(ctx, W, Hf, P, L, Hf - 196); save_cropped(surf, W, Hf, path); return True

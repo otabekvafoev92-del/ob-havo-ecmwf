@@ -82,7 +82,7 @@ def pics(args):
     from PIL import Image
     done = []
     for L in ('ru', 'uz'):   # the approved designs (23.12.2026): the 14 days and the meteogram in Arctic Blue, photos only
-        for kind, f in (('a14', lambda q: render_arctic.still(P, L, q)), ('mg', lambda q: render_pro.meteogram(P, L, q, arctic=True))):
+        for kind, f in (('a14', lambda q: render_arctic.still(P, L, q)), ('mg', lambda q: render_pro.meteogram(P, L, q, arctic=True, land=True))):
             png = pathlib.Path(outdir) / 'img' / f"{P['id']}_{kind}_{L}.png"; jpg = png.with_suffix('.jpg')
             try:
                 if f(png): Image.open(png).convert('RGB').save(jpg, quality=86, optimize=True, progressive=True); png.unlink(); done.append(jpg.name)
