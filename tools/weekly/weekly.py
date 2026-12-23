@@ -287,7 +287,7 @@ def comment(W, A, RT, RP, L):
     return dict(t=t, p=p)
 
 
-WD = {'uz': ['Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha', 'Ya'], 'ru': ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']}
+WD = {'uz': ['dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba', 'yakshanba'], 'ru': ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье']}   # in full (owner, 23.12)
 
 
 def cloud_comment(W, RC, UZD, SUN, L):

@@ -149,12 +149,13 @@ def main():
     for lang in a.langs.split(','):
         X = SHX[lang]; tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir()
         rows = rows_for(js, lang, night, t0); d2 = today + dt.timedelta(days=1)
-        date = (f'{today.day:02d}–{d2:%d.%m.%Y}' if today.month == d2.month else f'{today:%d.%m.%Y}–{d2:%d.%m.%Y}') if night else f'{today:%d.%m.%Y}'   # the night: both dates (22–23.12.2026)
+        M = MON[lang]; dm = lambda d: f'{d.day}-{M[d.month - 1]}' if lang == 'uz' else f'{d.day} {M[d.month - 1]}'   # months in full (owner, 23.12)
+        date = ((f'{today.day}–{dm(d2)} {d2.year}' if today.month == d2.month else f'{dm(today)} – {dm(d2)} {d2.year}') if night else f'{dm(today)} {today.year}')   # the night: both dates
         wd = f'{WD[lang][today.weekday()]} – {WD[lang][d2.weekday()]}' if night else WD[lang][today.weekday()]
         data = dict(theme='night' if night else 'day', date=date, title=X['night' if night else 'day'], period=f"{wd} · {'18:00–09:00' if night else '06:00–21:00'}", rows=rows,
                     lab=dict(rain=X['rain'], snow=X['snow'], dry=X['dry'], mm=X['mm'], main=X['n_main' if night else 'd_main'], sec=X['n_sec' if night else 'd_sec'], page=X['page'], cta=X['cta'],
                              links=X['links'], lead=X['lead'], when=f"{wd} · {'18:00–09:00' if night else '06:00–21:00'}"),
-                    upd=f"{X['upd']} {made_loc:%d.%m.%Y %H:%M} (UTC+5)", src=X['src'], season=season(today), snowAny=any(r['snow'] and r['p'] >= 30 for r in rows),
+                    upd=f"{X['upd']} {dm(made_loc)} {made_loc:%H:%M} (UTC+5)", src=X['src'], season=season(today), snowAny=any(r['snow'] and r['p'] >= 30 for r in rows),
                     qr=[qr('https://t.me/ObHavo_ECMWF_bot'), qr('https://t.me/osmon_obhavo')], mark=mark, seal=seal, geo=geo(), festive=festive(today))
         n = render(data, fr, a.chrome); music.make(str(tmp / 'm.wav'), n / 30)
         f = out / f'short_{lang}.mp4'

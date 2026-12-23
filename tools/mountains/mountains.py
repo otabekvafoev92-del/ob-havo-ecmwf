@@ -152,7 +152,7 @@ def captions(P, today, res, run):
     import html, re
     e = html.escape; d3 = today + dt.timedelta(days=2); g = '0,1°' if res == '0p1' else '0,25°'
     rt = dt.datetime.fromisoformat(run.replace('Z', '')) + dt.timedelta(hours=TZ) if run else None
-    src = {'ru': f"ECMWF Open Data, IFS {g}" + (f", прогон {rt:%d.%m %H:%M} по Ташкенту" if rt else ''), 'uz': f"ECMWF Open Data, IFS {g}" + (f", {rt:%d.%m %H:%M} hisobi" if rt else '')}
+    src = {'ru': f"ECMWF Open Data, IFS {g}" + (f", прогон {rt.day} {MON['ru'][rt.month - 1]} {rt:%H:%M} по Ташкенту" if rt else ''), 'uz': f"ECMWF Open Data, IFS {g}" + (f", {rt.day}-{MON['uz'][rt.month - 1]} {rt:%H:%M} hisobi" if rt else '')}
     rng = {'ru': f"{today.day}–{d3.day} {MON['ru'][d3.month - 1]}", 'uz': f"{today.day}–{d3.day}-{MON['uz'][d3.month - 1]}"}
     head = {L: f"🏔 {TX[L]['title']} · {rng[L]}" for L in ('ru', 'uz')}
     ph = {'ru': f'📷 Фото: Wikimedia Commons — <a href="{CREDITS}">авторы и лицензии</a>', 'uz': f'📷 Foto: Wikimedia Commons — <a href="{CREDITS}">mualliflar va litsenziyalar</a>'}
@@ -251,7 +251,7 @@ def main():
           places = []
           for p in PG:
               places.append(dict(view=LOC.get(p['id'], {}).get('view', {}), country=COUNTRY[p['country']][L], section=SECTION[p['country']][L], name=p['name'][L], alt=f"{fmt_alt(p['elev'])} {X['alt']}", photo=b64(ph / p['photo']) if p['photo'] else None,
-                                 credit=f"{X['photo']}: {p['credit']}", days=[dict(d, label=WD[L][d['wd']], dlabel=f"{dt.date.fromisoformat(d['date']):%d.%m.%Y}",
+                                 credit=f"{X['photo']}: {p['credit']}", days=[dict(d, label=WD[L][d['wd']], dlabel=(lambda x: f"{x.day}-{MON[L][x.month - 1]}" if L == 'uz' else f"{x.day} {MON[L][x.month - 1]}")(dt.date.fromisoformat(d['date'])),
                                                                                  t=f"{deg(d['tmax'])} / {deg(d['tmin'])}") for d in p['days']]))
           data = dict(lang=L, X=X, range=rng, places=places, per=6.5 if len(PG) > 6 else 8.0, mark=b64(BR / 'mark.png', 'image/png'), seal=b64(BR / 'seal.png', 'image/png'))
           tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir(); t0 = time.time()

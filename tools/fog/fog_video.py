@@ -398,7 +398,7 @@ def main():
     if a.data:
         D = pathlib.Path(a.data); meta = json.load(open(D / 'fog_meta.json')); npz = np.load(D / 'fog_fields.npz'); V = npz['V']
         start = dt.datetime.fromisoformat(meta['start']); demo = False
-        rl = dt.datetime.fromisoformat(meta['run_local']); rs = {L: f"{rl:%d.%m %H:%M}" for L in TX}
+        rl = dt.datetime.fromisoformat(meta['run_local']); rs = {L: (f"{rl.day}-{TX[L]['mon'][rl.month - 1]} {rl:%H:%M}" if L == 'uz' else f"{rl.day} {TX[L]['mon'][rl.month - 1]} {rl:%H:%M}") for L in TX}   # months in full
         badge = {L: TX[L]['run'].format(r=rs[L]) for L in TX}; src = {L: TX[L]['src_vis' if meta['direct'] else 'src_est'] for L in TX}
     else:
         V = demo_fields(); start = dt.datetime.combine(dt.date.fromisoformat(a.day0), dt.time(18)); demo = True; meta = {}; npz = None

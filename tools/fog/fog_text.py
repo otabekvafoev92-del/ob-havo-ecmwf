@@ -32,8 +32,8 @@ def build(G, Z, V, npz, meta, start, demo):
     slot = 'am' if start.hour < 14 else 'pm'
     est = not meta.get('direct', False)
     rl = dt.datetime.fromisoformat(meta['run_local']) if meta.get('run_local') else None
-    src = {'ru': f"ECMWF Open Data, IFS 0,1° (прогон {rl:%d.%m %H:%M} по Ташкенту)" + ('; видимость — расчётная оценка риска тумана по температуре, точке росы и ветру' if est else '') if rl else 'демонстрационные данные',
-           'uz': f"ECMWF Open Data, IFS 0,1° ({rl:%d.%m %H:%M} Toshkent vaqti hisobi)" + ('; ko‘rinish — harorat, shudring nuqtasi va shamol bo‘yicha tuman xavfining hisoblangan bahosi' if est else '') if rl else 'namoyish ma’lumotlari'}
+    src = {'ru': f"ECMWF Open Data, IFS 0,1° (прогон {rl.day} {MON['ru'][rl.month - 1]} {rl:%H:%M} по Ташкенту)" + ('; видимость — расчётная оценка риска тумана по температуре, точке росы и ветру' if est else '') if rl else 'демонстрационные данные',
+           'uz': f"ECMWF Open Data, IFS 0,1° ({rl.day}-{MON['uz'][rl.month - 1]} {rl:%H:%M}, Toshkent vaqti hisobi)" + ('; ko‘rinish — harorat, shudring nuqtasi va shamol bo‘yicha tuman xavfining hisoblangan bahosi' if est else '') if rl else 'namoyish ma’lumotlari'}
     head = {'ru': ('🌫 Туман и видимость · ' + ('утро и день' if slot == 'am' else 'ночь и утро') + f", {day(start.date(), 'ru')}"),
             'uz': ('🌫 Tuman va ko‘rinish · ' + ('ertalab va kunduzi' if slot == 'am' else 'tun va ertalab') + f", {day(start.date(), 'uz')}")}
     RH, W = (npz['RH'], npz['W']) if npz is not None and npz['RH'].ndim == 3 else (None, None)
@@ -80,8 +80,8 @@ def build(G, Z, V, npz, meta, start, demo):
     def one(L, nz=5):
         return f"<b>{e(head[L])}</b>\n🕒 {e(period[L])}\n<blockquote>{e(text(L, nz))}</blockquote>\n<blockquote expandable>{e(INFO[L].format(src=src[L]))}</blockquote>\n{FOOT}"
 
-    srs = {'ru': f"ECMWF IFS 0,1°, прогон {rl:%d.%m %H:%M}" + ('; видимость — расчётная оценка' if est else '') if rl else 'демо',
-           'uz': f"ECMWF IFS 0,1°, {rl:%d.%m %H:%M} hisobi" + ('; ko‘rinish — hisoblangan baho' if est else '') if rl else 'demo'}
+    srs = {'ru': f"ECMWF IFS 0,1°, прогон {rl.day} {MON['ru'][rl.month - 1]} {rl:%H:%M}" + ('; видимость — расчётная оценка' if est else '') if rl else 'демо',
+           'uz': f"ECMWF IFS 0,1°, {rl.day}-{MON['uz'][rl.month - 1]} {rl:%H:%M} hisobi" + ('; ko‘rinish — hisoblangan baho' if est else '') if rl else 'demo'}
 
     def both(nz):   # the channel: both languages, short lines; the information block word for word, with the short source
         parts = [f"<b>{e(head[L])}</b>\n<blockquote>{e(text(L, nz, True))}</blockquote>" for L in ('uz', 'ru')]
