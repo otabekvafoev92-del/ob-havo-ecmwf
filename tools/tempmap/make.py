@@ -83,14 +83,22 @@ def fetch(valid):
     import ifs
     from fetch import decode
     last = None
-    for res in ('0p1', '0p25'):
-        try:
-            run, st = ifs.latest_run(valid, res=res, from_utc=valid); s = st[-1]
-            if run + dt.timedelta(hours=s) != valid: continue
-            e = ifs._index(run, s, res)['2t']; lat, lon, v = decode(ifs._field(run, s, res, e), BOX)
-            return dict(run=run, step=s, res=res, lat=lat, lon=lon, t=v - 273.15)
-        except Exception as ex: last = ex; log(res, 'not available:', repr(ex)[:160])
+    for attempt in range(4):   # the open-data server sometimes drops connections: retry with pauses, never fall back to old data silently
+        for res in ('0p1', '0p25'):
+            try: return _fetch(valid, res)
+            except Exception as ex: last = ex; log(res, 'attempt', attempt + 1, 'failed:', repr(ex)[:160])
+        time.sleep(30 * (attempt + 1))
     raise RuntimeError(f'no IFS 2t for {valid}: {last!r}')
+
+
+def _fetch(valid, res):
+    import ifs
+    from fetch import decode
+    for _ in (0,):
+        run, st = ifs.latest_run(valid, res=res, from_utc=valid); s = st[-1]
+        if run + dt.timedelta(hours=s) != valid: raise RuntimeError('the step does not match the valid time')
+        e = ifs._index(run, s, res)['2t']; lat, lon, v = decode(ifs._field(run, s, res, e), BOX)
+        return dict(run=run, step=s, res=res, lat=lat, lon=lon, t=v - 273.15)
 
 
 def dem():
