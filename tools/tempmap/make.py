@@ -150,7 +150,8 @@ def draw(F, L, out, relief, made):
     from matplotlib.patches import FancyBboxPatch, Polygon
     import cartopy.crs as ccrs
     from scipy.ndimage import zoom
-    import render as R
+    import importlib.util as iu   # the radar renderer (its palette), by path: tools/osmon has another render.py
+    sp = iu.spec_from_file_location('radar_render', ROOT / 'tools' / 'radar' / 'render.py'); R = iu.module_from_spec(sp); sp.loader.exec_module(R)
     X = TX[L]; PC = ccrs.PlateCarree(); P = ccrs.LambertConformal(**LCC)
     plt.rcParams['font.family'] = 'Inter'
     fig = plt.figure(figsize=(WPX / DPI, HPX / DPI), dpi=DPI); fig.patch.set_facecolor('#F7F9FC')
