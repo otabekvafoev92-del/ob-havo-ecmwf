@@ -60,9 +60,11 @@ def latest(now=None, hours=6):
     out = []
     for sid, x in rows.items():
         s = S[sid]
-        near = min(P, key=lambda q: (q['lat'] - s['lat']) ** 2 + ((q['lon'] - s['lon']) * math.cos(math.radians(s['lat']))) ** 2)
-        d = math.hypot(near['lat'] - s['lat'], (near['lon'] - s['lon']) * math.cos(math.radians(s['lat']))) * 111
-        nm = near['name'] if d <= 20 else {'ru': s['en'].title(), 'uz': s['en'].title()}
+        km = lambda q: math.hypot(q['lat'] - s['lat'], (q['lon'] - s['lon']) * math.cos(math.radians(s['lat']))) * 111
+        key = re.sub(r'[^a-z]', '', s['en'].lower())[:5]
+        same = [q for q in P if km(q) <= 35 and re.sub(r'[^a-z]', '', q['name']['uz'].lower().replace('‘', ''))[:5] == key]   # the station's own town (Namangan → Наманган)
+        near = same[0] if same else min(P, key=km)
+        nm = near['name'] if same or km(near) <= 20 else {'ru': s['en'].title(), 'uz': s['en'].title()}
         kind = 'fog' if x['ww'] and (40 <= int(x['ww']) <= 49 or x['ww'] in ('11', '12')) else 'mist' if x['ww'] == '10' else None
         out.append(dict(id=sid, ru=nm['ru'], uz=nm['uz'], lat=s['lat'], lon=s['lon'], time=x['t'].strftime('%Y-%m-%dT%H:%MZ'), vis=x['vis'], ww=x['ww'], kind=kind))
     return sorted(out, key=lambda o: o['vis'] if o['vis'] is not None else 1e9)
