@@ -14,8 +14,8 @@ TZ = dt.timedelta(hours=5)
 MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
        'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']}
 GROUP_KEYS = {'tash': ['tc', 'to', 'si'], 'east': ['an', 'na', 'fe'], 'centre': ['nv', 'bu', 'sa', 'ji'], 'south': ['qa', 'su'], 'north': ['qq', 'xo']}
-GN = {'uz': {'tash': 'Toshkent va Sirdaryo', 'east': 'Farg‘ona vodiysi', 'centre': 'Markaziy viloyatlar', 'south': 'Janubiy viloyatlar', 'north': 'Qoraqalpog‘iston va Xorazm'},
-      'ru': {'tash': 'Ташкент и Сырдарья', 'east': 'Ферганская долина', 'centre': 'Центральные области', 'south': 'Южные области', 'north': 'Каракалпакстан и Хорезм'}}
+GN = {'uz': {'tash': 'Toshkent', 'east': 'Farg‘ona vodiysi', 'centre': 'Markaz', 'south': 'Janub', 'north': 'Qoraqalpog‘iston, Xorazm'},
+      'ru': {'tash': 'Ташкент', 'east': 'Ферганская долина', 'centre': 'Центр', 'south': 'Юг', 'north': 'Каракалпакстан, Хорезм'}}
 GL = {'uz': {'tash': 'Toshkent va Sirdaryoda', 'east': 'Farg‘ona vodiysida', 'centre': 'markaziy viloyatlarda', 'south': 'janubiy viloyatlarda', 'north': 'Qoraqalpog‘iston va Xorazmda'},
       'ru': {'tash': 'в Ташкенте и Сырдарье', 'east': 'в Ферганской долине', 'centre': 'в центральных областях', 'south': 'в южных областях', 'north': 'в Каракалпакстане и Хорезме'}}
 TERR = {'uz': {'uz': 'O‘zbekiston', 'world': 'Butun dunyo', 'europe': 'Yevropa', 'asia': 'Osiyo'}, 'ru': {'uz': 'Узбекистан', 'world': 'Весь мир', 'europe': 'Европа', 'asia': 'Азия'}}
@@ -130,6 +130,7 @@ def headline(F, L):
     if k == 'precip':
         tot = max((g['sum'] for g in G.values()), default=max(D.values(), default=0))
         if tot < 0.5: return 'Asosan yog‘insiz ob-havo' if L == 'uz' else 'Преимущественно без осадков'
+        if tot < 3: return 'Ayrim hududlarda kuchsiz yog‘in' if L == 'uz' else 'Местами слабые осадки'
         sn = sum(g['snow'] for g in G.values()) / max(1e-6, sum(g['sum'] for g in G.values())) if G else 0
         if sn >= 0.6: return 'Qor yog‘ishi kutiladi' if L == 'uz' else 'Ожидается снег'
         return 'Yomg‘ir va qor aralash yog‘ingarchilik' if (sn >= 0.25 and L == 'uz') else 'Дождь и мокрый снег' if sn >= 0.25 else ('Yog‘ingarchilik kutiladi' if L == 'uz' else 'Ожидаются осадки')
@@ -152,8 +153,12 @@ def body(F, L):
             lo = min(order, key=lambda g: G[g]['min']); hi = max(order, key=lambda g: G[g]['max'])
             out_q = (f"Eng past harorat — {GL['uz'][lo]}: <b>{t(G[lo]['min'])}</b>, eng yuqori — {GL['uz'][hi]}: <b>{t(G[hi]['max'])}</b>." if L == 'uz'
                      else f"Самая низкая температура — {GL['ru'][lo]}: <b>{t(G[lo]['min'])}</b>, самая высокая — {GL['ru'][hi]}: <b>{t(G[hi]['max'])}</b>.")
-            rows = [f"▪️ {GN[L][g]}: <b>{t(G[g]['min'])} … {t(G[g]['max'])}</b>" for g in order]
-            if len(ds) > 1:
+            if len(ds) > 1 and not F.get('weeks'):
+                a_, b_ = ds[0], ds[-1]
+                out_q += (f" Toshkentda kunduzgi harorat {day(a_, 'uz')}dagi <b>{t(D[a_][1])}</b> dan {day(b_, 'uz')}da <b>{t(D[b_][1])}</b> gacha {'ko‘tariladi' if D[b_][1] > D[a_][1] else 'pasayadi' if D[b_][1] < D[a_][1] else 'o‘zgarmaydi'}, tungi eng past — <b>{t(min(v[0] for v in D.values()))}</b>."
+                          if L == 'uz' else f" В Ташкенте дневная температура {'повысится' if D[b_][1] > D[a_][1] else 'понизится' if D[b_][1] < D[a_][1] else 'не изменится'}: с <b>{t(D[a_][1])}</b> {day(a_, 'ru')} до <b>{t(D[b_][1])}</b> {day(b_, 'ru')}, ночной минимум — <b>{t(min(v[0] for v in D.values()))}</b>.")
+            rows = [f"▪️ {GN[L][g]} <b>{t(G[g]['min'])[:-2]}…{t(G[g]['max'])}</b>" for g in order]
+            if len(ds) > 1 and False:
                 if F.get('change'): d_, c_ = F['change']; note = (f"Toshkentda {day(d_, 'uz')} kunduzgi harorat <b>{abs(round(c_))}°</b> ga {'ko‘tariladi' if c_ > 0 else 'pasayadi'}." if L == 'uz'
                                          else f"В Ташкенте {day(d_, 'ru')} дневная температура {'повысится' if c_ > 0 else 'понизится'} на <b>{abs(round(c_))}°</b>.")
                 dyn = ' · '.join(f"{day(d, L)}: {t(D[d][0])}…{t(D[d][1])}" for d in ds[1:4] or ds[:3])
@@ -166,13 +171,13 @@ def body(F, L):
                 top = max(wet, key=lambda g: G[g]['sum']); g = G[top]
                 kindw = ('qor' if g['snow'] >= 0.6 * g['sum'] else 'yomg‘ir va qor' if g['snow'] >= 0.25 * g['sum'] else 'yomg‘ir') if L == 'uz' else \
                         ('снег' if g['snow'] >= 0.6 * g['sum'] else 'дождь со снегом' if g['snow'] >= 0.25 * g['sum'] else 'дождь')
-                out_q = (f"Eng ko‘p yog‘in {GL['uz'][top]}: davr davomida <b>{mm(g['sum'], 'uz')}</b> gacha ({kindw}). Eng kuchli — {when(g['tpeak'], 'uz')}, 3 soatda <b>{mm(g['peak'], 'uz')}</b>."
-                         if L == 'uz' else f"Больше всего осадков {GL['ru'][top]}: до <b>{mm(g['sum'], 'ru')}</b> за период ({kindw}). Пик — {when(g['tpeak'], 'ru')}, <b>{mm(g['peak'], 'ru')}</b> за 3 часа.")
+                out_q = (f"Eng ko‘p yog‘in {GL['uz'][top]}: <b>{mm(g['sum'], 'uz')}</b> gacha ({kindw}). Eng kuchli — {when(g['tpeak'], 'uz')}, 3 soatda <b>{mm(g['peak'], 'uz')}</b>."
+                         if L == 'uz' else f"Больше всего осадков {GL['ru'][top]}: до <b>{mm(g['sum'], 'ru')}</b> ({kindw}). Пик — {when(g['tpeak'], 'ru')}, <b>{mm(g['peak'], 'ru')}</b> за 3 часа.")
                 for gg in order:
                     x = G[gg]
-                    if x['sum'] < 0.2: rows.append(f"▪️ {GN[L][gg]}: {'yog‘insiz' if L == 'uz' else 'без осадков'}"); continue
-                    sn = f", {'qor' if L == 'uz' else 'снег'} {mm(x['snow'], L)}" if x['snow'] >= 0.2 else ''
-                    rows.append(f"▪️ {GN[L][gg]}: <b>{mm(x['sum'], L)}</b>{sn}")
+                    if x['sum'] < 0.2: rows.append(f"▪️ {GN[L][gg]} — {'yog‘insiz' if L == 'uz' else 'без осадков'}"); continue
+                    sn = f" ({'qor' if L == 'uz' else 'снег'} {mm(x['snow'], L)})" if x['snow'] >= 0.2 else ''
+                    rows.append(f"▪️ {GN[L][gg]} <b>{mm(x['sum'], L)}</b>{sn}")
                 st = min((G[gg]['start'] for gg in wet if G[gg]['start']), default=None); en = max((G[gg]['end'] for gg in wet if G[gg]['end']), default=None)
                 if st and en: out_q += (f" Yog‘ingarchilik {when(st, 'uz')}dan {when(en, 'uz')}gacha." if L == 'uz' else f" Осадки — с {when(st, 'ru')} до {when(en, 'ru')}.")
             if D and max(D.values()) >= 0.5:
@@ -182,7 +187,7 @@ def body(F, L):
             cat = lambda v: (('ochiq' if v < 30 else 'o‘zgaruvchan' if v <= 70 else 'qalin bulutli') if L == 'uz' else ('ясно' if v < 30 else 'переменная облачность' if v <= 70 else 'сплошная облачность'))
             out_q = (f"Eng bulutli {GL['uz'][cl]} (o‘rtacha <b>{pc(G[cl]['mean'])}</b>), eng ochiq {GL['uz'][op]} (<b>{pc(G[op]['mean'])}</b>)." if L == 'uz'
                      else f"Облачнее всего {GL['ru'][cl]} (в среднем <b>{pc(G[cl]['mean'])}</b>), яснее всего {GL['ru'][op]} (<b>{pc(G[op]['mean'])}</b>).")
-            rows = [f"▪️ {GN[L][g]}: <b>{pc(G[g]['mean'])}</b> — {cat(G[g]['mean'])}" for g in order]
+            rows = [f"▪️ {GN[L][g]} <b>{pc(G[g]['mean'])}</b> ({cat(G[g]['mean'])})" for g in order]
             if len(ds) > 1 and min(ds, key=D.get) != max(ds, key=D.get) and max(D.values()) - min(D.values()) >= 15:
                 c_ = min(ds, key=D.get); o_ = max(ds, key=D.get)
                 note = (f"Toshkentda eng ochiq kun — {day(c_, 'uz')} (<b>{pc(D[c_])}</b>), eng bulutli — {day(o_, 'uz')} (<b>{pc(D[o_])}</b>)." if L == 'uz'
@@ -221,8 +226,9 @@ def body(F, L):
     if F.get('weeks'):
         w1, w2 = F['weeks']; u = '°C' if k == 'temp' else ' mm' if k == 'precip' else '%'
         f_ = (lambda v: t(v)) if k == 'temp' else (lambda v: mm(v, L)) if k == 'precip' else pc
-        rows.append(f"▪️ {'1-hafta' if L == 'uz' else '1-я неделя'}: <b>{f_(w1)}</b> · {'2-hafta' if L == 'uz' else '2-я неделя'}: <b>{f_(w2)}</b>" + (' (o‘rtacha)' if L == 'uz' else ' (в среднем)'))
-        note = (note + ' ' if note else '') + ('<i>Ikkinchi haftada prognoz noaniqligi yuqoriroq.</i>' if L == 'uz' else '<i>Во вторую неделю неопределённость прогноза выше.</i>')
+        where = ('Toshkentda ' if L == 'uz' else 'в Ташкенте ') if (_uz(F) and k != 'fog') else ''
+        out_q += (f" {where.capitalize()}o‘rtacha qiymat: 1-hafta <b>{f_(w1)}</b>, 2-hafta <b>{f_(w2)}</b>." if L == 'uz'
+                  else f" Среднее{(' ' + where.strip()) if where else ''}: 1-я неделя <b>{f_(w1)}</b>, 2-я неделя <b>{f_(w2)}</b>.")
     return out_q, rows, note
 
 
@@ -243,9 +249,9 @@ def lang(F, L, tier=0):
     run = dt.datetime.fromisoformat(F['run'].replace('Z', '')); res = '0,1°' if F.get('res') == '0p1' else '0,25°'
     ic = {'temp': '🌡', 'precip': '🌧', 'cloud': '☁️', 'fog': '🌫'}[F['kind']]
     title = f"{ic} <b>{headline(F, L)}</b>"
-    sub = f"<b>{TERR[L][F['terr']]}</b> · {PER[L][F['per']]} · {span(F['first'], F['last'], L)}"
+    sub = f"<b>{TERR[L][F['terr']]}</b> · {PER[L][F['per']]} · {span(F['first'], F['last'], L)}" + ((' · <i>7-kundan keyin noaniqlik yuqori</i>' if L == 'uz' else ' · <i>после 7-го дня неопределённость выше</i>') if F['per'] == '14d' else '')
     q, rows, note = body(F, L)
-    src = (f"<i>Manba: ECMWF IFS {res}, hisob {day(run.date(), 'uz')} {run:%H} UTC</i>" if L == 'uz' else f"<i>Источник: ECMWF IFS {res}, прогон {day(run.date(), 'ru')} {run:%H} UTC</i>")
+    src = (f"<i>ECMWF IFS {res} · hisob {day(run.date(), 'uz')} {run:%H} UTC</i>" if L == 'uz' else f"<i>ECMWF IFS {res} · прогон {day(run.date(), 'ru')} {run:%H} UTC</i>")
     out = [title, sub]
     if q: out.append(f'<blockquote>{q}</blockquote>')
     if tier == 0: out += rows
