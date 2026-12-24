@@ -477,10 +477,10 @@ const TC_NAME = {
 // The caption (the owner's format, 24.12.2026 10:35), the same at 08:30, 14:30 and 20:30: Uzbek; the full weekday and month; all 14
 // territories in the car-plate order (no codes), full names, ONE <blockquote>; each value bold, one decimal, always signed, «°C»;
 // «Ma’lumot yo‘q» where no station reported (the territory stays); then the lowest and the highest observed value; the sources; no adjectives.
-const TC_TERR = { tc: 'Toshkent shahri', to: 'Toshkent viloyati (Nurafshon)', si: 'Sirdaryo viloyati', ji: 'Jizzax viloyati', sa: 'Samarqand viloyati',
+const TC_TERR = { tc: 'Toshkent shahri', to: 'Toshkent viloyati', si: 'Sirdaryo viloyati', ji: 'Jizzax viloyati', sa: 'Samarqand viloyati',
   fe: 'Farg‘ona viloyati', na: 'Namangan viloyati', an: 'Andijon viloyati', qa: 'Qashqadaryo viloyati', su: 'Surxondaryo viloyati', bu: 'Buxoro viloyati',
   nv: 'Navoiy viloyati', xo: 'Xorazm viloyati', qq: 'Qoraqalpog‘iston Respublikasi' };
-const TC_LOC = { tc: 'Toshkentda', to: 'Nurafshonda', si: 'Gulistonda', ji: 'Jizzaxda', sa: 'Samarqandda', fe: 'Farg‘onada', na: 'Namanganda', an: 'Andijonda',
+const TC_LOC = { tc: 'Toshkentda', to: 'Toshkent viloyatida', si: 'Gulistonda', ji: 'Jizzaxda', sa: 'Samarqandda', fe: 'Farg‘onada', na: 'Namanganda', an: 'Andijonda',
   qa: 'Qarshida', su: 'Termizda', bu: 'Buxoroda', nv: 'Navoiyda', xo: 'Urganchda', qq: 'Nukusda' };
 const TC_WD = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
 const tdec = v => { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r).toFixed(1).replace('.', ',') + '°C'; };   // always signed

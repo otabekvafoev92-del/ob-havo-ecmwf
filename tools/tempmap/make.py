@@ -22,7 +22,7 @@ LCC = dict(central_longitude=64.5, central_latitude=41.3, standard_parallels=(37
 # the 14 territories in the order of the car-plate codes (01 Tashkent city … 95 Karakalpakstan); the codes are never shown
 TERR = [  # (key, city lon, lat, {lang: (territory, city)})
     ('tc', 69.2401, 41.2995, {'uz': ('Toshkent shahri', 'Toshkent'), 'ru': ('г. Ташкент', 'Ташкент'), 'en': ('Tashkent City', 'Tashkent')}),
-    ('to', 69.3500, 41.0450, {'uz': ('Toshkent viloyati', 'Nurafshon'), 'ru': ('Ташкентская область', 'Нурафшан'), 'en': ('Tashkent Region', 'Nurafshon')}),
+    ('to', 69.3080, 40.9960, {'uz': ('Toshkent viloyati', 'Toshkent viloyati'), 'ru': ('Ташкентская область', 'Ташкентская обл.'), 'en': ('Tashkent Region', 'Tashkent Region')}),
     ('si', 68.7842, 40.4897, {'uz': ('Sirdaryo viloyati', 'Guliston'), 'ru': ('Сырдарьинская область', 'Гулистан'), 'en': ('Syrdarya Region', 'Gulistan')}),
     ('ji', 67.8422, 40.1158, {'uz': ('Jizzax viloyati', 'Jizzax'), 'ru': ('Джизакская область', 'Джизак'), 'en': ('Jizzakh Region', 'Jizzakh')}),
     ('sa', 66.9597, 39.6542, {'uz': ('Samarqand viloyati', 'Samarqand'), 'ru': ('Самаркандская область', 'Самарканд'), 'en': ('Samarkand Region', 'Samarkand')}),
@@ -133,13 +133,13 @@ def dem():
 
 # The observations: the SYNOP reports of Uzhydromet's stations as exchanged on the WMO GTS (read through Ogimet). Airport METARs of
 # Uzbekistan are not distributed (NIL) and are not used. Station list and coordinates: NOAA ISD history (WMO index, 2025).
-STATIONS = {'tc': ('38457', 'Toshkent', 69.281, 41.258), 'si': ('38583', 'Sirdaryo', 68.683, 40.817), 'ji': ('38579', 'Jizzax', 67.833, 40.117),
+STATIONS = {'tc': ('38457', 'Toshkent', 69.281, 41.258), 'to': ('38592', 'To‘yabo‘g‘iz', 69.308, 40.996), 'si': ('38583', 'Sirdaryo', 68.683, 40.817), 'ji': ('38579', 'Jizzax', 67.833, 40.117),
             'sa': ('38696', 'Samarqand', 66.984, 39.701), 'fe': ('38618', 'Farg‘ona', 71.750, 40.367), 'na': ('38611', 'Namangan', 71.583, 40.983),
             'an': ('38475', 'Andijon', 72.333, 40.733), 'qa': ('38812', 'Qarshi', 65.717, 38.800), 'su': ('38927', 'Termiz', 67.310, 37.287),
             'bu': ('38683', 'Buxoro', 64.617, 39.717), 'nv': ('38567', 'Navoiy', 65.350, 40.133), 'xo': ('38396', 'Urganch', 60.633, 41.567),
             'qq': ('38264', 'Nukus', 59.617, 42.450)}
-# Tashkent region (Nurafshon) has no SYNOP station of its own: its card says so, nothing is borrowed. Syrdarya: the station «Sirdaryo»,
-# 25 km from Gulistan, named on the card.
+# Tashkent region: the station To‘yabo‘g‘iz (WMO 38592, 404 m, ~6 km from Nurafshon), shown as «Toshkent viloyati» (the owner,
+# 24.12.2026: Nurafshon itself off the map). Syrdarya: the station «Sirdaryo», 25 km from Gulistan. Station metadata: Ogimet / WMO.
 
 
 def synop_t(msg):

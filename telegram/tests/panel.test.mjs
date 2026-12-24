@@ -249,7 +249,7 @@ test('the temperature post: the owner\'s format — 14 territories, one quote, b
   try {
     const r = await W.postTemp({ DB: d1(), BOT_TOKEN: 'x' }, Date.parse('2026-12-24T03:35:00Z'));
     assert.equal(r, 'posted'); assert.ok(sent.photo.includes('fact_uz.png')); const cap = sent.caption;
-    assert.ok(cap.includes('📅 24-dekabr, payshanba\n🕗 Soat 08:00 holatiga\n<blockquote>Toshkent shahri: <b>−8,1°C</b>\nToshkent viloyati (Nurafshon): Ma’lumot yo‘q\nSirdaryo viloyati: <b>−9,4°C</b>'), cap);
+    assert.ok(cap.includes('📅 24-dekabr, payshanba\n🕗 Soat 08:00 holatiga\n<blockquote>Toshkent shahri: <b>−8,1°C</b>\nToshkent viloyati: Ma’lumot yo‘q\nSirdaryo viloyati: <b>−9,4°C</b>'), cap);
     assert.ok(cap.includes('Surxondaryo viloyati: <b>+0,8°C</b>'));
     assert.ok(cap.includes('Qoraqalpog‘iston Respublikasi: <b>−20,1°C</b></blockquote>'));
     assert.ok(cap.includes('❄️ Eng past harorat — Nukusda: <b>−20,1°C</b>') && cap.includes('🌡 Eng yuqori harorat — Termizda: <b>+0,8°C</b>'));
