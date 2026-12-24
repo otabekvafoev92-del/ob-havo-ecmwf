@@ -474,31 +474,38 @@ const TC_NAME = {
   uz: { tc: 'Toshkent', to: 'Nurafshon', si: 'Guliston', ji: 'Jizzax', sa: 'Samarqand', fe: 'Farg‘ona', na: 'Namangan', an: 'Andijon', qa: 'Qarshi', su: 'Termiz', bu: 'Buxoro', nv: 'Navoiy', xo: 'Urganch', qq: 'Nukus' },
   ru: { tc: 'Ташкент', to: 'Нурафшан', si: 'Гулистан', ji: 'Джизак', sa: 'Самарканд', fe: 'Фергана', na: 'Наманган', an: 'Андижан', qa: 'Карши', su: 'Термез', bu: 'Бухара', nv: 'Навои', xo: 'Ургенч', qq: 'Нукус' },
 };
+// the caption (the owner, 24.12.2026): the observation time «🕗 08:00», then one line per centre with its observed value; a centre at or
+// below −15 °C gets «juda sovuq / очень холодно»; centres without an observation are left out
+const TCOLD = { uz: '🥶 juda sovuq', ru: '🥶 очень холодно' };
 const TCAP = {
-  uz: (d, c) => `🌡 <b>Havo harorati · ${d}</b>\n` + TC_ORDER.filter(k => c[k]).map(k => `${TC_NAME.uz[k]} ${c[k]}`).join(' · '),
-  ru: (d, c) => `🌡 <b>Температура воздуха · ${d}</b>\n` + TC_ORDER.filter(k => c[k]).map(k => `${TC_NAME.ru[k]} ${c[k]}`).join(' · '),
+  uz: (d, hh, c, v) => `🌡 <b>O‘zbekistonda havo harorati</b>\n🕗 ${d}, ${hh} · meteostansiyalar kuzatuvi\n\n` +
+    TC_ORDER.filter(k => c[k]).map(k => `${TC_NAME.uz[k]}: <b>${c[k]}</b>${v[k] <= -15 ? ' ' + TCOLD.uz : ''}`).join('\n'),
+  ru: (d, hh, c, v) => `🌡 <b>Температура воздуха в Узбекистане</b>\n🕗 ${d}, ${hh} · наблюдения метеостанций\n\n` +
+    TC_ORDER.filter(k => c[k]).map(k => `${TC_NAME.ru[k]}: <b>${c[k]}</b>${v[k] <= -15 ? ' ' + TCOLD.ru : ''}`).join('\n'),
 };
+const tdec = v => { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1).replace('.', ',') + '°'; };
 const tdeg = v => { const r = Math.round(v); return r > 0 ? `+${r}°` : r < 0 ? `−${-r}°` : '0°'; };
 export async function postTemp(env, now = Date.now()) {
   const slot = tempSlot(now); if (!slot) return 'outside window';
   if ((await kv(env, 'post_off_temp')) === '1') return 'paused';
   const day = tday(now), pk = `temp_post_${day}_${slot}`; if (await kv(env, pk)) return 'already';
-  const M = await getJson(FILES.tempMeta()), want = new Date(Date.parse(`${day}T${String(slot).padStart(2, '0')}:00:00Z`) - 5 * 3600e3).toISOString().slice(0, 16) + 'Z';
-  if (!M || M.valid !== want || !M.centres) {
+  const M = await getJson(FILES.factMeta()), want = new Date(Date.parse(`${day}T${String(slot).padStart(2, '0')}:00:00Z`) - 5 * 3600e3).toISOString().slice(0, 16) + 'Z';
+  if (!M || M.valid !== want || !M.obs) {
     const t = new Date(now + 5 * 3600e3); if (t.getUTCMinutes() >= 30 && t.getUTCHours() === slot + 1) await late(env, 'temp_late_' + day + slot, `⚠️ <b>Карта температуры</b> (${slot}:00): карта этого срока не готова — пост не опубликован.`);
     return 'not ready';
   }
-  const c = Object.fromEntries(Object.entries(M.centres).filter(([, v]) => v != null).map(([k, v]) => [k, tdeg(v)]));
+  const c = Object.fromEntries(Object.entries(M.obs).filter(([, o]) => o && o.t != null).map(([k, o]) => [k, tdec(o.t)]));   // the stations' values, one decimal
   const d = new Date(Date.parse(M.valid) + 5 * 3600e3), MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
     MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], hh = String(d.getUTCHours()).padStart(2, '0') + ':00';
-  const cap = `${TCAP.uz(`${d.getUTCDate()}-${MU[d.getUTCMonth()]}, ${hh}`, c)}\n\n${TCAP.ru(`${d.getUTCDate()} ${MR[d.getUTCMonth()]}, ${hh}`, c)}\n\n${FOOT}`;
+  const raw = Object.fromEntries(Object.entries(M.obs).filter(([, o]) => o && o.t != null).map(([k, o]) => [k, Math.round(o.t * 10) / 10]));
+  const cap = fit(T_ => `${TCAP.uz(`${d.getUTCDate()}-${MU[d.getUTCMonth()]}`, hh, c, raw)}\n\n${TCAP.ru(`${d.getUTCDate()} ${MR[d.getUTCMonth()]}`, hh, c, raw)}\n\n${FOOT}`, {});
   await kv(env, pk, 'sending'); const v = Math.floor(Date.parse(M.made) / 1000);
   // one photo, the Uzbek map (the owner, 24.12.2026), the caption with all centres in both languages
-  const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `${FILES.tempNow('uz')}?v=${v}`, caption: cap, parse_mode: 'HTML' });
+  const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `${FILES.factNow('uz')}?v=${v}`, caption: cap, parse_mode: 'HTML' });
   if (!r.ok) { await kv(env, pk, ''); console.log('temp channel', r.description); return 'error: ' + r.description; }
   await kv(env, pk, new Date(now).toISOString()); await kv(env, `msg_temp_${day}_${slot}`, JSON.stringify(msgIds(r)));
   const admin = await kv(env, 'admin');
-  if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🌡 <b>Карта температуры</b> · ${esc(day)} ${slot}:00 — в канале ✓\n• ECMWF IFS ${M.res === '0p1' ? '0,1°' : '0,25°'}, прогон ${esc(M.run)}` });
+  if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🌡 <b>Карта температуры</b> · ${esc(day)} ${slot}:00 — в канале ✓\n• Цифры: ${Object.keys(M.obs).length} метеостанций · цвет: ECMWF IFS ${M.res === '0p1' ? '0,1°' : '0,25°'}, прогон ${esc(M.run || '')}` });
   return 'posted';
 }
 // The maps follow the data (the owner, 24.12.2026: «картина должна формироваться на момент обновления данных»). Every 10 minutes the bot
@@ -1301,9 +1308,11 @@ export async function onCallback(env, cb, answered = false) {
     if (k === 't') return go(menu(L, 'terr', terr));
     if (k === 'l' && LAYERS.includes(p[3])) return go(menu(L, 'layer', terr, p[3]));
     if (k === 'Tn') {   // the latest temperature map (all its information is on the picture: no caption, no technical message)
-      const M = await getJson(FILES.tempMeta()), O = await getJson(FILES.factMeta()); tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
-      // first the observed temperatures (Uzhydromet SYNOP, if a map of the last 3 hours exists), then the model map with the buttons
-      if (O && Date.now() - Date.parse(O.valid) < 3 * 3600e3) await tg(env, 'sendPhoto', { chat_id: chat, photo: `${FILES.factNow(L)}?v=${Math.floor(Date.parse(O.made) / 1000)}` });
+      // ONE map (the owner, 24.12.2026): the model field as the colour, the stations' observed temperatures as the numbers; while no
+      // observation map of the last 4 hours exists, the model map
+      const O = await getJson(FILES.factMeta()); tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
+      if (O && Date.now() - Date.parse(O.valid) < 4 * 3600e3) return media(env, chat, L, 'photo', FILES.factNow(L), '', `t:${L}:uz`, `${O.valid}_${O.made}`);
+      const M = await getJson(FILES.tempMeta());
       return media(env, chat, L, 'photo', FILES.tempNow(L), '', `t:${L}:uz`, M ? `${M.run}_${M.valid}` : undefined);
     }
     if (k === 'w') return go(menu(L, 'week', terr));

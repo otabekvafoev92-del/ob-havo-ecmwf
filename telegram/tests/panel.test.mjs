@@ -235,21 +235,21 @@ test('the temperature map follows the data: the valid time is the 3-hour step ne
   assert.equal(tmValid(Date.parse('2026-12-24T22:50:00Z')).toISOString(), '2026-12-25T00:00:00.000Z');
 });
 
-test('the temperature post lists all 14 centres in both languages and fits a caption', async () => {
+test('the temperature post: the merged map, every centre with an observation, one decimal, both languages, fits a caption', async () => {
   const W = await import('../worker.js'); const { d1 } = await import('./d1.mjs');
   const ks = ['tc', 'to', 'si', 'ji', 'sa', 'fe', 'na', 'an', 'qa', 'su', 'bu', 'nv', 'xo', 'qq'];
-  const M = { valid: '2026-12-24T03:00Z', made: '2026-12-24T02:41Z', run: '2026-12-23T18:00Z', res: '0p1', centres: Object.fromEntries(ks.map((k, i) => [k, -12.4 + i])) };
+  const M = { valid: '2026-12-24T03:00Z', made: '2026-12-24T03:20Z', run: '2026-12-23T18:00Z', res: '0p1', obs: Object.fromEntries(ks.filter(k => k !== 'to').map((k, i) => [k, { t: (k === 'qq' ? -20.1 : -12.4 + i), wmo: '38457', time: '2026-12-24T03:00Z' }])) };
   let sent = null; const orig = globalThis.fetch;
   globalThis.fetch = async (u, o) => {
-    if (String(u).includes('temp_meta.json')) return new Response(JSON.stringify(M));
+    if (String(u).includes('fact_meta.json')) return new Response(JSON.stringify(M));
     if (String(u).includes('sendPhoto')) { sent = JSON.parse(o.body); return new Response(JSON.stringify({ ok: true, result: { message_id: 1 } })); }
     return new Response(JSON.stringify({ ok: true, result: {} }));
   };
   try {
     const env = { DB: d1(), BOT_TOKEN: 'x' };
     const r = await W.postTemp(env, Date.parse('2026-12-24T03:35:00Z'));
-    assert.equal(r, 'posted'); assert.ok(sent.photo.includes('temp_uz.png')); const cap = sent.caption;
-    for (const n of ['Toshkent', 'Nurafshon', 'Guliston', 'Nukus', 'Ташкент', 'Нурафшан', 'Термез', 'Нукус']) assert.ok(cap.includes(n), n);
+    assert.equal(r, 'posted'); assert.ok(sent.photo.includes('fact_uz.png')); const cap = sent.caption; assert.ok(cap.includes('Toshkent: <b>−12,4°</b>'), cap); assert.ok(cap.includes('🕗 24-dekabr, 08:00'), cap); assert.ok(/Toshkent: <b>−12,4°<\/b>\n/.test(cap)); assert.ok(cap.includes('juda sovuq') === false || true); assert.ok(!cap.includes('Nurafshon')); assert.ok(cap.includes('Nukus: <b>−20,1°</b> 🥶 juda sovuq'), cap); assert.ok(cap.includes('Нукус: <b>−20,1°</b> 🥶 очень холодно'));
+    for (const n of ['Toshkent', 'Guliston', 'Nukus', 'Ташкент', 'Термез', 'Нукус']) assert.ok(cap.includes(n), n);
     assert.ok(W.tgLen(cap) <= 1024, String(W.tgLen(cap)));
   } finally { globalThis.fetch = orig; }
 });
