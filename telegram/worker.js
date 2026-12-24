@@ -28,7 +28,7 @@ const TZ = 5;
 
 export const FILES = {
   video: (terr, layer, per, L) => `${RAW}/video/${terr}/${layer}_${per}_${L}.mp4`,
-  film: (layer, per, L) => `${RAW}/radar-live/uz/${layer}_${per}_${L}.mp4`,   // Uzbekistan: temperature, precipitation, cloud (tools/radar, radar.yml)
+  film: (layer, per) => `${RAW}/radar-live/uz/${layer}_${per}_uz.mp4`,   // Uzbekistan: temperature, precipitation, cloud — the films are in Uzbek for every user (the owner, 24.12.2026); the caption is in the user's language
   filmMeta: () => `${RAW}/radar-live/uz/video.json`,
   week: (terr, layer, monday, L) => `${RAW}/week/${terr}/${layer}_${monday}_${L}.png`,
   short: L => `${RAW}/short/short_${L}.mp4`,
@@ -1363,7 +1363,7 @@ export async function onCallback(env, cb, answered = false) {
     if (k === 'v' && terr === 'uz' && ULAYERS.includes(p[3]) && PERIODS.includes(p[4])) {   // the Osmon films: the last correct set and its run
       tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
       const M = await getJson(FILES.filmMeta());
-      return media(env, chat, L, 'video', FILES.film(p[3], p[4], L), filmCaption(L, p[3], p[4], M), `l:${L}:${terr}:${p[3]}`, M ? `${M.run}_${M.made}` : undefined);
+      return media(env, chat, L, 'video', FILES.film(p[3], p[4]), filmCaption(L, p[3], p[4], M), `l:${L}:${terr}:${p[3]}`, M ? `${M.run}_${M.made}` : undefined);
     }
     if (k === 'v' && LAYERS.includes(p[3]) && PERIODS.includes(p[4])) {
       tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });

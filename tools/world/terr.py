@@ -1,0 +1,317 @@
+"""The world / Europe / Asia 7-day films on the approved Osmon film engine (tools/radar/render.py): only the territory changes — the
+projection, the geography (tools/world/geo/<name>.json from geo_build.py), the cities with values, the chart's region, the texts.
+install(G, name) swaps these pieces into render.py's globals; everything else (classes, header, legend, chart, motion, sound, checks)
+stays the engine's own, so the brand standard is the same everywhere. Asia gets an enlarged Central Asia inset."""
+import json, math, pathlib
+import numpy as np
+
+HERE = pathlib.Path(__file__).resolve().parent
+GEO = HERE / 'geo'
+import sys; sys.path.insert(0, str(HERE)); import profiles as PR
+
+PAGE = '#E9EFF4'                       # outside the Equal Earth outline
+INK_C, GREY = '#0F2238', '#3A4E62'
+
+# the cities that carry the model value (the rest: dots and names where there is room) — by English name in Natural Earth
+VALUES = {
+    'world': ['Tashkent', 'Moscow', 'London', 'Paris', 'Berlin', 'Madrid', 'Rome', 'Istanbul', 'Cairo', 'Lagos', 'Kinshasa', 'Nairobi', 'Johannesburg',
+              'Riyadh', 'Tehran', 'Karachi', 'Delhi', 'Mumbai', 'Dhaka', 'Beijing', 'Shanghai', 'Tokyo', 'Seoul', 'Bangkok', 'Jakarta', 'Manila', 'Sydney',
+              'Perth', 'Los Angeles', 'New York', 'Chicago', 'Mexico City', 'Bogota', 'Lima', 'Sao Paulo', 'Buenos Aires', 'Santiago', 'Anchorage',
+              'Reykjavík', 'Novosibirsk', 'Yakutsk', 'Ulaanbaatar', 'Astana', 'Kabul', 'Toronto', 'Dakar', 'Addis Ababa', 'Luanda', 'Auckland'],
+    'europe': ['London', 'Paris', 'Berlin', 'Madrid', 'Lisbon', 'Rome', 'Vienna', 'Warsaw', 'Prague', 'Budapest', 'Bucharest', 'Sofia', 'Athens', 'Belgrade',
+               'Kyiv', 'Minsk', 'Moscow', 'Saint Petersburg', 'Helsinki', 'Stockholm', 'Oslo', 'Copenhagen', 'Amsterdam', 'Brussels', 'Dublin', 'Reykjavík',
+               'Riga', 'Vilnius', 'Tallinn', 'Istanbul', 'Ankara', 'Bern', 'Zagreb', 'Chisinau', 'Kazan', 'Murmansk', 'Tbilisi', 'Baku', 'Yerevan'],
+    'asia': ['Tashkent', 'Astana', 'Almaty', 'Bishkek', 'Dushanbe', 'Ashgabat', 'Kabul', 'Tehran', 'Baghdad', 'Riyadh', 'Ankara', 'Delhi', 'Mumbai', 'Kolkata',
+             'Karachi', 'Kathmandu', 'Dhaka', 'Colombo', 'Beijing', 'Shanghai', 'Guangzhou', 'Chengdu', 'Urumqi', 'Lhasa', 'Ulaanbaatar', 'Tokyo', 'Seoul',
+             'Bangkok', 'Hanoi', 'Manila', 'Jakarta', 'Singapore', 'Novosibirsk', 'Yakutsk', 'Vladivostok', 'Irkutsk', 'Norilsk', 'Dubai', 'Muscat', 'Yekaterinburg'],
+}
+CA_INSET = dict(rect=(1316, 548, 584, 262))   # Asia: the enlarged Central Asia (px on the 1920×1080 frame), over the Pacific / Australia corner
+
+
+def prof(name): return PR.PROFILES[name]
+
+
+def geo(name): return json.load(open(GEO / f'{name}.json'))
+
+
+def make_map(G, name, rect=None):
+    """a Map like the engine's: .p() .s .X0 .Y1 .ext; the territory's core fitted into the band between the panels (or into rect)"""
+    from pyproj import Transformer
+    pr = prof(name); W, H = G['W'], G['H']
+
+    class M_:
+        pass
+    M = M_(); M.tr = Transformer.from_crs('EPSG:4326', pr['proj'], always_xy=True)
+    M.p = lambda lon, lat: M.tr.transform(lon, lat)
+    c0, c1, c2, c3 = pr['core']; t = np.linspace(0, 1, 200)
+    edge = np.r_[np.c_[c0 + (c2 - c0) * t, np.full_like(t, c1)], np.c_[np.full_like(t, c2), c1 + (c3 - c1) * t],
+                 np.c_[c2 - (c2 - c0) * t, np.full_like(t, c3)], np.c_[np.full_like(t, c0), c3 - (c3 - c1) * t]]
+    xs, ys = M.p(edge[:, 0], edge[:, 1]); xs, ys = np.asarray(xs), np.asarray(ys)
+    if rect is None: x0, y0, ww, hh = 12, G['HDR_H'] + 10, W - 24, G['FOOT_Y'] - G['HDR_H'] - 20
+    else: x0, y0, ww, hh = rect
+    M.s = max((xs.max() - xs.min()) / ww, (ys.max() - ys.min()) / hh)
+    cx, cy = (xs.max() + xs.min()) / 2, (ys.max() + ys.min()) / 2
+    M.X0 = cx - (x0 + ww / 2) * M.s; M.Y1 = cy + (y0 + hh / 2) * M.s
+    M.ext = (M.X0, M.X0 + W * M.s, M.Y1 - H * M.s, M.Y1)
+    M.px = lambda lon, lat: ((np.asarray(M.p(lon, lat)[0]) - M.X0) / M.s, (M.Y1 - np.asarray(M.p(lon, lat)[1])) / M.s)
+    M.name = name; M.rect = rect
+    return M
+
+
+def _poly_patch(M, poly, **kw):
+    from matplotlib.patches import PathPatch
+    from matplotlib.path import Path as MP
+    verts, codes = [], []
+    for ring in poly:
+        r = np.asarray(ring)
+        if len(r) < 3: continue
+        x, y = M.p(r[:, 0], r[:, 1]); verts += list(zip(x, y)); codes += [MP.MOVETO] + [MP.LINETO] * (len(r) - 2) + [MP.CLOSEPOLY]
+    return PathPatch(MP(verts, codes), **kw) if verts else None
+
+
+def _globe(M, ax, G, **kw):
+    """the Equal Earth outline (the edge of the world) as a patch"""
+    from matplotlib.patches import Polygon
+    t = np.linspace(-90, 90, 400)
+    lo = np.r_[np.full_like(t, -180), np.full_like(t, 180)[::-1]]; la = np.r_[t, t[::-1]]
+    x, y = M.p(lo, la); return Polygon(np.c_[x, y], closed=True, **kw)
+
+
+def base(G, M, name):
+    """sea, land, lakes — drawn once"""
+    g = geo(name); f, ax = G['fig_ax'](M, False)
+    world = name == 'world'
+    bg = PAGE if world else G['SEA']
+    f.patch.set_facecolor(bg); ax.patch.set_facecolor(bg)
+    if world: ax.add_patch(_globe(M, ax, G, fc=G['SEA'], ec='none', zorder=0.5))
+    for c in g['countries']:
+        for poly in c['poly']:
+            p = _poly_patch(M, poly, facecolor=G['LAND'], edgecolor='none', zorder=1)
+            if p: ax.add_patch(p)
+    for poly in g['lakes']:
+        p = _poly_patch(M, poly, facecolor=G['SEA'], edgecolor='#C6D8E6', lw=0.5, zorder=1.1)
+        if p: ax.add_patch(p)
+    return G['grab'](f)[..., :3]
+
+
+def relief(G, M, name):
+    """gentle hillshade on hills and mountains only, on the frame's pixel grid"""
+    from matplotlib.colors import LightSource
+    from scipy.ndimage import map_coordinates
+    W, H = G['W'], G['H']; d = np.load(GEO / f'{name}_dem.npz'); lon, lat, Z = d['lon'], d['lat'], d['z'].astype(np.float32)
+    dx = (lon[1] - lon[0]) * 111e3
+    hs = LightSource(azdeg=315, altdeg=45).hillshade(Z, vert_exag=6.0 if name in ('world', 'asia') else 3.0, dx=dx, dy=dx)
+    gx, gy = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
+    lo, la = M.tr.transform(M.X0 + gx.ravel() * M.s, M.Y1 - gy.ravel() * M.s, direction='INVERSE')
+    lo, la = np.asarray(lo), np.asarray(la); ok = np.isfinite(lo) & np.isfinite(la)
+    ii = np.where(ok, (la - lat[0]) / (lat[1] - lat[0]), -1); jj = np.where(ok, (lo - lon[0]) / (lon[1] - lon[0]), -1)
+    h_ = map_coordinates(hs, [ii, jj], order=1, cval=0.71).reshape(H, W); z_ = map_coordinates(Z, [ii, jj], order=1, cval=0).reshape(H, W)
+    mt = np.clip((z_ - 500) / 1200, 0, 1); sh = np.clip((0.71 - h_) * 0.5, 0, 0.17) * mt; hl = np.clip((h_ - 0.71) * 0.35, 0, 0.09) * mt
+    a = np.maximum(sh, hl); rgb = np.where((hl > sh)[..., None], 255, 0)
+    return np.dstack([rgb * np.ones(3), a * 255]).astype(np.uint8)
+
+
+def land_mask(name, lon, lat):
+    """the grid nodes on land inside the territory's visible core (the chart's mean)"""
+    from shapely import contains_xy
+    from shapely.geometry import shape
+    from shapely.ops import unary_union
+    from shapely.geometry import Polygon, MultiPolygon, box
+    g = geo(name); c = prof(name)['core']
+    polys = [Polygon(p[0], p[1:]) for co in g['countries'] for p in co['poly'] if len(p[0]) >= 4]
+    U = unary_union(polys).intersection(box(*c))
+    LO, LA = np.meshgrid(lon, lat); return contains_xy(U, LO, LA)
+
+
+def _place(G, ax, M, pts, boxes, want_values, halo, lw_line=1.2):
+    """the engine's label placement (no overlaps; a leader line when a label had to move); returns the value-pill positions"""
+    from matplotlib.font_manager import FontProperties
+    from matplotlib.textpath import TextPath
+    import matplotlib.patheffects as pe
+    W, H = G['W'], G['H']; R = M.rect; vpos = {}
+    lim = (R[0] + 4, R[1] + 4, R[0] + R[2] - 4, R[1] + R[3] - 4) if R else (8, G['HDR_H'] + 6, W - 8, G['FOOT_Y'] - 6)
+    def over(b): return sum(max(0, min(b[2], o[2]) - max(b[0], o[0])) * max(0, min(b[3], o[3]) - max(b[1], o[1])) for o in boxes) + \
+        (1e5 if b[1] < lim[1] or b[3] > lim[3] or b[0] < lim[0] or b[2] > lim[2] else 0)
+    def hit(b): return over(b) > 0
+    for nm, x, y, px, py, kind, key, fs in pts:
+        mine = kind == 'value'
+        fp = FontProperties(family='Inter', weight='bold' if kind in ('value', 'centre') else 'semibold', size=fs)
+        tw_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72; th_ = fs * 100 / 72 * 0.78
+        vw = (fs * 3.6) if (mine and want_values) else 0
+        best = None; cands = []
+        for k_ in (1.0, 1.7, 2.5):
+            for dx, dy, ha in [(9, 0, 'left'), (-9, 0, 'right'), (0, -14, 'center'), (0, 14, 'center'), (8, -12, 'left'), (8, 12, 'left'), (-8, -12, 'right'), (-8, 12, 'right')]:
+                if k_ > 1 and dy == 0: continue
+                if k_ > 1 and kind == 'city': continue
+                dx, dy = dx * k_, dy * k_; w_ = tw_ + vw; x0 = px + dx - (w_ if ha == 'right' else w_ / 2 if ha == 'center' else 0); yc = py + dy
+                b = (x0 - 2, yc - th_ / 2 - 2, x0 + w_ + 3, yc + th_ / 2 + 2); cands.append((over(b), (dx, dy, x0, yc, b)))
+                if not hit(b): best = cands[-1][1]; break
+            if best: break
+        if best is None:
+            if kind == 'city': continue
+            best = min(cands, key=lambda c: c[0])[1]
+        dx, dy, x0, yc, b = best; boxes.append(b)
+        if kind in ('value', 'centre'): ax.plot(x, y, 'o', ms=7 if kind == 'value' else 6.5, mfc='#D7263D', mec='white', mew=1.6, zorder=6)
+        else: ax.plot(x, y, 'o', ms=4.2, mfc='#5A6B7C', mec='white', mew=1.0, zorder=5)
+        if abs(dx) + abs(dy) > 26:
+            ex = min(max(px, b[0]), b[2]); ey = min(max(py, b[1]), b[3]); d_ = max(1e-6, math.hypot(ex - px, ey - py))
+            sx, sy = px + (ex - px) * 5 / d_, py + (ey - py) * 5 / d_
+            ax.plot([M.X0 + sx * M.s, M.X0 + ex * M.s], [M.Y1 - sy * M.s, M.Y1 - ey * M.s], color=INK_C, lw=lw_line, zorder=5.5, path_effects=[pe.withStroke(linewidth=3, foreground='white')])
+        ax.text(M.X0 + x0 * M.s, M.Y1 - yc * M.s, nm, fontproperties=fp, color=INK_C if kind != 'city' else GREY, path_effects=halo, zorder=7, ha='left', va='center')
+        if mine and want_values: vpos[key] = (int(x0 + tw_ + 6), int(yc))
+    return vpos
+
+
+def overlay(G, M, name, L, want_values=False):
+    """borders (Uzbekistan in gold), country and sea names, the cities; once per language"""
+    import matplotlib.patheffects as pe
+    from matplotlib.font_manager import FontProperties
+    from matplotlib.textpath import TextPath
+    g = geo(name); pr = prof(name); W, H = G['W'], G['H']
+    f, ax = G['fig_ax'](M, True); R = M.rect
+    if R:   # an inset draws only inside its rectangle
+        from matplotlib.patches import Rectangle
+        clip = Rectangle((M.X0 + R[0] * M.s, M.Y1 - (R[1] + R[3]) * M.s), R[2] * M.s, R[3] * M.s, transform=ax.transData)
+    else: clip = None
+    def keep(a):
+        if clip is not None: a.set_clip_path(clip)
+        return a
+    lw = 0.55 if name == 'world' else 0.7
+    for c in g['countries']:
+        if c['a3'] == 'UZB': continue
+        for poly in c['poly']:
+            p = _poly_patch(M, poly, facecolor='none', edgecolor='#4A5E72', lw=lw, zorder=3)
+            if p: keep(ax.add_patch(p))
+    for c in g['countries']:   # Uzbekistan: gold with a thin dark edge
+        if c['a3'] != 'UZB': continue
+        for poly in c['poly']:
+            for e_, w_ in (('#0B1A2C', 3.4 if name != 'world' else 2.4), (G['GOLD'], 2.2 if name != 'world' else 1.5)):
+                p = _poly_patch(M, poly[:1], facecolor='none', edgecolor=e_, lw=w_, zorder=3.3)
+                if p: keep(ax.add_patch(p))
+    if name == 'world': keep(ax.add_patch(_globe(M, ax, G, fc='none', ec='#8AA0B4', lw=1.0, zorder=3.4)))
+    halo = [pe.withStroke(linewidth=3.5, foreground='white')]
+    li = L
+    boxes = []
+    IR = G['INSET'].rect if (R is None and G.get('INSET') is not None) else None     # the main map leaves the inset's place free
+    if IR: boxes.append((IR[0] - 8, IR[1] - 8, IR[0] + IR[2] + 8, IR[1] + IR[3] + 8))
+    lim_ok = lambda px, py: (R[0] + 6 < px < R[0] + R[2] - 6 and R[1] + 6 < py < R[1] + R[3] - 6) if R else \
+        (10 < px < W - 10 and G['HDR_H'] + 8 < py < G['FOOT_Y'] - 8 and not (IR and IR[0] - 10 < px < IR[0] + IR[2] + 10 and IR[1] - 10 < py < IR[1] + IR[3] + 10))
+    # the cities: value cities first, then capitals, then the rest by population
+    vals = VALUES.get(name, []); pts = []; seen = set()
+    cities = list(g['cities'])
+    if name == 'ca':
+        cc = json.load(open(GEO / 'ca_cities.json'))['cities']
+        cities += [dict(lon=c['lon'], lat=c['lat'], cap=False, pop=c['pop'], a3=c['a3'], en=c['en'] or '', uz=c['uz'] or c['en'] or c['ru'], ru=c['ru'] or c['en'])
+                   for c in cc if c['pop'] >= 60000]
+    centres = [(k, lo, la, uz, ru) for k, lo, la, uz, ru, *_ in G['UZ_CENTRES']] if name in ('ca',) else []
+    for k, lo, la, uz, ru in centres:
+        x, y = M.p(lo, la); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
+        pts.append((uz if L == 'uz' else ru, x, y, px, py, 'value' if want_values else 'centre', k, 12.5)); seen.add((round(lo, 1), round(la, 1)))
+    order = sorted(cities, key=lambda c: (c['en'] not in vals, not c['cap'], -c['pop']))
+    for c in order:
+        if name == 'ca' and c['a3'] == 'UZB': continue          # Uzbekistan: its 14 centres above
+        key = (round(c['lon'], 1), round(c['lat'], 1))
+        if key in seen: continue
+        x, y = M.p(c['lon'], c['lat']); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
+        if not lim_ok(px, py): continue
+        seen.add(key); kind = 'value' if (c['en'] in vals and want_values) else 'centre' if c['en'] in vals else 'city'
+        fs = 14.5 if kind != 'city' else (12 if c['cap'] else 11)
+        if name == 'ca': fs = 12.5 if kind != 'city' else 11
+        nm = c[li] if c.get(li) else c['en']
+        pts.append((nm, x, y, px, py, kind, c['en'], fs))
+    # dots reserve their place before any label
+    for _, _, _, px, py, kind, _, _ in pts: boxes.append((px - 5, py - 5, px + 5, py + 5))
+    # country names: the big ones (by area), large and quiet; then the seas
+    for c in sorted(g['countries'], key=lambda c: -c['area']):
+        if c['lx'] is None or c['area'] < pr.get('min_area', {'world': 60, 'europe': 4, 'asia': 25, 'ca': 2}[name]): continue
+        if name == 'ca' and c['a3'] == 'UZB': continue
+        x, y = M.p(c['lx'], c['ly']); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
+        if not lim_ok(px, py): continue
+        nm = (c[li] or c['en']).upper(); fs = {'world': 10.5, 'europe': 12, 'asia': 12, 'ca': 13}[name]
+        fp = FontProperties(family='Inter', weight='bold', size=fs); w_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72 / 2 + 3; h_ = fs * 0.75
+        b = (px - w_, py - h_, px + w_, py + h_)
+        if any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes): continue
+        boxes.append(b); keep(ax.text(x, y, nm, fontproperties=fp, color='#4A5E72', alpha=0.85, ha='center', va='center', zorder=4,
+                                      path_effects=[pe.withStroke(linewidth=3, foreground='white', alpha=0.75)]))
+    for s_ in sorted(g['seas'], key=lambda s: s['rank']):
+        x, y = M.p(s_['lon'], s_['lat']); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
+        if not lim_ok(px, py): continue
+        nm = s_[li] or s_['en']; fs = 12 if s_['cla'] == 'ocean' else 10
+        fp = FontProperties(family='Inter', style='italic', weight='medium', size=fs); w_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72 / 2 + 3
+        b = (px - w_, py - fs * 0.75, px + w_, py + fs * 0.75)
+        if any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes): continue
+        boxes.append(b); keep(ax.text(x, y, nm, fontproperties=fp, color='#4F7896', ha='center', va='center', zorder=4))
+    vpos = _place(G, ax, M, pts, boxes, want_values, halo)
+    for a in list(ax.texts) + list(ax.lines): keep(a)
+    return G['grab'](f), vpos
+
+
+def install(G, name):
+    """swap the territory into the engine (render.py's globals)"""
+    pr = prof(name)
+    G['TERR'] = name
+    G['UZ_CENTRES'] = G['CENTRES']
+    for L in ('uz', 'ru'):
+        X = G['T'][L]; X['terr'][name] = pr['name'][L]
+        X['temp'] = 'Havo harorati' if L == 'uz' else 'Температура воздуха'
+        X['chart_t'] = (f"O‘rtacha harorat — {pr['region']['uz']} bo‘yicha, °C" if L == 'uz' else f"Средняя температура по {pr['region']['ru']}, °C")
+        X['chart_p'] = (f"O‘rtacha yog‘in — {pr['region']['uz']} bo‘yicha, mm (ko‘k — yomg‘ir, pushti — ho‘l qor, binafsha — qor)" if L == 'uz'
+                        else f"Средние осадки по {pr['region']['ru']}, мм (синий — дождь, розовый — мокрый снег, фиолетовый — снег)")
+        X['chart_c'] = (f"O‘rtacha bulutlilik — {pr['region']['uz']} bo‘yicha, %" if L == 'uz' else f"Средняя облачность по {pr['region']['ru']}, %")
+        X['vals'] = 'Raqamlar — shaharlardagi model qiymatlari' if L == 'uz' else 'Цифры — модельные значения в городах'
+        X['note'] = 'Sonli model prognozi' if L == 'uz' else 'Численный модельный прогноз'
+    G['PER']['7d'] = dict(dt=6, n=28, hold=30 / 27)          # 32 s
+    G['CLASS_LINES'] = name != 'world'
+    G['ZOOM'] = 1 if name == 'world' else 2
+    Gm = make_map(G, name); G['Map'] = lambda: Gm
+    inset = None
+    if name == 'asia':
+        Mi = make_map(G, 'ca', CA_INSET['rect']); inset = Mi
+    G['INSET'] = inset
+
+    def base_layer(M):
+        b = base(G, M, name)
+        if inset is not None:
+            bi = base(G, inset, 'ca'); x, y, w, h = inset.rect; b[y:y + h, x:x + w] = bi[y:y + h, x:x + w]
+        return b
+    def relief_layer(M):
+        r = relief(G, M, name)
+        if inset is not None:
+            ri = relief(G, inset, 'ca'); x, y, w, h = inset.rect; r[y:y + h, x:x + w] = ri[y:y + h, x:x + w]
+        return r
+    def overlay_layer(M, L, want_values=False):
+        im, vpos = overlay(G, M, name, L, want_values)
+        if inset is not None:
+            x, y, w, h = inset.rect
+            ii, vi = overlay(G, inset, 'ca', L, want_values); im[y:y + h, x:x + w] = ii[y:y + h, x:x + w]
+            im = frame_inset(G, im, inset.rect, L); vpos.update({'ca:' + k: v for k, v in vi.items()})
+        return (im, vpos) if want_values else im
+    G['base_layer'], G['relief_layer'], G['overlay_layer'] = base_layer, relief_layer, overlay_layer
+    G['uz_mask'] = lambda lon, lat: land_mask(name, lon, lat)
+    # the value cities (and, in Asia, the inset's Uzbek centres) with their positions for the model values
+    g = geo(name); vals = VALUES.get(name, [])
+    C = []
+    for c in g['cities']:
+        if c['en'] in vals and c['en'] not in [x[0] for x in C]: C.append((c['en'], c['lon'], c['lat'], c['uz'], c['ru']))
+    if inset is not None: C += [('ca:' + k, lo, la, uz, ru) for k, lo, la, uz, ru, *_ in G['UZ_CENTRES']]
+    G['CENTRES'] = C
+
+
+def frame_inset(G, im, rect, L):
+    """the inset's white frame, its title chip"""
+    import cairocffi as cairo
+    x, y, w, h = rect; W, H = G['W'], G['H']
+    S = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); c = cairo.Context(S)
+    c.set_source_rgba(1, 1, 1, 1); c.set_line_width(5); c.rectangle(x, y, w, h); c.stroke()
+    c.set_source_rgba(0.06, 0.13, 0.22, 1); c.set_line_width(1.2); c.rectangle(x - 2.5, y - 2.5, w + 5, h + 5); c.stroke()
+    t = 'MARKAZIY OSIYO' if L == 'uz' else 'ЦЕНТРАЛЬНАЯ АЗИЯ'
+    c.select_font_face('Inter', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(15); tw = c.text_extents(t)[4]
+    c.rectangle(x + 8, y + 8, tw + 20, 26); c.set_source_rgba(0.06, 0.13, 0.22, 0.92); c.fill()
+    c.set_source_rgb(1, 1, 1); c.move_to(x + 18, y + 27); c.show_text(t)
+    S.flush(); a = np.frombuffer(S.get_data(), np.uint8).reshape(H, W, 4); a = np.dstack([a[..., 2], a[..., 1], a[..., 0], a[..., 3]])
+    al = a[..., 3:4].astype(np.float32) / 255; ia = im[..., 3:4].astype(np.float32) / 255
+    # straight-alpha overlay (im) under premultiplied frame (a)
+    rgb = a[..., :3].astype(np.float32) + im[..., :3].astype(np.float32) * ia * (1 - al); oa = al + ia * (1 - al)
+    out = np.zeros_like(im); m = oa[..., 0] > 0
+    out[..., :3][m] = (rgb[m] / oa[m]).clip(0, 255).astype(np.uint8); out[..., 3] = (oa[..., 0] * 255).astype(np.uint8)
+    return out

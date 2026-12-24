@@ -31,13 +31,13 @@ test('Uzbekistan: Temperature, Precipitation, Cloud buttons; each → the three 
   }
 });
 
-test('all 18 films: the right file, streaming, Back to its layer, the run in the caption', async () => {
+test('all 9 films, for Uzbek and Russian users alike: the right file, streaming, Back to its layer, the run in the caption', async () => {
   meta = M1;
   for (const L of LANGS) for (const l of ULAYERS) for (const per of PERIODS) {
-    const url = FILES.film(l, per, L); assert.ok(url.endsWith(`/radar-live/uz/${l}_${per}_${L}.mp4`));
+    const url = FILES.film(l, per); assert.ok(url.endsWith(`/radar-live/uz/${l}_${per}_uz.mp4`));   // one Uzbek film for both languages
     have = new Set([url]); calls.length = 0; await onCallback(env, cb(`l:${L}:uz:${l}`)); assert.ok(calls.some(c => c.m === 'editMessageText'));
     calls.length = 0; await onCallback(env, cb(`v:${L}:uz:${l}:${per}`));
-    const v = vid(); assert.ok(v, `${L} ${l} ${per}`); assert.ok(v.body.video.startsWith(url + '?v=2026-12-24T00:00Z_2026-12-24T09:41Z'));
+    const v = vid(); assert.ok(v, `${L} ${l} ${per}`); assert.ok(v.body.video.startsWith(url + '?v=2026-12-24T00:00Z_2026-12-24T09:41Z') || (L === 'ru' && /^F\d+$/.test(v.body.video)));   // ru reuses the Uzbek film's Telegram copy
     assert.equal(v.body.supports_streaming, true); assert.equal(v.body.reply_markup.inline_keyboard[0][0].callback_data, `l:${L}:uz:${l}`);
     assert.ok(v.body.caption.includes(L === 'uz' ? 'hisob 24-dekabr 00 UTC' : 'прогон 24 декабря 00 UTC') && v.body.caption.includes('ECMWF IFS 0,1°'), v.body.caption);
     assert.ok(!/undefined|NaN/.test(v.body.caption));
@@ -45,7 +45,7 @@ test('all 18 films: the right file, streaming, Back to its layer, the run in the
 });
 
 test('the cache: the same run → Telegram\'s copy (no download); a new run → the new file once, then its copy', async () => {
-  meta = M1; const url = FILES.film('precip', '7d', 'uz'); have = new Set([url]);
+  meta = M1; const url = FILES.film('precip', '7d'); have = new Set([url]);
   calls.length = 0; await onCallback(env, cb('v:uz:uz:precip:7d')); const v1 = vid().body.video, f1 = v1.startsWith('http') ? fid : v1;   // downloaded now or earlier
   calls.length = 0; await onCallback(env, cb('v:uz:uz:precip:7d')); assert.equal(vid().body.video, f1);
   meta = M2; calls.length = 0; await onCallback(env, cb('v:uz:uz:precip:7d'));
@@ -55,7 +55,7 @@ test('the cache: the same run → Telegram\'s copy (no download); a new run → 
 });
 
 test('a failed rebuild: the last correct films stay, with their own run; no film at all → the «not ready» note', async () => {
-  meta = M1; have = new Set([FILES.film('cloud', '14d', 'ru')]); calls.length = 0; await onCallback(env, cb('v:ru:uz:cloud:14d'));
+  meta = M1; have = new Set([FILES.film('cloud', '14d')]); calls.length = 0; await onCallback(env, cb('v:ru:uz:cloud:14d'));
   assert.ok(vid().body.caption.includes('прогон 24 декабря 00 UTC'));
   have = new Set(); meta = null; calls.length = 0; await onCallback(env, cb('v:ru:uz:temp:72h'));
   assert.ok(!vid()); assert.equal(calls.at(-1).body.text, T.ru.none);
@@ -66,9 +66,9 @@ test('captions in both languages', () => {
   assert.equal(filmCaption('ru', 'temp', '72h', { ...M2, res: '0p25' }), '<b>🇺🇿 Узбекистан · Температура · Прогноз на 72 часа</b>\n<i>ECMWF IFS 0,25° · прогон 24 декабря 12 UTC</i>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot');
 });
 
-test('the schedule: after each 00 / 12 UTC run; one dataset for both languages; nothing replaced unless all 18 films pass', () => {
+test('the schedule: after each 00 / 12 UTC run; one dataset; nothing replaced unless all 9 films pass', () => {
   const y = fs.readFileSync(new URL('../../.github/workflows/radar.yml', import.meta.url), 'utf8');
   assert.ok(y.includes("cron: '50 8,10,12 * * *'") && y.includes("cron: '50 20,22,0 * * *'"));
-  assert.equal((y.match(/fetch\.py/g) || []).length, 1); assert.ok(y.includes('--langs uz,ru'));
+  assert.equal((y.match(/fetch\.py/g) || []).length, 1); assert.ok(y.includes('--langs uz') && !y.includes('--langs uz,ru'));
   assert.ok(y.indexOf('live.py validate') < y.indexOf('git push') && y.indexOf('live.py check') < y.indexOf('fetch.py'));
 });
