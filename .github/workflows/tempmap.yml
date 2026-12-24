@@ -1,11 +1,13 @@
 name: Temperature map of Uzbekistan
 # ECMWF IFS 2 m temperature (0.1°) → three PNGs (uz / ru / en) on branch «tempmap-live», for the bot's «🌡 Текущая температура» and the channel.
-# Started by the bot at 07:40 and 19:40 Tashkent (the 08:00 and 20:00 maps, posted 08:30 / 20:30) and by GitHub every 3 hours (the bot's map).
+# Started by the bot as soon as a new IFS run (00/06/12/18 UTC) has the needed step, at every new 3-hour valid time, and at 07:40 / 19:40
+# (the 08:00 and 20:00 maps, posted 08:30 / 20:30); mode=fact (hourly, after the METAR reports): the observation map. GitHub's cron is a backup.
 # A map with the same run and valid time as the one already published is not rebuilt; a failed build leaves the last good map in place.
 on:
   workflow_dispatch:
     inputs:
       force: {description: 'rebuild even if the same run / time is already published', default: 'no'}
+      mode: {description: 'model (the IFS map) or fact (the METAR observation map)', default: 'model'}
   schedule:
     - cron: '35 */3 * * *'
 permissions: {contents: write}
@@ -21,16 +23,22 @@ jobs:
       - run: |
           timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || true
           pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj shapely cartopy
-          git fetch -q origin tempmap-live 2>/dev/null && git show origin/tempmap-live:temp_meta.json > /tmp/live.json 2>/dev/null || echo '{}' > /tmp/live.json
-          python3 -u tools/tempmap/make.py out
-          python3 - <<'PY'
-          import json, sys
+          rm -rf live && git fetch -q origin tempmap-live 2>/dev/null && git worktree add -q live origin/tempmap-live 2>/dev/null || mkdir -p live
+          mkdir -p out && cp -r live/. out/ 2>/dev/null; rm -rf out/.git
+          if [ "${{ inputs.mode }}" = fact ]; then
+            python3 -u tools/tempmap/make.py out --fact || { echo 'no observation map this time; the last good one stays'; exit 0; }
+          else
+            [ -f out/temp_meta.json ] && cp out/temp_meta.json /tmp/live.json || echo '{}' > /tmp/live.json
+            python3 -u tools/tempmap/make.py out
+            python3 - <<'PY'
+          import json
           a, b = json.load(open('/tmp/live.json')), json.load(open('out/temp_meta.json'))
           same = a.get('run') == b['run'] and a.get('valid') == b['valid']
-          hist = (a.get('history') or [])[-60:] + [dict(run=b['run'], valid=b['valid'], made=b['made'], res=b['res'])]
-          b['history'] = hist; json.dump(b, open('out/temp_meta.json', 'w'), ensure_ascii=False, indent=1)
+          b['history'] = (a.get('history') or [])[-60:] + [dict(run=b['run'], valid=b['valid'], made=b['made'], res=b['res'])]
+          json.dump(b, open('out/temp_meta.json', 'w'), ensure_ascii=False, indent=1)
           open('/tmp/same', 'w').write('1' if same else '0'); print('same as published:', same)
           PY
-          if [ "$(cat /tmp/same)" = 1 ] && [ "${{ inputs.force }}" != yes ]; then echo 'nothing new'; exit 0; fi
-          cd out && git init -q && git checkout -q -b tempmap-live && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "temperature map $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tempmap-live
+            if [ "$(cat /tmp/same)" = 1 ] && [ "${{ inputs.force }}" != yes ]; then echo 'nothing new'; exit 0; fi
+          fi
+          cd out && rm -rf .git && git init -q && git checkout -q -b tempmap-live && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "temperature maps $(date -u +%F' '%H:%M) ${{ inputs.mode }}" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tempmap-live

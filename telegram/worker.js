@@ -38,6 +38,8 @@ export const FILES = {
   welcome: () => `${RAW}/main/assets/brand/welcome.png`,
   tempNow: L => `${RAW}/tempmap-live/temp_${L}.png`,
   tempMeta: () => `${RAW}/tempmap-live/temp_meta.json`,
+  factNow: L => `${RAW}/tempmap-live/fact_${L}.png`,
+  factMeta: () => `${RAW}/tempmap-live/fact_meta.json`,
 };
 
 export const T = {
@@ -324,8 +326,8 @@ export const JOBS = [
   { id: 'mountains', wf: 'mountains.yml', at: [8, 0], inputs: { branch: 'mountains' } },
   { id: 'districts_00', wf: 'districts.yml', at: [14, 50], inputs: { force: 'no' } },   // «Погода по районам»: the 00 UTC run (0.1° published ≈ 14:35 Tashkent)
   { id: 'districts_12', wf: 'districts.yml', at: [2, 50], inputs: { force: 'no' } },
-  { id: 'temp_am', wf: 'tempmap.yml', at: [7, 40], inputs: { force: 'no' } },          // the 08:00 temperature map → the channel at 08:30
-  { id: 'temp_pm', wf: 'tempmap.yml', at: [19, 40], inputs: { force: 'no' } },         // the 20:00 map → the channel at 20:30    // the 12 UTC run (≈ 02:35)   // → ≈ 08:40, the channel at 09:00
+  { id: 'temp_am', wf: 'tempmap.yml', at: [7, 40], inputs: { force: 'no', mode: 'model' } },   // the 08:00 temperature map → the channel at 08:30
+  { id: 'temp_pm', wf: 'tempmap.yml', at: [19, 40], inputs: { force: 'no', mode: 'model' } },  // the 20:00 map → the channel at 20:30    // the 12 UTC run (≈ 02:35)   // → ≈ 08:40, the channel at 09:00
 ];
 export function due(job, now = Date.now()) {   // inside the hour after its time, Tashkent
   const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(), at = job.at[0] * 60 + job.at[1];
@@ -491,6 +493,33 @@ export async function postTemp(env, now = Date.now()) {
   const admin = await kv(env, 'admin');
   if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🌡 <b>Карта температуры</b> · ${esc(day)} ${slot}:00 — в канале ✓\n• ECMWF IFS ${M.res === '0p1' ? '0,1°' : '0,25°'}, прогон ${esc(M.run)}` });
   return 'posted';
+}
+// The maps follow the data (the owner, 24.12.2026: «картина должна формироваться на момент обновления данных»). Every 10 minutes the bot
+// asks data.ecmwf.int whether the newest IFS run (00/06/12/18 UTC) already has the step of the current 3-hour valid time; a new run or a new
+// valid time starts tempmap.yml once. Every hour at :15–:35 (the airports report at :00 and :30) it starts the observation map.
+export async function ghDispatch(env, wf, inputs) {
+  const tok = env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN; if (!tok) return false;
+  const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${wf}/dispatches`, { method: 'POST',
+    headers: { authorization: `Bearer ${tok}`, accept: 'application/vnd.github+json', 'user-agent': 'osmon-bot', 'content-type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs }) }).catch(() => ({ ok: false }));
+  return r.ok;
+}
+export function tmValid(now = Date.now()) { const t = new Date(now + 90 * 60e3); t.setUTCMinutes(0, 0, 0); t.setUTCHours(t.getUTCHours() - t.getUTCHours() % 3); return t; }
+export async function tempWatch(env, now = Date.now()) {
+  if ((await kv(env, 'job_off_temp_watch')) === '1') return 'paused';
+  const out = [], valid = tmValid(now), base = new Date(now); base.setUTCMinutes(0, 0, 0); base.setUTCHours(base.getUTCHours() - base.getUTCHours() % 6);
+  for (let k = 0; k < 4; k++) {   // the newest run that already has this valid time's step
+    const run = new Date(base.getTime() - k * 6 * 3600e3), step = Math.round((valid - run) / 3600e3); if (step < 0 || step > 144) continue;
+    const d = run.toISOString(), ymd = d.slice(0, 10).replace(/-/g, ''), hh = d.slice(11, 13);
+    const url = `https://data.ecmwf.int/forecasts/${ymd}/${hh}z/ifs/0p1/oper/${ymd}${hh}0000-${step}h-oper-fc-sfc.index`;
+    const r = await fetch(url, { method: 'HEAD' }).catch(() => null); if (!r || !r.ok) continue;
+    const key = `${d.slice(0, 13)}_${valid.toISOString().slice(0, 13)}`;
+    if ((await kv(env, 'tm_key')) !== key && (await ghDispatch(env, 'tempmap.yml', { force: 'no', mode: 'model' }))) { await kv(env, 'tm_key', key); out.push('model ' + key); }
+    break;
+  }
+  const t = new Date(now), m = t.getUTCMinutes(), fk = 'tm_fact_' + t.toISOString().slice(0, 13);
+  if (m >= 15 && m < 35 && !(await kv(env, fk)) && (await ghDispatch(env, 'tempmap.yml', { force: 'no', mode: 'fact' }))) { await kv(env, fk, '1'); out.push('fact'); }
+  return out.join(', ') || 'nothing new';
 }
 export async function postMountains(env, now = Date.now()) {
   if (!mtnWindow(now)) return 'outside window';
@@ -1265,7 +1294,9 @@ export async function onCallback(env, cb, answered = false) {
     if (k === 't') return go(menu(L, 'terr', terr));
     if (k === 'l' && LAYERS.includes(p[3])) return go(menu(L, 'layer', terr, p[3]));
     if (k === 'Tn') {   // the latest temperature map (all its information is on the picture: no caption, no technical message)
-      const M = await getJson(FILES.tempMeta()); tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
+      const M = await getJson(FILES.tempMeta()), O = await getJson(FILES.factMeta()); tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
+      // first the observed temperatures (airport METAR, if a map of the last 3 hours exists), then the model map with the buttons
+      if (O && Date.now() - Date.parse(O.valid) < 3 * 3600e3) await tg(env, 'sendPhoto', { chat_id: chat, photo: `${FILES.factNow(L)}?v=${Math.floor(Date.parse(O.made) / 1000)}` });
       return media(env, chat, L, 'photo', FILES.tempNow(L), '', `t:${L}:uz`, M ? `${M.run}_${M.valid}` : undefined);
     }
     if (k === 'w') return go(menu(L, 'week', terr));
@@ -1417,7 +1448,7 @@ export default {
       await kv(env, 'tick', iso());
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
-      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env));
+      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env));
       await step('autobackup', () => autoBackup(env)); await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());

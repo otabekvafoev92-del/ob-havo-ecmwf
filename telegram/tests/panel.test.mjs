@@ -227,3 +227,10 @@ test('the temperature map: a slot only at 08:30–10:00 and 20:30–22:00 Tashke
   assert.equal(tempSlot(at(8, 29)), null); assert.equal(tempSlot(at(8, 30)), 8); assert.equal(tempSlot(at(9, 59)), 8); assert.equal(tempSlot(at(10, 0)), null);
   assert.equal(tempSlot(at(20, 30)), 20); assert.equal(tempSlot(at(21, 59)), 20); assert.equal(tempSlot(at(22, 0)), null);
 });
+
+test('the temperature map follows the data: the valid time is the 3-hour step nearest to now', async () => {
+  const { tmValid } = await import('../worker.js');
+  assert.equal(tmValid(Date.parse('2026-12-24T02:40:00Z')).toISOString(), '2026-12-24T03:00:00.000Z');
+  assert.equal(tmValid(Date.parse('2026-12-24T01:20:00Z')).toISOString(), '2026-12-24T00:00:00.000Z');
+  assert.equal(tmValid(Date.parse('2026-12-24T22:50:00Z')).toISOString(), '2026-12-25T00:00:00.000Z');
+});
