@@ -16,7 +16,7 @@ jobs:
       - run: |
           timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || true
           pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj shapely cartopy
-          for u in 'https://aviationweather.gov/api/data/metar?ids=UTTT,UTSS&format=json&hours=3' 'https://aviationweather.gov/api/data/metar?ids=UTTT,UTSS&format=raw&hours=3' 'https://aviationweather.gov/api/data/metar?ids=UTTT&format=json'; do echo "== $u"; curl -s -i -m 30 "$u" | head -c 700; echo; done
+          B=$(date -u -d '-3 hours' +%Y%m%d%H%M); for u in "https://www.ogimet.com/cgi-bin/getmetar?icao=UTTT&begin=$B" "https://www.ogimet.com/cgi-bin/getsynop?block=38457&begin=$B" "https://www.ogimet.com/cgi-bin/getsynop?block=38&begin=$B" "https://tgftp.nws.noaa.gov/data/observations/metar/stations/UTTT.TXT"; do echo "== $u"; curl -s -m 40 "$u" | head -c 1500; echo; done
           python3 -u tools/tempmap/make.py out
           python3 -u tools/tempmap/make.py out --fact || echo 'no METAR map'
           mkdir -p out/cache && cp tools/tempmap/cache/dem.npz out/cache/ 2>/dev/null || true
