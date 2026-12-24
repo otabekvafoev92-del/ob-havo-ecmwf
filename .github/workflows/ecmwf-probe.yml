@@ -1,13 +1,14 @@
-name: ECMWF · open data probe (0.1°)
-# Which parameters the 0.1° files carry at step 0 and later (sfc and pl). Read-only.
+name: 'ECMWF probe — helper on osmon-v6, the official mirrors'
 on: {workflow_dispatch: {}}
+permissions: {contents: read}
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          D=$(date -u -d '-12 hours' +%Y%m%d)
-          for st in 0 3 144; do for k in sfc pl; do
-            u="https://data.ecmwf.int/forecasts/$D/00z/ifs/0p1/oper/${D}000000-${st}h-oper-fc-$k.index"
-            echo "== $st $k"; curl -sSL "$u" | python3 -c "import json,sys; print(sorted({(j['param'],j.get('levelist','')) for j in map(json.loads,filter(str.strip,sys.stdin))}))"
-          done; done
+          D=$(date -u -d '-14 hours' +%Y%m%d); H=$(( ( $(date -u -d '-14 hours' +%H) / 12 ) * 12 )); H=$(printf %02d $H)
+          for B in https://data.ecmwf.int/forecasts https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com https://ai4edataeuwest.blob.core.windows.net/ecmwf https://storage.googleapis.com/ecmwf-open-data; do
+            for P in "ifs/0p25/oper/${D}${H}0000-192h-oper-fc.index" "ifs/0p1/oper/${D}${H}0000-360h-oper-fc-sfc.index"; do
+              c=$(curl -s -o /dev/null -w '%{http_code}' -I "$B/$D/${H}z/$P"); echo "$c  $B/$D/${H}z/$P"
+            done
+          done
