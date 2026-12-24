@@ -52,7 +52,8 @@ HATCH = {'snow': '..', 'mix': '//', 'frz': 'xx', 'tstm': '+'}
 TX0, TX1, CH_Y0, CH_Y1 = 118, W - 56, 932, 1012                                        # the chart's plot area (px); y axis left of TX0
 HDR_H, FOOT_Y = 118, 810                                                               # header card bottom, footer card top
 TLEV, THEX = _tpal()
-PER = {'72h': dict(dt=3, n=24, hold=1.0), '7d': dict(dt=6, n=28, hold=1.1), '14d': dict(dt=6, n=56, hold=0.8)}
+PER = {'72h': dict(dt=3, n=24, hold=1.0), '7d': dict(dt=3, n=56, hold=29.7 / 55), '14d': dict(dt=3, n=112, hold=44.0 / 111)}   # every film in 3-hour steps (the owner, 24.12.2026)
+INTERP = set()                                                                         # the 3-hour steps made between ECMWF's 6-hour steps (after 144 h)
 
 WD = {'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
       'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']}
@@ -66,7 +67,7 @@ T = {'uz': dict(terr={'uz': 'O‘zbekiston'}, precip='Yog‘in', cloud='Umumiy b
                 snowNote='Qor va yomg‘ir ulushi — modelning qor yog‘ishi (sf) bo‘yicha', chart_p='Toshkent: yog‘in, mm (ko‘k — yomg‘ir, pushti — ho‘l qor, binafsha — qor)', chart_c='Toshkent: bulutlilik, %',
                 unc='Noaniqlik yuqoriroq', unc_note='Birinchi haftadan keyin noaniqlik oshadi',
                 src=lambda res, run: f"Manba: ECMWF IFS {res} · hisob {run.day}-{MON['uz'][run.month - 1]} {run:%H} UTC",
-                note='Sonli model prognozi, O‘zgidrometning rasmiy prognozi emas', at='holat'),
+                note='Sonli model prognozi, O‘zgidrometning rasmiy prognozi emas', at='holat', ip='oraliq qiymat (modelning 6 soatlik qadamlari orasida)'),
      'ru': dict(terr={'uz': 'Узбекистан'}, precip='Осадки', cloud='Общая облачность', per={'72h': 'Прогноз на 72 часа', '7d': 'Прогноз на 7 дней', '14d': 'Прогноз на 14 дней'},
                 radar='Модельная радароподобная анимация — не наблюдения реального радара', model='Модельный прогноз',
                 unit_p=lambda h: f'мм / {h} ч', unit_c='%', tot=lambda h: f'количество осадков за {h} ч', cc='облачность, %',
@@ -75,7 +76,7 @@ T = {'uz': dict(terr={'uz': 'O‘zbekiston'}, precip='Yog‘in', cloud='Umumiy b
                 snowNote='Доля снега и дождя — по снегопаду модели (sf)', chart_p='Ташкент: осадки, мм (синий — дождь, розовый — мокрый снег, фиолетовый — снег)', chart_c='Ташкент: облачность, %',
                 unc='Повышенная неопределённость', unc_note='После первой недели неопределённость прогноза повышается',
                 src=lambda res, run: f"Источник: ECMWF IFS {res} · прогон {run.day} {MON['ru'][run.month - 1]} {run:%H} UTC",
-                note='Численный модельный прогноз, не официальный прогноз Узгидромета', at='на')}
+                note='Численный модельный прогноз, не официальный прогноз Узгидромета', at='на', ip='промежуточное значение (между 6-часовыми шагами модели)')}
 
 
 def num(x): s = f'{x:g}'.replace('.', ','); return s
@@ -311,7 +312,7 @@ def _card(c, x, y, w, hh, r=20, a=0.96):
 def fdate(d, L): return f"{WD[L][d.weekday()]}, {dname(d, L)}"
 
 
-def header_img(L, kind, per, h, t0, t1, when, acc, unc):
+def header_img(L, kind, per, h, t0, t1, when, acc, unc, ip=False):
     """the header for one moment: `when` = the marker's time (local, to the hour) — the same moment as the chart's marker and the map"""
     import cairocffi as cairo
     import render_arctic as A
@@ -322,7 +323,7 @@ def header_img(L, kind, per, h, t0, t1, when, acc, unc):
     lay = X['precip'] if kind == 'precip' else X['temp'] if kind == 'temp' else X['cloud']
     text(f"{X['terr'][TERR].upper()} · {lay.upper()} · {X['per'][per].upper()}", 182, 46, 17, BLUE, True)
     w_ = text(f"{fdate(when.date(), L)} · {when:%H:%M}", 182, 88, 34, INK, True); text('UTC+5', 182 + w_ + 12, 88, 20, SUB, True)
-    sub = (X['radar'] if (per == '72h' and kind == 'precip') else X['model']) + ' · ' + (acc if kind == 'precip' else X['tt'] if kind == 'temp' else X['cc'])
+    sub = (X['radar'] if (per == '72h' and kind == 'precip') else X['model']) + ' · ' + (acc if kind == 'precip' else X['tt'] if kind == 'temp' else X['cc']) + (' · ' + X['ip'] if ip else '')
     text(sub, 182, 112, 16, SUB)
     a0, b0 = t0 + dt.timedelta(hours=5), t1 + dt.timedelta(hours=5)
     text(f"{dname(a0.date(), L)} {a0:%H:%M} — {dname(b0.date(), L)} {b0:%H:%M}", W - 50, 48, 19, SUB, True, 'r')
@@ -517,6 +518,26 @@ def weather_levels(Dz, steps, ends, h, UZm, have, point=False):
     return out
 
 
+def to_3h(Dz):
+    """ECMWF gives 3-hour steps to 144 h and 6-hour steps after: the missing 3-hour steps are interpolated in time (the owner's choice,
+    24.12.2026) — linear for every field (so a 6-hour total splits evenly into two 3-hour halves), the precipitation type of the later step.
+    The interpolated steps are listed in INTERP and marked in the header."""
+    steps = list(map(int, Dz['steps'])); new = list(range(0, steps[-1] + 1, 3))
+    if new == steps: return Dz
+    D = {k: Dz[k] for k in Dz.files} if hasattr(Dz, 'files') else dict(Dz)
+    for k, v in D.items():
+        if not (isinstance(v, np.ndarray) and v.ndim == 3 and v.shape[0] == len(steps)): continue
+        out = np.empty((len(new),) + v.shape[1:], np.float32)
+        for n_, s in enumerate(new):
+            if s in steps: out[n_] = v[steps.index(s)]; continue
+            i = max(j for j, x in enumerate(steps) if x < s); q = (s - steps[i]) / (steps[i + 1] - steps[i])
+            out[n_] = v[i + 1] if k == 'ptype' else v[i] * (1 - q) + v[i + 1] * q
+        D[k] = out
+    INTERP.update(s for s in new if s not in steps); D['steps'] = np.array(new)
+    print('3-hour steps:', len(new), '·', len(INTERP), 'interpolated between 6-hour steps', flush=True)
+    return D
+
+
 def build_steps(Dz, per, now):
     run = dt.datetime.fromisoformat(str(Dz['run']).replace('Z', '')); steps = list(map(int, Dz['steps'])); P = PER[per]; h = P['dt']
     ends = [s for s in steps if s - h in steps and run + dt.timedelta(hours=s) > now and (h == 6 and s % 6 == 0 or h == 3)]
@@ -660,8 +681,8 @@ def render_frame(job):
         im = over(m, C['static'][L], True)
         a_, b_ = C['frames'][kk if C['kind'] == 'precip' else near]
         acc = T[L]['acc']((a_ + dt.timedelta(hours=5)).strftime('%H:%M'), (b_ + dt.timedelta(hours=5)).strftime('%H:%M'), C['h']) if C['kind'] == 'precip' else ''
-        key = (L, when, acc, C['unc_t'] is not None and tt >= C['unc_t'])
-        if key not in HCACHE: HCACHE[key] = header_img(L, C['kind'], C['per'], C['h'], C['t0'], C['t1'], when, acc, key[3])
+        key = (L, when, acc, C['unc_t'] is not None and tt >= C['unc_t'], C['ip'][kk if C['kind'] == 'precip' else near])
+        if key not in HCACHE: HCACHE[key] = header_img(L, C['kind'], C['per'], C['h'], C['t0'], C['t1'], when, acc, key[3], key[4])
         paste(im, HCACHE[key], 0, 0)
         if C['kind'] == 'temp':   # the centres' model values (the nearest real step), next to their names
             for ck, (px, py) in C['vpos'][L].items():
@@ -701,6 +722,7 @@ def main():
         for k in D2:
             if isinstance(D2[k], np.ndarray) and D2[k].ndim == 3: D2[k] = D2[k][:, ys_[0]:ys_[-1] + 1, xs_[0]:xs_[-1] + 1]
         D2['lon'], D2['lat'] = lo_[xs_[0]:xs_[-1] + 1], la_[ys_[0]:ys_[-1] + 1]; Dz = D2
+    if a.terr == 'uz': Dz = to_3h(Dz)
     M = Map(); base = base_layer(M)
     try: relief = relief_layer(M)
     except Exception as ex: relief = np.zeros((H, W, 4), np.uint8); print('relief not available:', repr(ex)[:120], flush=True)
@@ -757,7 +779,7 @@ def main():
             cvals = [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F] if kind == 'temp' else None
             CTX = dict(SF=SF if SF else None, F=F, FL=FL, types=TY, kind=kind, h=h, M=M, lon=lon, lat=lat, base=base, static=static, langs=langs, per=per,
                        frames=frames, t0=t0, t1=t1, unc_t=unc_t, chart=chart, anchors=[b for _, b in frames],
-                       vpos={L: ovl_t[L][1] for L in langs}, cvals=cvals, inset=inset_ctx)
+                       vpos={L: ovl_t[L][1] for L in langs}, cvals=cvals, inset=inset_ctx, ip=[s_ in INTERP for s_ in ends])
             HCACHE.clear()
             hold = PER[per]['hold']; total = (n - 1) * hold + 2.0; nf = int(round(total * FPS))
             jobs = []
@@ -793,7 +815,7 @@ def main():
                                     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(tmp)], check=True); tmp.replace(f_)
                     print('re-encoded', f_.name, 'crf', crf, f'{f_.stat().st_size / 1e6:.1f} MB', flush=True)
             gaps = [(frames[i + 1][1] - frames[i][1]).total_seconds() / 3600 for i in range(n - 1)]
-            CHECK.append(dict(kind=kind, per=per, steps=n, want=PER[per]['n'], step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
+            CHECK.append(dict(kind=kind, per=per, steps=n, interpolated=sum(1 for e in ends if e in INTERP), want=PER[per]['n'], step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
                               acc_ok=kind != 'precip' or all((b_ - a_).total_seconds() == h * 3600 for a_, b_ in frames),
                               first=f'{frames[0][1]:%Y-%m-%dT%H:%MZ}', last=f'{frames[-1][1]:%Y-%m-%dT%H:%MZ}', hours=round((t1 - t0).total_seconds() / 3600),
                               seconds=round(total, 1), frames=nf, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res,
