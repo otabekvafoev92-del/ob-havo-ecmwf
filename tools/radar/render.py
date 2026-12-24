@@ -30,15 +30,15 @@ def _tpal():
     """the Osmon temperature palette (the owner's brief, 24.12.2026): 2 °C classes inside ten fixed ranges — dark purple −40…−30, purple −30…−20,
     blue −20…−10, light blue −10…0, light yellow 0…10, yellow 10…20, orange 20…30, red 30…40, burgundy 40…50, dark burgundy above 50.
     The same value always gets the same colour; only the shown part of the legend adapts to the map."""
-    R = [(-40, '#24093F', '#3F1870'), (-30, '#4E2185', '#7350B0'), (-20, '#2A47B0', '#3D7ED0'), (-10, '#4E9FDE', '#BFE4F2'),
+    R = [(-60, '#06010D', '#10031F'), (-50, '#14042A', '#1E0736'), (-40, '#24093F', '#3F1870'), (-30, '#4E2185', '#7350B0'), (-20, '#2A47B0', '#3D7ED0'), (-10, '#4E9FDE', '#BFE4F2'),
          (0, '#FFF7CF', '#FCE79C'), (10, '#FADB6E', '#F4BF3D'), (20, '#F2A33B', '#EB772B'), (30, '#E0522C', '#C42B2C'),
          (40, '#A31F36', '#7D1630')]
     def mix(a, b, q): return '#%02X%02X%02X' % tuple(round(int(a[i:i + 2], 16) * (1 - q) + int(b[i:i + 2], 16) * q) for i in (1, 3, 5))
-    cols = ['#1A0630']
+    cols = ['#030008']
     for lo, ca, cb in R:
         for i in range(5): cols.append(mix(ca, cb, i / 4))
     cols.append('#4E0C20')
-    lev = [-100] + list(range(-40, 52, 2)) + [TOP]
+    lev = [-100] + list(range(-60, 52, 2)) + [TOP]   # −60…+50 °C in 2 °C classes, open ends below and above
     return lev, cols
 CHEX = ['#F7FAFC', '#ECF1F6', '#E0E7EF', '#D3DDE7', '#C6D2DE', '#B8C6D4', '#AABACA', '#9CAEC0', '#8FA3B6', '#8398AD']   # 0–10 … 90–100 %
 CLEV = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]                                          # 10 % classes; 90–100 % the last
@@ -46,7 +46,8 @@ TOP = 1e6                                                                       
 LAND, SEA, BORDER = '#F8FAFC', '#DDEAF3', '#698091'
 TLEV, THEX = None, None
 TRANGE = (-20, 20)
-TERR, ZOOM, CLASS_LINES, INSET = 'uz', 2, True, None                         # the territory (tools/world/terr.py swaps it in)
+TERR, ZOOM, CLASS_LINES, INSET = 'uz', 2, True, None
+TEMP_RANGE = (-40, 40)                                                                 # the legend's shown part (world / Europe / Asia: −60…+50)                         # the territory (tools/world/terr.py swaps it in)
 PTYPE = {'frz': (3, 12)}                                                               # freezing rain from ptype; snow / rain from sf / tp
 HATCH = {'snow': '..', 'mix': '//', 'frz': 'xx', 'tstm': '+'}
 TX0, TX1, CH_Y0, CH_Y1 = 118, W - 56, 932, 1012                                        # the chart's plot area (px); y axis left of TX0
@@ -551,10 +552,10 @@ def to_3h(Dz):
     return D
 
 
-def build_steps(Dz, per, now):
+def build_steps(Dz, per, now, kind='precip'):
     run = dt.datetime.fromisoformat(str(Dz['run']).replace('Z', '')); steps = list(map(int, Dz['steps'])); P = PER[per]; h = P['dt']
     ends = [s for s in steps if s - h in steps and run + dt.timedelta(hours=s) > now and (h == 6 and s % 6 == 0 or h == 3)]
-    ends = ends[:P['n']]
+    ends = ends[:P['n'] + (1 if (kind != 'precip' and P.get('full')) else 0)]   # world / Europe / Asia: the states at both ends of the 168 h
     return run, h, ends
 
 
@@ -754,8 +755,8 @@ def main():
         inset_ctx = dict(sl=(slice(ys_[0], ys_[-1] + 1), slice(xs_[0], xs_[-1] + 1)))
     for kind in a.layers.split(','):
         for per in a.periods.split(','):
-            run, h, ends = build_steps(Dz, per, NOW); n = len(ends)
-            if n < PER[per]['n']: print('WARNING', kind, per, 'only', n, 'steps', flush=True)
+            run, h, ends = build_steps(Dz, per, NOW, kind); n = len(ends)
+            if n < PER[per]['n'] + (1 if (kind != 'precip' and PER[per].get('full')) else 0): print('WARNING', kind, per, 'only', n, 'steps', flush=True)
             F, TY, SF = [], [], []
             for s in ends:
                 i, j = steps.index(s), steps.index(s - h)
@@ -774,16 +775,18 @@ def main():
             t0, t1 = (frames[0][0], frames[-1][1]) if kind == 'precip' else (frames[0][1], frames[-1][1])
             unc_t = t0 + dt.timedelta(days=7) if per == '14d' else None
             # the chart's series: the mean over Uzbekistan; precipitation split by the snow share (rain < 30 %, wet snow 30–70 %, snow ≥ 70 %)
-            ser = [float(np.nanmean(f[UZm])) for f in F]; parts = None
+            WG = np.broadcast_to(np.cos(np.radians(lat))[:, None], UZm.shape)[UZm]                    # cell areas: cos(latitude)
+            wm = lambda x: float(np.nansum(x * WG) / max(1e-9, np.sum(WG * np.isfinite(x))))
+            ser = [wm(f[UZm]) for f in F]; parts = None
             if kind == 'precip':
                 parts = []
                 for k, f in enumerate(F):
                     r = np.where(f > 0.02, (SF[k] if SF else 0 * f) / np.maximum(f, 1e-6), 0); ff = np.nan_to_num(f)
-                    parts.append([float(np.mean(np.where(r < 0.3, ff, 0)[UZm])), float(np.mean(np.where((r >= 0.3) & (r < 0.7), ff, 0)[UZm])), float(np.mean(np.where(r >= 0.7, ff, 0)[UZm]))])
+                    parts.append([wm(np.where(r < 0.3, ff, 0)[UZm]), wm(np.where((r >= 0.3) & (r < 0.7), ff, 0)[UZm]), wm(np.where(r >= 0.7, ff, 0)[UZm])])
                 ser = [sum(p_) for p_ in parts]
             if kind == 'temp':
                 lo_ = 2 * math.floor(min(np.nanmin(f) for f in F) / 2) - 2; hi_ = 2 * math.ceil(max(np.nanmax(f) for f in F) / 2) + 2
-                TRANGE = (-40, 40)   # one fixed scale for every film (the owner, 24.12.2026)
+                TRANGE = TEMP_RANGE   # one fixed scale per product (the owner, 24.12.2026)
             chart = Chart(kind, frames, t0, t1, ser, parts, unc_t)
             static = {}
             for L in langs:
@@ -794,7 +797,7 @@ def main():
                        frames=frames, t0=t0, t1=t1, unc_t=unc_t, chart=chart, anchors=[b for _, b in frames],
                        vpos={L: ovl_t[L][1] for L in langs}, cvals=cvals, inset=inset_ctx, ip=[s_ in INTERP for s_ in ends])
             HCACHE.clear()
-            hold = PER[per]['hold']; total = (n - 1) * hold + 2.0; nf = int(round(total * FPS))
+            hold = PER[per]['hold'] if not PER[per].get('full') else 30.0 / max(1, n - 1); total = (n - 1) * hold + 2.0; nf = int(round(total * FPS))   # world: always 32 s
             jobs = []
             for f in range(nf):
                 pos = min(n - 1, f / FPS / hold); k = min(n - 1, int(pos)); jobs.append((k, pos - k if k < n - 1 else 0.0))
@@ -828,7 +831,7 @@ def main():
                                     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(tmp)], check=True); tmp.replace(f_)
                     print('re-encoded', f_.name, 'crf', crf, f'{f_.stat().st_size / 1e6:.1f} MB', flush=True)
             gaps = [(frames[i + 1][1] - frames[i][1]).total_seconds() / 3600 for i in range(n - 1)]
-            CHECK.append(dict(kind=kind, per=per, steps=n, interpolated=sum(1 for e in ends if e in INTERP), want=PER[per]['n'], step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
+            CHECK.append(dict(kind=kind, per=per, steps=n, interpolated=sum(1 for e in ends if e in INTERP), want=PER[per]['n'] + (1 if (kind != 'precip' and PER[per].get('full')) else 0), step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
                               acc_ok=kind != 'precip' or all((b_ - a_).total_seconds() == h * 3600 for a_, b_ in frames),
                               first=f'{frames[0][1]:%Y-%m-%dT%H:%MZ}', last=f'{frames[-1][1]:%Y-%m-%dT%H:%MZ}', hours=round((t1 - t0).total_seconds() / 3600),
                               seconds=round(total, 1), frames=nf, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res,

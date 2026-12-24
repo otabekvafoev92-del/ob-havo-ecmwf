@@ -281,7 +281,8 @@ def install(G, name):
         X['chart_c'] = (f"O‘rtacha bulutlilik — {pr['region']['uz']} bo‘yicha, %" if L == 'uz' else f"Средняя облачность по {pr['region']['ru']}, %")
         X['vals'] = 'Raqamlar — shaharlardagi model qiymatlari' if L == 'uz' else 'Цифры — модельные значения в городах'
         X['note'] = 'Sonli model prognozi' if L == 'uz' else 'Численный модельный прогноз'
-    G['PER']['7d'] = dict(dt=6, n=28, hold=30 / 27)          # 32 s
+    G['PER']['7d'] = dict(dt=6, n=28, hold=30 / 27, full=True)   # 168 h, 32 s
+    G['TEMP_RANGE'] = (-60, 50)                               # the world's extremes stay readable (open ends beyond)
     G['CLASS_LINES'] = name != 'world'
     G['ZOOM'] = 1 if name == 'world' else 2
     Gm = make_map(G, name); G['Map'] = lambda: Gm

@@ -143,7 +143,7 @@ def main():
             p = f['properties']; lo, la = p['LONGITUDE'], p['LATITUDE']
             if not (bx[0] <= lo <= bx[2] and bx[1] <= la <= bx[3]): continue
             cap = p['FEATURECLA'].startswith('Admin-0 capital'); pop = p.get('POP_MAX') or 0
-            if not (cap or pop >= pr['min_pop'] or (pr.get('ca_all') and p.get('ADM0_A3') in NEIGH and p['FEATURECLA'].startswith('Admin-1 capital'))): continue
+            if not (cap or pop >= pr['min_pop'] or p.get('NAME') in pr.get('include', []) or (pr.get('ca_all') and p.get('ADM0_A3') in NEIGH and p['FEATURECLA'].startswith('Admin-1 capital'))): continue
             lb = LB.get(p.get('WIKIDATAID'), {})
             cities.append(dict(lon=round(lo, 4), lat=round(la, 4), cap=cap, pop=int(pop), a3=p.get('ADM0_A3'), rank=p.get('SCALERANK'),
                                en=p.get('NAME'), uz=lb.get('uz') or p.get('NAMEASCII') or p.get('NAME'), ru=lb.get('ru') or p.get('NAME_RU') or p.get('NAME')))
