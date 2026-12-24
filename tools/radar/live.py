@@ -10,8 +10,8 @@ import datetime as dt, json, os, pathlib, subprocess, sys, time, urllib.request
 
 R = pathlib.Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R / 'ecmwf'), str(R / 'osmon')]
 LAYERS, PERIODS, LANGS = ['temp', 'precip', 'cloud'], ['72h', '7d', '14d'], ['uz']   # Uzbek films only (the owner, 24.12.2026)
-SECONDS = {'72h': 25.0, '7d': 31.7, '14d': 46.0}
-FILMS = [(k, p) for k in LAYERS for p in PERIODS] + [('fog', '72h')]   # 10 Uzbek films: 3 layers × 3 periods + fog 72 h
+SECONDS = {'48h': 25.0, '72h': 25.0, '7d': 31.7, '14d': 46.0}
+FILMS = [(k, p) for k in LAYERS for p in PERIODS] + [('fog', '48h')]   # 10 Uzbek films: 3 layers × 3 periods + fog 48 h
 LIVE = 'https://raw.githubusercontent.com/{}/radar-live/uz/video.json'
 
 
