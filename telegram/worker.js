@@ -539,6 +539,53 @@ export async function tempReplace(env, day = '2026-12-24', slot = 8) {
   if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🌡 <b>Пост с температурой ${esc(day)} ${slot}:00 заменён</b>\n• ${esc(out.join('\n• '))}${ids.length > 1 ? '\n• Второе фото альбома (русская карта) тоже заменено новой картой; удалить его можете вы — я посты не удаляю.' : ''}` });
   return out.join(', ');
 }
+// ---------- the Uzbekistan films in the channel (the owner, 24.12.2026): every day, Tashkent time, strictly in this order ----------
+// 09:00 cloud · 09:40 temperature · 10:20 precipitation — the 72-hour films of the last correct ECMWF run (branch radar-live).
+// One Uzbek film; the caption in Uzbek and Russian. A post waits for its own minute and is sent at most once a day; if the films are
+// older than 36 hours (no new run came) it is not sent and the owner is told.
+export const FILM_POSTS = [{ id: 'cloud', h: 9, m: 0 }, { id: 'temp', h: 9, m: 40 }, { id: 'precip', h: 10, m: 20 }];
+const FILM_ICON = { cloud: '☁️', temp: '🌡', precip: '🌧' };
+const FILM_NAME = { uz: { cloud: 'bulutlilik', temp: 'havo harorati', precip: 'yog‘in' }, ru: { cloud: 'облачности', temp: 'температуры воздуха', precip: 'осадков' } };
+export function filmSlot(now = Date.now()) {
+  const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes();
+  return FILM_POSTS.find(p => m >= p.h * 60 + p.m && m < p.h * 60 + p.m + 35) || null;
+}
+export function filmPostCaption(layer, M) {
+  const f = (M.films || []).find(x => x.kind === layer && x.per === '72h') || {}, run = Date.parse(M.run), r = new Date(run);
+  const a = new Date(Date.parse(f.first || M.run) + 5 * 3600e3), b = new Date(Date.parse(f.last || M.run) + 5 * 3600e3), res = M.res === '0p25' ? '0,25°' : '0,1°';
+  const span = (L) => L === 'uz'
+    ? (a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()}–${b.getUTCDate()}-${DATE.uz[b.getUTCMonth()]}` : `${a.getUTCDate()}-${DATE.uz[a.getUTCMonth()]} – ${b.getUTCDate()}-${DATE.uz[b.getUTCMonth()]}`) + `, ${b.getUTCFullYear()}-yil`
+    : (a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()}–${b.getUTCDate()} ${DATE.ru[b.getUTCMonth()]}` : `${a.getUTCDate()} ${DATE.ru[a.getUTCMonth()]} – ${b.getUTCDate()} ${DATE.ru[b.getUTCMonth()]}`) + ` ${b.getUTCFullYear()} г.`;
+  const hh = String(r.getUTCHours()).padStart(2, '0');
+  return [`${FILM_ICON[layer]} <b>O‘zbekiston — 72 soatlik ${FILM_NAME.uz[layer]} prognozi</b>`, `📅 ${span('uz')}`,
+    `🌐 Manba: ECMWF IFS ${res} · hisob ${r.getUTCDate()}-${DATE.uz[r.getUTCMonth()]} ${hh} UTC`, '',
+    `${FILM_ICON[layer]} <b>Узбекистан — прогноз ${FILM_NAME.ru[layer]} на 72 часа</b>`, `📅 ${span('ru')}`,
+    `🌐 Источник: ECMWF IFS ${res} · прогон ${r.getUTCDate()} ${DATE.ru[r.getUTCMonth()]} ${hh} UTC`, '', FOOT].join('\n');
+}
+export async function postFilms(env, now = Date.now()) {
+  const P = filmSlot(now); if (!P) return 'outside window';
+  if ((await kv(env, 'post_off_films')) === '1') return 'paused';
+  const day = tday(now), pk = `film_post_${day}_${P.id}`; if (await kv(env, pk)) return 'already';
+  // strictly in order: an earlier film of the day must be out first (or have been given up on)
+  const tm = (() => { const t = new Date(now + 5 * 3600e3); return t.getUTCHours() * 60 + t.getUTCMinutes(); })();
+  for (const q of FILM_POSTS) { if (q === P) break; if (!(await kv(env, `film_post_${day}_${q.id}`)) && tm < q.h * 60 + q.m + 35) return 'waiting for ' + q.id; }
+  const M = await getJson(FILES.filmMeta());
+  if (!M || !M.run || now - Date.parse(M.made) > 36 * 3600e3) {
+    await kv(env, pk, 'skipped: no fresh films');
+    await late(env, `film_late_${day}_${P.id}`, `⚠️ <b>Видео ${esc(P.id)}</b> (${P.h}:${String(P.m).padStart(2, '0')}): свежих роликов нет (последняя сборка ${esc(M ? M.made : '—')}) — пост не опубликован.`);
+    return 'not ready';
+  }
+  await kv(env, pk, 'sending');
+  const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `${FILES.film(P.id, '72h')}?v=${encodeURIComponent(M.run + '_' + M.made)}`, caption: filmPostCaption(P.id, M), parse_mode: 'HTML', supports_streaming: true,
+    reply_markup: { inline_keyboard: [[u('🤖 @' + BOT_USER, `https://t.me/${BOT_USER}`)]] } });
+  if (!r.ok) { await kv(env, pk, ''); console.log('film channel', r.description); return 'error: ' + r.description; }
+  await kv(env, pk, new Date(now).toISOString()); await kv(env, `msg_film_${day}_${P.id}`, JSON.stringify(msgIds(r)));
+  if (r.result && r.result.video && r.result.video.file_id) await kv(env, `fid:${FILES.film(P.id, '72h')}:${M.run}_${M.made}`, r.result.video.file_id);   // the bot reuses the channel's copy
+  const admin = await kv(env, 'admin');
+  if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `${FILM_ICON[P.id]} <b>Видео ${esc(P.id)} 72 ч</b> · ${esc(day)} ${P.h}:${String(P.m).padStart(2, '0')} — в канале ✓ (прогон ${esc(M.run)})` });
+  return 'posted';
+}
+
 export async function postTemp(env, now = Date.now()) {
   const slot = tempSlot(now); if (!slot) return 'outside window';
   if ((await kv(env, 'post_off_temp')) === '1') return 'paused';
@@ -786,7 +833,7 @@ const num = v => (v == null ? '—' : String(v));
 const WF = { districts: ['districts.yml', { force: 'yes' }, 'Погода по районам (все районы)'], short_day: ['short.yml', { when: 'day' }, 'Погода сегодня · день'], short_night: ['short.yml', { when: 'night' }, 'Погода сегодня · ночь'],
   fog_am: ['fog.yml', { slot: 'am' }, 'Туман · утро'], fog_pm: ['fog.yml', { slot: 'pm' }, 'Туман · вечер'], mountains: ['mountains.yml', { branch: 'mountains' }, 'Погода в горах'],
   weekly: ['weekly.yml', { week: 'auto', publish: 'false' }, 'Недельные карты (без публикации)'] };
-const POSTS = [['temp', 'Карта температуры 08:30 / 14:30 / 20:30', 'temp_post_'], ['short', 'Погода сегодня (день/ночь)', 'short_post_w_'], ['fog', 'Туман 08:00 / 20:00', 'fog_post_'], ['mtn', 'Горы 09:00', 'mtn_post_'], ['week', 'Неделя (суббота)', 'week_post_']];
+const POSTS = [['films', 'Видео Узбекистана 09:00 / 09:40 / 10:20', 'film_post_'], ['temp', 'Карта температуры 08:30 / 14:30 / 20:30', 'temp_post_'], ['short', 'Погода сегодня (день/ночь)', 'short_post_w_'], ['fog', 'Туман 08:00 / 20:00', 'fog_post_'], ['mtn', 'Горы 09:00', 'mtn_post_'], ['week', 'Неделя (суббота)', 'week_post_']];
 async function gh(env, path, o = {}) {
   const tok = env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN;
   const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, { ...o, headers: { accept: 'application/vnd.github+json', 'user-agent': 'osmon-bot', ...(tok ? { authorization: `Bearer ${tok}` } : {}), ...(o.body ? { 'content-type': 'application/json' } : {}) } }).catch(e => ({ ok: false, status: String(e) }));
@@ -1513,7 +1560,7 @@ export default {
       await kv(env, 'tick', iso());
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
-      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env));
+      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env));
       await step('autobackup', () => autoBackup(env)); await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());

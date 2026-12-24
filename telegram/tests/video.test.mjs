@@ -72,3 +72,22 @@ test('the schedule: after each 00 / 12 UTC run; one dataset; nothing replaced un
   assert.equal((y.match(/fetch\.py/g) || []).length, 1); assert.ok(y.includes('--langs uz') && !y.includes('--langs uz,ru'));
   assert.ok(y.indexOf('live.py validate') < y.indexOf('git push') && y.indexOf('live.py check') < y.indexOf('fetch.py'));
 });
+
+test('the channel: 09:00 cloud, 09:40 temperature, 10:20 precipitation — in order, once a day, Uzbek film, caption uz + ru', async () => {
+  const { postFilms, filmSlot, filmPostCaption } = await import('../worker.js');
+  const at = hm => Date.parse(`2026-12-25T${hm}:00Z`) - 5 * 3600e3;
+  assert.equal(filmSlot(at('08:55')), null); assert.equal(filmSlot(at('09:05')).id, 'cloud'); assert.equal(filmSlot(at('09:45')).id, 'temp'); assert.equal(filmSlot(at('10:25')).id, 'precip'); assert.equal(filmSlot(at('11:00')), null);
+  const M = { run: '2026-12-24T12:00Z', res: '0p1', made: '2026-12-24T21:30Z', films: [{ kind: 'precip', per: '72h', first: '2026-12-24T21:00Z', last: '2026-12-27T18:00Z' }] };
+  const c = filmPostCaption('precip', M);
+  assert.ok(c.includes('O‘zbekiston — 72 soatlik yog‘in prognozi') && c.includes('25–27-dekabr, 2026-yil') && c.includes('hisob 24-dekabr 12 UTC'));
+  assert.ok(c.includes('Узбекистан — прогноз осадков на 72 часа') && c.includes('25–27 декабря 2026 г.') && c.includes('@osmon_obhavo'));
+  meta = M; have = new Set([FILES.film('cloud', '72h'), FILES.film('temp', '72h'), FILES.film('precip', '72h')]);
+  calls.length = 0;
+  assert.equal(await postFilms(env, at('09:02')), 'posted');
+  const v = calls.find(x => x.m === 'sendVideo'); assert.ok(v.body.video.includes('/radar-live/uz/cloud_72h_uz.mp4')); assert.equal(v.body.chat_id, -1005868797289);
+  assert.equal(await postFilms(env, at('09:12')), 'already');
+  assert.equal(await postFilms(env, at('09:41')), 'posted'); assert.equal(await postFilms(env, at('10:21')), 'posted');
+  assert.equal(calls.filter(x => x.m === 'sendVideo' && x.body.chat_id === -1005868797289).length, 3);
+  meta = { ...M, made: '2026-12-22T00:00Z' }; calls.length = 0;                                          // stale films are not posted
+  assert.equal(await postFilms(env, Date.parse('2026-12-26T09:02:00Z') - 5 * 3600e3), 'not ready'); assert.ok(!calls.some(x => x.m === 'sendVideo'));
+});
