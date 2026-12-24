@@ -192,8 +192,6 @@ def logo_png():
     import render_arctic as A
     S = cairo.ImageSurface(cairo.FORMAT_ARGB32, 420, 200); c = cairo.Context(S)
     A.logo(c, 100, 30, 1.0)
-    c.select_font_face('Inter', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL); c.set_font_size(30); c.set_source_rgb(0.12, 0.42, 0.70)
-    c.move_to(205, 150); c.show_text('ob-havo')
     buf = io.BytesIO(); S.write_to_png(buf); buf.seek(0)
     from PIL import Image
     return np.asarray(Image.open(buf).convert('RGBA'))
@@ -248,7 +246,7 @@ def draw(F, L, out, relief, made, obs=None):
     # every border is a dark line on a light halo: it stays visible on the darkest purple and on the palest yellow (the owner, 24.12 01:05)
     lines(B['lines']['neighbours'], color='white', lw=3.4, alpha=0.75, zorder=3); lines(B['lines']['neighbours'], color='#1B2A3A', lw=1.5, zorder=3.05)
     lines(B['lines']['adm1'], color='white', lw=3.0, alpha=0.8, zorder=3.1); lines(B['lines']['adm1'], color='#2B3B4D', lw=1.3, zorder=3.15)
-    lines(B['lines']['state'], color='white', lw=6.5, zorder=3.2); lines(B['lines']['state'], color='#0B1A2C', lw=3.0, zorder=3.3)
+    lines(B['lines']['state'], color='#0B1A2C', lw=6.0, zorder=3.2); lines(B['lines']['state'], color='#E3B341', lw=3.2, zorder=3.3)   # Uzbekistan: gold on a dark edge (the owner, 24.12.2026)
     # graticule (semi-transparent), countries, water names
     gl = ax.gridlines(crs=PC, xlocs=range(50, 81, 2), ylocs=range(32, 50, 2), color='#14233A', alpha=0.13, lw=0.7, zorder=2.5)
     halo = [pe.withStroke(linewidth=5, foreground='white', alpha=0.85)]
@@ -292,8 +290,7 @@ def draw(F, L, out, relief, made, obs=None):
     fig.text(60 / WPX, 1 - 150 / HPX, X['ftitle'] if obs is not None else X['title'], fontsize=46, fontweight='bold', color='#0F2238')
     fig.text(60 / WPX, 1 - 210 / HPX, X['fwhen'](vl) if obs is not None else f"{X['date'](vl)} · {vl:%H:%M} (UTC+5) · {X['h2']}", fontsize=24, color='#3A5068', fontweight='bold' if obs is not None else 'normal')
     lg = logo_png(); fig.figimage(lg, xo=WPX - 60 - lg.shape[1] + 30, yo=HPX - 40 - lg.shape[0], zorder=30)
-    mm = MON[L][made.month - 1]; ms = f"{made.day}-{mm}" if L == 'uz' else f"{made.day} {mm}"   # the update time, on the picture itself
-    fig.text((WPX - 60) / WPX, 1 - 240 / HPX, f"{X['upd']}: {ms}, {made:%H:%M} (UTC+5)", fontsize=21, fontweight='bold', color='#1E6F8C', ha='right')
+    # no update time on the picture (the owner, 24.12.2026)
     # the legend: the classes of the map's own range, pointed ends, values at the class edges
     lo_ = max(-40, 2 * math.floor(np.nanmin(T[(lat[:, None] > VIEW[1]) & (lat[:, None] < VIEW[3]) & (lon[None, :] > VIEW[0]) & (lon[None, :] < VIEW[2])]) / 2) - 2)
     hi_ = min(50, 2 * math.ceil(np.nanmax(T[(lat[:, None] > VIEW[1]) & (lat[:, None] < VIEW[3]) & (lon[None, :] > VIEW[0]) & (lon[None, :] < VIEW[2])]) / 2) + 2)
