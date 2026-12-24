@@ -468,9 +468,15 @@ export async function postFog(env, now = Date.now()) {
 /* ---------- the temperature map (approved 24.12.2026): 08:30 and 20:30, the 08:00 / 20:00 map, uz + ru as one album ---------- */
 // Posted only when the map's valid time is this slot's (today 08:00 or 20:00 Tashkent): an older map is never posted as new; once per slot.
 export function tempSlot(now = Date.now()) { const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(); return m >= 510 && m < 600 ? 8 : m >= 1230 && m < 1320 ? 20 : null; }
+// the caption lists all 14 centres (the owner, 24.12.2026), in the car-plate order, both languages; a centre without a value is left out
+const TC_ORDER = ['tc', 'to', 'si', 'ji', 'sa', 'fe', 'na', 'an', 'qa', 'su', 'bu', 'nv', 'xo', 'qq'];
+const TC_NAME = {
+  uz: { tc: 'Toshkent', to: 'Nurafshon', si: 'Guliston', ji: 'Jizzax', sa: 'Samarqand', fe: 'Farg‘ona', na: 'Namangan', an: 'Andijon', qa: 'Qarshi', su: 'Termiz', bu: 'Buxoro', nv: 'Navoiy', xo: 'Urganch', qq: 'Nukus' },
+  ru: { tc: 'Ташкент', to: 'Нурафшан', si: 'Гулистан', ji: 'Джизак', sa: 'Самарканд', fe: 'Фергана', na: 'Наманган', an: 'Андижан', qa: 'Карши', su: 'Термез', bu: 'Бухара', nv: 'Навои', xo: 'Ургенч', qq: 'Нукус' },
+};
 const TCAP = {
-  uz: (d, c) => `🌡 <b>Havo harorati · ${d}</b>\nToshkent ${c.tc} · Samarqand ${c.sa} · Farg‘ona ${c.fe} · Nukus ${c.qq} · Termiz ${c.su}`,
-  ru: (d, c) => `🌡 <b>Температура воздуха · ${d}</b>\nТашкент ${c.tc} · Самарканд ${c.sa} · Фергана ${c.fe} · Нукус ${c.qq} · Термез ${c.su}`,
+  uz: (d, c) => `🌡 <b>Havo harorati · ${d}</b>\n` + TC_ORDER.filter(k => c[k]).map(k => `${TC_NAME.uz[k]} ${c[k]}`).join(' · '),
+  ru: (d, c) => `🌡 <b>Температура воздуха · ${d}</b>\n` + TC_ORDER.filter(k => c[k]).map(k => `${TC_NAME.ru[k]} ${c[k]}`).join(' · '),
 };
 const tdeg = v => { const r = Math.round(v); return r > 0 ? `+${r}°` : r < 0 ? `−${-r}°` : '0°'; };
 export async function postTemp(env, now = Date.now()) {
@@ -482,7 +488,7 @@ export async function postTemp(env, now = Date.now()) {
     const t = new Date(now + 5 * 3600e3); if (t.getUTCMinutes() >= 30 && t.getUTCHours() === slot + 1) await late(env, 'temp_late_' + day + slot, `⚠️ <b>Карта температуры</b> (${slot}:00): карта этого срока не готова — пост не опубликован.`);
     return 'not ready';
   }
-  const c = Object.fromEntries(Object.entries(M.centres).map(([k, v]) => [k, tdeg(v)]));
+  const c = Object.fromEntries(Object.entries(M.centres).filter(([, v]) => v != null).map(([k, v]) => [k, tdeg(v)]));
   const d = new Date(Date.parse(M.valid) + 5 * 3600e3), MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
     MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], hh = String(d.getUTCHours()).padStart(2, '0') + ':00';
   const cap = `${TCAP.uz(`${d.getUTCDate()}-${MU[d.getUTCMonth()]}, ${hh}`, c)}\n\n${TCAP.ru(`${d.getUTCDate()} ${MR[d.getUTCMonth()]}, ${hh}`, c)}\n\n${FOOT}`;
