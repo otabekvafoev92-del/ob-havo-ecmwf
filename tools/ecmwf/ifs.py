@@ -14,7 +14,7 @@ import numpy as np, requests
 
 BASE = 'https://data.ecmwf.int/forecasts'
 # the official mirrors of ECMWF Open Data (the same files, the same paths): used only when data.ecmwf.int does not answer (the owner, 24.12.2026)
-MIRRORS = [BASE, 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://ai4edataeuwest.blob.core.windows.net/ecmwf',
+MIRRORS = [BASE, 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com',
            'https://storage.googleapis.com/ecmwf-open-data']
 SOURCE = {}     # (run, res) → the base the run's index came from: its fields are read from the same place
 

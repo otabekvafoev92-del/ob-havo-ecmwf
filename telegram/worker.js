@@ -692,7 +692,7 @@ export async function postFilms(env, now = Date.now(), plan = FILM_PLAN) {
   }
   return res.length === 1 && /: posted$/.test(res[0]) ? 'posted' : res.join('; ');
 }
-const ECMWF_BASES = ['https://data.ecmwf.int/forecasts', 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://ai4edataeuwest.blob.core.windows.net/ecmwf', 'https://storage.googleapis.com/ecmwf-open-data'];
+const ECMWF_BASES = ['https://data.ecmwf.int/forecasts', 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://storage.googleapis.com/ecmwf-open-data'];
 const ecIndex = (base, run, res, step) => `${base}/${run.toISOString().slice(0, 10).replace(/-/g, '')}/${String(run.getUTCHours()).padStart(2, '0')}z/ifs/${res}/oper/${run.toISOString().slice(0, 13).replace(/[-T]/g, '')}0000-${step}h-oper-fc${res === '0p1' ? '-sfc' : ''}.index`;
 async function ecAvail(run, res, step) {   // {ok, base} — the main server first; a network error is not «no run»: the mirrors are asked
   let err = '';
