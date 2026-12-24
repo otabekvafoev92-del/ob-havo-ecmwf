@@ -1,0 +1,38 @@
+name: World films (world · Europe · Asia, 7 days)
+# 18 films (3 territories × temperature / precipitation / cloud × uz, ru) from ONE global ECMWF IFS 0.25° run → branch «world-live».
+# Built only for a newer run; published only when all 18 pass tools/radar/live.py validate_world (else the last correct set stays).
+on:
+  schedule:
+    - cron: '15 9,12 * * *'
+    - cron: '15 21,0 * * *'
+  workflow_dispatch:
+    inputs:
+      force: {description: 'build even if the run is already published (yes/no)', default: 'no'}
+permissions: {contents: write}
+concurrency: {group: world, cancel-in-progress: false}
+jobs:
+  films:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy eccodes requests
+      - id: chk
+        env: {FORCE: '${{ inputs.force }}'}
+        run: python3 -u tools/radar/live.py check_world "$GITHUB_OUTPUT"
+      - if: steps.chk.outputs.new == 'yes'
+        run: |
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter ffmpeg jq >/dev/null || true
+          pip install -q cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
+          git fetch -q origin world-geo && mkdir -p tools/world/geo && git archive origin/world-geo | tar -x -C tools/world/geo
+          python3 -u tools/radar/fetch.py /tmp/g.npz --run ${{ steps.chk.outputs.run }} --res 0p25 --box=-180,-90,180,90 --maxstep 192 --every 6   # one global dataset
+          for t in world europe asia; do python3 -u tools/radar/render.py /tmp/g.npz out --terr $t --layers temp,precip,cloud --periods 7d --langs uz,ru --workers 4; done
+          python3 -u tools/radar/live.py validate_world out
+      - if: steps.chk.outputs.new == 'yes'
+        run: |
+          rm -rf out/*/check
+          cd out && git init -q && git checkout -q -b world-live && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "world films $(jq -r .run world/video.json)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" world-live

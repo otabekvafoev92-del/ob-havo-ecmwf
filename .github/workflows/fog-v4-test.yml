@@ -1,32 +1,36 @@
-name: Fog · v4 test (facts + forecast; not published)
+name: Fog · v4 TEST (helper: the Uzbekistan film chain, forced)
+# TEST helper on osmon-v6: the Uzbekistan film chain, forced → branch «radar-test-out» (never the live branch).
+# Built only when a newer complete 00/12 UTC run exists; published only when all 9 films pass tools/radar/live.py validate,
+# so a failed build keeps the last correct set (each caption carries its run).
 on:
   workflow_dispatch:
     inputs:
-      slot: {description: 'am (08:00) · pm (20:00)', default: am}
-      stills: {description: 'frame numbers for stills (empty = none)', default: ''}
+      force: {description: 'build even if the run is already published (yes/no)', default: 'no'}
 permissions: {contents: write}
+concurrency: {group: radar, cancel-in-progress: false}
 jobs:
-  fog:
+  films:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: |
-          timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null || { (timeout 240 sudo apt-get update -qq >/dev/null || true); timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null; }
-          pip install -q numpy scipy pyproj shapely matplotlib cairocffi eccodes requests pillow
-          D=$(TZ=Asia/Tashkent date +%F); [ "${{ inputs.slot }}" = am ] && T="${D}T08:00" || T="${D}T20:00"
-          python -u tools/fog/fog_data.py data --start "$T"
-          cd data && python -u -c "
-          import sys, json, datetime as dt; sys.path.insert(0, '../tools/fog'); import facts
-          s = dt.datetime.fromisoformat('$T') - dt.timedelta(hours=5); now = dt.datetime.utcnow(); u = min(now, s)
-          d = facts.collect(u); json.dump(d, open('facts.json', 'w'), ensure_ascii=False, indent=1)
-          print('metar', [(o['id'], o['vis'], o['wx'], o['time']) for o in d['metar']]); print('synop', len(d['synop']), 'sat', d['sat_time'])" && cd ..
-          mkdir -p out
-          if [ -n "${{ inputs.stills }}" ]; then cd tools/fog && python -u fog_v4.py ../../out --data ../../data --langs ru,uz --stills "${{ inputs.stills }}" && cd ../..; fi
-          cd tools/fog && python -u fog_v4.py ../../out --data ../../data --langs ru,uz --workers 4 && cd ../..
-          cp data/facts.json data/fog_meta.json out/
-          for f in out/*.mp4; do [ -e "$f" ] && ffprobe -v error -show_entries format=duration,size -of compact "$f"; done
-          cd out && git init -q && git checkout -q -b fog-v4-test && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "fog v4 test $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" fog-v4-test
+      - run: pip install -q numpy eccodes requests
+      - id: chk
+        env: {FORCE: '${{ inputs.force }}'}
+        run: python3 -u tools/radar/live.py check "$GITHUB_OUTPUT"
+      - if: steps.chk.outputs.new == 'yes'
+        run: |
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter ffmpeg >/dev/null || true
+          pip install -q cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
+          python3 -u tools/radar/fetch.py /tmp/f.npz --run ${{ steps.chk.outputs.run }} --res ${{ steps.chk.outputs.res }}   # one download, all languages
+          python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz
+          python3 -u tools/radar/live.py validate out/uz                               # any failure: nothing is replaced
+          ls -la out/uz
+      - if: steps.chk.outputs.new == 'yes'
+        run: |
+          mkdir -p keep && cp out/uz/check/*_0*.png keep/ 2>/dev/null; rm -rf out/uz/check; cp keep/*.png out/uz/ 2>/dev/null || true
+          cd out && git init -q && git checkout -q -b radar-test-out && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "films (test) $(jq -r .run uz/video.json)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar-test-out

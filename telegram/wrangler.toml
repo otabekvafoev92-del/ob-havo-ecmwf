@@ -15,4 +15,4 @@ database_id = "19e0f252-1086-4e37-9722-e63a9ccf730d"
 
 # daily forecast posts to groups and channels at the hour each group picked (Tashkent time); runs at :20 and :40 finish big lists
 [triggers]
-crons = ["0 * * * *", "20 * * * *", "40 * * * *"]
+crons = ["0 * * * *", "20 * * * *", "40 * * * *"]   # (the deploy sets its own: */10 and 2,55 6,7 — .github/workflows/bot.yml)

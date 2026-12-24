@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { d1, member5 } from './d1.mjs';
-import { menu, onCallback, FILES, ULAYERS, PERIODS, LANGS, T, filmCaption } from '../worker.js';
+import { menu, onCallback, FILES, ULAYERS, PERIODS, LANGS, T, filmCaption, tgLen } from '../worker.js';
 
 const calls = []; let have = new Set(), meta = null, fid = null, n = 0;
 globalThis.fetch = async (url, o = {}) => {
@@ -73,21 +73,48 @@ test('the schedule: after each 00 / 12 UTC run; one dataset; nothing replaced un
   assert.ok(y.indexOf('live.py validate') < y.indexOf('git push') && y.indexOf('live.py check') < y.indexOf('fetch.py'));
 });
 
-test('the channel: 09:00 cloud, 09:40 temperature, 10:20 precipitation — in order, once a day, Uzbek film, caption uz + ru', async () => {
-  const { postFilms, filmSlot, filmPostCaption } = await import('../worker.js');
-  const at = hm => Date.parse(`2026-12-25T${hm}:00Z`) - 5 * 3600e3;
-  assert.equal(filmSlot(at('08:55')), null); assert.equal(filmSlot(at('09:05')).id, 'cloud'); assert.equal(filmSlot(at('09:45')).id, 'temp'); assert.equal(filmSlot(at('10:25')).id, 'precip'); assert.equal(filmSlot(at('11:00')), null);
-  const M = { run: '2026-12-24T12:00Z', res: '0p1', made: '2026-12-24T21:30Z', films: [{ kind: 'precip', per: '72h', first: '2026-12-24T21:00Z', last: '2026-12-27T18:00Z' }] };
-  const c = filmPostCaption('precip', M);
-  assert.ok(c.includes('O‘zbekiston — 72 soatlik yog‘in prognozi') && c.includes('25–27-dekabr, 2026-yil') && c.includes('hisob 24-dekabr 12 UTC'));
-  assert.ok(c.includes('Узбекистан — прогноз осадков на 72 часа') && c.includes('25–27 декабря 2026 г.') && c.includes('@osmon_obhavo'));
-  meta = M; have = new Set([FILES.film('cloud', '72h'), FILES.film('temp', '72h'), FILES.film('precip', '72h')]);
-  calls.length = 0;
-  assert.equal(await postFilms(env, at('09:02')), 'posted');
-  const v = calls.find(x => x.m === 'sendVideo'); assert.ok(v.body.video.includes('/radar-live/uz/cloud_72h_uz.mp4')); assert.equal(v.body.chat_id, -1005868797289);
-  assert.equal(await postFilms(env, at('09:12')), 'already');
-  assert.equal(await postFilms(env, at('09:41')), 'posted'); assert.equal(await postFilms(env, at('10:21')), 'posted');
-  assert.equal(calls.filter(x => x.m === 'sendVideo' && x.body.chat_id === -1005868797289).length, 3);
-  meta = { ...M, made: '2026-12-22T00:00Z' }; calls.length = 0;                                          // stale films are not posted
-  assert.equal(await postFilms(env, Date.parse('2026-12-26T09:02:00Z') - 5 * 3600e3), 'not ready'); assert.ok(!calls.some(x => x.m === 'sendVideo'));
+test('the channel: the daily plan in order, once, Uzbek film, caption uz then ru from the film\'s facts, buttons; stale runs never posted', async () => {
+  const { postFilms, filmSlot, postCaption, postButtons, FILM_PLAN } = await import('../worker.js');
+  const at = (d, hm) => Date.parse(`${d}T${hm}:00Z`) - 5 * 3600e3;   // Tashkent time
+  const ids = (d, hm) => filmSlot(at(d, hm)).map(p => p.id);
+  assert.deepEqual(ids('2026-12-25', '08:55'), []); assert.deepEqual(ids('2026-12-25', '09:00'), ['uz_cloud']); assert.deepEqual(ids('2026-12-25', '09:40'), ['uz_temp']);
+  assert.deepEqual(ids('2026-12-25', '10:20'), ['uz_precip']); assert.deepEqual(ids('2026-12-25', '11:00'), ['world_temp']); assert.deepEqual(ids('2026-12-25', '11:20'), ['world_precip']);
+  assert.deepEqual(ids('2026-12-25', '11:40'), ['europe_temp']); assert.deepEqual(ids('2026-12-25', '12:00'), ['europe_precip']); assert.deepEqual(ids('2026-12-25', '12:20'), ['asia_temp']); assert.deepEqual(ids('2026-12-25', '12:40'), ['asia_precip']);
+  // Sunday 27.12.2026: Europe precipitation 11:55, Uzbekistan 14 days 12:00 / 12:02
+  assert.deepEqual(ids('2026-12-27', '11:55'), ['europe_temp', 'europe_precip_sun']); assert.deepEqual(ids('2026-12-27', '12:00'), ['europe_precip_sun', 'uz_precip_14d']);
+  assert.deepEqual(ids('2026-12-27', '12:02'), ['europe_precip_sun', 'uz_precip_14d', 'uz_temp_14d']); assert.ok(!ids('2026-12-27', '12:00').includes('europe_precip'));
+  const S = { first: '2026-12-24T21:00Z', last: '2026-12-27T18:00Z', groups: { tash: { min: -6.2, max: 4.1, sum: 3.4, mean: 70 }, east: { min: -8, max: 2, sum: 6.1, mean: 80 }, centre: { min: -3, max: 7, sum: 0.4, mean: 40 }, south: { min: 0, max: 11, sum: 0, mean: 20 }, north: { min: -12, max: -1, sum: 1, mean: 60 } },
+    days: { '2026-12-25': [-6, 3], '2026-12-26': [-3, 4], '2026-12-27': [-5, 9] }, change: { day: '2026-12-27', dmax: 5 }, frost_first: '2026-12-25T00:00Z', snow_share: 0.7, wettest: ['2026-12-26', 2.4] };
+  const M = { run: '2026-12-24T12:00Z', res: '0p1', made: '2026-12-24T21:30Z', films: ['temp', 'precip', 'cloud'].map(k => ({ kind: k, per: '72h', sum: { ...S, kind: k } })) };
+  const ct = postCaption('uz', 'temp', '72h', M), cp = postCaption('uz', 'precip', '72h', M), cc = postCaption('uz', 'cloud', '72h', M);
+  for (const c of [ct, cp, cc]) { assert.ok(tgLen(c) <= 1024, tgLen(c)); assert.ok(c.indexOf('O‘zbekiston') < c.indexOf('Узбекистан')); assert.ok(c.includes('<blockquote>') && c.includes('hisob 24-dekabr 12 UTC') && c.includes('прогон 24 декабря 12 UTC') && c.includes('@osmon_obhavo')); }
+  assert.ok(ct.includes('Eng sovuq shimolda: <b>−12°C</b>') && ct.includes('Холоднее всего на севере: до <b>−12°C</b>') && ct.includes('25–27-dekabr, 2026-yil'));
+  assert.ok(cp.includes('Farg‘ona vodiysida: <b>6,1 mm</b>') && cp.includes('asosan qor')); assert.ok(cc.includes('o‘rtacha <b>80%</b>'));
+  assert.notEqual(ct.split('\n')[2], cp.split('\n')[2]);   // no two forecasts with the same text
+  const B = postButtons(FILM_PLAN[0]).flat(); assert.deepEqual(B.map(x => x.text), ['📅 7 kunlik prognoz', '📅 14 kunlik prognoz', '🔔 Bildirishnomalarni olish']);
+  assert.ok(B[0].url.endsWith('?start=f_uz_cloud_7d') && B[1].url.endsWith('?start=f_uz_cloud_14d') && B[2].url.endsWith('?start=sub_precip'));
+  meta = M; have = new Set(['cloud', 'temp', 'precip'].map(l => FILES.film(l, '72h')));
+  const day = '2026-12-25'; calls.length = 0;
+  assert.equal(await postFilms(env, at(day, '09:02')), 'posted'); const v = calls.find(x => x.m === 'sendVideo');
+  assert.ok(v.body.video.includes('/radar-live/uz/cloud_72h_uz.mp4')); assert.equal(v.body.chat_id, -1005868797289); assert.equal(v.body.reply_markup.inline_keyboard[0].length, 2);
+  assert.equal(await postFilms(env, at(day, '09:12')), 'uz_cloud: already');
+  assert.equal(await postFilms(env, at(day, '09:42')), 'posted'); assert.equal(await postFilms(env, at(day, '10:22')), 'posted');
+  assert.equal(await postFilms(env, at(day, '11:02')), 'world_temp: world paused');   // the world posts wait for the owner
+  meta = { ...M, run: '2026-12-23T12:00Z', made: '2026-12-26T01:00Z' }; calls.length = 0;      // a fresh rebuild of an old run is not fresh
+  assert.equal(await postFilms(env, at('2026-12-26', '09:02')), 'uz_cloud: stale'); assert.ok(!calls.some(x => x.m === 'sendVideo' && x.body.chat_id === -1005868797289));
+});
+
+test('the bot: world / Europe / Asia → temperature, precipitation, cloud → the 7-day film at once; a post\'s deep link → that film', async () => {
+  const W = await import('../worker.js');
+  for (const L of LANGS) for (const terr of ['world', 'europe', 'asia']) {
+    const d = menu(L, 'terr', terr).kb.flat().map(x => x.callback_data);
+    for (const l of ['temp', 'precip', 'cloud']) {
+      assert.ok(d.includes(`W:${L}:${terr}:${l}`)); have = new Set([W.FILES.wfilm(terr, l, L)]); meta = { run: '2026-12-24T00:00Z', made: '2026-12-24T12:00Z' };
+      calls.length = 0; await onCallback(env, cb(`W:${L}:${terr}:${l}`)); const v = vid(); assert.ok(v && v.body.video.includes(`/world-live/${terr}/${l}_7d_${L}.mp4`), `${L} ${terr} ${l}`);
+    }
+  }
+  const { onMessage } = W; have = new Set([W.FILES.film('temp', '14d')]); meta = { run: '2026-12-24T00:00Z', made: '2026-12-24T12:00Z' };
+  calls.length = 0; await onMessage(env, { chat: { id: 5, type: 'private' }, from: { id: 5, first_name: 'A', language_code: 'uz' }, text: '/start f_uz_temp_14d', message_id: 3 });
+  if (!vid()) { calls.length = 0; await onCallback(env, cb('L:uz')); }   // a user without a saved language picks it first; the film follows
+  const v = vid(); assert.ok(v && v.body.video.includes('/radar-live/uz/temp_14d_uz.mp4'), JSON.stringify(calls.map(c => c.m)));
 });

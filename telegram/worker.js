@@ -28,6 +28,8 @@ const TZ = 5;
 
 export const FILES = {
   video: (terr, layer, per, L) => `${RAW}/video/${terr}/${layer}_${per}_${L}.mp4`,
+  wfilm: (terr, layer, L) => `${RAW}/world-live/${terr}/${layer}_7d_${L}.mp4`,   // world / Europe / Asia, 7 days (tools/world, world.yml)
+  wmeta: terr => `${RAW}/world-live/${terr}/video.json`,
   film: (layer, per) => `${RAW}/radar-live/uz/${layer}_${per}_uz.mp4`,   // Uzbekistan: temperature, precipitation, cloud — the films are in Uzbek for every user (the owner, 24.12.2026); the caption is in the user's language
   filmMeta: () => `${RAW}/radar-live/uz/video.json`,
   week: (terr, layer, monday, L) => `${RAW}/week/${terr}/${layer}_${monday}_${L}.png`,
@@ -148,9 +150,9 @@ export function menu(L, kind, terr, layer, o = {}) {
   if (kind === 'terr') return terr === 'uz'
     ? { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [[b(X.tnow, `Tn:${L}`)], [b(X.today, `n:${L}`)], [b(X.wk, `k:${L}`)], [b(X.fog, `f:${L}`), b(X.mtn, `m:${L}`)],
       [b(X.wlayer.temp, `l:${L}:${terr}:temp`), b(X.wlayer.precip, `l:${L}:${terr}:precip`)], [b(X.wlayer.cloud, `l:${L}:${terr}:cloud`), b(X.layer.wind, `l:${L}:${terr}:wind`)], nav(L, `h:${L}`)] }
-    : { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [
-      [b(X.layer.temp, `l:${L}:${terr}:temp`), b(X.layer.precip, `l:${L}:${terr}:precip`)],
-      [b(X.layer.wind, `l:${L}:${terr}:wind`), b(X.weekly, `w:${L}:${terr}`)], nav(L, `h:${L}`)] };
+    : { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [   // the 7-day film at once (the owner, 24.12.2026)
+      [b(X.wlayer.temp, `W:${L}:${terr}:temp`), b(X.wlayer.precip, `W:${L}:${terr}:precip`)],
+      [b(X.wlayer.cloud, `W:${L}:${terr}:cloud`), b(X.weekly, `w:${L}:${terr}`)], nav(L, `h:${L}`)] };
   if (kind === 'layer') return { text: `<b>${X.terr[terr]} · ${(terr === 'uz' && ULAYERS.includes(layer) ? X.wlayer : X.layer)[layer]}</b>\n${X.pickPer}`, kb: [[b(X.per['72h'], `v:${L}:${terr}:${layer}:72h`)],
     [b(X.per['7d'], `v:${L}:${terr}:${layer}:7d`), b(X.per['14d'], `v:${L}:${terr}:${layer}:14d`)], nav(L, `t:${L}:${terr}`)] };
   if (kind === 'week') { const w = calWeek(); return { text: `<b>${X.terr[terr]} · ${X.weekly}</b>\n${X.pickW}\n📅 ${w.label}`,
@@ -265,6 +267,19 @@ export function filmCaption(L, layer, per, M) {
     : `hisob ${d.getUTCDate()}-${DATE.uz[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, '0')} UTC`;
   return `${head}\n<i>ECMWF IFS ${res} · ${run}</i>\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}`;
 }
+export async function sendFilm(env, chat, L, terr, layer, per) {
+  tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+  if (terr === 'uz') {
+    const M = await getJson(FILES.filmMeta());
+    return media(env, chat, L, 'video', FILES.film(layer, per), layer === 'fog' ? fogCap(L, M) : filmCaption(L, layer, per, M), layer === 'fog' ? `t:${L}:uz` : `l:${L}:uz:${layer}`, M ? `${M.run}_${M.made}` : undefined);
+  }
+  const M = await getJson(FILES.wmeta(terr)), X = T[L];
+  const head = `<b>${X.terr[terr]} · ${X.wlayer[layer].replace(/^\S+\s/, '')} · ${X.per['7d'].replace('🎬 ', '')}</b>`;
+  const cap = M && M.run ? `${head}\n<i>ECMWF IFS 0,25° · ${L === 'ru' ? 'прогон' : 'hisob'} ${tash(M.run)}</i>\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}` : `${head}\n<i>${X.src}</i>`;
+  return media(env, chat, L, 'video', FILES.wfilm(terr, layer, L), cap, `t:${L}:${terr}`, M ? `${M.run}_${M.made}` : undefined);
+}
+const fogCap = (L, M) => `<b>${T[L].terr.uz} · ${L === 'uz' ? 'Tuman va ko‘rinish' : 'Туман и видимость'}</b>\n<i>${L === 'uz' ? 'Ko‘rinish — model ma’lumotlari bo‘yicha diagnostik baho, kuzatuv emas' : 'Видимость — диагностическая оценка по данным модели, не наблюдения'}</i>` +
+  (M && M.run ? `\n<i>ECMWF IFS ${M.res === '0p25' ? '0,25°' : '0,1°'} · ${L === 'ru' ? 'прогон' : 'hisob'} ${tash(M.run)}</i>` : '') + `\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}`;
 async function media(env, chat, L, kind, url, caption, back, ver) {
   const X = T[L], kb = { inline_keyboard: [nav(L, back)] }, m = kind === 'photo' ? 'sendPhoto' : 'sendVideo', extra = kind === 'video' ? { supports_streaming: true } : {};
   ver = ver || String(Math.floor(Date.now() / 1800e3));
@@ -466,7 +481,10 @@ export async function postFog(env, now = Date.now()) {
     return 'not ready';
   }
   await kv(env, pk, 'sending'); const v = Math.floor(Date.parse(M.made) / 1000);
-  const r = M.fog ? await sendFilms(env, CHAN, ['uz', 'ru'].map(L => `${FILES.fog(L)}?v=${v}`), addLink(M.caption, 'fog'))
+  // the new 48-hour fog film (the owner, 24.12.2026) with this period's text, when its run is fresh; otherwise the earlier product
+  const F = await getJson(FILES.filmMeta()), nf = F && F.run && now - Date.parse(F.run) < 36 * 3600e3 && (F.films || []).some(x => x.kind === 'fog') && await exists(FILES.film('fog', '48h'));
+  const r = nf ? await tg(env, 'sendVideo', { chat_id: CHAN, video: `${FILES.film('fog', '48h')}?v=${encodeURIComponent(F.run + '_' + F.made)}`, caption: addLink(M.caption, 'fog'), parse_mode: 'HTML', supports_streaming: true })
+    : M.fog ? await sendFilms(env, CHAN, ['uz', 'ru'].map(L => `${FILES.fog(L)}?v=${v}`), addLink(M.caption, 'fog'))
     : await tg(env, 'sendMessage', { chat_id: CHAN, text: addLink(M.caption, 'fog', 4096), parse_mode: 'HTML', disable_web_page_preview: true });   // no fog: a short text, no empty film
   if (!r.ok) { await kv(env, pk, ''); console.log('fog channel', r.description); return 'error: ' + r.description; }
   await kv(env, pk, new Date(now).toISOString()); await kv(env, 'msg_fog_' + key, JSON.stringify(msgIds(r)));
@@ -539,51 +557,136 @@ export async function tempReplace(env, day = '2026-12-24', slot = 8) {
   if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🌡 <b>Пост с температурой ${esc(day)} ${slot}:00 заменён</b>\n• ${esc(out.join('\n• '))}${ids.length > 1 ? '\n• Второе фото альбома (русская карта) тоже заменено новой картой; удалить его можете вы — я посты не удаляю.' : ''}` });
   return out.join(', ');
 }
-// ---------- the Uzbekistan films in the channel (the owner, 24.12.2026): every day, Tashkent time, strictly in this order ----------
-// 09:00 cloud · 09:40 temperature · 10:20 precipitation — the 72-hour films of the last correct ECMWF run (branch radar-live).
-// One Uzbek film; the caption in Uzbek and Russian. A post waits for its own minute and is sent at most once a day; if the films are
-// older than 36 hours (no new run came) it is not sent and the owner is told.
-export const FILM_POSTS = [{ id: 'cloud', h: 9, m: 0 }, { id: 'temp', h: 9, m: 40 }, { id: 'precip', h: 10, m: 20 }];
-const FILM_ICON = { cloud: '☁️', temp: '🌡', precip: '🌧' };
-const FILM_NAME = { uz: { cloud: 'bulutlilik', temp: 'havo harorati', precip: 'yog‘in' }, ru: { cloud: 'облачности', temp: 'температуры воздуха', precip: 'осадков' } };
-export function filmSlot(now = Date.now()) {
-  const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes();
-  return FILM_POSTS.find(p => m >= p.h * 60 + p.m && m < p.h * 60 + p.m + 35) || null;
+// ---------- the films in the channel (the owner's schedule, 24.12.2026), Tashkent time, every day, strictly in this order ----------
+// Uzbekistan 72 h: 09:00 cloud · 09:40 temperature · 10:20 precipitation. World 7 days: 11:00 temperature · 11:20 precipitation; Europe
+// 11:40 / 12:00 (Sunday 11:55); Asia 12:20 / 12:40. Sunday also Uzbekistan 14 days: 12:00 precipitation, 12:02 temperature.
+// One Uzbek film per post; the caption first Uzbek, then Russian, written from the film's own data (video.json «sum»). A post is sent once,
+// only inside its 18-minute window and only while its ECMWF run is at most 36 h old (a rebuild of an old run never counts as fresh).
+// The world / Europe / Asia posts start only after the owner switches them on (admin: «Публикации»), as they are still being finished.
+export const FILM_PLAN = [
+  { id: 'uz_cloud', terr: 'uz', layer: 'cloud', per: '72h', h: 9, m: 0 }, { id: 'uz_temp', terr: 'uz', layer: 'temp', per: '72h', h: 9, m: 40 },
+  { id: 'uz_precip', terr: 'uz', layer: 'precip', per: '72h', h: 10, m: 20 },
+  { id: 'world_temp', terr: 'world', layer: 'temp', per: '7d', h: 11, m: 0 }, { id: 'world_precip', terr: 'world', layer: 'precip', per: '7d', h: 11, m: 20 },
+  { id: 'europe_temp', terr: 'europe', layer: 'temp', per: '7d', h: 11, m: 40 },
+  { id: 'europe_precip_sun', terr: 'europe', layer: 'precip', per: '7d', h: 11, m: 55, sun: true }, { id: 'europe_precip', terr: 'europe', layer: 'precip', per: '7d', h: 12, m: 0, sun: false },
+  { id: 'uz_precip_14d', terr: 'uz', layer: 'precip', per: '14d', h: 12, m: 0, sun: true }, { id: 'uz_temp_14d', terr: 'uz', layer: 'temp', per: '14d', h: 12, m: 2, sun: true },
+  { id: 'asia_temp', terr: 'asia', layer: 'temp', per: '7d', h: 12, m: 20 }, { id: 'asia_precip', terr: 'asia', layer: 'precip', per: '7d', h: 12, m: 40 }];
+export const FILM_POSTS = FILM_PLAN;   // (kept name)
+export const FILM_CRON = '2,55 6,7 * * *';   // wrangler.toml: 11:55 / 12:02 Tashkent (and 11:02 / 12:55, harmless) — the posts off the :00/:20/:40 grid
+const FILM_ICON = { cloud: '☁️', temp: '🌡', precip: '🌧', fog: '🌫' };
+const FILM_NAME = { uz: { cloud: 'bulutlilik', temp: 'havo harorati', precip: 'yog‘in', fog: 'tuman va ko‘rinish' }, ru: { cloud: 'облачности', temp: 'температуры воздуха', precip: 'осадков', fog: 'тумана и видимости' } };
+const PER_UZ = { '48h': '48 soatlik', '72h': '72 soatlik', '7d': '7 kunlik', '14d': '14 kunlik' }, PER_RU = { '48h': 'на 48 часов', '72h': 'на 72 часа', '7d': 'на 7 дней', '14d': 'на 14 дней' };
+const TERR_N = { uz: { uz: 'O‘zbekiston', world: 'Butun dunyo', europe: 'Yevropa', asia: 'Osiyo' }, ru: { uz: 'Узбекистан', world: 'Весь мир', europe: 'Европа', asia: 'Азия' } };
+const GRP = { uz: { north: 'Shimol (Qoraqalpog‘iston, Xorazm)', centre: 'Markaz', south: 'Janub', east: 'Farg‘ona vodiysi', tash: 'Toshkent va atrofi' },
+  ru: { north: 'Север (Каракалпакстан, Хорезм)', centre: 'Центр', south: 'Юг', east: 'Ферганская долина', tash: 'Ташкент и окрестности' } };
+const GORDER = ['tash', 'east', 'centre', 'south', 'north'];
+const LOCV = { uz: { north: 'shimolda', centre: 'markaziy hududlarda', south: 'janubda', east: 'Farg‘ona vodiysida', tash: 'Toshkentda' }, ru: { north: 'на севере', centre: 'в центре', south: 'на юге', east: 'в Ферганской долине', tash: 'в Ташкенте' } };
+export function filmSlot(now = Date.now(), plan = FILM_PLAN) {
+  const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(), sun = t.getUTCDay() === 0;
+  return plan.filter(p => (p.sun === undefined || p.sun === sun) && m >= p.h * 60 + p.m && m < p.h * 60 + p.m + 18);
 }
-export function filmPostCaption(layer, M) {
-  const f = (M.films || []).find(x => x.kind === layer && x.per === '72h') || {}, run = Date.parse(M.run), r = new Date(run);
-  const a = new Date(Date.parse(f.first || M.run) + 5 * 3600e3), b = new Date(Date.parse(f.last || M.run) + 5 * 3600e3), res = M.res === '0p25' ? '0,25°' : '0,1°';
-  const span = (L) => L === 'uz'
-    ? (a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()}–${b.getUTCDate()}-${DATE.uz[b.getUTCMonth()]}` : `${a.getUTCDate()}-${DATE.uz[a.getUTCMonth()]} – ${b.getUTCDate()}-${DATE.uz[b.getUTCMonth()]}`) + `, ${b.getUTCFullYear()}-yil`
-    : (a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()}–${b.getUTCDate()} ${DATE.ru[b.getUTCMonth()]}` : `${a.getUTCDate()} ${DATE.ru[a.getUTCMonth()]} – ${b.getUTCDate()} ${DATE.ru[b.getUTCMonth()]}`) + ` ${b.getUTCFullYear()} г.`;
-  const hh = String(r.getUTCHours()).padStart(2, '0');
-  return [`${FILM_ICON[layer]} <b>O‘zbekiston — 72 soatlik ${FILM_NAME.uz[layer]} prognozi</b>`, `📅 ${span('uz')}`,
-    `🌐 Manba: ECMWF IFS ${res} · hisob ${r.getUTCDate()}-${DATE.uz[r.getUTCMonth()]} ${hh} UTC`, '',
-    `${FILM_ICON[layer]} <b>Узбекистан — прогноз ${FILM_NAME.ru[layer]} на 72 часа</b>`, `📅 ${span('ru')}`,
-    `🌐 Источник: ECMWF IFS ${res} · прогон ${r.getUTCDate()} ${DATE.ru[r.getUTCMonth()]} ${hh} UTC`, '', FOOT].join('\n');
+const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + String(Math.abs(Math.round(v)));
+const dec = v => String(Math.round(v * 10) / 10).replace('.', ',');
+const dlab = (d, L) => { const x = new Date(d + 'T00:00:00Z'); return L === 'uz' ? `${x.getUTCDate()}-${DATE.uz[x.getUTCMonth()]}` : `${x.getUTCDate()} ${DATE.ru[x.getUTCMonth()]}`; };
+function spanOf(S, L) {
+  const a = new Date(Date.parse(S.first) + 5 * 3600e3), b = new Date(Date.parse(S.last) + 5 * 3600e3), same = a.getUTCMonth() === b.getUTCMonth();
+  return L === 'uz' ? (same ? `${a.getUTCDate()}–${b.getUTCDate()}-${DATE.uz[b.getUTCMonth()]}` : `${a.getUTCDate()}-${DATE.uz[a.getUTCMonth()]} – ${b.getUTCDate()}-${DATE.uz[b.getUTCMonth()]}`) + `, ${b.getUTCFullYear()}-yil`
+    : (same ? `${a.getUTCDate()}–${b.getUTCDate()} ${DATE.ru[b.getUTCMonth()]}` : `${a.getUTCDate()} ${DATE.ru[a.getUTCMonth()]} – ${b.getUTCDate()} ${DATE.ru[b.getUTCMonth()]}`) + ` ${b.getUTCFullYear()} г.`;
 }
-export async function postFilms(env, now = Date.now()) {
-  const P = filmSlot(now); if (!P) return 'outside window';
-  if ((await kv(env, 'post_off_films')) === '1') return 'paused';
-  const day = tday(now), pk = `film_post_${day}_${P.id}`; if (await kv(env, pk)) return 'already';
-  // strictly in order: an earlier film of the day must be out first (or have been given up on)
-  const tm = (() => { const t = new Date(now + 5 * 3600e3); return t.getUTCHours() * 60 + t.getUTCMinutes(); })();
-  for (const q of FILM_POSTS) { if (q === P) break; if (!(await kv(env, `film_post_${day}_${q.id}`)) && tm < q.h * 60 + q.m + 35) return 'waiting for ' + q.id; }
-  const M = await getJson(FILES.filmMeta());
-  if (!M || !M.run || now - Date.parse(M.made) > 36 * 3600e3) {
-    await kv(env, pk, 'skipped: no fresh films');
-    await late(env, `film_late_${day}_${P.id}`, `⚠️ <b>Видео ${esc(P.id)}</b> (${P.h}:${String(P.m).padStart(2, '0')}): свежих роликов нет (последняя сборка ${esc(M ? M.made : '—')}) — пост не опубликован.`);
-    return 'not ready';
+// the text of one language, from the film's own facts; lines that the facts do not support are left out
+function capLang(L, terr, layer, per, S, M, full = true) {
+  const r = new Date(Date.parse(M.run)), hh = String(r.getUTCHours()).padStart(2, '0'), res = M.res === '0p25' ? '0,25°' : '0,1°';
+  const head = L === 'uz' ? `${FILM_ICON[layer]} <b>${TERR_N.uz[terr]} — ${PER_UZ[per]} ${FILM_NAME.uz[layer]} prognozi</b>` : `${FILM_ICON[layer]} <b>${TERR_N.ru[terr]} — прогноз ${FILM_NAME.ru[layer]} ${PER_RU[per]}</b>`;
+  const src = L === 'uz' ? `🌐 Manba: ECMWF IFS ${res} · hisob ${r.getUTCDate()}-${DATE.uz[r.getUTCMonth()]} ${hh} UTC` : `🌐 Источник: ECMWF IFS ${res} · прогон ${r.getUTCDate()} ${DATE.ru[r.getUTCMonth()]} ${hh} UTC`;
+  const out = [head, `📅 ${spanOf(S, L)}`]; let main = '', rows = [], note = '';
+  const G = S.groups || {}, gs = GORDER.filter(g => G[g]);
+  if (terr === 'uz' && gs.length) {
+    if (layer === 'temp') {
+      const lo = gs.reduce((a, g) => (G[g].min < G[a].min ? g : a), gs[0]), hi = gs.reduce((a, g) => (G[g].max > G[a].max ? g : a), gs[0]);
+      main = L === 'uz' ? `Eng sovuq ${LOCV.uz[lo]}: <b>${sg(G[lo].min)}°C</b> gacha; eng iliq ${LOCV.uz[hi]}: <b>${sg(G[hi].max)}°C</b> gacha.`
+        : `Холоднее всего ${LOCV.ru[lo]}: до <b>${sg(G[lo].min)}°C</b>; теплее всего ${LOCV.ru[hi]}: до <b>${sg(G[hi].max)}°C</b>.`;
+      rows = gs.map(g => `▪️ ${GRP[L][g]}: <b>${sg(G[g].min)}…${sg(G[g].max)}°C</b>`);
+      if (S.frost_first) { const d = new Date(Date.parse(S.frost_first) + 5 * 3600e3); note = L === 'uz' ? `❄️ Toshkentda −5°C dan past sovuq: ${dlab(d.toISOString().slice(0, 10), 'uz')} dan.` : `❄️ В Ташкенте мороз ниже −5°C: с ${dlab(d.toISOString().slice(0, 10), 'ru')}.`; }
+      else if (S.change && Math.abs(S.change.dmax) >= 3) note = L === 'uz' ? `📈 ${dlab(S.change.day, 'uz')} Toshkentda kunduzgi harorat <b>${Math.abs(Math.round(S.change.dmax))}°</b> ga ${S.change.dmax > 0 ? 'ko‘tariladi' : 'pasayadi'}.`
+        : `📈 ${dlab(S.change.day, 'ru')} дневная температура в Ташкенте ${S.change.dmax > 0 ? 'повысится' : 'понизится'} на <b>${Math.abs(Math.round(S.change.dmax))}°</b>.`;
+    } else if (layer === 'precip') {
+      const wet = gs.reduce((a, g) => (G[g].sum > G[a].sum ? g : a), gs[0]), snow = (S.snow_share || 0) >= 0.5;
+      main = G[wet].sum < 0.5 ? (L === 'uz' ? 'Sezilarli yog‘in kutilmaydi.' : 'Существенных осадков не ожидается.')
+        : (L === 'uz' ? `Eng ko‘p yog‘in ${LOCV.uz[wet]}: <b>${dec(G[wet].sum)} mm</b> gacha${snow ? ', asosan qor' : ''}.` : `Больше всего осадков ${LOCV.ru[wet]}: до <b>${dec(G[wet].sum)} мм</b>${snow ? ', преимущественно снег' : ''}.`);
+      rows = gs.map(g => `▪️ ${GRP[L][g]}: <b>${dec(G[g].sum)} ${L === 'uz' ? 'mm' : 'мм'}</b>`);
+      if (S.wettest && S.wettest[1] >= 0.5) note = L === 'uz' ? `☔ Toshkentda eng ko‘p yog‘in: ${dlab(S.wettest[0], 'uz')} (<b>${dec(S.wettest[1])} mm</b>).` : `☔ Больше всего осадков в Ташкенте: ${dlab(S.wettest[0], 'ru')} (<b>${dec(S.wettest[1])} мм</b>).`;
+    } else if (layer === 'cloud') {
+      const cl = gs.reduce((a, g) => (G[g].mean > G[a].mean ? g : a), gs[0]), op = gs.reduce((a, g) => (G[g].mean < G[a].mean ? g : a), gs[0]);
+      main = L === 'uz' ? `Eng bulutli ${LOCV.uz[cl]} (o‘rtacha <b>${G[cl].mean}%</b>), eng ochiq ${LOCV.uz[op]} (<b>${G[op].mean}%</b>).` : `Облачнее всего ${LOCV.ru[cl]} (в среднем <b>${G[cl].mean}%</b>), яснее всего ${LOCV.ru[op]} (<b>${G[op].mean}%</b>).`;
+      rows = gs.map(g => `▪️ ${GRP[L][g]}: <b>${G[g].mean}%</b>`);
+      const D = S.days || {}, ds = Object.keys(D); if (ds.length > 1) { const c = ds.reduce((a, d) => (D[d] < D[a] ? d : a), ds[0]); note = L === 'uz' ? `☀️ Toshkentda eng ochiq kun: ${dlab(c, 'uz')} (<b>${D[c]}%</b>).` : `☀️ Самый ясный день в Ташкенте: ${dlab(c, 'ru')} (<b>${D[c]}%</b>).`; }
+    }
+  } else if (S.cities) {
+    const C = S.cities, nm = k => ((S.names || {})[k] || [k, k])[L === 'uz' ? 0 : 1];
+    if (layer === 'temp' && C.hot) main = L === 'uz' ? `Eng issiq: ${nm(C.hot[0])} — <b>${sg(C.hot[1])}°C</b>; eng sovuq: ${nm(C.cold[0])} — <b>${sg(C.cold[1])}°C</b>.` : `Жарче всего: ${nm(C.hot[0])} — <b>${sg(C.hot[1])}°C</b>; холоднее всего: ${nm(C.cold[0])} — <b>${sg(C.cold[1])}°C</b>.`;
+    if (layer === 'precip' && C.wet) { main = L === 'uz' ? 'Haftalik yog‘in eng ko‘p bo‘ladigan shaharlar:' : 'Больше всего осадков за неделю:'; rows = C.wet.map(([k, v]) => `▪️ ${nm(k)}: <b>${dec(v)} ${L === 'uz' ? 'mm' : 'мм'}</b>`); }
+    if (layer === 'cloud' && C.clear) main = L === 'uz' ? `Eng ochiq: ${nm(C.clear)}; eng bulutli: ${nm(C.dull)}.` : `Яснее всего: ${nm(C.clear)}; облачнее всего: ${nm(C.dull)}.`;
   }
-  await kv(env, pk, 'sending');
-  const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `${FILES.film(P.id, '72h')}?v=${encodeURIComponent(M.run + '_' + M.made)}`, caption: filmPostCaption(P.id, M), parse_mode: 'HTML', supports_streaming: true,
-    reply_markup: { inline_keyboard: [[u('🤖 @' + BOT_USER, `https://t.me/${BOT_USER}`)]] } });
-  if (!r.ok) { await kv(env, pk, ''); console.log('film channel', r.description); return 'error: ' + r.description; }
-  await kv(env, pk, new Date(now).toISOString()); await kv(env, `msg_film_${day}_${P.id}`, JSON.stringify(msgIds(r)));
-  if (r.result && r.result.video && r.result.video.file_id) await kv(env, `fid:${FILES.film(P.id, '72h')}:${M.run}_${M.made}`, r.result.video.file_id);   // the bot reuses the channel's copy
-  const admin = await kv(env, 'admin');
-  if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `${FILM_ICON[P.id]} <b>Видео ${esc(P.id)} 72 ч</b> · ${esc(day)} ${P.h}:${String(P.m).padStart(2, '0')} — в канале ✓ (прогон ${esc(M.run)})` });
-  return 'posted';
+  if (main) out.push(`<blockquote>${main}</blockquote>`);
+  if (full && rows.length) out.push((L === 'uz' ? (terr === 'uz' ? '<b>Hududlar bo‘yicha:</b>' : '') : (terr === 'uz' ? '<b>По территориям:</b>' : '')) || null, ...rows);
+  if (full && note) out.push(note);
+  out.push(src); return out.filter(x => x !== null && x !== '').join('\n');
+}
+export function postCaption(terr, layer, per, M) {
+  const S = ((M.films || []).find(x => x.kind === layer && x.per === per) || {}).sum || { first: M.run, last: M.run };
+  for (const [fu, fr] of [[true, true], [true, false], [false, false]]) {   // within Telegram's 1024: the Russian details go first, then the Uzbek
+    const c = [capLang('uz', terr, layer, per, S, M, fu), capLang('ru', terr, layer, per, S, M, fr), FOOT].join('\n\n');
+    if (tgLen(c) <= 1024) return c;
+  }
+  return [capLang('uz', terr, layer, per, S, M, false), FOOT].join('\n\n');
+}
+export const filmPostCaption = (layer, M) => postCaption('uz', layer, '72h', M);
+const SUBCAT = { temp: 'temp', precip: 'precip', cloud: 'precip', fog: 'fog' };
+export function postButtons(P) {
+  const deep = x => `https://t.me/${BOT_USER}?start=${x}`;
+  if (P.terr === 'uz' && P.per === '72h') return [[u('📅 7 kunlik prognoz', deep(`f_uz_${P.layer}_7d`)), u('📅 14 kunlik prognoz', deep(`f_uz_${P.layer}_14d`))], [u('🔔 Bildirishnomalarni olish', deep(`sub_${SUBCAT[P.layer]}`))]];
+  return [[u('🔔 Bildirishnomalarni olish', deep(`sub_${SUBCAT[P.layer]}`)), u('🤖 Bot', deep(`f_${P.terr}_${P.layer}_${P.per}`))]];
+}
+const metaOf = terr => getJson(terr === 'uz' ? FILES.filmMeta() : FILES.wmeta(terr));
+const fileOf = (terr, layer, per, L = 'uz') => terr === 'uz' ? FILES.film(layer, per) : FILES.wfilm(terr, layer, L);
+export async function postFilms(env, now = Date.now(), plan = FILM_PLAN) {
+  const due = filmSlot(now, plan); if (!due.length) return 'outside window';
+  if ((await kv(env, 'post_off_films')) === '1') return 'paused';
+  const day = tday(now), res = [];
+  for (const P of due) {   // in the plan's order
+    const pk = `film_post_${day}_${P.id}`; if (await kv(env, pk)) { res.push(P.id + ': already'); continue; }
+    if (P.terr !== 'uz') {   // world / Europe / Asia: paused until the owner resumes them in the admin panel
+      const wo = await kv(env, 'post_off_world'); if (wo === null || wo === undefined || wo === '') await kv(env, 'post_off_world', '1');
+      if (wo !== '0') { res.push(P.id + ': world paused'); continue; }
+    }
+    const M = await metaOf(P.terr);
+    if (!M || !M.run || now - Date.parse(M.run) > 36 * 3600e3) {
+      await kv(env, pk, 'skipped: stale');
+      await late(env, `film_late_${day}_${P.id}`, `⚠️ <b>Видео ${esc(P.id)}</b> (${P.h}:${String(P.m).padStart(2, '0')}): прогон ECMWF ${esc(M ? M.run : '—')} старше 36 ч — пост не опубликован.`);
+      res.push(P.id + ': stale'); continue;
+    }
+    await kv(env, pk, 'sending');
+    const url = fileOf(P.terr, P.layer, P.per), v = `${M.run}_${M.made}`;
+    const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `${url}?v=${encodeURIComponent(v)}`, caption: postCaption(P.terr, P.layer, P.per, M), parse_mode: 'HTML', supports_streaming: true, reply_markup: { inline_keyboard: postButtons(P) } });
+    if (!r.ok) { await kv(env, pk, ''); console.log('film channel', r.description); res.push(P.id + ': error ' + r.description); continue; }
+    await kv(env, pk, new Date(now).toISOString()); await kv(env, `msg_film_${day}_${P.id}`, JSON.stringify(msgIds(r)));
+    if (r.result && r.result.video && r.result.video.file_id) await kv(env, `fid:${url}:${v}`, r.result.video.file_id);   // the bot reuses the channel's copy
+    const admin = await kv(env, 'admin');
+    if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `${FILM_ICON[P.layer]} <b>${esc(P.id)}</b> · ${esc(day)} ${P.h}:${String(P.m).padStart(2, '0')} — в канале ✓ (прогон ${esc(M.run)})` });
+    res.push(P.id + ': posted');
+  }
+  return res.length === 1 && /: posted$/.test(res[0]) ? 'posted' : res.join('; ');
+}
+// a delayed ECMWF run: the films are older than 30 h — the owner is told once a day per territory
+export async function runWatch(env, now = Date.now()) {
+  const out = [];
+  for (const terr of ['uz', 'world']) {
+    const M = await metaOf(terr); if (!M || !M.run) continue;
+    if (terr === 'world' && (await kv(env, 'post_off_world')) !== '0') continue;
+    const age = (now - Date.parse(M.run)) / 3600e3;
+    if (age > 30) { await late(env, `run_late_${tday(now)}_${terr}`, `⏳ <b>Задержка прогона ECMWF</b> (${terr === 'uz' ? 'Узбекистан' : 'мир/Европа/Азия'}): последние ролики по прогону ${esc(M.run)} (${Math.round(age)} ч назад). Публикации старше 36 ч не выходят.`); out.push(terr + ' late'); }
+  }
+  return out.join(', ') || 'ok';
 }
 
 export async function postTemp(env, now = Date.now()) {
@@ -645,6 +748,8 @@ export async function postMountains(env, now = Date.now()) {
   return 'posted';
 }
 async function fogReply(env, chat, L) {
+  const F = await getJson(FILES.filmMeta());
+  if (F && F.run && Date.now() - Date.parse(F.run) < 36 * 3600e3 && (F.films || []).some(x => x.kind === 'fog') && await exists(FILES.film('fog', '48h'))) return sendFilm(env, chat, L, 'uz', 'fog', '48h');
   const M = await getJson(FILES.fogMeta()), back = `t:${L}:uz`;
   if (!M || !M.caption_one) return tg(env, 'sendMessage', { chat_id: chat, text: T[L].none, reply_markup: { inline_keyboard: [nav(L, back)] } });
   if (!M.fog) return tg(env, 'sendMessage', { chat_id: chat, text: M.caption_one[L], parse_mode: 'HTML', reply_markup: { inline_keyboard: [nav(L, back)] } });
@@ -833,7 +938,7 @@ const num = v => (v == null ? '—' : String(v));
 const WF = { districts: ['districts.yml', { force: 'yes' }, 'Погода по районам (все районы)'], short_day: ['short.yml', { when: 'day' }, 'Погода сегодня · день'], short_night: ['short.yml', { when: 'night' }, 'Погода сегодня · ночь'],
   fog_am: ['fog.yml', { slot: 'am' }, 'Туман · утро'], fog_pm: ['fog.yml', { slot: 'pm' }, 'Туман · вечер'], mountains: ['mountains.yml', { branch: 'mountains' }, 'Погода в горах'],
   weekly: ['weekly.yml', { week: 'auto', publish: 'false' }, 'Недельные карты (без публикации)'] };
-const POSTS = [['films', 'Видео Узбекистана 09:00 / 09:40 / 10:20', 'film_post_'], ['temp', 'Карта температуры 08:30 / 14:30 / 20:30', 'temp_post_'], ['short', 'Погода сегодня (день/ночь)', 'short_post_w_'], ['fog', 'Туман 08:00 / 20:00', 'fog_post_'], ['mtn', 'Горы 09:00', 'mtn_post_'], ['week', 'Неделя (суббота)', 'week_post_']];
+const POSTS = [['films', 'Видео (Узбекистан 09:00–10:20, вс 12:00 / 12:02; мир 11:00–12:40)', 'film_post_'], ['world', 'Видео мира, Европы, Азии (11:00–12:40)', 'film_post_'], ['temp', 'Карта температуры 08:30 / 14:30 / 20:30', 'temp_post_'], ['short', 'Погода сегодня (день/ночь)', 'short_post_w_'], ['fog', 'Туман 08:00 / 20:00', 'fog_post_'], ['mtn', 'Горы 09:00', 'mtn_post_'], ['week', 'Неделя (суббота)', 'week_post_']];
 async function gh(env, path, o = {}) {
   const tok = env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN;
   const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, { ...o, headers: { accept: 'application/vnd.github+json', 'user-agent': 'osmon-bot', ...(tok ? { authorization: `Bearer ${tok}` } : {}), ...(o.body ? { 'content-type': 'application/json' } : {}) } }).catch(e => ({ ok: false, status: String(e) }));
@@ -1355,10 +1460,13 @@ export function answerFor(cb) {
 }
 const FREE = ['L', 'g', 'c', 'I', 'S', 'AC', 'A', 'X'];   // screens that do not need the channel check
 async function mainFor(env, chat, L, from) { return menu(L, 'main', null, null, { name: from && from.first_name, admin: await isAdmin(env, from) }); }
-async function pending(env, chat) { const r = await q1(env, 'SELECT mode FROM users WHERE chat_id = ?1', chat); return r && /^pend:sub_/.test(r.mode || '') ? r.mode.slice(9) : null; }
+async function pending(env, chat) { const r = await q1(env, 'SELECT mode FROM users WHERE chat_id = ?1', chat); return r && /^pend:sub_/.test(r.mode || '') ? r.mode.slice(9) : r && /^pend:f_/.test(r.mode || '') ? r.mode.slice(5) : null; }
+const DEEP_FILM = /^f_(uz|world|europe|asia)_(temp|precip|cloud|fog)_(48h|72h|7d|14d)$/;
 async function afterAccess(env, chat, L, from, edit, note) {   // the channel is confirmed: the category from a channel link (kept through the language and the check), or the main menu
   const c = await pending(env, chat);
   if (c && ALLCATS.includes(c)) { await qr(env, 'UPDATE users SET mode = NULL WHERE chat_id = ?1', chat); return deepAsk(env, chat, L, c, edit, note); }
+  const f = c && c.match(DEEP_FILM);   // a post's button: that very forecast, in the user's language
+  if (f) { await qr(env, 'UPDATE users SET mode = NULL WHERE chat_id = ?1', chat); return sendFilm(env, chat, L, f[1], f[2], f[1] === 'uz' ? f[3] : '7d'); }
   const m = await mainFor(env, chat, L, from); if (note) m.text = note + '\n\n' + m.text; return show(env, chat, L, m, edit);
 }
 async function deepAsk(env, chat, L, c, edit, note) {
@@ -1407,10 +1515,9 @@ export async function onCallback(env, cb, answered = false) {
       return media(env, chat, L, 'photo', FILES.tempNow(L), '', `t:${L}:uz`, M ? `${M.run}_${M.valid}` : undefined);
     }
     if (k === 'w') return go(menu(L, 'week', terr));
+    if (k === 'W' && ['world', 'europe', 'asia'].includes(terr) && WLAYERS.includes(p[3])) return sendFilm(env, chat, L, terr, p[3], '7d');
     if (k === 'v' && terr === 'uz' && ULAYERS.includes(p[3]) && PERIODS.includes(p[4])) {   // the Osmon films: the last correct set and its run
-      tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
-      const M = await getJson(FILES.filmMeta());
-      return media(env, chat, L, 'video', FILES.film(p[3], p[4]), filmCaption(L, p[3], p[4], M), `l:${L}:${terr}:${p[3]}`, M ? `${M.run}_${M.made}` : undefined);
+      return sendFilm(env, chat, L, 'uz', p[3], p[4]);
     }
     if (k === 'v' && LAYERS.includes(p[3]) && PERIODS.includes(p[4])) {
       tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
@@ -1484,7 +1591,7 @@ export async function onMessage(env, m) {
     return show(env, chat, 'ru', { text: '👆 Предпросмотр рассылки.\n❓ <b>Подтвердите отправку</b>:', kb: [[b(`✅ Подписчикам канала (${num(a.s)})`, `AC:${t1}`)], [b(`✅ Всем пользователям бота (${num(a.n)})`, `AC:${t2}`)], [b('✖ Отмена', 'A:home')]] }, 0);
   }
   const isNew = !(await known(env, chat));
-  if (cmd === 'start' && /^sub_[a-z]+$/.test(arg)) await qr(env, 'UPDATE users SET mode = ?2 WHERE chat_id = ?1', chat, 'pend:' + arg);
+  if (cmd === 'start' && /^(sub_[a-z]+|f_[a-z]+_[a-z]+_[0-9a-z]+)$/.test(arg)) await qr(env, 'UPDATE users SET mode = ?2 WHERE chat_id = ?1', chat, 'pend:' + arg);
   if (isNew || cmd === 'language') {   // the first time: the logo, a greeting by name in both languages, the language (asked once)
     const name = from.first_name || '';
     const cap = `${T.uz.welcome(name)}\n\n${T.ru.welcome(name)}\n\nTilni tanlang · Выберите язык:`;
@@ -1497,7 +1604,7 @@ export async function onMessage(env, m) {
   const L = (await getLang(env, chat, from)) || 'ru', X = T[L];
   if (['help', 'settings'].includes(cmd)) return show(env, chat, L, menu(L, cmd), 0);
   const a = await access(env, chat, from);
-  if (cmd === 'start' && !/^sub_[a-z]+$/.test(arg)) {   // every /start of a known user: the Osmon banner, the greeting by name in his saved language, the channel check, the menu
+  if (cmd === 'start' && !/^(sub_[a-z]+|f_[a-z]+_[a-z]+_[0-9a-z]+)$/.test(arg)) {   // every /start of a known user: the Osmon banner, the greeting by name in his saved language, the channel check, the menu
     const greet = HELLO[L](from.first_name || ''), ok = a === 'ok', kb = ok ? (await mainFor(env, chat, L, from)).kb : null;
     const r = await tg(env, 'sendPhoto', { chat_id: chat, photo: (await kv(env, 'fid:welcome')) || FILES.welcome(), caption: greet, parse_mode: 'HTML', ...(kb ? { reply_markup: { inline_keyboard: kb } } : {}) });
     if (r.ok && r.result && r.result.photo) await kv(env, 'fid:welcome', r.result.photo.slice(-1)[0].file_id);
@@ -1557,10 +1664,11 @@ export default {
   async scheduled(ev, env, ctx) {
     ctx.waitUntil((async () => {
       const step = async (n, f) => { try { return await f(); } catch (e) { await logErr(env, n, e); } };
+      if (ev && ev.cron === FILM_CRON) { await step('films', () => postFilms(env)); return; }   // the off-grid minutes (Sunday 11:55, 12:02): only the film posts
       await kv(env, 'tick', iso());
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
-      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env));
+      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env)); await step('runwatch', () => runWatch(env));
       await step('autobackup', () => autoBackup(env)); await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());

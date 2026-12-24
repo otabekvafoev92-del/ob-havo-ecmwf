@@ -92,5 +92,45 @@ def validate(d):
     print(f'all {len(FILMS) * len(LANGS)} films correct', flush=True)
 
 
+WORLD = ['world', 'europe', 'asia']
+WLIVE = 'https://raw.githubusercontent.com/{}/world-live/world/video.json'
+
+
+def check_world(out_env):
+    """the world films: the newest 00/12 UTC run complete at 0.25° (one global dataset for the three territories)"""
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None); run0 = now.replace(minute=0, second=0, microsecond=0); run0 -= dt.timedelta(hours=run0.hour % 12)
+    run = next((r for r in (run0 - dt.timedelta(hours=12 * k) for k in range(3)) if published(r, 192, '0p25') and published(r, 6, '0p25')), None)
+    if run is None:
+        print('no complete 0.25° run: the published films stay', flush=True)
+        with open(out_env, 'a') as f: f.write('new=no\n')
+        return
+    try: old = json.load(urllib.request.urlopen(WLIVE.format(os.environ.get('GITHUB_REPOSITORY', 'otabekvafoev92-del/ob-havo-ecmwf')), timeout=30)).get('run')
+    except Exception: old = None
+    new = f'{run:%Y-%m-%dT%H:%MZ}'; go = os.environ.get('FORCE') == 'yes' or old is None or new > old
+    print(f'newest 0.25° run {new}, published {old} → {"build" if go else "nothing to do"}', flush=True)
+    with open(out_env, 'a') as f: f.write(f'new={"yes" if go else "no"}\nrun={new}\nres=0p25\n')
+
+
+def validate_world(d):
+    d = pathlib.Path(d); bad = []
+    for t in WORLD:
+        J = json.load(open(d / t / 'video.json')); films = {f['kind']: f for f in J['films']}
+        for k in LAYERS:
+            f = films.get(k)
+            if not f: bad.append(f'{t} {k}: no record'); continue
+            if f['steps'] != f['want'] or f['hours'] != 168: bad.append(f'{t} {k}: {f["steps"]}/{f["want"]} steps, {f["hours"]} h')
+            if not f['gaps_ok'] or not f['acc_ok'] or f['missing_steps']: bad.append(f'{t} {k}: steps / intervals / missing {f["missing_steps"]}')
+            for L in ('uz', 'ru'):
+                p = d / t / f'{k}_7d_{L}.mp4'
+                if not p.exists(): bad.append(f'{p}: missing'); continue
+                mb = p.stat().st_size / 1e6; s_, sec = probe(p)
+                if not 0.2 < mb < 19.5: bad.append(f'{p.name}: {mb:.1f} MB')
+                if (s_['codec_name'], s_['width'], s_['height'], s_['r_frame_rate']) != ('h264', 1920, 1080, '30/1'): bad.append(f'{p.name}: {s_}')
+                if abs(sec - 32.0) > 0.6: bad.append(f'{t}/{p.name}: {sec:.1f} s')
+    for b in bad: print('FAIL', b, flush=True)
+    if bad: sys.exit(1)
+    print('all 18 world films correct', flush=True)
+
+
 if __name__ == '__main__':
-    {'check': check, 'validate': validate}[sys.argv[1]](sys.argv[2])
+    {'check': check, 'validate': validate, 'check_world': check_world, 'validate_world': validate_world}[sys.argv[1]](sys.argv[2])
