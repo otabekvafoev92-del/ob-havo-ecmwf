@@ -1,4 +1,4 @@
-name: Fog · v4 TEST (helper: the Uzbekistan film chain, forced)
+name: 'Fog · v4 TEST — helper, the Uzbekistan film chain (forced)'
 # TEST helper on osmon-v6: the Uzbekistan film chain, forced → branch «radar-test-out» (never the live branch).
 # Built only when a newer complete 00/12 UTC run exists; published only when all 9 films pass tools/radar/live.py validate,
 # so a failed build keeps the last correct set (each caption carries its run).

@@ -1,4 +1,4 @@
-name: Weekly maps · TEST (helper: the world film chain, forced)
+name: 'Weekly maps · TEST — helper, the world film chain (forced)'
 # TEST helper on osmon-v6: the world film chain, forced → branch «world-test-out» (never the live branch).
 # Built only for a newer run; published only when all 18 pass tools/radar/live.py validate_world (else the last correct set stays).
 on:
