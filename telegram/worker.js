@@ -497,8 +497,8 @@ export function tempCaption(M) {
 }
 // once: today's 08:00 post gets the new caption too (edited in place, the picture stays)
 export async function tempRecaption(env, day = '2026-12-24', slot = 8) {
-  const fk = `temp_recap_${day}_${slot}`; if (await kv(env, fk)) return 'done';
-  const ids = JSON.parse((await kv(env, `msg_temp_${day}_${slot}`)) || '[]'); if (!ids.length || !(await kv(env, `temp_fix_${day}_${slot}`))) return 'nothing yet';
+  const fk = `temp_recap2_${day}_${slot}`; if (await kv(env, fk)) return 'done';
+  const ids = JSON.parse((await kv(env, `msg_temp_${day}_${slot}`)) || '[]'); if (!ids.length || !(await kv(env, `temp_fix2_${day}_${slot}`))) return 'nothing yet';
   const M = await getJson(FILES.factMeta()); if (!M || !M.obs) return 'no map';
   const r = await tg(env, 'editMessageCaption', { chat_id: CHAN, message_id: ids[0], caption: tempCaption(M), parse_mode: 'HTML' });
   await kv(env, fk, r.ok || /not modified/.test(r.description || '') ? new Date().toISOString() : ''); return r.ok ? 'recaptioned' : r.description;
@@ -507,7 +507,7 @@ export async function tempRecaption(env, day = '2026-12-24', slot = 8) {
 // place into the new post: its first photo becomes the station map with the new caption; a second photo of that album (the Russian map) is
 // replaced by the Russian station map, never deleted (deleting channel posts is the owner's). Once, when the 08:00 station map exists.
 export async function tempReplace(env, day = '2026-12-24', slot = 8) {
-  const fk = `temp_fix_${day}_${slot}`; if (await kv(env, fk)) return 'done';
+  const fk = `temp_fix2_${day}_${slot}`; if (await kv(env, fk)) return 'done';   // fix2: once more with the gold border and Tashkent region (24.12 10:57)
   const M = await getJson(FILES.factMeta()), want = new Date(Date.parse(`${day}T${String(slot).padStart(2, '0')}:00:00Z`) - 5 * 3600e3).toISOString().slice(0, 16) + 'Z';
   if (!M || M.valid !== want || !M.obs) return 'map not ready';
   const ids = JSON.parse((await kv(env, `msg_temp_${day}_${slot}`)) || '[]'), v = Math.floor(Date.parse(M.made) / 1000), cap = tempCaption(M), admin = await kv(env, 'admin');
