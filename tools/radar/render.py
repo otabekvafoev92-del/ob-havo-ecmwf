@@ -46,6 +46,7 @@ TOP = 1e6                                                                       
 LAND, SEA, BORDER = '#F8FAFC', '#DDEAF3', '#698091'
 TLEV, THEX = None, None
 TRANGE = (-20, 20)
+TERR, ZOOM, CLASS_LINES, INSET = 'uz', 2, True, None                         # the territory (tools/world/terr.py swaps it in)
 PTYPE = {'frz': (3, 12)}                                                               # freezing rain from ptype; snow / rain from sf / tp
 HATCH = {'snow': '..', 'mix': '//', 'frz': 'xx', 'tstm': '+'}
 TX0, TX1, CH_Y0, CH_Y1 = 118, W - 56, 932, 1012                                        # the chart's plot area (px); y axis left of TX0
@@ -235,20 +236,20 @@ def field_layer(M, lon, lat, v, kind, h, types=None, snow=None):
     # a 2× cubic refinement of the grid gives natural zone outlines on a 1920 px map (no pixel steps, no circles); values are not invented
     # between steps in time, and the classes stay hard-edged
     fin = np.isfinite(v); vv = np.where(fin, v, 0)
-    Z = zoom(vv, 2, order=3); Fm = zoom(fin.astype(np.float32), 2, order=1) > 0.5
-    Xz, Yz = zoom(X, 2, order=1), zoom(Y, 2, order=1); Z = np.where(Fm, Z if kind == 'temp' else np.clip(Z, 0, None), np.nan)
+    Z = zoom(vv, ZOOM, order=3); Fm = zoom(fin.astype(np.float32), ZOOM, order=1) > 0.5
+    Xz, Yz = zoom(X, ZOOM, order=1), zoom(Y, ZOOM, order=1); Z = np.where(Fm, Z if kind == 'temp' else np.clip(Z, 0, None), np.nan)
     if kind == 'precip':
         lev = LEV[h] + [TOP]
-        r = np.clip(zoom(np.nan_to_num(snow), 2, order=1), 0, 1) if snow is not None else np.zeros_like(Z)   # the snow share, 0…1
+        r = np.clip(zoom(np.nan_to_num(snow), ZOOM, order=1), 0, 1) if snow is not None else np.zeros_like(Z)   # the snow share, 0…1
         # by the snow share of the model's own snowfall: rain < 30 %, wet snow 30–70 %, snow ≥ 70 % (never from 2 m temperature)
         for part, hx in ((np.where(r < 0.3, Z, np.nan), HEX), (np.where((r >= 0.3) & (r < 0.7), Z, np.nan), MHEX), (np.where(r >= 0.7, Z, np.nan), SHEX)):
             cm = ListedColormap(hx); nm = BoundaryNorm(lev, cm.N)
             ax.contourf(Xz, Yz, part, levels=lev, cmap=cm, norm=nm, antialiased=True, zorder=2)
-            ax.contour(Xz, Yz, part, levels=lev[:-1], colors='#22374B', linewidths=0.4, alpha=0.4, zorder=2.2)
+            if CLASS_LINES: ax.contour(Xz, Yz, part, levels=lev[:-1], colors='#22374B', linewidths=0.4, alpha=0.4, zorder=2.2)
     elif kind == 'temp':
         cm = ListedColormap(THEX); nm = BoundaryNorm(TLEV, cm.N)
         ax.contourf(Xz, Yz, Z, levels=TLEV, cmap=cm, norm=nm, antialiased=True, zorder=2)
-        ax.contour(Xz, Yz, Z, levels=[x for x in TLEV[1:-1] if x != 0], colors='#22374B', linewidths=0.35, alpha=0.45, zorder=2.2)
+        if CLASS_LINES: ax.contour(Xz, Yz, Z, levels=[x for x in TLEV[1:-1] if x != 0], colors='#22374B', linewidths=0.35, alpha=0.45, zorder=2.2)
         ax.contour(Xz, Yz, Z, levels=[0], colors='#14233A', linewidths=1.3, linestyles='--', zorder=2.3)   # 0 °C
     else:
         lev, hx = CLEV + [TOP], CHEX
@@ -319,7 +320,7 @@ def header_img(L, kind, per, h, t0, t1, when, acc, unc):
     _card(c, 20, 12, W - 40, HDR_H - 12)
     A.logo(c, 96, 18, 0.6)
     lay = X['precip'] if kind == 'precip' else X['temp'] if kind == 'temp' else X['cloud']
-    text(f"{X['terr']['uz'].upper()} · {lay.upper()} · {X['per'][per].upper()}", 182, 46, 17, BLUE, True)
+    text(f"{X['terr'][TERR].upper()} · {lay.upper()} · {X['per'][per].upper()}", 182, 46, 17, BLUE, True)
     w_ = text(f"{fdate(when.date(), L)} · {when:%H:%M}", 182, 88, 34, INK, True); text('UTC+5', 182 + w_ + 12, 88, 20, SUB, True)
     sub = (X['radar'] if (per == '72h' and kind == 'precip') else X['model']) + ' · ' + (acc if kind == 'precip' else X['tt'] if kind == 'temp' else X['cc'])
     text(sub, 182, 112, 16, SUB)
@@ -634,8 +635,8 @@ def render_frame(job):
     B = C['F'][k + 1] if k + 1 < n else None
     v = between(C['F'][k], B, C['FL'][k] if B is not None else None, q)
     near = k + 1 if (q >= 0.5 and B is not None) else k
+    sh = None
     if C['kind'] == 'precip':
-        sh = None
         if C['SF'] is not None:   # the snow water moves with the same flow; the share is taken after the move
             sw = between(C['SF'][k], C['SF'][k + 1] if B is not None else None, C['FL'][k] if B is not None else None, q)
             sh = np.where(np.nan_to_num(v) > 0.02, np.nan_to_num(sw) / np.maximum(np.nan_to_num(v), 1e-6), 0)
@@ -643,6 +644,12 @@ def render_frame(job):
     else:
         lay = field_layer(C['M'], C['lon'], C['lat'], v, C['kind'], C['h'])
     m = over(C['base'], lay, False)
+    if INSET is not None:   # Asia: the enlarged Central Asia — the same moment on its own (cropped) grid
+        I = C['inset']; ys, xs = I['sl']; x0, y0, w0, h0 = INSET.rect
+        if C['kind'] == 'precip':
+            li = field_layer(INSET, C['lon'][xs], C['lat'][ys], v[ys, xs], 'precip', C['h'], tuple(t[ys, xs] for t in C['types'][near]), None if sh is None else sh[ys, xs])
+        else: li = field_layer(INSET, C['lon'][xs], C['lat'][ys], v[ys, xs], C['kind'], C['h'])
+        m[y0:y0 + h0, x0:x0 + w0] = over(C['base'][y0:y0 + h0, x0:x0 + w0], li[y0:y0 + h0, x0:x0 + w0], False)
     A = C['anchors']; tt = A[k] + (A[k + 1] - A[k]) * q if k + 1 < n else A[k]
     lt = tt + dt.timedelta(hours=5); when = lt.replace(minute=0, second=0, microsecond=0) + dt.timedelta(hours=1 if lt.minute >= 30 else 0)
     ch = C['chart']; val, kk = ch.value(tt); x = int(round(ch.x(tt))); yv = int(round(ch.y(val)))
@@ -679,9 +686,19 @@ def main():
     ap.add_argument('--periods', default='72h,7d,14d'); ap.add_argument('--langs', default='uz,ru'); ap.add_argument('--terr', default='uz')
     ap.add_argument('--workers', type=int, default=os.cpu_count() or 2); ap.add_argument('--now', default='')
     a = ap.parse_args(); langs = a.langs.split(',')
+    if a.terr != 'uz':   # world / Europe / Asia: the same engine, another territory
+        sys.path.insert(0, str(ROOT / 'tools' / 'world')); import terr as TW; TW.install(globals(), a.terr)
     NOW = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     Dz = np.load(a.npz); res = str(Dz['res']); out = pathlib.Path(a.out) / a.terr; (out / 'check').mkdir(parents=True, exist_ok=True)
     have = set(map(str, Dz['params'])); print('fields:', ' '.join(sorted(have)), flush=True)
+    if a.terr != 'uz':   # only the territory's box of the shared global fields
+        import profiles as PRF
+        b_ = PRF.PROFILES[a.terr]['box']; lo_, la_ = Dz['lon'], Dz['lat']
+        xs_ = np.where((lo_ >= b_[0] - 1) & (lo_ <= b_[2] + 1))[0]; ys_ = np.where((la_ >= b_[1] - 1) & (la_ <= b_[3] + 1))[0]
+        D2 = {k: Dz[k] for k in Dz.files}
+        for k in D2:
+            if isinstance(D2[k], np.ndarray) and D2[k].ndim == 3: D2[k] = D2[k][:, ys_[0]:ys_[-1] + 1, xs_[0]:xs_[-1] + 1]
+        D2['lon'], D2['lat'] = lo_[xs_[0]:xs_[-1] + 1], la_[ys_[0]:ys_[-1] + 1]; Dz = D2
     M = Map(); base = base_layer(M)
     try: relief = relief_layer(M)
     except Exception as ex: relief = np.zeros((H, W, 4), np.uint8); print('relief not available:', repr(ex)[:120], flush=True)
@@ -691,6 +708,11 @@ def main():
     def at(f, lo, la):
         i = np.interp(la, lat, np.arange(len(lat))); j = np.interp(lo, lon, np.arange(len(lon))); i0, j0 = int(i), int(j); di, dj = i - i0, j - j0; q = f[i0:i0 + 2, j0:j0 + 2]
         return float(q[0, 0] * (1 - di) * (1 - dj) + q[0, 1] * (1 - di) * dj + q[1, 0] * di * (1 - dj) + q[1, 1] * di * dj)
+    inset_ctx = None
+    if INSET is not None:
+        import profiles as PRF
+        b_ = PRF.PROFILES['ca']['box']; xs_ = np.where((lon >= b_[0]) & (lon <= b_[2]))[0]; ys_ = np.where((lat >= b_[1]) & (lat <= b_[3]))[0]
+        inset_ctx = dict(sl=(slice(ys_[0], ys_[-1] + 1), slice(xs_[0], xs_[-1] + 1)))
     for kind in a.layers.split(','):
         for per in a.periods.split(','):
             run, h, ends = build_steps(Dz, per, NOW); n = len(ends)
@@ -731,7 +753,7 @@ def main():
             cvals = [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F] if kind == 'temp' else None
             CTX = dict(SF=SF if SF else None, F=F, FL=FL, types=TY, kind=kind, h=h, M=M, lon=lon, lat=lat, base=base, static=static, langs=langs, per=per,
                        frames=frames, t0=t0, t1=t1, unc_t=unc_t, chart=chart, anchors=[b for _, b in frames],
-                       vpos={L: ovl_t[L][1] for L in langs}, cvals=cvals)
+                       vpos={L: ovl_t[L][1] for L in langs}, cvals=cvals, inset=inset_ctx)
             HCACHE.clear()
             hold = PER[per]['hold']; total = (n - 1) * hold + 2.0; nf = int(round(total * FPS))
             jobs = []
