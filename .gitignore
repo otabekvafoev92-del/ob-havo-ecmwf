@@ -7,3 +7,4 @@ __pycache__/
 *.pyc
 reanalysis/cache/data/
 reanalysis_cache/
+tools/world/geo/

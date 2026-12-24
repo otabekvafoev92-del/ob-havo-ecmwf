@@ -29,7 +29,7 @@ MAX_PLAIN = {'world': 36, 'europe': 70, 'asia': 55, 'ca': 70}
 SHORT = {'China': ('Xitoy', 'Китай'), 'United States of America': ('AQSH', 'США'), 'Russia': ('Rossiya', 'Россия'), 'United Kingdom': ('Buyuk Britaniya', 'Великобритания'),
          'Democratic Republic of the Congo': ('KDR', 'ДР Конго'), 'Central African Republic': ('MAR', 'ЦАР'), 'South Korea': ('Janubiy Koreya', 'Южная Корея'),
          'North Korea': ('KXDR', 'КНДР'), 'Bosnia and Herz.': ('Bosniya va Gersegovina', 'Босния и Герцеговина'), 'United Arab Emirates': ('BAA', 'ОАЭ')}
-CA_INSET = dict(rect=(1316, 548, 584, 262))   # Asia: the enlarged Central Asia (px on the 1920×1080 frame), over the Pacific / Australia corner
+CA_INSET = dict(rect=(1280, 128, 628, 672))   # Asia: the enlarged Central Asia — a panel on the right (px on the 1920×1080 frame)
 
 
 def prof(name): return PR.PROFILES[name]
@@ -51,7 +51,7 @@ def make_map(G, name, rect=None):
     edge = np.r_[np.c_[c0 + (c2 - c0) * t, np.full_like(t, c1)], np.c_[np.full_like(t, c2), c1 + (c3 - c1) * t],
                  np.c_[c2 - (c2 - c0) * t, np.full_like(t, c3)], np.c_[np.full_like(t, c0), c3 - (c3 - c1) * t]]
     xs, ys = M.p(edge[:, 0], edge[:, 1]); xs, ys = np.asarray(xs), np.asarray(ys)
-    if rect is None: x0, y0, ww, hh = 12, G['HDR_H'] + 10, W - 24, G['FOOT_Y'] - G['HDR_H'] - 20
+    if rect is None: x0, y0, ww, hh = pr.get('fit') or (12, G['HDR_H'] + 10, W - 24, G['FOOT_Y'] - G['HDR_H'] - 20)
     else: x0, y0, ww, hh = rect
     M.s = max((xs.max() - xs.min()) / ww, (ys.max() - ys.min()) / hh)
     cx, cy = (xs.max() + xs.min()) / 2, (ys.max() + ys.min()) / 2
@@ -92,7 +92,11 @@ def base(G, M, name):
         for poly in c['poly']:
             p = _poly_patch(M, poly, facecolor=G['LAND'], edgecolor='none', zorder=1)
             if p: ax.add_patch(p)
-    for poly in g['lakes']:
+    lakes = g['lakes']
+    if name == 'ca':   # Central Asia: the Osmon water layer (the Aral Sea as it is now, the Caspian), as in the Uzbekistan films
+        W_ = json.load(open(HERE.parent / 'radar' / 'layers_uz.json'))['water']
+        lakes = [p for w in W_ for p in (w['coordinates'] if w['type'] == 'MultiPolygon' else [w['coordinates']])]
+    for poly in lakes:
         p = _poly_patch(M, poly, facecolor=G['SEA'], edgecolor='#C6D8E6', lw=0.5, zorder=1.1)
         if p: ax.add_patch(p)
     return G['grab'](f)[..., :3]
@@ -121,8 +125,8 @@ def land_mask(name, lon, lat):
     from shapely.geometry import shape
     from shapely.ops import unary_union
     from shapely.geometry import Polygon, MultiPolygon, box
-    g = geo(name); c = prof(name)['core']
-    polys = [Polygon(p[0], p[1:]) for co in g['countries'] for p in co['poly'] if len(p[0]) >= 4]
+    g = geo(name); c = prof(name)['core']; cont = prof(name).get('cont')
+    polys = [Polygon(p[0], p[1:]) for co in g['countries'] if cont is None or co.get('cont') == cont for p in co['poly'] if len(p[0]) >= 4]
     U = unary_union(polys).intersection(box(*c))
     LO, LA = np.meshgrid(lon, lat); return contains_xy(U, LO, LA)
 
@@ -202,6 +206,8 @@ def overlay(G, M, name, L, want_values=False):
         (10 < px < W - 10 and G['HDR_H'] + 8 < py < G['FOOT_Y'] - 8 and not (IR and IR[0] - 10 < px < IR[0] + IR[2] + 10 and IR[1] - 10 < py < IR[1] + IR[3] + 10))
     # the cities: value cities first, then capitals, then the rest by population
     vals = VALUES.get(name, []); pts = []; seen = set()
+    cont = pr.get('cont'); A3C = {c['a3']: c.get('cont') for c in g['countries']}
+    inside = lambda a3: cont is None or A3C.get(a3) == cont or (cont == 'Europe' and a3 in ('TUR', 'GEO', 'ARM', 'AZE', 'CYP', 'KAZ'))
     cities = list(g['cities'])
     if name == 'ca':
         cc = json.load(open(GEO / 'ca_cities.json'))['cities']
@@ -215,6 +221,7 @@ def overlay(G, M, name, L, want_values=False):
     order = sorted(cities, key=lambda c: (c['en'] not in vals, not c['cap'], -c['pop']))
     for c in order:
         if name == 'ca' and c['a3'] == 'UZB': continue          # Uzbekistan: its 14 centres above
+        if not inside(c['a3']) and c['en'] not in vals: continue
         key = (round(c['lon'], 1), round(c['lat'], 1))
         if key in seen: continue
         x, y = M.p(c['lon'], c['lat']); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
@@ -234,18 +241,20 @@ def overlay(G, M, name, L, want_values=False):
     for c in sorted(g['countries'], key=lambda c: -c['area']):
         if c['lx'] is None or c['area'] < pr.get('min_area', {'world': 60, 'europe': 4, 'asia': 25, 'ca': 2}[name]): continue
         if name == 'ca' and c['a3'] == 'UZB': continue
+        if not inside(c['a3']): continue
         x, y = M.p(c['lx'], c['ly']); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
         if not lim_ok(px, py): continue
         nm = (SHORT[c['en']][0 if li == 'uz' else 1] if c['en'] in SHORT else (c[li] or c['en'])).upper(); fs = {'world': 10.5, 'europe': 12, 'asia': 12, 'ca': 13}[name]
         fp = FontProperties(family='Inter', weight='bold', size=fs); w_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72 / 2 + 3; h_ = fs * 0.75
         b = (px - w_, py - h_, px + w_, py + h_)
+        if not (lim_ok(b[0], b[1]) and lim_ok(b[2], b[3])): continue
         if any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes): continue
         boxes.append(b); keep(ax.text(x, y, nm, fontproperties=fp, color='#4A5E72', alpha=0.85, ha='center', va='center', zorder=4,
                                       path_effects=[pe.withStroke(linewidth=3, foreground='white', alpha=0.75)]))
     for s_ in sorted(g['seas'], key=lambda s: s['rank']):
         x, y = M.p(s_['lon'], s_['lat']); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
         if not lim_ok(px, py): continue
-        if not s_.get(li) or s_[li] == s_['en'] and li == 'uz' and s_['en'].endswith(('Sea', 'Gulf', 'Bay')): continue   # no English names on the map
+        if not s_.get(li) or (li == 'uz' and s_[li] == s_['en']): continue   # no English names on the map
         nm = s_[li]; fs = 12 if s_['cla'] == 'ocean' else 10
         fp = FontProperties(family='Inter', style='italic', weight='medium', size=fs); w_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72 / 2 + 3
         b = (px - w_, py - fs * 0.75, px + w_, py + fs * 0.75)
