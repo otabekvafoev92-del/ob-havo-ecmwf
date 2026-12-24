@@ -510,7 +510,7 @@ export async function postTemp(env, now = Date.now()) {
 }
 // The maps follow the data (the owner, 24.12.2026: «картина должна формироваться на момент обновления данных»). Every 10 minutes the bot
 // asks data.ecmwf.int whether the newest IFS run (00/06/12/18 UTC) already has the step of the current 3-hour valid time; a new run or a new
-// valid time starts tempmap.yml once. Every hour at :15–:35 (after the SYNOP reports) it starts the observation map.
+// valid time starts tempmap.yml once. After each SYNOP term (every 3 hours) it starts the observation map.
 export async function ghDispatch(env, wf, inputs) {
   const tok = env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN; if (!tok) return false;
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${wf}/dispatches`, { method: 'POST',
@@ -531,8 +531,10 @@ export async function tempWatch(env, now = Date.now()) {
     if ((await kv(env, 'tm_key')) !== key && (await ghDispatch(env, 'tempmap.yml', { force: 'no', mode: 'model' }))) { await kv(env, 'tm_key', key); out.push('model ' + key); }
     break;
   }
-  const t = new Date(now), m = t.getUTCMinutes(), fk = 'tm_fact_' + t.toISOString().slice(0, 13);
-  if (m >= 15 && m < 35 && !(await kv(env, fk)) && (await ghDispatch(env, 'tempmap.yml', { force: 'no', mode: 'fact' }))) { await kv(env, fk, '1'); out.push('fact'); }
+  // the station map: the SYNOP terms are every 3 hours (00, 03 … 21 UTC = 05:00, 08:00 … 02:00 Tashkent); built at :20 and again at :50
+  // of the term's hour (late reports), i.e. 8 maps a day
+  const t = new Date(now), m = t.getUTCMinutes(), h = t.getUTCHours(), half = m >= 20 && m < 40 ? 'a' : m >= 50 ? 'b' : null, fk = `tm_fact_${t.toISOString().slice(0, 13)}_${half}`;
+  if (h % 3 === 0 && half && !(await kv(env, fk)) && (await ghDispatch(env, 'tempmap.yml', { force: 'no', mode: 'fact' }))) { await kv(env, fk, '1'); out.push('fact'); }
   return out.join(', ') || 'nothing new';
 }
 export async function postMountains(env, now = Date.now()) {
