@@ -267,16 +267,29 @@ export function filmCaption(L, layer, per, M) {
     : `hisob ${d.getUTCDate()}-${DATE.uz[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, '0')} UTC`;
   return `${head}\n<i>ECMWF IFS ${res} · ${run}</i>\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}`;
 }
+// the bot's reply under a film: the full text written at the build from the film's own data, in the user's language only
+// (video.json films[].captions[L], checked at the build); a set built before that, or a text that failed its check, keeps the short caption
+export function botFilmText(L, M, layer, per, short, now = Date.now()) {
+  const f = M && (M.films || []).find(x => x.kind === layer && x.per === per);
+  let c = f && f.captions && f.captions[L] && !((f.captions_problems || {})[L] || []).length ? f.captions[L] : short;
+  if (c !== short && M.run && now - Date.parse(M.run) > 24 * 3600e3) {
+    const r = new Date(Date.parse(M.run)), h = String(r.getUTCHours()).padStart(2, '0');
+    const n = L === 'ru' ? `\n\n<i>⏳ Новый прогон ECMWF задерживается: использован прогон ${r.getUTCDate()} ${DATE.ru[r.getUTCMonth()]} ${h} UTC</i>` : `\n\n<i>⏳ Yangi ECMWF hisobi kechikmoqda: ${r.getUTCDate()}-${DATE.uz[r.getUTCMonth()]} ${h} UTC hisobi ishlatildi</i>`;
+    if (tgLen(c + n) <= 1024) c += n;
+  }
+  return c;
+}
 export async function sendFilm(env, chat, L, terr, layer, per) {
   tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
   if (terr === 'uz') {
-    const M = await getJson(FILES.filmMeta());
-    return media(env, chat, L, 'video', FILES.film(layer, per), layer === 'fog' ? fogCap(L, M) : filmCaption(L, layer, per, M), layer === 'fog' ? `t:${L}:uz` : `l:${L}:uz:${layer}`, M ? `${M.run}_${M.made}` : undefined);
+    const M = await getJson(FILES.filmMeta()), p = layer === 'fog' ? '48h' : per;
+    const cap = botFilmText(L, M, layer, p, layer === 'fog' ? fogCap(L, M) : filmCaption(L, layer, per, M));
+    return media(env, chat, L, 'video', FILES.film(layer, p), cap, layer === 'fog' ? `t:${L}:uz` : `l:${L}:uz:${layer}`, M ? `${M.run}_${M.made}` : undefined);
   }
   const M = await getJson(FILES.wmeta(terr)), X = T[L];
   const head = `<b>${X.terr[terr]} · ${X.wlayer[layer].replace(/^\S+\s/, '')} · ${X.per['7d'].replace('🎬 ', '')}</b>`;
-  const cap = M && M.run ? `${head}\n<i>ECMWF IFS 0,25° · ${L === 'ru' ? 'прогон' : 'hisob'} ${tash(M.run)}</i>\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}` : `${head}\n<i>${X.src}</i>`;
-  return media(env, chat, L, 'video', FILES.wfilm(terr, layer, L), cap, `t:${L}:${terr}`, M ? `${M.run}_${M.made}` : undefined);
+  const short = M && M.run ? `${head}\n<i>ECMWF IFS 0,25° · ${L === 'ru' ? 'прогон' : 'hisob'} ${tash(M.run)}</i>\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}` : `${head}\n<i>${X.src}</i>`;
+  return media(env, chat, L, 'video', FILES.wfilm(terr, layer, L), botFilmText(L, M, layer, '7d', short), `t:${L}:${terr}`, M ? `${M.run}_${M.made}` : undefined);
 }
 const fogCap = (L, M) => `<b>${T[L].terr.uz} · ${L === 'uz' ? 'Tuman va ko‘rinish' : 'Туман и видимость'}</b>\n<i>${L === 'uz' ? 'Ko‘rinish — model ma’lumotlari bo‘yicha diagnostik baho, kuzatuv emas' : 'Видимость — диагностическая оценка по данным модели, не наблюдения'}</i>` +
   (M && M.run ? `\n<i>ECMWF IFS ${M.res === '0p25' ? '0,25°' : '0,1°'} · ${L === 'ru' ? 'прогон' : 'hisob'} ${tash(M.run)}</i>` : '') + `\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}`;

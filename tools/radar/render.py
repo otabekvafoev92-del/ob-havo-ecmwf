@@ -903,12 +903,13 @@ def main():
                 nmz = {ck: (uz, ru) for ck, lo, la, uz, ru, *_ in CENTRES}
                 FACTS = TXT.analyze(kind, per, a.terr, [b_ for _, b_ in frames], cen, csn, ser, regs, nmz, f'{run:%Y-%m-%dT%H:%MZ}', res, f'{unc_t:%Y-%m-%dT%H:%MZ}' if unc_t else None)
                 CAP = TXT.compose(FACTS); PROB = TXT.check(FACTS, CAP)
+                CAPS = {L_: TXT.compose_one(FACTS, L_) for L_ in ('uz', 'ru')}; PROBS = {L_: TXT.check(FACTS, c_) for L_, c_ in CAPS.items()}   # the bot: one language per user
             except Exception as ex:
-                import traceback; traceback.print_exc(); FACTS, CAP, PROB = None, None, ['text failed: ' + repr(ex)[:160]]
+                import traceback; traceback.print_exc(); FACTS, CAP, PROB = None, None, ['text failed: ' + repr(ex)[:160]]; CAPS, PROBS = {}, {}
             print('text', kind, per, 'problems:', PROB, flush=True)
             if a.no_video:
                 CHECK.append(dict(kind=kind, per=per, steps=n, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res, first=f'{frames[0][1]:%Y-%m-%dT%H:%MZ}', last=f'{frames[-1][1]:%Y-%m-%dT%H:%MZ}',
-                                  facts=FACTS, caption=CAP, text_problems=PROB)); continue
+                                  facts=FACTS, caption=CAP, text_problems=PROB, captions=CAPS, captions_problems=PROBS)); continue
             static = {}
             for L in langs:
                 ov = ovl_t[L][0] if kind in ('temp', 'fog') else ovl[L]
@@ -959,7 +960,7 @@ def main():
             gaps = [(frames[i + 1][1] - frames[i][1]).total_seconds() / 3600 for i in range(n - 1)]
             try: SUM = summary(kind, frames, F, [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F], ser, parts)
             except Exception as ex: SUM = dict(error=repr(ex)[:200]); print('summary failed:', SUM, flush=True)
-            CHECK.append(dict(sum=SUM, facts=FACTS, caption=CAP, text_problems=PROB, kind=kind, per=per, steps=n, interpolated=sum(1 for e in ends if e in INTERP), want=PER[per]['n'] + (1 if (kind != 'precip' and PER[per].get('full')) else 0), step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
+            CHECK.append(dict(sum=SUM, facts=FACTS, caption=CAP, text_problems=PROB, captions=CAPS, captions_problems=PROBS, kind=kind, per=per, steps=n, interpolated=sum(1 for e in ends if e in INTERP), want=PER[per]['n'] + (1 if (kind != 'precip' and PER[per].get('full')) else 0), step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
                               acc_ok=kind != 'precip' or all((b_ - a_).total_seconds() == h * 3600 for a_, b_ in frames),
                               first=f'{frames[0][1]:%Y-%m-%dT%H:%MZ}', last=f'{frames[-1][1]:%Y-%m-%dT%H:%MZ}', hours=round((t1 - t0).total_seconds() / 3600),
                               seconds=round(total, 1), frames=nf, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res,

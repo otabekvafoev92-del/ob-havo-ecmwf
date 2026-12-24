@@ -145,3 +145,17 @@ test('reliability: ECMWF delay, main server down (mirror), restart without dupli
   calls.length = 0; assert.equal(await W.postFilms(env, at('09:01')), 'posted');
   const W2 = await import('../worker.js?restart'); assert.equal(await W2.postFilms(env, at('09:11')), 'uz_cloud: already');
 });
+
+test('bot reply under a film: the full text in the user language, else the short caption', async () => {
+  const { botFilmText } = await import('../worker.js');
+  const run = '2026-12-24T00:00Z', now = Date.parse('2026-12-24T12:00Z');
+  const M = { run, films: [{ kind: 'precip', per: '14d', captions: { uz: 'UZ matn', ru: 'RU текст' }, captions_problems: { uz: [], ru: [] } },
+    { kind: 'temp', per: '7d', captions: { uz: 'x', ru: 'y' }, captions_problems: { uz: [], ru: ['length 1100'] } }] };
+  assert.equal(botFilmText('ru', M, 'precip', '14d', 'SHORT', now), 'RU текст');
+  assert.equal(botFilmText('uz', M, 'precip', '14d', 'SHORT', now), 'UZ matn');
+  assert.equal(botFilmText('ru', M, 'temp', '7d', 'SHORT', now), 'SHORT');      // failed its check
+  assert.equal(botFilmText('uz', M, 'temp', '7d', 'SHORT', now), 'x');
+  assert.equal(botFilmText('ru', M, 'cloud', '72h', 'SHORT', now), 'SHORT');    // an old set without texts
+  assert.equal(botFilmText('ru', null, 'cloud', '72h', 'SHORT', now), 'SHORT');
+  assert.match(botFilmText('ru', M, 'precip', '14d', 'SHORT', Date.parse('2026-12-25T06:00Z')), /задерживается/);
+});

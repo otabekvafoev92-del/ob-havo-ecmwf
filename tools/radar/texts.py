@@ -275,6 +275,14 @@ def compose(F):
     return '\n\n'.join([lang(F, 'uz', 3), lang(F, 'ru', 3)])
 
 
+def compose_one(F, L):
+    """the bot's reply under a film: ONE language (the user's), the richest level of detail that fits 1024"""
+    for tier in (0, 1, 2, 3):
+        c = lang(F, L, tier) + '\n\n' + FOOT
+        if tglen(c) <= 1024: return c
+    return lang(F, L, 3)
+
+
 def check(F, cap):
     """the problems: tags, length, the run, the period, numbers that are not in the facts"""
     bad = []
