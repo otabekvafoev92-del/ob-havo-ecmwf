@@ -91,7 +91,11 @@ def from_series(P, T, W, K=None):
 MODES = {'all': dict(precip=1, wind=1, pad=1, cloud=0), 'precip': dict(precip=1, wind=0, pad=0, cloud=0),
          'wind': dict(precip=0, wind=1.35, pad=0, cloud=0), 'cloud': dict(precip=0, wind=0, pad=0, cloud=1),
          'temp': dict(precip=0, wind=0.35, pad=1.8, cloud=0),
-         'radar': dict(precip=1, wind=1, pad=0, cloud=0)}   # the radar films: rain, snow, thunder and wind (21.12.2026)
+         'radar': dict(precip=1, wind=1, pad=0, cloud=0),   # the radar films: rain, snow, thunder and wind (21.12.2026)
+         # the temperature films (24.12.2026): frost at −5 °C and below, warm air at +5 °C and above, a quiet calm pad between; no rain
+         'tempfx': dict(precip=0, wind=0, pad=1, cloud=0, frost=1, warm=1),
+         # the cloud films: the soft air of the clouds only (no rain, no thunder)
+         'cloudfx': dict(precip=0, wind=0.35, pad=0, cloud=1)}   # the radar films: rain, snow, thunder and wind (21.12.2026)
 
 
 def track(levels, frame_sec, path, intro_sec=0.0, seed=7, mode='all'):
@@ -175,7 +179,22 @@ def track(levels, frame_sec, path, intro_sec=0.0, seed=7, mode='all'):
     for f, a in ((130.81, 1.0), (196.0, 0.7), (261.63, 0.6), (293.66, 0.35), (329.63, 0.45)):
         pad += a * np.sin(2 * np.pi * f * t + 0.3 * np.sin(2 * np.pi * 0.07 * t))
     pad *= (0.5 + 0.5 * np.sin(2 * np.pi * 0.05 * t)) * 0.018 * (1 - 0.7 * np.clip(rain + wind * K['wind'], 0, 1))
-    out += pad * K['pad']
+    out += pad * K['pad'] * (1 - 0.8 * np.clip(g('frost') + g('warm'), 0, 1))
+    if K.get('frost') or K.get('warm'):
+        frost, warm = g('frost') * K.get('frost', 0), g('warm') * K.get('warm', 0)
+        for ch in range(2):
+            wn = rng.standard_normal(n)
+            # frost: a thin, cold high hiss that breathes, and the dry crackle of ice crystals (short clicks, high band) — no tonal ping
+            br_ = np.interp(np.arange(n), np.linspace(0, n, max(4, int(dur / 3))), 0.55 + 0.45 * rng.random(max(4, int(dur / 3))))
+            out[ch] += _bp(wn, 3000, 9000) * 0.26 * frost * br_
+            cl = np.zeros(n); hit = rng.random(n) < 14 * frost / SR; cl[hit] = rng.uniform(0.3, 1.0, hit.sum()) * rng.choice([-1, 1], hit.sum())
+            out[ch] += _bp(np.convolve(cl, np.exp(-np.arange(int(0.004 * SR)) / (0.0008 * SR)))[:n], 2500, 8000) * 1.8 * frost
+            # warm air: a soft, low, slowly swelling breeze
+            bw = np.cumsum(rng.standard_normal(n)); bw -= _lp(bw, 0.3); bw /= np.percentile(np.abs(bw), 99) + 1e-9
+            sw = np.interp(np.arange(n), np.linspace(0, n, max(4, int(dur / 4))), 0.6 + 0.4 * rng.random(max(4, int(dur / 4))))
+            out[ch] += (_lp(bw, 380) * 0.26 + _bp(wn, 300, 900) * 0.04) * warm * sw
+        tt_ = np.arange(n) / SR   # a warm low chord under the warm air
+        out += sum(a * np.sin(2 * np.pi * f * tt_ + 0.4 * np.sin(2 * np.pi * 0.06 * tt_)) for f, a in ((110.0, 1.0), (164.81, 0.6), (220.0, 0.45))) * 0.03 * warm
     if K['cloud']:  # clouds: a warm low hum under a closed sky, a light high shimmer when it is clear
         hum = sum(a * np.sin(2 * np.pi * f * t + 0.4 * np.sin(2 * np.pi * 0.05 * t)) for f, a in ((98.0, 1.0), (146.83, 0.6), (196.0, 0.4)))
         shim = sum(a * np.sin(2 * np.pi * f * t + 0.5 * np.sin(2 * np.pi * 0.11 * t)) for f, a in ((523.25, 0.5), (659.25, 0.35), (783.99, 0.3)))
