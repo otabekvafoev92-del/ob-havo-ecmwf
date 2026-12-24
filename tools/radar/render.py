@@ -575,6 +575,57 @@ def fsl_vis(Dz, i):
     return smooth(np.clip(v / 1000.0, 0, 20).astype(np.float32))
 
 
+import json
+def TW_clean(x):
+    import re
+    return re.sub(r'\s*\(.*?\)\s*$', '', x or '').replace('ʻ', '‘').strip()
+
+
+GROUPS = {'north': ['qq', 'xo'], 'centre': ['nv', 'bu', 'sa', 'ji'], 'south': ['qa', 'su'], 'east': ['an', 'na', 'fe'], 'tash': ['tc', 'to', 'si']}
+
+
+def summary(kind, frames, F, cent, ser, parts):
+    """the facts for the post's text, from the film's own data: per region group (Uzbekistan) or per value city (world), and the main
+    changes. Times are UTC ISO; values rounded; nothing that the film does not show."""
+    ts = [b.strftime('%Y-%m-%dT%H:%MZ') for _, b in frames]
+    def day(i): return (frames[i][1] + dt.timedelta(hours=5)).strftime('%Y-%m-%d')
+    out = dict(kind=kind, first=ts[0], last=ts[-1])
+    keys = list(cent[0].keys()) if cent else []
+    if TERR == 'uz':
+        out['groups'] = {}
+        for g, ks in GROUPS.items():
+            vals = [[c[k] for k in ks if k in c and np.isfinite(c[k])] for c in cent]
+            if kind == 'temp': out['groups'][g] = dict(min=round(min(min(v) for v in vals if v), 1), max=round(max(max(v) for v in vals if v), 1))
+            elif kind == 'precip': out['groups'][g] = dict(sum=round(float(np.mean([sum(c[k] for c in cent) for k in ks])), 1), max3=round(max(max(v) for v in vals if v), 1))
+            elif kind == 'cloud': out['groups'][g] = dict(mean=int(round(np.mean([np.mean(v) for v in vals if v]))))
+            else: out['groups'][g] = dict(low=round(min(min(v) for v in vals if v), 2), hours=3 * sum(1 for v in vals if v and min(v) < 1))
+    else:
+        tot = {k: (sum(c[k] for c in cent) if kind == 'precip' else None) for k in keys}
+        if kind == 'temp':
+            hi = max(keys, key=lambda k: max(c[k] for c in cent)); lo = min(keys, key=lambda k: min(c[k] for c in cent))
+            out['cities'] = dict(hot=[hi, round(max(c[hi] for c in cent), 1)], cold=[lo, round(min(c[lo] for c in cent), 1)])
+        elif kind == 'precip': out['cities'] = dict(wet=[[k, round(tot[k], 1)] for k in sorted(keys, key=lambda k: -tot[k])[:3]])
+        elif kind == 'cloud': out['cities'] = dict(clear=min(keys, key=lambda k: np.mean([c[k] for c in cent])), dull=max(keys, key=lambda k: np.mean([c[k] for c in cent])))
+        used = set(json.dumps(out['cities'], ensure_ascii=False).split('"')) if out.get('cities') else set()
+        out['names'] = {ck: [TW_clean(uz), TW_clean(ru)] for ck, lo, la, uz, ru, *_ in CENTRES if ck in used}
+    # the series of the chart (Tashkent for Uzbekistan's temperature / precipitation / cloud; area share for fog; land mean elsewhere)
+    days = {}
+    for i, v in enumerate(ser): days.setdefault(day(i), []).append(float(v))
+    if kind == 'temp':
+        dm = {d: [round(min(v), 1), round(max(v), 1)] for d, v in days.items()}; out['days'] = dm
+        ds = sorted(dm); ch = [(ds[i + 1], round((dm[ds[i + 1]][1] - dm[ds[i]][1]), 1)) for i in range(len(ds) - 1)]
+        if ch: big = max(ch, key=lambda x: abs(x[1])); out['change'] = dict(day=big[0], dmax=big[1])
+        out['frost_first'] = next((ts[i] for i, v in enumerate(ser) if v <= -5), None)
+    elif kind == 'precip':
+        out['days'] = {d: round(sum(v), 1) for d, v in days.items()}
+        if parts: out['snow_share'] = round(sum(p[2] + 0.5 * p[1] for p in parts) / max(1e-6, sum(sum(p) for p in parts)), 2)
+        wet = max(out['days'], key=lambda d: out['days'][d]); out['wettest'] = [wet, out['days'][wet]]
+    elif kind == 'cloud': out['days'] = {d: int(round(np.mean(v))) for d, v in days.items()}
+    else:
+        out['days'] = {d: int(round(max(v))) for d, v in days.items()}; mi = int(np.argmax(ser)); out['peak'] = [ts[mi], int(round(ser[mi]))]
+    return out
+
+
 def to_3h(Dz):
     """ECMWF gives 3-hour steps to 144 h and 6-hour steps after: the missing 3-hour steps are interpolated in time (the owner's choice,
     24.12.2026) — linear for every field (so a 6-hour total splits evenly into two 3-hour halves), the precipitation type of the later step.
@@ -887,7 +938,9 @@ def main():
                                     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(tmp)], check=True); tmp.replace(f_)
                     print('re-encoded', f_.name, 'crf', crf, f'{f_.stat().st_size / 1e6:.1f} MB', flush=True)
             gaps = [(frames[i + 1][1] - frames[i][1]).total_seconds() / 3600 for i in range(n - 1)]
-            CHECK.append(dict(kind=kind, per=per, steps=n, interpolated=sum(1 for e in ends if e in INTERP), want=PER[per]['n'] + (1 if (kind != 'precip' and PER[per].get('full')) else 0), step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
+            try: SUM = summary(kind, frames, F, [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F], ser, parts)
+            except Exception as ex: SUM = dict(error=repr(ex)[:200]); print('summary failed:', SUM, flush=True)
+            CHECK.append(dict(sum=SUM, kind=kind, per=per, steps=n, interpolated=sum(1 for e in ends if e in INTERP), want=PER[per]['n'] + (1 if (kind != 'precip' and PER[per].get('full')) else 0), step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
                               acc_ok=kind != 'precip' or all((b_ - a_).total_seconds() == h * 3600 for a_, b_ in frames),
                               first=f'{frames[0][1]:%Y-%m-%dT%H:%MZ}', last=f'{frames[-1][1]:%Y-%m-%dT%H:%MZ}', hours=round((t1 - t0).total_seconds() / 3600),
                               seconds=round(total, 1), frames=nf, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res,
