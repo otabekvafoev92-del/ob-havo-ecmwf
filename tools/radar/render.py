@@ -60,18 +60,18 @@ MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgus
 T = {'uz': dict(terr={'uz': 'O‘zbekiston'}, precip='Yog‘in', cloud='Umumiy bulutlilik', per={'72h': '72 soatlik prognoz', '7d': '7 kunlik prognoz', '14d': '14 kunlik prognoz'},
                 radar='Modelning radarga o‘xshash animatsiyasi — haqiqiy radar kuzatuvi emas', model='Model prognozi',
                 unit_p=lambda h: f'mm / {h} soat', unit_c='%', tot=lambda h: f'{h} soatlik yog‘in miqdori', cc='bulutlilik, %',
-                kinds={'mix': 'qor aralash yomg‘ir', 'frz': 'muzli yomg‘ir', 'tstm': 'momaqaldiroq'}, rainL='Yomg‘ir', snowL='Qor', mixL='Ho‘l qor', cloudL='Bulut', vals='Raqamlar — markazlardagi model qiymatlari', mm='mm', acc=lambda a, b, h: f'{a}–{b} oralig‘idagi {h} soatlik yog‘in', inst='model holati', temp='Havo harorati', tt='2 m balandlikda havo harorati, °C', chart_t='O‘zbekiston bo‘yicha o‘rtacha harorat, °C',
+                kinds={'mix': 'qor aralash yomg‘ir', 'frz': 'muzli yomg‘ir', 'tstm': 'momaqaldiroq'}, rainL='Yomg‘ir', snowL='Qor', mixL='Ho‘l qor', cloudL='Bulut', vals='Raqamlar — markazlardagi model qiymatlari', mm='mm', acc=lambda a, b, h: f'{a}–{b} oralig‘idagi {h} soatlik yog‘in', inst='model holati', temp='Havo harorati', tt='2 m balandlikda havo harorati, °C', chart_t='Toshkent: havo harorati, °C',
                 tstmL='momaqaldiroq (konvektiv yog‘in, model bahosi)',
-                snowNote='Qor va yomg‘ir ulushi — modelning qor yog‘ishi (sf) bo‘yicha', chart_p='O‘zbekiston bo‘yicha o‘rtacha yog‘in, mm (ko‘k — yomg‘ir, pushti — ho‘l qor, binafsha — qor)', chart_c='O‘zbekiston bo‘yicha o‘rtacha bulutlilik, %',
+                snowNote='Qor va yomg‘ir ulushi — modelning qor yog‘ishi (sf) bo‘yicha', chart_p='Toshkent: yog‘in, mm (ko‘k — yomg‘ir, pushti — ho‘l qor, binafsha — qor)', chart_c='Toshkent: bulutlilik, %',
                 unc='Noaniqlik yuqoriroq', unc_note='Birinchi haftadan keyin noaniqlik oshadi',
                 src=lambda res, run: f"Manba: ECMWF IFS {res} · hisob {run.day}-{MON['uz'][run.month - 1]} {run:%H} UTC",
                 note='Sonli model prognozi, O‘zgidrometning rasmiy prognozi emas', at='holat'),
      'ru': dict(terr={'uz': 'Узбекистан'}, precip='Осадки', cloud='Общая облачность', per={'72h': 'Прогноз на 72 часа', '7d': 'Прогноз на 7 дней', '14d': 'Прогноз на 14 дней'},
                 radar='Модельная радароподобная анимация — не наблюдения реального радара', model='Модельный прогноз',
                 unit_p=lambda h: f'мм / {h} ч', unit_c='%', tot=lambda h: f'количество осадков за {h} ч', cc='облачность, %',
-                kinds={'mix': 'снег с дождём', 'frz': 'ледяной дождь', 'tstm': 'гроза'}, rainL='Дождь', snowL='Снег', mixL='Мокрый снег', cloudL='Облака', vals='Цифры — модельные значения в центрах', mm='мм', acc=lambda a, b, h: f'осадки за {h} ч, {a}–{b}', inst='состояние модели', temp='Температура воздуха', tt='температура воздуха на высоте 2 м, °C', chart_t='Средняя температура по Узбекистану, °C',
+                kinds={'mix': 'снег с дождём', 'frz': 'ледяной дождь', 'tstm': 'гроза'}, rainL='Дождь', snowL='Снег', mixL='Мокрый снег', cloudL='Облака', vals='Цифры — модельные значения в центрах', mm='мм', acc=lambda a, b, h: f'осадки за {h} ч, {a}–{b}', inst='состояние модели', temp='Температура воздуха', tt='температура воздуха на высоте 2 м, °C', chart_t='Ташкент: температура воздуха, °C',
                 tstmL='гроза (конвективные осадки, оценка модели)',
-                snowNote='Доля снега и дождя — по снегопаду модели (sf)', chart_p='Средние осадки по Узбекистану, мм (синий — дождь, розовый — мокрый снег, фиолетовый — снег)', chart_c='Средняя облачность по Узбекистану, %',
+                snowNote='Доля снега и дождя — по снегопаду модели (sf)', chart_p='Ташкент: осадки, мм (синий — дождь, розовый — мокрый снег, фиолетовый — снег)', chart_c='Ташкент: облачность, %',
                 unc='Повышенная неопределённость', unc_note='После первой недели неопределённость прогноза повышается',
                 src=lambda res, run: f"Источник: ECMWF IFS {res} · прогон {run.day} {MON['ru'][run.month - 1]} {run:%H} UTC",
                 note='Численный модельный прогноз, не официальный прогноз Узгидромета', at='на')}
@@ -491,7 +491,7 @@ def paste(im, rgba, x, y):
 
 
 # ── one video ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def weather_levels(Dz, steps, ends, h, UZm, have):
+def weather_levels(Dz, steps, ends, h, UZm, have, point=False):
     """one dict per real step for the sound: rain 0…1 (how much of Uzbekistan gets precipitation and how heavy), snow (most of it
     falls as snow), storm (a convective cell over Uzbekistan), wind 0…1 (the strongest tenth of 10 m wind over Uzbekistan)"""
     out = []
@@ -499,7 +499,8 @@ def weather_levels(Dz, steps, ends, h, UZm, have):
         i, j = steps.index(s), steps.index(s - h)
         v = np.nan_to_num((Dz['tp'][i] - Dz['tp'][j]) * 1000.0)[UZm] * (3.0 / h); v[v < 0] = 0            # mm per 3 h
         wet = float(np.mean(v >= 0.2)); heavy = float(np.percentile(v, 95))
-        rain = float(np.clip(0.65 * wet / 0.35 + 0.35 * heavy / 4.0, 0, 1)) if wet > 0.02 else 0.0
+        if point: mm = float(v.mean()); rain = float(np.clip(0.25 + 0.75 * mm / 3.0, 0, 1)) if mm >= 0.1 else 0.0   # Tashkent: light rain heard, 3 mm / 3 h full
+        else: rain = float(np.clip(0.65 * wet / 0.35 + 0.35 * heavy / 4.0, 0, 1)) if wet > 0.02 else 0.0
         snow = False
         if 'sf' in have and v.sum() > 0:
             sw = np.nan_to_num((Dz['sf'][i] - Dz['sf'][j]) * 1000.0)[UZm] * (3.0 / h); snow = bool(np.clip(sw, 0, None).sum() / v.sum() >= 0.5)
@@ -687,6 +688,8 @@ def main():
     except Exception as ex: relief = np.zeros((H, W, 4), np.uint8); print('relief not available:', repr(ex)[:120], flush=True)
     ovl = {L: overlay_layer(M, L) for L in langs}; ovl_t = {L: overlay_layer(M, L, want_values=True) for L in langs}
     steps = list(map(int, Dz['steps'])); UZm = uz_mask(Dz['lon'], Dz['lat'])
+    if a.terr == 'uz':   # the chart and the sound follow Tashkent (the owner, 24.12.2026): the grid cells within 0.12° of the city centre
+        LO_, LA_ = np.meshgrid(Dz['lon'], Dz['lat']); UZm = np.hypot((LO_ - 69.2401) * math.cos(math.radians(41.3)), LA_ - 41.2995) <= 0.12
     lon, lat = Dz['lon'], Dz['lat']
     def at(f, lo, la):
         i = np.interp(la, lat, np.arange(len(lat))); j = np.interp(lo, lon, np.arange(len(lon))); i0, j0 = int(i), int(j); di, dj = i - i0, j - j0; q = f[i0:i0 + 2, j0:j0 + 2]
@@ -737,9 +740,9 @@ def main():
             jobs = []
             for f in range(nf):
                 pos = min(n - 1, f / FPS / hold); k = min(n - 1, int(pos)); jobs.append((k, pos - k if k < n - 1 else 0.0))
-            # the weather sound (the owner, 24.12.2026): rain, wet snow / snow, thunder and wind over Uzbekistan at each real step, the same
+            # the weather sound (the owner, 24.12.2026): rain, wet snow / snow, thunder and wind in Tashkent (Uzbekistan films) at each real step, the same
             # for both languages; between the steps the levels glide like the picture
-            snd = weather_levels(Dz, steps, ends, h, UZm, have)
+            snd = weather_levels(Dz, steps, ends, h, UZm, have, point=a.terr == 'uz')
             levels = [{key: (snd[k][key] * (1 - q) + snd[min(k + 1, n - 1)][key] * q) if key != 'snow' else snd[k if q < 0.5 else min(k + 1, n - 1)][key]
                        for key in snd[k]} for k, q in jobs]
             wav = out / f'{kind}_{per}.wav'; SOUND.track(levels, 1 / FPS, wav, seed=hash((kind, per)) % 1000, mode='radar')
