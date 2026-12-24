@@ -1,13 +1,13 @@
 name: Temperature map of Uzbekistan
 # ECMWF IFS 2 m temperature (0.1°) → three PNGs (uz / ru / en) on branch «tempmap-live», for the bot's «🌡 Текущая температура» and the channel.
 # Started by the bot as soon as a new IFS run (00/06/12/18 UTC) has the needed step, at every new 3-hour valid time, and at 07:40 / 19:40
-# (the 08:00 and 20:00 maps, posted 08:30 / 20:30); mode=fact (hourly, after the METAR reports): the observation map. GitHub's cron is a backup.
+# (the 08:00 and 20:00 maps, posted 08:30 / 20:30); mode=fact (hourly, after the SYNOP reports of Uzhydromet's stations): the observation map. GitHub's cron is a backup.
 # A map with the same run and valid time as the one already published is not rebuilt; a failed build leaves the last good map in place.
 on:
   workflow_dispatch:
     inputs:
       force: {description: 'rebuild even if the same run / time is already published', default: 'no'}
-      mode: {description: 'model (the IFS map) or fact (the METAR observation map)', default: 'model'}
+      mode: {description: 'model (the IFS map) or fact (the SYNOP observation map)', default: 'model'}
   schedule:
     - cron: '35 */3 * * *'
 permissions: {contents: write}

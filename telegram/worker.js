@@ -496,7 +496,7 @@ export async function postTemp(env, now = Date.now()) {
 }
 // The maps follow the data (the owner, 24.12.2026: «картина должна формироваться на момент обновления данных»). Every 10 minutes the bot
 // asks data.ecmwf.int whether the newest IFS run (00/06/12/18 UTC) already has the step of the current 3-hour valid time; a new run or a new
-// valid time starts tempmap.yml once. Every hour at :15–:35 (the airports report at :00 and :30) it starts the observation map.
+// valid time starts tempmap.yml once. Every hour at :15–:35 (after the SYNOP reports) it starts the observation map.
 export async function ghDispatch(env, wf, inputs) {
   const tok = env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN; if (!tok) return false;
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${wf}/dispatches`, { method: 'POST',
@@ -1295,7 +1295,7 @@ export async function onCallback(env, cb, answered = false) {
     if (k === 'l' && LAYERS.includes(p[3])) return go(menu(L, 'layer', terr, p[3]));
     if (k === 'Tn') {   // the latest temperature map (all its information is on the picture: no caption, no technical message)
       const M = await getJson(FILES.tempMeta()), O = await getJson(FILES.factMeta()); tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
-      // first the observed temperatures (airport METAR, if a map of the last 3 hours exists), then the model map with the buttons
+      // first the observed temperatures (Uzhydromet SYNOP, if a map of the last 3 hours exists), then the model map with the buttons
       if (O && Date.now() - Date.parse(O.valid) < 3 * 3600e3) await tg(env, 'sendPhoto', { chat_id: chat, photo: `${FILES.factNow(L)}?v=${Math.floor(Date.parse(O.made) / 1000)}` });
       return media(env, chat, L, 'photo', FILES.tempNow(L), '', `t:${L}:uz`, M ? `${M.run}_${M.valid}` : undefined);
     }
