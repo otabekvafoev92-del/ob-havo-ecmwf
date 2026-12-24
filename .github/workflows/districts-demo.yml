@@ -16,6 +16,15 @@ jobs:
       - run: |
           timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || true
           pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj shapely cartopy
+          curl -s -m 120 https://www.ncei.noaa.gov/pub/data/noaa/isd-history.csv | awk -F'","' '$4=="UZ"' | python3 -c "
+          import sys
+          for l in sys.stdin:
+              p=l.strip().strip('\"').split('\",\"')
+              try: la,lo=float(p[6]),float(p[7])
+              except: continue
+              if 40.0<=la<=42.3 and 68.5<=lo<=71.3: print(p[0],p[2],la,lo,p[8],p[9],p[10])"
+          B=$(date -u -d '-4 hours' +%Y%m%d%H%M); curl -s -m 60 "https://www.ogimet.com/cgi-bin/getsynop?block=38&begin=$B" | cut -d, -f1 | sort -u | tr '\n' ' '; echo
+          exit 0
           python3 -u tools/tempmap/make.py out
           python3 -u tools/tempmap/make.py out --fact || echo 'no METAR map'
           mkdir -p out/cache && cp tools/tempmap/cache/dem.npz out/cache/ 2>/dev/null || true
