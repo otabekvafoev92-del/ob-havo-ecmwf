@@ -35,7 +35,8 @@ def decode(msg, box):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--box', default='44,30,86,52'); ap.add_argument('--run', default=''); ap.add_argument('--res', default=''); a = ap.parse_args()
     box = [float(x) for x in a.box.split(',')]; now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
-    run, res = (dt.datetime.fromisoformat(a.run.replace('Z', '')), a.res) if a.run else data.choose(now); steps   # live.py check decides the run = ifs.all_steps(run); t0 = time.time()
+    run, res = (dt.datetime.fromisoformat(a.run.replace('Z', '')), a.res) if a.run else data.choose(now)   # live.py check decides the run
+    steps = ifs.all_steps(run); t0 = time.time()
     def index(s):   # the open-data server sometimes drops a connection: retry, never skip a step silently
         for k in range(6):
             try: return ifs._index(run, s, res)
