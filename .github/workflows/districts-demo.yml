@@ -16,14 +16,7 @@ jobs:
       - run: |
           timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || true
           pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj shapely cartopy
-          curl -s -m 120 https://www.ncei.noaa.gov/pub/data/noaa/isd-history.csv | awk -F'","' '$4=="UZ"' | python3 -c "
-          import sys
-          for l in sys.stdin:
-              p=l.strip().strip('\"').split('\",\"')
-              try: la,lo=float(p[6]),float(p[7])
-              except: continue
-              if 40.0<=la<=42.3 and 68.5<=lo<=71.3: print(p[0],p[2],la,lo,p[8],p[9],p[10])"
-          B=$(date -u -d '-4 hours' +%Y%m%d%H%M); curl -s -m 60 "https://www.ogimet.com/cgi-bin/getsynop?block=38&begin=$B" | cut -d, -f1 | sort -u | tr '\n' ' '; echo
+          for i in 38452 38453 38460 38461 38462 38465 38466 38467 38470 38471 38472 38473 38476 38479 38482 38485 38486 38581 38582 38584 38589; do echo "== $i $(curl -s -m 30 "https://www.ogimet.com/cgi-bin/gsynres?lang=en&ind=$i" | python3 -c "import sys,re;t=sys.stdin.read();m=re.search(r'<title>([^<]*)',t);c=re.findall(r'(Latitude|Longitude|Altitude)[^0-9-]*([-0-9.]+[^<]{0,12})',t);print((m.group(1) if m else '?').strip(), c[:3])")"; sleep 3; done
           exit 0
           python3 -u tools/tempmap/make.py out
           python3 -u tools/tempmap/make.py out --fact || echo 'no METAR map'
