@@ -57,8 +57,12 @@ def clean(c, L):
     return nm.strip()
 
 
-CA_UZ_VALUES = {'tc', 'sa', 'bu', 'qq', 'su', 'fe'}   # the panel: Uzbek centres with a value (the other 8 named, values in the Uzbekistan films)
+CA_UZ_VALUES = {'tc', 'to', 'si', 'ji', 'sa', 'fe', 'na', 'an', 'qa', 'su', 'bu', 'nv', 'xo', 'qq'}   # the panel: all 14 Uzbek centres with a value (the owner, 25.12.2026)
 CA6 = {'UZB', 'KAZ', 'KGZ', 'TJK', 'TKM', 'AFG'}
+
+
+def in_panel(c):
+    x0, y0, x1, y1 = prof('ca')['core']; return x0 <= c['lon'] <= x1 and y0 <= c['lat'] <= y1
 MINPOP_PLAIN = {'world': 2e6, 'europe': 3e5, 'asia': 1.5e6, 'ca': 6e4}     # plain city labels: capitals above this, other cities above 3×
 MAX_PLAIN = {'world': 36, 'europe': 70, 'asia': 55, 'ca': 70}
 SHORT = {'China': ('Xitoy', 'Китай'), 'United States of America': ('AQSH', 'США'), 'Russia': ('Rossiya', 'Россия'), 'United Kingdom': ('Buyuk Britaniya', 'Великобритания'),
@@ -275,7 +279,7 @@ def overlay(G, M, name, L, want_values=False):
         x, y = M.p(c['lon'], c['lat']); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
         if not lim_ok(px, py): continue
         if name == 'ca' and c['a3'] not in CA6: continue                                        # the panel: Uzbekistan and its five neighbours only
-        if name == 'asia' and c['a3'] in CA6 and c['a3'] != 'UZB' and not isv(c): continue        # their cities are in the panel
+        if name == 'asia' and c['a3'] in CA6 and c['a3'] != 'UZB' and not isv(c) and in_panel(c): continue   # their cities inside the panel's area are in the panel
         must_cap = c['cap'] and name in ('europe', 'asia', 'ca')   # every capital is named (a leader line when crowded)
         if not isv(c) and not must_cap and not (c['cap'] and c['pop'] >= MINPOP_PLAIN[name]) and c['pop'] < 3 * MINPOP_PLAIN[name]: continue
         if not isv(c) and not must_cap:
