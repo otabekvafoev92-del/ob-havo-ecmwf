@@ -40,7 +40,7 @@ def _tpal():
     cols.append('#4E0C20')
     lev = [-100] + list(range(-40, 52, 2)) + [TOP]
     return lev, cols
-CHEX = ['#F4F8FB', '#E6EDF3', '#D6E0EA', '#C4D1DE', '#B1C1D1', '#9DB0C4', '#899FB6', '#768EA8', '#647E99', '#536F8B']   # 0–10 … 90–100 %
+CHEX = ['#F6F9FC', '#EAF0F5', '#DDE5ED', '#CFD9E3', '#C0CDD9', '#B1C0CE', '#A1B2C3', '#91A4B7', '#8297AC', '#7389A0']   # 0–10 … 90–100 %
 CLEV = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]                                          # 10 % classes; 90–100 % the last
 TOP = 1e6                                                                              # the upper edge of the open last class
 LAND, SEA, BORDER = '#F8FAFC', '#DDEAF3', '#698091'
@@ -62,7 +62,7 @@ T = {'uz': dict(terr={'uz': 'O‘zbekiston'}, precip='Yog‘in', cloud='Umumiy b
                 unit_p=lambda h: f'mm / {h} soat', unit_c='%', tot=lambda h: f'{h} soatlik yog‘in miqdori', cc='bulutlilik, %',
                 kinds={'mix': 'qor aralash yomg‘ir', 'frz': 'muzli yomg‘ir', 'tstm': 'momaqaldiroq'}, rainL='Yomg‘ir', snowL='Qor', mixL='Ho‘l qor', cloudL='Bulut', vals='Raqamlar — markazlardagi model qiymatlari', mm='mm', acc=lambda a, b, h: f'{a}–{b} oralig‘idagi {h} soatlik yog‘in', inst='model holati', temp='Havo harorati', tt='2 m balandlikda havo harorati, °C', chart_t='O‘zbekiston bo‘yicha o‘rtacha harorat, °C',
                 tstmL='momaqaldiroq (konvektiv yog‘in, model bahosi)',
-                snowNote='Qor va yomg‘ir ulushi — modelning qor yog‘ishi (sf) bo‘yicha', chart_p='O‘zbekiston bo‘yicha o‘rtacha yog‘in, mm (ko‘k — yomg‘ir, binafsha — qor)', chart_c='O‘zbekiston bo‘yicha o‘rtacha bulutlilik, %',
+                snowNote='Qor va yomg‘ir ulushi — modelning qor yog‘ishi (sf) bo‘yicha', chart_p='O‘zbekiston bo‘yicha o‘rtacha yog‘in, mm (ko‘k — yomg‘ir, pushti — ho‘l qor, binafsha — qor)', chart_c='O‘zbekiston bo‘yicha o‘rtacha bulutlilik, %',
                 unc='Noaniqlik yuqoriroq', unc_note='Birinchi haftadan keyin noaniqlik oshadi',
                 src=lambda res, run: f"Manba: ECMWF IFS {res} · hisob {run.day}-{MON['uz'][run.month - 1]} {run:%H} UTC",
                 note='Sonli model prognozi, O‘zgidrometning rasmiy prognozi emas', at='holat'),
@@ -71,7 +71,7 @@ T = {'uz': dict(terr={'uz': 'O‘zbekiston'}, precip='Yog‘in', cloud='Umumiy b
                 unit_p=lambda h: f'мм / {h} ч', unit_c='%', tot=lambda h: f'количество осадков за {h} ч', cc='облачность, %',
                 kinds={'mix': 'снег с дождём', 'frz': 'ледяной дождь', 'tstm': 'гроза'}, rainL='Дождь', snowL='Снег', mixL='Мокрый снег', cloudL='Облака', vals='Цифры — модельные значения в центрах', mm='мм', acc=lambda a, b, h: f'осадки за {h} ч, {a}–{b}', inst='состояние модели', temp='Температура воздуха', tt='температура воздуха на высоте 2 м, °C', chart_t='Средняя температура по Узбекистану, °C',
                 tstmL='гроза (конвективные осадки, оценка модели)',
-                snowNote='Доля снега и дождя — по снегопаду модели (sf)', chart_p='Средние осадки по Узбекистану, мм (синий — дождь, фиолетовый — снег)', chart_c='Средняя облачность по Узбекистану, %',
+                snowNote='Доля снега и дождя — по снегопаду модели (sf)', chart_p='Средние осадки по Узбекистану, мм (синий — дождь, розовый — мокрый снег, фиолетовый — снег)', chart_c='Средняя облачность по Узбекистану, %',
                 unc='Повышенная неопределённость', unc_note='После первой недели неопределённость прогноза повышается',
                 src=lambda res, run: f"Источник: ECMWF IFS {res} · прогон {run.day} {MON['ru'][run.month - 1]} {run:%H} UTC",
                 note='Численный модельный прогноз, не официальный прогноз Узгидромета', at='на')}
