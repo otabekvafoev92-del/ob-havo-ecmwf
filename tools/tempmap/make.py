@@ -56,21 +56,21 @@ TX = {
                src=lambda res, run, made: f"Meteoma’lumot: ECMWF Open Data, ECMWF IFS modeli, to‘r {res} · hisob {run.day}-{MON['uz'][run.month - 1]} {run:%H:%M} UTC · yangilandi {made.day}-{MON['uz'][made.month - 1]} {made:%H:%M} (UTC+5)",
                geo='Chegaralar: geoBoundaries (CC BY 4.0), Natural Earth · ko‘llar: Natural Earth · relyef: AWS Terrain Tiles (SRTM, GMTED2010)',
                note='Material Osmon tomonidan sonli meteorologik model asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi.',
-               km='km', north='Sh', upd='Yangilandi', ftitle='O‘zbekiston — joriy havo harorati (kuzatuv)', fsrc='Kuzatuvlar: O‘zgidromet meteostansiyalarining SYNOP xabarlari (WMO GTS, Ogimet orqali) · har bir kartochkada stansiya va kuzatuv vaqti', fnone='kuzatuv yo‘q', fnote='Haqiqiy kuzatuvlar; model qiymatlari bilan aralashtirilmagan. Stansiyasi yo‘q markazda kuzatuv ko‘rsatilmaydi.'),
+               km='km', north='Sh', upd='Yangilandi', ftitle='O‘zbekiston — havo harorati', fwhen=lambda d: f"{d.year}-yil {d.day}-{MON['uz'][d.month - 1]}, soat {d:%H:%M} dagi kuzatuv (UTC+5)", fsrc='Raqamlar: O‘zgidromet meteostansiyalarida kuzatilgan harorat (WMO GTS xabarlari, Ogimet orqali)', fmod=lambda res, run: f"Rang: ECMWF IFS modelining shu vaqtdagi 2 m harorat maydoni, to‘r {res}, hisob {run.day}-{MON['uz'][run.month - 1]} {run:%H:%M} UTC", fnone='—', fleg='Rang — model maydoni · raqamlar — meteostansiyalar kuzatuvi'),
     'ru': dict(kicker='УЗБЕКИСТАН / ЦЕНТРАЛЬНАЯ АЗИЯ', title='Узбекистан — температура воздуха (модельный прогноз)', h2='на высоте 2 м',
                date=lambda d: f"{d.day} {MON['ru'][d.month - 1]} {d.year} г., {WD['ru'][d.weekday()]}", leg='Температура, °C',
                legr='Интервал изотерм: 2 °C · в карточках — модельные значения в административных центрах',
                src=lambda res, run, made: f"Метеоданные: ECMWF Open Data, модель ECMWF IFS, сетка {res} · прогон {run.day} {MON['ru'][run.month - 1]} {run:%H:%M} UTC · обновлено {made.day} {MON['ru'][made.month - 1]} {made:%H:%M} (UTC+5)",
                geo='Границы: geoBoundaries (CC BY 4.0), Natural Earth · водоёмы: Natural Earth · рельеф: AWS Terrain Tiles (SRTM, GMTED2010)',
                note='Материал подготовлен Osmon на основе численной метеорологической модели и не является официальным прогнозом Узгидромета.',
-               km='км', north='С', upd='Обновлено', ftitle='Узбекистан — текущая температура воздуха (наблюдения)', fsrc='Наблюдения: сводки SYNOP метеостанций Узгидромета (ГСТ ВМО, через Ogimet) · станция и время наблюдения — в каждой карточке', fnone='нет наблюдения', fnote='Фактические наблюдения, без смешивания с моделью. Для центра без своей станции наблюдение не показывается.'),
+               km='км', north='С', upd='Обновлено', ftitle='Узбекистан — температура воздуха', fwhen=lambda d: f"Наблюдения {d.day} {MON['ru'][d.month - 1]} {d.year} г. в {d:%H:%M} (UTC+5)", fsrc='Цифры: температура, измеренная на метеостанциях Узгидромета (сводки ГСТ ВМО, через Ogimet)', fmod=lambda res, run: f"Цвет: поле температуры на 2 м модели ECMWF IFS на тот же срок, сетка {res}, прогон {run.day} {MON['ru'][run.month - 1]} {run:%H:%M} UTC", fnone='—', fleg='Цвет — поле модели · цифры — наблюдения метеостанций'),
     'en': dict(kicker='UZBEKISTAN / CENTRAL ASIA', title='Uzbekistan — air temperature (model forecast)', h2='at 2 m',
                date=lambda d: f"{WD['en'][d.weekday()]}, {d.day} {MON['en'][d.month - 1]} {d.year}", leg='Temperature, °C',
                legr='Isotherm interval: 2 °C · cards: model values at the administrative centres',
                src=lambda res, run, made: f"Weather data: ECMWF Open Data, ECMWF IFS model, {res} grid · run {run.day} {MON['en'][run.month - 1]} {run:%H:%M} UTC · updated {made.day} {MON['en'][made.month - 1]} {made:%H:%M} (UTC+5)",
                geo='Borders: geoBoundaries (CC BY 4.0), Natural Earth · water: Natural Earth · relief: AWS Terrain Tiles (SRTM, GMTED2010)',
                note='Prepared by Osmon from a numerical weather model; not an official forecast of Uzhydromet.',
-               km='km', north='N', upd='Updated', ftitle='Uzbekistan — current air temperature (observations)', fsrc='Observations: SYNOP reports of Uzhydromet stations (WMO GTS, via Ogimet) · each card shows its station and observation time', fnone='no report', fnote='Observed values only, never mixed with the model. A centre without its own station shows no value.')}
+               km='km', north='N', upd='Updated', ftitle='Uzbekistan — air temperature', fwhen=lambda d: f"Observations of {d.day} {MON['en'][d.month - 1]} {d.year}, {d:%H:%M} (UTC+5)", fsrc='Numbers: temperature measured at Uzhydromet weather stations (WMO GTS reports, via Ogimet)', fmod=lambda res, run: f"Colour: the ECMWF IFS 2 m temperature field for the same time, {res} grid, run {run.day} {MON['en'][run.month - 1]} {run:%H:%M} UTC", fnone='—', fleg='Colour — the model field · numbers — station observations')}
 
 
 def log(*a):
@@ -219,12 +219,11 @@ def draw(F, L, out, relief, made, obs=None):
     for sp in ax.spines.values(): sp.set_edgecolor('#9AAABB'); sp.set_linewidth(1.0)
     # the field: the fixed 2 °C classes; 2× cubic refinement for smooth class outlines
     lon, lat, T = F['lon'], F['lat'], F['t']; fin = np.isfinite(T)
-    if obs is not None: ax.set_facecolor('#EEF2F6')
     Tz = zoom(np.where(fin, T, np.nanmean(T)), 2, order=3); Fm = zoom(fin.astype(np.float32), 2, order=1) > 0.5; Tz = np.where(Fm, Tz, np.nan)
     lonz, latz = np.linspace(lon[0], lon[-1], Tz.shape[1]), np.linspace(lat[0], lat[-1], Tz.shape[0])
     cm = ListedColormap(R.THEX); nm = BoundaryNorm(R.TLEV, cm.N)
-    if obs is None: ax.contourf(lonz, latz, Tz, levels=R.TLEV, cmap=cm, norm=nm, transform=PC, zorder=1, antialiased=True)
-    if obs is None:
+    ax.contourf(lonz, latz, Tz, levels=R.TLEV, cmap=cm, norm=nm, transform=PC, zorder=1, antialiased=True)
+    if True:
         ax.contour(lonz, latz, Tz, levels=[v for v in R.TLEV[1:-1] if v != 0], colors='#22374B', linewidths=0.4, alpha=0.30, transform=PC, zorder=1.2)
         ax.contour(lonz, latz, Tz, levels=[0], colors='#14233A', linewidths=1.6, linestyles=[(0, (5, 3))], transform=PC, zorder=1.3)
     # the relief: hillshade — shadows darken, sunny slopes lighten, the flat lowlands untouched
@@ -268,8 +267,8 @@ def draw(F, L, out, relief, made, obs=None):
         if obs is None: items.append(dict(k=k, lo=lo, la=la, terr=terr, city=city, v=bilinear(lon, lat, T, lo, la)))
         else:
             o = obs.get(k)
-            if o: items.append(dict(k=k, lo=o['lon'], la=o['lat'], terr=terr, city=city, v=o['t'], sub=f"SYNOP {o['icao']}{' · ' + o['station'] if k == 'si' else ''} · {(o['time'] + dt.timedelta(hours=5)):%H:%M}"))
-            else: items.append(dict(k=k, lo=lo, la=la, terr=terr, city=city, v=None, tv=None, sub=X['fnone']))
+            if o: items.append(dict(k=k, lo=lo, la=la, terr='', city=city, v=o['t'], dec=True))
+            else: items.append(dict(k=k, lo=lo, la=la, terr='', city=city, v=None, tv=None))
     vals = {it['k']: (round(it['v'], 1) if it['v'] is not None else None) for it in items}
     place_cards(fig, ax, P, PC, to_px, items, B, L)
     a0 = ax.get_window_extent(); AX = (a0.x0 + 14, a0.y0 + 14, a0.x1 - 14, a0.y1 - 14)
@@ -291,15 +290,10 @@ def draw(F, L, out, relief, made, obs=None):
     vl = F['valid'] + dt.timedelta(hours=5)
     fig.text(60 / WPX, 1 - 70 / HPX, X['kicker'], fontsize=20, fontweight='bold', color='#1E6F8C')
     fig.text(60 / WPX, 1 - 150 / HPX, X['ftitle'] if obs is not None else X['title'], fontsize=46, fontweight='bold', color='#0F2238')
-    fig.text(60 / WPX, 1 - 210 / HPX, f"{X['date'](vl)} · {vl:%H:%M} (UTC+5)" + ('' if obs is not None else f" · {X['h2']}"), fontsize=24, color='#3A5068')
+    fig.text(60 / WPX, 1 - 210 / HPX, X['fwhen'](vl) if obs is not None else f"{X['date'](vl)} · {vl:%H:%M} (UTC+5) · {X['h2']}", fontsize=24, color='#3A5068', fontweight='bold' if obs is not None else 'normal')
     lg = logo_png(); fig.figimage(lg, xo=WPX - 60 - lg.shape[1] + 30, yo=HPX - 40 - lg.shape[0], zorder=30)
     mm = MON[L][made.month - 1]; ms = f"{made.day}-{mm}" if L == 'uz' else f"{made.day} {mm}"   # the update time, on the picture itself
     fig.text((WPX - 60) / WPX, 1 - 240 / HPX, f"{X['upd']}: {ms}, {made:%H:%M} (UTC+5)", fontsize=21, fontweight='bold', color='#1E6F8C', ha='right')
-    if obs is not None:   # the observation map: no colour scale (nothing is filled), its own source lines
-        fig.text(60 / WPX, 120 / HPX, X['fsrc'], fontsize=16, color='#3A5068'); fig.text(60 / WPX, 80 / HPX, X['geo'], fontsize=16, color='#3A5068')
-        fig.text(60 / WPX, 38 / HPX, X['fnote'], fontsize=16, fontweight='bold', color='#3A5068')
-        fig.text((WPX - 60) / WPX, 38 / HPX, '@osmon_obhavo · @ObHavo_ECMWF_bot', fontsize=16, color='#3A5068', ha='right')
-        fig.savefig(out, dpi=DPI, facecolor=fig.get_facecolor()); plt.close(fig); return vals
     # the legend: the classes of the map's own range, pointed ends, values at the class edges
     lo_ = max(-40, 2 * math.floor(np.nanmin(T[(lat[:, None] > VIEW[1]) & (lat[:, None] < VIEW[3]) & (lon[None, :] > VIEW[0]) & (lon[None, :] < VIEW[2])]) / 2) - 2)
     hi_ = min(50, 2 * math.ceil(np.nanmax(T[(lat[:, None] > VIEW[1]) & (lat[:, None] < VIEW[3]) & (lon[None, :] > VIEW[0]) & (lon[None, :] < VIEW[2])]) / 2) + 2)
@@ -310,7 +304,7 @@ def draw(F, L, out, relief, made, obs=None):
     def fx(x): return x / WPX
     def fy(y): return (HPX - y) / HPX
     fig.text(60 / WPX, fy(ly - 22), X['leg'], fontsize=22, fontweight='bold', color='#0F2238')
-    fig.text((WPX - 60) / WPX, fy(ly - 22), X['legr'], fontsize=16, color='#4A5D70', ha='right')
+    fig.text((WPX - 60) / WPX, fy(ly - 22), X['fleg'] if obs is not None else X['legr'], fontsize=16, color='#4A5D70', ha='right')
     n_in = len(cols) - 2; bw = (lx1 - lx0 - 2 * tri) / n_in
     fig.add_artist(Polygon([(fx(lx0 + tri), fy(ly)), (fx(lx0), fy(ly + lh / 2)), (fx(lx0 + tri), fy(ly + lh))], closed=True, fc=cols[0], ec='#14233A', lw=0.8))
     fig.add_artist(Polygon([(fx(lx1 - tri), fy(ly)), (fx(lx1), fy(ly + lh / 2)), (fx(lx1 - tri), fy(ly + lh))], closed=True, fc=cols[-1], ec='#14233A', lw=0.8))
@@ -324,7 +318,9 @@ def draw(F, L, out, relief, made, obs=None):
     # sources
     res = '0,1°' if F['res'] == '0p1' else '0,25°'
     if L == 'en': res = res.replace(',', '.')
-    fig.text(60 / WPX, 120 / HPX, X['src'](res, F['run'], made), fontsize=16, color='#3A5068')
+    if obs is not None:   # the merged map: the numbers' source, then the colour's
+        fig.text(60 / WPX, 150 / HPX, X['fsrc'], fontsize=16, color='#3A5068'); fig.text(60 / WPX, 118 / HPX, X['fmod'](res, F['run']), fontsize=16, color='#3A5068')
+    else: fig.text(60 / WPX, 120 / HPX, X['src'](res, F['run'], made), fontsize=16, color='#3A5068')
     fig.text(60 / WPX, 80 / HPX, X['geo'], fontsize=16, color='#3A5068')
     fig.text(60 / WPX, 38 / HPX, X['note'], fontsize=16, fontweight='bold', color='#3A5068')
     fig.text((WPX - 60) / WPX, 38 / HPX, '@osmon_obhavo · @ObHavo_ECMWF_bot', fontsize=16, color='#3A5068', ha='right')
@@ -351,9 +347,10 @@ def place_cards(fig, ax, P, PC, to_px, items, B, L, obs=False):
     def tw(t, fp): return TextPath((0, 0), t, prop=fp).get_extents().width * 100 / 72 if t else 0
     for it in items:
         tv = it.get('tv', int(round(it['v'])) if it['v'] is not None else None)
-        it['ts'] = '—' if tv is None else ('+' if tv > 0 else '−' if tv < 0 else '') + f'{abs(tv)}°'
+        if it.get('dec'): v_ = round(it['v'], 1); it['ts'] = ('+' if v_ > 0 else '−' if v_ < 0 else '') + f'{abs(v_):.1f}'.replace('.', '.' if L == 'en' else ',') + '°'; tv = v_
+        else: it['ts'] = '—' if tv is None else ('+' if tv > 0 else '−' if tv < 0 else '') + f'{abs(tv)}°'
         it['col'] = '#5A6B7C' if tv is None else '#1F5FA8' if tv < 0 else '#C2531B' if tv > 0 else '#3A4A5C'
-        it['w'] = max(tw(it['terr'], fs), tw(it['city'], fb) + 18 + tw(it['ts'], fb), tw(it.get('sub') or '', FontProperties(family='Inter', size=11.5))) + 28; it['h'] = 68 + (20 if it.get('sub') else 0)
+        it['w'] = max(tw(it['terr'], fs), tw(it['city'], fb) + 18 + tw(it['ts'], fb), tw(it.get('sub') or '', FontProperties(family='Inter', size=11.5))) + 28; it['h'] = (68 if it['terr'] else 48) + (20 if it.get('sub') else 0)
     # the crowded dots first: they need the free space most
     order = sorted(items, key=lambda it: -sum(1 for o in items if o is not it and math.hypot(it['px'] - o['px'], it['py'] - o['py']) < 300))
     cards, leaders = [], []
@@ -380,11 +377,18 @@ def place_cards(fig, ax, P, PC, to_px, items, B, L, obs=False):
         (lx0, ly0), (lx1, ly1) = inv.transform(it['lead'][0]), inv.transform(it['lead'][1])
         fig.add_artist(matplotlib.lines.Line2D([lx0, lx1], [ly0, ly1], color='#14233A', lw=1.2, zorder=20))
         fig.add_artist(FancyBboxPatch((fx0, fy0), fx1 - fx0, fy1 - fy0, boxstyle='round,pad=0,rounding_size=0.004', fc='white', ec='#C3CEDA', lw=1.2, zorder=21))
-        fig.text(fx0 + 14 / W_, fy1 - 24 / H_, it['terr'], fontproperties=fs, color='#4A5D70', zorder=22)
-        fig.text(fx0 + 14 / W_, fy0 + (16 + (20 if it.get('sub') else 0)) / H_, it['city'], fontproperties=fb, color='#0F2238', zorder=22)
-        fig.text(fx1 - 14 / W_, fy0 + (16 + (20 if it.get('sub') else 0)) / H_, it['ts'], fontproperties=fb, color=it['col'], zorder=22, ha='right')
+        if it['terr']: fig.text(fx0 + 14 / W_, fy1 - 24 / H_, it['terr'], fontproperties=fs, color='#4A5D70', zorder=22)
+        yb = fy0 + (16 + (20 if it.get('sub') else 0) - (2 if not it['terr'] else 0)) / H_
+        fig.text(fx0 + 14 / W_, yb, it['city'], fontproperties=fb, color='#0F2238', zorder=22)
+        fig.text(fx1 - 14 / W_, yb, it['ts'], fontproperties=fb, color=it['col'], zorder=22, ha='right')
         if it.get('sub'): fig.text(fx0 + 14 / W_, fy0 + 12 / H_, it['sub'], fontsize=11.5, color='#6A7B8C', zorder=22)
         ax.plot([it['lo']], [it['la']], 'o', ms=11, mfc='#D7263D', mec='white', mew=2.2, transform=PC, zorder=7)   # the centre: a red dot
+
+
+def fields(a, valid):
+    if a.fields:
+        d = np.load(a.fields, allow_pickle=True); F = {k: d[k] for k in d.files}; F['run'] = dt.datetime.fromisoformat(str(F['run'])); F['res'] = str(F['res']); return F
+    return fetch(valid)
 
 
 def main():
@@ -395,21 +399,20 @@ def main():
     if a.fact:   # the observed temperatures: nothing from the model on this picture
         obs = metar(now)
         if len(obs) < 6: raise SystemExit(f'only {len(obs)} stations reported in the last 3 hours: no map (the last good one stays)')
-        tmax = max(o['time'] for o in obs.values()); F = dict(lon=np.arange(BOX[0], BOX[2] + 0.5, 1.0), lat=np.arange(BOX[1], BOX[3] + 0.5, 1.0), valid=tmax)
-        F['t'] = np.zeros((len(F['lat']), len(F['lon'])), np.float32)
+        from collections import Counter   # the observation time: the hour most stations reported (08:00, 20:00 …); only those reports are shown
+        tmax = Counter(o['time'] for o in obs.values()).most_common(1)[0][0]; obs = {k: o for k, o in obs.items() if o['time'] == tmax}
+        if tmax.hour % 3: raise SystemExit(f'observations at {tmax:%H:%M} UTC: no model step at that time')
+        F = dict(fields(a, tmax), valid=tmax)
         try: relief = dem()
         except Exception as ex: relief = None; log('relief not available:', repr(ex)[:160])
         made = now + dt.timedelta(hours=5)
         for L in a.langs.split(','): draw(F, L, out / f'fact_{L}.png', relief, made, obs=obs); log('fact map', L)
-        json.dump(dict(obs={k: dict(t=o['t'], wmo=o['icao'], time=f"{o['time']:%Y-%m-%dT%H:%MZ}") for k, o in obs.items()}, valid=f'{tmax:%Y-%m-%dT%H:%MZ}',
+        json.dump(dict(obs={k: dict(t=o['t'], wmo=o['icao'], time=f"{o['time']:%Y-%m-%dT%H:%MZ}") for k, o in obs.items()}, valid=f'{tmax:%Y-%m-%dT%H:%MZ}', run=f"{F['run']:%Y-%m-%dT%H:%MZ}", res=F['res'],
                        made=f'{now:%Y-%m-%dT%H:%MZ}'), open(out / 'fact_meta.json', 'w'), ensure_ascii=False, indent=1)
         return
     valid = dt.datetime.fromisoformat(a.valid) if a.valid else (now + dt.timedelta(minutes=90)).replace(minute=0, second=0, microsecond=0)
     if not a.valid: valid -= dt.timedelta(hours=valid.hour % 3)          # the 3-hourly step nearest to now
-    if a.fields:
-        d = np.load(a.fields, allow_pickle=True); F = {k: d[k] for k in d.files}; F['run'] = dt.datetime.fromisoformat(str(F['run'])); F['res'] = str(F['res'])
-    else:
-        F = fetch(valid)
+    F = fields(a, valid)
     F['valid'] = valid; log('field', F['run'], '+', F.get('step'), 'h', F['res'], np.nanmin(F['t']).round(1), '…', np.nanmax(F['t']).round(1), '°C')
     try: relief = dem()
     except Exception as ex: relief = None; log('relief not available:', repr(ex)[:160])
