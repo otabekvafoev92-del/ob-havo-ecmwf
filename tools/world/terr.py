@@ -60,6 +60,14 @@ def clean(c, L):
 CA_UZ_VALUES = {'tc', 'to', 'si', 'ji', 'sa', 'fe', 'na', 'an', 'qa', 'su', 'bu', 'nv', 'xo', 'qq'}   # the panel: all 14 Uzbek centres with a value (the owner, 25.12.2026)
 CA6 = {'UZB', 'KAZ', 'KGZ', 'TJK', 'TKM', 'AFG'}
 
+# the panel's 14 Uzbek centres: placed by hand like an atlas (offset of the label from the dot, alignment), fixed for the whole film;
+# the neighbours' cities are placed automatically around them (the owner, 25.12.2026)
+CA_PLACE = {'qq': (10, 0, 'left'), 'xo': (10, 0, 'left'), 'bu': (-10, 0, 'right'), 'nv': (-8, -14, 'right'), 'sa': (0, 17, 'center'),
+            'ji': (10, 4, 'left'), 'si': (-10, 3, 'right'), 'tc': (-6, -17, 'right'), 'to': (-10, 2, 'right'), 'na': (0, -18, 'center'),
+            'an': (10, 0, 'left'), 'fe': (8, 14, 'left'), 'qa': (-10, 4, 'right'), 'su': (10, 0, 'left')}
+
+CA_CNAME = {'KAZ': [(70.6, 45.3)], 'KGZ': [(74.35, 41.74), (74.6, 41.2), (73.9, 42.1)], 'TKM': [(59.7, 39.25)]}   # the panel's country names, where its frame shows them
+
 
 def in_panel(c):
     x0, y0, x1, y1 = prof('ca')['core']; return x0 <= c['lon'] <= x1 and y0 <= c['lat'] <= y1
@@ -177,22 +185,46 @@ def _place(G, ax, M, pts, boxes, want_values, halo, lw_line=1.2):
     import matplotlib.patheffects as pe
     W, H = G['W'], G['H']; R = M.rect; vpos = {}
     lim = (R[0] + 4, R[1] + 4, R[0] + R[2] - 4, R[1] + R[3] - 4) if R else (8, G['HDR_H'] + 6, W - 8, G['FOOT_Y'] - 6)
-    def over(b): return sum(max(0, min(b[2], o[2]) - max(b[0], o[0])) * max(0, min(b[3], o[3]) - max(b[1], o[1])) for o in boxes) + \
+    ME = [None]   # the label's own dot does not count against it
+    def over(b): return sum(max(0, min(b[2], o[2]) - max(b[0], o[0])) * max(0, min(b[3], o[3]) - max(b[1], o[1])) for o in boxes
+                            if not (ME[0] and abs((o[0] + o[2]) / 2 - ME[0][0]) < 0.5 and abs((o[1] + o[3]) / 2 - ME[0][1]) < 0.5)) + \
         (1e5 if b[1] < lim[1] or b[3] > lim[3] or b[0] < lim[0] or b[2] > lim[2] else 0)
+    segs = []   # the leader lines drawn so far
+    def _x(a, b, c, d):   # do segments ab and cd cross
+        o = lambda p, q, r: (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+        return o(a, b, c) * o(a, b, d) < 0 and o(c, d, a) * o(c, d, b) < 0
+    def _thru(a, b, o):   # does segment ab pass through box o
+        for t in np.linspace(0.08, 0.92, 12):
+            x_, y_ = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+            if o[0] < x_ < o[2] and o[1] < y_ < o[3]: return True
+        return False
+    def leader(px, py, b):
+        ex = min(max(px, b[0]), b[2]); ey = min(max(py, b[1]), b[3]); return (px, py), (ex, ey)
+    def line_bad(px, py, b, dx, dy):
+        if abs(dx) + abs(dy) <= 26: return False
+        a, e = leader(px, py, b)
+        return any(_x(a, e, s0, s1) for s0, s1 in segs) or any(_thru(a, e, o) for o in boxes if not (o[0] - 6 <= px <= o[2] + 6 and o[1] - 6 <= py <= o[3] + 6))
+    PAD = 4 if R else 0
     def hit(b): return over(b) > 0
     must = [(px, py) for _, _, _, px, py, kind, _, _ in pts if kind != 'city']
     dens = lambda p_: sum(1 for qx, qy in must if math.hypot(qx - p_[3], qy - p_[4]) < 90)
     pts = sorted(pts, key=lambda p_: (p_[5] == 'city', p_[5] not in ('value',), -dens(p_)))
+    n_dots = len(boxes)
     for nm, x, y, px, py, kind, key, fs in pts:
-        mine = kind == 'value'
+        mine = kind == 'value'; ME[0] = (px, py)
         # a crowded label moves OUT of its cluster (away from the neighbours within 120 px), so leader lines fan out instead of crossing
         nb = [(qx, qy) for qx, qy in must if 0 < math.hypot(qx - px, qy - py) < 120]
         ox, oy = (px - sum(q[0] for q in nb) / len(nb), py - sum(q[1] for q in nb) / len(nb)) if nb else (0.0, 0.0)
-        fp = FontProperties(family='Inter', weight='bold' if kind in ('value', 'centre', 'cap') else 'semibold', size=fs)
+        uzc = key in CA_UZ_VALUES
+        wt = ('bold' if uzc else 'medium' if kind != 'city' else 'normal') if R else ('bold' if kind in ('value', 'centre', 'cap') else 'semibold')
+        fp = FontProperties(family='Inter', weight=wt, size=fs)
         tw_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72; th_ = fs * 100 / 72 * 0.78
-        vw = ((46 if M.rect else 54) if (mine and want_values) else 0)
+        vw = ((54 if M.rect else 54) if (mine and want_values) else 0)
         best = None; cands = []
-        for k_ in (1.0, 1.7, 2.5, 3.4, 4.3, 5.4, 6.6):   # a crowded label moves out along a leader line (Fergana valley, the Benelux)
+        if R and key in CA_PLACE:   # by hand (the panel's Uzbek centres)
+            dx, dy, ha = CA_PLACE[key]; w_ = tw_ + vw; x0 = px + dx - (w_ if ha == 'right' else w_ / 2 if ha == 'center' else 0); yc = py + dy
+            best = (dx, dy, x0, yc, (x0 - 2, yc - th_ / 2 - 2, x0 + w_ + 3, yc + th_ / 2 + 2))
+        for k_ in ([] if best else (1.0, 1.7, 2.5, 3.4, 4.3, 5.4, 6.6)):   # a crowded label moves out along a leader line (Fergana valley, the Benelux)
             dirs = [(9, 0, 'left'), (-9, 0, 'right'), (0, -14, 'center'), (0, 14, 'center'), (8, -12, 'left'), (8, 12, 'left'), (-8, -12, 'right'), (-8, 12, 'right'),
                     (14, -6, 'left'), (14, 6, 'left'), (-14, -6, 'right'), (-14, 6, 'right')]
             if k_ > 1 and (ox or oy): dirs.sort(key=lambda d: -(d[0] * ox + d[1] * oy) / (math.hypot(d[0], d[1]) * math.hypot(ox, oy) + 1e-9))
@@ -201,13 +233,15 @@ def _place(G, ax, M, pts, boxes, want_values, halo, lw_line=1.2):
                 if k_ == 1 and abs(dx) == 14: continue
                 if k_ > 1.7 and kind == 'city': continue
                 dx, dy = dx * k_, dy * k_; w_ = tw_ + vw; x0 = px + dx - (w_ if ha == 'right' else w_ / 2 if ha == 'center' else 0); yc = py + dy
-                b = (x0 - 2, yc - th_ / 2 - 2, x0 + w_ + 3, yc + th_ / 2 + 2); cands.append((over(b), (dx, dy, x0, yc, b)))
-                if not hit(b): best = cands[-1][1]; break
+                b = (x0 - 2 - PAD, yc - th_ / 2 - 2 - PAD, x0 + w_ + 3 + PAD, yc + th_ / 2 + 2 + PAD); bad = line_bad(px, py, b, dx, dy)
+                cands.append((over(b) + (5e4 if bad else 0), (dx, dy, x0, yc, b)))
+                if not hit(b) and not bad: best = cands[-1][1]; break
             if best: break
         if best is None:
             if kind == 'city': continue
             best = min(cands, key=lambda c: c[0])[1]
         dx, dy, x0, yc, b = best; boxes.append(b)
+        if abs(dx) + abs(dy) > 26: segs.append(leader(px, py, b))
         if kind == 'cap': ax.plot(x, y, 's', ms=4.6, mfc='#14233A', mec='white', mew=1.0, zorder=5.6)
         elif kind in ('value', 'centre'): ax.plot(x, y, 'o', ms=7 if kind == 'value' else 6.5, mfc='#D7263D', mec='white', mew=1.6, zorder=6)
         else: ax.plot(x, y, 'o', ms=4.2, mfc='#5A6B7C', mec='white', mew=1.0, zorder=5)
@@ -215,7 +249,7 @@ def _place(G, ax, M, pts, boxes, want_values, halo, lw_line=1.2):
             ex = min(max(px, b[0]), b[2]); ey = min(max(py, b[1]), b[3]); d_ = max(1e-6, math.hypot(ex - px, ey - py))
             sx, sy = px + (ex - px) * 5 / d_, py + (ey - py) * 5 / d_
             ax.plot([M.X0 + sx * M.s, M.X0 + ex * M.s], [M.Y1 - sy * M.s, M.Y1 - ey * M.s], color=INK_C, lw=lw_line, zorder=5.5, path_effects=[pe.withStroke(linewidth=3, foreground='white')])
-        ax.text(M.X0 + x0 * M.s, M.Y1 - yc * M.s, nm, fontproperties=fp, color=INK_C if kind != 'city' else GREY, path_effects=halo, zorder=7, ha='left', va='center')
+        ax.text(M.X0 + x0 * M.s, M.Y1 - yc * M.s, nm, fontproperties=fp, color=(INK_C if (uzc or not R) else '#33475C') if kind != 'city' else GREY, path_effects=halo, zorder=7, ha='left', va='center')
         if mine and want_values: vpos[key] = (int(x0 + tw_ + 6), int(yc))
     return vpos
 
@@ -267,7 +301,7 @@ def overlay(G, M, name, L, want_values=False):
     for k, lo, la, uz, ru in centres:
         x, y = M.p(lo, la); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
         kk = ('value' if want_values else 'centre') if k in CA_UZ_VALUES else 'centre'
-        pts.append((uz if L == 'uz' else ru, x, y, px, py, kk, k, 12.5 if k in CA_UZ_VALUES else 11.5)); seen.add((lo, la))
+        pts.append((uz if L == 'uz' else ru, x, y, px, py, kk, k, 13.5)); seen.add((lo, la))
     nplain = [0]
     order = sorted(cities, key=lambda c: (not isv(c), c.get('wd', False), not c['cap'], -c['pop']))
     for c in order:
@@ -288,24 +322,28 @@ def overlay(G, M, name, L, want_values=False):
         seen.add((c['lon'], c['lat'])); kind = 'value' if (isv(c) and want_values) else 'centre' if isv(c) else 'cap' if must_cap else 'city'
         fs = 14.5 if kind in ('value', 'centre') else 12.5 if kind == 'cap' else (12 if c['cap'] else 11)
         if name == 'world' and kind == 'cap': fs = 11
-        if name == 'ca': fs = 12.5 if kind in ('value', 'centre') else 11.5 if kind == 'cap' else 10.5
+        if name == 'ca': fs = 12 if kind in ('value', 'centre') else 11.5 if kind == 'cap' else 10.5
         nm = clean(c, li)
         pts.append((nm, x, y, px, py, kind, c['en'], fs))
     # dots reserve their place before any label
-    for _, _, _, px, py, kind, _, _ in pts: boxes.append((px - 5, py - 5, px + 5, py + 5))
+    dr = 10 if name == 'ca' else 5   # the panel: a label keeps clear of every other city's dot
+    for _, _, _, px, py, kind, _, _ in pts: boxes.append((px - dr, py - dr, px + dr, py + dr))
     # country names: the big ones (by area), large and quiet; then the seas
     for c in sorted(g['countries'], key=lambda c: -c['area']):
-        if c['lx'] is None or c['area'] < pr.get('min_area', {'world': 60, 'europe': 4, 'asia': 25, 'ca': 2}[name]): continue
+        if (c['lx'] is None and not (name == 'ca' and c['a3'] in CA_CNAME)) or c['area'] < pr.get('min_area', {'world': 60, 'europe': 4, 'asia': 25, 'ca': 2}[name]): continue
         if name == 'ca' and c['a3'] == 'UZB': continue
         if not inside(c['a3']): continue
-        x, y = M.p(c['lx'], c['ly']); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
-        if not lim_ok(px, py): continue
         nm = (SHORT[c['en']][0 if li == 'uz' else 1] if c['en'] in SHORT else (c[li] or c['en'])).upper(); fs = {'world': 10.5, 'europe': 12, 'asia': 12, 'ca': 13}[name]
         fp = FontProperties(family='Inter', weight='bold', size=fs); w_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72 / 2 + 3; h_ = fs * 0.75
-        b = (px - w_, py - h_, px + w_, py + h_)
-        if not (lim_ok(b[0], b[1]) and lim_ok(b[2], b[3])): continue
-        if any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes): continue
-        boxes.append(b); keep(ax.text(x, y, nm, fontproperties=fp, color='#4A5E72', alpha=0.85, ha='center', va='center', zorder=4,
+        ok = None
+        for lx, ly in (CA_CNAME.get(c['a3'], [(c['lx'], c['ly'])]) if name == 'ca' else [(c['lx'], c['ly'])]):   # the panel: a few places to try
+            x, y = M.p(lx, ly); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
+            b = (px - w_, py - h_, px + w_, py + h_)
+            if not (lim_ok(px, py) and lim_ok(b[0], b[1]) and lim_ok(b[2], b[3])): continue
+            if any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes): continue
+            ok = (x, y, b); break
+        if ok is None: continue
+        x, y, b = ok; boxes.append(b); keep(ax.text(x, y, nm, fontproperties=fp, color='#4A5E72', alpha=0.85, ha='center', va='center', zorder=4,
                                       path_effects=[pe.withStroke(linewidth=3, foreground='white', alpha=0.75)]))
     cb = pr['core']
     if name == 'world':   # the five oceans (the Pacific twice), large and quiet

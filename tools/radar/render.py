@@ -513,9 +513,10 @@ def footer_img(L, kind, per, h, run, res, chart, temp_range=None):
 _PILLS = {}
 
 
-def pill(s, dark=True, size=15):
-    """a small rounded tag (cached): dark with white text (the chart's value) or white with dark text (a centre's value)"""
-    key = (s, dark, size)
+def pill(s, dark=True, size=15, signed=False):
+    """a small rounded tag (cached): dark with white text (the chart's value) or white with dark text (a centre's value);
+    signed: the value's colour by its sign — below zero blue, above orange, zero neutral (the world/Europe/Asia maps, the owner 25.12.2026)"""
+    key = (s, dark, size, signed)
     if key in _PILLS: return _PILLS[key]
     import cairocffi as cairo
     import render_arctic as A
@@ -524,7 +525,7 @@ def pill(s, dark=True, size=15):
     S = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, hh); c = cairo.Context(S)
     A.rrect(c, 0.5, 0.5, w - 1, hh - 1, hh / 2 - 1); c.set_source_rgb(*((0.08, 0.14, 0.23) if dark else (1, 1, 1))); c.fill_preserve()
     if not dark: c.set_source_rgba(0.08, 0.14, 0.23, 0.35); c.set_line_width(1); c.stroke()
-    c.select_font_face('Inter', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(size); c.set_source_rgb(*((1, 1, 1) if dark else hexrgb('#1F5FA8')))
+    c.select_font_face('Inter', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(size); c.set_source_rgb(*((1, 1, 1) if dark else hexrgb(('#1F5FA8' if s[:1] in '−-' else '#D9620F' if s[:1] == '+' else '#4A5E72') if signed else '#1F5FA8')))
     c.move_to(9, hh / 2 + size * 0.36); c.show_text(s); S.flush()
     a = np.frombuffer(S.get_data(), np.uint8).reshape(hh, S.get_stride() // 4, 4)[:, :w]
     _PILLS[key] = np.dstack([a[..., 2], a[..., 1], a[..., 0], a[..., 3]]).copy(); return _PILLS[key]
@@ -795,7 +796,7 @@ def render_frame(job):
         if C['kind'] in ('temp', 'fog'):   # the centres' model values (the nearest real step), next to their names
             for ck, (px, py) in C['vpos'][L].items():
                 vv = C['cvals'][near].get(ck)
-                if vv is not None: tg = pill(cval(vv) if C['kind'] == 'temp' else vclass(vv, L), dark=False, size=13 if ck.startswith('ca:') else 17 if TERR == 'uz' else 15); paste(im, tg, px, py - tg.shape[0] // 2)
+                if vv is not None: tg = pill(cval(vv) if C['kind'] == 'temp' else vclass(vv, L), dark=False, size=14 if ck.startswith('ca:') else 17 if TERR == 'uz' else 15, signed=TERR != 'uz' and C['kind'] == 'temp'); paste(im, tg, px, py - tg.shape[0] // 2)
         cv2.line(im, (x, CH_Y0), (x, CH_Y1), (20, 35, 58), 2, cv2.LINE_AA)   # the marker: the same moment as the header and the map
         cv2.circle(im, (x, yv), 7, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(im, (x, yv), 5, (20, 35, 58), -1, cv2.LINE_AA)
         vs = (('+' if round(val, 1) > 0 else '−' if round(val, 1) < 0 else '') + f'{abs(val):.1f}'.replace('.', ',') + ' °C') if C['kind'] == 'temp' else \
