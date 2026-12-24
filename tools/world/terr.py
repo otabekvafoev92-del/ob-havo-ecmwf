@@ -188,7 +188,7 @@ def overlay(G, M, name, L, want_values=False):
     for c in g['countries']:
         if c['a3'] == 'UZB': continue
         for poly in c['poly']:
-            p = _poly_patch(M, poly, facecolor='none', edgecolor='#4A5E72', lw=lw, zorder=3)
+            p = _poly_patch(M, poly[:1], facecolor='none', edgecolor='#4A5E72', lw=lw, zorder=3)   # outer rings only (no lake holes)
             if p: keep(ax.add_patch(p))
     for c in g['countries']:   # Uzbekistan: gold with a thin dark edge
         if c['a3'] != 'UZB': continue
