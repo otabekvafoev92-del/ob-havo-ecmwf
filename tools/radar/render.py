@@ -816,7 +816,7 @@ def main():
     import multiprocessing as mp
     ap = argparse.ArgumentParser(); ap.add_argument('npz'); ap.add_argument('out'); ap.add_argument('--layers', default='temp,precip,cloud,fog')
     ap.add_argument('--periods', default='72h,7d,14d'); ap.add_argument('--langs', default='uz,ru'); ap.add_argument('--terr', default='uz')
-    ap.add_argument('--workers', type=int, default=os.cpu_count() or 2); ap.add_argument('--now', default='')
+    ap.add_argument('--no-video', action='store_true', help='only the facts and the texts (video.json), no frames'); ap.add_argument('--workers', type=int, default=os.cpu_count() or 2); ap.add_argument('--now', default='')
     a = ap.parse_args(); langs = a.langs.split(',')
     if a.terr != 'uz':   # world / Europe / Asia: the same engine, another territory
         sys.path.insert(0, str(ROOT / 'tools' / 'world')); import terr as TW; TW.install(globals(), a.terr)
@@ -889,6 +889,26 @@ def main():
                 lo_ = 2 * math.floor(min(np.nanmin(f) for f in F) / 2) - 2; hi_ = 2 * math.ceil(max(np.nanmax(f) for f in F) / 2) + 2
                 TRANGE = TEMP_RANGE   # one fixed scale per product (the owner, 24.12.2026)
             chart = Chart(kind, frames, t0, t1, ser, parts, unc_t)
+            # the text under the film, from the same data (tools/radar/texts.py): the facts, the caption, its check
+            try:
+                import texts as TXT
+                cen = [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F]
+                csn = [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in SF] if (kind == 'precip' and SF) else None
+                regs = None
+                if a.terr in TXT.REGIONS:
+                    LOg, LAg = np.meshgrid(lon, lat); Wg = np.cos(np.radians(LAg)); regs = {}
+                    for rk, (x0, y0, x1, y1) in TXT.REGIONS[a.terr].items():
+                        mk = UZall & (LOg >= x0) & (LOg <= x1) & (LAg >= y0) & (LAg <= y1)
+                        if mk.sum() > 20: regs[rk] = [float(np.nansum(f[mk] * Wg[mk]) / np.sum(Wg[mk])) for f in F]
+                nmz = {ck: (uz, ru) for ck, lo, la, uz, ru, *_ in CENTRES}
+                FACTS = TXT.analyze(kind, per, a.terr, [b_ for _, b_ in frames], cen, csn, ser, regs, nmz, f'{run:%Y-%m-%dT%H:%MZ}', res, f'{unc_t:%Y-%m-%dT%H:%MZ}' if unc_t else None)
+                CAP = TXT.compose(FACTS); PROB = TXT.check(FACTS, CAP)
+            except Exception as ex:
+                import traceback; traceback.print_exc(); FACTS, CAP, PROB = None, None, ['text failed: ' + repr(ex)[:160]]
+            print('text', kind, per, 'problems:', PROB, flush=True)
+            if a.no_video:
+                CHECK.append(dict(kind=kind, per=per, steps=n, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res, first=f'{frames[0][1]:%Y-%m-%dT%H:%MZ}', last=f'{frames[-1][1]:%Y-%m-%dT%H:%MZ}',
+                                  facts=FACTS, caption=CAP, text_problems=PROB)); continue
             static = {}
             for L in langs:
                 ov = ovl_t[L][0] if kind in ('temp', 'fog') else ovl[L]
@@ -939,7 +959,7 @@ def main():
             gaps = [(frames[i + 1][1] - frames[i][1]).total_seconds() / 3600 for i in range(n - 1)]
             try: SUM = summary(kind, frames, F, [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F], ser, parts)
             except Exception as ex: SUM = dict(error=repr(ex)[:200]); print('summary failed:', SUM, flush=True)
-            CHECK.append(dict(sum=SUM, kind=kind, per=per, steps=n, interpolated=sum(1 for e in ends if e in INTERP), want=PER[per]['n'] + (1 if (kind != 'precip' and PER[per].get('full')) else 0), step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
+            CHECK.append(dict(sum=SUM, facts=FACTS, caption=CAP, text_problems=PROB, kind=kind, per=per, steps=n, interpolated=sum(1 for e in ends if e in INTERP), want=PER[per]['n'] + (1 if (kind != 'precip' and PER[per].get('full')) else 0), step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
                               acc_ok=kind != 'precip' or all((b_ - a_).total_seconds() == h * 3600 for a_, b_ in frames),
                               first=f'{frames[0][1]:%Y-%m-%dT%H:%MZ}', last=f'{frames[-1][1]:%Y-%m-%dT%H:%MZ}', hours=round((t1 - t0).total_seconds() / 3600),
                               seconds=round(total, 1), frames=nf, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res,
