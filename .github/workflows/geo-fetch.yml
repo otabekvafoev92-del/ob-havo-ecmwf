@@ -1,42 +1,22 @@
 name: Geo · fetch boundary sources
-# Downloads boundary source files (geoBoundaries gbOpen) for the shared borders module into the branch geo-src. Read-only from public sources.
+# branch world-v1: the geography of the world / Europe / Asia films (Natural Earth, Wikidata, AWS Terrain Tiles) → branch «world-geo»
 on:
   workflow_dispatch:
     inputs:
-      what: {description: 'ISO3/ADM level list, e.g. UZB/ADM2', default: 'UZB/ADM2 UZB/ADM1'}
-      extra: {description: 'also GeoNames places + OSM main roads (Uzbekistan)', type: boolean, default: true}
+      what: {description: 'unused', default: ''}
+      extra: {description: 'unused', type: boolean, default: true}
 permissions: {contents: write}
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - run: |
-          mkdir out && cd out
-          for x in ${{ inputs.what }}; do
-            j=$(curl -sSL "https://www.geoboundaries.org/api/current/gbOpen/$x/"); echo "$j" > "$(echo $x | tr / _).meta.json"
-            u=$(echo "$j" | python3 -c "import json,sys;print(json.load(sys.stdin)['simplifiedGeometryGeoJSON'])"); curl -sSL -o "$(echo $x | tr / _)_simplified.geojson" "$u"
-            u=$(echo "$j" | python3 -c "import json,sys;print(json.load(sys.stdin)['gjDownloadURL'])"); curl -sSL -o "$(echo $x | tr / _).geojson" "$u"
-          done
-          if [ "${{ inputs.extra }}" = true ]; then
-            # GeoNames (CC BY 4.0): every populated place of Uzbekistan, with alternate names (Russian, Uzbek)
-            curl -sSL -o UZ.zip https://download.geonames.org/export/dump/UZ.zip && unzip -q UZ.zip UZ.txt && rm UZ.zip
-            awk -F'\t' '$7=="P"' UZ.txt > UZ_places.tsv; awk -F'\t' '$7=="A" && ($8=="ADM1" || $8=="ADM2")' UZ.txt > UZ_admin.tsv; rm UZ.txt; wc -l UZ_places.tsv UZ_admin.tsv
-            # OpenStreetMap (ODbL, © OpenStreetMap contributors): main roads (motorway, trunk, primary, secondary)
-            sudo apt-get install -y -qq osmium-tool >/dev/null
-            curl -sSL -o uz.pbf https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf
-            osmium tags-filter -o roads.pbf uz.pbf w/highway=motorway,trunk,primary,secondary
-            osmium export -f geojson -o UZ_roads.geojson --geometry-types=linestring -a type roads.pbf -x print_record_separator=false
-            python3 - <<'PY'
-          import json
-          d = json.load(open('UZ_roads.geojson')); out = []
-          for f in d['features']:
-              h = f['properties'].get('highway'); c = f['geometry']['coordinates']
-              out.append({'h': h, 'ref': f['properties'].get('ref'), 'c': [[round(x, 4), round(y, 4)] for x, y in c]})
-          json.dump({'source': '© OpenStreetMap contributors (ODbL), Geofabrik extract', 'roads': out}, open('UZ_roads.json', 'w'), separators=(',', ':'))
-          print(len(out), 'roads')
-          PY
-            rm -f uz.pbf roads.pbf UZ_roads.geojson
-          fi
-          ls -la
-          git init -q && git checkout -q -b geo-src && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "geo sources ${{ inputs.what }}" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" geo-src
+          pip install -q numpy requests shapely pillow scipy
+          python3 -u tools/world/geo_build.py out
+          ls -la out
+          cd out && git init -q && git checkout -q -b world-geo && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "world geography $(date -u +%F)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" world-geo

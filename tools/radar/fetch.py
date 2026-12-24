@@ -33,10 +33,11 @@ def decode(msg, box):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--box', default='44,30,86,52'); ap.add_argument('--run', default=''); ap.add_argument('--res', default=''); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--box', default='44,30,86,52'); ap.add_argument('--run', default=''); ap.add_argument('--res', default=''); ap.add_argument('--maxstep', type=int, default=360)
+    ap.add_argument('--every', type=int, default=3); ap.add_argument('--params', default=','.join(WANT)); a = ap.parse_args(); want = a.params.split(',')
     box = [float(x) for x in a.box.split(',')]; now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     run, res = (dt.datetime.fromisoformat(a.run.replace('Z', '')), a.res) if a.run else data.choose(now)   # live.py check decides the run
-    steps = ifs.all_steps(run); t0 = time.time()
+    steps = [s for s in ifs.all_steps(run) if s <= a.maxstep and s % a.every == 0]; t0 = time.time()   # the world films: 6-hourly to 7 days
     def index(s):   # the open-data server sometimes drops a connection: retry, never skip a step silently
         for k in range(6):
             try: return ifs._index(run, s, res)
@@ -44,7 +45,7 @@ def main():
         raise last
     idx = dict(zip(steps, ThreadPoolExecutor(4).map(index, steps)))
     have = sorted(idx[steps[1]]); print('run', run, res, '· the fields at step', steps[1], ':', ' '.join(have), flush=True)
-    jobs = [(i, s, p, idx[s][p]) for i, s in enumerate(steps) for p in WANT if p in idx[s]]
+    jobs = [(i, s, p, idx[s][p]) for i, s in enumerate(steps) for p in want if p in idx[s]]
     F = {}; lat = lon = None
 
     def one(j):
@@ -58,7 +59,7 @@ def main():
         F[p][i] = v
     if 'tcc' in F and np.nanmax(F['tcc']) <= 1.01: F['tcc'] *= 100   # a fraction in some files: always % here
     np.savez_compressed(a.out, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res, steps=np.array(steps), lat=lat, lon=lon, params=np.array(have), made=f'{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%MZ}',
-                        **{p: F.get(p, np.full((len(steps), len(lat), len(lon)), np.nan, np.float32)) for p in WANT})
+                        **{p: F.get(p, np.full((len(steps), len(lat), len(lon)), np.nan, np.float32)) for p in want})
     print(f'saved {a.out}: {len(steps)} steps, grid {len(lat)}×{len(lon)}, {time.time() - t0:.0f} s', flush=True)
 
 

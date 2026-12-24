@@ -1,26 +1,28 @@
-name: Weekly maps · TEST (no bot, no posts)
-# 22.12.2026, stage 1 of the owner's brief «недельный прогноз»: four test pictures (temperature and precipitation, Uzbek and Russian) and the
-# analytical comment for the CURRENT calendar week, from ECMWF IFS open data (2t, tp). Kept on the "weekly-test" branch for the owner's approval.
-# Nothing goes to the bot or the channel at this stage.
+name: Weekly · test
+# branch world-v1: the 7-day world / Europe / Asia demo films (temperature) → branch «world-demo-out». Not published anywhere.
 on:
   workflow_dispatch:
     inputs:
-      week: {description: 'current or next', type: choice, options: [current, next], default: current}
+      layers: {description: 'layers', default: 'temp'}
+      terrs: {description: 'territories', default: 'world europe asia'}
 permissions: {contents: write}
-concurrency: {group: weekly-test, cancel-in-progress: true}
 jobs:
-  maps:
+  demo:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: |
-          (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null
-          pip install -q eccodes numpy requests scipy matplotlib shapely pyproj
-          python -u tools/weekly/weekly.py out ${{ inputs.week }}
-          B=weekly-test; [ "${{ inputs.week }}" = next ] && B=weekly-test-next
-          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-          cd out && git init -q && git checkout -q -b $B && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "weekly test $(date -u +%F' '%H:%M)" && git push -fq "$R" $B
+          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter ffmpeg jq >/dev/null || true
+          pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
+          git fetch -q origin world-geo && mkdir -p tools/world/geo && git archive origin/world-geo | tar -x -C tools/world/geo
+          FORCE=yes python3 -u tools/radar/live.py check /tmp/chk.env; . /tmp/chk.env
+          P=tp,sf,tcc,ptype,cp,mucape,2t,10u,10v   # the full set: the sound needs precipitation and wind
+          python3 -u tools/radar/fetch.py /tmp/g.npz --run $run --res 0p25 --box=-180,-90,180,90 --maxstep 192 --every 6 --params $P   # one global dataset
+          for t in ${{ inputs.terrs }}; do python3 -u tools/radar/render.py /tmp/g.npz out --terr $t --layers ${{ inputs.layers }} --periods 7d --langs uz --workers 4; done
+          ls -la out/*
+          mkdir pub && cd out && for d in *; do for f in $d/*.mp4 $d/check/*.png $d/video.json; do cp "$f" "../pub/${d}_$(basename $f)"; done; done; cd ../pub && ls -la
+          git init -q && git checkout -q -b world-demo-out && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "world demo" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" world-demo-out
