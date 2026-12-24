@@ -56,21 +56,21 @@ TX = {
                src=lambda res, run, made: f"Meteoma’lumot: ECMWF Open Data, ECMWF IFS modeli, to‘r {res} · hisob {run.day}-{MON['uz'][run.month - 1]} {run:%H:%M} UTC · yangilandi {made.day}-{MON['uz'][made.month - 1]} {made:%H:%M} (UTC+5)",
                geo='Chegaralar: geoBoundaries (CC BY 4.0), Natural Earth · ko‘llar: Natural Earth · relyef: AWS Terrain Tiles (SRTM, GMTED2010)',
                note='Material Osmon tomonidan sonli meteorologik model asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi.',
-               km='km', north='Sh'),
+               km='km', north='Sh', upd='Yangilandi', ftitle='O‘zbekiston — joriy havo harorati (kuzatuv)', fsrc='Kuzatuvlar: aerodromlarning METAR xabarlari (NOAA Aviation Weather Center, aviationweather.gov) · har bir kartochkada kuzatuv vaqti', fnone='kuzatuv yo‘q', fnote='Haqiqiy kuzatuvlar; model qiymatlari bilan aralashtirilmagan. Aerodromi yo‘q markazlarda kuzatuv ko‘rsatilmaydi.'),
     'ru': dict(kicker='УЗБЕКИСТАН / ЦЕНТРАЛЬНАЯ АЗИЯ', title='Узбекистан — температура воздуха (модельный прогноз)', h2='на высоте 2 м',
                date=lambda d: f"{d.day} {MON['ru'][d.month - 1]} {d.year} г., {WD['ru'][d.weekday()]}", leg='Температура, °C',
                legr='Интервал изотерм: 2 °C · в карточках — модельные значения в административных центрах',
                src=lambda res, run, made: f"Метеоданные: ECMWF Open Data, модель ECMWF IFS, сетка {res} · прогон {run.day} {MON['ru'][run.month - 1]} {run:%H:%M} UTC · обновлено {made.day} {MON['ru'][made.month - 1]} {made:%H:%M} (UTC+5)",
                geo='Границы: geoBoundaries (CC BY 4.0), Natural Earth · водоёмы: Natural Earth · рельеф: AWS Terrain Tiles (SRTM, GMTED2010)',
                note='Материал подготовлен Osmon на основе численной метеорологической модели и не является официальным прогнозом Узгидромета.',
-               km='км', north='С'),
+               km='км', north='С', upd='Обновлено', ftitle='Узбекистан — текущая температура воздуха (наблюдения)', fsrc='Наблюдения: сводки METAR аэродромов (NOAA Aviation Weather Center, aviationweather.gov) · время наблюдения — в каждой карточке', fnone='нет наблюдения', fnote='Фактические наблюдения, без смешивания с моделью. Для центров без аэродрома наблюдение не показывается.'),
     'en': dict(kicker='UZBEKISTAN / CENTRAL ASIA', title='Uzbekistan — air temperature (model forecast)', h2='at 2 m',
                date=lambda d: f"{WD['en'][d.weekday()]}, {d.day} {MON['en'][d.month - 1]} {d.year}", leg='Temperature, °C',
                legr='Isotherm interval: 2 °C · cards: model values at the administrative centres',
                src=lambda res, run, made: f"Weather data: ECMWF Open Data, ECMWF IFS model, {res} grid · run {run.day} {MON['en'][run.month - 1]} {run:%H:%M} UTC · updated {made.day} {MON['en'][made.month - 1]} {made:%H:%M} (UTC+5)",
                geo='Borders: geoBoundaries (CC BY 4.0), Natural Earth · water: Natural Earth · relief: AWS Terrain Tiles (SRTM, GMTED2010)',
                note='Prepared by Osmon from a numerical weather model; not an official forecast of Uzhydromet.',
-               km='km', north='N')}
+               km='km', north='N', upd='Updated', ftitle='Uzbekistan — current air temperature (observations)', fsrc='Observations: airport METAR reports (NOAA Aviation Weather Center, aviationweather.gov) · each card shows its observation time', fnone='no report', fnote='Observed values only, never mixed with the model. Centres without an airport show no value.')}
 
 
 def log(*a):
@@ -131,6 +131,34 @@ def dem():
     log('relief cached', Z.shape); return lon, lat, Z.astype(np.float32)
 
 
+AIRPORTS = {'tc': ('UTTT', 69.2812, 41.2579), 'sa': ('UTSS', 66.9838, 39.7005), 'bu': ('UTSB', 64.4833, 39.7750), 'qq': ('UTNN', 59.6233, 42.4884),
+            'xo': ('UTNU', 60.6417, 41.5843), 'su': ('UTST', 67.3100, 37.2867), 'qa': ('UTSL', 65.9215, 38.8336), 'na': ('UTFN', 71.5567, 40.9846),
+            'fe': ('UTFF', 71.7450, 40.3588), 'an': ('UTKA', 72.2940, 40.7277), 'nv': ('UTSA', 65.1708, 40.1172)}
+# Tashkent region (Nurafshon), Syrdarya (Gulistan) and Jizzakh have no airport with METAR: their cards say so, nothing is borrowed
+
+
+def metar(now):
+    """the latest METAR of each airport, not older than 90 minutes (NOAA Aviation Weather Center data API)"""
+    import requests
+    ids = ','.join(a[0] for a in AIRPORTS.values()); last = None
+    for k in range(4):
+        try:
+            r = requests.get('https://aviationweather.gov/api/data/metar', params=dict(ids=ids, format='json', hours=3), timeout=60, headers={'user-agent': 'osmon-ob-havo'})
+            if r.ok: break
+        except Exception as ex: last = ex
+        time.sleep(20 * (k + 1))
+    else: raise RuntimeError(f'METAR not available: {last!r}')
+    best = {}
+    for m in r.json():
+        t = dt.datetime.fromtimestamp(m['obsTime'], dt.timezone.utc).replace(tzinfo=None)
+        if m.get('temp') is None or now - t > dt.timedelta(minutes=90): continue
+        if m['icaoId'] not in best or t > best[m['icaoId']]['time']: best[m['icaoId']] = dict(t=float(m['temp']), time=t, icao=m['icaoId'])
+    out = {}
+    for k, (icao, lo, la) in AIRPORTS.items():
+        if icao in best: out[k] = dict(best[icao], lon=lo, lat=la)
+    return out
+
+
 def bilinear(lon, lat, v, lo, la):
     i = np.interp(la, lat, np.arange(len(lat))); j = np.interp(lo, lon, np.arange(len(lon)))
     i0, j0 = int(i), int(j); di, dj = i - i0, j - j0
@@ -151,7 +179,7 @@ def logo_png():
     return np.asarray(Image.open(buf).convert('RGBA'))
 
 
-def draw(F, L, out, relief, made):
+def draw(F, L, out, relief, made, obs=None):
     import matplotlib; matplotlib.use('Agg')
     import matplotlib.pyplot as plt, matplotlib.patheffects as pe
     from matplotlib.colors import ListedColormap, BoundaryNorm
@@ -171,12 +199,14 @@ def draw(F, L, out, relief, made):
     for sp in ax.spines.values(): sp.set_edgecolor('#9AAABB'); sp.set_linewidth(1.0)
     # the field: the fixed 2 °C classes; 2× cubic refinement for smooth class outlines
     lon, lat, T = F['lon'], F['lat'], F['t']; fin = np.isfinite(T)
+    if obs is not None: ax.set_facecolor('#EEF2F6')
     Tz = zoom(np.where(fin, T, np.nanmean(T)), 2, order=3); Fm = zoom(fin.astype(np.float32), 2, order=1) > 0.5; Tz = np.where(Fm, Tz, np.nan)
     lonz, latz = np.linspace(lon[0], lon[-1], Tz.shape[1]), np.linspace(lat[0], lat[-1], Tz.shape[0])
     cm = ListedColormap(R.THEX); nm = BoundaryNorm(R.TLEV, cm.N)
-    ax.contourf(lonz, latz, Tz, levels=R.TLEV, cmap=cm, norm=nm, transform=PC, zorder=1, antialiased=True)
-    ax.contour(lonz, latz, Tz, levels=[v for v in R.TLEV[1:-1] if v != 0], colors='#22374B', linewidths=0.4, alpha=0.30, transform=PC, zorder=1.2)
-    ax.contour(lonz, latz, Tz, levels=[0], colors='#14233A', linewidths=1.6, linestyles=[(0, (5, 3))], transform=PC, zorder=1.3)
+    if obs is None: ax.contourf(lonz, latz, Tz, levels=R.TLEV, cmap=cm, norm=nm, transform=PC, zorder=1, antialiased=True)
+    if obs is None:
+        ax.contour(lonz, latz, Tz, levels=[v for v in R.TLEV[1:-1] if v != 0], colors='#22374B', linewidths=0.4, alpha=0.30, transform=PC, zorder=1.2)
+        ax.contour(lonz, latz, Tz, levels=[0], colors='#14233A', linewidths=1.6, linestyles=[(0, (5, 3))], transform=PC, zorder=1.3)
     # the relief: hillshade — shadows darken, sunny slopes lighten, the flat lowlands untouched
     if relief is not None:
         from matplotlib.colors import LightSource
@@ -207,45 +237,22 @@ def draw(F, L, out, relief, made):
         ax.text(lo, la, nm_[L], transform=PC, fontsize=19, fontweight='bold', color='#33485C', ha='center', va='center', path_effects=halo, zorder=6, alpha=0.9)
     for (lo, la), nm_ in WATER:
         ax.text(lo, la, nm_[L], transform=PC, fontsize=14, style='italic', color='#2B6A92', ha='center', va='center', path_effects=halo, zorder=6)
-    # the 14 cards: placed without overlaps, a thin leader line from the dot
+    # the 14 cards: placed OFF Uzbekistan where they can be (over the neighbours, the seas, the margins), close to their dot, never over
+    # another card, dot, leader or country name; a thin leader line from the dot (the owner, 24.12.2026: «названия не должны закрывать карту»)
     fig.canvas.draw()
     def to_px(lo, la):
         x, y = P.transform_point(lo, la, PC); return ax.transData.transform((x, y))
+    items = []
+    for k, lo, la, nm_ in TERR:
+        terr, city = nm_[L]
+        if obs is None: items.append(dict(k=k, lo=lo, la=la, terr=terr, city=city, v=bilinear(lon, lat, T, lo, la)))
+        else:
+            o = obs.get(k)
+            if o: items.append(dict(k=k, lo=o['lon'], la=o['lat'], terr=terr, city=city, v=o['t'], sub=f"METAR {o['icao']} · {(o['time'] + dt.timedelta(hours=5)):%H:%M}"))
+            else: items.append(dict(k=k, lo=lo, la=la, terr=terr, city=city, v=None, tv=None, sub=X['fnone']))
+    vals = {it['k']: (round(it['v'], 1) if it['v'] is not None else None) for it in items}
+    place_cards(fig, ax, P, PC, to_px, items, B, L)
     a0 = ax.get_window_extent(); AX = (a0.x0 + 14, a0.y0 + 14, a0.x1 - 14, a0.y1 - 14)
-    pts = [(k, *to_px(lo, la), lo, la, nm_) for k, lo, la, nm_ in TERR]
-    taken = [(px - 7, py - 7, px + 7, py + 7) for _, px, py, *_ in pts]
-    for (lo, la), nm_ in COUNTRIES: px, py = to_px(lo, la); taken.append((px - 130, py - 16, px + 130, py + 16))
-    def free(b): return AX[0] <= b[0] and b[2] <= AX[2] and AX[1] <= b[1] and b[3] <= AX[3] and not any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in taken)
-    order = sorted(range(len(pts)), key=lambda i: -sum(1 for j in range(len(pts)) if j != i and math.hypot(pts[i][1] - pts[j][1], pts[i][2] - pts[j][2]) < 260))
-    vals = {}
-    for i in order:
-        k, px, py, lo, la, nm_ = pts[i]; terr, city = nm_[L]; v = bilinear(lon, lat, T, lo, la); vals[k] = round(v, 1)
-        tv = int(round(v)); ts = ('+' if tv > 0 else '−' if tv < 0 else '') + f'{abs(tv)}°'
-        line2 = f'{city}  {ts}'
-        w_ = max(len(terr) * 9.2, len(city) * 15.5 + len(ts) * 16 + 30) + 26; h_ = 66
-        best = None
-        for r in (70, 110, 150, 200, 250, 310):
-            for ang in range(0, 360, 20):
-                ox = px + r * math.cos(math.radians(ang)); oy = py + r * math.sin(math.radians(ang))
-                bx0 = ox - w_ / 2 if abs(math.cos(math.radians(ang))) < 0.35 else (ox if math.cos(math.radians(ang)) > 0 else ox - w_)
-                by0 = oy - h_ / 2
-                b = (bx0, by0, bx0 + w_, by0 + h_)
-                if free(b): best = b; break
-            if best: break
-        if best is None: log('no free place for', k); continue
-        taken.append((best[0] - 6, best[1] - 6, best[2] + 6, best[3] + 6))
-        inv = fig.transFigure.inverted()
-        (fx0, fy0), (fx1, fy1) = inv.transform((best[0], best[1])), inv.transform((best[2], best[3]))
-        ex = min(max(px, best[0]), best[2]); ey = min(max(py, best[1]), best[3])
-        (lx0, ly0), (lx1, ly1) = inv.transform((px, py)), inv.transform((ex, ey))
-        fig.add_artist(matplotlib.lines.Line2D([lx0, lx1], [ly0, ly1], color='#14233A', lw=1.1, zorder=20))
-        fig.add_artist(FancyBboxPatch((fx0, fy0), fx1 - fx0, fy1 - fy0, boxstyle='round,pad=0,rounding_size=0.004', fc='white', ec='#C3CEDA', lw=1.2, zorder=21))
-        fig.text(fx0 + 12 / WPX, fy1 - 22 / HPX, terr, fontsize=12.5, color='#4A5D70', zorder=22)
-        col = '#1F5FA8' if tv < 0 else '#C2531B' if tv > 0 else '#3A4A5C'
-        t1 = fig.text(fx0 + 12 / WPX, fy0 + 14 / HPX, city, fontsize=20, fontweight='bold', color='#0F2238', zorder=22)
-        fig.canvas.draw(); bb = t1.get_window_extent()
-        fig.text(inv.transform((bb.x1 + 14, 0))[0], fy0 + 14 / HPX, ts, fontsize=20, fontweight='bold', color=col, zorder=22)
-        ax.plot([lo], [la], 'o', ms=8, mfc='#0F2238', mec='white', mew=1.8, transform=PC, zorder=7)
     # north arrow and scale bar (km, measured in the projection at the bar's latitude)
     nx, ny = AX[0] + 70, AX[3] - 130; inv = fig.transFigure.inverted()
     (ax0, ay0), (ax1, ay1) = inv.transform((nx, ny)), inv.transform((nx, ny + 70))
@@ -263,9 +270,16 @@ def draw(F, L, out, relief, made):
     # header
     vl = F['valid'] + dt.timedelta(hours=5)
     fig.text(60 / WPX, 1 - 70 / HPX, X['kicker'], fontsize=20, fontweight='bold', color='#1E6F8C')
-    fig.text(60 / WPX, 1 - 150 / HPX, X['title'], fontsize=46, fontweight='bold', color='#0F2238')
-    fig.text(60 / WPX, 1 - 210 / HPX, f"{X['date'](vl)} · {vl:%H:%M} (UTC+5) · {X['h2']}", fontsize=24, color='#3A5068')
+    fig.text(60 / WPX, 1 - 150 / HPX, X['ftitle'] if obs is not None else X['title'], fontsize=46, fontweight='bold', color='#0F2238')
+    fig.text(60 / WPX, 1 - 210 / HPX, f"{X['date'](vl)} · {vl:%H:%M} (UTC+5)" + ('' if obs is not None else f" · {X['h2']}"), fontsize=24, color='#3A5068')
     lg = logo_png(); fig.figimage(lg, xo=WPX - 60 - lg.shape[1] + 30, yo=HPX - 40 - lg.shape[0], zorder=30)
+    mm = MON[L][made.month - 1]; ms = f"{made.day}-{mm}" if L == 'uz' else f"{made.day} {mm}"   # the update time, on the picture itself
+    fig.text((WPX - 60) / WPX, 1 - 240 / HPX, f"{X['upd']}: {ms}, {made:%H:%M} (UTC+5)", fontsize=21, fontweight='bold', color='#1E6F8C', ha='right')
+    if obs is not None:   # the observation map: no colour scale (nothing is filled), its own source lines
+        fig.text(60 / WPX, 120 / HPX, X['fsrc'], fontsize=16, color='#3A5068'); fig.text(60 / WPX, 80 / HPX, X['geo'], fontsize=16, color='#3A5068')
+        fig.text(60 / WPX, 38 / HPX, X['fnote'], fontsize=16, fontweight='bold', color='#3A5068')
+        fig.text((WPX - 60) / WPX, 38 / HPX, '@osmon_obhavo · @ObHavo_ECMWF_bot', fontsize=16, color='#3A5068', ha='right')
+        fig.savefig(out, dpi=DPI, facecolor=fig.get_facecolor()); plt.close(fig); return vals
     # the legend: the classes of the map's own range, pointed ends, values at the class edges
     lo_ = max(-40, 2 * math.floor(np.nanmin(T[(lat[:, None] > VIEW[1]) & (lat[:, None] < VIEW[3]) & (lon[None, :] > VIEW[0]) & (lon[None, :] < VIEW[2])]) / 2) - 2)
     hi_ = min(50, 2 * math.ceil(np.nanmax(T[(lat[:, None] > VIEW[1]) & (lat[:, None] < VIEW[3]) & (lon[None, :] > VIEW[0]) & (lon[None, :] < VIEW[2])]) / 2) + 2)
@@ -298,11 +312,78 @@ def draw(F, L, out, relief, made):
     return vals
 
 
+def place_cards(fig, ax, P, PC, to_px, items, B, L, obs=False):
+    """the cards with a cost search: distance from the dot + a heavy price for covering Uzbekistan + no overlaps, no crossing leaders"""
+    import matplotlib
+    from matplotlib.patches import FancyBboxPatch
+    from matplotlib.font_manager import FontProperties
+    from matplotlib.textpath import TextPath
+    from shapely.geometry import Polygon as SP, box as SB, LineString
+    from shapely.ops import unary_union
+    a0 = ax.get_window_extent(); AX = (a0.x0 + 16, a0.y0 + 16, a0.x1 - 16, a0.y1 - 16)
+    uz = unary_union([SP([to_px(lo, la) for lo, la in ring]).buffer(0) for ring in B['uz'] if len(ring) > 3]).buffer(6)
+    obst = []
+    for it in items:
+        it['px'], it['py'] = to_px(it['lo'], it['la']); obst.append(SB(it['px'] - 9, it['py'] - 9, it['px'] + 9, it['py'] + 9))
+    for (lo, la), nm_ in COUNTRIES:
+        px, py = to_px(lo, la); w = len(nm_[L]) * 8.5 + 20; obst.append(SB(px - w, py - 18, px + w, py + 18))
+    fb = FontProperties(family='Inter', weight='bold', size=20); fs = FontProperties(family='Inter', size=12.5)
+    def tw(t, fp): return TextPath((0, 0), t, prop=fp).get_extents().width * 100 / 72
+    for it in items:
+        tv = it.get('tv', int(round(it['v'])) if it['v'] is not None else None)
+        it['ts'] = '—' if tv is None else ('+' if tv > 0 else '−' if tv < 0 else '') + f'{abs(tv)}°'
+        it['col'] = '#5A6B7C' if tv is None else '#1F5FA8' if tv < 0 else '#C2531B' if tv > 0 else '#3A4A5C'
+        it['w'] = max(tw(it['terr'], fs), tw(it['city'], fb) + 18 + tw(it['ts'], fb)) + 28; it['h'] = 68 + (20 if it.get('sub') else 0)
+    # the crowded dots first: they need the free space most
+    order = sorted(items, key=lambda it: -sum(1 for o in items if o is not it and math.hypot(it['px'] - o['px'], it['py'] - o['py']) < 300))
+    cards, leaders = [], []
+    for it in order:
+        best = None
+        for r in range(70, 820, 22):
+            for ang in range(0, 360, 12):
+                c_, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang)); ox, oy = it['px'] + r * c_, it['py'] + r * s_
+                x0 = ox - it['w'] / 2 if abs(c_) < 0.35 else (ox if c_ > 0 else ox - it['w']); y0 = oy - it['h'] / 2
+                bx = SB(x0, y0, x0 + it['w'], y0 + it['h'])
+                if x0 < AX[0] or y0 < AX[1] or x0 + it['w'] > AX[2] or y0 + it['h'] > AX[3]: continue
+                if any(bx.intersects(o) for o in obst) or any(bx.buffer(8).intersects(c) for c in cards): continue
+                ex, ey = min(max(it['px'], x0), x0 + it['w']), min(max(it['py'], y0), y0 + it['h']); ld = LineString([(it['px'], it['py']), (ex, ey)])
+                if any(ld.crosses(l) for l in leaders) or any(ld.intersects(c) for c in cards): continue
+                cost = r + 3200 * bx.intersection(uz).area / bx.area
+                if best is None or cost < best[0]: best = (cost, bx, ld)
+            if best and best[0] < r: break          # nothing nearer can be cheaper
+        if best is None: log('no free place for', it['k']); continue
+        _, bx, ld = best; cards.append(bx); leaders.append(ld); it['box'] = bx.bounds; it['lead'] = list(ld.coords)
+    inv = fig.transFigure.inverted(); W_, H_ = fig.bbox.width, fig.bbox.height
+    for it in items:
+        if 'box' not in it: continue
+        x0, y0, x1, y1 = it['box']; (fx0, fy0), (fx1, fy1) = inv.transform((x0, y0)), inv.transform((x1, y1))
+        (lx0, ly0), (lx1, ly1) = inv.transform(it['lead'][0]), inv.transform(it['lead'][1])
+        fig.add_artist(matplotlib.lines.Line2D([lx0, lx1], [ly0, ly1], color='#14233A', lw=1.2, zorder=20))
+        fig.add_artist(FancyBboxPatch((fx0, fy0), fx1 - fx0, fy1 - fy0, boxstyle='round,pad=0,rounding_size=0.004', fc='white', ec='#C3CEDA', lw=1.2, zorder=21))
+        fig.text(fx0 + 14 / W_, fy1 - 24 / H_, it['terr'], fontproperties=fs, color='#4A5D70', zorder=22)
+        fig.text(fx0 + 14 / W_, fy0 + (16 + (20 if it.get('sub') else 0)) / H_, it['city'], fontproperties=fb, color='#0F2238', zorder=22)
+        fig.text(fx1 - 14 / W_, fy0 + (16 + (20 if it.get('sub') else 0)) / H_, it['ts'], fontproperties=fb, color=it['col'], zorder=22, ha='right')
+        if it.get('sub'): fig.text(fx0 + 14 / W_, fy0 + 12 / H_, it['sub'], fontsize=11.5, color='#6A7B8C', zorder=22)
+        ax.plot([it['lo']], [it['la']], 'o', ms=8, mfc='#0F2238', mec='white', mew=1.8, transform=PC, zorder=7)
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--valid', default=''); ap.add_argument('--fields', default='')
-    ap.add_argument('--langs', default='uz,ru,en'); a = ap.parse_args()
+    ap.add_argument('--langs', default='uz,ru,en'); ap.add_argument('--fact', action='store_true', help='the observation map (METAR)'); a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    if a.fact:   # the observed temperatures: nothing from the model on this picture
+        obs = metar(now)
+        if len(obs) < 5: raise SystemExit(f'only {len(obs)} airports reported in the last 90 minutes: no map (the last good one stays)')
+        tmax = max(o['time'] for o in obs.values()); F = dict(lon=np.arange(BOX[0], BOX[2] + 0.5, 1.0), lat=np.arange(BOX[1], BOX[3] + 0.5, 1.0), valid=tmax)
+        F['t'] = np.zeros((len(F['lat']), len(F['lon'])), np.float32)
+        try: relief = dem()
+        except Exception as ex: relief = None; log('relief not available:', repr(ex)[:160])
+        made = now + dt.timedelta(hours=5)
+        for L in a.langs.split(','): draw(F, L, out / f'fact_{L}.png', relief, made, obs=obs); log('fact map', L)
+        json.dump(dict(obs={k: dict(t=o['t'], icao=o['icao'], time=f"{o['time']:%Y-%m-%dT%H:%MZ}") for k, o in obs.items()}, valid=f'{tmax:%Y-%m-%dT%H:%MZ}',
+                       made=f'{now:%Y-%m-%dT%H:%MZ}'), open(out / 'fact_meta.json', 'w'), ensure_ascii=False, indent=1)
+        return
     valid = dt.datetime.fromisoformat(a.valid) if a.valid else (now + dt.timedelta(minutes=90)).replace(minute=0, second=0, microsecond=0)
     if not a.valid: valid -= dt.timedelta(hours=valid.hour % 3)          # the 3-hourly step nearest to now
     if a.fields:

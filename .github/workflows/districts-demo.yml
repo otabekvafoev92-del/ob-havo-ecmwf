@@ -17,6 +17,7 @@ jobs:
           timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || true
           pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj shapely cartopy
           python3 -u tools/tempmap/make.py out
+          python3 -u tools/tempmap/make.py out --fact || echo 'no METAR map'
           mkdir -p out/cache && cp tools/tempmap/cache/dem.npz out/cache/ 2>/dev/null || true
           cd out && git init -q && git checkout -q -b tempmap-out && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "temperature map demo $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tempmap-out
