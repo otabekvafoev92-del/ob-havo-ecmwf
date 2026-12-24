@@ -11,6 +11,7 @@ import datetime as dt, json, os, pathlib, subprocess, sys, time, urllib.request
 R = pathlib.Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R / 'ecmwf'), str(R / 'osmon')]
 LAYERS, PERIODS, LANGS = ['temp', 'precip', 'cloud'], ['72h', '7d', '14d'], ['uz']   # Uzbek films only (the owner, 24.12.2026)
 SECONDS = {'72h': 25.0, '7d': 31.7, '14d': 46.0}
+FILMS = [(k, p) for k in LAYERS for p in PERIODS] + [('fog', '72h')]   # 10 Uzbek films: 3 layers × 3 periods + fog 72 h
 LIVE = 'https://raw.githubusercontent.com/{}/radar-live/uz/video.json'
 
 
@@ -65,8 +66,8 @@ def validate(d):
     d = pathlib.Path(d); bad = []
     J = json.load(open(d / 'video.json')); films = {(f['kind'], f['per']): f for f in J['films']}
     exp_grid = {'0p1': 0.1, '0p25': 0.25}.get(J['res'])
-    for k in LAYERS:
-        for per in PERIODS:
+    for k, per in FILMS:
+        if True:
             f = films.get((k, per))
             if not f: bad.append(f'{k} {per}: no record'); continue
             if f['steps'] != f['want']: bad.append(f'{k} {per}: {f["steps"]} of {f["want"]} model steps')
@@ -85,10 +86,10 @@ def validate(d):
                 au = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', str(p)], capture_output=True, text=True).stdout.strip()
                 if au != 'aac': bad.append(f'{p.name}: no sound track')
                 if abs(sec - SECONDS[per]) > 0.6: bad.append(f'{p.name}: {sec:.1f} s instead of {SECONDS[per]} s')
-    print(f'run {J["run"]} {J["res"]}: {len(LAYERS) * len(PERIODS) * len(LANGS)} films checked', flush=True)
+    print(f'run {J["run"]} {J["res"]}: {len(FILMS) * len(LANGS)} films checked', flush=True)
     for b in bad: print('FAIL', b, flush=True)
     if bad: sys.exit(1)
-    print(f'all {len(LAYERS) * len(PERIODS) * len(LANGS)} films correct', flush=True)
+    print(f'all {len(FILMS) * len(LANGS)} films correct', flush=True)
 
 
 if __name__ == '__main__':

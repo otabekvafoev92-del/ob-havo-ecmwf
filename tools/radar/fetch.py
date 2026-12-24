@@ -11,7 +11,7 @@ import numpy as np
 R = pathlib.Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R / 'ecmwf'), str(R / 'osmon')]
 import ifs, data
 
-WANT = ['tp', 'sf', 'tcc', 'ptype', 'cp', 'mucape', '2t', '10u', '10v']   # 10 m wind: the sound
+WANT = ['tp', 'sf', 'tcc', 'ptype', 'cp', 'mucape', '2t', '10u', '10v', '2d']   # 2d: the fog film's calculated visibility   # 10 m wind: the sound
 
 
 def decode(msg, box):
