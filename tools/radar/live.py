@@ -82,6 +82,8 @@ def validate(d):
                 s, sec = probe(p)
                 if (s['codec_name'], s['width'], s['height'], s['r_frame_rate'], s['pix_fmt']) != ('h264', 1920, 1080, '30/1', 'yuv420p'):
                     bad.append(f'{p.name}: {s}')
+                au = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', str(p)], capture_output=True, text=True).stdout.strip()
+                if au != 'aac': bad.append(f'{p.name}: no sound track')
                 if abs(sec - SECONDS[per]) > 0.6: bad.append(f'{p.name}: {sec:.1f} s instead of {SECONDS[per]} s')
     print(f'run {J["run"]} {J["res"]}: {len(LAYERS) * len(PERIODS) * len(LANGS)} films checked', flush=True)
     for b in bad: print('FAIL', b, flush=True)

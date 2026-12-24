@@ -491,6 +491,29 @@ def paste(im, rgba, x, y):
 
 
 # ── one video ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+def weather_levels(Dz, steps, ends, h, UZm, have):
+    """one dict per real step for the sound: rain 0…1 (how much of Uzbekistan gets precipitation and how heavy), snow (most of it
+    falls as snow), storm (a convective cell over Uzbekistan), wind 0…1 (the strongest tenth of 10 m wind over Uzbekistan)"""
+    out = []
+    for s in ends:
+        i, j = steps.index(s), steps.index(s - h)
+        v = np.nan_to_num((Dz['tp'][i] - Dz['tp'][j]) * 1000.0)[UZm] * (3.0 / h); v[v < 0] = 0            # mm per 3 h
+        wet = float(np.mean(v >= 0.2)); heavy = float(np.percentile(v, 95))
+        rain = float(np.clip(0.65 * wet / 0.35 + 0.35 * heavy / 4.0, 0, 1)) if wet > 0.02 else 0.0
+        snow = False
+        if 'sf' in have and v.sum() > 0:
+            sw = np.nan_to_num((Dz['sf'][i] - Dz['sf'][j]) * 1000.0)[UZm] * (3.0 / h); snow = bool(np.clip(sw, 0, None).sum() / v.sum() >= 0.5)
+        storm = 0.0
+        if 'cp' in have and 'mucape' in have:
+            c = np.nan_to_num((Dz['cp'][i] - Dz['cp'][j]) * 1000.0)[UZm] * (3.0 / h)
+            storm = 1.0 if np.any((c >= 0.5 * np.maximum(v, 1e-6)) & (np.nan_to_num(Dz['mucape'][i])[UZm] >= 300) & (v >= 1)) else 0.0
+        wind = 0.0
+        if '10u' in have and '10v' in have:
+            ws = np.hypot(np.nan_to_num(Dz['10u'][i]), np.nan_to_num(Dz['10v'][i]))[UZm]; wind = float(np.clip((np.percentile(ws, 90) - 2) / 10, 0, 1))
+        out.append(dict(rain=rain, snow=snow, storm=storm, wind=wind))
+    return out
+
+
 def build_steps(Dz, per, now):
     run = dt.datetime.fromisoformat(str(Dz['run']).replace('Z', '')); steps = list(map(int, Dz['steps'])); P = PER[per]; h = P['dt']
     ends = [s for s in steps if s - h in steps and run + dt.timedelta(hours=s) > now and (h == 6 and s % 6 == 0 or h == 3)]
@@ -646,6 +669,7 @@ def render_frame(job):
 
 HCACHE = {}
 CHECK = []
+sys.path.insert(0, str(HERE)); import sound as SOUND   # tools/radar/sound.py, recordings in tools/radar/sounds
 
 
 def main():
@@ -713,8 +737,14 @@ def main():
             jobs = []
             for f in range(nf):
                 pos = min(n - 1, f / FPS / hold); k = min(n - 1, int(pos)); jobs.append((k, pos - k if k < n - 1 else 0.0))
+            # the weather sound (the owner, 24.12.2026): rain, wet snow / snow, thunder and wind over Uzbekistan at each real step, the same
+            # for both languages; between the steps the levels glide like the picture
+            snd = weather_levels(Dz, steps, ends, h, UZm, have)
+            levels = [{key: (snd[k][key] * (1 - q) + snd[min(k + 1, n - 1)][key] * q) if key != 'snow' else snd[k if q < 0.5 else min(k + 1, n - 1)][key]
+                       for key in snd[k]} for k, q in jobs]
+            wav = out / f'{kind}_{per}.wav'; SOUND.track(levels, 1 / FPS, wav, seed=hash((kind, per)) % 1000, mode='radar')
             procs = {L: subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                                          '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', '25', '-g', '60', '-maxrate', f'{int(17.5e6 * 8 / total)}', '-bufsize', f'{int(17.5e6 * 8 / total * 2)}',
+                                          '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', '25', '-g', '60', '-maxrate', f'{int(16.5e6 * 8 / total)}', '-bufsize', f'{int(16.5e6 * 8 / total * 2)}',
                                           '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out / f'{kind}_{per}_{L}.part.mp4')], stdin=subprocess.PIPE) for L in langs}
             checks = {0, nf // 4, nf // 2, (3 * nf) // 4, nf - 1}
             with mp.get_context('fork').Pool(a.workers) as pool:
@@ -727,11 +757,13 @@ def main():
                 procs[L].stdin.close()
                 if procs[L].wait() != 0: raise RuntimeError('ffmpeg failed')
                 os.replace(out / f'{kind}_{per}_{L}.part.mp4', out / f'{kind}_{per}_{L}.mp4')
+                SOUND.mux(out / f'{kind}_{per}_{L}.mp4', wav, keep=True)
+            wav.unlink()
             for L in langs:   # Telegram takes a video by URL only under 20 MB: a heavier film is encoded once more, a little stronger
                 f_ = out / f'{kind}_{per}_{L}.mp4'; crf = 25
                 while f_.stat().st_size > 19.0e6 and crf < 33:
                     crf += 2; tmp = f_.with_name(f_.stem + '.tmp.mp4')
-                    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(f_), '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', str(crf), '-g', '60',
+                    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(f_), '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', str(crf), '-g', '60', '-c:a', 'copy',
                                     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(tmp)], check=True); tmp.replace(f_)
                     print('re-encoded', f_.name, 'crf', crf, f'{f_.stat().st_size / 1e6:.1f} MB', flush=True)
             gaps = [(frames[i + 1][1] - frames[i][1]).total_seconds() / 3600 for i in range(n - 1)]
