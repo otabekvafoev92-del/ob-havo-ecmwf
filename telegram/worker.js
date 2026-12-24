@@ -20,6 +20,7 @@ export const TERR = ['uz', 'world', 'europe', 'asia'];
 export const LAYERS = ['temp', 'precip', 'wind'];
 export const PERIODS = ['72h', '7d', '14d'];
 export const WLAYERS = ['temp', 'precip', 'cloud'];
+export const ULAYERS = ['temp', 'precip', 'cloud'];   // the Uzbekistan films
 export const CHAN = -1005868797289;
 export const CHAN_USER = 'osmon_obhavo';
 export const BOT_USER = 'ObHavo_ECMWF_bot';
@@ -27,6 +28,8 @@ const TZ = 5;
 
 export const FILES = {
   video: (terr, layer, per, L) => `${RAW}/video/${terr}/${layer}_${per}_${L}.mp4`,
+  film: (layer, per, L) => `${RAW}/radar-live/uz/${layer}_${per}_${L}.mp4`,   // Uzbekistan: temperature, precipitation, cloud (tools/radar, radar.yml)
+  filmMeta: () => `${RAW}/radar-live/uz/video.json`,
   week: (terr, layer, monday, L) => `${RAW}/week/${terr}/${layer}_${monday}_${L}.png`,
   short: L => `${RAW}/short/short_${L}.mp4`,
   shortMeta: () => `${RAW}/short/short.json`,
@@ -46,7 +49,7 @@ export const T = {
   uz: {
     hello: n => `🌤 <b>Osmon ob-havo</b> · bosh menyu\n${n ? esc(n) + ', b' : 'B'}o‘limni tanlang:`, terr: { uz: '🇺🇿 O‘zbekiston', world: '🌍 Butun dunyo', europe: '🌍 Yevropa', asia: '🌏 Osiyo' }, tnow: '🌡 Hozirgi havo harorati',
     layer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in va bulutlilik', wind: '💨 Shamol' }, weekly: '📅 Haftalik xaritalar', wk: '📅 Haftalik prognoz', wlayer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in', cloud: '☁️ Bulutlilik' },
-    per: { '72h': '🎬 72 soat', '7d': '🎬 7 kun', '14d': '🎬 14 kun' }, back: '⬅️ Orqaga', home: '🏠 Bosh menyu', today: '🌤 Bugungi ob-havo', lang: '🌐 Til · Язык',
+    per: { '72h': '🎬 72 soatlik prognoz', '7d': '🎬 7 kunlik prognoz', '14d': '🎬 14 kunlik prognoz' }, back: '⬅️ Orqaga', home: '🏠 Bosh menyu', today: '🌤 Bugungi ob-havo', lang: '🌐 Til · Язык',
     pickLayer: 'Nimani ko‘rsatay?', pickPer: 'Davrni tanlang:', pickW: 'Kalendar hafta (dushanba–yakshanba):', pickLang: 'Tilni tanlang:', langSet: '✅ Til: O‘zbekcha',
     none: '⏳ Bu prognoz hozircha tayyor emas. Birozdan keyin urinib ko‘ring.', week: 'Hafta', vcap: 'Video', src: 'ECMWF IFS · @osmon_obhavo',
     fog: '🌫 Tuman va ko‘rinish', mtn: '🏔 Tog‘larda ob-havo',
@@ -67,7 +70,7 @@ export const T = {
   ru: {
     hello: n => `🌤 <b>Osmon ob-havo</b> · главное меню\n${n ? esc(n) + ', в' : 'В'}ыберите раздел:`, terr: { uz: '🇺🇿 Узбекистан', world: '🌍 Весь мир', europe: '🌍 Европа', asia: '🌏 Азия' }, tnow: '🌡 Текущая температура',
     layer: { temp: '🌡 Температура', precip: '🌧 Осадки и облачность', wind: '💨 Ветер' }, weekly: '📅 Недельные карты', wk: '📅 Прогноз на неделю', wlayer: { temp: '🌡 Температура', precip: '🌧 Осадки', cloud: '☁️ Облачность' },
-    per: { '72h': '🎬 72 часа', '7d': '🎬 7 дней', '14d': '🎬 14 дней' }, back: '⬅️ Назад', home: '🏠 Главное меню', today: '🌤 Погода сегодня', lang: '🌐 Til · Язык',
+    per: { '72h': '🎬 Прогноз на 72 часа', '7d': '🎬 Прогноз на 7 дней', '14d': '🎬 Прогноз на 14 дней' }, back: '⬅️ Назад', home: '🏠 Главное меню', today: '🌤 Погода сегодня', lang: '🌐 Til · Язык',
     pickLayer: 'Что показать?', pickPer: 'Выберите период:', pickW: 'Календарная неделя (понедельник–воскресенье):', pickLang: 'Выберите язык:', langSet: '✅ Язык: русский',
     none: '⏳ Этот прогноз пока не готов. Попробуйте чуть позже.', week: 'Неделя', vcap: 'Видео', src: 'ECMWF IFS · @osmon_obhavo',
     fog: '🌫 Туман и видимость', mtn: '🏔 Погода в горах',
@@ -144,11 +147,11 @@ export function menu(L, kind, terr, layer, o = {}) {
     [b(X.m.settings, `S:${L}`), b(X.m.about, `I:${L}`)], ...(o.admin ? [[b(X.m.admin, 'A:home')]] : [])] };
   if (kind === 'terr') return terr === 'uz'
     ? { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [[b(X.tnow, `Tn:${L}`)], [b(X.today, `n:${L}`)], [b(X.wk, `k:${L}`)], [b(X.fog, `f:${L}`), b(X.mtn, `m:${L}`)],
-      [b(X.layer.temp, `l:${L}:${terr}:temp`), b(X.layer.precip, `l:${L}:${terr}:precip`)], [b(X.layer.wind, `l:${L}:${terr}:wind`)], nav(L, `h:${L}`)] }
+      [b(X.wlayer.temp, `l:${L}:${terr}:temp`), b(X.wlayer.precip, `l:${L}:${terr}:precip`)], [b(X.wlayer.cloud, `l:${L}:${terr}:cloud`), b(X.layer.wind, `l:${L}:${terr}:wind`)], nav(L, `h:${L}`)] }
     : { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [
       [b(X.layer.temp, `l:${L}:${terr}:temp`), b(X.layer.precip, `l:${L}:${terr}:precip`)],
       [b(X.layer.wind, `l:${L}:${terr}:wind`), b(X.weekly, `w:${L}:${terr}`)], nav(L, `h:${L}`)] };
-  if (kind === 'layer') return { text: `<b>${X.terr[terr]} · ${X.layer[layer]}</b>\n${X.pickPer}`, kb: [[b(X.per['72h'], `v:${L}:${terr}:${layer}:72h`)],
+  if (kind === 'layer') return { text: `<b>${X.terr[terr]} · ${(terr === 'uz' && ULAYERS.includes(layer) ? X.wlayer : X.layer)[layer]}</b>\n${X.pickPer}`, kb: [[b(X.per['72h'], `v:${L}:${terr}:${layer}:72h`)],
     [b(X.per['7d'], `v:${L}:${terr}:${layer}:7d`), b(X.per['14d'], `v:${L}:${terr}:${layer}:14d`)], nav(L, `t:${L}:${terr}`)] };
   if (kind === 'week') { const w = calWeek(); return { text: `<b>${X.terr[terr]} · ${X.weekly}</b>\n${X.pickW}\n📅 ${w.label}`,
     kb: [[b(X.wlayer.temp, `p:${L}:${terr}:temp`), b(X.wlayer.precip, `p:${L}:${terr}:precip`)], nav(L, `t:${L}:${terr}`)] }; }
@@ -252,6 +255,15 @@ async function show(env, chat, L, m, edit) {
   const body = { chat_id: chat, text: m.text, parse_mode: 'HTML', reply_markup: { inline_keyboard: m.kb }, disable_web_page_preview: true };
   if (edit) { const r = await tg(env, 'editMessageText', { ...body, message_id: edit }); if (r.ok || /not modified/.test(r.description || '')) return r; }
   return tg(env, 'sendMessage', body);
+}
+// the caption of a film: what it is, the model and ITS run (a failed rebuild keeps the previous films, so the date is always the films' own)
+export function filmCaption(L, layer, per, M) {
+  const X = T[L], head = `<b>${X.terr.uz} · ${X.wlayer[layer].replace(/^\S+\s/, '')} · ${X.per[per].replace('🎬 ', '')}</b>`;
+  if (!M || !M.run) return `${head}\n<i>${X.src}</i>`;
+  const r = Date.parse(M.run), d = new Date(r), res = M.res === '0p25' ? '0,25°' : '0,1°';
+  const run = L === 'ru' ? `прогон ${d.getUTCDate()} ${DATE.ru[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, '0')} UTC`
+    : `hisob ${d.getUTCDate()}-${DATE.uz[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, '0')} UTC`;
+  return `${head}\n<i>ECMWF IFS ${res} · ${run}</i>\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}`;
 }
 async function media(env, chat, L, kind, url, caption, back, ver) {
   const X = T[L], kb = { inline_keyboard: [nav(L, back)] }, m = kind === 'photo' ? 'sendPhoto' : 'sendVideo', extra = kind === 'video' ? { supports_streaming: true } : {};
@@ -1338,7 +1350,7 @@ export async function onCallback(env, cb, answered = false) {
       if (a !== 'ok') return go(menu(L, 'gate', null, null, { note: a === 'paused' ? X.paused : a === 'err' ? X.gateErr : '' })); }
     if (k === 'h') return go(await mainFor(env, chat, L, cb.from));
     if (k === 't') return go(menu(L, 'terr', terr));
-    if (k === 'l' && LAYERS.includes(p[3])) return go(menu(L, 'layer', terr, p[3]));
+    if (k === 'l' && (LAYERS.includes(p[3]) || (terr === 'uz' && ULAYERS.includes(p[3])))) return go(menu(L, 'layer', terr, p[3]));
     if (k === 'Tn') {   // the latest temperature map (all its information is on the picture: no caption, no technical message)
       // ONE map (the owner, 24.12.2026): the model field as the colour, the stations' observed temperatures as the numbers; while no
       // observation map of the last 4 hours exists, the model map
@@ -1348,6 +1360,11 @@ export async function onCallback(env, cb, answered = false) {
       return media(env, chat, L, 'photo', FILES.tempNow(L), '', `t:${L}:uz`, M ? `${M.run}_${M.valid}` : undefined);
     }
     if (k === 'w') return go(menu(L, 'week', terr));
+    if (k === 'v' && terr === 'uz' && ULAYERS.includes(p[3]) && PERIODS.includes(p[4])) {   // the Osmon films: the last correct set and its run
+      tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
+      const M = await getJson(FILES.filmMeta());
+      return media(env, chat, L, 'video', FILES.film(p[3], p[4], L), filmCaption(L, p[3], p[4], M), `l:${L}:${terr}:${p[3]}`, M ? `${M.run}_${M.made}` : undefined);
+    }
     if (k === 'v' && LAYERS.includes(p[3]) && PERIODS.includes(p[4])) {
       tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_video' });
       return media(env, chat, L, 'video', FILES.video(terr, p[3], p[4], L), `<b>${X.terr[terr]} · ${X.layer[p[3]]} · ${X.per[p[4]].replace('🎬 ', '')}</b>\n<i>${X.src}</i>`, `l:${L}:${terr}:${p[3]}`);

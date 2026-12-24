@@ -36,13 +36,22 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--box', default='44,30,86,52'); a = ap.parse_args()
     box = [float(x) for x in a.box.split(',')]; now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     run, res = data.choose(now); steps = ifs.all_steps(run); t0 = time.time()
-    idx = dict(zip(steps, ThreadPoolExecutor(8).map(lambda s: ifs._index(run, s, res), steps)))
+    def index(s):   # the open-data server sometimes drops a connection: retry, never skip a step silently
+        for k in range(6):
+            try: return ifs._index(run, s, res)
+            except Exception as ex: last = ex; time.sleep(10 * (k + 1))
+        raise last
+    idx = dict(zip(steps, ThreadPoolExecutor(4).map(index, steps)))
     have = sorted(idx[steps[1]]); print('run', run, res, '· the fields at step', steps[1], ':', ' '.join(have), flush=True)
     jobs = [(i, s, p, idx[s][p]) for i, s in enumerate(steps) for p in WANT if p in idx[s]]
     F = {}; lat = lon = None
 
     def one(j):
-        i, s, p, e = j; return i, p, decode(ifs._field(run, s, res, e), box)
+        i, s, p, e = j
+        for k in range(4):
+            try: return i, p, decode(ifs._field(run, s, res, e), box)
+            except Exception as ex: last = ex; time.sleep(10 * (k + 1))
+        raise last
     for i, p, (la, lo, v) in ThreadPoolExecutor(8).map(one, jobs):
         if p not in F: F[p] = np.full((len(steps),) + v.shape, np.nan, np.float32); lat, lon = la, lo
         F[p][i] = v

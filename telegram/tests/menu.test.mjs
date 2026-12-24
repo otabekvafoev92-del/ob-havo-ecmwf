@@ -2,14 +2,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { d1, member5 } from './d1.mjs';
-import W, { addLink, dispatch, JOBS, due, inWindow, postWeek, weekUrls, capOne, tgLen, CAP, briefShort, briefWeek, menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
+import W, { ULAYERS, filmCaption, addLink, dispatch, JOBS, due, inWindow, postWeek, weekUrls, capOne, tgLen, CAP, briefShort, briefWeek, menu, onCallback, calWeek, postShort, capBoth, T, LANGS, TERR, LAYERS, PERIODS, WLAYERS, FILES, CHAN } from '../worker.js';
 
-const calls = []; let have = new Set(), wjson = null, json = null, stored = null, kvs = {}, fileId = null;
+const calls = []; let vjson = null, have = new Set(), wjson = null, json = null, stored = null, kvs = {}, fileId = null;
 globalThis.fetch = async (url, o = {}) => {
   url = String(url);
   if (o.method === 'HEAD') return { ok: have.has(url) };
   if (url.includes('short.json')) return { ok: !!json, json: async () => json };
   if (url.includes('week.json')) return { ok: !!wjson, json: async () => wjson };
+  if (url.includes('video.json')) return { ok: !!vjson, json: async () => vjson };
   const m = url.split('/').pop(), body = JSON.parse(o.body || '{}'); calls.push({ m, body });
   return { json: async () => ({ ok: true, result: { message_id: 7, ...(fileId && m === 'sendVideo' ? { video: { file_id: fileId } } : {}) } }) };
 };
@@ -37,7 +38,7 @@ test('every territory → layer → period → its video or the note; Back one l
   for (const L of LANGS) for (const terr of TERR) for (const layer of LAYERS) {
     const lm = menu(L, 'layer', terr, layer); assert.deepEqual(lm.kb.map(r => r.length), [1, 2, 2]); assert.equal(lm.kb[2][0].callback_data, `t:${L}:${terr}`);
     for (const per of PERIODS) {
-      const url = FILES.video(terr, layer, per, L); have = new Set([url]); calls.length = 0; await onCallback(env, cb(`v:${L}:${terr}:${layer}:${per}`));
+      const url = terr === 'uz' && ULAYERS.includes(layer) ? FILES.film(layer, per, L) : FILES.video(terr, layer, per, L); have = new Set([url]); calls.length = 0; await onCallback(env, cb(`v:${L}:${terr}:${layer}:${per}`));
       const v = calls.find(c => c.m === 'sendVideo'); assert.ok(v && v.body.video.startsWith(url)); assert.deepEqual(allData(v.body.reply_markup.inline_keyboard), [`l:${L}:${terr}:${layer}`, `h:${L}`]);
       have = new Set(); calls.length = 0; await onCallback(env, cb(`v:${L}:${terr}:${layer}:${per}`)); assert.equal(last().body.text, T[L].none);
     }
@@ -83,7 +84,7 @@ test('speed: the tap is answered in the webhook reply; a sent film is resent by 
   const res = await W.fetch({ method: 'POST', json: async () => ({ callback_query: cb('t:ru:uz') }) }, env, { waitUntil: p => { waited = p; } });
   assert.deepEqual(await res.json(), { method: 'answerCallbackQuery', callback_query_id: '1' }); await waited;
   assert.ok(!calls.some(c => c.m === 'answerCallbackQuery')); assert.ok(calls.some(c => c.m === 'editMessageText'));
-  const url = FILES.video('uz', 'temp', '72h', 'ru'); have = new Set([url]); fileId = 'FID1'; calls.length = 0;
+  const url = FILES.film('temp', '72h', 'ru'); have = new Set([url]); fileId = 'FID1'; calls.length = 0;
   await onCallback(env, cb('v:ru:uz:temp:72h')); assert.ok(calls.find(c => c.m === 'sendVideo').body.video.startsWith(url));
   have = new Set(); calls.length = 0; await onCallback(env, cb('v:ru:uz:temp:72h'));
   assert.equal(calls.find(c => c.m === 'sendVideo').body.video, 'FID1'); fileId = null;

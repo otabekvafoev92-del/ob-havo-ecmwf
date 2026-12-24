@@ -1,0 +1,64 @@
+"""Osmon video forecasts · the automatic chain around fetch.py and render.py.
+
+  python3 tools/radar/live.py check  OUT_ENV        → is there an ECMWF run newer than the published films? (new=yes|no, run=…)
+  python3 tools/radar/live.py validate DIR          → every film is there and correct, else exit 1 (the published set then stays as it is)
+
+One dataset per run: fetch.py downloads the fields once, render.py draws every language from it (localised templates only).
+The published set lives on the branch «radar-live» (uz/<layer>_<period>_<lang>.mp4 + uz/video.json). It is replaced only after
+`validate` passes, so a failed build always leaves the last correct films — with their own run date — in the bot."""
+import datetime as dt, json, os, pathlib, subprocess, sys, urllib.request
+
+R = pathlib.Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R / 'ecmwf'), str(R / 'osmon')]
+LAYERS, PERIODS, LANGS = ['temp', 'precip', 'cloud'], ['72h', '7d', '14d'], ['uz', 'ru']
+SECONDS = {'72h': 25.0, '7d': 31.7, '14d': 46.0}
+LIVE = 'https://raw.githubusercontent.com/{}/radar-live/uz/video.json'
+
+
+def check(out_env):
+    import data
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    run, res = data.choose(now); new = f'{run:%Y-%m-%dT%H:%MZ}'
+    try: old = json.load(urllib.request.urlopen(LIVE.format(os.environ.get('GITHUB_REPOSITORY', 'otabekvafoev92-del/ob-havo-ecmwf')), timeout=30)).get('run')
+    except Exception: old = None
+    force = os.environ.get('FORCE') == 'yes'
+    go = force or old is None or new > old
+    print(f'newest complete run {new} ({res}), published {old} → {"build" if go else "nothing to do"}', flush=True)
+    with open(out_env, 'a') as f: f.write(f'new={"yes" if go else "no"}\nrun={new}\n')
+
+
+def probe(p):
+    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,width,height,r_frame_rate,pix_fmt:format=duration',
+                        '-of', 'json', str(p)], capture_output=True, text=True, check=True)
+    j = json.loads(r.stdout); s = j['streams'][0]; return s, float(j['format']['duration'])
+
+
+def validate(d):
+    d = pathlib.Path(d); bad = []
+    J = json.load(open(d / 'video.json')); films = {(f['kind'], f['per']): f for f in J['films']}
+    exp_grid = {'0p1': 0.1, '0p25': 0.25}.get(J['res'])
+    for k in LAYERS:
+        for per in PERIODS:
+            f = films.get((k, per))
+            if not f: bad.append(f'{k} {per}: no record'); continue
+            if f['steps'] != f['want']: bad.append(f'{k} {per}: {f["steps"]} of {f["want"]} model steps')
+            if not f['gaps_ok']: bad.append(f'{k} {per}: uneven time steps')
+            if not f['acc_ok']: bad.append(f'{k} {per}: wrong accumulation interval')
+            if f['missing_steps']: bad.append(f'{k} {per}: steps without data {f["missing_steps"]}')
+            if exp_grid is None or abs(f['grid_deg'] - exp_grid) > 1e-3: bad.append(f'{k} {per}: grid {f["grid_deg"]}° for {J["res"]}')
+            for L in LANGS:
+                p = d / f'{k}_{per}_{L}.mp4'
+                if not p.exists(): bad.append(f'{p.name}: missing'); continue
+                mb = p.stat().st_size / 1e6
+                if not 0.2 < mb < 19.5: bad.append(f'{p.name}: {mb:.1f} MB')
+                s, sec = probe(p)
+                if (s['codec_name'], s['width'], s['height'], s['r_frame_rate'], s['pix_fmt']) != ('h264', 1920, 1080, '30/1', 'yuv420p'):
+                    bad.append(f'{p.name}: {s}')
+                if abs(sec - SECONDS[per]) > 0.6: bad.append(f'{p.name}: {sec:.1f} s instead of {SECONDS[per]} s')
+    print(f'run {J["run"]} {J["res"]}: {len(LAYERS) * len(PERIODS) * len(LANGS)} films checked', flush=True)
+    for b in bad: print('FAIL', b, flush=True)
+    if bad: sys.exit(1)
+    print('all 18 films correct', flush=True)
+
+
+if __name__ == '__main__':
+    {'check': check, 'validate': validate}[sys.argv[1]](sys.argv[2])
