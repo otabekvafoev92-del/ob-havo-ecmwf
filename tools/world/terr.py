@@ -147,7 +147,7 @@ def _place(G, ax, M, pts, boxes, want_values, halo, lw_line=1.2):
         tw_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72; th_ = fs * 100 / 72 * 0.78
         vw = (fs * 3.6) if (mine and want_values) else 0
         best = None; cands = []
-        for k_ in (1.0, 1.7, 2.5):
+        for k_ in (1.0, 1.7, 2.5, 3.4, 4.3):
             for dx, dy, ha in [(9, 0, 'left'), (-9, 0, 'right'), (0, -14, 'center'), (0, 14, 'center'), (8, -12, 'left'), (8, 12, 'left'), (-8, -12, 'right'), (-8, 12, 'right')]:
                 if k_ > 1 and dy == 0: continue
                 if k_ > 1 and kind == 'city': continue
@@ -186,7 +186,7 @@ def overlay(G, M, name, L, want_values=False):
         return a
     lw = 0.55 if name == 'world' else 0.7
     for c in g['countries']:
-        if c['a3'] == 'UZB': continue
+        if c['a3'] in ('UZB', 'KAB', 'ESB', 'WSB'): continue   # Baikonur and the Cyprus bases are leased areas, not borders on a weather map
         for poly in c['poly']:
             p = _poly_patch(M, poly[:1], facecolor='none', edgecolor='#4A5E72', lw=lw, zorder=3)   # outer rings only (no lake holes)
             if p: keep(ax.add_patch(p))
@@ -251,7 +251,9 @@ def overlay(G, M, name, L, want_values=False):
         if any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes): continue
         boxes.append(b); keep(ax.text(x, y, nm, fontproperties=fp, color='#4A5E72', alpha=0.85, ha='center', va='center', zorder=4,
                                       path_effects=[pe.withStroke(linewidth=3, foreground='white', alpha=0.75)]))
+    cb = pr['core']
     for s_ in sorted(g['seas'], key=lambda s: s['rank']):
+        if not (cb[0] <= s_['lon'] <= cb[2] and cb[1] <= s_['lat'] <= cb[3]): continue
         x, y = M.p(s_['lon'], s_['lat']); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
         if not lim_ok(px, py): continue
         if not s_.get(li) or (li == 'uz' and s_[li] == s_['en']): continue   # no English names on the map
