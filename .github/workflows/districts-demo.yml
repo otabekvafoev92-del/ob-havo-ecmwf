@@ -16,8 +16,8 @@ jobs:
       - run: |
           timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || true
           pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj shapely cartopy
-          B=$(date -u -d '-6 hours' +%Y%m%d%H%M); IDS=$(curl -s -m 60 "https://www.ogimet.com/cgi-bin/getsynop?block=38&begin=$B" | cut -d, -f1 | sort -u)
-          for i in $IDS; do curl -s -m 30 "https://www.ogimet.com/cgi-bin/gsynres?lang=en&ind=$i" | python3 -c "import sys,re,html;t=html.unescape(re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',sys.stdin.read())));m=re.search(r'Advertisements (.+?) \((\w+)\) WMO ID: (\d+).*?Latitude: (\S+) .*?Longitude: (\S+) .*?Altitude: (\S+)',t);print('ST', '|'.join(m.groups()) if m else '$i ?')"; sleep 2; done | grep -E "Uzbekistan|\?"
+          B=$(date -u -d '-24 hours' +%Y%m%d%H%M); curl -s -m 90 "https://www.ogimet.com/cgi-bin/getsynop?block=38&begin=$B" > /tmp/s.txt; wc -l /tmp/s.txt
+          for i in 38457 38447 38592 38595 38591 38465 38583 38589 38597 38594 38579 38581 38696 38618 38606 38611 38475 38812 38927 38683 38567 38396 38399 38264 38415 38413 38287 38699 38815 38829 38921; do n=$(grep -c "^$i," /tmp/s.txt); w=$(grep "^$i," /tmp/s.txt | tail -1 | cut -d, -f2-); echo "CNT $i $n | $w"; done
           exit 0
           python3 -u tools/tempmap/make.py out
           python3 -u tools/tempmap/make.py out --fact || echo 'no METAR map'
