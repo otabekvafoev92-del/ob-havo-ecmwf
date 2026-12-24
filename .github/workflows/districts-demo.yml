@@ -17,7 +17,7 @@ jobs:
           timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter ffmpeg >/dev/null || true
           pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
           python3 -u tools/radar/fetch.py /tmp/f.npz
-          python3 -u tools/radar/render.py /tmp/f.npz out --workers 4
+          python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz
           ls -la out/uz
           cd out && git init -q && git checkout -q -b radar-demo-out && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar demo $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar-demo-out
