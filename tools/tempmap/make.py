@@ -56,21 +56,21 @@ TX = {
                src=lambda res, run, made: f"Meteoma’lumot: ECMWF Open Data, ECMWF IFS modeli, to‘r {res} · hisob {run.day}-{MON['uz'][run.month - 1]} {run:%H:%M} UTC · yangilandi {made.day}-{MON['uz'][made.month - 1]} {made:%H:%M} (UTC+5)",
                geo='Chegaralar: geoBoundaries (CC BY 4.0), Natural Earth · ko‘llar: Natural Earth · relyef: AWS Terrain Tiles (SRTM, GMTED2010)',
                note='Material Osmon tomonidan sonli meteorologik model asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi.',
-               km='km', north='Sh', upd='Yangilandi', ftitle='O‘zbekiston — joriy havo harorati (kuzatuv)', fsrc='Kuzatuvlar: aerodromlarning METAR xabarlari (NOAA Aviation Weather Center, aviationweather.gov) · har bir kartochkada kuzatuv vaqti', fnone='kuzatuv yo‘q', fnote='Haqiqiy kuzatuvlar; model qiymatlari bilan aralashtirilmagan. Aerodromi yo‘q markazlarda kuzatuv ko‘rsatilmaydi.'),
+               km='km', north='Sh', upd='Yangilandi', ftitle='O‘zbekiston — joriy havo harorati (kuzatuv)', fsrc='Kuzatuvlar: O‘zgidromet meteostansiyalarining SYNOP xabarlari (WMO GTS, Ogimet orqali) · har bir kartochkada stansiya va kuzatuv vaqti', fnone='kuzatuv yo‘q', fnote='Haqiqiy kuzatuvlar; model qiymatlari bilan aralashtirilmagan. Stansiyasi yo‘q markazda kuzatuv ko‘rsatilmaydi.'),
     'ru': dict(kicker='УЗБЕКИСТАН / ЦЕНТРАЛЬНАЯ АЗИЯ', title='Узбекистан — температура воздуха (модельный прогноз)', h2='на высоте 2 м',
                date=lambda d: f"{d.day} {MON['ru'][d.month - 1]} {d.year} г., {WD['ru'][d.weekday()]}", leg='Температура, °C',
                legr='Интервал изотерм: 2 °C · в карточках — модельные значения в административных центрах',
                src=lambda res, run, made: f"Метеоданные: ECMWF Open Data, модель ECMWF IFS, сетка {res} · прогон {run.day} {MON['ru'][run.month - 1]} {run:%H:%M} UTC · обновлено {made.day} {MON['ru'][made.month - 1]} {made:%H:%M} (UTC+5)",
                geo='Границы: geoBoundaries (CC BY 4.0), Natural Earth · водоёмы: Natural Earth · рельеф: AWS Terrain Tiles (SRTM, GMTED2010)',
                note='Материал подготовлен Osmon на основе численной метеорологической модели и не является официальным прогнозом Узгидромета.',
-               km='км', north='С', upd='Обновлено', ftitle='Узбекистан — текущая температура воздуха (наблюдения)', fsrc='Наблюдения: сводки METAR аэродромов (NOAA Aviation Weather Center, aviationweather.gov) · время наблюдения — в каждой карточке', fnone='нет наблюдения', fnote='Фактические наблюдения, без смешивания с моделью. Для центров без аэродрома наблюдение не показывается.'),
+               km='км', north='С', upd='Обновлено', ftitle='Узбекистан — текущая температура воздуха (наблюдения)', fsrc='Наблюдения: сводки SYNOP метеостанций Узгидромета (ГСТ ВМО, через Ogimet) · станция и время наблюдения — в каждой карточке', fnone='нет наблюдения', fnote='Фактические наблюдения, без смешивания с моделью. Для центра без своей станции наблюдение не показывается.'),
     'en': dict(kicker='UZBEKISTAN / CENTRAL ASIA', title='Uzbekistan — air temperature (model forecast)', h2='at 2 m',
                date=lambda d: f"{WD['en'][d.weekday()]}, {d.day} {MON['en'][d.month - 1]} {d.year}", leg='Temperature, °C',
                legr='Isotherm interval: 2 °C · cards: model values at the administrative centres',
                src=lambda res, run, made: f"Weather data: ECMWF Open Data, ECMWF IFS model, {res} grid · run {run.day} {MON['en'][run.month - 1]} {run:%H:%M} UTC · updated {made.day} {MON['en'][made.month - 1]} {made:%H:%M} (UTC+5)",
                geo='Borders: geoBoundaries (CC BY 4.0), Natural Earth · water: Natural Earth · relief: AWS Terrain Tiles (SRTM, GMTED2010)',
                note='Prepared by Osmon from a numerical weather model; not an official forecast of Uzhydromet.',
-               km='km', north='N', upd='Updated', ftitle='Uzbekistan — current air temperature (observations)', fsrc='Observations: airport METAR reports (NOAA Aviation Weather Center, aviationweather.gov) · each card shows its observation time', fnone='no report', fnote='Observed values only, never mixed with the model. Centres without an airport show no value.')}
+               km='km', north='N', upd='Updated', ftitle='Uzbekistan — current air temperature (observations)', fsrc='Observations: SYNOP reports of Uzhydromet stations (WMO GTS, via Ogimet) · each card shows its station and observation time', fnone='no report', fnote='Observed values only, never mixed with the model. A centre without its own station shows no value.')}
 
 
 def log(*a):
@@ -131,31 +131,51 @@ def dem():
     log('relief cached', Z.shape); return lon, lat, Z.astype(np.float32)
 
 
-AIRPORTS = {'tc': ('UTTT', 69.2812, 41.2579), 'sa': ('UTSS', 66.9838, 39.7005), 'bu': ('UTSB', 64.4833, 39.7750), 'qq': ('UTNN', 59.6233, 42.4884),
-            'xo': ('UTNU', 60.6417, 41.5843), 'su': ('UTST', 67.3100, 37.2867), 'qa': ('UTSL', 65.9215, 38.8336), 'na': ('UTFN', 71.5567, 40.9846),
-            'fe': ('UTFF', 71.7450, 40.3588), 'an': ('UTKA', 72.2940, 40.7277), 'nv': ('UTSA', 65.1708, 40.1172)}
-# Tashkent region (Nurafshon), Syrdarya (Gulistan) and Jizzakh have no airport with METAR: their cards say so, nothing is borrowed
+# The observations: the SYNOP reports of Uzhydromet's stations as exchanged on the WMO GTS (read through Ogimet). Airport METARs of
+# Uzbekistan are not distributed (NIL) and are not used. Station list and coordinates: NOAA ISD history (WMO index, 2025).
+STATIONS = {'tc': ('38457', 'Toshkent', 69.281, 41.258), 'si': ('38583', 'Sirdaryo', 68.683, 40.817), 'ji': ('38579', 'Jizzax', 67.833, 40.117),
+            'sa': ('38696', 'Samarqand', 66.984, 39.701), 'fe': ('38618', 'Farg‘ona', 71.750, 40.367), 'na': ('38611', 'Namangan', 71.583, 40.983),
+            'an': ('38475', 'Andijon', 72.333, 40.733), 'qa': ('38812', 'Qarshi', 65.717, 38.800), 'su': ('38927', 'Termiz', 67.310, 37.287),
+            'bu': ('38683', 'Buxoro', 64.617, 39.717), 'nv': ('38567', 'Navoiy', 65.350, 40.133), 'xo': ('38396', 'Urganch', 60.633, 41.567),
+            'qq': ('38264', 'Nukus', 59.617, 42.450)}
+# Tashkent region (Nurafshon) has no SYNOP station of its own: its card says so, nothing is borrowed. Syrdarya: the station «Sirdaryo»,
+# 25 km from Gulistan, named on the card.
+
+
+def synop_t(msg):
+    """the air temperature (°C) of a SYNOP (FM 12) message, from group 1snTTT of section 1; None if absent"""
+    g = msg.replace('=', ' ').split()
+    if len(g) < 6 or g[0] != 'AAXX': return None
+    i = 5                                   # AAXX YYGGi IIiii iRiXhVV Nddff
+    if g[4][3:5] == '99' and i < len(g) and g[i].startswith('00'): i += 1
+    for x in g[i:]:
+        if x == '333' or x.startswith('222'): break
+        if len(x) == 5 and x[0] == '1' and x[1] in '01' and x[2:].isdigit(): return (-1 if x[1] == '1' else 1) * int(x[2:]) / 10
+        if x[0] in '23456789': break        # past the temperature group
+    return None
 
 
 def metar(now):
-    """the latest METAR of each airport, not older than 90 minutes (NOAA Aviation Weather Center data API)"""
+    """the latest SYNOP temperature of each station, not older than 3 hours 15 minutes"""
     import requests
-    ids = ','.join(a[0] for a in AIRPORTS.values()); last = None
+    begin = (now - dt.timedelta(hours=3, minutes=15)).strftime('%Y%m%d%H%M'); last = None
     for k in range(4):
         try:
-            r = requests.get('https://aviationweather.gov/api/data/metar', params=dict(ids=ids, format='json', hours=3), timeout=60, headers={'user-agent': 'osmon-ob-havo'})
-            if r.ok: break
+            r = requests.get('https://www.ogimet.com/cgi-bin/getsynop', params=dict(block='38', begin=begin), timeout=90, headers={'user-agent': 'osmon-ob-havo'})
+            if r.ok and r.text.strip(): break
         except Exception as ex: last = ex
-        time.sleep(20 * (k + 1))
-    else: raise RuntimeError(f'METAR not available: {last!r}')
+        time.sleep(30 * (k + 1))
+    else: raise RuntimeError(f'SYNOP not available: {last!r}')
     best = {}
-    for m in r.json():
-        t = dt.datetime.fromtimestamp(m['obsTime'], dt.timezone.utc).replace(tzinfo=None)
-        if m.get('temp') is None or now - t > dt.timedelta(minutes=90): continue
-        if m['icaoId'] not in best or t > best[m['icaoId']]['time']: best[m['icaoId']] = dict(t=float(m['temp']), time=t, icao=m['icaoId'])
+    for line in r.text.splitlines():
+        p = line.split(',', 6)
+        if len(p) < 7: continue
+        t = synop_t(p[6]); tm = dt.datetime(*map(int, p[1:6]))
+        if t is None: continue
+        if p[0] not in best or tm > best[p[0]]['time']: best[p[0]] = dict(t=t, time=tm)
     out = {}
-    for k, (icao, lo, la) in AIRPORTS.items():
-        if icao in best: out[k] = dict(best[icao], lon=lo, lat=la)
+    for k, (wmo, nm, lo, la) in STATIONS.items():
+        if wmo in best: out[k] = dict(best[wmo], icao=wmo, station=nm, lon=lo, lat=la)
     return out
 
 
@@ -248,7 +268,7 @@ def draw(F, L, out, relief, made, obs=None):
         if obs is None: items.append(dict(k=k, lo=lo, la=la, terr=terr, city=city, v=bilinear(lon, lat, T, lo, la)))
         else:
             o = obs.get(k)
-            if o: items.append(dict(k=k, lo=o['lon'], la=o['lat'], terr=terr, city=city, v=o['t'], sub=f"METAR {o['icao']} · {(o['time'] + dt.timedelta(hours=5)):%H:%M}"))
+            if o: items.append(dict(k=k, lo=o['lon'], la=o['lat'], terr=terr, city=city, v=o['t'], sub=f"SYNOP {o['icao']}{' · ' + o['station'] if k == 'si' else ''} · {(o['time'] + dt.timedelta(hours=5)):%H:%M}"))
             else: items.append(dict(k=k, lo=lo, la=la, terr=terr, city=city, v=None, tv=None, sub=X['fnone']))
     vals = {it['k']: (round(it['v'], 1) if it['v'] is not None else None) for it in items}
     place_cards(fig, ax, P, PC, to_px, items, B, L)
@@ -374,14 +394,14 @@ def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     if a.fact:   # the observed temperatures: nothing from the model on this picture
         obs = metar(now)
-        if len(obs) < 5: raise SystemExit(f'only {len(obs)} airports reported in the last 90 minutes: no map (the last good one stays)')
+        if len(obs) < 6: raise SystemExit(f'only {len(obs)} stations reported in the last 3 hours: no map (the last good one stays)')
         tmax = max(o['time'] for o in obs.values()); F = dict(lon=np.arange(BOX[0], BOX[2] + 0.5, 1.0), lat=np.arange(BOX[1], BOX[3] + 0.5, 1.0), valid=tmax)
         F['t'] = np.zeros((len(F['lat']), len(F['lon'])), np.float32)
         try: relief = dem()
         except Exception as ex: relief = None; log('relief not available:', repr(ex)[:160])
         made = now + dt.timedelta(hours=5)
         for L in a.langs.split(','): draw(F, L, out / f'fact_{L}.png', relief, made, obs=obs); log('fact map', L)
-        json.dump(dict(obs={k: dict(t=o['t'], icao=o['icao'], time=f"{o['time']:%Y-%m-%dT%H:%MZ}") for k, o in obs.items()}, valid=f'{tmax:%Y-%m-%dT%H:%MZ}',
+        json.dump(dict(obs={k: dict(t=o['t'], wmo=o['icao'], time=f"{o['time']:%Y-%m-%dT%H:%MZ}") for k, o in obs.items()}, valid=f'{tmax:%Y-%m-%dT%H:%MZ}',
                        made=f'{now:%Y-%m-%dT%H:%MZ}'), open(out / 'fact_meta.json', 'w'), ensure_ascii=False, indent=1)
         return
     valid = dt.datetime.fromisoformat(a.valid) if a.valid else (now + dt.timedelta(minutes=90)).replace(minute=0, second=0, microsecond=0)
