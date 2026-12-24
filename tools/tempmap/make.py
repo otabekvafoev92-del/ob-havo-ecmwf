@@ -353,7 +353,7 @@ def place_cards(fig, ax, P, PC, to_px, items, B, L, obs=False):
         tv = it.get('tv', int(round(it['v'])) if it['v'] is not None else None)
         it['ts'] = '—' if tv is None else ('+' if tv > 0 else '−' if tv < 0 else '') + f'{abs(tv)}°'
         it['col'] = '#5A6B7C' if tv is None else '#1F5FA8' if tv < 0 else '#C2531B' if tv > 0 else '#3A4A5C'
-        it['w'] = max(tw(it['terr'], fs), tw(it['city'], fb) + 18 + tw(it['ts'], fb)) + 28; it['h'] = 68 + (20 if it.get('sub') else 0)
+        it['w'] = max(tw(it['terr'], fs), tw(it['city'], fb) + 18 + tw(it['ts'], fb), tw(it.get('sub') or '', FontProperties(family='Inter', size=11.5))) + 28; it['h'] = 68 + (20 if it.get('sub') else 0)
     # the crowded dots first: they need the free space most
     order = sorted(items, key=lambda it: -sum(1 for o in items if o is not it and math.hypot(it['px'] - o['px'], it['py'] - o['py']) < 300))
     cards, leaders = [], []
