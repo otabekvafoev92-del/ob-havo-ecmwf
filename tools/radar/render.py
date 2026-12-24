@@ -781,10 +781,14 @@ def main():
                 pos = min(n - 1, f / FPS / hold); k = min(n - 1, int(pos)); jobs.append((k, pos - k if k < n - 1 else 0.0))
             # the weather sound (the owner, 24.12.2026): rain, wet snow / snow, thunder and wind in Tashkent (Uzbekistan films) at each real step, the same
             # for both languages; between the steps the levels glide like the picture
-            snd = weather_levels(Dz, steps, ends, h, UZm, have, point=a.terr == 'uz')
+            # each film its own sound (the owner, 24.12.2026): precipitation — rain / snow / thunder / wind; temperature — frost at −5 °C and below,
+            # warm air at +5 °C and above (Tashkent or the territory's mean); cloud — the soft air of the clouds
+            if kind == 'precip': snd, smode = weather_levels(Dz, steps, ends, h, UZm, have, point=a.terr == 'uz'), 'radar'
+            elif kind == 'temp': snd, smode = [dict(frost=0.0 if v > -5 else float(min(1.0, 0.45 + (-5 - v) / 18)), warm=0.0 if v < 5 else float(min(1.0, 0.45 + (v - 5) / 20))) for v in ser], 'tempfx'
+            else: snd, smode = [dict(cloud=float(np.clip(v / 100.0, 0, 1)), wind=0.15) for v in ser], 'cloudfx'
             levels = [{key: (snd[k][key] * (1 - q) + snd[min(k + 1, n - 1)][key] * q) if key != 'snow' else snd[k if q < 0.5 else min(k + 1, n - 1)][key]
                        for key in snd[k]} for k, q in jobs]
-            wav = out / f'{kind}_{per}.wav'; SOUND.track(levels, 1 / FPS, wav, seed=hash((kind, per)) % 1000, mode='radar')
+            wav = out / f'{kind}_{per}.wav'; SOUND.track(levels, 1 / FPS, wav, seed=hash((kind, per)) % 1000, mode=smode)
             procs = {L: subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                                           '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', '25', '-g', '60', '-maxrate', f'{int(16.5e6 * 8 / total)}', '-bufsize', f'{int(16.5e6 * 8 / total * 2)}',
                                           '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out / f'{kind}_{per}_{L}.part.mp4')], stdin=subprocess.PIPE) for L in langs}
