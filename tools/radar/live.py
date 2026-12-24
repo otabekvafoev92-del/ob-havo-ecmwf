@@ -6,7 +6,7 @@
 One dataset per run: fetch.py downloads the fields once, render.py draws every language from it (localised templates only).
 The published set lives on the branch «radar-live» (uz/<layer>_<period>_<lang>.mp4 + uz/video.json). It is replaced only after
 `validate` passes, so a failed build always leaves the last correct films — with their own run date — in the bot."""
-import datetime as dt, json, os, pathlib, subprocess, sys, urllib.request
+import datetime as dt, json, os, pathlib, subprocess, sys, time, urllib.request
 
 R = pathlib.Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R / 'ecmwf'), str(R / 'osmon')]
 LAYERS, PERIODS, LANGS = ['temp', 'precip', 'cloud'], ['72h', '7d', '14d'], ['uz', 'ru']
@@ -14,16 +14,45 @@ SECONDS = {'72h': 25.0, '7d': 31.7, '14d': 46.0}
 LIVE = 'https://raw.githubusercontent.com/{}/radar-live/uz/video.json'
 
 
+def published(run, step, res):
+    """is this step of this run on the open-data server? retried: one dropped or throttled request must not hide a whole run"""
+    import requests, ifs
+    for k in range(4):
+        try:
+            r = requests.head(ifs.url(run, step, res) + '.index', timeout=40, allow_redirects=True)
+            if r.status_code == 200: return True
+            if r.status_code == 404: return False
+        except requests.RequestException: pass
+        time.sleep(15 * (k + 1))
+    return False
+
+
+def choose(now):
+    """the newest 00/12 UTC run complete to 360 h — 0.1° first, else 0.25° — that can still fill the 14-day film (≤ 22 h old at the check)"""
+    run0 = now.replace(minute=0, second=0, microsecond=0); run0 -= dt.timedelta(hours=run0.hour % 12)
+    for k in range(4):
+        run = run0 - dt.timedelta(hours=12 * k)
+        if now - run > dt.timedelta(hours=22): break   # the film starts after fetch (~40 min): 360 h − age must keep 56 six-hour steps
+        for res in ('0p1', '0p25'):
+            if published(run, 360, res) and published(run, 3, res): return run, res
+            print(f'{run:%Y-%m-%d %H}z {res}: not complete yet', flush=True)
+    return None, None
+
+
 def check(out_env):
-    import data
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
-    run, res = data.choose(now); new = f'{run:%Y-%m-%dT%H:%MZ}'
+    run, res = choose(now)
+    if run is None:
+        print('no complete run young enough for a full 14-day film: the published films stay', flush=True)
+        with open(out_env, 'a') as f: f.write('new=no\n')
+        return
+    new = f'{run:%Y-%m-%dT%H:%MZ}'
     try: old = json.load(urllib.request.urlopen(LIVE.format(os.environ.get('GITHUB_REPOSITORY', 'otabekvafoev92-del/ob-havo-ecmwf')), timeout=30)).get('run')
     except Exception: old = None
     force = os.environ.get('FORCE') == 'yes'
     go = force or old is None or new > old
     print(f'newest complete run {new} ({res}), published {old} → {"build" if go else "nothing to do"}', flush=True)
-    with open(out_env, 'a') as f: f.write(f'new={"yes" if go else "no"}\nrun={new}\n')
+    with open(out_env, 'a') as f: f.write(f'new={"yes" if go else "no"}\nrun={new}\nres={res}\n')
 
 
 def probe(p):
