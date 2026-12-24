@@ -348,7 +348,7 @@ def place_cards(fig, ax, P, PC, to_px, items, B, L, obs=False):
     for (lo, la), nm_ in COUNTRIES:
         px, py = to_px(lo, la); w = len(nm_[L]) * 8.5 + 20; obst.append(SB(px - w, py - 18, px + w, py + 18))
     fb = FontProperties(family='Inter', weight='bold', size=20); fs = FontProperties(family='Inter', size=12.5)
-    def tw(t, fp): return TextPath((0, 0), t, prop=fp).get_extents().width * 100 / 72
+    def tw(t, fp): return TextPath((0, 0), t, prop=fp).get_extents().width * 100 / 72 if t else 0
     for it in items:
         tv = it.get('tv', int(round(it['v'])) if it['v'] is not None else None)
         it['ts'] = '—' if tv is None else ('+' if tv > 0 else '−' if tv < 0 else '') + f'{abs(tv)}°'
