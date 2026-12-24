@@ -16,8 +16,8 @@ jobs:
       - run: |
           timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter ffmpeg >/dev/null || true
           pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
-          FORCE=yes python3 -u tools/radar/live.py check /tmp/chk.env; cat /tmp/chk.env
-          python3 -u tools/radar/fetch.py /tmp/f.npz
+          FORCE=yes python3 -u tools/radar/live.py check /tmp/chk.env; cat /tmp/chk.env; . /tmp/chk.env
+          python3 -u tools/radar/fetch.py /tmp/f.npz --run $run --res $res
           python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz,ru
           python3 -u tools/radar/live.py validate out/uz
           ls -la out/uz
