@@ -29,10 +29,15 @@ jobs:
           git fetch -q origin world-geo && mkdir -p tools/world/geo && git archive origin/world-geo | tar -x -C tools/world/geo
           python3 -u tools/radar/fetch.py /tmp/g.npz --run ${{ steps.chk.outputs.run }} --res 0p25 --box=-180,-90,180,90 --maxstep 192 --every 6   # one global dataset
           for t in world europe asia; do python3 -u tools/radar/render.py /tmp/g.npz out --terr $t --layers temp,precip,cloud --periods 7d --langs uz,ru --workers 4; done
-          python3 -u tools/radar/live.py validate_world out
+          mkdir -p /tmp/prev && (git fetch -q origin world-live && git archive FETCH_HEAD | tar -x -C /tmp/prev) || true
+          python3 -u tools/radar/live.py assemble_world out /tmp/prev   # each film checked; a failed one keeps its previous correct version
       - if: steps.chk.outputs.new == 'yes'
         run: |
           rm -rf out/*/check
           cd out && git init -q && git checkout -q -b world-live && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "world films $(jq -r .run world/video.json)"
-          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" world-live
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          # the last three correct sets are kept: world-live → world-live-prev1 → world-live-prev2 (rotated only now, after the new set passed)
+          (git fetch -q "$R" world-live-prev1 && git push -fq "$R" FETCH_HEAD:refs/heads/world-live-prev2) || true
+          (git fetch -q "$R" world-live && git push -fq "$R" FETCH_HEAD:refs/heads/world-live-prev1) || true
+          git push -fq "$R" HEAD:world-live

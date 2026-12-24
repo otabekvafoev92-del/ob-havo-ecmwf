@@ -58,7 +58,7 @@ def main():
         if p not in F: F[p] = np.full((len(steps),) + v.shape, np.nan, np.float32); lat, lon = la, lo
         F[p][i] = v
     if 'tcc' in F and np.nanmax(F['tcc']) <= 1.01: F['tcc'] *= 100   # a fraction in some files: always % here
-    np.savez_compressed(a.out, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res, steps=np.array(steps), lat=lat, lon=lon, params=np.array(have), made=f'{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%MZ}',
+    np.savez_compressed(a.out, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res, source=ifs.SOURCE.get((run, res), ifs.BASE), steps=np.array(steps), lat=lat, lon=lon, params=np.array(have), made=f'{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%MZ}',
                         **{p: F.get(p, np.full((len(steps), len(lat), len(lon)), np.nan, np.float32)) for p in want})
     print(f'saved {a.out}: {len(steps)} steps, grid {len(lat)}×{len(lon)}, {time.time() - t0:.0f} s', flush=True)
 

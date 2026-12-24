@@ -6,11 +6,13 @@ import fs from 'node:fs';
 import { d1, member5 } from './d1.mjs';
 import { menu, onCallback, FILES, ULAYERS, PERIODS, LANGS, T, filmCaption, tgLen } from '../worker.js';
 
-const calls = []; let have = new Set(), meta = null, fid = null, n = 0;
+const calls = []; let have = new Set(), meta = null, fid = null, n = 0, ecDown = false;
 globalThis.fetch = async (url, o = {}) => {
   url = String(url);
   if (o.method === 'HEAD') return { ok: have.has(url.split('?')[0]) };
   if (url.includes('video.json')) return { ok: !!meta, json: async () => meta };
+  if (url.includes('data.ecmwf.int') && ecDown) throw new Error('connect ETIMEDOUT');   // the main ECMWF server unreachable (scenario)
+  if (url.includes('api.github.com')) { calls.push({ m: 'dispatch', body: JSON.parse(o.body || '{}'), url }); return { ok: true, status: 204, json: async () => ({}) }; }
   const m = url.split('/').pop(), body = JSON.parse(o.body || '{}'); calls.push({ m, body });
   return { json: async () => ({ ok: true, result: { message_id: 7, ...(m === 'sendVideo' && typeof body.video === 'string' && body.video.startsWith('http') ? { video: { file_id: fid = `F${++n}` } } : {}) } }) };
 };
@@ -101,7 +103,11 @@ test('the channel: the daily plan in order, once, Uzbek film, caption uz then ru
   assert.equal(await postFilms(env, at(day, '09:42')), 'posted'); assert.equal(await postFilms(env, at(day, '10:22')), 'posted');
   assert.equal(await postFilms(env, at(day, '11:02')), 'world_temp: world paused');   // the world posts wait for the owner
   meta = { ...M, run: '2026-12-23T12:00Z', made: '2026-12-26T01:00Z' }; calls.length = 0;      // a fresh rebuild of an old run is not fresh
-  assert.equal(await postFilms(env, at('2026-12-26', '09:02')), 'uz_cloud: stale'); assert.ok(!calls.some(x => x.m === 'sendVideo' && x.body.chat_id === -1005868797289));
+  assert.equal(await postFilms(env, at('2026-12-26', '09:02')), 'uz_cloud: technical note');   // older than 60 h: no old film as new — a technical note
+  assert.ok(!calls.some(x => x.m === 'sendVideo' && x.body.chat_id === -1005868797289)); assert.ok(calls.some(x => x.m === 'sendMessage' && x.body.chat_id === -1005868797289 && /Texnik kechikish/.test(x.body.text)));
+  meta = { ...M, run: '2026-12-25T00:00Z', made: '2026-12-26T02:00Z', films: M.films.map(f => ({ ...f, caption: '🌡 <b>Matn</b>\n<i>hisob 00 UTC</i>', text_problems: [] })) }; calls.length = 0;
+  assert.equal(await postFilms(env, at('2026-12-26', '09:42')), 'posted');   // 33 h old: the last correct set, said plainly, with the build's own text
+  const c2 = calls.find(x => x.m === 'sendVideo').body.caption; assert.ok(c2.startsWith('🌡 <b>Matn</b>') && /kechikmoqda/.test(c2) && /задерживается/.test(c2));
 });
 
 test('the bot: world / Europe / Asia → temperature, precipitation, cloud → the 7-day film at once; a post\'s deep link → that film', async () => {
@@ -117,4 +123,25 @@ test('the bot: world / Europe / Asia → temperature, precipitation, cloud → t
   calls.length = 0; await onMessage(env, { chat: { id: 5, type: 'private' }, from: { id: 5, first_name: 'A', language_code: 'uz' }, text: '/start f_uz_temp_14d', message_id: 3 });
   if (!vid()) { calls.length = 0; await onCallback(env, cb('L:uz')); }   // a user without a saved language picks it first; the film follows
   const v = vid(); assert.ok(v && v.body.video.includes('/radar-live/uz/temp_14d_uz.mp4'), JSON.stringify(calls.map(c => c.m)));
+});
+
+test('reliability: ECMWF delay, main server down (mirror), restart without duplicates', async () => {
+  const W = await import('../worker.js'); const now = Date.parse('2026-12-26T10:00:00Z'); env.GH_DISPATCH = 't';
+  // 1. a new 00 UTC run on a MIRROR while data.ecmwf.int does not answer → the build is started once, the mirror is recorded
+  ecDown = true; meta = { run: '2026-12-25T12:00Z', made: '2026-12-25T21:00Z', films: [] };
+  have = new Set(['https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/20261226/00z/ifs/0p1/oper/20261226000000-360h-oper-fc-sfc.index']);
+  calls.length = 0; const r1 = await W.ecmwfWatch(env, now); assert.ok(/uz 2026-12-26T00:00Z → radar.yml ✓/.test(r1), r1);
+  assert.equal(calls.filter(c => c.m === 'dispatch').length, 1);
+  calls.length = 0; await W.ecmwfWatch(env, now + 600e3); assert.equal(calls.filter(c => c.m === 'dispatch').length, 0);   // not twice for the same run
+  ecDown = false;
+  // 2. a delayed run: the owner is told (once) after 30 h
+  await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('admin', '111')").run();
+  meta = { run: '2026-12-24T12:00Z', made: '2026-12-25T00:00Z', films: [] }; calls.length = 0;
+  assert.equal(await W.runWatch(env, Date.parse('2026-12-25T19:00:00Z')), 'uz late'); assert.ok(calls.some(c => c.m === 'sendMessage' && /Задержка прогона ECMWF/.test(c.body.text)));
+  calls.length = 0; await W.runWatch(env, Date.parse('2026-12-25T19:10:00Z')); assert.ok(!calls.some(c => c.m === 'sendMessage'));
+  // 3. a restart of the bot (the worker starts again: only D1 remains) — a post already out is not sent again
+  const M = { run: '2026-12-26T00:00Z', res: '0p1', made: '2026-12-26T03:00Z', films: ['cloud', 'temp', 'precip'].map(k => ({ kind: k, per: '72h', sum: { first: '2026-12-26T06:00Z', last: '2026-12-29T03:00Z' } })) };
+  meta = M; have = new Set(['cloud', 'temp', 'precip'].map(l => FILES.film(l, '72h'))); const at = hm => Date.parse(`2026-12-27T${hm}:00Z`) - 5 * 3600e3;
+  calls.length = 0; assert.equal(await W.postFilms(env, at('09:01')), 'posted');
+  const W2 = await import('../worker.js?restart'); assert.equal(await W2.postFilms(env, at('09:11')), 'uz_cloud: already');
 });

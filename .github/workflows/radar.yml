@@ -29,11 +29,16 @@ jobs:
           pip install -q cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
           python3 -u tools/radar/fetch.py /tmp/f.npz --run ${{ steps.chk.outputs.run }} --res ${{ steps.chk.outputs.res }}   # one download, all languages
           python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz
-          python3 -u tools/radar/live.py validate out/uz                               # any failure: nothing is replaced
+          mkdir -p /tmp/prev && (git fetch -q origin radar-live && git archive FETCH_HEAD | tar -x -C /tmp/prev) || true
+          python3 -u tools/radar/live.py assemble out/uz /tmp/prev/uz   # each film checked; a failed one keeps its previous correct version
           ls -la out/uz
       - if: steps.chk.outputs.new == 'yes'
         run: |
           rm -rf out/uz/check
           cd out && git init -q && git checkout -q -b radar-live && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "films $(jq -r .run uz/video.json)"
-          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar-live
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          # the last three correct sets are kept: radar-live → radar-live-prev1 → radar-live-prev2 (rotated only now, after the new set passed)
+          (git fetch -q "$R" radar-live-prev1 && git push -fq "$R" FETCH_HEAD:refs/heads/radar-live-prev2) || true
+          (git fetch -q "$R" radar-live && git push -fq "$R" FETCH_HEAD:refs/heads/radar-live-prev1) || true
+          git push -fq "$R" HEAD:radar-live

@@ -13,14 +13,18 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np, requests
 
 BASE = 'https://data.ecmwf.int/forecasts'
+# the official mirrors of ECMWF Open Data (the same files, the same paths): used only when data.ecmwf.int does not answer (the owner, 24.12.2026)
+MIRRORS = [BASE, 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://ai4edataeuwest.blob.core.windows.net/ecmwf',
+           'https://storage.googleapis.com/ecmwf-open-data']
+SOURCE = {}     # (run, res) → the base the run's index came from: its fields are read from the same place
 
 
 def log(*a): print(time.strftime('%H:%M:%S'), *a, flush=True)
 
 
-def url(run, step, res='0p1'):
+def url(run, step, res='0p1', base=None):
     tail = '-oper-fc-sfc' if res == '0p1' else '-oper-fc'
-    return f"{BASE}/{run:%Y%m%d}/{run:%H}z/ifs/{res}/oper/{run:%Y%m%d%H}0000-{step}h{tail}"
+    return f"{base or SOURCE.get((run, res), BASE)}/{run:%Y%m%d}/{run:%H}z/ifs/{res}/oper/{run:%Y%m%d%H}0000-{step}h{tail}"
 
 
 def all_steps(run):
@@ -63,11 +67,20 @@ def _decode(msg, pts):
 
 
 def _index(run, step, res):
-    for k in range(5):
-        r = requests.get(url(run, step, res) + '.index', timeout=60)
-        if r.ok: return {(e['param']): e for e in map(json.loads, filter(str.strip, r.text.splitlines())) if e.get('levtype') == 'sfc'}
-        time.sleep(5 * (k + 1))
-    r.raise_for_status()
+    """the step's index: data.ecmwf.int first (retried: a dropped connection is not a missing run), then the official mirrors"""
+    last = None
+    for base in ([SOURCE[(run, res)]] if (run, res) in SOURCE else []) + [b for b in MIRRORS if b != SOURCE.get((run, res))]:
+        for k in range(4 if base == BASE else 2):
+            try:
+                r = requests.get(url(run, step, res, base) + '.index', timeout=60)
+                if r.ok and r.text.strip():
+                    if (run, res) not in SOURCE: SOURCE[(run, res)] = base; base != BASE and log('ECMWF mirror in use:', base)
+                    return {(e['param']): e for e in map(json.loads, filter(str.strip, r.text.splitlines())) if e.get('levtype') == 'sfc'}
+                last = RuntimeError(f'{base}: HTTP {r.status_code}')
+                if r.status_code == 404: break   # not on this server (yet): the next one
+            except requests.RequestException as ex: last = ex
+            time.sleep(5 * (k + 1))
+    raise RuntimeError(f'index unavailable everywhere: {run:%Y-%m-%d %H}z step {step} {res}: {last}')
 
 
 def _field(run, step, res, e):

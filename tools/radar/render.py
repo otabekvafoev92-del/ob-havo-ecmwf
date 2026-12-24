@@ -967,7 +967,7 @@ def main():
                               grid_deg=round(float(abs(lat[1] - lat[0])), 3), mb={L: round(os.path.getsize(out / f'{kind}_{per}_{L}.mp4') / 1e6, 1) for L in langs}))
             print('video', kind, per, n, 'real steps,', nf, 'frames,', f'{total:.1f} s', CHECK[-1]['mb'], flush=True)
     import json as _j
-    _j.dump(dict(run=CHECK[0]['run'] if CHECK else None, res=res, made=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), films=CHECK),
+    _j.dump(dict(run=CHECK[0]['run'] if CHECK else None, res=res, source=str(Dz['source']) if 'source' in Dz else 'https://data.ecmwf.int/forecasts', made=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), films=CHECK),
             open(out / 'video.json', 'w'), ensure_ascii=False, indent=1)
 
 

@@ -18,13 +18,15 @@ LIVE = 'https://raw.githubusercontent.com/{}/radar-live/uz/video.json'
 def published(run, step, res):
     """is this step of this run on the open-data server? retried: one dropped or throttled request must not hide a whole run"""
     import requests, ifs
-    for k in range(4):
-        try:
-            r = requests.head(ifs.url(run, step, res) + '.index', timeout=40, allow_redirects=True)
-            if r.status_code == 200: return True
-            if r.status_code == 404: return False
-        except requests.RequestException: pass
-        time.sleep(15 * (k + 1))
+    for base in ifs.MIRRORS:   # data.ecmwf.int, then the official mirrors: a network error is never read as «no run»
+        for k in range(3 if base == ifs.BASE else 1):
+            try:
+                r = requests.head(ifs.url(run, step, res, base) + '.index', timeout=40, allow_redirects=True)
+                if r.status_code == 200: return True
+                if r.status_code == 404 and base == ifs.BASE: return False   # the main server answered: not published yet
+                break
+            except requests.RequestException: pass
+            time.sleep(15 * (k + 1))
     return False
 
 
@@ -48,10 +50,11 @@ def check(out_env):
         with open(out_env, 'a') as f: f.write('new=no\n')
         return
     new = f'{run:%Y-%m-%dT%H:%MZ}'
-    try: J = json.load(urllib.request.urlopen(LIVE.format(os.environ.get('GITHUB_REPOSITORY', 'otabekvafoev92-del/ob-havo-ecmwf')), timeout=30)); old, ores = J.get('run'), J.get('res')
-    except Exception: old = ores = None
+    try: J = json.load(urllib.request.urlopen(LIVE.format(os.environ.get('GITHUB_REPOSITORY', 'otabekvafoev92-del/ob-havo-ecmwf')), timeout=30)); old, ores, made = J.get('run'), J.get('res'), J.get('made')
+    except Exception: old = ores = made = None
     force = os.environ.get('FORCE') == 'yes'
-    go = force or old is None or new > old or (new == old and ores == '0p25' and res == '0p1')   # the same run at 0.1° replaces 0.25°
+    stale = made is not None and (now - dt.datetime.fromisoformat(made.replace('Z', ''))).total_seconds() > 12 * 3600   # no new run: the films restart at the current hour
+    go = force or old is None or new > old or (new == old and ores == '0p25' and res == '0p1') or (new == old and stale)
     print(f'newest complete run {new} ({res}), published {old} → {"build" if go else "nothing to do"}', flush=True)
     with open(out_env, 'a') as f: f.write(f'new={"yes" if go else "no"}\nrun={new}\nres={res}\n')
 
@@ -104,9 +107,10 @@ def check_world(out_env):
         print('no complete 0.25° run: the published films stay', flush=True)
         with open(out_env, 'a') as f: f.write('new=no\n')
         return
-    try: old = json.load(urllib.request.urlopen(WLIVE.format(os.environ.get('GITHUB_REPOSITORY', 'otabekvafoev92-del/ob-havo-ecmwf')), timeout=30)).get('run')
-    except Exception: old = None
-    new = f'{run:%Y-%m-%dT%H:%MZ}'; go = os.environ.get('FORCE') == 'yes' or old is None or new > old
+    try: J = json.load(urllib.request.urlopen(WLIVE.format(os.environ.get('GITHUB_REPOSITORY', 'otabekvafoev92-del/ob-havo-ecmwf')), timeout=30)); old, made = J.get('run'), J.get('made')
+    except Exception: old = made = None
+    stale = made is not None and (now - dt.datetime.fromisoformat(made.replace('Z', ''))).total_seconds() > 12 * 3600
+    new = f'{run:%Y-%m-%dT%H:%MZ}'; go = os.environ.get('FORCE') == 'yes' or old is None or new > old or (new == old and stale)
     print(f'newest 0.25° run {new}, published {old} → {"build" if go else "nothing to do"}', flush=True)
     with open(out_env, 'a') as f: f.write(f'new={"yes" if go else "no"}\nrun={new}\nres=0p25\n')
 
@@ -132,5 +136,56 @@ def validate_world(d):
     print('all 18 world films correct', flush=True)
 
 
+def film_ok(d, f, langs, seconds, hours=None):
+    """the problems of ONE film (record f of video.json in folder d)"""
+    bad = []
+    if f.get('steps') != f.get('want'): bad.append(f'{f.get("steps")} of {f.get("want")} steps')
+    if not f.get('gaps_ok') or not f.get('acc_ok'): bad.append('uneven steps / accumulation')
+    if f.get('missing_steps'): bad.append(f'steps without data {f["missing_steps"]}')
+    if hours and f.get('hours') != hours: bad.append(f'{f.get("hours")} h')
+    for L in langs:
+        p = d / f'{f["kind"]}_{f["per"]}_{L}.mp4'
+        if not p.exists(): bad.append(f'{p.name} missing'); continue
+        mb = p.stat().st_size / 1e6
+        if not 0.2 < mb < 19.5: bad.append(f'{p.name}: {mb:.1f} MB')
+        try:
+            s_, sec = probe(p)
+            if (s_['codec_name'], s_['width'], s_['height'], s_['r_frame_rate']) != ('h264', 1920, 1080, '30/1'): bad.append(f'{p.name}: {s_}')
+            if abs(sec - seconds) > 0.6: bad.append(f'{p.name}: {sec:.1f} s')
+            au = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', str(p)], capture_output=True, text=True).stdout.strip()
+            if au != 'aac': bad.append(f'{p.name}: no sound')
+        except Exception as ex: bad.append(f'{p.name}: {ex}')
+    return bad
+
+
+def assemble(d, prev, want, langs, seconds, hours=None, exit_on_none=True):
+    """keep every new film that passes; a failed one is replaced by its previous correct version (marked «fallback») — one bad film never
+    stops the others. Exit 1 only when nothing new passed (then the whole previous set stays)."""
+    import shutil
+    d, prev = pathlib.Path(d), pathlib.Path(prev); J = json.load(open(d / 'video.json')); P = json.load(open(prev / 'video.json')) if (prev / 'video.json').exists() else {'films': []}
+    new = {(f['kind'], f['per']): f for f in J['films']}; old = {(f['kind'], f['per']): f for f in P['films']}; out, okn, report = [], 0, []
+    for key in want:
+        f = new.get(key); bad = ['not built'] if f is None else film_ok(d, f, langs, seconds(key[1]), hours)
+        if not bad: out.append(f); okn += 1; report.append(f'{key}: new ✓'); continue
+        o = old.get(key)
+        if o and not film_ok(prev, o, langs, seconds(key[1]), hours):
+            for L in langs: shutil.copy(prev / f'{key[0]}_{key[1]}_{L}.mp4', d / f'{key[0]}_{key[1]}_{L}.mp4')
+            out.append(dict(o, fallback=True, fallback_reason=bad)); report.append(f'{key}: FAILED {bad} → previous film kept (run {o.get("run")})')
+        else: report.append(f'{key}: FAILED {bad}, no previous film')
+    for r in report: print(r, flush=True)
+    if okn == 0:
+        print('nothing new passed: the published set stays', flush=True)
+        if exit_on_none: sys.exit(1)
+        if prev.exists(): shutil.rmtree(d, ignore_errors=True); shutil.copytree(prev, d)
+        return 0
+    J['films'] = out; J['report'] = report; json.dump(J, open(d / 'video.json', 'w'), ensure_ascii=False, indent=1); return okn
+
+
 if __name__ == '__main__':
-    {'check': check, 'validate': validate, 'check_world': check_world, 'validate_world': validate_world}[sys.argv[1]](sys.argv[2])
+    a = sys.argv
+    if a[1] == 'assemble':      # live.py assemble NEW PREV      (Uzbekistan)
+        assemble(a[2], a[3], FILMS, LANGS, lambda per: SECONDS[per])
+    elif a[1] == 'assemble_world':   # live.py assemble_world NEW PREV   (each territory folder)
+        n = sum(assemble(pathlib.Path(a[2]) / t, pathlib.Path(a[3]) / t, [(k, '7d') for k in LAYERS], ['uz', 'ru'], lambda per: 32.0, 168, exit_on_none=False) for t in WORLD)
+        if n == 0: sys.exit(1)
+    else: {'check': check, 'validate': validate, 'check_world': check_world, 'validate_world': validate_world}[a[1]](a[2])

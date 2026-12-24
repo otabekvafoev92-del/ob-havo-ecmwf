@@ -647,6 +647,19 @@ export function postButtons(P) {
   if (P.terr === 'uz' && P.per === '72h') return [[u('📅 7 kunlik prognoz', deep(`f_uz_${P.layer}_7d`)), u('📅 14 kunlik prognoz', deep(`f_uz_${P.layer}_14d`))], [u('🔔 Bildirishnomalarni olish', deep(`sub_${SUBCAT[P.layer]}`))]];
   return [[u('🔔 Bildirishnomalarni olish', deep(`sub_${SUBCAT[P.layer]}`)), u('🤖 Bot', deep(`f_${P.terr}_${P.layer}_${P.per}`))]];
 }
+export const MAX_RUN_AGE = 60;   // h: the last correct set is used while its run is at most 60 h old (00/12 runs reach 360 h; the films restart at the current hour)
+// the post's text: the one written at the build from the film's own data (tools/radar/texts.py) when it passed its checks, else the bot's own;
+// a run older than 24 h is said plainly (never presented as new)
+export function filmText(P, M, film, now = Date.now()) {
+  let c = film && film.caption && !(film.text_problems || []).length ? film.caption : postCaption(P.terr, P.layer, P.per, M);
+  if (now - Date.parse(M.run) > 24 * 3600e3) {
+    const r = new Date(Date.parse(M.run)), n = `\n\n<i>⏳ Yangi ECMWF hisobi kechikmoqda: ${r.getUTCDate()}-${DATE.uz[r.getUTCMonth()]} ${String(r.getUTCHours()).padStart(2, '0')} UTC hisobi ishlatildi · Новый прогон ECMWF задерживается: использован прогон ${r.getUTCDate()} ${DATE.ru[r.getUTCMonth()]} ${String(r.getUTCHours()).padStart(2, '0')} UTC</i>`;
+    if (tgLen(c + n) <= 1024) c += n;
+  }
+  return c;
+}
+export const techNote = P => `⏳ <b>${TERR_N.uz[P.terr]} — ${PER_UZ[P.per]} ${FILM_NAME.uz[P.layer]} prognozi</b>\nTexnik kechikish: ECMWF modelining yangi ma’lumotlari hali tayyor emas. Prognoz tayyor bo‘lishi bilan botda paydo bo‘ladi.\n\n` +
+  `⏳ <b>${TERR_N.ru[P.terr]} — прогноз ${FILM_NAME.ru[P.layer]} ${PER_RU[P.per]}</b>\nТехническая задержка: новые данные модели ECMWF ещё не готовы. Прогноз появится в боте, как только будет готов.\n\n${FOOT}`;
 const metaOf = terr => getJson(terr === 'uz' ? FILES.filmMeta() : FILES.wmeta(terr));
 const fileOf = (terr, layer, per, L = 'uz') => terr === 'uz' ? FILES.film(layer, per) : FILES.wfilm(terr, layer, L);
 export async function postFilms(env, now = Date.now(), plan = FILM_PLAN) {
@@ -659,15 +672,17 @@ export async function postFilms(env, now = Date.now(), plan = FILM_PLAN) {
       const wo = await kv(env, 'post_off_world'); if (wo === null || wo === undefined || wo === '') await kv(env, 'post_off_world', '1');
       if (wo !== '0') { res.push(P.id + ': world paused'); continue; }
     }
-    const M = await metaOf(P.terr);
-    if (!M || !M.run || now - Date.parse(M.run) > 36 * 3600e3) {
-      await kv(env, pk, 'skipped: stale');
-      await late(env, `film_late_${day}_${P.id}`, `⚠️ <b>Видео ${esc(P.id)}</b> (${P.h}:${String(P.m).padStart(2, '0')}): прогон ECMWF ${esc(M ? M.run : '—')} старше 36 ч — пост не опубликован.`);
-      res.push(P.id + ': stale'); continue;
+    const M = await metaOf(P.terr), age = M && M.run ? (now - Date.parse(M.run)) / 3600e3 : Infinity;
+    const film = M && (M.films || []).find(x => x.kind === P.layer && x.per === P.per);
+    if (!M || !M.run || age > MAX_RUN_AGE || !film) {   // nothing usable: a short technical note instead of silence, and the owner is told
+      await kv(env, pk, 'technical note');
+      const tr = await tg(env, 'sendMessage', { chat_id: CHAN, parse_mode: 'HTML', text: techNote(P) });
+      await late(env, `film_late_${day}_${P.id}`, `⚠️ <b>Видео ${esc(P.id)}</b> (${P.h}:${String(P.m).padStart(2, '0')}): ${!M || !M.run ? 'набора роликов нет' : !film ? 'этого ролика нет в наборе' : `прогон ECMWF ${esc(M.run)} старше ${MAX_RUN_AGE} ч`} — в канал ушло сообщение о технической задержке${tr.ok ? '' : ' (не отправилось: ' + esc(tr.description || '') + ')'}.`);
+      res.push(P.id + ': technical note'); continue;
     }
     await kv(env, pk, 'sending');
     const url = fileOf(P.terr, P.layer, P.per), v = `${M.run}_${M.made}`;
-    const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `${url}?v=${encodeURIComponent(v)}`, caption: postCaption(P.terr, P.layer, P.per, M), parse_mode: 'HTML', supports_streaming: true, reply_markup: { inline_keyboard: postButtons(P) } });
+    const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `${url}?v=${encodeURIComponent(v)}`, caption: filmText(P, M, film, now), parse_mode: 'HTML', supports_streaming: true, reply_markup: { inline_keyboard: postButtons(P) } });
     if (!r.ok) { await kv(env, pk, ''); console.log('film channel', r.description); res.push(P.id + ': error ' + r.description); continue; }
     await kv(env, pk, new Date(now).toISOString()); await kv(env, `msg_film_${day}_${P.id}`, JSON.stringify(msgIds(r)));
     if (r.result && r.result.video && r.result.video.file_id) await kv(env, `fid:${url}:${v}`, r.result.video.file_id);   // the bot reuses the channel's copy
@@ -677,6 +692,37 @@ export async function postFilms(env, now = Date.now(), plan = FILM_PLAN) {
   }
   return res.length === 1 && /: posted$/.test(res[0]) ? 'posted' : res.join('; ');
 }
+const ECMWF_BASES = ['https://data.ecmwf.int/forecasts', 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://ai4edataeuwest.blob.core.windows.net/ecmwf', 'https://storage.googleapis.com/ecmwf-open-data'];
+const ecIndex = (base, run, res, step) => `${base}/${run.toISOString().slice(0, 10).replace(/-/g, '')}/${String(run.getUTCHours()).padStart(2, '0')}z/ifs/${res}/oper/${run.toISOString().slice(0, 13).replace(/[-T]/g, '')}0000-${step}h-oper-fc${res === '0p1' ? '-sfc' : ''}.index`;
+async function ecAvail(run, res, step) {   // {ok, base} — the main server first; a network error is not «no run»: the mirrors are asked
+  let err = '';
+  for (const base of ECMWF_BASES) {
+    const r = await fetch(ecIndex(base, run, res, step), { method: 'HEAD' }).catch(e => ({ ok: false, status: 0, err: String(e) }));
+    if (r.ok) return { ok: true, base };
+    if (r.status === 404 && base === ECMWF_BASES[0]) return { ok: false, base, err: '' };
+    err = `${base.split('/')[2]}: ${r.status || r.err}`;
+  }
+  return { ok: false, err };
+}
+export async function ecmwfWatch(env, now = Date.now()) {
+  const t = new Date(now); t.setUTCMinutes(0, 0, 0); t.setUTCHours(t.getUTCHours() - t.getUTCHours() % 12);
+  const S = JSON.parse((await kv(env, 'ecmwf_seen')) || '{}'); S.checked = new Date(now).toISOString(); S.err = ''; const out = [];
+  for (const [set, res, step, wf, meta] of [['uz', '0p1', 360, 'radar.yml', FILES.filmMeta()], ['world', '0p25', 192, 'world.yml', FILES.wmeta('world')]]) {
+    for (let k = 0; k < 2; k++) {
+      const run = new Date(t.getTime() - k * 12 * 3600e3), A = await ecAvail(run, res, step);
+      if (A.err) S.err = A.err;
+      if (!A.ok) continue;
+      const iso = run.toISOString().slice(0, 16) + 'Z'; S[set] = iso; S[set + '_src'] = A.base;
+      const M = await getJson(meta);
+      if ((!M || !M.run || M.run < iso) && !(await kv(env, `ec_disp_${set}_${iso}`))) {
+        const ok = await ghDispatch(env, wf, { force: 'no' }); await kv(env, `ec_disp_${set}_${iso}`, ok ? new Date(now).toISOString() : '');
+        S[set + '_disp'] = ok ? new Date(now).toISOString() : 'failed'; out.push(`${set} ${iso} → ${wf} ${ok ? '✓' : '✗'}`);
+      }
+      break;
+    }
+  }
+  await kv(env, 'ecmwf_seen', JSON.stringify(S)); return out.join('; ') || 'nothing new';
+}
 // a delayed ECMWF run: the films are older than 30 h — the owner is told once a day per territory
 export async function runWatch(env, now = Date.now()) {
   const out = [];
@@ -684,7 +730,7 @@ export async function runWatch(env, now = Date.now()) {
     const M = await metaOf(terr); if (!M || !M.run) continue;
     if (terr === 'world' && (await kv(env, 'post_off_world')) !== '0') continue;
     const age = (now - Date.parse(M.run)) / 3600e3;
-    if (age > 30) { await late(env, `run_late_${tday(now)}_${terr}`, `⏳ <b>Задержка прогона ECMWF</b> (${terr === 'uz' ? 'Узбекистан' : 'мир/Европа/Азия'}): последние ролики по прогону ${esc(M.run)} (${Math.round(age)} ч назад). Публикации старше 36 ч не выходят.`); out.push(terr + ' late'); }
+    if (age > 30) { const S = JSON.parse((await kv(env, 'ecmwf_seen')) || '{}'); await late(env, `run_late_${tday(now)}_${terr}`, `⏳ <b>Задержка прогона ECMWF</b> (${terr === 'uz' ? 'Узбекистан' : 'мир/Европа/Азия'}): ролики по прогону ${esc(M.run)} (${Math.round(age)} ч назад).\nПоследний замеченный на сервере прогон: ${esc(S[terr === 'uz' ? 'uz' : 'world'] || '—')} · проверка ${S.checked ? tash(S.checked) : '—'}${S.err ? ' · ошибка: ' + esc(S.err) : ''}.\nПубликации идут по последнему корректному набору до ${MAX_RUN_AGE} ч, затем — сообщение о технической задержке.`); out.push(terr + ' late'); }
   }
   return out.join(', ') || 'ok';
 }
@@ -931,7 +977,7 @@ async function confirmBox(env, chat, mid, text, action, arg = '') {
 const ADM_KB = [[b('👥 Пользователи', 'A:users'), b('📊 Активность', 'A:act')], [b('🔎 Популярные запросы', 'A:pop'), b('🎯 Точность прогнозов', 'A:acc')],
   [b('📢 Управление публикациями', 'A:pub'), b('🔔 Рассылка', 'A:bc')], [b('🌐 Данные ECMWF', 'A:data'), b('🔄 Обновить прогнозы', 'A:build')],
   [b('🗓 Расписание', 'A:sched'), b('🖼 Материалы', 'A:mat')], [b('🖥 Состояние сервера', 'A:srv'), b('⚠️ Журнал ошибок', 'A:err')],
-  [b('📈 Статистика канала', 'A:chan'), b('⚙️ Настройки бота', 'A:set')], [b('💾 Резервная копия базы', 'A:bk')], [b('🏠 Главное меню', 'h:ru')]];
+  [b('📈 Статистика канала', 'A:chan'), b('⚙️ Настройки бота', 'A:set')], [b('🎬 Видео и данные', 'A:vid'), b('💾 Резервная копия базы', 'A:bk')], [b('🏠 Главное меню', 'h:ru')]];
 const back = [[b('⬅️ Панель', 'A:home'), b('🏠 Главное меню', 'h:ru')]];
 const ago = (d, n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, d ? 10 : 19);
 const num = v => (v == null ? '—' : String(v));
@@ -1033,6 +1079,24 @@ export async function adminView(env, sec, chat, mid, arg) {
   }
   if (sec === 'mat') return S('🖼 <b>Материалы</b>\nПредпросмотр последних собранных материалов (придут сюда, в канал ничего не уходит):',
     [[b('🌤 Погода сегодня', 'n:ru'), b('📅 Неделя', 'k:ru')], [b('🌫 Туман', 'f:ru'), b('⛰️ Горы', 'm:ru')], [b('🔄 Собрать заново', 'A:build')], ...back]);
+  if (sec === 'vid') {   // the films and their ECMWF data (the owner, 24.12.2026)
+    const E = JSON.parse((await kv(env, 'ecmwf_seen')) || '{}'), now = Date.now(), lines = [];
+    for (const [set, name, wf] of [['uz', 'Узбекистан', 'radar.yml'], ['world', 'Мир · Европа · Азия', 'world.yml']]) {
+      const M = await getJson(set === 'uz' ? FILES.filmMeta() : FILES.wmeta('world')), r = await gh(env, `actions/workflows/${wf}/runs?per_page=1`), R = r.ok ? ((await r.json()).workflow_runs || [])[0] : null;
+      lines.push(`<b>${name}</b>`);
+      lines.push(`• Прогон в роликах: ${M && M.run ? `${esc(M.run)} (${Math.round((now - Date.parse(M.run)) / 3600e3)} ч назад), ${M.res === '0p1' ? '0,1°' : '0,25°'}` : '—'} · собран ${M && M.made ? tash(M.made) : '—'}`);
+      lines.push(`• Источник: ${M && M.source && !/data\.ecmwf\.int/.test(M.source) ? '⚠️ резервное зеркало ' + esc(M.source.split('/')[2]) : 'data.ecmwf.int'}`);
+      lines.push(`• На сервере ECMWF: ${esc(E[set] || '—')}${E[set + '_src'] && !/data\.ecmwf/.test(E[set + '_src']) ? ' (зеркало)' : ''} · запуск сборки: ${E[set + '_disp'] ? (E[set + '_disp'] === 'failed' ? '✗ не удалось' : tash(E[set + '_disp'])) : '—'}`);
+      lines.push(`• Сборка GitHub: ${R ? `${R.status === 'completed' ? (R.conclusion === 'success' ? '✓' : '✗ ' + esc(R.conclusion || '')) : '⏳ ' + esc(R.status)} · ${tash(R.created_at)}` : '—'}`);
+      if (M && M.films) lines.push('• Ролики: ' + M.films.map(f => `${f.kind} ${f.per} ${f.fallback ? '↩︎' : '✓'}`).join(', ') + (M.films.some(f => f.fallback) ? '\n  <i>↩︎ — новый не прошёл проверку, оставлен предыдущий корректный</i>' : ''));
+      lines.push('');
+    }
+    const t = new Date(now + 5 * 3600e3), m0 = t.getUTCHours() * 60 + t.getUTCMinutes(), sun = t.getUTCDay() === 0, wOff = (await kv(env, 'post_off_world')) !== '0';
+    const next = FILM_PLAN.filter(p => (p.sun === undefined || p.sun === sun) && p.h * 60 + p.m > m0 && !(p.terr !== 'uz' && wOff))[0];
+    lines.push(`<b>Следующая публикация</b>: ${next ? `${next.h}:${String(next.m).padStart(2, '0')} — ${next.id}` : 'завтра 09:00 — uz_cloud'}${wOff ? '\n<i>Мир, Европа, Азия — на паузе (Расписание → ⏯)</i>' : ''}`);
+    lines.push(`<b>Проверка ECMWF</b>: ${E.checked ? tash(E.checked) : '—'}${E.err ? ' · ⚠️ ' + esc(E.err) : ' · ошибок нет'}`);
+    return S(lines.join('\n'));
+  }
   if (sec === 'srv') {
     const t0 = Date.now(), ok = await q1(env, 'SELECT 1 AS x'), dbms = Date.now() - t0;
     const I = await tg(env, 'getWebhookInfo', {}), w = I.ok ? I.result : {};
@@ -1668,7 +1732,7 @@ export default {
       await kv(env, 'tick', iso());
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
-      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env)); await step('runwatch', () => runWatch(env));
+      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env)); await step('runwatch', () => runWatch(env)); await step('ecmwf', () => ecmwfWatch(env));
       await step('autobackup', () => autoBackup(env)); await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());
