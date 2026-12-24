@@ -8,7 +8,7 @@ permissions: {contents: write}
 jobs:
   demo:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,7 +16,8 @@ jobs:
       - run: |
           timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || true
           pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj shapely cartopy
-          for i in 38452 38453 38465 38460; do echo "== $i"; curl -s -m 30 "https://www.ogimet.com/cgi-bin/gsynres?lang=en&ind=$i" | python3 -c "import sys,re,html;t=re.sub(r'<[^>]+>',' ',sys.stdin.read());t=html.unescape(re.sub(r'\s+',' ',t));i=t.find('Latitude');print(t[max(0,i-300):i+40])"; sleep 3; done
+          B=$(date -u -d '-6 hours' +%Y%m%d%H%M); IDS=$(curl -s -m 60 "https://www.ogimet.com/cgi-bin/getsynop?block=38&begin=$B" | cut -d, -f1 | sort -u)
+          for i in $IDS; do curl -s -m 30 "https://www.ogimet.com/cgi-bin/gsynres?lang=en&ind=$i" | python3 -c "import sys,re,html;t=html.unescape(re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',sys.stdin.read())));m=re.search(r'Advertisements (.+?) \((\w+)\) WMO ID: (\d+).*?Latitude: (\S+) .*?Longitude: (\S+) .*?Altitude: (\S+)',t);print('ST', '|'.join(m.groups()) if m else '$i ?')"; sleep 2; done | grep -E "Uzbekistan|\?"
           exit 0
           python3 -u tools/tempmap/make.py out
           python3 -u tools/tempmap/make.py out --fact || echo 'no METAR map'
