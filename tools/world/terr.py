@@ -14,10 +14,9 @@ INK_C, GREY = '#0F2238', '#3A4E62'
 
 # the cities that carry the model value (the rest: dots and names where there is room) — by English name in Natural Earth
 VALUES = {
-    'world': ['Tashkent', 'Moscow', 'London', 'Paris', 'Berlin', 'Madrid', 'Rome', 'Istanbul', 'Cairo', 'Lagos', 'Kinshasa', 'Nairobi', 'Johannesburg',
-              'Riyadh', 'Tehran', 'Karachi', 'Delhi', 'Mumbai', 'Dhaka', 'Beijing', 'Shanghai', 'Tokyo', 'Seoul', 'Bangkok', 'Jakarta', 'Manila', 'Sydney',
-              'Perth', 'Los Angeles', 'New York', 'Chicago', 'Mexico City', 'Bogota', 'Lima', 'Sao Paulo', 'Buenos Aires', 'Santiago', 'Anchorage',
-              'Reykjavík', 'Novosibirsk', 'Yakutsk', 'Ulaanbaatar', 'Astana', 'Kabul', 'Toronto', 'Dakar', 'Addis Ababa', 'Luanda', 'Auckland'],
+    'world': ['Tashkent', 'Moscow', 'London', 'Madrid', 'Cairo', 'Lagos', 'Kinshasa', 'Nairobi', 'Johannesburg', 'Riyadh', 'Delhi', 'Beijing', 'Tokyo',
+              'Bangkok', 'Jakarta', 'Sydney', 'Perth', 'Los Angeles', 'New York', 'Chicago', 'Mexico City', 'Bogota', 'Lima', 'Sao Paulo', 'Buenos Aires',
+              'Anchorage', 'Reykjavík', 'Novosibirsk', 'Yakutsk', 'Dakar', 'Auckland', 'Ulaanbaatar'],
     'europe': ['London', 'Paris', 'Berlin', 'Madrid', 'Lisbon', 'Rome', 'Vienna', 'Warsaw', 'Prague', 'Budapest', 'Bucharest', 'Sofia', 'Athens', 'Belgrade',
                'Kyiv', 'Minsk', 'Moscow', 'Saint Petersburg', 'Helsinki', 'Stockholm', 'Oslo', 'Copenhagen', 'Amsterdam', 'Brussels', 'Dublin', 'Reykjavík',
                'Riga', 'Vilnius', 'Tallinn', 'Istanbul', 'Ankara', 'Bern', 'Zagreb', 'Chisinau', 'Kazan', 'Murmansk', 'Tbilisi', 'Baku', 'Yerevan'],
@@ -25,6 +24,11 @@ VALUES = {
              'Karachi', 'Kathmandu', 'Dhaka', 'Colombo', 'Beijing', 'Shanghai', 'Guangzhou', 'Chengdu', 'Urumqi', 'Lhasa', 'Ulaanbaatar', 'Tokyo', 'Seoul',
              'Bangkok', 'Hanoi', 'Manila', 'Jakarta', 'Singapore', 'Novosibirsk', 'Yakutsk', 'Vladivostok', 'Irkutsk', 'Norilsk', 'Dubai', 'Muscat', 'Yekaterinburg'],
 }
+MINPOP_PLAIN = {'world': 2e6, 'europe': 3e5, 'asia': 1.5e6, 'ca': 6e4}     # plain city labels: capitals above this, other cities above 3×
+MAX_PLAIN = {'world': 36, 'europe': 70, 'asia': 55, 'ca': 70}
+SHORT = {'China': ('Xitoy', 'Китай'), 'United States of America': ('AQSH', 'США'), 'Russia': ('Rossiya', 'Россия'), 'United Kingdom': ('Buyuk Britaniya', 'Великобритания'),
+         'Democratic Republic of the Congo': ('KDR', 'ДР Конго'), 'Central African Republic': ('MAR', 'ЦАР'), 'South Korea': ('Janubiy Koreya', 'Южная Корея'),
+         'North Korea': ('KXDR', 'КНДР'), 'Bosnia and Herz.': ('Bosniya va Gersegovina', 'Босния и Герцеговина'), 'United Arab Emirates': ('BAA', 'ОАЭ')}
 CA_INSET = dict(rect=(1316, 548, 584, 262))   # Asia: the enlarged Central Asia (px on the 1920×1080 frame), over the Pacific / Australia corner
 
 
@@ -207,6 +211,7 @@ def overlay(G, M, name, L, want_values=False):
     for k, lo, la, uz, ru in centres:
         x, y = M.p(lo, la); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
         pts.append((uz if L == 'uz' else ru, x, y, px, py, 'value' if want_values else 'centre', k, 12.5)); seen.add((round(lo, 1), round(la, 1)))
+    nplain = [0]
     order = sorted(cities, key=lambda c: (c['en'] not in vals, not c['cap'], -c['pop']))
     for c in order:
         if name == 'ca' and c['a3'] == 'UZB': continue          # Uzbekistan: its 14 centres above
@@ -214,6 +219,10 @@ def overlay(G, M, name, L, want_values=False):
         if key in seen: continue
         x, y = M.p(c['lon'], c['lat']); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
         if not lim_ok(px, py): continue
+        if c['en'] not in vals and not (c['cap'] and c['pop'] >= MINPOP_PLAIN[name]) and c['pop'] < 3 * MINPOP_PLAIN[name]: continue
+        if c['en'] not in vals:
+            if nplain[0] >= MAX_PLAIN[name]: continue
+            nplain[0] += 1
         seen.add(key); kind = 'value' if (c['en'] in vals and want_values) else 'centre' if c['en'] in vals else 'city'
         fs = 14.5 if kind != 'city' else (12 if c['cap'] else 11)
         if name == 'ca': fs = 12.5 if kind != 'city' else 11
@@ -227,7 +236,7 @@ def overlay(G, M, name, L, want_values=False):
         if name == 'ca' and c['a3'] == 'UZB': continue
         x, y = M.p(c['lx'], c['ly']); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
         if not lim_ok(px, py): continue
-        nm = (c[li] or c['en']).upper(); fs = {'world': 10.5, 'europe': 12, 'asia': 12, 'ca': 13}[name]
+        nm = (SHORT[c['en']][0 if li == 'uz' else 1] if c['en'] in SHORT else (c[li] or c['en'])).upper(); fs = {'world': 10.5, 'europe': 12, 'asia': 12, 'ca': 13}[name]
         fp = FontProperties(family='Inter', weight='bold', size=fs); w_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72 / 2 + 3; h_ = fs * 0.75
         b = (px - w_, py - h_, px + w_, py + h_)
         if any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes): continue
@@ -236,7 +245,8 @@ def overlay(G, M, name, L, want_values=False):
     for s_ in sorted(g['seas'], key=lambda s: s['rank']):
         x, y = M.p(s_['lon'], s_['lat']); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
         if not lim_ok(px, py): continue
-        nm = s_[li] or s_['en']; fs = 12 if s_['cla'] == 'ocean' else 10
+        if not s_.get(li) or s_[li] == s_['en'] and li == 'uz' and s_['en'].endswith(('Sea', 'Gulf', 'Bay')): continue   # no English names on the map
+        nm = s_[li]; fs = 12 if s_['cla'] == 'ocean' else 10
         fp = FontProperties(family='Inter', style='italic', weight='medium', size=fs); w_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72 / 2 + 3
         b = (px - w_, py - fs * 0.75, px + w_, py + fs * 0.75)
         if any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes): continue

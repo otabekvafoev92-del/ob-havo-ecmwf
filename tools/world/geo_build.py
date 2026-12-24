@@ -134,7 +134,7 @@ def main():
         land, countries = [], []
         for p, g in geoms(C, clip, tol):
             q = p.get('WIKIDATAID'); lb = LB.get(q, {})
-            countries.append(dict(a3=p.get('ADM0_A3'), en=p.get('NAME'), uz=lb.get('uz') or p.get('NAME'), ru=lb.get('ru') or p.get('NAME_RU') or p.get('NAME'),
+            countries.append(dict(a3=p.get('ADM0_A3'), cont=p.get('CONTINENT'), en=p.get('NAME'), uz=lb.get('uz') or p.get('NAME'), ru=lb.get('ru') or p.get('NAME_RU') or p.get('NAME'),
                                   lx=p.get('LABEL_X'), ly=p.get('LABEL_Y'), rank=p.get('LABELRANK'), area=round(g.area, 2), poly=polys_of(g)))
         borders = sum((lines_of(g) for _, g in geoms(B, clip, tol)), [])
         lakes = sum((polys_of(g) for p, g in geoms(L, clip, tol) if (p.get('scalerank') or p.get('SCALERANK') or 9) <= pr['lake_rank']), [])
