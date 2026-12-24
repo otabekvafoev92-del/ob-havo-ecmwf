@@ -22,7 +22,7 @@ LCC = dict(central_longitude=64.5, central_latitude=41.3, standard_parallels=(37
 # the 14 territories in the order of the car-plate codes (01 Tashkent city … 95 Karakalpakstan); the codes are never shown
 TERR = [  # (key, city lon, lat, {lang: (territory, city)})
     ('tc', 69.2401, 41.2995, {'uz': ('Toshkent shahri', 'Toshkent'), 'ru': ('г. Ташкент', 'Ташкент'), 'en': ('Tashkent City', 'Tashkent')}),
-    ('to', 69.3080, 40.9960, {'uz': ('Toshkent viloyati', 'Toshkent viloyati'), 'ru': ('Ташкентская область', 'Ташкентская обл.'), 'en': ('Tashkent Region', 'Tashkent Region')}),
+    ('to', 69.3080, 40.9960, {'uz': ('Toshkent viloyati', 'Toshkent viloyati'), 'ru': ('Ташкентская область', 'Ташкентская область'), 'en': ('Tashkent Region', 'Tashkent Region')}),
     ('si', 68.7842, 40.4897, {'uz': ('Sirdaryo viloyati', 'Guliston'), 'ru': ('Сырдарьинская область', 'Гулистан'), 'en': ('Syrdarya Region', 'Gulistan')}),
     ('ji', 67.8422, 40.1158, {'uz': ('Jizzax viloyati', 'Jizzax'), 'ru': ('Джизакская область', 'Джизак'), 'en': ('Jizzakh Region', 'Jizzakh')}),
     ('sa', 66.9597, 39.6542, {'uz': ('Samarqand viloyati', 'Samarqand'), 'ru': ('Самаркандская область', 'Самарканд'), 'en': ('Samarkand Region', 'Samarkand')}),
