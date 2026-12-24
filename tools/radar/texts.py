@@ -100,7 +100,8 @@ def analyze(kind, per, terr, times, cent, snow=None, ser=None, regions=None, nam
             if ca and kind == 'precip':
                 tot = {k: float(np.nansum(val(k))) for k in ca}; w = max(ca, key=tot.get); F['ca'] = dict(wet=[w, tot[w]])
     if per == '14d' and ser is not None and len(ser) > 8:
-        half = len(ser) // 2; F['weeks'] = [float(np.mean(ser[:half])), float(np.mean(ser[half:]))]
+        half = len(ser) // 2
+        F['weeks'] = [float(np.sum(ser[:half])), float(np.sum(ser[half:]))] if kind == 'precip' else [float(np.mean(ser[:half])), float(np.mean(ser[half:]))]   # precipitation: the week's total
         if unc_after: F['unc_after'] = unc_after
     return F
 
@@ -128,7 +129,8 @@ def headline(F, L):
         if G and min(g['min'] for g in G.values()) <= -10: return 'Kuchli sovuq saqlanadi' if L == 'uz' else 'Сохранятся сильные морозы'
         return 'Harorat sezilarli o‘zgarmaydi' if L == 'uz' else 'Температура существенно не изменится'
     if k == 'precip':
-        tot = max((g['sum'] for g in G.values()), default=max(D.values(), default=0))
+        C_ = F.get('cities') or {}
+        tot = max((g['sum'] for g in G.values()), default=max([w[1] for w in C_.get('wet', [])] + list(D.values()) + [0]))
         if tot < 0.5: return 'Asosan yog‘insiz ob-havo' if L == 'uz' else 'Преимущественно без осадков'
         if tot < 3: return 'Ayrim hududlarda kuchsiz yog‘in' if L == 'uz' else 'Местами слабые осадки'
         sn = sum(g['snow'] for g in G.values()) / max(1e-6, sum(g['sum'] for g in G.values())) if G else 0
@@ -227,8 +229,9 @@ def body(F, L):
         w1, w2 = F['weeks']; u = '°C' if k == 'temp' else ' mm' if k == 'precip' else '%'
         f_ = (lambda v: t(v)) if k == 'temp' else (lambda v: mm(v, L)) if k == 'precip' else pc
         where = ('Toshkentda ' if L == 'uz' else 'в Ташкенте ') if (_uz(F) and k != 'fog') else ''
-        out_q += (f" {where.capitalize()}o‘rtacha qiymat: 1-hafta <b>{f_(w1)}</b>, 2-hafta <b>{f_(w2)}</b>." if L == 'uz'
-                  else f" Среднее{(' ' + where.strip()) if where else ''}: 1-я неделя <b>{f_(w1)}</b>, 2-я неделя <b>{f_(w2)}</b>.")
+        what = (('yig‘indi' if L == 'uz' else 'сумма') if k == 'precip' else ('o‘rtacha' if L == 'uz' else 'в среднем'))
+        out_q += (f" {where.capitalize()}{what}: 1-hafta <b>{f_(w1)}</b>, 2-hafta <b>{f_(w2)}</b>." if L == 'uz'
+                  else f" {('В Ташкенте ' if where else '')}{what if where else what.capitalize()}: 1-я неделя <b>{f_(w1)}</b>, 2-я неделя <b>{f_(w2)}</b>.")
     return out_q, rows, note
 
 
