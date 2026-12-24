@@ -4,8 +4,8 @@ name: Video forecasts (temperature · precipitation · cloud)
 # so a failed build keeps the last correct set (each caption carries its run).
 on:
   schedule:
-    - cron: '50 8,10 * * *'    # the 00 UTC run is complete to 360 h at about 08:40 UTC; a second try later
-    - cron: '50 20,22 * * *'   # the 12 UTC run
+    - cron: '50 8,10,12 * * *'    # the 00 UTC run: 0.25° complete at about 08:40 UTC, 0.1° later — later tries take the 0.1° files
+    - cron: '50 20,22,0 * * *'    # the 12 UTC run
   workflow_dispatch:
     inputs:
       force: {description: 'build even if the run is already published (yes/no)', default: 'no'}

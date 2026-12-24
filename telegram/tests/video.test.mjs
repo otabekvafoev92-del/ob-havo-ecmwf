@@ -68,7 +68,7 @@ test('captions in both languages', () => {
 
 test('the schedule: after each 00 / 12 UTC run; one dataset for both languages; nothing replaced unless all 18 films pass', () => {
   const y = fs.readFileSync(new URL('../../.github/workflows/radar.yml', import.meta.url), 'utf8');
-  assert.ok(y.includes("cron: '50 8,10 * * *'") && y.includes("cron: '50 20,22 * * *'"));
+  assert.ok(y.includes("cron: '50 8,10,12 * * *'") && y.includes("cron: '50 20,22,0 * * *'"));
   assert.equal((y.match(/fetch\.py/g) || []).length, 1); assert.ok(y.includes('--langs uz,ru'));
   assert.ok(y.indexOf('live.py validate') < y.indexOf('git push') && y.indexOf('live.py check') < y.indexOf('fetch.py'));
 });
