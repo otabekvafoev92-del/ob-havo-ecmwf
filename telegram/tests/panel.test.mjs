@@ -242,13 +242,13 @@ test('the temperature post lists all 14 centres in both languages and fits a cap
   let sent = null; const orig = globalThis.fetch;
   globalThis.fetch = async (u, o) => {
     if (String(u).includes('temp_meta.json')) return new Response(JSON.stringify(M));
-    if (String(u).includes('sendMediaGroup')) { sent = JSON.parse(o.body); return new Response(JSON.stringify({ ok: true, result: [{ message_id: 1 }] })); }
+    if (String(u).includes('sendPhoto')) { sent = JSON.parse(o.body); return new Response(JSON.stringify({ ok: true, result: { message_id: 1 } })); }
     return new Response(JSON.stringify({ ok: true, result: {} }));
   };
   try {
     const env = { DB: d1(), BOT_TOKEN: 'x' };
     const r = await W.postTemp(env, Date.parse('2026-12-24T03:35:00Z'));
-    assert.equal(r, 'posted'); const cap = sent.media[0].caption;
+    assert.equal(r, 'posted'); assert.ok(sent.photo.includes('temp_uz.png')); const cap = sent.caption;
     for (const n of ['Toshkent', 'Nurafshon', 'Guliston', 'Nukus', 'Ташкент', 'Нурафшан', 'Термез', 'Нукус']) assert.ok(cap.includes(n), n);
     assert.ok(W.tgLen(cap) <= 1024, String(W.tgLen(cap)));
   } finally { globalThis.fetch = orig; }

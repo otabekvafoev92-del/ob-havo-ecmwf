@@ -465,7 +465,7 @@ export async function postFog(env, now = Date.now()) {
   if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🛰 <b>Туман</b> · ${slot === 'am' ? 'утро' : 'вечер'} ${esc(tday(now))}\n• Данные: ECMWF IFS 0,1°, прогон ${utc(M.run)}${M.method && /estimate/.test(M.method) ? ' (видимость — расчётная оценка)' : ''}\n• ${M.fog ? `Зон тумана: ${(M.zones || []).length} — видео в канале ✓` : 'Тумана нет — текст в канале ✓'}` });
   return 'posted';
 }
-/* ---------- the temperature map (approved 24.12.2026): 08:30 and 20:30, the 08:00 / 20:00 map, uz + ru as one album ---------- */
+/* ---------- the temperature map (approved 24.12.2026): 08:30 and 20:30, the 08:00 / 20:00 map, one photo (Uzbek) ---------- */
 // Posted only when the map's valid time is this slot's (today 08:00 or 20:00 Tashkent): an older map is never posted as new; once per slot.
 export function tempSlot(now = Date.now()) { const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(); return m >= 510 && m < 600 ? 8 : m >= 1230 && m < 1320 ? 20 : null; }
 // the caption lists all 14 centres (the owner, 24.12.2026), in the car-plate order, both languages; a centre without a value is left out
@@ -493,7 +493,8 @@ export async function postTemp(env, now = Date.now()) {
     MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], hh = String(d.getUTCHours()).padStart(2, '0') + ':00';
   const cap = `${TCAP.uz(`${d.getUTCDate()}-${MU[d.getUTCMonth()]}, ${hh}`, c)}\n\n${TCAP.ru(`${d.getUTCDate()} ${MR[d.getUTCMonth()]}, ${hh}`, c)}\n\n${FOOT}`;
   await kv(env, pk, 'sending'); const v = Math.floor(Date.parse(M.made) / 1000);
-  const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media: ['uz', 'ru'].map((L, i) => ({ type: 'photo', media: `${FILES.tempNow(L)}?v=${v}`, ...(i ? {} : { caption: cap, parse_mode: 'HTML' }) })) });
+  // one photo, the Uzbek map (the owner, 24.12.2026), the caption with all centres in both languages
+  const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `${FILES.tempNow('uz')}?v=${v}`, caption: cap, parse_mode: 'HTML' });
   if (!r.ok) { await kv(env, pk, ''); console.log('temp channel', r.description); return 'error: ' + r.description; }
   await kv(env, pk, new Date(now).toISOString()); await kv(env, `msg_temp_${day}_${slot}`, JSON.stringify(msgIds(r)));
   const admin = await kv(env, 'admin');
