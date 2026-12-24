@@ -46,6 +46,7 @@ TOP = 1e6                                                                       
 LAND, SEA, BORDER = '#F8FAFC', '#DDEAF3', '#698091'
 TLEV, THEX = None, None
 TRANGE = (-20, 20)
+TERR = 'uz'                                                                             # the territory (tools/world/terr.py swaps it in)
 PTYPE = {'frz': (3, 12)}                                                               # freezing rain from ptype; snow / rain from sf / tp
 HATCH = {'snow': '..', 'mix': '//', 'frz': 'xx', 'tstm': '+'}
 TX0, TX1, CH_Y0, CH_Y1 = 118, W - 56, 932, 1012                                        # the chart's plot area (px); y axis left of TX0
@@ -340,7 +341,9 @@ class Chart:
         self.kind, self.frames, self.t0, self.t1, self.ser, self.parts, self.unc_t = kind, frames, t0, t1, ser, parts, unc_t
         self.span = (t1 - t0).total_seconds()
         if kind == 'temp':
-            lo, hi = np.nanmin(ser), np.nanmax(ser); step = 2 if hi - lo <= 10 else 4 if hi - lo <= 24 else 8
+            lo, hi = np.nanmin(ser), np.nanmax(ser)
+            if TERR == 'uz': lo, hi = min(lo, 0.0), max(hi, 0.0)   # the bars stand on 0 °C
+            step = 2 if hi - lo <= 10 else 4 if hi - lo <= 24 else 8
             self.lo = step * math.floor((lo - 0.5) / step); self.hi = step * math.ceil((hi + 0.5) / step); self.ticks = list(np.arange(self.lo, self.hi + 0.01, step))
         elif kind == 'precip':
             top = max(0.4, float(np.nanmax(ser)) * 1.15); st = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50][min(range(9), key=lambda i: abs(top / 3 - [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50][i]))]
@@ -359,6 +362,8 @@ class Chart:
                 if a_ <= t <= b_: return float(self.ser[k]), k
             return float(self.ser[-1]), len(F) - 1
         ts = [b for _, b in F]
+        if self.kind == 'temp' and TERR == 'uz':   # bars: the value of the bar under the marker (the nearest model step)
+            k = int(np.argmin([abs((t - x).total_seconds()) for x in ts])); return float(self.ser[k]), k
         if t <= ts[0]: return float(self.ser[0]), 0
         for k in range(len(ts) - 1):
             if ts[k] <= t <= ts[k + 1]:
@@ -398,6 +403,15 @@ class Chart:
                 for part, col in zip(self.parts[k], cols):
                     if part <= 0: continue
                     c.set_source_rgb(*col); c.rectangle(xa, self.y(base + part), xb - xa, self.y(base) - self.y(base + part)); c.fill(); base += part
+        elif self.kind == 'temp' and TERR == 'uz':   # Uzbekistan (the owner, 24.12.2026): a bar per 3-hour step from 0 °C, in the map's own class colour
+            ts = [b for _, b in F]; y0 = self.y(0.0)
+            for k, (b, v) in enumerate(zip(ts, self.ser)):
+                half = ((ts[1] - ts[0]) if len(ts) > 1 else dt.timedelta(hours=3)) / 2
+                xa, xb = self.x(max(self.t0, b - half)) + 0.8, self.x(min(self.t1, b + half)) - 0.8; v = float(v)
+                ci = max(0, min(len(THEX) - 1, int(np.searchsorted(TLEV, v, side='right') - 1)))
+                c.set_source_rgb(*hexrgb(THEX[ci])); yv = self.y(v); c.rectangle(xa, min(yv, y0), xb - xa, abs(y0 - yv)); c.fill()
+                c.set_source_rgba(0.08, 0.14, 0.23, 0.35); c.set_line_width(0.6); c.rectangle(xa, min(yv, y0), xb - xa, abs(y0 - yv)); c.stroke()
+            c.set_source_rgb(0.08, 0.14, 0.23); c.set_line_width(1.2); c.move_to(TX0, y0); c.line_to(TX1, y0); c.stroke()
         else:
             pts = [(self.x(b), self.y(float(v))) for (_, b), v in zip(F, self.ser)]
             if self.kind == 'cloud':
