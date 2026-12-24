@@ -485,6 +485,37 @@ const TCAP = {
 };
 const tdec = v => { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1).replace('.', ',') + '°'; };
 const tdeg = v => { const r = Math.round(v); return r > 0 ? `+${r}°` : r < 0 ? `−${-r}°` : '0°'; };
+export function tempCaption(M) {
+  const c = Object.fromEntries(Object.entries(M.obs).filter(([, o]) => o && o.t != null).map(([k, o]) => [k, tdec(o.t)]));   // the stations' values, one decimal
+  const d = new Date(Date.parse(M.valid) + 5 * 3600e3), MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+    MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], hh = String(d.getUTCHours()).padStart(2, '0') + ':00';
+  const raw = Object.fromEntries(Object.entries(M.obs).filter(([, o]) => o && o.t != null).map(([k, o]) => [k, Math.round(o.t * 10) / 10]));
+  return fit(T_ => `${TCAP.uz(`${d.getUTCDate()}-${MU[d.getUTCMonth()]}`, hh, c, raw)}\n\n${TCAP.ru(`${d.getUTCDate()} ${MR[d.getUTCMonth()]}`, hh, c, raw)}\n\n${FOOT}`, {});
+}
+// The owner (24.12.2026 10:14): «замени пост, который ты уже опубликовал» — the 08:30 post of 24.12 (the old model-map album) is EDITED in
+// place into the new post: its first photo becomes the station map with the new caption; a second photo of that album (the Russian map) is
+// replaced by the Russian station map, never deleted (deleting channel posts is the owner's). Once, when the 08:00 station map exists.
+export async function tempReplace(env, day = '2026-12-24', slot = 8) {
+  const fk = `temp_fix_${day}_${slot}`; if (await kv(env, fk)) return 'done';
+  const M = await getJson(FILES.factMeta()), want = new Date(Date.parse(`${day}T${String(slot).padStart(2, '0')}:00:00Z`) - 5 * 3600e3).toISOString().slice(0, 16) + 'Z';
+  if (!M || M.valid !== want || !M.obs) return 'map not ready';
+  const ids = JSON.parse((await kv(env, `msg_temp_${day}_${slot}`)) || '[]'), v = Math.floor(Date.parse(M.made) / 1000), cap = tempCaption(M), admin = await kv(env, 'admin');
+  await kv(env, fk, 'working'); const out = [];
+  if (!ids.length) {   // the 08:30 post did not go out: publish the new one now, once
+    const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `${FILES.factNow('uz')}?v=${v}`, caption: cap, parse_mode: 'HTML' });
+    if (!r.ok) { await kv(env, fk, ''); return 'error: ' + r.description; }
+    await kv(env, `temp_post_${day}_${slot}`, new Date().toISOString()); await kv(env, `msg_temp_${day}_${slot}`, JSON.stringify(msgIds(r))); out.push('posted new');
+  } else {
+    for (let i = 0; i < ids.length; i++) {
+      const L = i === 0 ? 'uz' : 'ru', media = { type: 'photo', media: `${FILES.factNow(L)}?v=${v}`, ...(i === 0 ? { caption: cap, parse_mode: 'HTML' } : {}) };
+      const r = await tg(env, 'editMessageMedia', { chat_id: CHAN, message_id: ids[i], media });
+      out.push(`${ids[i]}: ${r.ok ? 'replaced' : r.description}`);
+    }
+  }
+  await kv(env, fk, new Date().toISOString());
+  if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🌡 <b>Пост с температурой ${esc(day)} ${slot}:00 заменён</b>\n• ${esc(out.join('\n• '))}${ids.length > 1 ? '\n• Второе фото альбома (русская карта) тоже заменено новой картой; удалить его можете вы — я посты не удаляю.' : ''}` });
+  return out.join(', ');
+}
 export async function postTemp(env, now = Date.now()) {
   const slot = tempSlot(now); if (!slot) return 'outside window';
   if ((await kv(env, 'post_off_temp')) === '1') return 'paused';
@@ -494,11 +525,7 @@ export async function postTemp(env, now = Date.now()) {
     const t = new Date(now + 5 * 3600e3); if (t.getUTCMinutes() >= 30 && t.getUTCHours() === slot + 1) await late(env, 'temp_late_' + day + slot, `⚠️ <b>Карта температуры</b> (${slot}:00): карта этого срока не готова — пост не опубликован.`);
     return 'not ready';
   }
-  const c = Object.fromEntries(Object.entries(M.obs).filter(([, o]) => o && o.t != null).map(([k, o]) => [k, tdec(o.t)]));   // the stations' values, one decimal
-  const d = new Date(Date.parse(M.valid) + 5 * 3600e3), MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
-    MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], hh = String(d.getUTCHours()).padStart(2, '0') + ':00';
-  const raw = Object.fromEntries(Object.entries(M.obs).filter(([, o]) => o && o.t != null).map(([k, o]) => [k, Math.round(o.t * 10) / 10]));
-  const cap = fit(T_ => `${TCAP.uz(`${d.getUTCDate()}-${MU[d.getUTCMonth()]}`, hh, c, raw)}\n\n${TCAP.ru(`${d.getUTCDate()} ${MR[d.getUTCMonth()]}`, hh, c, raw)}\n\n${FOOT}`, {});
+  const cap = tempCaption(M);
   await kv(env, pk, 'sending'); const v = Math.floor(Date.parse(M.made) / 1000);
   // one photo, the Uzbek map (the owner, 24.12.2026), the caption with all centres in both languages
   const r = await tg(env, 'sendPhoto', { chat_id: CHAN, photo: `${FILES.factNow('uz')}?v=${v}`, caption: cap, parse_mode: 'HTML' });
@@ -1458,7 +1485,7 @@ export default {
       await kv(env, 'tick', iso());
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
-      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env));
+      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env));
       await step('autobackup', () => autoBackup(env)); await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());
