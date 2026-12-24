@@ -8,7 +8,7 @@ permissions: {contents: write}
 jobs:
   demo:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,8 +16,13 @@ jobs:
       - run: |
           timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter ffmpeg >/dev/null || true
           pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
+          FORCE=yes python3 -u tools/radar/live.py check /tmp/chk.env; cat /tmp/chk.env
           python3 -u tools/radar/fetch.py /tmp/f.npz
-          python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz
+          python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz,ru
+          python3 -u tools/radar/live.py validate out/uz
           ls -la out/uz
-          cd out && git init -q && git checkout -q -b radar-demo-out && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "radar demo $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar-demo-out
+          mkdir -p chk && cp out/uz/check/*_0*.png chk/ 2>/dev/null; rm -rf out/uz/check
+          cd out && git init -q && git checkout -q -b radar-live && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "films $(jq -r .run uz/video.json) (test build)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar-live
+          cd ../chk && git init -q && git checkout -q -b radar-demo-out && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "check frames" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar-demo-out
