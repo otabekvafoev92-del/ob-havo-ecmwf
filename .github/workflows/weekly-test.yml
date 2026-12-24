@@ -19,7 +19,7 @@ jobs:
           pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
           git fetch -q origin world-geo && mkdir -p tools/world/geo && git archive origin/world-geo | tar -x -C tools/world/geo
           FORCE=yes python3 -u tools/radar/live.py check /tmp/chk.env; . /tmp/chk.env
-          P=2t; [ "${{ inputs.layers }}" != temp ] && P=tp,sf,tcc,ptype,cp,mucape,2t,10u,10v
+          P=tp,sf,tcc,ptype,cp,mucape,2t,10u,10v   # the full set: the sound needs precipitation and wind
           python3 -u tools/radar/fetch.py /tmp/g.npz --run $run --res 0p25 --box=-180,-90,180,90 --maxstep 174 --every 6 --params $P   # one global dataset
           for t in ${{ inputs.terrs }}; do python3 -u tools/radar/render.py /tmp/g.npz out --terr $t --layers ${{ inputs.layers }} --periods 7d --langs uz,ru --workers 4; done
           ls -la out/*

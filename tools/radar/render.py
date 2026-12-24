@@ -498,6 +498,7 @@ def weather_levels(Dz, steps, ends, h, UZm, have):
     out = []
     for s in ends:
         i, j = steps.index(s), steps.index(s - h)
+        if 'tp' not in have: out.append(dict(rain=0.0, snow=False, storm=0.0, wind=0.0)); continue
         v = np.nan_to_num((Dz['tp'][i] - Dz['tp'][j]) * 1000.0)[UZm] * (3.0 / h); v[v < 0] = 0            # mm per 3 h
         wet = float(np.mean(v >= 0.2)); heavy = float(np.percentile(v, 95))
         rain = float(np.clip(0.65 * wet / 0.35 + 0.35 * heavy / 4.0, 0, 1)) if wet > 0.02 else 0.0
