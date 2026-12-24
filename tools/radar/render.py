@@ -22,9 +22,9 @@ sys.path[:0] = [str(ROOT / 'tools' / 'osmon'), str(ROOT / 'tools' / 'geo')]
 W, H, FPS = 1920, 1080, 30
 
 # ── the classes: ONE source of colours for the map and the legend ────────────────────────────────────────────────────────────────────
-HEX = ['#DDF3FA', '#A6DDF0', '#48B8D6', '#1F86C4', '#0B4F9C', '#F5D547', '#F39C34', '#D93A35']    # rain: light blue → blue, then yellow → red
-SHEX = ['#F0E6FA', '#D9C2F0', '#B596E3', '#9469CF', '#7442B0', '#55248F', '#3F1673', '#2A0A52']   # snow: lilac → violet (the same classes)
-MHEX = ['#FBE3EF', '#F6C4DD', '#EE9FC6', '#E277AE', '#CF4F93', '#B23379', '#8E2161', '#68124A']   # wet snow / rain and snow: its own row
+HEX = ['#C2EAF8', '#8FD3EE', '#48B8D6', '#1F86C4', '#0B4F9C', '#F5D547', '#F39C34', '#D93A35']    # rain: light blue → blue, then yellow → red
+SHEX = ['#E6D4F7', '#CFB0EE', '#B596E3', '#9469CF', '#7442B0', '#55248F', '#3F1673', '#2A0A52']   # snow: lilac → violet (the same classes)
+MHEX = ['#F8D2E6', '#F2B4D3', '#EE9FC6', '#E277AE', '#CF4F93', '#B23379', '#8E2161', '#68124A']   # wet snow / rain and snow: its own row
 LEV = {3: [0.1, 0.5, 1, 2, 5, 10, 20, 30], 6: [0.2, 1, 2, 4, 10, 20, 40, 60]}          # lower bounds (included); the last class open
 def _tpal():
     """the Osmon temperature palette (the owner's brief, 24.12.2026): 2 °C classes inside ten fixed ranges — dark purple −40…−30, purple −30…−20,
@@ -40,7 +40,7 @@ def _tpal():
     cols.append('#4E0C20')
     lev = [-100] + list(range(-40, 52, 2)) + [TOP]
     return lev, cols
-CHEX = ['#F6F9FC', '#EAF0F5', '#DDE5ED', '#CFD9E3', '#C0CDD9', '#B1C0CE', '#A1B2C3', '#91A4B7', '#8297AC', '#7389A0']   # 0–10 … 90–100 %
+CHEX = ['#F7FAFC', '#ECF1F6', '#E0E7EF', '#D3DDE7', '#C6D2DE', '#B8C6D4', '#AABACA', '#9CAEC0', '#8FA3B6', '#8398AD']   # 0–10 … 90–100 %
 CLEV = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]                                          # 10 % classes; 90–100 % the last
 TOP = 1e6                                                                              # the upper edge of the open last class
 LAND, SEA, BORDER = '#F8FAFC', '#DDEAF3', '#698091'
@@ -91,7 +91,7 @@ class Map:
         import json
         st = np.concatenate([np.asarray(l) for l in json.load(open(ROOT / 'tools' / 'geo' / 'osmon_borders.json'))['lines']['state']])
         xs, ys = self.p(st[:, 0], st[:, 1])                                       # the whole state border fits the band
-        top, bot = HDR_H + 22, FOOT_Y - 14                                       # the band left between the panels (px): no territory under a panel
+        top, bot = HDR_H + 18, FOOT_Y - 52                                       # the band left between the panels: no territory under a panel, a strip of Afghanistan
         self.s = max((ys.max() - ys.min()) / (bot - top), (xs.max() - xs.min()) / (W - 200))
         cx = (xs.max() + xs.min()) / 2; self.X0 = cx - W / 2 * self.s; self.Y1 = ys.max() + top * self.s
         self.ext = (self.X0, self.X0 + W * self.s, self.Y1 - H * self.s, self.Y1)
@@ -139,7 +139,7 @@ CENTRES = [('tc', 69.2401, 41.2995, 'Toshkent', 'Ташкент'), ('to', 69.350
            ('su', 67.2783, 37.2242, 'Termiz', 'Термез'), ('bu', 64.4231, 39.7747, 'Buxoro', 'Бухара'), ('nv', 65.3792, 40.1039, 'Navoiy', 'Навои'),
            ('xo', 60.6333, 41.5500, 'Urganch', 'Ургенч'), ('qq', 59.6103, 42.4531, 'Nukus', 'Нукус')]
 NEIGHBOURS = [((65.6, 45.55), 'QOZOG‘ISTON', 'КАЗАХСТАН'), ((74.6, 42.05), 'QIRG‘IZISTON', 'КЫРГЫЗСТАН'), ((71.4, 38.55), 'TOJIKISTON', 'ТАДЖИКИСТАН'),
-              ((66.2, 36.75), 'AFG‘ONISTON', 'АФГАНИСТАН'), ((59.8, 39.3), 'TURKMANISTON', 'ТУРКМЕНИСТАН')]
+              ((65.55, 37.02), 'AFG‘ONISTON', 'АФГАНИСТАН'), ((59.8, 39.3), 'TURKMANISTON', 'ТУРКМЕНИСТАН')]
 GOLD = '#E8B84B'
 
 
@@ -171,26 +171,37 @@ def overlay_layer(M, L, want_values=False):
         if 20 < px < W - 20 and HDR_H + 8 < py < FOOT_Y - 8: P.append((nm, x, y, px, py, mine, key))
     boxes = [(px - 7, py - 7, px + 7, py + 7) for _, _, _, px, py, _, _ in P]
     for (lo, la), uz, ru in NEIGHBOURS:
-        x, y = M.p(lo, la); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s; w = len(uz) * 6.5; boxes.append((px - w, py - 13, px + w, py + 13))
+        nn = uz if li == 0 else ru; x, y = M.p(lo, la); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
+        w = TextPath((0, 0), nn, prop=FontProperties(family='Inter', weight='bold', size=17)).get_extents().width * 100 / 72 / 2 + 4; boxes.append((px - w, py - 15, px + w, py + 15))
+    def over(b): return sum(max(0, min(b[2], o[2]) - max(b[0], o[0])) * max(0, min(b[3], o[3]) - max(b[1], o[1])) for o in boxes) + \
+        (1e5 if b[1] < HDR_H + 6 or b[3] > FOOT_Y - 6 or b[0] < 8 or b[2] > W - 8 else 0)
     def hit(b): return any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes) or b[1] < HDR_H + 6 or b[3] > FOOT_Y - 6 or b[0] < 8 or b[2] > W - 8
     vpos = {}
     order = sorted(P, key=lambda t: (not t[5], -sum(1 for o in P if abs(o[3] - t[3]) + abs(o[4] - t[4]) < 120)))
     for nm, x, y, px, py, mine, key in order:
-        fs = 15.5 if mine else 12.5; fp = FontProperties(family='Inter', weight='bold' if mine else 'semibold', size=fs)
+        fs = 17.5 if mine else 13.5; fp = FontProperties(family='Inter', weight='bold' if mine else 'semibold', size=fs)
         tw_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72; th_ = fs * 100 / 72 * 0.78
-        vw = 52 if (mine and want_values) else 0                 # room for the value tag right of the name (temperature films)
+        vw = 62 if (mine and want_values) else 0                 # room for the value tag right of the name (temperature films)
         if mine: ax.plot(x, y, 'o', ms=8.5, mfc='#D7263D', mec='white', mew=2.0, zorder=6)
         else: ax.plot(x, y, 'o', ms=5, mfc='#5A6B7C', mec='white', mew=1.2, zorder=5)
-        best = None
-        for dx, dy, ha in [(11, 0, 'left'), (-11, 0, 'right'), (0, -17, 'center'), (0, 17, 'center'), (9, -15, 'left'), (9, 15, 'left'), (-9, -15, 'right'), (-9, 15, 'right'),
-                           (14, -24, 'left'), (14, 24, 'left'), (-14, -24, 'right'), (-14, 24, 'right')]:
-            w_ = tw_ + vw; x0 = px + dx - (w_ if ha == 'right' else w_ / 2 if ha == 'center' else 0); yc = py + dy
-            b = (x0 - 2, yc - th_ / 2 - 3, x0 + w_ + 3, yc + th_ / 2 + 3)
-            if not hit(b): best = (dx, dy, ha, x0, yc, b); break
+        best = None; cands = []
+        for k_ in (1.0, 1.7, 2.5):
+            for dx, dy, ha in [(11, 0, 'left'), (-11, 0, 'right'), (0, -17, 'center'), (0, 17, 'center'), (9, -15, 'left'), (9, 15, 'left'), (-9, -15, 'right'), (-9, 15, 'right'),
+                               (14, -24, 'left'), (14, 24, 'left'), (-14, -24, 'right'), (-14, 24, 'right')]:
+                if k_ > 1 and dy == 0: continue
+                dx, dy = dx * k_, dy * k_; w_ = tw_ + vw; x0 = px + dx - (w_ if ha == 'right' else w_ / 2 if ha == 'center' else 0); yc = py + dy
+                b = (x0 - 2, yc - th_ / 2 - 3, x0 + w_ + 3, yc + th_ / 2 + 3); cands.append((over(b), (dx, dy, ha, x0, yc, b)))
+                if not hit(b): best = cands[-1][1]; break
+            if best: break
         if best is None:
             if not mine: continue
-            dx, dy, ha = 11, 0, 'left'; w_ = tw_ + vw; x0, yc = px + 11, py; best = (dx, dy, ha, x0, yc, (x0, yc - 10, x0 + w_, yc + 10))   # a centre is always named
+            best = min(cands, key=lambda c: c[0])[1]   # a centre is always named: where it covers least
         dx, dy, ha, x0, yc, b = best; boxes.append(b)
+        if mine and abs(dx) + abs(dy) > 30:   # a label moved away from its dot: a thin leader line, so it is never read as another city's
+            ex = min(max(px, b[0]), b[2]); ey = min(max(py, b[1]), b[3]); d_ = max(1e-6, math.hypot(ex - px, ey - py))
+            sx, sy = px + (ex - px) * 6 / d_, py + (ey - py) * 6 / d_
+            ax.plot([M.X0 + sx * M.s, M.X0 + ex * M.s], [M.Y1 - sy * M.s, M.Y1 - ey * M.s], color='#0F2238', lw=1.3, zorder=5.5,
+                    path_effects=[pe.withStroke(linewidth=3, foreground='white')])
         tx_ = M.X0 + x0 * M.s; ty_ = M.Y1 - yc * M.s
         ax.text(tx_, ty_, nm, fontproperties=fp, color='#0F2238' if mine else '#3A4E62', path_effects=halo, zorder=7, ha='left', va='center')
         if mine and want_values: vpos[key] = (int(x0 + tw_ + 8), int(yc))
@@ -357,7 +368,7 @@ class Chart:
         import render_arctic as A
         text = _ctx_text(c); X = T[L]; INK, SUB = A.INK, A.SUB
         title = X['chart_t'] if self.kind == 'temp' else X['chart_p'] if self.kind == 'precip' else X['chart_c']
-        text(title, 56, CH_Y0 - 12, 15, INK, True)
+        self.tw0 = text(title, 56, CH_Y0 - 12, 16, INK, True)
         c.set_source_rgb(1, 1, 1); c.rectangle(TX0, CH_Y0, TX1 - TX0, CH_Y1 - CH_Y0); c.fill()
         if self.unc_t is not None:   # the uncertainty zone after day 7
             xu = self.x(self.unc_t); c.set_source_rgba(1.0, 0.78, 0.35, 0.22); c.rectangle(xu, CH_Y0, TX1 - xu, CH_Y1 - CH_Y0); c.fill()
@@ -366,8 +377,8 @@ class Chart:
         for v in self.ticks:   # the numeric axis and its grid
             yy = self.y(v); c.set_source_rgba(0.55, 0.62, 0.70, 0.35 if v else 0.8); c.set_line_width(1); c.move_to(TX0, yy); c.line_to(TX1, yy); c.stroke()
             lab = (('+' if v > 0 else '−' if v < 0 else '') + f'{abs(v):g}') if self.kind == 'temp' else num(round(v, 2)) if self.kind == 'precip' else f'{v:g}'
-            text(lab, TX0 - 8, yy + 5, 13, SUB, False, 'r')
-        if self.kind == 'temp': text(X['vals'], TX1, CH_Y0 - 12, 13, SUB, False, 'r')
+            text(lab, TX0 - 8, yy + 5, 14, SUB, True, 'r')
+        if self.kind == 'temp': text('· ' + X['vals'], 56 + self.tw0 + 10, CH_Y0 - 12, 14, SUB, False)
         if self.kind == 'temp' and self.lo < 0 < self.hi:
             c.set_source_rgb(0.08, 0.14, 0.23); c.set_line_width(1.4); c.set_dash([5, 4]); c.move_to(TX0, self.y(0)); c.line_to(TX1, self.y(0)); c.stroke(); c.set_dash([])
         d = (self.t0 + dt.timedelta(hours=5)).date() + dt.timedelta(days=1)   # the day lines and full dates
@@ -376,7 +387,7 @@ class Chart:
             tt = dt.datetime.combine(d, dt.time(0)) - dt.timedelta(hours=5)
             if tt >= self.t1: break
             xx = self.x(tt); c.set_source_rgba(0.40, 0.48, 0.58, 0.6); c.rectangle(xx - 0.6, CH_Y0, 1.2, CH_Y1 - CH_Y0 + 8); c.fill()
-            text(f"{d.day}" if (short and d.day != 1 and d != (self.t0 + dt.timedelta(hours=5)).date() + dt.timedelta(days=1)) else dname(d, L), xx + 4, CH_Y1 + 20, 13, SUB)
+            text(f"{d.day}" if (short and d.day != 1 and d != (self.t0 + dt.timedelta(hours=5)).date() + dt.timedelta(days=1)) else dname(d, L), xx + 4, CH_Y1 + 20, 15, SUB, True)
             d += dt.timedelta(days=1)
         F = self.frames
         if self.kind == 'precip':   # bars: rain, wet snow, snow, stacked
@@ -427,14 +438,14 @@ def footer_img(L, kind, per, h, run, res, chart, temp_range=None):
             cols_ = [THEX[lo_i - 1]] + THEX[lo_i:hi_i] + [THEX[hi_i]]
             edges = cbar(150, y + 4, 1600, 24, cols_, True, True)
             for e, xe in zip(TLEV[lo_i:hi_i + 1], edges):
-                if e % 4 == 0: c.set_source_rgb(0.08, 0.14, 0.23); c.rectangle(xe - 0.6, y + 28, 1.2, 5); c.fill(); text(('+' if e > 0 else '−' if e < 0 else '') + str(abs(e)), xe, y + 48, 14, INK, True, 'c')
+                if e % 4 == 0: c.set_source_rgb(0.08, 0.14, 0.23); c.rectangle(xe - 0.6, y + 28, 1.2, 5); c.fill(); text(('+' if e > 0 else '−' if e < 0 else '') + str(abs(e)), xe, y + 50, 16, INK, True, 'c')
             if temp_range[0] < 0 < temp_range[1]: c.set_source_rgb(0.08, 0.14, 0.23); c.rectangle(edges[TLEV[lo_i:hi_i + 1].index(0)] - 1.5, y, 3, 32); c.fill()
             text('°C', 1770, y + 22, 17, INK, True)
         elif kind == 'precip':
             lev = LEV[h]
             for r_, (nm, hx) in enumerate([(X['rainL'], HEX), (X['mixL'], MHEX), (X['snowL'], SHEX)]):
-                yy = y + r_ * 22; text(nm, 176, yy + 15, 14, INK, True, 'r'); edges = cbar(186, yy, 900, 18, hx, False, True)
-            for v, xe in zip(lev, edges): text(num(v), xe, y + 3 * 22 + 12, 13, INK, True, 'c')
+                yy = y - 6 + r_ * 20; text(nm, 176, yy + 14, 15, INK, True, 'r'); edges = cbar(186, yy, 900, 17, hx, False, True)
+            for v, xe in zip(lev, edges): text(num(v), xe, y - 6 + 3 * 20 + 12, 15, INK, True, 'c')
             text(X['unit_p'](h), 186 + 900 + 14, y + 40, 16, INK, True)
             xr = 1330; P_ = [(2, 15), (-7, -1), (-1, -1), (-4, -15), (7, 3), (1, 3), (5, 15)]
             c.move_to(xr + 12 + P_[0][0], y + 18 - P_[0][1])
@@ -443,7 +454,7 @@ def footer_img(L, kind, per, h, run, res, chart, temp_range=None):
             text(X['tstmL'], xr + 32, y + 24, 14, INK, True); text(X['snowNote'], xr, y + 52, 13, SUB)
         else:
             edges = cbar(186, y + 4, 1100, 24, CHEX, False, False); text(X['cloudL'], 176, y + 22, 14, INK, True, 'r')
-            for v, xe in zip(CLEV + [100], edges): text(f'{v}', xe, y + 48, 14, INK, True, 'c')
+            for v, xe in zip(CLEV + [100], edges): text(f'{v}', xe, y + 50, 16, INK, True, 'c')
             text('%', 186 + 1100 + 14, y + 22, 17, INK, True)
         chart.draw(c, L)
         text(X['src']('0,1°' if res == '0p1' else '0,25°', run), 56, H - 22, 14, INK, True)
@@ -623,17 +634,18 @@ def render_frame(job):
         if C['kind'] == 'temp':   # the centres' model values (the nearest real step), next to their names
             for ck, (px, py) in C['vpos'][L].items():
                 vv = C['cvals'][near].get(ck)
-                if vv is not None: tg = pill(cval(vv), dark=False, size=14); paste(im, tg, px, py - tg.shape[0] // 2)
+                if vv is not None: tg = pill(cval(vv), dark=False, size=17); paste(im, tg, px, py - tg.shape[0] // 2)
         cv2.line(im, (x, CH_Y0), (x, CH_Y1), (20, 35, 58), 2, cv2.LINE_AA)   # the marker: the same moment as the header and the map
         cv2.circle(im, (x, yv), 7, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(im, (x, yv), 5, (20, 35, 58), -1, cv2.LINE_AA)
         vs = (('+' if round(val, 1) > 0 else '−' if round(val, 1) < 0 else '') + f'{abs(val):.1f}'.replace('.', ',') + ' °C') if C['kind'] == 'temp' else \
              (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['mm']) if C['kind'] == 'precip' else f'{val:.0f} %'
-        tg = pill(f"{when:%H:%M} · {vs}", dark=True, size=14); paste(im, tg, min(max(x - tg.shape[1] // 2, TX0), TX1 - tg.shape[1]), CH_Y0 - tg.shape[0] - 4)
+        tg = pill(f"{when:%H:%M} · {vs}", dark=True, size=16); paste(im, tg, min(max(x - tg.shape[1] // 2, TX0), TX1 - tg.shape[1]), CH_Y0 - tg.shape[0] - 4)
         out.append(im)
     return out
 
 
 HCACHE = {}
+CHECK = []
 
 
 def main():
@@ -686,7 +698,7 @@ def main():
                 ser = [sum(p_) for p_ in parts]
             if kind == 'temp':
                 lo_ = 2 * math.floor(min(np.nanmin(f) for f in F) / 2) - 2; hi_ = 2 * math.ceil(max(np.nanmax(f) for f in F) / 2) + 2
-                TRANGE = (max(-40, min(lo_, hi_ - 16)), min(50, max(hi_, lo_ + 16)))
+                TRANGE = (-40, 40)   # one fixed scale for every film (the owner, 24.12.2026)
             chart = Chart(kind, frames, t0, t1, ser, parts, unc_t)
             static = {}
             for L in langs:
@@ -702,8 +714,8 @@ def main():
             for f in range(nf):
                 pos = min(n - 1, f / FPS / hold); k = min(n - 1, int(pos)); jobs.append((k, pos - k if k < n - 1 else 0.0))
             procs = {L: subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                                          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
-                                          str(out / f'{kind}_{per}_{L}.part.mp4')], stdin=subprocess.PIPE) for L in langs}
+                                          '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', '25', '-g', '60', '-maxrate', f'{int(17.5e6 * 8 / total)}', '-bufsize', f'{int(17.5e6 * 8 / total * 2)}',
+                                          '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out / f'{kind}_{per}_{L}.part.mp4')], stdin=subprocess.PIPE) for L in langs}
             checks = {0, nf // 4, nf // 2, (3 * nf) // 4, nf - 1}
             with mp.get_context('fork').Pool(a.workers) as pool:
                 for f, imgs in enumerate(pool.imap(render_frame, jobs, chunksize=4)):
@@ -715,7 +727,24 @@ def main():
                 procs[L].stdin.close()
                 if procs[L].wait() != 0: raise RuntimeError('ffmpeg failed')
                 os.replace(out / f'{kind}_{per}_{L}.part.mp4', out / f'{kind}_{per}_{L}.mp4')
-            print('video', kind, per, n, 'real steps,', nf, 'frames,', f'{total:.1f} s', flush=True)
+            for L in langs:   # Telegram takes a video by URL only under 20 MB: a heavier film is encoded once more, a little stronger
+                f_ = out / f'{kind}_{per}_{L}.mp4'; crf = 25
+                while f_.stat().st_size > 19.0e6 and crf < 33:
+                    crf += 2; tmp = f_.with_name(f_.stem + '.tmp.mp4')
+                    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(f_), '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', str(crf), '-g', '60',
+                                    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(tmp)], check=True); tmp.replace(f_)
+                    print('re-encoded', f_.name, 'crf', crf, f'{f_.stat().st_size / 1e6:.1f} MB', flush=True)
+            gaps = [(frames[i + 1][1] - frames[i][1]).total_seconds() / 3600 for i in range(n - 1)]
+            CHECK.append(dict(kind=kind, per=per, steps=n, want=PER[per]['n'], step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
+                              acc_ok=kind != 'precip' or all((b_ - a_).total_seconds() == h * 3600 for a_, b_ in frames),
+                              first=f'{frames[0][1]:%Y-%m-%dT%H:%MZ}', last=f'{frames[-1][1]:%Y-%m-%dT%H:%MZ}', hours=round((t1 - t0).total_seconds() / 3600),
+                              seconds=round(total, 1), frames=nf, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res,
+                              missing_steps=[x for x in sorted(set(ends) | (set(e - h for e in ends) if kind == 'precip' else set())) if not np.isfinite(Dz[{'precip': 'tp', 'temp': '2t', 'cloud': 'tcc'}[kind]][steps.index(x)]).any() and x > 0],
+                              grid_deg=round(float(abs(lat[1] - lat[0])), 3), mb={L: round(os.path.getsize(out / f'{kind}_{per}_{L}.mp4') / 1e6, 1) for L in langs}))
+            print('video', kind, per, n, 'real steps,', nf, 'frames,', f'{total:.1f} s', CHECK[-1]['mb'], flush=True)
+    import json as _j
+    _j.dump(dict(run=CHECK[0]['run'] if CHECK else None, res=res, made=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), films=CHECK),
+            open(out / 'video.json', 'w'), ensure_ascii=False, indent=1)
 
 
 NOW = None
