@@ -1,15 +1,16 @@
 name: Temperature map of Uzbekistan
 # ECMWF IFS 2 m temperature (0.1°) → three PNGs (uz / ru / en) on branch «tempmap-live», for the bot's «🌡 Текущая температура» and the channel.
-# Started by the bot as soon as a new IFS run (00/06/12/18 UTC) has the needed step, at every new 3-hour valid time, and at 07:40 / 19:40
-# (the 08:00 and 20:00 maps, posted 08:30 / 20:30); mode=fact (hourly, after the SYNOP reports of Uzhydromet's stations): the observation map. GitHub's cron is a backup.
+# Three times a day (the owner, 24.12.2026): the bot starts mode=fact after the 08:00, 14:00 and 20:00 observation terms (03, 09, 15 UTC);
+# the map takes the stations' SYNOP values as the numbers and the newest ECMWF IFS field for the same time as the colour. Posted 08:30 / 14:30 / 20:30.
+# mode=model (manual only): the model-only map. GitHub's cron below is a backup.
 # A map with the same run and valid time as the one already published is not rebuilt; a failed build leaves the last good map in place.
 on:
   workflow_dispatch:
     inputs:
       force: {description: 'rebuild even if the same run / time is already published', default: 'no'}
       mode: {description: 'model (the IFS map) or fact (the SYNOP observation map)', default: 'model'}
-  schedule:
-    - cron: '35 */3 * * *'
+  schedule:   # a backup for the bot's own starts: the station map after the 03, 09, 15 UTC terms
+    - cron: '40 3,9,15 * * *'
 permissions: {contents: write}
 concurrency: {group: tempmap, cancel-in-progress: false}
 jobs:
@@ -25,7 +26,7 @@ jobs:
           pip install -q numpy eccodes requests cairocffi pillow matplotlib scipy pyproj shapely cartopy
           rm -rf live && git fetch -q origin tempmap-live 2>/dev/null && git worktree add -q live origin/tempmap-live 2>/dev/null || mkdir -p live
           mkdir -p out && cp -r live/. out/ 2>/dev/null; rm -rf out/.git
-          if [ "${{ inputs.mode }}" = fact ]; then
+          if [ "${{ inputs.mode || 'fact' }}" = fact ]; then
             python3 -u tools/tempmap/make.py out --fact || { echo 'no observation map this time; the last good one stays'; exit 0; }
           else
             [ -f out/temp_meta.json ] && cp out/temp_meta.json /tmp/live.json || echo '{}' > /tmp/live.json

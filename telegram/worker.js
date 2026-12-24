@@ -326,8 +326,6 @@ export const JOBS = [
   { id: 'mountains', wf: 'mountains.yml', at: [8, 0], inputs: { branch: 'mountains' } },
   { id: 'districts_00', wf: 'districts.yml', at: [14, 50], inputs: { force: 'no' } },   // «Погода по районам»: the 00 UTC run (0.1° published ≈ 14:35 Tashkent)
   { id: 'districts_12', wf: 'districts.yml', at: [2, 50], inputs: { force: 'no' } },
-  { id: 'temp_am', wf: 'tempmap.yml', at: [7, 40], inputs: { force: 'no', mode: 'model' } },   // the 08:00 temperature map → the channel at 08:30
-  { id: 'temp_pm', wf: 'tempmap.yml', at: [19, 40], inputs: { force: 'no', mode: 'model' } },  // the 20:00 map → the channel at 20:30    // the 12 UTC run (≈ 02:35)   // → ≈ 08:40, the channel at 09:00
 ];
 export function due(job, now = Date.now()) {   // inside the hour after its time, Tashkent
   const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(), at = job.at[0] * 60 + job.at[1];
@@ -467,7 +465,9 @@ export async function postFog(env, now = Date.now()) {
 }
 /* ---------- the temperature map (approved 24.12.2026): 08:30 and 20:30, the 08:00 / 20:00 map, one photo (Uzbek) ---------- */
 // Posted only when the map's valid time is this slot's (today 08:00 or 20:00 Tashkent): an older map is never posted as new; once per slot.
-export function tempSlot(now = Date.now()) { const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(); return m >= 510 && m < 600 ? 8 : m >= 1230 && m < 1320 ? 20 : null; }
+// three posts a day (the owner, 24.12.2026): the 08:00, 14:00 and 20:00 observations, at 08:30, 14:30 and 20:30 (each window 1.5 h)
+export const TEMP_SLOTS = [8, 14, 20];
+export function tempSlot(now = Date.now()) { const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(); for (const h of TEMP_SLOTS) if (m >= h * 60 + 30 && m < h * 60 + 120) return h; return null; }
 // the caption lists all 14 centres (the owner, 24.12.2026), in the car-plate order, both languages; a centre without a value is left out
 const TC_ORDER = ['tc', 'to', 'si', 'ji', 'sa', 'fe', 'na', 'an', 'qa', 'su', 'bu', 'nv', 'xo', 'qq'];
 const TC_NAME = {
@@ -522,19 +522,11 @@ export function tmValid(now = Date.now()) { const t = new Date(now + 90 * 60e3);
 export async function tempWatch(env, now = Date.now()) {
   if ((await kv(env, 'job_off_temp_watch')) === '1') return 'paused';
   const out = [], valid = tmValid(now), base = new Date(now); base.setUTCMinutes(0, 0, 0); base.setUTCHours(base.getUTCHours() - base.getUTCHours() % 6);
-  for (let k = 0; k < 4; k++) {   // the newest run that already has this valid time's step
-    const run = new Date(base.getTime() - k * 6 * 3600e3), step = Math.round((valid - run) / 3600e3); if (step < 0 || step > 144) continue;
-    const d = run.toISOString(), ymd = d.slice(0, 10).replace(/-/g, ''), hh = d.slice(11, 13);
-    const url = `https://data.ecmwf.int/forecasts/${ymd}/${hh}z/ifs/0p1/oper/${ymd}${hh}0000-${step}h-oper-fc-sfc.index`;
-    const r = await fetch(url, { method: 'HEAD' }).catch(() => null); if (!r || !r.ok) continue;
-    const key = `${d.slice(0, 13)}_${valid.toISOString().slice(0, 13)}`;
-    if ((await kv(env, 'tm_key')) !== key && (await ghDispatch(env, 'tempmap.yml', { force: 'no', mode: 'model' }))) { await kv(env, 'tm_key', key); out.push('model ' + key); }
-    break;
-  }
-  // the station map: the SYNOP terms are every 3 hours (00, 03 … 21 UTC = 05:00, 08:00 … 02:00 Tashkent); built at :20 and again at :50
-  // of the term's hour (late reports), i.e. 8 maps a day
+  void valid; void base;   // the model-only map is no longer built on its own: the station map takes its model colour itself
+  // the station map three times a day (the owner, 24.12.2026): after the 08:00, 14:00 and 20:00 terms (03, 09, 15 UTC), at :20 and again
+  // at :50 of the term's hour for late reports
   const t = new Date(now), m = t.getUTCMinutes(), h = t.getUTCHours(), half = m >= 20 && m < 40 ? 'a' : m >= 50 ? 'b' : null, fk = `tm_fact_${t.toISOString().slice(0, 13)}_${half}`;
-  if (h % 3 === 0 && half && !(await kv(env, fk)) && (await ghDispatch(env, 'tempmap.yml', { force: 'no', mode: 'fact' }))) { await kv(env, fk, '1'); out.push('fact'); }
+  if ([3, 9, 15].includes(h) && half && !(await kv(env, fk)) && (await ghDispatch(env, 'tempmap.yml', { force: 'no', mode: 'fact' }))) { await kv(env, fk, '1'); out.push('fact'); }
   return out.join(', ') || 'nothing new';
 }
 export async function postMountains(env, now = Date.now()) {
@@ -744,7 +736,7 @@ const num = v => (v == null ? '—' : String(v));
 const WF = { districts: ['districts.yml', { force: 'yes' }, 'Погода по районам (все районы)'], short_day: ['short.yml', { when: 'day' }, 'Погода сегодня · день'], short_night: ['short.yml', { when: 'night' }, 'Погода сегодня · ночь'],
   fog_am: ['fog.yml', { slot: 'am' }, 'Туман · утро'], fog_pm: ['fog.yml', { slot: 'pm' }, 'Туман · вечер'], mountains: ['mountains.yml', { branch: 'mountains' }, 'Погода в горах'],
   weekly: ['weekly.yml', { week: 'auto', publish: 'false' }, 'Недельные карты (без публикации)'] };
-const POSTS = [['temp', 'Карта температуры 08:30 / 20:30', 'temp_post_'], ['short', 'Погода сегодня (день/ночь)', 'short_post_w_'], ['fog', 'Туман 08:00 / 20:00', 'fog_post_'], ['mtn', 'Горы 09:00', 'mtn_post_'], ['week', 'Неделя (суббота)', 'week_post_']];
+const POSTS = [['temp', 'Карта температуры 08:30 / 14:30 / 20:30', 'temp_post_'], ['short', 'Погода сегодня (день/ночь)', 'short_post_w_'], ['fog', 'Туман 08:00 / 20:00', 'fog_post_'], ['mtn', 'Горы 09:00', 'mtn_post_'], ['week', 'Неделя (суббота)', 'week_post_']];
 async function gh(env, path, o = {}) {
   const tok = env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN;
   const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, { ...o, headers: { accept: 'application/vnd.github+json', 'user-agent': 'osmon-bot', ...(tok ? { authorization: `Bearer ${tok}` } : {}), ...(o.body ? { 'content-type': 'application/json' } : {}) } }).catch(e => ({ ok: false, status: String(e) }));
@@ -1313,7 +1305,7 @@ export async function onCallback(env, cb, answered = false) {
       // ONE map (the owner, 24.12.2026): the model field as the colour, the stations' observed temperatures as the numbers; while no
       // observation map of the last 4 hours exists, the model map
       const O = await getJson(FILES.factMeta()); tg(env, 'sendChatAction', { chat_id: chat, action: 'upload_photo' });
-      if (O && Date.now() - Date.parse(O.valid) < 4 * 3600e3) return media(env, chat, L, 'photo', FILES.factNow(L), '', `t:${L}:uz`, `${O.valid}_${O.made}`);
+      if (O && Date.now() - Date.parse(O.valid) < 13 * 3600e3) return media(env, chat, L, 'photo', FILES.factNow(L), '', `t:${L}:uz`, `${O.valid}_${O.made}`);
       const M = await getJson(FILES.tempMeta());
       return media(env, chat, L, 'photo', FILES.tempNow(L), '', `t:${L}:uz`, M ? `${M.run}_${M.valid}` : undefined);
     }

@@ -221,10 +221,11 @@ test('webhook: a secret token is set once; a request without it is refused', asy
   assert.equal(ok.status, 200);
 });
 
-test('the temperature map: a slot only at 08:30–10:00 and 20:30–22:00 Tashkent', async () => {
+test('the temperature map: slots 08:30–10:00, 14:30–16:00, 20:30–22:00 Tashkent', async () => {
   const { tempSlot } = await import('../worker.js');
   const at = (h, m) => Date.parse('2026-12-24T00:00:00Z') + ((h - 5) * 60 + m) * 60e3;
   assert.equal(tempSlot(at(8, 29)), null); assert.equal(tempSlot(at(8, 30)), 8); assert.equal(tempSlot(at(9, 59)), 8); assert.equal(tempSlot(at(10, 0)), null);
+  assert.equal(tempSlot(at(14, 29)), null); assert.equal(tempSlot(at(14, 30)), 14); assert.equal(tempSlot(at(15, 59)), 14); assert.equal(tempSlot(at(16, 0)), null);
   assert.equal(tempSlot(at(20, 30)), 20); assert.equal(tempSlot(at(21, 59)), 20); assert.equal(tempSlot(at(22, 0)), null);
 });
 
