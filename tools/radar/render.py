@@ -377,7 +377,7 @@ class Chart:
         self.tw0 = text(title, 56, CH_Y0 - 12, 16, INK, True)
         c.set_source_rgb(1, 1, 1); c.rectangle(TX0, CH_Y0, TX1 - TX0, CH_Y1 - CH_Y0); c.fill()
         if self.unc_t is not None:   # the uncertainty zone after day 7
-            xu = self.x(self.unc_t); c.set_source_rgba(1.0, 0.78, 0.35, 0.22); c.rectangle(xu, CH_Y0, TX1 - xu, CH_Y1 - CH_Y0); c.fill()
+            xu = self.x(self.unc_t); c.set_source_rgba(0.55, 0.62, 0.70, 0.12) if (self.kind == 'temp' and TERR == 'uz') else c.set_source_rgba(1.0, 0.78, 0.35, 0.22); c.rectangle(xu, CH_Y0, TX1 - xu, CH_Y1 - CH_Y0); c.fill()
             text(X['unc'], xu + 8, CH_Y0 + 16, 13, (0.62, 0.38, 0.02), True)
         unit = '°C' if self.kind == 'temp' else X['mm'] if self.kind == 'precip' else '%'
         for v in self.ticks:   # the numeric axis and its grid
@@ -409,8 +409,11 @@ class Chart:
                 half = ((ts[1] - ts[0]) if len(ts) > 1 else dt.timedelta(hours=3)) / 2
                 xa, xb = self.x(max(self.t0, b - half)) + 0.8, self.x(min(self.t1, b + half)) - 0.8; v = float(v)
                 ci = max(0, min(len(THEX) - 1, int(np.searchsorted(TLEV, v, side='right') - 1)))
-                c.set_source_rgb(*hexrgb(THEX[ci])); yv = self.y(v); c.rectangle(xa, min(yv, y0), xb - xa, abs(y0 - yv)); c.fill()
-                c.set_source_rgba(0.08, 0.14, 0.23, 0.35); c.set_line_width(0.6); c.rectangle(xa, min(yv, y0), xb - xa, abs(y0 - yv)); c.stroke()
+                # the class colour, deepened so the pale classes near 0 °C stand out on white (the owner, 24.12.2026); a clear edge
+                cr, cg, cb = hexrgb(THEX[ci]); tgt = (0.86, 0.55, 0.05) if v > 0 else (0.15, 0.38, 0.72); q = 0.45 if v > 0 else 0.25
+                c.set_source_rgb(cr * (1 - q) + tgt[0] * q, cg * (1 - q) + tgt[1] * q, cb * (1 - q) + tgt[2] * q)
+                yv = self.y(v); c.rectangle(xa, min(yv, y0), xb - xa, abs(y0 - yv)); c.fill()
+                c.set_source_rgb(*((0.60, 0.38, 0.02) if v > 0 else (0.10, 0.28, 0.55))); c.set_line_width(0.9); c.rectangle(xa, min(yv, y0), xb - xa, abs(y0 - yv)); c.stroke()
             c.set_source_rgb(0.08, 0.14, 0.23); c.set_line_width(1.2); c.move_to(TX0, y0); c.line_to(TX1, y0); c.stroke()
         else:
             pts = [(self.x(b), self.y(float(v))) for (_, b), v in zip(F, self.ser)]
