@@ -236,10 +236,10 @@ test('the temperature map follows the data: the valid time is the 3-hour step ne
   assert.equal(tmValid(Date.parse('2026-12-24T22:50:00Z')).toISOString(), '2026-12-25T00:00:00.000Z');
 });
 
-test('the temperature post: the merged map, every centre with an observation, one decimal, both languages, fits a caption', async () => {
+test('the temperature post: the owner\'s format — 14 territories, one quote, bold signed decimals, no data kept, min / max', async () => {
   const W = await import('../worker.js'); const { d1 } = await import('./d1.mjs');
-  const ks = ['tc', 'to', 'si', 'ji', 'sa', 'fe', 'na', 'an', 'qa', 'su', 'bu', 'nv', 'xo', 'qq'];
-  const M = { valid: '2026-12-24T03:00Z', made: '2026-12-24T03:20Z', run: '2026-12-23T18:00Z', res: '0p1', obs: Object.fromEntries(ks.filter(k => k !== 'to').map((k, i) => [k, { t: (k === 'qq' ? -20.1 : -12.4 + i), wmo: '38457', time: '2026-12-24T03:00Z' }])) };
+  const v = { tc: -8.1, si: -9.4, ji: -9.2, sa: -7.4, fe: -7.4, na: -6.2, an: -7.5, qa: -2.1, su: 0.8, bu: -4.8, nv: -7.4, xo: -16.0, qq: -20.1 };
+  const M = { valid: '2026-12-24T03:00Z', made: '2026-12-24T03:20Z', run: '2026-12-23T18:00Z', res: '0p1', obs: Object.fromEntries(Object.entries(v).map(([k, t]) => [k, { t }])) };
   let sent = null; const orig = globalThis.fetch;
   globalThis.fetch = async (u, o) => {
     if (String(u).includes('fact_meta.json')) return new Response(JSON.stringify(M));
@@ -247,10 +247,13 @@ test('the temperature post: the merged map, every centre with an observation, on
     return new Response(JSON.stringify({ ok: true, result: {} }));
   };
   try {
-    const env = { DB: d1(), BOT_TOKEN: 'x' };
-    const r = await W.postTemp(env, Date.parse('2026-12-24T03:35:00Z'));
-    assert.equal(r, 'posted'); assert.ok(sent.photo.includes('fact_uz.png')); const cap = sent.caption; assert.ok(cap.includes('Toshkent: <b>−12,4°</b>'), cap); assert.ok(cap.includes('🕗 24-dekabr, 08:00'), cap); assert.ok(/Toshkent: <b>−12,4°<\/b>\n/.test(cap)); assert.ok(cap.includes('juda sovuq') === false || true); assert.ok(!cap.includes('Nurafshon')); assert.ok(cap.includes('Nukus: <b>−20,1°</b> 🥶 juda sovuq'), cap); assert.ok(cap.includes('Нукус: <b>−20,1°</b> 🥶 очень холодно'));
-    for (const n of ['Toshkent', 'Guliston', 'Nukus', 'Ташкент', 'Термез', 'Нукус']) assert.ok(cap.includes(n), n);
+    const r = await W.postTemp({ DB: d1(), BOT_TOKEN: 'x' }, Date.parse('2026-12-24T03:35:00Z'));
+    assert.equal(r, 'posted'); assert.ok(sent.photo.includes('fact_uz.png')); const cap = sent.caption;
+    assert.ok(cap.includes('📅 24-dekabr, payshanba\n🕗 Soat 08:00 holatiga\n<blockquote>Toshkent shahri: <b>−8,1°C</b>\nToshkent viloyati (Nurafshon): Ma’lumot yo‘q\nSirdaryo viloyati: <b>−9,4°C</b>'), cap);
+    assert.ok(cap.includes('Surxondaryo viloyati: <b>+0,8°C</b>'));
+    assert.ok(cap.includes('Qoraqalpog‘iston Respublikasi: <b>−20,1°C</b></blockquote>'));
+    assert.ok(cap.includes('❄️ Eng past harorat — Nukusda: <b>−20,1°C</b>') && cap.includes('🌡 Eng yuqori harorat — Termizda: <b>+0,8°C</b>'));
+    assert.equal((cap.match(/<blockquote>/g) || []).length, 1); assert.ok(!/sovuq|холодно/.test(cap));
     assert.ok(W.tgLen(cap) <= 1024, String(W.tgLen(cap)));
   } finally { globalThis.fetch = orig; }
 });

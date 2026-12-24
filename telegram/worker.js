@@ -474,23 +474,34 @@ const TC_NAME = {
   uz: { tc: 'Toshkent', to: 'Nurafshon', si: 'Guliston', ji: 'Jizzax', sa: 'Samarqand', fe: 'Farg‘ona', na: 'Namangan', an: 'Andijon', qa: 'Qarshi', su: 'Termiz', bu: 'Buxoro', nv: 'Navoiy', xo: 'Urganch', qq: 'Nukus' },
   ru: { tc: 'Ташкент', to: 'Нурафшан', si: 'Гулистан', ji: 'Джизак', sa: 'Самарканд', fe: 'Фергана', na: 'Наманган', an: 'Андижан', qa: 'Карши', su: 'Термез', bu: 'Бухара', nv: 'Навои', xo: 'Ургенч', qq: 'Нукус' },
 };
-// the caption (the owner, 24.12.2026): the observation time «🕗 08:00», then one line per centre with its observed value; a centre at or
-// below −15 °C gets «juda sovuq / очень холодно»; centres without an observation are left out
-const TCOLD = { uz: '🥶 juda sovuq', ru: '🥶 очень холодно' };
-const TCAP = {
-  uz: (d, hh, c, v) => `🌡 <b>O‘zbekistonda havo harorati</b>\n🕗 ${d}, ${hh} · meteostansiyalar kuzatuvi\n\n` +
-    TC_ORDER.filter(k => c[k]).map(k => `${TC_NAME.uz[k]}: <b>${c[k]}</b>${v[k] <= -15 ? ' ' + TCOLD.uz : ''}`).join('\n'),
-  ru: (d, hh, c, v) => `🌡 <b>Температура воздуха в Узбекистане</b>\n🕗 ${d}, ${hh} · наблюдения метеостанций\n\n` +
-    TC_ORDER.filter(k => c[k]).map(k => `${TC_NAME.ru[k]}: <b>${c[k]}</b>${v[k] <= -15 ? ' ' + TCOLD.ru : ''}`).join('\n'),
-};
-const tdec = v => { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1).replace('.', ',') + '°'; };
+// The caption (the owner's format, 24.12.2026 10:35), the same at 08:30, 14:30 and 20:30: Uzbek; the full weekday and month; all 14
+// territories in the car-plate order (no codes), full names, ONE <blockquote>; each value bold, one decimal, always signed, «°C»;
+// «Ma’lumot yo‘q» where no station reported (the territory stays); then the lowest and the highest observed value; the sources; no adjectives.
+const TC_TERR = { tc: 'Toshkent shahri', to: 'Toshkent viloyati (Nurafshon)', si: 'Sirdaryo viloyati', ji: 'Jizzax viloyati', sa: 'Samarqand viloyati',
+  fe: 'Farg‘ona viloyati', na: 'Namangan viloyati', an: 'Andijon viloyati', qa: 'Qashqadaryo viloyati', su: 'Surxondaryo viloyati', bu: 'Buxoro viloyati',
+  nv: 'Navoiy viloyati', xo: 'Xorazm viloyati', qq: 'Qoraqalpog‘iston Respublikasi' };
+const TC_LOC = { tc: 'Toshkentda', to: 'Nurafshonda', si: 'Gulistonda', ji: 'Jizzaxda', sa: 'Samarqandda', fe: 'Farg‘onada', na: 'Namanganda', an: 'Andijonda',
+  qa: 'Qarshida', su: 'Termizda', bu: 'Buxoroda', nv: 'Navoiyda', xo: 'Urganchda', qq: 'Nukusda' };
+const TC_WD = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
+const tdec = v => { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r).toFixed(1).replace('.', ',') + '°C'; };   // always signed
 const tdeg = v => { const r = Math.round(v); return r > 0 ? `+${r}°` : r < 0 ? `−${-r}°` : '0°'; };
 export function tempCaption(M) {
-  const c = Object.fromEntries(Object.entries(M.obs).filter(([, o]) => o && o.t != null).map(([k, o]) => [k, tdec(o.t)]));   // the stations' values, one decimal
-  const d = new Date(Date.parse(M.valid) + 5 * 3600e3), MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
-    MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], hh = String(d.getUTCHours()).padStart(2, '0') + ':00';
-  const raw = Object.fromEntries(Object.entries(M.obs).filter(([, o]) => o && o.t != null).map(([k, o]) => [k, Math.round(o.t * 10) / 10]));
-  return fit(T_ => `${TCAP.uz(`${d.getUTCDate()}-${MU[d.getUTCMonth()]}`, hh, c, raw)}\n\n${TCAP.ru(`${d.getUTCDate()} ${MR[d.getUTCMonth()]}`, hh, c, raw)}\n\n${FOOT}`, {});
+  const v = Object.fromEntries(Object.entries(M.obs || {}).filter(([, o]) => o && o.t != null).map(([k, o]) => [k, Math.round(o.t * 10) / 10]));
+  const d = new Date(Date.parse(M.valid) + 5 * 3600e3), MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+  const hh = String(d.getUTCHours()).padStart(2, '0') + ':00', ks = TC_ORDER.filter(k => v[k] != null);
+  const lo = ks.reduce((a, k) => (a == null || v[k] < v[a] ? k : a), null), hi = ks.reduce((a, k) => (a == null || v[k] > v[a] ? k : a), null);
+  return `🌡 <b>O‘zbekistonda havo harorati</b>\n📅 ${d.getUTCDate()}-${MU[d.getUTCMonth()]}, ${TC_WD[d.getUTCDay()]}\n🕗 Soat ${hh} holatiga\n` +
+    `<blockquote>${TC_ORDER.map(k => `${TC_TERR[k]}: ${v[k] != null ? `<b>${tdec(v[k])}</b>` : 'Ma’lumot yo‘q'}`).join('\n')}</blockquote>\n` +
+    (lo ? `❄️ Eng past harorat — ${TC_LOC[lo]}: <b>${tdec(v[lo])}</b>\n🌡 Eng yuqori harorat — ${TC_LOC[hi]}: <b>${tdec(v[hi])}</b>\n` : '') +
+    `\nManba: meteorologik stansiyalar (SYNOP). Xarita: ECMWF IFS ${M.res === '0p25' ? '0,25°' : '0,1°'}.\n📣 @osmon_obhavo\n🤖 @ObHavo_ECMWF_bot`;
+}
+// once: today's 08:00 post gets the new caption too (edited in place, the picture stays)
+export async function tempRecaption(env, day = '2026-12-24', slot = 8) {
+  const fk = `temp_recap_${day}_${slot}`; if (await kv(env, fk)) return 'done';
+  const ids = JSON.parse((await kv(env, `msg_temp_${day}_${slot}`)) || '[]'); if (!ids.length || !(await kv(env, `temp_fix_${day}_${slot}`))) return 'nothing yet';
+  const M = await getJson(FILES.factMeta()); if (!M || !M.obs) return 'no map';
+  const r = await tg(env, 'editMessageCaption', { chat_id: CHAN, message_id: ids[0], caption: tempCaption(M), parse_mode: 'HTML' });
+  await kv(env, fk, r.ok || /not modified/.test(r.description || '') ? new Date().toISOString() : ''); return r.ok ? 'recaptioned' : r.description;
 }
 // The owner (24.12.2026 10:14): «замени пост, который ты уже опубликовал» — the 08:30 post of 24.12 (the old model-map album) is EDITED in
 // place into the new post: its first photo becomes the station map with the new caption; a second photo of that album (the Russian map) is
@@ -1485,7 +1496,7 @@ export default {
       await kv(env, 'tick', iso());
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
-      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env));
+      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env));
       await step('autobackup', () => autoBackup(env)); await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());
