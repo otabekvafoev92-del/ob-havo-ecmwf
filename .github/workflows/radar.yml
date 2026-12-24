@@ -1,6 +1,6 @@
 name: Video forecasts (temperature · precipitation · cloud)
-# 18 films (3 layers × 72 h / 7 / 14 days × uz, ru) from ONE ECMWF IFS run → branch «radar-live» (read by the bot's buttons).
-# Built only when a newer complete 00/12 UTC run exists; published only when every film passes tools/radar/live.py validate,
+# 9 films in Uzbek (3 layers × 72 h / 7 / 14 days; the owner, 24.12.2026) from ONE ECMWF IFS run → branch «radar-live» (read by the bot's buttons).
+# Built only when a newer complete 00/12 UTC run exists; published only when all 9 films pass tools/radar/live.py validate,
 # so a failed build keeps the last correct set (each caption carries its run).
 on:
   schedule:
@@ -28,7 +28,7 @@ jobs:
           timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter ffmpeg >/dev/null || true
           pip install -q cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
           python3 -u tools/radar/fetch.py /tmp/f.npz --run ${{ steps.chk.outputs.run }} --res ${{ steps.chk.outputs.res }}   # one download, all languages
-          python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz,ru
+          python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz
           python3 -u tools/radar/live.py validate out/uz                               # any failure: nothing is replaced
           ls -la out/uz
       - if: steps.chk.outputs.new == 'yes'

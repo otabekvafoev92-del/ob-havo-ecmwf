@@ -38,7 +38,7 @@ test('every territory → layer → period → its video or the note; Back one l
   for (const L of LANGS) for (const terr of TERR) for (const layer of LAYERS) {
     const lm = menu(L, 'layer', terr, layer); assert.deepEqual(lm.kb.map(r => r.length), [1, 2, 2]); assert.equal(lm.kb[2][0].callback_data, `t:${L}:${terr}`);
     for (const per of PERIODS) {
-      const url = terr === 'uz' && ULAYERS.includes(layer) ? FILES.film(layer, per, L) : FILES.video(terr, layer, per, L); have = new Set([url]); calls.length = 0; await onCallback(env, cb(`v:${L}:${terr}:${layer}:${per}`));
+      const url = terr === 'uz' && ULAYERS.includes(layer) ? FILES.film(layer, per) : FILES.video(terr, layer, per, L); have = new Set([url]); calls.length = 0; await onCallback(env, cb(`v:${L}:${terr}:${layer}:${per}`));
       const v = calls.find(c => c.m === 'sendVideo'); assert.ok(v && v.body.video.startsWith(url)); assert.deepEqual(allData(v.body.reply_markup.inline_keyboard), [`l:${L}:${terr}:${layer}`, `h:${L}`]);
       have = new Set(); calls.length = 0; await onCallback(env, cb(`v:${L}:${terr}:${layer}:${per}`)); assert.equal(last().body.text, T[L].none);
     }
@@ -84,7 +84,7 @@ test('speed: the tap is answered in the webhook reply; a sent film is resent by 
   const res = await W.fetch({ method: 'POST', json: async () => ({ callback_query: cb('t:ru:uz') }) }, env, { waitUntil: p => { waited = p; } });
   assert.deepEqual(await res.json(), { method: 'answerCallbackQuery', callback_query_id: '1' }); await waited;
   assert.ok(!calls.some(c => c.m === 'answerCallbackQuery')); assert.ok(calls.some(c => c.m === 'editMessageText'));
-  const url = FILES.film('temp', '72h', 'ru'); have = new Set([url]); fileId = 'FID1'; calls.length = 0;
+  const url = FILES.film('temp', '72h'); have = new Set([url]); fileId = 'FID1'; calls.length = 0;
   await onCallback(env, cb('v:ru:uz:temp:72h')); assert.ok(calls.find(c => c.m === 'sendVideo').body.video.startsWith(url));
   have = new Set(); calls.length = 0; await onCallback(env, cb('v:ru:uz:temp:72h'));
   assert.equal(calls.find(c => c.m === 'sendVideo').body.video, 'FID1'); fileId = null;

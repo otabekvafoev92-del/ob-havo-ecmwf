@@ -9,7 +9,7 @@ The published set lives on the branch «radar-live» (uz/<layer>_<period>_<lang>
 import datetime as dt, json, os, pathlib, subprocess, sys, time, urllib.request
 
 R = pathlib.Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R / 'ecmwf'), str(R / 'osmon')]
-LAYERS, PERIODS, LANGS = ['temp', 'precip', 'cloud'], ['72h', '7d', '14d'], ['uz', 'ru']
+LAYERS, PERIODS, LANGS = ['temp', 'precip', 'cloud'], ['72h', '7d', '14d'], ['uz']   # Uzbek films only (the owner, 24.12.2026)
 SECONDS = {'72h': 25.0, '7d': 31.7, '14d': 46.0}
 LIVE = 'https://raw.githubusercontent.com/{}/radar-live/uz/video.json'
 
@@ -88,7 +88,7 @@ def validate(d):
     print(f'run {J["run"]} {J["res"]}: {len(LAYERS) * len(PERIODS) * len(LANGS)} films checked', flush=True)
     for b in bad: print('FAIL', b, flush=True)
     if bad: sys.exit(1)
-    print('all 18 films correct', flush=True)
+    print(f'all {len(LAYERS) * len(PERIODS) * len(LANGS)} films correct', flush=True)
 
 
 if __name__ == '__main__':
