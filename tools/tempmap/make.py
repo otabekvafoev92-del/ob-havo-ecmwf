@@ -22,18 +22,18 @@ LCC = dict(central_longitude=64.5, central_latitude=41.3, standard_parallels=(37
 # the 14 territories in the order of the car-plate codes (01 Tashkent city … 95 Karakalpakstan); the codes are never shown
 TERR = [  # (key, city lon, lat, {lang: (territory, city)})
     ('tc', 69.2401, 41.2995, {'uz': ('Toshkent shahri', 'Toshkent'), 'ru': ('г. Ташкент', 'Ташкент'), 'en': ('Tashkent City', 'Tashkent')}),
-    ('to', 69.3500, 41.0450, {'uz': ('Toshkent viloyati', 'Nurafshon'), 'ru': ('Ташкентская обл.', 'Нурафшан'), 'en': ('Tashkent Region', 'Nurafshon')}),
-    ('si', 68.7842, 40.4897, {'uz': ('Sirdaryo viloyati', 'Guliston'), 'ru': ('Сырдарьинская обл.', 'Гулистан'), 'en': ('Syrdarya Region', 'Gulistan')}),
-    ('ji', 67.8422, 40.1158, {'uz': ('Jizzax viloyati', 'Jizzax'), 'ru': ('Джизакская обл.', 'Джизак'), 'en': ('Jizzakh Region', 'Jizzakh')}),
-    ('sa', 66.9597, 39.6542, {'uz': ('Samarqand viloyati', 'Samarqand'), 'ru': ('Самаркандская обл.', 'Самарканд'), 'en': ('Samarkand Region', 'Samarkand')}),
-    ('fe', 71.7864, 40.3864, {'uz': ('Farg‘ona viloyati', 'Farg‘ona'), 'ru': ('Ферганская обл.', 'Фергана'), 'en': ('Fergana Region', 'Fergana')}),
-    ('na', 71.6726, 40.9983, {'uz': ('Namangan viloyati', 'Namangan'), 'ru': ('Наманганская обл.', 'Наманган'), 'en': ('Namangan Region', 'Namangan')}),
-    ('an', 72.3442, 40.7821, {'uz': ('Andijon viloyati', 'Andijon'), 'ru': ('Андижанская обл.', 'Андижан'), 'en': ('Andijan Region', 'Andijan')}),
-    ('qa', 65.7900, 38.8606, {'uz': ('Qashqadaryo viloyati', 'Qarshi'), 'ru': ('Кашкадарьинская обл.', 'Карши'), 'en': ('Kashkadarya Region', 'Karshi')}),
-    ('su', 67.2783, 37.2242, {'uz': ('Surxondaryo viloyati', 'Termiz'), 'ru': ('Сурхандарьинская обл.', 'Термез'), 'en': ('Surkhandarya Region', 'Termez')}),
-    ('bu', 64.4231, 39.7747, {'uz': ('Buxoro viloyati', 'Buxoro'), 'ru': ('Бухарская обл.', 'Бухара'), 'en': ('Bukhara Region', 'Bukhara')}),
-    ('nv', 65.3792, 40.1039, {'uz': ('Navoiy viloyati', 'Navoiy'), 'ru': ('Навоийская обл.', 'Навои'), 'en': ('Navoiy Region', 'Navoiy')}),
-    ('xo', 60.6333, 41.5500, {'uz': ('Xorazm viloyati', 'Urganch'), 'ru': ('Хорезмская обл.', 'Ургенч'), 'en': ('Khorezm Region', 'Urgench')}),
+    ('to', 69.3500, 41.0450, {'uz': ('Toshkent viloyati', 'Nurafshon'), 'ru': ('Ташкентская область', 'Нурафшан'), 'en': ('Tashkent Region', 'Nurafshon')}),
+    ('si', 68.7842, 40.4897, {'uz': ('Sirdaryo viloyati', 'Guliston'), 'ru': ('Сырдарьинская область', 'Гулистан'), 'en': ('Syrdarya Region', 'Gulistan')}),
+    ('ji', 67.8422, 40.1158, {'uz': ('Jizzax viloyati', 'Jizzax'), 'ru': ('Джизакская область', 'Джизак'), 'en': ('Jizzakh Region', 'Jizzakh')}),
+    ('sa', 66.9597, 39.6542, {'uz': ('Samarqand viloyati', 'Samarqand'), 'ru': ('Самаркандская область', 'Самарканд'), 'en': ('Samarkand Region', 'Samarkand')}),
+    ('fe', 71.7864, 40.3864, {'uz': ('Farg‘ona viloyati', 'Farg‘ona'), 'ru': ('Ферганская область', 'Фергана'), 'en': ('Fergana Region', 'Fergana')}),
+    ('na', 71.6726, 40.9983, {'uz': ('Namangan viloyati', 'Namangan'), 'ru': ('Наманганская область', 'Наманган'), 'en': ('Namangan Region', 'Namangan')}),
+    ('an', 72.3442, 40.7821, {'uz': ('Andijon viloyati', 'Andijon'), 'ru': ('Андижанская область', 'Андижан'), 'en': ('Andijan Region', 'Andijan')}),
+    ('qa', 65.7900, 38.8606, {'uz': ('Qashqadaryo viloyati', 'Qarshi'), 'ru': ('Кашкадарьинская область', 'Карши'), 'en': ('Kashkadarya Region', 'Karshi')}),
+    ('su', 67.2783, 37.2242, {'uz': ('Surxondaryo viloyati', 'Termiz'), 'ru': ('Сурхандарьинская область', 'Термез'), 'en': ('Surkhandarya Region', 'Termez')}),
+    ('bu', 64.4231, 39.7747, {'uz': ('Buxoro viloyati', 'Buxoro'), 'ru': ('Бухарская область', 'Бухара'), 'en': ('Bukhara Region', 'Bukhara')}),
+    ('nv', 65.3792, 40.1039, {'uz': ('Navoiy viloyati', 'Navoiy'), 'ru': ('Навоийская область', 'Навои'), 'en': ('Navoiy Region', 'Navoiy')}),
+    ('xo', 60.6333, 41.5500, {'uz': ('Xorazm viloyati', 'Urganch'), 'ru': ('Хорезмская область', 'Ургенч'), 'en': ('Khorezm Region', 'Urgench')}),
     ('qq', 59.6103, 42.4531, {'uz': ('Qoraqalpog‘iston Respublikasi', 'Nukus'), 'ru': ('Республика Каракалпакстан', 'Нукус'), 'en': ('Republic of Karakalpakstan', 'Nukus')}),
 ]
 COUNTRIES = [((65.5, 45.6), {'uz': 'QOZOG‘ISTON', 'ru': 'КАЗАХСТАН', 'en': 'KAZAKHSTAN'}),
@@ -384,7 +384,7 @@ def place_cards(fig, ax, P, PC, to_px, items, B, L, obs=False):
         fig.text(fx0 + 14 / W_, fy0 + (16 + (20 if it.get('sub') else 0)) / H_, it['city'], fontproperties=fb, color='#0F2238', zorder=22)
         fig.text(fx1 - 14 / W_, fy0 + (16 + (20 if it.get('sub') else 0)) / H_, it['ts'], fontproperties=fb, color=it['col'], zorder=22, ha='right')
         if it.get('sub'): fig.text(fx0 + 14 / W_, fy0 + 12 / H_, it['sub'], fontsize=11.5, color='#6A7B8C', zorder=22)
-        ax.plot([it['lo']], [it['la']], 'o', ms=8, mfc='#0F2238', mec='white', mew=1.8, transform=PC, zorder=7)
+        ax.plot([it['lo']], [it['la']], 'o', ms=11, mfc='#D7263D', mec='white', mew=2.2, transform=PC, zorder=7)   # the centre: a red dot
 
 
 def main():
