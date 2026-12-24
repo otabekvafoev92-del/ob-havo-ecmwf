@@ -701,7 +701,7 @@ def render_frame(job):
         if C['kind'] == 'temp':   # the centres' model values (the nearest real step), next to their names
             for ck, (px, py) in C['vpos'][L].items():
                 vv = C['cvals'][near].get(ck)
-                if vv is not None: tg = pill(cval(vv), dark=False, size=17); paste(im, tg, px, py - tg.shape[0] // 2)
+                if vv is not None: tg = pill(cval(vv), dark=False, size=13 if ck.startswith('ca:') else 17 if TERR == 'uz' else 15); paste(im, tg, px, py - tg.shape[0] // 2)
         cv2.line(im, (x, CH_Y0), (x, CH_Y1), (20, 35, 58), 2, cv2.LINE_AA)   # the marker: the same moment as the header and the map
         cv2.circle(im, (x, yv), 7, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(im, (x, yv), 5, (20, 35, 58), -1, cv2.LINE_AA)
         vs = (('+' if round(val, 1) > 0 else '−' if round(val, 1) < 0 else '') + f'{abs(val):.1f}'.replace('.', ',') + ' °C') if C['kind'] == 'temp' else \
