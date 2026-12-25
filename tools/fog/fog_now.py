@@ -79,6 +79,12 @@ def forecast(D, J):
                 v = at(G[a], p['lon'], p['lat']) * (1 - q) + at(G[b], p['lon'], p['lat']) * q; m['GFS'] = (v, level(v))
             if Ai is not None and o % 3 == 0 and o // 3 < len(Ai) and np.isfinite(Ai[o // 3]).any():   # AIFS: only its own 6-hourly steps
                 v = at(Ai[o // 3], p['lon'], p['lat']); m['AIFS'] = (v, level(v))
+            # the 4th estimate: IFS corrected by what is observed NOW at this point (persistence): the model's error at the current hour
+            # (log of observed / model visibility) carried into the next hours and fading (e-folding 3 h) — labelled as such everywhere
+            o0 = p['obs'].get('0')
+            if V is not None and o0 and o0.get('vis') is not None and off < len(V) and 'IFS' in m:
+                m0 = max(30.0, at(V[off], p['lon'], p['lat'])); e = math.log(max(30.0, min(20000.0, o0['vis'])) / m0)
+                v = float(np.clip(m['IFS'][0] * math.exp(e * math.exp(-k / 3.0)), 30, 20000)); m['KUZ'] = (v, level(v))
             lv = sorted(x[1] for x in m.values() if x[1] is not None)
             shown = lv[(len(lv) - 1) // 2 + (1 if len(lv) % 2 == 0 else 0)] if lv else None   # the median; with two models the higher
             rows[k] = dict(models={n: (round(x[0]), x[1]) for n, x in m.items()}, fog=sum(1 for x in lv if x >= 2), n=len(lv), level=shown)
@@ -157,7 +163,7 @@ def footer(L, act, now_loc, hours_fc, sat_time):
             x += 10
             c.new_path(); c.arc(x + 12, y + 26, 13, 0, 2 * math.pi); c.set_source_rgb(0.12, 0.37, 0.66); c.set_line_width(2.2); c.set_dash([4, 3]); c.stroke(); c.set_dash([])
             x += 32 + text('hozir kuzatilmoqda, modellar ko‘rsatmayapti' if L == 'uz' else 'наблюдается сейчас, модели не дают', x + 32, y + 32, 15, A.INK, True) + 28
-            text(('«2/3» — tuman ko‘rsatgan modellar: IFS 0,1°, GFS, AIFS' if L == 'uz' else '«2/3» — сколько моделей дают туман: IFS 0,1°, GFS, AIFS'), x, y + 32, 15, A.SUB, True)
+            text(('«2/4» — tuman ko‘rsatgan baholar: IFS 0,1°, GFS, AIFS, kuzatuv bilan tuzatilgan IFS' if L == 'uz' else '«2/4» — сколько оценок дают туман: IFS 0,1°, GFS, AIFS, IFS с поправкой по наблюдениям'), x, y + 32, 14, A.SUB, True)
         # the time line: −4 h … now … +6 h
         xs = lambda k: x0 + (k + 4) / n * (x1 - x0)
         c.set_source_rgba(0.08, 0.14, 0.23, 0.85); c.set_line_width(6); c.set_line_cap(cairo.LINE_CAP_ROUND); c.move_to(x0, yl); c.line_to(xs(0), yl); c.stroke()
@@ -224,7 +230,7 @@ def markers(L, pts, xy, act, k, FC, occ=None):
                 else: c.arc(x, y, r, 0, 2 * math.pi)
                 c.set_source_rgb(*hexc(RISK[lv][0])); c.fill_preserve(); c.set_source_rgb(0.05, 0.10, 0.18); c.set_line_width(1.6); c.stroke()
                 o0 = p['obs'].get('0')
-                if o0 and lv < 2 and (o0['kind'] in ('fog', 'mist') or (o0['vis'] or 1e9) < 2000):   # seen now, the models give no fog: said, not hidden
+                if o0 and f['models'].get('KUZ', (0, 0))[1] < 2 and lv < 2 and (o0['kind'] in ('fog', 'mist') or (o0['vis'] or 1e9) < 2000):   # seen now, the models give no fog: said, not hidden
                     c.new_path(); c.arc(x, y, r + 7, 0, 2 * math.pi); c.set_source_rgb(0.12, 0.37, 0.66); c.set_line_width(2.2); c.set_dash([4, 3]); c.stroke(); c.set_dash([])
                 if f['fog']: lab.append((x, y, r, f"{f['fog']}/{f['n']}", (0.08, 0.14, 0.23), (1, 1, 1), -lv * 10 - f['fog']))
         LAB[:] = lab
@@ -279,10 +285,10 @@ def caption(J, FC, L):
     if miss:
         fc += ((' Hozir g‘ubor yoki tuman kuzatilayotgan joylarda (' + ', '.join(dict.fromkeys(miss[:5])) + ') modellar tuman ko‘rsatmayapti — kuzatuvlarga e’tibor bering.') if L == 'uz'
                else (' Там, где сейчас наблюдаются дымка или туман (' + ', '.join(dict.fromkeys(miss[:5])) + '), модели туман не дают — ориентируйтесь на наблюдения.'))
-    note = ('<blockquote expandable>ℹ️ Fakt — aeroportlar (METAR) va O‘zgidromet stansiyalari (SYNOP) kuzatuvi, Meteosat-9 (© EUMETSAT). Prognoz — ECMWF IFS 0,1°, NOAA GFS, ECMWF AIFS; '
-            'har bir model alohida baholanadi, raqam — tuman ko‘rsatgan modellar soni. G‘ubor tuman emas. Osmon ob havo — mustaqil axborot loyihasi, O‘zgidrometning rasmiy prognozi emas.</blockquote>' if L == 'uz'
-            else '<blockquote expandable>ℹ️ Факт — наблюдения аэропортов (METAR) и станций Узгидромета (SYNOP), Meteosat-9 (© EUMETSAT). Прогноз — ECMWF IFS 0,1°, NOAA GFS, ECMWF AIFS; '
-            'каждая модель оценивается отдельно, цифра — сколько моделей дают туман. Дымка — не туман. Osmon ob havo — независимый проект, не официальный прогноз Узгидромета.</blockquote>')
+    note = ('<blockquote expandable>ℹ️ Fakt — aeroportlar (METAR) va O‘zgidromet stansiyalari (SYNOP) kuzatuvi, Meteosat-9 (© EUMETSAT). Prognoz — ECMWF IFS 0,1°, NOAA GFS, ECMWF AIFS va hozirgi kuzatuv bilan tuzatilgan IFS (xatosi keyingi soatlarda so‘nib boradi); '
+            'har biri alohida baholanadi, raqam — tuman ko‘rsatgan baholar soni. G‘ubor tuman emas. Osmon ob havo — mustaqil axborot loyihasi, O‘zgidrometning rasmiy prognozi emas.</blockquote>' if L == 'uz'
+            else '<blockquote expandable>ℹ️ Факт — наблюдения аэропортов (METAR) и станций Узгидромета (SYNOP), Meteosat-9 (© EUMETSAT). Прогноз — ECMWF IFS 0,1°, NOAA GFS, ECMWF AIFS и IFS с поправкой по текущим наблюдениям (поправка затухает с часами); '
+            'каждая оценка отдельно, цифра — сколько из них дают туман. Дымка — не туман. Osmon ob havo — независимый проект, не официальный прогноз Узгидромета.</blockquote>')
     return f"{head}\n\n{fact}\n{fc}\n\n{note}\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
 
 
@@ -310,7 +316,7 @@ def main():
         ft, xs, yl = footer(L, act, now, 6, st)
         sub = (('Kuzatuv: aeroportlar (METAR), O‘zgidromet stansiyalari (SYNOP)' + (f", Meteosat-9 {(P_(st) + dt.timedelta(hours=TZ)):%H:%M}" if st else '')) if L == 'uz'
                else ('Наблюдения: аэропорты (METAR), станции Узгидромета (SYNOP)' + (f", Meteosat-9 {(P_(st) + dt.timedelta(hours=TZ)):%H:%M}" if st else ''))) if act == 'fact' else \
-              ((f'Prognoz: har bir model alohida — {runs}' if L == 'uz' else f'Прогноз: каждая модель отдельно — {runs}'))
+              ((f'Prognoz: har bir baho alohida — {runs} · IFS + hozirgi kuzatuv' if L == 'uz' else f'Прогноз: каждая оценка отдельно — {runs} · IFS + текущие наблюдения'))
         shp, chp = markers(L, pts, xy, act, k, FC, occ)
         over(im, shp); straight(im, ov); over(im, chp)   # the points, then the borders and names, then the value tags (kept off the names)
         over(im, ft); over(im, header(L, t, act, sub))   # the cards last: nothing of the map over them
