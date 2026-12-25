@@ -1,12 +1,24 @@
-name: Obs · Uzhydromet open data on data.gov.uz (check)
+name: 'Obs · TEST helper — why the database backup does not arrive (read-only)'
+# TEST helper on osmon-v6 (restore from main before the merge). READ-ONLY: the D1 size, each table's row count,
+# the backup state keys and the bot's own error lines of the backup steps (only the error text) — nothing is written, no user data is printed.
 on: {workflow_dispatch: {}}
+permissions: {contents: read}
 jobs:
   c:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - run: |
-          for id in 60faa5632a2e256d868e823f 61111fecdb32b99538e08260; do
-            echo "=== $id"; curl -sL -m 60 "https://data.gov.uz/rus/data/$id" -o p.html; wc -c p.html
-            grep -oiE '(href|src)="[^"]+"' p.html | grep -iE 'xls|csv|json|xml|api|download|file' | sort -u | head -30
-            python3 -c "import re,html;t=html.unescape(re.sub(r'<[^>]+>',' ',open('p.html',encoding='utf-8',errors='replace').read()));t=re.sub(r'\s+',' ',t);i=t.find('Описание');print(t[max(0,i-200):i+1500])"
+      - env: {CF: '${{ secrets.CLOUDFLARE_API_TOKEN }}'}
+        run: |
+          A=ed0f287fbf7471f481c3b797c091d6bc; D=19e0f252-1086-4e37-9722-e63a9ccf730d; U="https://api.cloudflare.com/client/v4/accounts/$A/d1/database/$D"
+          q() { python3 -c "import json,sys;print(json.dumps({'sql':sys.argv[1]}))" "$1" > q.json; curl -sS -X POST "$U/query" -H "Authorization: Bearer $CF" -H "Content-Type: application/json" --data @q.json; }
+          echo "== database"; curl -sS "$U" -H "Authorization: Bearer $CF" | python3 -c "import json,sys;r=json.load(sys.stdin);x=r.get('result') or {};print('ok' if r.get('success') else r.get('errors'), 'size MB', round((x.get('file_size') or 0)/1e6,1), 'tables', x.get('num_tables'))"
+          echo "== tables"; q "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'" > t.json
+          python3 -c "import json;r=json.load(open('t.json'));print('ok' if r.get('success') else r.get('errors'))"
+          for t in $(python3 -c "import json;r=json.load(open('t.json'));print(' '.join(x['name'] for x in r['result'][0]['results']) if r.get('success') else '')"); do
+            q "SELECT COUNT(*) AS n FROM \"$t\"" | python3 -c "import json,sys;r=json.load(sys.stdin);print('$t', r['result'][0]['results'][0]['n'] if r.get('success') else r.get('errors'))"
           done
+          echo "== backup state"; q "SELECT k, substr(v,1,120) AS v FROM meta WHERE k IN ('backup_req','backup_last','backup_auto_day','tick')" | python3 -c "import json,sys;r=json.load(sys.stdin);[print(x) for x in r['result'][0]['results']] if r.get('success') else print(r.get('errors'))"
+          echo "== errors of the backup steps"; q "SELECT t, src, substr(msg,1,300) AS msg FROM errlog WHERE src IN ('backup','autobackup') ORDER BY id DESC LIMIT 10" | python3 -c "import json,sys;r=json.load(sys.stdin);[print(x) for x in r['result'][0]['results']] if r.get('success') else print(r.get('errors'))"
+          echo "== last errors (source, time only)"; q "SELECT t, src FROM errlog ORDER BY id DESC LIMIT 15" | python3 -c "import json,sys;r=json.load(sys.stdin);[print(x) for x in r['result'][0]['results']] if r.get('success') else print(r.get('errors'))"
+          rm -f q.json t.json
