@@ -1,0 +1,870 @@
+{
+ "run": "2026-12-25T12:00Z",
+ "res": "0p25",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-25T20:38Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2026-12-26T00:00Z",
+    "last": "2027-01-02T00:00Z",
+    "cities": {
+     "hot": [
+      "Athens",
+      15.4
+     ],
+     "cold": [
+      "Kazan",
+      -9.1
+     ]
+    },
+    "names": {
+     "Athens": [
+      "Afina",
+      "Афины"
+     ],
+     "Kazan": [
+      "Qozon",
+      "Казань"
+     ]
+    },
+    "days": {
+     "2026-12-26": [
+      2.6,
+      5.1
+     ],
+     "2026-12-27": [
+      2.1,
+      4.3
+     ],
+     "2026-12-28": [
+      2.0,
+      4.1
+     ],
+     "2026-12-29": [
+      1.8,
+      4.5
+     ],
+     "2026-12-30": [
+      1.4,
+      4.2
+     ],
+     "2026-12-31": [
+      1.6,
+      3.8
+     ],
+     "2027-01-01": [
+      1.3,
+      3.7
+     ],
+     "2027-01-02": [
+      0.8,
+      0.8
+     ]
+    },
+    "change": {
+     "day": "2027-01-02",
+     "dmax": -2.9
+    },
+    "frost_first": null
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "7d",
+    "terr": "europe",
+    "run": "2026-12-25T12:00Z",
+    "res": "0p25",
+    "first": "2026-12-26T00:00Z",
+    "last": "2027-01-02T00:00Z",
+    "n": 29,
+    "names": {
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Paris": [
+      "Parij",
+      "Париж"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Berlin": [
+      "Berlin",
+      "Берлин"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Athens": [
+      "Afina",
+      "Афины"
+     ],
+     "Lisbon": [
+      "Lissabon",
+      "Лиссабон"
+     ],
+     "Kyiv": [
+      "Kiyev",
+      "Киев"
+     ],
+     "Vienna": [
+      "Vena",
+      "Вена"
+     ],
+     "Baku": [
+      "Boku",
+      "Баку"
+     ],
+     "Bucharest": [
+      "Buharest",
+      "Бухарест"
+     ],
+     "Minsk": [
+      "Minsk",
+      "Минск"
+     ],
+     "Brussels": [
+      "Bryussel",
+      "Брюссель"
+     ],
+     "Warsaw": [
+      "Varshava",
+      "Варшава"
+     ],
+     "Budapest": [
+      "Budapesht",
+      "Будапешт"
+     ],
+     "Stockholm": [
+      "Stokgolm",
+      "Стокгольм"
+     ],
+     "Sofia": [
+      "Sofiya",
+      "София"
+     ],
+     "Prague": [
+      "Praga",
+      "Прага"
+     ],
+     "Helsinki": [
+      "Helsinki",
+      "Хельсинки"
+     ],
+     "Yerevan": [
+      "Yerevan",
+      "Ереван"
+     ],
+     "Tbilisi": [
+      "Tbilisi",
+      "Тбилиси"
+     ],
+     "Belgrade": [
+      "Belgrad",
+      "Белград"
+     ],
+     "København": [
+      "Kopengagen",
+      "Копенгаген"
+     ],
+     "Dublin": [
+      "Dublin",
+      "Дублин"
+     ],
+     "Amsterdam": [
+      "Amsterdam",
+      "Амстердам"
+     ],
+     "Oslo": [
+      "Oslo",
+      "Осло"
+     ],
+     "Riga": [
+      "Riga",
+      "Рига"
+     ],
+     "Zagreb": [
+      "Zagreb",
+      "Загреб"
+     ],
+     "Chișinău": [
+      "Kishinyov",
+      "Кишинёв"
+     ],
+     "Vilnius": [
+      "Vilnyus",
+      "Вильнюс"
+     ],
+     "Tallinn": [
+      "Tallinn",
+      "Таллин"
+     ],
+     "Bern": [
+      "Bern",
+      "Берн"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ],
+     "St.  Petersburg": [
+      "Sankt-Peterburg",
+      "Санкт-Петербург"
+     ],
+     "Kazan": [
+      "Qozon",
+      "Казань"
+     ]
+    },
+    "cities": {
+     "hot": [
+      "Athens",
+      15.41794659845642
+     ],
+     "cold": [
+      "Kazan",
+      -9.148154793011479
+     ]
+    },
+    "regions": {
+     "en": {
+      "first": 1.2057706452689634,
+      "last": -2.1967697612719586,
+      "min": -2.9247850637099657,
+      "max": 1.8443615242934888,
+      "mean": -0.9614598705571623
+     },
+     "ew": {
+      "first": 7.667713065885702,
+      "last": 2.7666575141097782,
+      "min": 1.8496870662584222,
+      "max": 9.293651159580346,
+      "mean": 5.636598169325065
+     },
+     "ec": {
+      "first": 4.025293458947584,
+      "last": 0.7742433628534079,
+      "min": -0.6802694982474979,
+      "max": 6.450638825436186,
+      "mean": 3.0403526397984924
+     },
+     "es": {
+      "first": 6.408584841826603,
+      "last": 5.26306477553266,
+      "min": 3.3594357658041694,
+      "max": 10.403394521408911,
+      "mean": 5.9002147021731455
+     },
+     "ee": {
+      "first": 1.249287538228582,
+      "last": 3.1131086543422657,
+      "min": 0.20989716968532143,
+      "max": 4.859485744974711,
+      "mean": 1.7020219106580012
+     }
+    }
+   },
+   "caption": "🌡 <b>Yevropaning ko‘p qismida havo soviydi</b>\n26-dekabr – 2-yanvar | 7 kunlik prognoz\n\nO‘rtacha eng sovuq hudud — Shimoliy Yevropa (−1°C), eng issiq hudud — Janubiy Yevropa (+6°C).\n\n<blockquote>Eng issiq joy — Afina: <b>+15°C</b> gacha; eng sovuq joy — Qozon: <b>−9°C</b> gacha.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• G‘arbiy Yevropa — +2…+9°C (sovish)\n• Shimoliy Yevropa — −3…+2°C (sovish)\n• Markaziy Yevropa — −1…+6°C (sovish)\n• Sharqiy Yevropa — 0…+5°C\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n🌡 <b>В большей части Европы похолодает</b>\n26 декабря – 2 января | прогноз на 7 дней\n\nХолоднее всего в среднем — Северная Европа (−1°C), теплее всего — Южная Европа (+6°C).\n\n<blockquote>Самое тёплое место — Афины: до <b>+15°C</b>; самое холодное — Казань: до <b>−9°C</b>.</blockquote>\n\n<b>По регионам:</b>\n• Западная Европа — +2…+9°C (похолодание)\n• Северная Европа — −3…+2°C (похолодание)\n• Центральная Европа — −1…+6°C (похолодание)\n• Восточная Европа — 0…+5°C\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b>Yevropaning ko‘p qismida havo soviydi</b>\n26-dekabr – 2-yanvar | 7 kunlik prognoz\n\nO‘rtacha eng sovuq hudud — Shimoliy Yevropa (−1°C), eng issiq hudud — Janubiy Yevropa (+6°C).\n\n<blockquote>Eng issiq joy — Afina: <b>+15°C</b> gacha; eng sovuq joy — Qozon: <b>−9°C</b> gacha.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• G‘arbiy Yevropa — +2…+9°C (sovish)\n• Shimoliy Yevropa — −3…+2°C (sovish)\n• Markaziy Yevropa — −1…+6°C (sovish)\n• Sharqiy Yevropa — 0…+5°C\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b>В большей части Европы похолодает</b>\n26 декабря – 2 января | прогноз на 7 дней\n\nХолоднее всего в среднем — Северная Европа (−1°C), теплее всего — Южная Европа (+6°C).\n\n<blockquote>Самое тёплое место — Афины: до <b>+15°C</b>; самое холодное — Казань: до <b>−9°C</b>.</blockquote>\n\n<b>По регионам:</b>\n• Западная Европа — +2…+9°C (похолодание)\n• Северная Европа — −3…+2°C (похолодание)\n• Центральная Европа — −1…+6°C (похолодание)\n• Восточная Европа — 0…+5°C\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "7d",
+   "steps": 29,
+   "interpolated": 0,
+   "want": 29,
+   "step_h": 6,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-26T00:00Z",
+   "last": "2027-01-02T00:00Z",
+   "hours": 168,
+   "seconds": 32.0,
+   "frames": 960,
+   "run": "2026-12-25T12:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 16.6
+   }
+  },
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-26T00:00Z",
+    "last": "2027-01-01T18:00Z",
+    "cities": {
+     "wet": [
+      [
+       "Amsterdam",
+       32.5
+      ],
+      [
+       "Reykjavík",
+       25.0
+      ],
+      [
+       "Helsinki",
+       24.8
+      ]
+     ]
+    },
+    "names": {
+     "Helsinki": [
+      "Helsinki",
+      "Хельсинки"
+     ],
+     "Amsterdam": [
+      "Amsterdam",
+      "Амстердам"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ]
+    },
+    "days": {
+     "2026-12-26": 1.8,
+     "2026-12-27": 2.1,
+     "2026-12-28": 1.9,
+     "2026-12-29": 1.7,
+     "2026-12-30": 2.0,
+     "2026-12-31": 3.5,
+     "2027-01-01": 3.2
+    },
+    "snow_share": 0.32,
+    "wettest": [
+     "2026-12-31",
+     3.5
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "7d",
+    "terr": "europe",
+    "run": "2026-12-25T12:00Z",
+    "res": "0p25",
+    "first": "2026-12-25T18:00Z",
+    "last": "2027-01-01T18:00Z",
+    "n": 28,
+    "names": {
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Paris": [
+      "Parij",
+      "Париж"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Berlin": [
+      "Berlin",
+      "Берлин"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Athens": [
+      "Afina",
+      "Афины"
+     ],
+     "Lisbon": [
+      "Lissabon",
+      "Лиссабон"
+     ],
+     "Kyiv": [
+      "Kiyev",
+      "Киев"
+     ],
+     "Vienna": [
+      "Vena",
+      "Вена"
+     ],
+     "Baku": [
+      "Boku",
+      "Баку"
+     ],
+     "Bucharest": [
+      "Buharest",
+      "Бухарест"
+     ],
+     "Minsk": [
+      "Minsk",
+      "Минск"
+     ],
+     "Brussels": [
+      "Bryussel",
+      "Брюссель"
+     ],
+     "Warsaw": [
+      "Varshava",
+      "Варшава"
+     ],
+     "Budapest": [
+      "Budapesht",
+      "Будапешт"
+     ],
+     "Stockholm": [
+      "Stokgolm",
+      "Стокгольм"
+     ],
+     "Sofia": [
+      "Sofiya",
+      "София"
+     ],
+     "Prague": [
+      "Praga",
+      "Прага"
+     ],
+     "Helsinki": [
+      "Helsinki",
+      "Хельсинки"
+     ],
+     "Yerevan": [
+      "Yerevan",
+      "Ереван"
+     ],
+     "Tbilisi": [
+      "Tbilisi",
+      "Тбилиси"
+     ],
+     "Belgrade": [
+      "Belgrad",
+      "Белград"
+     ],
+     "København": [
+      "Kopengagen",
+      "Копенгаген"
+     ],
+     "Dublin": [
+      "Dublin",
+      "Дублин"
+     ],
+     "Amsterdam": [
+      "Amsterdam",
+      "Амстердам"
+     ],
+     "Oslo": [
+      "Oslo",
+      "Осло"
+     ],
+     "Riga": [
+      "Riga",
+      "Рига"
+     ],
+     "Zagreb": [
+      "Zagreb",
+      "Загреб"
+     ],
+     "Chișinău": [
+      "Kishinyov",
+      "Кишинёв"
+     ],
+     "Vilnius": [
+      "Vilnyus",
+      "Вильнюс"
+     ],
+     "Tallinn": [
+      "Tallinn",
+      "Таллин"
+     ],
+     "Bern": [
+      "Bern",
+      "Берн"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ],
+     "St.  Petersburg": [
+      "Sankt-Peterburg",
+      "Санкт-Петербург"
+     ],
+     "Kazan": [
+      "Qozon",
+      "Казань"
+     ]
+    },
+    "cities": {
+     "wet": [
+      [
+       "Amsterdam",
+       32.48449516046904
+      ],
+      [
+       "Reykjavík",
+       25.035615356820106
+      ],
+      [
+       "Helsinki",
+       24.77713573444245
+      ]
+     ]
+    },
+    "regions": {
+     "en": {
+      "sum": 22.77016822858323
+     },
+     "ew": {
+      "sum": 24.806836023281527
+     },
+     "ec": {
+      "sum": 15.757586077332695
+     },
+     "es": {
+      "sum": 10.159581009942508
+     },
+     "ee": {
+      "sum": 11.341912562116626
+     }
+    }
+   },
+   "caption": "🌧 <b>Eng ko‘p yog‘ingarchilik G‘arbiy Yevropada kutilmoqda</b>\n25-dekabr – 1-yanvar | 7 kunlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Amsterdam — <b>32 mm</b>, Reykyavik — <b>25 mm</b>, Helsinki — <b>25 mm</b>.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• G‘arbiy Yevropa — 25 mm\n• Shimoliy Yevropa — 23 mm\n• Markaziy Yevropa — 16 mm\n• Sharqiy Yevropa — 11 mm\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n🌧 <b>Больше всего осадков ожидается на западе Европы</b>\n25 декабря – 1 января | прогноз на 7 дней\n\n<blockquote>Больше всего осадков за неделю: Амстердам — <b>32 мм</b>, Рейкьявик — <b>25 мм</b>, Хельсинки — <b>25 мм</b>.</blockquote>\n\n<b>По регионам:</b>\n• Западная Европа — 25 мм\n• Северная Европа — 23 мм\n• Центральная Европа — 16 мм\n• Восточная Европа — 11 мм\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Eng ko‘p yog‘ingarchilik G‘arbiy Yevropada kutilmoqda</b>\n25-dekabr – 1-yanvar | 7 kunlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Amsterdam — <b>32 mm</b>, Reykyavik — <b>25 mm</b>, Helsinki — <b>25 mm</b>.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• G‘arbiy Yevropa — 25 mm\n• Shimoliy Yevropa — 23 mm\n• Markaziy Yevropa — 16 mm\n• Sharqiy Yevropa — 11 mm\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Больше всего осадков ожидается на западе Европы</b>\n25 декабря – 1 января | прогноз на 7 дней\n\n<blockquote>Больше всего осадков за неделю: Амстердам — <b>32 мм</b>, Рейкьявик — <b>25 мм</b>, Хельсинки — <b>25 мм</b>.</blockquote>\n\n<b>По регионам:</b>\n• Западная Европа — 25 мм\n• Северная Европа — 23 мм\n• Центральная Европа — 16 мм\n• Восточная Европа — 11 мм\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "7d",
+   "steps": 28,
+   "interpolated": 0,
+   "want": 28,
+   "step_h": 6,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-26T00:00Z",
+   "last": "2027-01-01T18:00Z",
+   "hours": 168,
+   "seconds": 32.0,
+   "frames": 960,
+   "run": "2026-12-25T12:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 15.8
+   }
+  },
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2026-12-26T00:00Z",
+    "last": "2027-01-02T00:00Z",
+    "cities": {
+     "clear": "Rome",
+     "dull": "Moscow"
+    },
+    "names": {
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ]
+    },
+    "days": {
+     "2026-12-26": 80,
+     "2026-12-27": 85,
+     "2026-12-28": 83,
+     "2026-12-29": 77,
+     "2026-12-30": 80,
+     "2026-12-31": 82,
+     "2027-01-01": 80,
+     "2027-01-02": 85
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "7d",
+    "terr": "europe",
+    "run": "2026-12-25T12:00Z",
+    "res": "0p25",
+    "first": "2026-12-26T00:00Z",
+    "last": "2027-01-02T00:00Z",
+    "n": 29,
+    "names": {
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Paris": [
+      "Parij",
+      "Париж"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Berlin": [
+      "Berlin",
+      "Берлин"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Athens": [
+      "Afina",
+      "Афины"
+     ],
+     "Lisbon": [
+      "Lissabon",
+      "Лиссабон"
+     ],
+     "Kyiv": [
+      "Kiyev",
+      "Киев"
+     ],
+     "Vienna": [
+      "Vena",
+      "Вена"
+     ],
+     "Baku": [
+      "Boku",
+      "Баку"
+     ],
+     "Bucharest": [
+      "Buharest",
+      "Бухарест"
+     ],
+     "Minsk": [
+      "Minsk",
+      "Минск"
+     ],
+     "Brussels": [
+      "Bryussel",
+      "Брюссель"
+     ],
+     "Warsaw": [
+      "Varshava",
+      "Варшава"
+     ],
+     "Budapest": [
+      "Budapesht",
+      "Будапешт"
+     ],
+     "Stockholm": [
+      "Stokgolm",
+      "Стокгольм"
+     ],
+     "Sofia": [
+      "Sofiya",
+      "София"
+     ],
+     "Prague": [
+      "Praga",
+      "Прага"
+     ],
+     "Helsinki": [
+      "Helsinki",
+      "Хельсинки"
+     ],
+     "Yerevan": [
+      "Yerevan",
+      "Ереван"
+     ],
+     "Tbilisi": [
+      "Tbilisi",
+      "Тбилиси"
+     ],
+     "Belgrade": [
+      "Belgrad",
+      "Белград"
+     ],
+     "København": [
+      "Kopengagen",
+      "Копенгаген"
+     ],
+     "Dublin": [
+      "Dublin",
+      "Дублин"
+     ],
+     "Amsterdam": [
+      "Amsterdam",
+      "Амстердам"
+     ],
+     "Oslo": [
+      "Oslo",
+      "Осло"
+     ],
+     "Riga": [
+      "Riga",
+      "Рига"
+     ],
+     "Zagreb": [
+      "Zagreb",
+      "Загреб"
+     ],
+     "Chișinău": [
+      "Kishinyov",
+      "Кишинёв"
+     ],
+     "Vilnius": [
+      "Vilnyus",
+      "Вильнюс"
+     ],
+     "Tallinn": [
+      "Tallinn",
+      "Таллин"
+     ],
+     "Bern": [
+      "Bern",
+      "Берн"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ],
+     "St.  Petersburg": [
+      "Sankt-Peterburg",
+      "Санкт-Петербург"
+     ],
+     "Kazan": [
+      "Qozon",
+      "Казань"
+     ]
+    },
+    "cities": {
+     "clear": [
+      "Rome",
+      40.912864500476275
+     ],
+     "dull": [
+      "Moscow",
+      99.48027930012982
+     ]
+    },
+    "regions": {
+     "en": {
+      "first": 96.79714254098397,
+      "last": 91.32429541520375,
+      "min": 78.619480786492,
+      "max": 98.93505401569826,
+      "mean": 90.91127026155344
+     },
+     "ew": {
+      "first": 73.6228409245874,
+      "last": 73.2443744607593,
+      "min": 59.14298796458235,
+      "max": 93.37601949147471,
+      "mean": 75.84249780411383
+     },
+     "ec": {
+      "first": 68.746532462983,
+      "last": 66.72108426472715,
+      "min": 54.395440475021616,
+      "max": 94.75728681692664,
+      "mean": 77.75618167888054
+     },
+     "es": {
+      "first": 49.95510702543727,
+      "last": 68.21029919235937,
+      "min": 45.59271355623385,
+      "max": 79.82586340223021,
+      "mean": 59.57920611656435
+     },
+     "ee": {
+      "first": 95.88223256994023,
+      "last": 93.71580484860823,
+      "min": 80.95358680638049,
+      "max": 99.28571144002836,
+      "mean": 92.70139549496263
+     }
+    }
+   },
+   "caption": "☁️ <b>Bulutli havo ustunlik qiladi</b>\n26-dekabr – 2-yanvar | 7 kunlik prognoz\n\n<blockquote>Eng ochiq havo — Rim (o‘rtacha <b>41%</b>), eng bulutli — Moskva (<b>99%</b>).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Janubiy Yevropa — 60%\n• G‘arbiy Yevropa — 76%\n• Markaziy Yevropa — 78%\n• Shimoliy Yevropa — 91%\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n☁️ <b>Будет преобладать облачность</b>\n26 декабря – 2 января | прогноз на 7 дней\n\n<blockquote>Яснее всего — Рим (в среднем <b>41%</b>), облачнее всего — Москва (<b>99%</b>).</blockquote>\n\n<b>По регионам:</b>\n• Южная Европа — 60%\n• Западная Европа — 76%\n• Центральная Европа — 78%\n• Северная Европа — 91%\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Bulutli havo ustunlik qiladi</b>\n26-dekabr – 2-yanvar | 7 kunlik prognoz\n\n<blockquote>Eng ochiq havo — Rim (o‘rtacha <b>41%</b>), eng bulutli — Moskva (<b>99%</b>).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Janubiy Yevropa — 60%\n• G‘arbiy Yevropa — 76%\n• Markaziy Yevropa — 78%\n• Shimoliy Yevropa — 91%\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Будет преобладать облачность</b>\n26 декабря – 2 января | прогноз на 7 дней\n\n<blockquote>Яснее всего — Рим (в среднем <b>41%</b>), облачнее всего — Москва (<b>99%</b>).</blockquote>\n\n<b>По регионам:</b>\n• Южная Европа — 60%\n• Западная Европа — 76%\n• Центральная Европа — 78%\n• Северная Европа — 91%\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "7d",
+   "steps": 29,
+   "interpolated": 0,
+   "want": 29,
+   "step_h": 6,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-26T00:00Z",
+   "last": "2027-01-02T00:00Z",
+   "hours": 168,
+   "seconds": 32.0,
+   "frames": 960,
+   "run": "2026-12-25T12:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 16.6
+   }
+  }
+ ],
+ "report": [
+  "europe temp 7d: ✓",
+  "europe precip 7d: ✓",
+  "europe cloud 7d: ✓"
+ ]
+}
