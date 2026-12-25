@@ -7,7 +7,7 @@ run-name: "${{ github.workflow }} · ${{ github.event_name }} · attempt ${{ inp
 #   17:10 Tashkent (12:10 UTC) → TONIGHT 18:00–09:00                  («🌙 Bugun tunda / Сегодня ночью»)
 # Each run: fresh data (Open-Meteo, ECMWF IFS 0.25°, hourly) → two films, Uzbek and Russian (tools/short/short_video.py + short_scene.html)
 #   → ONE album in @osmon_obhavo (Uzbek first, Russian second, the comment in both languages under it), once per period:
-#     the bot posts it (telegram/worker.js postShort, its token and 20-minute schedule); post_channel.py posts from here only if the TELEGRAM_BOT_TOKEN secret is set
+#     the bot posts it (telegram/worker.js postShort, its token and 10-minute schedule, inside the period's window); never from here (25.12.2026)
 #   → the "short" branch: short_uz.mp4, short_ru.mp4, short.json (the comment, the period, posted). The bot's «🌤 Bugungi ob-havo / Погода сегодня» sends these.
 # Nothing else posts to the channel: the old builds were removed on 22.12.2026.
 # On time (23.12.2026): the bot's own clock (Cloudflare, exact) starts this build at 05:40 and 16:40 Tashkent (telegram/worker.js dispatch()).
@@ -25,15 +25,20 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    outputs: {when: '${{ steps.guard.outputs.when }}'}
     steps:
       - name: guard (once per period, never late)
         id: guard
         run: |
           H=$(TZ=Asia/Tashkent date +%-H); D=$(TZ=Asia/Tashkent date +%F)
-          W="${{ github.event.inputs.when }}"; [ -z "$W" ] && { [ "$H" -ge 12 ] && W=night || W=day; }
+          W="${{ github.event.inputs.when }}"
+          # GitHub's backup schedule can start hours late (25.12.2026: the 05:50 start came at 12:07 and became «night»): its period is the cron's own
+          [ "${{ github.event.schedule }}" = '50 0 * * *' ] && W=day; [ "${{ github.event.schedule }}" = '50 11 * * *' ] && W=night
+          [ -z "$W" ] && { [ "$H" -ge 12 ] && W=night || W=day; }
           GO=yes
-          if [ "${{ github.event_name }}" = schedule ]; then   # a late backup start outside the windows builds nothing
-            if ! { [ "$H" -ge 5 ] && [ "$H" -lt 13 ]; } && ! { [ "$H" -ge 16 ]; }; then GO=no; echo "late start ($H:00), skipped"; fi; fi
+          if [ "${{ github.event_name }}" = schedule ]; then   # a late backup start outside its own period's window builds nothing
+            if { [ "$W" = day ] && ! { [ "$H" -ge 5 ] && [ "$H" -lt 11 ]; }; } || { [ "$W" = night ] && ! { [ "$H" -ge 16 ] && [ "$H" -lt 21 ]; }; }; then GO=no; echo "late start ($H:00) for $W, skipped"; fi; fi
+          echo "when=$W" >> $GITHUB_OUTPUT
           curl -sf -o g.json "https://raw.githubusercontent.com/${{ github.repository }}/short/short.json?t=$(date +%s)" || echo '{}' > g.json
           # already built for this period, inside its window (a build made before the window — like 00:15 on 23.12 — does not count)
           DONE=$(python3 -c "
@@ -61,7 +66,7 @@ jobs:
           python3 tools/ci/check_mp4.py out/*.mp4   # every film checked before the channel or the bot get it
       - name: the channel album (once per period)
         if: steps.guard.outputs.go == 'yes'
-        env: {TELEGRAM_BOT_TOKEN: '${{ secrets.TELEGRAM_BOT_TOKEN }}'}
+        env: {TELEGRAM_BOT_TOKEN: ''}   # the channel post is the bot's (postShort, inside its window); the token in GitHub is for the database backup only (25.12.2026)
         run: |
           curl -sf -o prev.json "https://raw.githubusercontent.com/${{ github.repository }}/short/short.json?t=$(date +%s)" || true
           python -u tools/short/post_channel.py out prev.json
@@ -82,5 +87,5 @@ jobs:
       - env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           A=${{ inputs.attempt || '1' }}; D=$((A * 10)); echo "attempt $A failed: attempt $((A + 1)) in $D min"; sleep $((D * 60))
-          args=(); for kv in when=${{ github.event.inputs.when }} force=${{ github.event.inputs.force || 'false' }}; do case $kv in *=) ;; *) args+=(-f "$kv") ;; esac; done
+          args=(); for kv in when=${{ needs.build.outputs.when }} force=${{ github.event.inputs.force || 'false' }}; do case $kv in *=) ;; *) args+=(-f "$kv") ;; esac; done
           gh workflow run short.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f attempt=$((A + 1)) "${args[@]}"
