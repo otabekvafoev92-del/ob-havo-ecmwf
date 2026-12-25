@@ -281,10 +281,10 @@ def _summary_world(F, L):
         cold = min(R, key=lambda r: R[r]['mean']); warm = max(R, key=lambda r: R[r]['mean'])
         s2 = (f'O‘rtacha eng sovuq hudud — {REGN["uz"][cold]} ({TC(R[cold]["mean"])}), eng issiq hudud — {REGN["uz"][warm]} ({TC(R[warm]["mean"])}).' if L == 'uz'
               else f'Холоднее всего в среднем — {REGN["ru"][cold]} ({TC(R[cold]["mean"])}), теплее всего — {REGN["ru"][warm]} ({TC(R[warm]["mean"])}).')
-        if p: return cap1(('Hafta davomida ' if L == 'uz' else 'В течение недели ') + ('; '.join(p))) + '. ' + s2
+        if p and up and dn: return cap1(('Hafta davomida ' if L == 'uz' else 'В течение недели ') + ('; '.join(p))) + '. ' + s2   # one-sided changes are already the headline
         return s2
     if k == 'precip' and R:
-        dry = [r for r, x in R.items() if x['sum'] < 2]
+        top = max(R, key=lambda r: R[r]['sum']); dry = [r for r, x in R.items() if x['sum'] < 2 and r != top]
         if dry: return (f'{cap1(", ".join(REGL["uz"][r] for r in dry[:2]))} hafta davomida deyarli yog‘ingarchilik bo‘lmaydi.' if L == 'uz'
                         else f'{cap1(", ".join(REGL["ru"][r] for r in dry[:2]))} осадков почти не будет.')
     return ''

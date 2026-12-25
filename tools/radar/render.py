@@ -908,12 +908,15 @@ def main():
                         mk = UZall & (LOg >= x0) & (LOg <= x1) & (LAg >= y0) & (LAg <= y1)
                         if mk.sum() > 20: regs[rk] = [float(np.nansum(f[mk] * Wg[mk]) / np.sum(Wg[mk])) for f in F]
                 nmz = {ck: (uz, ru) for ck, lo, la, uz, ru, *_ in CENTRES}
-                FACTS = TXT.analyze(kind, per, a.terr, [b_ for _, b_ in frames], cen, csn, ser, regs, nmz, f'{run:%Y-%m-%dT%H:%MZ}', res, f'{unc_t:%Y-%m-%dT%H:%MZ}' if unc_t else None)
+                # Osmon Editorial Engine (tools/radar/editorial.py, approved by the owner 25.12.2026): the facts, the caption, its quality control
+                import editorial as ED
+                INP = dict(kind=kind, per=per, terr=a.terr, times=[f'{b_:%Y-%m-%dT%H:%MZ}' for _, b_ in frames], cen=cen, csn=csn, ser=[float(v) for v in ser] if ser is not None else None,
+                           regs=regs, names=nmz, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res, unc=f'{unc_t:%Y-%m-%dT%H:%MZ}' if unc_t else None)
                 if os.environ.get('OSMON_TEXT_INPUTS'):   # the demo: the analysis inputs kept, so the writing can be reviewed without a rebuild
-                    import json as _jj; _jj.dump(dict(kind=kind, per=per, terr=a.terr, times=[f'{b_:%Y-%m-%dT%H:%MZ}' for _, b_ in frames], cen=cen, csn=csn, ser=[float(v) for v in ser] if ser is not None else None,
-                                                      regs=regs, names=nmz, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res, unc=f'{unc_t:%Y-%m-%dT%H:%MZ}' if unc_t else None), open(out / f'text_inputs_{kind}_{per}.json', 'w'), ensure_ascii=False)
-                CAP = TXT.compose(FACTS); PROB = TXT.check(FACTS, CAP)
-                CAPS = {L_: TXT.compose_one(FACTS, L_) for L_ in ('uz', 'ru')}; PROBS = {L_: TXT.check(FACTS, c_) for L_, c_ in CAPS.items()}   # the bot: one language per user
+                    import json as _jj; _jj.dump(INP, open(out / f'text_inputs_{kind}_{per}.json', 'w'), ensure_ascii=False)
+                FACTS = ED.facts(INP)
+                CAP = ED.compose(FACTS); PROB = ED.check(FACTS, CAP)
+                CAPS = {L_: ED.compose_one(FACTS, L_) for L_ in ('uz', 'ru')}; PROBS = {L_: ED.check(FACTS, c_) for L_, c_ in CAPS.items()}   # the bot: one language per user
             except Exception as ex:
                 import traceback; traceback.print_exc(); FACTS, CAP, PROB = None, None, ['text failed: ' + repr(ex)[:160]]; CAPS, PROBS = {}, {}
             print('text', kind, per, 'problems:', PROB, flush=True)
