@@ -257,3 +257,7 @@ test('«Погода на ночь»: a post made outside the window (12:20) doe
   assert.equal(W.inWindow(true, Date.parse('2026-12-25T07:20:00Z')), false);   // 12:20 Tashkent
   assert.equal(W.inWindow(true, Date.parse('2026-12-25T12:00:00Z')), true);    // 17:00 Tashkent
 });
+test('«posted» from a GitHub run at 12:10 (outside the night window) does not stop the evening night post', () => {
+  const src = fs.readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
+  assert.ok(src.includes("if (M.posted && M.posted_at && !inWindow(!!M.night, Date.parse(M.posted_at))) M.posted = false;"));
+});

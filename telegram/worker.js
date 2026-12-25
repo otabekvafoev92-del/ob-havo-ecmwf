@@ -336,6 +336,8 @@ export function inWindow(night, now = Date.now()) { const h = new Date(now + 5 *
 export async function postShort(env, now = Date.now()) {
   const M = await shortMeta(); if (!M || !M.ok || M.sample || !M.key || !M.files || !M.files.uz || !M.files.ru || !M.comment || !M.comment.uz || !M.comment.ru) return 'not ready';
   if (now - Date.parse(M.made) > 8 * 3600e3) return 'old';
+  // «posted» written by an old GitHub run counts only if that post was made inside the period's window (25.12: the night post at 12:20)
+  if (M.posted && M.posted_at && !inWindow(!!M.night, Date.parse(M.posted_at))) M.posted = false;
   if (!M.posted && !inWindow(!!M.night, now)) return 'outside window';
   const v = Math.floor(Date.parse(M.made) / 1000);
   if ((await kv(env, 'post_off_short')) === '1') return 'paused';
