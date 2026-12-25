@@ -28,7 +28,7 @@ X5 = {'ru': dict(vis_fc='Видимость по прогнозу GFS', gfs_clea
                  st='станция', ap='аэропорт', obs_only='Наблюдается, но модель туман не прогнозирует', lg_fog='Подтверждённый туман — наблюдение (FG)', lg_mist='Дымка — наблюдение (BR), не туман', lg_sat='Низкая облачность или туман — спутник', lg_risk='Риск тумана — прогноз ECMWF IFS', none_here='В этом интервале туман не ожидается'),
       'uz': dict(vis_fc='GFS prognozi bo‘yicha ko‘rinish', gfs_clear='10 km dan ortiq (tuman yo‘q)', ifs='IFS: xavf', aifs='AIFS', aifs_no='AIFS: qadam yo‘q (6 soat)', gfs_no='GFS: ma’lumot yo‘q', yes='tuman', no='tuman yo‘q',
                  upd='Ma’lumotlar yangilanishi', fc_lbl='PROGNOZ', sat_leg='Meteosat-9 «Tuman»: och va sariq-yashil — tuman yoki past bulutlar; pushti — ochiq osmon',
-                 st='stansiya', ap='aeroport', obs_only='Kuzatilmoqda, lekin model tuman bashorat qilmayapti', lg_fog='Tasdiqlangan tuman — kuzatuv (FG)', lg_mist='Yengil tuman — kuzatuv (BR), tuman emas', lg_sat='Past bulutlar yoki tuman — sun’iy yo‘ldosh', lg_risk='Tuman xavfi — ECMWF IFS prognozi', none_here='Bu oraliqda tuman kutilmaydi')}
+                 st='stansiya', ap='aeroport', obs_only='Kuzatilmoqda, lekin model tuman bashorat qilmayapti', lg_fog='Tasdiqlangan tuman — kuzatuv (FG)', lg_mist='G‘ubor — kuzatuv (BR), tuman emas', lg_sat='Past bulutlar yoki tuman — sun’iy yo‘ldosh', lg_risk='Tuman xavfi — ECMWF IFS prognozi', none_here='Bu oraliqda tuman kutilmaydi')}
 TASHKENT = (69.28, 41.31)
 hexc = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
 V3.RISK[:] = [(200, hexc('#72879D'), 0.90), (500, hexc('#A3B5C7'), 0.90), (1000, hexc('#D6E0E9'), 1.0)]   # high · elevated · moderate (owner's palette, 23.12)

@@ -1,0 +1,30 @@
+name: Fog now · demo (4 h fact + 6 h forecast)
+# DEMO only (the owner, 25.12.2026): runs on a push to the branch «fog-now-demo»; the film and its stills go to «fog-now-test-out».
+# Not used by the bot, posts nothing.
+on:
+  push:
+    branches: [fog-now-demo]
+permissions: {contents: write}
+concurrency: {group: fog-now-demo, cancel-in-progress: true}
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          bash tools/ci/deps.sh ffmpeg fonts-inter
+          bash tools/ci/pydeps.sh numpy scipy pyproj shapely matplotlib cairocffi eccodes requests pillow opencv-python-headless
+          python -u tools/fog/fog_now_data.py data
+          S=$(python3 -c "import json; print(json.load(open('data/now.json'))['start'])"); echo "models start $S"
+          python -u tools/fog/fog_data.py data --start "$S"
+          python -u tools/fog/models.py data --start "$S" || true
+          python -u tools/fog/fog_now.py out --data data --stills
+          python3 tools/ci/check_mp4.py out/fog_now_uz.mp4 || true
+          cp data/now.json data/fog_meta.json out/; cp data/models.json out/ 2>/dev/null || true
+      - run: |
+          cd out && git init -q && git checkout -q -b fog-now-test-out && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "fog now demo $(date -u +%FT%H:%MZ)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:fog-now-test-out

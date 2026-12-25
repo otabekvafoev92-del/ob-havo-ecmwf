@@ -29,7 +29,7 @@ X4 = {
                fogw='туман', mist='дымка', haze='мгла', ap='аэропорт', st='станция', none_fc='Модель туман не прогнозирует', valley='Ферганская долина',
                nofact='Туман и дымка не наблюдаются', share_uz='% территории Узбекистана', share_reg='% территории области', share_val='% территории долины', near='Факт рядом'),
     'uz': dict(fact='Haqiqiy holat', fc='24 soatlik prognoz', sat='Meteosat-9 sun’iy yo‘ldoshi, «Tuman» RGB — tuman yoki past bulutlar', obs='Kuzatuvlar',
-               fogw='tuman', mist='yengil tuman', haze='g‘ubor', ap='aeroport', st='stansiya', none_fc='Model tuman bashorat qilmayapti', valley='Farg‘ona vodiysi',
+               fogw='tuman', mist='g‘ubor', haze='quruq g‘ubor', ap='aeroport', st='stansiya', none_fc='Model tuman bashorat qilmayapti', valley='Farg‘ona vodiysi',
                nofact='Tuman kuzatilmayapti', share_uz='O‘zbekiston hududining %', share_reg='viloyat hududining %', share_val='vodiy hududining %', near='Yaqin kuzatuv'),
 }
 

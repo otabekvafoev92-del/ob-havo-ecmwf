@@ -38,6 +38,27 @@ def metar(until, hours=4):
     return [dict(o, time=o.pop('t').strftime('%Y-%m-%dT%H:%MZ')) for o in best.values()]
 
 
+def metar_series(until, hours=4):
+    """every METAR / SPECI of the 11 airports in the last `hours` (the fog «fact» hours, 25.12.2026)"""
+    r = requests.get('https://aviationweather.gov/api/data/metar', params=dict(ids=','.join(AIRPORTS), hours=hours + 2, format='raw'), headers=UA, timeout=60)
+    out = {}
+    for l in r.text.splitlines():
+        g = l.split()
+        if len(g) < 4: continue
+        i = 1 if g[0] in ('METAR', 'SPECI') else 0; icao = g[i]
+        if icao not in AIRPORTS: continue
+        m = re.fullmatch(r'(\d\d)(\d\d)(\d\d)Z', g[i + 1])
+        if not m: continue
+        t = until.replace(day=int(m[1]), hour=int(m[2]), minute=int(m[3]), second=0, microsecond=0)
+        if t > until + dt.timedelta(minutes=1): t -= dt.timedelta(days=28) if t - until > dt.timedelta(days=20) else dt.timedelta(0)
+        if t > until + dt.timedelta(minutes=1) or t < until - dt.timedelta(hours=hours, minutes=40): continue
+        vis = 10000 if 'CAVOK' in g else next((int(x) for x in g[i + 2:] if re.fullmatch(r'\d{4}', x)), None)
+        wx = next((x for x in g[i + 2:] if re.fullmatch(r'[-+]?(VC)?(MI|BC|PR|FZ)?(FG|BR|HZ|DU|FU|SA|DZ|RA|SN)+', x)), '')
+        kind = 'fog' if 'FG' in wx and not wx.startswith(('MI', 'BC', 'PR', 'VC')) else 'mist' if 'BR' in wx else 'haze' if re.search('HZ|DU|FU|SA', wx) else None
+        out.setdefault(icao, []).append(dict(time=t.strftime('%Y-%m-%dT%H:%MZ'), vis=vis, wx=wx, kind=kind, raw=l.strip()))
+    return {k: sorted(v, key=lambda o: o['time']) for k, v in out.items()}
+
+
 def synop(until):
     import obs as OB
     return [dict(o, src='SYNOP', wx=o.get('ww') or '', kind=('fog' if o['kind'] == 'fog' else 'mist' if o['kind'] == 'mist' else None)) for o in OB.latest(until)]
