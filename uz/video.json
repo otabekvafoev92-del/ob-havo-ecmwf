@@ -1,0 +1,1480 @@
+{
+ "run": "2026-12-24T12:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-25T04:01Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2026-12-25T06:00Z",
+    "last": "2026-12-28T03:00Z",
+    "groups": {
+     "north": {
+      "min": -13.5,
+      "max": -0.2
+     },
+     "centre": {
+      "min": -6.7,
+      "max": 2.0
+     },
+     "south": {
+      "min": -5.3,
+      "max": 2.7
+     },
+     "east": {
+      "min": -6.2,
+      "max": 1.1
+     },
+     "tash": {
+      "min": -8.4,
+      "max": 2.1
+     }
+    },
+    "days": {
+     "2026-12-25": [
+      -6.4,
+      -0.6
+     ],
+     "2026-12-26": [
+      -7.8,
+      -0.7
+     ],
+     "2026-12-27": [
+      -8.5,
+      0.2
+     ],
+     "2026-12-28": [
+      -7.4,
+      -6.0
+     ]
+    },
+    "change": {
+     "day": "2026-12-28",
+     "dmax": -6.2
+    },
+    "frost_first": "2026-12-25T18:00Z"
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "72h",
+    "terr": "uz",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p1",
+    "first": "2026-12-25T06:00Z",
+    "last": "2026-12-28T03:00Z",
+    "hours": 69,
+    "groups": {
+     "tash": {
+      "min": -8.364501193110954,
+      "max": 2.091655950260649,
+      "tmin": "2026-12-27T00:00Z",
+      "tmax": "2026-12-27T09:00Z"
+     },
+     "east": {
+      "min": -6.169981662841948,
+      "max": 1.0835264666555982,
+      "tmin": "2026-12-27T00:00Z",
+      "tmax": "2026-12-25T09:00Z"
+     },
+     "centre": {
+      "min": -6.708155783106781,
+      "max": 2.020431455998049,
+      "tmin": "2026-12-27T03:00Z",
+      "tmax": "2026-12-27T09:00Z"
+     },
+     "south": {
+      "min": -5.3079905652999235,
+      "max": 2.655544649715441,
+      "tmin": "2026-12-26T03:00Z",
+      "tmax": "2026-12-27T09:00Z"
+     },
+     "north": {
+      "min": -13.49510431750197,
+      "max": -0.2221581961586483,
+      "tmin": "2026-12-27T03:00Z",
+      "tmax": "2026-12-27T09:00Z"
+     }
+    },
+    "days": {
+     "2026-12-25": [
+      -6.439452293548717,
+      -0.6343769750720467
+     ],
+     "2026-12-26": [
+      -7.778302903825015,
+      -0.6697360978544052
+     ],
+     "2026-12-27": [
+      -8.492078055746735,
+      0.23581875700157837
+     ],
+     "2026-12-28": [
+      -7.387674777897344,
+      -6.034550456444421
+     ]
+    },
+    "change": [
+     "2026-12-28",
+     -6
+    ]
+   },
+   "caption": "🌡 <b>Havo sezilarli soviydi</b>\n<b>O‘zbekiston</b> · 72 soat · 25–28-dekabr, 2026-yil\n<blockquote>Eng past harorat — Qoraqalpog‘iston va Xorazmda: <b>−13°C</b>, eng yuqori — janubiy viloyatlarda: <b>+3°C</b>. Toshkentda kunduzgi harorat 25-dekabrdagi <b>−1°C</b> dan 28-dekabrda <b>−6°C</b> gacha pasayadi, tungi eng past — <b>−8°C</b>.</blockquote>\n▪️ Toshkent <b>−8…+2°C</b>\n▪️ Farg‘ona vodiysi <b>−6…+1°C</b>\n▪️ Markaz <b>−7…+2°C</b>\n▪️ Janub <b>−5…+3°C</b>\n▪️ Qoraqalpog‘iston, Xorazm <b>−13…0°C</b>\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n🌡 <b>Ожидается заметное похолодание</b>\n<b>Узбекистан</b> · 72 часа · 25–28 декабря 2026 г.\n<blockquote>Самая низкая температура — в Каракалпакстане и Хорезме: <b>−13°C</b>, самая высокая — в южных областях: <b>+3°C</b>. В Ташкенте дневная температура понизится: с <b>−1°C</b> 25 декабря до <b>−6°C</b> 28 декабря, ночной минимум — <b>−8°C</b>.</blockquote>\n▪️ Ташкент <b>−8…+2°C</b>\n▪️ Ферганская долина <b>−6…+1°C</b>\n▪️ Центр <b>−7…+2°C</b>\n▪️ Юг <b>−5…+3°C</b>\n▪️ Каракалпакстан, Хорезм <b>−13…0°C</b>\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b>Havo sezilarli soviydi</b>\n<b>O‘zbekiston</b> · 72 soat · 25–28-dekabr, 2026-yil\n<blockquote>Eng past harorat — Qoraqalpog‘iston va Xorazmda: <b>−13°C</b>, eng yuqori — janubiy viloyatlarda: <b>+3°C</b>. Toshkentda kunduzgi harorat 25-dekabrdagi <b>−1°C</b> dan 28-dekabrda <b>−6°C</b> gacha pasayadi, tungi eng past — <b>−8°C</b>.</blockquote>\n▪️ Toshkent <b>−8…+2°C</b>\n▪️ Farg‘ona vodiysi <b>−6…+1°C</b>\n▪️ Markaz <b>−7…+2°C</b>\n▪️ Janub <b>−5…+3°C</b>\n▪️ Qoraqalpog‘iston, Xorazm <b>−13…0°C</b>\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b>Ожидается заметное похолодание</b>\n<b>Узбекистан</b> · 72 часа · 25–28 декабря 2026 г.\n<blockquote>Самая низкая температура — в Каракалпакстане и Хорезме: <b>−13°C</b>, самая высокая — в южных областях: <b>+3°C</b>. В Ташкенте дневная температура понизится: с <b>−1°C</b> 25 декабря до <b>−6°C</b> 28 декабря, ночной минимум — <b>−8°C</b>.</blockquote>\n▪️ Ташкент <b>−8…+2°C</b>\n▪️ Ферганская долина <b>−6…+1°C</b>\n▪️ Центр <b>−7…+2°C</b>\n▪️ Юг <b>−5…+3°C</b>\n▪️ Каракалпакстан, Хорезм <b>−13…0°C</b>\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "72h",
+   "steps": 24,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-25T06:00Z",
+   "last": "2026-12-28T03:00Z",
+   "hours": 69,
+   "seconds": 25.0,
+   "frames": 750,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 13.9
+   }
+  },
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2026-12-25T06:00Z",
+    "last": "2027-01-01T03:00Z",
+    "groups": {
+     "north": {
+      "min": -13.5,
+      "max": 7.7
+     },
+     "centre": {
+      "min": -6.7,
+      "max": 12.4
+     },
+     "south": {
+      "min": -5.3,
+      "max": 12.1
+     },
+     "east": {
+      "min": -6.2,
+      "max": 7.4
+     },
+     "tash": {
+      "min": -8.4,
+      "max": 11.2
+     }
+    },
+    "days": {
+     "2026-12-25": [
+      -6.4,
+      -0.6
+     ],
+     "2026-12-26": [
+      -7.8,
+      -0.7
+     ],
+     "2026-12-27": [
+      -8.5,
+      0.2
+     ],
+     "2026-12-28": [
+      -7.4,
+      2.8
+     ],
+     "2026-12-29": [
+      -5.8,
+      7.3
+     ],
+     "2026-12-30": [
+      -4.2,
+      9.7
+     ],
+     "2026-12-31": [
+      -0.9,
+      6.8
+     ],
+     "2027-01-01": [
+      -1.0,
+      -0.1
+     ]
+    },
+    "change": {
+     "day": "2027-01-01",
+     "dmax": -6.9
+    },
+    "frost_first": "2026-12-25T18:00Z"
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "7d",
+    "terr": "uz",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p1",
+    "first": "2026-12-25T06:00Z",
+    "last": "2027-01-01T03:00Z",
+    "hours": 165,
+    "groups": {
+     "tash": {
+      "min": -8.364501193110954,
+      "max": 11.19696753659439,
+      "tmin": "2026-12-27T00:00Z",
+      "tmax": "2026-12-30T09:00Z"
+     },
+     "east": {
+      "min": -6.169981662841948,
+      "max": 7.426707600891176,
+      "tmin": "2026-12-27T00:00Z",
+      "tmax": "2026-12-30T09:00Z"
+     },
+     "centre": {
+      "min": -6.708155783106781,
+      "max": 12.352500711740504,
+      "tmin": "2026-12-27T03:00Z",
+      "tmax": "2026-12-30T09:00Z"
+     },
+     "south": {
+      "min": -5.3079905652999235,
+      "max": 12.053038354492056,
+      "tmin": "2026-12-26T03:00Z",
+      "tmax": "2026-12-29T09:00Z"
+     },
+     "north": {
+      "min": -13.49510431750197,
+      "max": 7.700858881235174,
+      "tmin": "2026-12-27T03:00Z",
+      "tmax": "2026-12-29T09:00Z"
+     }
+    },
+    "days": {
+     "2026-12-25": [
+      -6.439452293548717,
+      -0.6343769750720467
+     ],
+     "2026-12-26": [
+      -7.778302903825015,
+      -0.6697360978544052
+     ],
+     "2026-12-27": [
+      -8.492078055746735,
+      0.23581875700157837
+     ],
+     "2026-12-28": [
+      -7.387674777897344,
+      2.7509340198920094
+     ],
+     "2026-12-29": [
+      -5.822241149513146,
+      7.281802005765771
+     ],
+     "2026-12-30": [
+      -4.20169908217599,
+      9.654820195211054
+     ],
+     "2026-12-31": [
+      -0.8520196629435756,
+      6.8449257923450215
+     ],
+     "2027-01-01": [
+      -1.040191053098222,
+      -0.10718626043800103
+     ]
+    },
+    "change": [
+     "2027-01-01",
+     -7
+    ]
+   },
+   "caption": "🌡 <b>Kuchli sovuq saqlanadi</b>\n<b>O‘zbekiston</b> · 7 kun · 25-dekabr – 1-yanvar, 2027-yil\n<blockquote>Eng past harorat — Qoraqalpog‘iston va Xorazmda: <b>−13°C</b>, eng yuqori — markaziy viloyatlarda: <b>+12°C</b>. Toshkentda kunduzgi harorat 25-dekabrdagi <b>−1°C</b> dan 1-yanvarda <b>0°C</b> gacha ko‘tariladi, tungi eng past — <b>−8°C</b>.</blockquote>\n▪️ Toshkent <b>−8…+11°C</b>\n▪️ Farg‘ona vodiysi <b>−6…+7°C</b>\n▪️ Markaz <b>−7…+12°C</b>\n▪️ Janub <b>−5…+12°C</b>\n▪️ Qoraqalpog‘iston, Xorazm <b>−13…+8°C</b>\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n🌡 <b>Сохранятся сильные морозы</b>\n<b>Узбекистан</b> · 7 дней · 25 декабря – 1 января 2027 г.\n<blockquote>Самая низкая температура — в Каракалпакстане и Хорезме: <b>−13°C</b>, самая высокая — в центральных областях: <b>+12°C</b>. В Ташкенте дневная температура повысится: с <b>−1°C</b> 25 декабря до <b>0°C</b> 1 января, ночной минимум — <b>−8°C</b>.</blockquote>\n▪️ Ташкент <b>−8…+11°C</b>\n▪️ Ферганская долина <b>−6…+7°C</b>\n▪️ Центр <b>−7…+12°C</b>\n▪️ Юг <b>−5…+12°C</b>\n▪️ Каракалпакстан, Хорезм <b>−13…+8°C</b>\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b>Kuchli sovuq saqlanadi</b>\n<b>O‘zbekiston</b> · 7 kun · 25-dekabr – 1-yanvar, 2027-yil\n<blockquote>Eng past harorat — Qoraqalpog‘iston va Xorazmda: <b>−13°C</b>, eng yuqori — markaziy viloyatlarda: <b>+12°C</b>. Toshkentda kunduzgi harorat 25-dekabrdagi <b>−1°C</b> dan 1-yanvarda <b>0°C</b> gacha ko‘tariladi, tungi eng past — <b>−8°C</b>.</blockquote>\n▪️ Toshkent <b>−8…+11°C</b>\n▪️ Farg‘ona vodiysi <b>−6…+7°C</b>\n▪️ Markaz <b>−7…+12°C</b>\n▪️ Janub <b>−5…+12°C</b>\n▪️ Qoraqalpog‘iston, Xorazm <b>−13…+8°C</b>\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b>Сохранятся сильные морозы</b>\n<b>Узбекистан</b> · 7 дней · 25 декабря – 1 января 2027 г.\n<blockquote>Самая низкая температура — в Каракалпакстане и Хорезме: <b>−13°C</b>, самая высокая — в центральных областях: <b>+12°C</b>. В Ташкенте дневная температура повысится: с <b>−1°C</b> 25 декабря до <b>0°C</b> 1 января, ночной минимум — <b>−8°C</b>.</blockquote>\n▪️ Ташкент <b>−8…+11°C</b>\n▪️ Ферганская долина <b>−6…+7°C</b>\n▪️ Центр <b>−7…+12°C</b>\n▪️ Юг <b>−5…+12°C</b>\n▪️ Каракалпакстан, Хорезм <b>−13…+8°C</b>\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "7d",
+   "steps": 56,
+   "interpolated": 7,
+   "want": 56,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-25T06:00Z",
+   "last": "2027-01-01T03:00Z",
+   "hours": 165,
+   "seconds": 31.7,
+   "frames": 951,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 16.8
+   }
+  },
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2026-12-25T06:00Z",
+    "last": "2027-01-08T03:00Z",
+    "groups": {
+     "north": {
+      "min": -13.5,
+      "max": 7.7
+     },
+     "centre": {
+      "min": -7.9,
+      "max": 12.4
+     },
+     "south": {
+      "min": -5.3,
+      "max": 12.1
+     },
+     "east": {
+      "min": -6.2,
+      "max": 7.4
+     },
+     "tash": {
+      "min": -9.1,
+      "max": 11.2
+     }
+    },
+    "days": {
+     "2026-12-25": [
+      -6.4,
+      -0.6
+     ],
+     "2026-12-26": [
+      -7.8,
+      -0.7
+     ],
+     "2026-12-27": [
+      -8.5,
+      0.2
+     ],
+     "2026-12-28": [
+      -7.4,
+      2.8
+     ],
+     "2026-12-29": [
+      -5.8,
+      7.3
+     ],
+     "2026-12-30": [
+      -4.2,
+      9.7
+     ],
+     "2026-12-31": [
+      -0.9,
+      6.8
+     ],
+     "2027-01-01": [
+      -1.0,
+      0.8
+     ],
+     "2027-01-02": [
+      -3.7,
+      0.0
+     ],
+     "2027-01-03": [
+      -3.5,
+      -0.7
+     ],
+     "2027-01-04": [
+      -2.9,
+      -1.0
+     ],
+     "2027-01-05": [
+      -3.0,
+      -1.9
+     ],
+     "2027-01-06": [
+      -7.1,
+      -1.9
+     ],
+     "2027-01-07": [
+      -8.9,
+      -0.6
+     ],
+     "2027-01-08": [
+      -6.2,
+      -2.3
+     ]
+    },
+    "change": {
+     "day": "2027-01-01",
+     "dmax": -6.0
+    },
+    "frost_first": "2026-12-25T18:00Z"
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "14d",
+    "terr": "uz",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p1",
+    "first": "2026-12-25T06:00Z",
+    "last": "2027-01-08T03:00Z",
+    "hours": 333,
+    "groups": {
+     "tash": {
+      "min": -9.103213348426836,
+      "max": 11.19696753659439,
+      "tmin": "2027-01-07T00:00Z",
+      "tmax": "2026-12-30T09:00Z"
+     },
+     "east": {
+      "min": -6.169981662841948,
+      "max": 7.426707600891176,
+      "tmin": "2026-12-27T00:00Z",
+      "tmax": "2026-12-30T09:00Z"
+     },
+     "centre": {
+      "min": -7.883899146943017,
+      "max": 12.352500711740504,
+      "tmin": "2027-01-06T00:00Z",
+      "tmax": "2026-12-30T09:00Z"
+     },
+     "south": {
+      "min": -5.3079905652999235,
+      "max": 12.053038354492056,
+      "tmin": "2026-12-26T03:00Z",
+      "tmax": "2026-12-29T09:00Z"
+     },
+     "north": {
+      "min": -13.49510431750197,
+      "max": 7.700858881235174,
+      "tmin": "2026-12-27T03:00Z",
+      "tmax": "2026-12-29T09:00Z"
+     }
+    },
+    "days": {
+     "2026-12-25": [
+      -6.439452293548717,
+      -0.6343769750720467
+     ],
+     "2026-12-26": [
+      -7.778302903825015,
+      -0.6697360978544052
+     ],
+     "2026-12-27": [
+      -8.492078055746735,
+      0.23581875700157837
+     ],
+     "2026-12-28": [
+      -7.387674777897344,
+      2.7509340198920094
+     ],
+     "2026-12-29": [
+      -5.822241149513146,
+      7.281802005765771
+     ],
+     "2026-12-30": [
+      -4.20169908217599,
+      9.654820195211054
+     ],
+     "2026-12-31": [
+      -0.8520196629435756,
+      6.8449257923450215
+     ],
+     "2027-01-01": [
+      -1.040191053098222,
+      0.8258185407306418
+     ],
+     "2027-01-02": [
+      -3.7353730154151723,
+      0.010940241929836307
+     ],
+     "2027-01-03": [
+      -3.4720436432727375,
+      -0.6888249355028621
+     ],
+     "2027-01-04": [
+      -2.943992383814243,
+      -0.9948816383285686
+     ],
+     "2027-01-05": [
+      -3.0114990025047566,
+      -1.9458751356957835
+     ],
+     "2027-01-06": [
+      -7.116364732596796,
+      -1.896874605393538
+     ],
+     "2027-01-07": [
+      -8.933625241296804,
+      -0.6403427497144325
+     ],
+     "2027-01-08": [
+      -6.171305618306918,
+      -2.294138398501404
+     ]
+    },
+    "change": [
+     "2027-01-01",
+     -6
+    ],
+    "weeks": [
+     -1.8172141622081754,
+     -2.3293529983531482
+    ],
+    "unc_after": "2027-01-01T06:00Z"
+   },
+   "caption": "🌡 <b>Kuchli sovuq saqlanadi</b>\n<b>O‘zbekiston</b> · 14 kun · 25-dekabr – 8-yanvar, 2027-yil · <i>7-kundan keyin noaniqlik yuqori</i>\n<blockquote>Eng past harorat — Qoraqalpog‘iston va Xorazmda: <b>−13°C</b>, eng yuqori — markaziy viloyatlarda: <b>+12°C</b>. Toshkentda o‘rtacha: 1-hafta <b>−2°C</b>, 2-hafta <b>−2°C</b>.</blockquote>\n▪️ Toshkent <b>−9…+11°C</b>\n▪️ Farg‘ona vodiysi <b>−6…+7°C</b>\n▪️ Markaz <b>−8…+12°C</b>\n▪️ Janub <b>−5…+12°C</b>\n▪️ Qoraqalpog‘iston, Xorazm <b>−13…+8°C</b>\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n🌡 <b>Сохранятся сильные морозы</b>\n<b>Узбекистан</b> · 14 дней · 25 декабря – 8 января 2027 г. · <i>после 7-го дня неопределённость выше</i>\n<blockquote>Самая низкая температура — в Каракалпакстане и Хорезме: <b>−13°C</b>, самая высокая — в центральных областях: <b>+12°C</b>. В Ташкенте в среднем: 1-я неделя <b>−2°C</b>, 2-я неделя <b>−2°C</b>.</blockquote>\n▪️ Ташкент <b>−9…+11°C</b>\n▪️ Ферганская долина <b>−6…+7°C</b>\n▪️ Центр <b>−8…+12°C</b>\n▪️ Юг <b>−5…+12°C</b>\n▪️ Каракалпакстан, Хорезм <b>−13…+8°C</b>\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b>Kuchli sovuq saqlanadi</b>\n<b>O‘zbekiston</b> · 14 kun · 25-dekabr – 8-yanvar, 2027-yil · <i>7-kundan keyin noaniqlik yuqori</i>\n<blockquote>Eng past harorat — Qoraqalpog‘iston va Xorazmda: <b>−13°C</b>, eng yuqori — markaziy viloyatlarda: <b>+12°C</b>. Toshkentda o‘rtacha: 1-hafta <b>−2°C</b>, 2-hafta <b>−2°C</b>.</blockquote>\n▪️ Toshkent <b>−9…+11°C</b>\n▪️ Farg‘ona vodiysi <b>−6…+7°C</b>\n▪️ Markaz <b>−8…+12°C</b>\n▪️ Janub <b>−5…+12°C</b>\n▪️ Qoraqalpog‘iston, Xorazm <b>−13…+8°C</b>\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b>Сохранятся сильные морозы</b>\n<b>Узбекистан</b> · 14 дней · 25 декабря – 8 января 2027 г. · <i>после 7-го дня неопределённость выше</i>\n<blockquote>Самая низкая температура — в Каракалпакстане и Хорезме: <b>−13°C</b>, самая высокая — в центральных областях: <b>+12°C</b>. В Ташкенте в среднем: 1-я неделя <b>−2°C</b>, 2-я неделя <b>−2°C</b>.</blockquote>\n▪️ Ташкент <b>−9…+11°C</b>\n▪️ Ферганская долина <b>−6…+7°C</b>\n▪️ Центр <b>−8…+12°C</b>\n▪️ Юг <b>−5…+12°C</b>\n▪️ Каракалпакстан, Хорезм <b>−13…+8°C</b>\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "14d",
+   "steps": 112,
+   "interpolated": 35,
+   "want": 112,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-25T06:00Z",
+   "last": "2027-01-08T03:00Z",
+   "hours": 333,
+   "seconds": 46.0,
+   "frames": 1380,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 17.0
+   }
+  },
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-25T06:00Z",
+    "last": "2026-12-28T03:00Z",
+    "groups": {
+     "north": {
+      "sum": 0.1,
+      "max3": 0.1
+     },
+     "centre": {
+      "sum": 0.2,
+      "max3": 0.2
+     },
+     "south": {
+      "sum": 0.7,
+      "max3": 0.3
+     },
+     "east": {
+      "sum": 0.0,
+      "max3": 0.1
+     },
+     "tash": {
+      "sum": 0.0,
+      "max3": 0.0
+     }
+    },
+    "days": {
+     "2026-12-25": 0.0,
+     "2026-12-26": 0.0,
+     "2026-12-27": 0.0,
+     "2026-12-28": 0.0
+    },
+    "snow_share": 0.07,
+    "wettest": [
+     "2026-12-25",
+     0.0
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "72h",
+    "terr": "uz",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p1",
+    "first": "2026-12-25T06:00Z",
+    "last": "2026-12-28T03:00Z",
+    "hours": 72,
+    "groups": {
+     "tash": {
+      "sum": 0.04501291170751341,
+      "mean": 0.023797247392095735,
+      "snow": 0.01730776425618896,
+      "peak": 0.03218027318361568,
+      "tpeak": "2026-12-27T06:00Z",
+      "start": null,
+      "end": null
+     },
+     "east": {
+      "sum": 0.07205415361889608,
+      "mean": 0.028500454974852093,
+      "snow": 0.036084226733504324,
+      "peak": 0.05595915364573918,
+      "tpeak": "2026-12-26T18:00Z",
+      "start": null,
+      "end": null
+     },
+     "centre": {
+      "sum": 0.6110618794003927,
+      "mean": 0.23729176507697905,
+      "snow": 0.2905362477120455,
+      "peak": 0.20478596446240682,
+      "tpeak": "2026-12-26T06:00Z",
+      "start": "2026-12-26T06:00Z",
+      "end": "2026-12-26T06:00Z"
+     },
+     "south": {
+      "sum": 1.115941005047437,
+      "mean": 0.7094433017912871,
+      "snow": 0.7103636640170972,
+      "peak": 0.2812008916633508,
+      "tpeak": "2026-12-27T03:00Z",
+      "start": "2026-12-27T03:00Z",
+      "end": "2026-12-27T03:00Z"
+     },
+     "north": {
+      "sum": 0.11860052397103664,
+      "mean": 0.05930026198551832,
+      "snow": 0.04346267158448159,
+      "peak": 0.11790218109987007,
+      "tpeak": "2026-12-25T15:00Z",
+      "start": null,
+      "end": null
+     }
+    },
+    "days": {
+     "2026-12-25": 0.0,
+     "2026-12-26": 0.0,
+     "2026-12-27": 0.032062274917680676,
+     "2026-12-28": 6.78545045634694e-09
+    }
+   },
+   "caption": "🌧 <b>Ayrim hududlarda kuchsiz yog‘in</b>\n<b>O‘zbekiston</b> · 72 soat · 25–28-dekabr, 2026-yil\n<blockquote>Eng ko‘p yog‘in janubiy viloyatlarda: <b>1,1 mm</b> gacha (qor). Eng kuchli — 27-dekabr ertalab, 3 soatda <b>0,3 mm</b>. Yog‘ingarchilik 26-dekabr ertalabdan 27-dekabr ertalabgacha.</blockquote>\n▪️ Toshkent — yog‘insiz\n▪️ Farg‘ona vodiysi — yog‘insiz\n▪️ Markaz <b>0,6 mm</b> (qor 0,3 mm)\n▪️ Janub <b>1,1 mm</b> (qor 0,7 mm)\n▪️ Qoraqalpog‘iston, Xorazm — yog‘insiz\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n🌧 <b>Местами слабые осадки</b>\n<b>Узбекистан</b> · 72 часа · 25–28 декабря 2026 г.\n<blockquote>Больше всего осадков в южных областях: до <b>1,1 мм</b> (снег). Пик — 27 декабря утром, <b>0,3 мм</b> за 3 часа. Осадки — с 26 декабря утром до 27 декабря утром.</blockquote>\n▪️ Ташкент — без осадков\n▪️ Ферганская долина — без осадков\n▪️ Центр <b>0,6 мм</b> (снег 0,3 мм)\n▪️ Юг <b>1,1 мм</b> (снег 0,7 мм)\n▪️ Каракалпакстан, Хорезм — без осадков\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Ayrim hududlarda kuchsiz yog‘in</b>\n<b>O‘zbekiston</b> · 72 soat · 25–28-dekabr, 2026-yil\n<blockquote>Eng ko‘p yog‘in janubiy viloyatlarda: <b>1,1 mm</b> gacha (qor). Eng kuchli — 27-dekabr ertalab, 3 soatda <b>0,3 mm</b>. Yog‘ingarchilik 26-dekabr ertalabdan 27-dekabr ertalabgacha.</blockquote>\n▪️ Toshkent — yog‘insiz\n▪️ Farg‘ona vodiysi — yog‘insiz\n▪️ Markaz <b>0,6 mm</b> (qor 0,3 mm)\n▪️ Janub <b>1,1 mm</b> (qor 0,7 mm)\n▪️ Qoraqalpog‘iston, Xorazm — yog‘insiz\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Местами слабые осадки</b>\n<b>Узбекистан</b> · 72 часа · 25–28 декабря 2026 г.\n<blockquote>Больше всего осадков в южных областях: до <b>1,1 мм</b> (снег). Пик — 27 декабря утром, <b>0,3 мм</b> за 3 часа. Осадки — с 26 декабря утром до 27 декабря утром.</blockquote>\n▪️ Ташкент — без осадков\n▪️ Ферганская долина — без осадков\n▪️ Центр <b>0,6 мм</b> (снег 0,3 мм)\n▪️ Юг <b>1,1 мм</b> (снег 0,7 мм)\n▪️ Каракалпакстан, Хорезм — без осадков\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "72h",
+   "steps": 24,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-25T06:00Z",
+   "last": "2026-12-28T03:00Z",
+   "hours": 72,
+   "seconds": 25.0,
+   "frames": 750,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 6.9
+   }
+  },
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-25T06:00Z",
+    "last": "2027-01-01T03:00Z",
+    "groups": {
+     "north": {
+      "sum": 1.4,
+      "max3": 0.7
+     },
+     "centre": {
+      "sum": 3.1,
+      "max3": 1.3
+     },
+     "south": {
+      "sum": 3.3,
+      "max3": 1.1
+     },
+     "east": {
+      "sum": 0.0,
+      "max3": 0.1
+     },
+     "tash": {
+      "sum": 0.2,
+      "max3": 0.2
+     }
+    },
+    "days": {
+     "2026-12-25": 0.0,
+     "2026-12-26": 0.0,
+     "2026-12-27": 0.0,
+     "2026-12-28": 0.0,
+     "2026-12-29": 0.0,
+     "2026-12-30": 0.0,
+     "2026-12-31": 0.0,
+     "2027-01-01": 0.1
+    },
+    "snow_share": 0.69,
+    "wettest": [
+     "2027-01-01",
+     0.1
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "7d",
+    "terr": "uz",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p1",
+    "first": "2026-12-25T06:00Z",
+    "last": "2027-01-01T03:00Z",
+    "hours": 171,
+    "groups": {
+     "tash": {
+      "sum": 0.23917172891168798,
+      "mean": 0.15152210335751345,
+      "snow": 0.15254483794331788,
+      "peak": 0.23914060634380185,
+      "tpeak": "2027-01-01T03:00Z",
+      "start": "2027-01-01T03:00Z",
+      "end": "2027-01-01T03:00Z"
+     },
+     "east": {
+      "sum": 0.07205415361889608,
+      "mean": 0.029044338340102102,
+      "snow": 0.036084226733504324,
+      "peak": 0.05595915364573918,
+      "tpeak": "2026-12-26T18:00Z",
+      "start": null,
+      "end": null
+     },
+     "centre": {
+      "sum": 4.509752501269657,
+      "mean": 3.134118295886287,
+      "snow": 3.006662400851016,
+      "peak": 1.3041170546421634,
+      "tpeak": "2027-01-01T03:00Z",
+      "start": "2026-12-26T06:00Z",
+      "end": "2027-01-01T03:00Z"
+     },
+     "south": {
+      "sum": 4.209323642927162,
+      "mean": 3.2609656167905667,
+      "snow": 1.007191634055647,
+      "peak": 1.1040409688472312,
+      "tpeak": "2027-01-01T03:00Z",
+      "start": "2026-12-27T03:00Z",
+      "end": "2027-01-01T03:00Z"
+     },
+     "north": {
+      "sum": 2.286287508682272,
+      "mean": 1.352232193525189,
+      "snow": 0.7630114676340816,
+      "peak": 0.6986744770705607,
+      "tpeak": "2026-12-30T21:00Z",
+      "start": "2026-12-30T21:00Z",
+      "end": "2026-12-31T06:00Z"
+     }
+    },
+    "days": {
+     "2026-12-25": 0.0,
+     "2026-12-26": 0.0,
+     "2026-12-27": 0.032062274917680676,
+     "2026-12-28": 6.78545045634694e-09,
+     "2026-12-29": 0.0,
+     "2026-12-30": 0.0,
+     "2026-12-31": 0.0,
+     "2027-01-01": 0.10004070492164262
+    }
+   },
+   "caption": "🌧 <b>Yomg‘ir va qor aralash yog‘ingarchilik</b>\n<b>O‘zbekiston</b> · 7 kun · 25-dekabr – 1-yanvar, 2027-yil\n<blockquote>Eng ko‘p yog‘in markaziy viloyatlarda: <b>4,5 mm</b> gacha (qor). Eng kuchli — 1-yanvar ertalab, 3 soatda <b>1,3 mm</b>. Yog‘ingarchilik 26-dekabr ertalabdan 1-yanvar ertalabgacha.</blockquote>\n▪️ Toshkent <b>0,2 mm</b>\n▪️ Farg‘ona vodiysi — yog‘insiz\n▪️ Markaz <b>4,5 mm</b> (qor 3,0 mm)\n▪️ Janub <b>4,2 mm</b> (qor 1,0 mm)\n▪️ Qoraqalpog‘iston, Xorazm <b>2,3 mm</b> (qor 0,8 mm)\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n🌧 <b>Дождь и мокрый снег</b>\n<b>Узбекистан</b> · 7 дней · 25 декабря – 1 января 2027 г.\n<blockquote>Больше всего осадков в центральных областях: до <b>4,5 мм</b> (снег). Пик — 1 января утром, <b>1,3 мм</b> за 3 часа. Осадки — с 26 декабря утром до 1 января утром.</blockquote>\n▪️ Ташкент <b>0,2 мм</b>\n▪️ Ферганская долина — без осадков\n▪️ Центр <b>4,5 мм</b> (снег 3,0 мм)\n▪️ Юг <b>4,2 мм</b> (снег 1,0 мм)\n▪️ Каракалпакстан, Хорезм <b>2,3 мм</b> (снег 0,8 мм)\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Yomg‘ir va qor aralash yog‘ingarchilik</b>\n<b>O‘zbekiston</b> · 7 kun · 25-dekabr – 1-yanvar, 2027-yil\n<blockquote>Eng ko‘p yog‘in markaziy viloyatlarda: <b>4,5 mm</b> gacha (qor). Eng kuchli — 1-yanvar ertalab, 3 soatda <b>1,3 mm</b>. Yog‘ingarchilik 26-dekabr ertalabdan 1-yanvar ertalabgacha.</blockquote>\n▪️ Toshkent <b>0,2 mm</b>\n▪️ Farg‘ona vodiysi — yog‘insiz\n▪️ Markaz <b>4,5 mm</b> (qor 3,0 mm)\n▪️ Janub <b>4,2 mm</b> (qor 1,0 mm)\n▪️ Qoraqalpog‘iston, Xorazm <b>2,3 mm</b> (qor 0,8 mm)\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Дождь и мокрый снег</b>\n<b>Узбекистан</b> · 7 дней · 25 декабря – 1 января 2027 г.\n<blockquote>Больше всего осадков в центральных областях: до <b>4,5 мм</b> (снег). Пик — 1 января утром, <b>1,3 мм</b> за 3 часа. Осадки — с 26 декабря утром до 1 января утром.</blockquote>\n▪️ Ташкент <b>0,2 мм</b>\n▪️ Ферганская долина — без осадков\n▪️ Центр <b>4,5 мм</b> (снег 3,0 мм)\n▪️ Юг <b>4,2 мм</b> (снег 1,0 мм)\n▪️ Каракалпакстан, Хорезм <b>2,3 мм</b> (снег 0,8 мм)\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "7d",
+   "steps": 56,
+   "interpolated": 7,
+   "want": 56,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-25T06:00Z",
+   "last": "2027-01-01T03:00Z",
+   "hours": 168,
+   "seconds": 31.7,
+   "frames": 951,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 8.9
+   }
+  },
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-25T06:00Z",
+    "last": "2027-01-08T03:00Z",
+    "groups": {
+     "north": {
+      "sum": 2.7,
+      "max3": 0.7
+     },
+     "centre": {
+      "sum": 14.8,
+      "max3": 1.3
+     },
+     "south": {
+      "sum": 10.4,
+      "max3": 1.1
+     },
+     "east": {
+      "sum": 1.2,
+      "max3": 0.4
+     },
+     "tash": {
+      "sum": 10.0,
+      "max3": 1.2
+     }
+    },
+    "days": {
+     "2026-12-25": 0.0,
+     "2026-12-26": 0.0,
+     "2026-12-27": 0.0,
+     "2026-12-28": 0.0,
+     "2026-12-29": 0.0,
+     "2026-12-30": 0.0,
+     "2026-12-31": 0.0,
+     "2027-01-01": 2.4,
+     "2027-01-02": 4.0,
+     "2027-01-03": 1.2,
+     "2027-01-04": 0.2,
+     "2027-01-05": 0.2,
+     "2027-01-06": 0.2,
+     "2027-01-07": 0.0,
+     "2027-01-08": 0.0
+    },
+    "snow_share": 0.91,
+    "wettest": [
+     "2027-01-02",
+     4.0
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "14d",
+    "terr": "uz",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p1",
+    "first": "2026-12-25T06:00Z",
+    "last": "2027-01-08T03:00Z",
+    "hours": 339,
+    "groups": {
+     "tash": {
+      "sum": 14.812357656752894,
+      "mean": 10.036500664832712,
+      "snow": 12.949730928828206,
+      "peak": 1.2047270738584877,
+      "tpeak": "2027-01-02T09:00Z",
+      "start": "2027-01-01T03:00Z",
+      "end": "2027-01-03T18:00Z"
+     },
+     "east": {
+      "sum": 1.6340209788514786,
+      "mean": 1.1826431428616935,
+      "snow": 1.15657497357404,
+      "peak": 0.3753093367112176,
+      "tpeak": "2027-01-02T15:00Z",
+      "start": "2027-01-02T15:00Z",
+      "end": "2027-01-02T18:00Z"
+     },
+     "centre": {
+      "sum": 21.297492991707415,
+      "mean": 14.77098692318008,
+      "snow": 18.572429073295062,
+      "peak": 1.3041170546421634,
+      "tpeak": "2027-01-01T03:00Z",
+      "start": "2026-12-26T06:00Z",
+      "end": "2027-01-08T03:00Z"
+     },
+     "south": {
+      "sum": 11.65746112070458,
+      "mean": 10.439248689390146,
+      "snow": 5.567474344064254,
+      "peak": 1.1040409688472312,
+      "tpeak": "2027-01-01T03:00Z",
+      "start": "2026-12-27T03:00Z",
+      "end": "2027-01-08T03:00Z"
+     },
+     "north": {
+      "sum": 2.8317558713517026,
+      "mean": 2.660556280940682,
+      "snow": 1.651921043396594,
+      "peak": 0.6986744770705607,
+      "tpeak": "2026-12-30T21:00Z",
+      "start": "2026-12-30T21:00Z",
+      "end": "2027-01-02T00:00Z"
+     }
+    },
+    "days": {
+     "2026-12-25": 0.0,
+     "2026-12-26": 0.0,
+     "2026-12-27": 0.032062274917680676,
+     "2026-12-28": 6.78545045634694e-09,
+     "2026-12-29": 0.0,
+     "2026-12-30": 0.0,
+     "2026-12-31": 0.0,
+     "2027-01-01": 2.3549857883719687,
+     "2027-01-02": 4.037829608401604,
+     "2027-01-03": 1.1920076823643775,
+     "2027-01-04": 0.2290372935214506,
+     "2027-01-05": 0.2186704484982841,
+     "2027-01-06": 0.15509662140616715,
+     "2027-01-07": 0.0,
+     "2027-01-08": 0.0
+    },
+    "weeks": [
+     0.13210298662477374,
+     8.087586737642209
+    ],
+    "unc_after": "2027-01-01T03:00Z"
+   },
+   "caption": "🌧 <b>Qor yog‘ishi kutiladi</b>\n<b>O‘zbekiston</b> · 14 kun · 25-dekabr – 8-yanvar, 2027-yil · <i>7-kundan keyin noaniqlik yuqori</i>\n<blockquote>Eng ko‘p yog‘in markaziy viloyatlarda: <b>21 mm</b> gacha (qor). Eng kuchli — 1-yanvar ertalab, 3 soatda <b>1,3 mm</b>. Yog‘ingarchilik 26-dekabr ertalabdan 8-yanvar ertalabgacha. Toshkentda yig‘indi: 1-hafta <b>0,1 mm</b>, 2-hafta <b>8,1 mm</b>.</blockquote>\nToshkentda eng ko‘p yog‘in — 2-yanvar: <b>4,0 mm</b>.\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n🌧 <b>Ожидается снег</b>\n<b>Узбекистан</b> · 14 дней · 25 декабря – 8 января 2027 г. · <i>после 7-го дня неопределённость выше</i>\n<blockquote>Больше всего осадков в центральных областях: до <b>21 мм</b> (снег). Пик — 1 января утром, <b>1,3 мм</b> за 3 часа. Осадки — с 26 декабря утром до 8 января утром. В Ташкенте сумма: 1-я неделя <b>0,1 мм</b>, 2-я неделя <b>8,1 мм</b>.</blockquote>\nВ Ташкенте больше всего осадков — 2 января: <b>4,0 мм</b>.\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Qor yog‘ishi kutiladi</b>\n<b>O‘zbekiston</b> · 14 kun · 25-dekabr – 8-yanvar, 2027-yil · <i>7-kundan keyin noaniqlik yuqori</i>\n<blockquote>Eng ko‘p yog‘in markaziy viloyatlarda: <b>21 mm</b> gacha (qor). Eng kuchli — 1-yanvar ertalab, 3 soatda <b>1,3 mm</b>. Yog‘ingarchilik 26-dekabr ertalabdan 8-yanvar ertalabgacha. Toshkentda yig‘indi: 1-hafta <b>0,1 mm</b>, 2-hafta <b>8,1 mm</b>.</blockquote>\n▪️ Toshkent <b>15 mm</b> (qor 13 mm)\n▪️ Farg‘ona vodiysi <b>1,6 mm</b> (qor 1,2 mm)\n▪️ Markaz <b>21 mm</b> (qor 19 mm)\n▪️ Janub <b>12 mm</b> (qor 5,6 mm)\n▪️ Qoraqalpog‘iston, Xorazm <b>2,8 mm</b> (qor 1,7 mm)\nToshkentda eng ko‘p yog‘in — 2-yanvar: <b>4,0 mm</b>.\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Ожидается снег</b>\n<b>Узбекистан</b> · 14 дней · 25 декабря – 8 января 2027 г. · <i>после 7-го дня неопределённость выше</i>\n<blockquote>Больше всего осадков в центральных областях: до <b>21 мм</b> (снег). Пик — 1 января утром, <b>1,3 мм</b> за 3 часа. Осадки — с 26 декабря утром до 8 января утром. В Ташкенте сумма: 1-я неделя <b>0,1 мм</b>, 2-я неделя <b>8,1 мм</b>.</blockquote>\n▪️ Ташкент <b>15 мм</b> (снег 13 мм)\n▪️ Ферганская долина <b>1,6 мм</b> (снег 1,2 мм)\n▪️ Центр <b>21 мм</b> (снег 19 мм)\n▪️ Юг <b>12 мм</b> (снег 5,6 мм)\n▪️ Каракалпакстан, Хорезм <b>2,8 мм</b> (снег 1,7 мм)\nВ Ташкенте больше всего осадков — 2 января: <b>4,0 мм</b>.\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "14d",
+   "steps": 112,
+   "interpolated": 35,
+   "want": 112,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-25T06:00Z",
+   "last": "2027-01-08T03:00Z",
+   "hours": 336,
+   "seconds": 46.0,
+   "frames": 1380,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 13.2
+   }
+  },
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2026-12-25T06:00Z",
+    "last": "2026-12-28T03:00Z",
+    "groups": {
+     "north": {
+      "mean": 16
+     },
+     "centre": {
+      "mean": 65
+     },
+     "south": {
+      "mean": 72
+     },
+     "east": {
+      "mean": 34
+     },
+     "tash": {
+      "mean": 61
+     }
+    },
+    "days": {
+     "2026-12-25": 52,
+     "2026-12-26": 71,
+     "2026-12-27": 64,
+     "2026-12-28": 36
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "72h",
+    "terr": "uz",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p1",
+    "first": "2026-12-25T06:00Z",
+    "last": "2026-12-28T03:00Z",
+    "hours": 69,
+    "groups": {
+     "tash": {
+      "mean": 60.94876415556845,
+      "min": 4.012531216862942,
+      "max": 98.47392325169112
+     },
+     "east": {
+      "mean": 33.68730330664719,
+      "min": 5.8226737393236405,
+      "max": 85.87406313392108
+     },
+     "centre": {
+      "mean": 65.02767021588365,
+      "min": 3.4742206884784266,
+      "max": 97.34786219774527
+     },
+     "south": {
+      "mean": 71.81101532791875,
+      "min": 7.546452192566379,
+      "max": 99.31230297954565
+     },
+     "north": {
+      "mean": 16.219328282384286,
+      "min": 0.0,
+      "max": 59.49423987836285
+     }
+    },
+    "days": {
+     "2026-12-25": 51.719537265299195,
+     "2026-12-26": 70.97279626256122,
+     "2026-12-27": 64.0181140600948,
+     "2026-12-28": 35.97859502035718
+    }
+   },
+   "caption": "☁️ <b>O‘zgaruvchan bulutlilik</b>\n<b>O‘zbekiston</b> · 72 soat · 25–28-dekabr, 2026-yil\n<blockquote>Eng bulutli janubiy viloyatlarda (o‘rtacha <b>72%</b>), eng ochiq Qoraqalpog‘iston va Xorazmda (<b>16%</b>).</blockquote>\n▪️ Toshkent <b>61%</b> (o‘zgaruvchan)\n▪️ Farg‘ona vodiysi <b>34%</b> (o‘zgaruvchan)\n▪️ Markaz <b>65%</b> (o‘zgaruvchan)\n▪️ Janub <b>72%</b> (qalin bulutli)\n▪️ Qoraqalpog‘iston, Xorazm <b>16%</b> (ochiq)\nToshkentda eng ochiq kun — 28-dekabr (<b>36%</b>), eng bulutli — 26-dekabr (<b>71%</b>).\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n☁️ <b>Переменная облачность</b>\n<b>Узбекистан</b> · 72 часа · 25–28 декабря 2026 г.\n<blockquote>Облачнее всего в южных областях (в среднем <b>72%</b>), яснее всего в Каракалпакстане и Хорезме (<b>16%</b>).</blockquote>\n▪️ Ташкент <b>61%</b> (переменная облачность)\n▪️ Ферганская долина <b>34%</b> (переменная облачность)\n▪️ Центр <b>65%</b> (переменная облачность)\n▪️ Юг <b>72%</b> (сплошная облачность)\n▪️ Каракалпакстан, Хорезм <b>16%</b> (ясно)\nВ Ташкенте самый ясный день — 28 декабря (<b>36%</b>), самый облачный — 26 декабря (<b>71%</b>).\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>O‘zgaruvchan bulutlilik</b>\n<b>O‘zbekiston</b> · 72 soat · 25–28-dekabr, 2026-yil\n<blockquote>Eng bulutli janubiy viloyatlarda (o‘rtacha <b>72%</b>), eng ochiq Qoraqalpog‘iston va Xorazmda (<b>16%</b>).</blockquote>\n▪️ Toshkent <b>61%</b> (o‘zgaruvchan)\n▪️ Farg‘ona vodiysi <b>34%</b> (o‘zgaruvchan)\n▪️ Markaz <b>65%</b> (o‘zgaruvchan)\n▪️ Janub <b>72%</b> (qalin bulutli)\n▪️ Qoraqalpog‘iston, Xorazm <b>16%</b> (ochiq)\nToshkentda eng ochiq kun — 28-dekabr (<b>36%</b>), eng bulutli — 26-dekabr (<b>71%</b>).\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Переменная облачность</b>\n<b>Узбекистан</b> · 72 часа · 25–28 декабря 2026 г.\n<blockquote>Облачнее всего в южных областях (в среднем <b>72%</b>), яснее всего в Каракалпакстане и Хорезме (<b>16%</b>).</blockquote>\n▪️ Ташкент <b>61%</b> (переменная облачность)\n▪️ Ферганская долина <b>34%</b> (переменная облачность)\n▪️ Центр <b>65%</b> (переменная облачность)\n▪️ Юг <b>72%</b> (сплошная облачность)\n▪️ Каракалпакстан, Хорезм <b>16%</b> (ясно)\nВ Ташкенте самый ясный день — 28 декабря (<b>36%</b>), самый облачный — 26 декабря (<b>71%</b>).\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "72h",
+   "steps": 24,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-25T06:00Z",
+   "last": "2026-12-28T03:00Z",
+   "hours": 69,
+   "seconds": 25.0,
+   "frames": 750,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 10.9
+   }
+  },
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2026-12-25T06:00Z",
+    "last": "2027-01-01T03:00Z",
+    "groups": {
+     "north": {
+      "mean": 50
+     },
+     "centre": {
+      "mean": 59
+     },
+     "south": {
+      "mean": 63
+     },
+     "east": {
+      "mean": 32
+     },
+     "tash": {
+      "mean": 50
+     }
+    },
+    "days": {
+     "2026-12-25": 52,
+     "2026-12-26": 71,
+     "2026-12-27": 64,
+     "2026-12-28": 25,
+     "2026-12-29": 5,
+     "2026-12-30": 14,
+     "2026-12-31": 95,
+     "2027-01-01": 100
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "7d",
+    "terr": "uz",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p1",
+    "first": "2026-12-25T06:00Z",
+    "last": "2027-01-01T03:00Z",
+    "hours": 165,
+    "groups": {
+     "tash": {
+      "mean": 49.90508640344314,
+      "min": 0.0,
+      "max": 99.88819628890224
+     },
+     "east": {
+      "mean": 31.760930790573962,
+      "min": 0.0,
+      "max": 91.97275164128128
+     },
+     "centre": {
+      "mean": 58.64084941541494,
+      "min": 0.0,
+      "max": 99.98561180429076
+     },
+     "south": {
+      "mean": 62.73543831078666,
+      "min": 0.00027786967119068016,
+      "max": 100.0
+     },
+     "north": {
+      "mean": 50.16910066475462,
+      "min": 0.0,
+      "max": 100.0
+     }
+    },
+    "days": {
+     "2026-12-25": 51.719537265299195,
+     "2026-12-26": 70.97279626256122,
+     "2026-12-27": 64.0181140600948,
+     "2026-12-28": 25.283972206149116,
+     "2026-12-29": 4.892994068933857,
+     "2026-12-30": 13.689225986076275,
+     "2026-12-31": 94.99408240662287,
+     "2027-01-01": 99.96211672976249
+    }
+   },
+   "caption": "☁️ <b>O‘zgaruvchan bulutlilik</b>\n<b>O‘zbekiston</b> · 7 kun · 25-dekabr – 1-yanvar, 2027-yil\n<blockquote>Eng bulutli janubiy viloyatlarda (o‘rtacha <b>63%</b>), eng ochiq Farg‘ona vodiysida (<b>32%</b>).</blockquote>\n▪️ Toshkent <b>50%</b> (o‘zgaruvchan)\n▪️ Farg‘ona vodiysi <b>32%</b> (o‘zgaruvchan)\n▪️ Markaz <b>59%</b> (o‘zgaruvchan)\n▪️ Janub <b>63%</b> (o‘zgaruvchan)\n▪️ Qoraqalpog‘iston, Xorazm <b>50%</b> (o‘zgaruvchan)\nToshkentda eng ochiq kun — 29-dekabr (<b>5%</b>), eng bulutli — 1-yanvar (<b>100%</b>).\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n☁️ <b>Переменная облачность</b>\n<b>Узбекистан</b> · 7 дней · 25 декабря – 1 января 2027 г.\n<blockquote>Облачнее всего в южных областях (в среднем <b>63%</b>), яснее всего в Ферганской долине (<b>32%</b>).</blockquote>\n▪️ Ташкент <b>50%</b> (переменная облачность)\n▪️ Ферганская долина <b>32%</b> (переменная облачность)\n▪️ Центр <b>59%</b> (переменная облачность)\n▪️ Юг <b>63%</b> (переменная облачность)\n▪️ Каракалпакстан, Хорезм <b>50%</b> (переменная облачность)\nВ Ташкенте самый ясный день — 29 декабря (<b>5%</b>), самый облачный — 1 января (<b>100%</b>).\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>O‘zgaruvchan bulutlilik</b>\n<b>O‘zbekiston</b> · 7 kun · 25-dekabr – 1-yanvar, 2027-yil\n<blockquote>Eng bulutli janubiy viloyatlarda (o‘rtacha <b>63%</b>), eng ochiq Farg‘ona vodiysida (<b>32%</b>).</blockquote>\n▪️ Toshkent <b>50%</b> (o‘zgaruvchan)\n▪️ Farg‘ona vodiysi <b>32%</b> (o‘zgaruvchan)\n▪️ Markaz <b>59%</b> (o‘zgaruvchan)\n▪️ Janub <b>63%</b> (o‘zgaruvchan)\n▪️ Qoraqalpog‘iston, Xorazm <b>50%</b> (o‘zgaruvchan)\nToshkentda eng ochiq kun — 29-dekabr (<b>5%</b>), eng bulutli — 1-yanvar (<b>100%</b>).\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Переменная облачность</b>\n<b>Узбекистан</b> · 7 дней · 25 декабря – 1 января 2027 г.\n<blockquote>Облачнее всего в южных областях (в среднем <b>63%</b>), яснее всего в Ферганской долине (<b>32%</b>).</blockquote>\n▪️ Ташкент <b>50%</b> (переменная облачность)\n▪️ Ферганская долина <b>32%</b> (переменная облачность)\n▪️ Центр <b>59%</b> (переменная облачность)\n▪️ Юг <b>63%</b> (переменная облачность)\n▪️ Каракалпакстан, Хорезм <b>50%</b> (переменная облачность)\nВ Ташкенте самый ясный день — 29 декабря (<b>5%</b>), самый облачный — 1 января (<b>100%</b>).\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "7d",
+   "steps": 56,
+   "interpolated": 7,
+   "want": 56,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-25T06:00Z",
+   "last": "2027-01-01T03:00Z",
+   "hours": 165,
+   "seconds": 31.7,
+   "frames": 951,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 14.1
+   }
+  },
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2026-12-25T06:00Z",
+    "last": "2027-01-08T03:00Z",
+    "groups": {
+     "north": {
+      "mean": 55
+     },
+     "centre": {
+      "mean": 67
+     },
+     "south": {
+      "mean": 67
+     },
+     "east": {
+      "mean": 44
+     },
+     "tash": {
+      "mean": 65
+     }
+    },
+    "days": {
+     "2026-12-25": 52,
+     "2026-12-26": 71,
+     "2026-12-27": 64,
+     "2026-12-28": 25,
+     "2026-12-29": 5,
+     "2026-12-30": 14,
+     "2026-12-31": 95,
+     "2027-01-01": 100,
+     "2027-01-02": 100,
+     "2027-01-03": 99,
+     "2027-01-04": 97,
+     "2027-01-05": 97,
+     "2027-01-06": 57,
+     "2027-01-07": 2,
+     "2027-01-08": 71
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "14d",
+    "terr": "uz",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p1",
+    "first": "2026-12-25T06:00Z",
+    "last": "2027-01-08T03:00Z",
+    "hours": 333,
+    "groups": {
+     "tash": {
+      "mean": 64.90095639029178,
+      "min": 0.0,
+      "max": 100.0
+     },
+     "east": {
+      "mean": 43.72357054992226,
+      "min": 0.0,
+      "max": 98.19985736642961
+     },
+     "centre": {
+      "mean": 67.37897996825264,
+      "min": 0.0,
+      "max": 100.0
+     },
+     "south": {
+      "mean": 66.54524815576976,
+      "min": 0.00027786967119068016,
+      "max": 100.0
+     },
+     "north": {
+      "mean": 54.51554289840557,
+      "min": 0.0,
+      "max": 100.0
+     }
+    },
+    "days": {
+     "2026-12-25": 51.719537265299195,
+     "2026-12-26": 70.97279626256122,
+     "2026-12-27": 64.0181140600948,
+     "2026-12-28": 25.283972206149116,
+     "2026-12-29": 4.892994068933857,
+     "2026-12-30": 13.689225986076275,
+     "2026-12-31": 94.99408240662287,
+     "2027-01-01": 99.98577072292451,
+     "2027-01-02": 99.79923977973695,
+     "2027-01-03": 99.45221723753286,
+     "2027-01-04": 97.35538758054929,
+     "2027-01-05": 97.42062174723796,
+     "2027-01-06": 56.60737735801253,
+     "2027-01-07": 1.7077527381415063,
+     "2027-01-08": 70.58244000900227
+    },
+    "weeks": [
+     49.09452707927301,
+     77.3301411991215
+    ],
+    "unc_after": "2027-01-01T06:00Z"
+   },
+   "caption": "☁️ <b>O‘zgaruvchan bulutlilik</b>\n<b>O‘zbekiston</b> · 14 kun · 25-dekabr – 8-yanvar, 2027-yil · <i>7-kundan keyin noaniqlik yuqori</i>\n<blockquote>Eng bulutli markaziy viloyatlarda (o‘rtacha <b>67%</b>), eng ochiq Farg‘ona vodiysida (<b>44%</b>). Toshkentda o‘rtacha: 1-hafta <b>49%</b>, 2-hafta <b>77%</b>.</blockquote>\n▪️ Toshkent <b>65%</b> (o‘zgaruvchan)\n▪️ Farg‘ona vodiysi <b>44%</b> (o‘zgaruvchan)\n▪️ Markaz <b>67%</b> (o‘zgaruvchan)\n▪️ Janub <b>67%</b> (o‘zgaruvchan)\n▪️ Qoraqalpog‘iston, Xorazm <b>55%</b> (o‘zgaruvchan)\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n☁️ <b>Переменная облачность</b>\n<b>Узбекистан</b> · 14 дней · 25 декабря – 8 января 2027 г. · <i>после 7-го дня неопределённость выше</i>\n<blockquote>Облачнее всего в центральных областях (в среднем <b>67%</b>), яснее всего в Ферганской долине (<b>44%</b>). В Ташкенте в среднем: 1-я неделя <b>49%</b>, 2-я неделя <b>77%</b>.</blockquote>\n▪️ Ташкент <b>65%</b> (переменная облачность)\n▪️ Ферганская долина <b>44%</b> (переменная облачность)\n▪️ Центр <b>67%</b> (переменная облачность)\n▪️ Юг <b>67%</b> (переменная облачность)\n▪️ Каракалпакстан, Хорезм <b>55%</b> (переменная облачность)\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>O‘zgaruvchan bulutlilik</b>\n<b>O‘zbekiston</b> · 14 kun · 25-dekabr – 8-yanvar, 2027-yil · <i>7-kundan keyin noaniqlik yuqori</i>\n<blockquote>Eng bulutli markaziy viloyatlarda (o‘rtacha <b>67%</b>), eng ochiq Farg‘ona vodiysida (<b>44%</b>). Toshkentda o‘rtacha: 1-hafta <b>49%</b>, 2-hafta <b>77%</b>.</blockquote>\n▪️ Toshkent <b>65%</b> (o‘zgaruvchan)\n▪️ Farg‘ona vodiysi <b>44%</b> (o‘zgaruvchan)\n▪️ Markaz <b>67%</b> (o‘zgaruvchan)\n▪️ Janub <b>67%</b> (o‘zgaruvchan)\n▪️ Qoraqalpog‘iston, Xorazm <b>55%</b> (o‘zgaruvchan)\nToshkentda eng ochiq kun — 7-yanvar (<b>2%</b>), eng bulutli — 1-yanvar (<b>100%</b>).\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Переменная облачность</b>\n<b>Узбекистан</b> · 14 дней · 25 декабря – 8 января 2027 г. · <i>после 7-го дня неопределённость выше</i>\n<blockquote>Облачнее всего в центральных областях (в среднем <b>67%</b>), яснее всего в Ферганской долине (<b>44%</b>). В Ташкенте в среднем: 1-я неделя <b>49%</b>, 2-я неделя <b>77%</b>.</blockquote>\n▪️ Ташкент <b>65%</b> (переменная облачность)\n▪️ Ферганская долина <b>44%</b> (переменная облачность)\n▪️ Центр <b>67%</b> (переменная облачность)\n▪️ Юг <b>67%</b> (переменная облачность)\n▪️ Каракалпакстан, Хорезм <b>55%</b> (переменная облачность)\nВ Ташкенте самый ясный день — 7 января (<b>2%</b>), самый облачный — 1 января (<b>100%</b>).\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "14d",
+   "steps": 112,
+   "interpolated": 35,
+   "want": 112,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-25T06:00Z",
+   "last": "2027-01-08T03:00Z",
+   "hours": 333,
+   "seconds": 46.0,
+   "frames": 1380,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 17.0
+   }
+  },
+  {
+   "sum": {
+    "kind": "fog",
+    "first": "2026-12-25T06:00Z",
+    "last": "2026-12-27T03:00Z",
+    "groups": {
+     "north": {
+      "low": 5.97,
+      "hours": 0
+     },
+     "centre": {
+      "low": 3.78,
+      "hours": 0
+     },
+     "south": {
+      "low": 3.28,
+      "hours": 0
+     },
+     "east": {
+      "low": 18.72,
+      "hours": 0
+     },
+     "tash": {
+      "low": 16.96,
+      "hours": 0
+     }
+    },
+    "days": {
+     "2026-12-25": 8,
+     "2026-12-26": 9,
+     "2026-12-27": 3
+    },
+    "peak": [
+     "2026-12-26T03:00Z",
+     9
+    ]
+   },
+   "facts": {
+    "kind": "fog",
+    "per": "48h",
+    "terr": "uz",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p1",
+    "first": "2026-12-25T06:00Z",
+    "last": "2026-12-27T03:00Z",
+    "hours": 45,
+    "groups": {
+     "tash": {
+      "low": 16.957696485520252,
+      "hours": 0,
+      "start": null,
+      "end": null
+     },
+     "east": {
+      "low": 18.721596811660838,
+      "hours": 0,
+      "start": null,
+      "end": null
+     },
+     "centre": {
+      "low": 3.7822346814240544,
+      "hours": 0,
+      "start": null,
+      "end": null
+     },
+     "south": {
+      "low": 3.2838897821428197,
+      "hours": 0,
+      "start": null,
+      "end": null
+     },
+     "north": {
+      "low": 5.96920452495907,
+      "hours": 0,
+      "start": null,
+      "end": null
+     }
+    },
+    "days": {
+     "2026-12-25": 7.985510690754903,
+     "2026-12-26": 8.816723387207407,
+     "2026-12-27": 3.0200047785045485
+    },
+    "peak": [
+     "2026-12-26T03:00Z",
+     8.816723387207407
+    ]
+   },
+   "caption": "🌫 <b>Tuman xavfi past</b>\n<b>O‘zbekiston</b> · 48 soat · 25–27-dekabr, 2026-yil\n<blockquote>Hisob bo‘yicha markazlarda ko‘rinish 1 km dan pasaymaydi.</blockquote>\n<i>Ko‘rinish — model ma’lumotlari (T, Td, shamol) bo‘yicha diagnostik baho, kuzatuv emas.</i>\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n🌫 <b>Риск тумана низкий</b>\n<b>Узбекистан</b> · 48 часов · 25–27 декабря 2026 г.\n<blockquote>По расчёту видимость в центрах не опускается ниже 1 км.</blockquote>\n<i>Видимость — диагностическая оценка по данным модели (T, Td, ветер), не наблюдения.</i>\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌫 <b>Tuman xavfi past</b>\n<b>O‘zbekiston</b> · 48 soat · 25–27-dekabr, 2026-yil\n<blockquote>Hisob bo‘yicha markazlarda ko‘rinish 1 km dan pasaymaydi.</blockquote>\n<i>Ko‘rinish — model ma’lumotlari (T, Td, shamol) bo‘yicha diagnostik baho, kuzatuv emas.</i>\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌫 <b>Риск тумана низкий</b>\n<b>Узбекистан</b> · 48 часов · 25–27 декабря 2026 г.\n<blockquote>По расчёту видимость в центрах не опускается ниже 1 км.</blockquote>\n<i>Видимость — диагностическая оценка по данным модели (T, Td, ветер), не наблюдения.</i>\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "fog",
+   "per": "48h",
+   "steps": 16,
+   "interpolated": 0,
+   "want": 16,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-25T06:00Z",
+   "last": "2026-12-27T03:00Z",
+   "hours": 45,
+   "seconds": 25.0,
+   "frames": 750,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 4.8
+   }
+  }
+ ],
+ "report": [
+  "uz temp 72h: ✓",
+  "uz temp 7d: ✓",
+  "uz temp 14d: ✓",
+  "uz precip 72h: ✓",
+  "uz precip 7d: ✓",
+  "uz precip 14d: ✓",
+  "uz cloud 72h: ✓",
+  "uz cloud 7d: ✓",
+  "uz cloud 14d: ✓",
+  "uz fog 48h: ✓"
+ ]
+}
