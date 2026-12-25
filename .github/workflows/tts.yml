@@ -10,7 +10,7 @@ jobs:
           pip install edge-tts
           mkdir out
           for v in Sardor Madina; do for n in A B C; do
-            edge-tts --voice uz-UZ-${v}Neural --rate=-8% --file n$n.txt --write-media out/${v}_$n.mp3
+            edge-tts --voice uz-UZ-${v}Neural --rate=-8% --file n$n.txt --write-media out/${v}_$n.mp3 || echo "no audio: $v $n"
           done; done
           ls -la out
           cd out && git init -q && git checkout -q -b tts-test-out && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "tts samples A B C" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:tts-test-out
