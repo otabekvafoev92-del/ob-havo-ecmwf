@@ -119,7 +119,8 @@ test('the bot: world / Europe / Asia → temperature, precipitation, cloud → t
     const d = menu(L, 'terr', terr).kb.flat().map(x => x.callback_data);
     for (const l of ['temp', 'precip', 'cloud']) {
       assert.ok(d.includes(`W:${L}:${terr}:${l}`)); have = new Set([W.FILES.wfilm(terr, l, L)]); meta = { run: '2026-12-24T00:00Z', made: '2026-12-24T12:00Z' };
-      calls.length = 0; await onCallback(env, cb(`W:${L}:${terr}:${l}`)); const v = vid(); assert.ok(v && v.body.video.includes(`/world-live/${terr}/${l}_7d_${L}.mp4`), `${L} ${terr} ${l}`);
+      calls.length = 0; await onCallback(env, cb(`W:${L}:${terr}:${l}`)); const v = vid(); assert.ok(v && (v.body.video.includes(`/world-live/${terr}/${l}_7d_uz.mp4`) || (L === 'ru' && /^F\d+$/.test(v.body.video))), `${L} ${terr} ${l}`);   // ru: the same Uzbek film (Telegram's copy)
+      if (L === 'ru') assert.ok(!/_ru\.mp4/.test(v.body.video));
     }
   }
   const { onMessage } = W; have = new Set([W.FILES.film('temp', '14d')]); meta = { run: '2026-12-24T00:00Z', made: '2026-12-24T12:00Z' };
