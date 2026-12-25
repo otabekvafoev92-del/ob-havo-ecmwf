@@ -270,7 +270,6 @@ def main():
         def card(c, x0=x0, nm=nm):
             text = R._ctx_text(c); A.rrect(c, x0, y0, pw, ph + 46, 14); c.set_source_rgba(0.04, 0.09, 0.16, 0.88); c.fill()
             c.set_source_rgb(*MODEL[nm][1]); c.rectangle(x0, y0 + 12, 4, 22); c.fill(); text(MODEL[nm][0] if L == 'uz' else MODEL_RU[nm], x0 + 14, y0 + 29, 15, (1, 1, 1), True)
-            if nm not in F and nm != 'KUZ': text(('bu soatda qadam yo‘q' if L == 'uz' else 'нет шага в этот час'), x0 + pw / 2, y0 + 46 + ph / 2, 14, (0.6, 0.68, 0.78), True, 'c')
         over(im, rgba_of(card))
         # the small map: the navy land, the gold border, the model's fog area in its colour
         sub = np.zeros((ph, pw, 3), np.uint8); sub[:] = (np.array(LANDC) * 255 * 0.9).astype(np.uint8)
@@ -297,6 +296,8 @@ def main():
                     c.set_source_rgba(*MODEL['KUZ'][1], 1.0 if lv >= 2 else 0.55 if lv == 1 else 0.22); c.fill()
         sb = rgba_of(subdraw, pw, ph); a_ = sb[..., 3:4].astype(np.float32) / 255; sub[:] = (sb[..., :3] + sub * (1 - a_)).astype(np.uint8)
         im[y0 + 46:y0 + 46 + ph, x0:x0 + pw] = sub
+        if nm not in F and nm != 'KUZ':   # AIFS between its 6-hour steps: said on the small map (drawn after it)
+            over(im, rgba_of(lambda c, x0=x0: R._ctx_text(c)(('bu soatda qadam yo‘q (6 soatda bir)' if L == 'uz' else 'нет шага в этот час (раз в 6 ч)'), x0 + pw / 2, y0 + 46 + ph / 2 + 5, 14, (0.85, 0.88, 0.95), True, 'c')))
     # the agreement legend
     def leg(c):
         text = R._ctx_text(c); x, y = 40, H - 300
