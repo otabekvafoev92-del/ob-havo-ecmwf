@@ -1,0 +1,15 @@
+name: TTS sample (Sardor, evaluation only)
+on: {push: {branches: [tts-sample]}}
+permissions: {contents: write}
+jobs:
+  tts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install edge-tts
+          mkdir out
+          edge-tts --voice uz-UZ-SardorNeural --rate=-5% --file narr.txt --write-media out/sardor_sample.mp3
+          edge-tts --voice uz-UZ-MadinaNeural --rate=-5% --file narr.txt --write-media out/madina_sample.mp3
+          ls -la out
+          cd out && git init -q && git checkout -q -b tts-test-out && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "tts sample" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:tts-test-out
