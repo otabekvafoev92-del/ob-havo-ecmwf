@@ -713,12 +713,36 @@ export async function postFilms(env, now = Date.now(), plan = FILM_PLAN) {
     const r = await tg(env, 'sendVideo', { chat_id: CHAN, video: `${url}?v=${encodeURIComponent(v)}`, caption: filmText(P, M, film, now), parse_mode: 'HTML', supports_streaming: true, reply_markup: { inline_keyboard: postButtons(P) } });
     if (!r.ok) { await kv(env, pk, ''); console.log('film channel', r.description); res.push(P.id + ': error ' + r.description); continue; }
     await kv(env, pk, new Date(now).toISOString()); await kv(env, `msg_film_${day}_${P.id}`, JSON.stringify(msgIds(r)));
+    await kv(env, `film_meta_${day}_${P.id}`, JSON.stringify({ run: M.run, made: M.made, text: !!(film.caption && !(film.text_problems || []).length) }));
     if (r.result && r.result.video && r.result.video.file_id) await kv(env, `fid:${url}:${v}`, r.result.video.file_id);   // the bot reuses the channel's copy
     const admin = await kv(env, 'admin');
     if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `${FILM_ICON[P.layer]} <b>${esc(P.id)}</b> · ${esc(day)} ${P.h}:${String(P.m).padStart(2, '0')} — в канале ✓ (прогон ${esc(M.run)})` });
     res.push(P.id + ': posted');
   }
   return res.some(r => /: posted$/.test(r)) ? 'posted' : res.join('; ');
+}
+// Today's channel films brought up to date IN PLACE (the owner, 25.12.2026: «придётся обновить видео в канале и его текст под постом»):
+// a post sent without the build's full text (or every post of today, after the admin's «🔁 Обновить сегодняшние видео в канале»)
+// gets the newer checked film and its text by editMessageMedia — the same post, the same buttons, nothing deleted; once per post, one per run.
+export async function refreshFilms(env, now = Date.now(), plan = FILM_PLAN) {
+  const day = tday(now), forced = (await kv(env, `film_refresh_${day}`)) === '1', out = [];
+  for (const P of plan) {
+    const posted = await kv(env, `film_post_${day}_${P.id}`), ids = JSON.parse((await kv(env, `msg_film_${day}_${P.id}`)) || '[]');
+    if (!posted || !/^\d{4}-/.test(posted) || !ids.length || (await kv(env, `film_edit_${day}_${P.id}`))) continue;
+    const info = JSON.parse((await kv(env, `film_meta_${day}_${P.id}`)) || 'null'), M = await metaOf(P.terr);
+    const film = M && (M.films || []).find(x => x.kind === P.layer && x.per === P.per);
+    if (!film || !film.caption || (film.text_problems || []).length) continue;   // only a checked set with its own text
+    if (!((!info || !info.text) || (forced && (!info || info.made !== M.made)))) continue;
+    const url = fileOf(P.terr, P.layer, P.per), v = `${M.run}_${M.made}`;
+    const r = await tg(env, 'editMessageMedia', { chat_id: CHAN, message_id: ids[0], reply_markup: { inline_keyboard: postButtons(P) },
+      media: { type: 'video', media: `${url}?v=${encodeURIComponent(v)}`, caption: filmText(P, M, film, now), parse_mode: 'HTML', supports_streaming: true } });
+    if (!r.ok) { out.push(P.id + ': ' + (r.description || 'error')); if (!/not modified/i.test(r.description || '')) continue; }
+    await kv(env, `film_edit_${day}_${P.id}`, new Date(now).toISOString()); await kv(env, `film_meta_${day}_${P.id}`, JSON.stringify({ run: M.run, made: M.made, text: true }));
+    const admin = await kv(env, 'admin');
+    if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🔁 <b>${esc(P.id)}</b> — пост в канале обновлён: новый ролик и текст (прогон ${esc(M.run)})` });
+    out.push(P.id + ': updated'); break;
+  }
+  return out.join('; ') || 'nothing';
 }
 const ECMWF_BASES = ['https://data.ecmwf.int/forecasts', 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://storage.googleapis.com/ecmwf-open-data'];
 const ecIndex = (base, run, res, step) => `${base}/${run.toISOString().slice(0, 10).replace(/-/g, '')}/${String(run.getUTCHours()).padStart(2, '0')}z/ifs/${res}/oper/${run.toISOString().slice(0, 13).replace(/[-T]/g, '')}0000-${step}h-oper-fc${res === '0p1' ? '-sfc' : ''}.index`;
@@ -1184,7 +1208,11 @@ export async function adminView(env, sec, chat, mid, arg) {
       const x = B[wf], st = !x ? '—' : x.status !== 'completed' ? `⏳ идёт (попытка ${x.attempt})` : x.conclusion === 'success' ? '✓' : `✗ ${esc(x.conclusion || '')} (попытка ${x.attempt}${x.attempt < 4 ? ', будет повтор' : ', окончательно'})`;
       lines.push(`• ${esc(name)}: ${st}${x ? ' · ' + tash(x.upd || x.at) : ''} · успешно ${x && x.last_ok ? tash(x.last_ok) : '—'} · следующая ${tash(nextBuild(times, now))}`);
     }
-    return S(lines.join('\n'), [[b('🔄 Пересобрать видео Узбекистана', 'A:run:radar')], [b('🔄 Пересобрать видео мира, Европы, Азии', 'A:run:world')], [b('🔄 Другие сборки', 'A:build')], ...back]);
+    return S(lines.join('\n'), [[b('🔁 Обновить сегодняшние видео в канале', 'A:filmfix')], [b('🔄 Пересобрать видео Узбекистана', 'A:run:radar')], [b('🔄 Пересобрать видео мира, Европы, Азии', 'A:run:world')], [b('🔄 Другие сборки', 'A:build')], ...back]);
+  }
+  if (sec === 'filmfix') {   // today's channel films → the newest checked set and its text, in place (refreshFilms, one post per 10 minutes)
+    await kv(env, `film_refresh_${tday(Date.now())}`, '1');
+    return S('🔁 <b>Сегодняшние видео в канале</b>\nПосты будут обновлены на месте (тот же пост, те же кнопки): новый проверенный ролик и его текст — по одному посту каждые 10 минут. О каждом придёт сообщение.', [[b('⬅️ Видео и данные', 'A:vid')], ...back]);
   }
   if (sec === 'srv') {
     const t0 = Date.now(), ok = await q1(env, 'SELECT 1 AS x'), dbms = Date.now() - t0;
@@ -1826,7 +1854,7 @@ export default {
       await kv(env, 'tick', iso());
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
-      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env)); await step('runwatch', () => runWatch(env)); await step('ecmwf', () => ecmwfWatch(env)); await step('builds', () => buildWatch(env)); await step('fresh', () => freshWatch(env));
+      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env)); await step('filmfix', () => refreshFilms(env)); await step('runwatch', () => runWatch(env)); await step('ecmwf', () => ecmwfWatch(env)); await step('builds', () => buildWatch(env)); await step('fresh', () => freshWatch(env));
       await step('autobackup', () => autoBackup(env)); await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());

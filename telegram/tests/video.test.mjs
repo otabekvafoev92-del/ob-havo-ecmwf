@@ -209,3 +209,16 @@ test('«Данные обновились»: one message to the admin when a set
   meta = { ...meta, made: '2026-12-25T04:30Z' }; calls.length = 0; await W.freshWatch(env, Date.parse('2026-12-26T12:00:00Z'));
   assert.ok(/Не все материалы свежие/.test(calls.find(c => c.m === 'sendMessage').body.text));
 });
+
+test('today\'s channel films updated in place: a post without the full text gets the new checked film and its text once, same post, same buttons', async () => {
+  const W = await import('../worker.js?refresh'); const now = Date.parse('2026-12-29T06:00:00Z'), day = '2026-12-29';
+  const put = (k, v) => env.DB.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?1, ?2)').bind(k, v).run();
+  await put(`film_post_${day}_uz_cloud`, '2026-12-29T04:00:00.000Z'); await put(`msg_film_${day}_uz_cloud`, '[321]');   // posted by the old version: no record of its text
+  const films = ['cloud', 'temp', 'precip'].map(k => ({ kind: k, per: '72h', caption: `☁️ <b>Matn ${k}</b>\nhisob 00 UTC`, text_problems: [] }));
+  meta = { run: '2026-12-28T12:00Z', res: '0p1', made: '2026-12-29T05:40Z', films }; calls.length = 0;
+  assert.equal(await W.refreshFilms(env, now), 'uz_cloud: updated');
+  const e = calls.find(c => c.m === 'editMessageMedia'); assert.equal(e.body.message_id, 321); assert.equal(e.body.media.type, 'video');
+  assert.ok(e.body.media.media.includes('cloud_72h_uz.mp4') && e.body.media.caption.startsWith('☁️ <b>Matn cloud</b>')); assert.equal(e.body.reply_markup.inline_keyboard[0].length, 2);
+  calls.length = 0; assert.equal(await W.refreshFilms(env, now + 600e3), 'nothing'); assert.ok(!calls.some(c => c.m === 'editMessageMedia'));   // once
+  assert.ok(!calls.some(c => /delete/i.test(c.m)));
+});
