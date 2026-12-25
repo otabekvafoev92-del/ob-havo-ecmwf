@@ -1,32 +1,39 @@
-name: Fog · v4 test (facts + forecast; not published)
+name: 'Fog · v4 TEST — helper, the Uzbekistan film chain (forced)'
+# TEST helper on osmon-v6 (restore from main before the merge): the radar.yml chain → branch «radar-test-out», never the live branch.
+run-name: "${{ github.workflow }} · ${{ github.event_name }} · attempt ${{ inputs.attempt || '1' }}"
+# 9 films in Uzbek (3 layers × 72 h / 7 / 14 days; the owner, 24.12.2026) from ONE ECMWF IFS run → branch «radar-live» (read by the bot's buttons).
+# Built only when a newer complete 00/12 UTC run exists; published only when all 10 films pass tools/radar/live.py assemble
+# (the whole set of one run or nothing), so a failed build keeps the last correct set; a failure is retried after 10, 20, 30 min.
 on:
   workflow_dispatch:
     inputs:
-      slot: {description: 'am (08:00) · pm (20:00)', default: am}
-      stills: {description: 'frame numbers for stills (empty = none)', default: ''}
-permissions: {contents: write}
+      attempt: {description: 'automatic retry number (set by the workflow itself)', default: '1'}
+      force: {description: 'build even if the run is already published (yes/no)', default: 'no'}
+permissions: {contents: write, actions: write}
+concurrency: {group: radar-test, cancel-in-progress: false}
 jobs:
-  fog:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+  films:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: |
-          timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null || { (timeout 240 sudo apt-get update -qq >/dev/null || true); timeout 300 sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter >/dev/null; }
-          pip install -q numpy scipy pyproj shapely matplotlib cairocffi eccodes requests pillow
-          D=$(TZ=Asia/Tashkent date +%F); [ "${{ inputs.slot }}" = am ] && T="${D}T08:00" || T="${D}T20:00"
-          python -u tools/fog/fog_data.py data --start "$T"
-          cd data && python -u -c "
-          import sys, json, datetime as dt; sys.path.insert(0, '../tools/fog'); import facts
-          s = dt.datetime.fromisoformat('$T') - dt.timedelta(hours=5); now = dt.datetime.utcnow(); u = min(now, s)
-          d = facts.collect(u); json.dump(d, open('facts.json', 'w'), ensure_ascii=False, indent=1)
-          print('metar', [(o['id'], o['vis'], o['wx'], o['time']) for o in d['metar']]); print('synop', len(d['synop']), 'sat', d['sat_time'])" && cd ..
-          mkdir -p out
-          if [ -n "${{ inputs.stills }}" ]; then cd tools/fog && python -u fog_v4.py ../../out --data ../../data --langs ru,uz --stills "${{ inputs.stills }}" && cd ../..; fi
-          cd tools/fog && python -u fog_v4.py ../../out --data ../../data --langs ru,uz --workers 4 && cd ../..
-          cp data/facts.json data/fog_meta.json out/
-          for f in out/*.mp4; do [ -e "$f" ] && ffprobe -v error -show_entries format=duration,size -of compact "$f"; done
-          cd out && git init -q && git checkout -q -b fog-v4-test && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "fog v4 test $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" fog-v4-test
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests
+      - id: chk
+        env: {FORCE: '${{ inputs.force }}'}
+        run: python3 -u tools/radar/live.py check "$GITHUB_OUTPUT"
+      - if: steps.chk.outputs.new == 'yes'
+        run: |
+          bash tools/ci/deps.sh fonts-inter ffmpeg
+          bash tools/ci/pydeps.sh cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
+          python3 -u tools/radar/fetch.py /tmp/f.npz --run ${{ steps.chk.outputs.run }} --res ${{ steps.chk.outputs.res }}   # one download, all languages
+          python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz
+          python3 -u tools/radar/live.py assemble out/uz   # all 10 films of one run checked (MP4, frames, period, run, language): any failure → nothing replaced, retried
+          ls -la out/uz
+      - if: steps.chk.outputs.new == 'yes'
+        run: |
+          mkdir -p keep && cp out/uz/check/*_0000.png keep/ 2>/dev/null; rm -rf out/uz/check; cp keep/*.png out/uz/ 2>/dev/null || true
+          cd out && git init -q && git checkout -q -b radar-test-out && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "films (test) $(jq -r .run uz/video.json)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar-test-out

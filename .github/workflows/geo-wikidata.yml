@@ -4,7 +4,7 @@ on: {workflow_dispatch: {}}
 permissions: {contents: write}
 jobs:
   fetch:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - run: |
           mkdir out && cd out

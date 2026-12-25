@@ -2,7 +2,7 @@ name: Fog · data sources availability (check, read-only; without data.meteo.uz)
 on: {workflow_dispatch: {}}
 jobs:
   c:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - run: |
           echo "##### METAR UZ"; curl -s -m 60 "https://aviationweather.gov/api/data/metar?ids=UZTT,UZFN,UZFA,UZFF,UZSS,UZSB,UZSA,UZSK,UZST,UZNU,UZNN&hours=8&format=raw"

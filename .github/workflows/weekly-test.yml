@@ -9,7 +9,7 @@ permissions: {contents: write}
 concurrency: {group: world, cancel-in-progress: false}
 jobs:
   films:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4

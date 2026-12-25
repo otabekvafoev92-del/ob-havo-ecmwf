@@ -675,23 +675,38 @@ export const techNote = P => `⏳ <b>${TERR_N.uz[P.terr]} — ${PER_UZ[P.per]} $
   `⏳ <b>${TERR_N.ru[P.terr]} — прогноз ${FILM_NAME.ru[P.layer]} ${PER_RU[P.per]}</b>\nТехническая задержка: новые данные модели ECMWF ещё не готовы. Прогноз появится в боте, как только будет готов.\n\n${FOOT}`;
 const metaOf = terr => getJson(terr === 'uz' ? FILES.filmMeta() : FILES.wmeta(terr));
 const fileOf = (terr, layer, per, L = 'uz') => terr === 'uz' ? FILES.film(layer, per) : FILES.wfilm(terr, layer, L);
+// the run a post at time t should carry: the newest 00/12 UTC run complete about 10 h after its start (00 UTC → ~10:00 UTC)
+export function expectedRun(t) { const d = new Date(t - 10 * 3600e3); d.setUTCMinutes(0, 0, 0); d.setUTCHours(d.getUTCHours() - d.getUTCHours() % 12); return d.toISOString().slice(0, 16) + 'Z'; }
+export const FILM_WAIT_H = 4;   // a late build: the post waits for the fresh, checked set up to 4 h after its time (not past 22:00), then the last correct set
+// today's posts whose time has come (until 22:00 Tashkent), in the plan's order (the owner, 25.12.2026: a late build is posted the same day, in order, once)
+export function filmQueue(now = Date.now(), plan = FILM_PLAN) {
+  const t = new Date(now + 5 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(), sun = t.getUTCDay() === 0;
+  return plan.filter(p => (p.sun === undefined || p.sun === sun) && m >= p.h * 60 + p.m && m < 22 * 60);
+}
+const slotAt = (now, P) => Date.parse(`${tday(now)}T${String(P.h).padStart(2, '0')}:${String(P.m).padStart(2, '0')}:00Z`) - 5 * 3600e3;
 export async function postFilms(env, now = Date.now(), plan = FILM_PLAN) {
-  const due = filmSlot(now, plan); if (!due.length) return 'outside window';
+  const due = filmQueue(now, plan); if (!due.length) return 'outside window';
   if ((await kv(env, 'post_off_films')) === '1') return 'paused';
   const day = tday(now), res = [];
-  for (const P of due) {   // in the plan's order
+  for (const P of due) {   // in the plan's order; at most ONE post per run of the cron (a late series goes out 10 minutes apart, in order)
     const pk = `film_post_${day}_${P.id}`; if (await kv(env, pk)) { res.push(P.id + ': already'); continue; }
+    if (res.some(r => /: posted$/.test(r))) break;
     if (P.terr !== 'uz') {   // world / Europe / Asia: paused until the owner resumes them in the admin panel
       const wo = await kv(env, 'post_off_world'); if (wo === null || wo === undefined || wo === '') await kv(env, 'post_off_world', '1');
       if (wo !== '0') { res.push(P.id + ': world paused'); continue; }
     }
     const M = await metaOf(P.terr), age = M && M.run ? (now - Date.parse(M.run)) / 3600e3 : Infinity;
     const film = M && (M.films || []).find(x => x.kind === P.layer && x.per === P.per);
+    const t0 = slotAt(now, P), want = expectedRun(t0), fresh = M && M.run && M.run >= want;
+    if (!fresh && now < Math.min(t0 + FILM_WAIT_H * 3600e3, Date.parse(`${day}T22:00:00Z`) - 5 * 3600e3 - 1)) {   // the build is late: wait, keep the order
+      await late(env, `film_wait_${day}_${P.id}`, `⏳ <b>Видео ${esc(P.id)}</b> (${P.h}:${String(P.m).padStart(2, '0')}): свежий прогон ECMWF ${esc(want)} ещё не собран и не проверен (в боте ${esc(M && M.run || '—')}). Пост выйдет сразу после успешной проверки, в том же порядке; если к ${new Date(Math.min(t0 + FILM_WAIT_H * 3600e3, Date.parse(day + 'T17:00:00Z')) + 5 * 3600e3).toISOString().slice(11, 16)} его не будет — по последнему корректному набору с честной датой.`);
+      res.push(P.id + ': waiting for ' + want); break;
+    }
     if (!M || !M.run || age > MAX_RUN_AGE || !film) {   // nothing usable: a short technical note instead of silence, and the owner is told
       await kv(env, pk, 'technical note');
       const tr = await tg(env, 'sendMessage', { chat_id: CHAN, parse_mode: 'HTML', text: techNote(P) });
       await late(env, `film_late_${day}_${P.id}`, `⚠️ <b>Видео ${esc(P.id)}</b> (${P.h}:${String(P.m).padStart(2, '0')}): ${!M || !M.run ? 'набора роликов нет' : !film ? 'этого ролика нет в наборе' : `прогон ECMWF ${esc(M.run)} старше ${MAX_RUN_AGE} ч`} — в канал ушло сообщение о технической задержке${tr.ok ? '' : ' (не отправилось: ' + esc(tr.description || '') + ')'}.`);
-      res.push(P.id + ': technical note'); continue;
+      res.push(P.id + ': technical note'); break;
     }
     await kv(env, pk, 'sending');
     const url = fileOf(P.terr, P.layer, P.per), v = `${M.run}_${M.made}`;
@@ -703,7 +718,7 @@ export async function postFilms(env, now = Date.now(), plan = FILM_PLAN) {
     if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `${FILM_ICON[P.layer]} <b>${esc(P.id)}</b> · ${esc(day)} ${P.h}:${String(P.m).padStart(2, '0')} — в канале ✓ (прогон ${esc(M.run)})` });
     res.push(P.id + ': posted');
   }
-  return res.length === 1 && /: posted$/.test(res[0]) ? 'posted' : res.join('; ');
+  return res.some(r => /: posted$/.test(r)) ? 'posted' : res.join('; ');
 }
 const ECMWF_BASES = ['https://data.ecmwf.int/forecasts', 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://storage.googleapis.com/ecmwf-open-data'];
 const ecIndex = (base, run, res, step) => `${base}/${run.toISOString().slice(0, 10).replace(/-/g, '')}/${String(run.getUTCHours()).padStart(2, '0')}z/ifs/${res}/oper/${run.toISOString().slice(0, 13).replace(/[-T]/g, '')}0000-${step}h-oper-fc${res === '0p1' ? '-sfc' : ''}.index`;
@@ -746,6 +761,37 @@ export async function runWatch(env, now = Date.now()) {
     if (age > 30) { const S = JSON.parse((await kv(env, 'ecmwf_seen')) || '{}'); await late(env, `run_late_${tday(now)}_${terr}`, `⏳ <b>Задержка прогона ECMWF</b> (${terr === 'uz' ? 'Узбекистан' : 'мир/Европа/Азия'}): ролики по прогону ${esc(M.run)} (${Math.round(age)} ч назад).\nПоследний замеченный на сервере прогон: ${esc(S[terr === 'uz' ? 'uz' : 'world'] || '—')} · проверка ${S.checked ? tash(S.checked) : '—'}${S.err ? ' · ошибка: ' + esc(S.err) : ''}.\nПубликации идут по последнему корректному набору до ${MAX_RUN_AGE} ч, затем — сообщение о технической задержке.`); out.push(terr + ' late'); }
   }
   return out.join(', ') || 'ok';
+}
+
+// Every production build on GitHub Actions (the owner, 25.12.2026): its last run, its try (a failed build retries itself after 10, 20, 30 min),
+// and a FINAL failure — the 4th try failed, or a retry never came — is told to the admin once, with the reason (the failed step), the time,
+// the link and the last successful update. The admin panel reads the same record (kv build_status).
+export const BUILDS = [['radar.yml', 'Видео Узбекистана', [[8, 50], [10, 50], [12, 50], [20, 50], [22, 50], [0, 50]]], ['world.yml', 'Видео мира · Европы · Азии', [[9, 15], [12, 15], [21, 15], [0, 15]]],
+  ['fog.yml', 'Туман', [[1, 50], [13, 50]]], ['tempmap.yml', 'Карта фактической температуры', [[3, 20], [9, 20], [15, 20]]], ['mountains.yml', 'Горы (метеограммы)', [[3, 25]]],
+  ['districts.yml', 'Районы', [[10, 20], [22, 20]]], ['weekly.yml', 'Недельные карты', [[4, 0]]], ['short.yml', 'Погода сегодня', [[0, 40], [11, 40]]]];
+export const attemptOf = R => { const m = /attempt (\d+)/.exec((R && (R.display_title || R.name)) || ''); return m ? +m[1] : 1; };
+export function nextBuild(times, now = Date.now()) {   // the next start (UTC hour, minute) → its time
+  let best = Infinity; for (const [h, m] of times) { const d = new Date(now); d.setUTCHours(h, m, 0, 0); if (d.getTime() <= now) d.setUTCDate(d.getUTCDate() + 1); best = Math.min(best, d.getTime()); }
+  return new Date(best).toISOString();
+}
+export async function buildWatch(env, now = Date.now()) {
+  if (!(env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN)) return 'no token';
+  const S = JSON.parse((await kv(env, 'build_status')) || '{}'), out = [];
+  for (const [wf, name] of BUILDS) {
+    const r = await gh(env, `actions/workflows/${wf}/runs?per_page=10`); if (!r.ok) { out.push(wf + ' ?'); continue; }
+    const runs = (await r.json()).workflow_runs || [], R = runs[0]; if (!R) continue;
+    const ok = runs.find(x => x.conclusion === 'success'), A = attemptOf(R);
+    const rec = { id: R.id, status: R.status, conclusion: R.conclusion, attempt: A, url: R.html_url, at: R.created_at, upd: R.updated_at, last_ok: ok ? ok.updated_at : (S[wf] || {}).last_ok || null };
+    const final = R.status === 'completed' && ['failure', 'timed_out', 'startup_failure'].includes(R.conclusion) && (A >= 4 || now - Date.parse(R.updated_at) > (A * 10 + 20) * 60e3);
+    if (final && !(await kv(env, `build_fail_${R.id}`))) {
+      let why = R.conclusion; const j = await gh(env, `actions/runs/${R.id}/jobs`);
+      if (j.ok) { const J = (await j.json()).jobs || []; const fj = J.find(x => x.conclusion === 'failure') || J[0]; const st = fj && (fj.steps || []).find(x => x.conclusion === 'failure'); if (fj) why = `задание «${fj.name}»${st ? `, шаг «${st.name}»` : ''}`; }
+      rec.why = why; await late(env, `build_fail_${R.id}`, `❌ <b>Сборка «${esc(name)}» не удалась</b>${A >= 4 ? ' после 4 попыток (повторы через 10, 20, 30 мин)' : ''}.\nПричина: ${esc(why)}\nВремя: ${tash(R.updated_at)}\nПоследнее успешное обновление: ${rec.last_ok ? tash(rec.last_ok) : '—'}\nОпубликованные материалы не заменены — работает последний проверенный набор.\n<a href="${R.html_url}">Открыть в GitHub Actions</a>`);
+      out.push(wf + ' FINAL FAILURE');
+    }
+    S[wf] = rec;
+  }
+  S.checked = new Date(now).toISOString(); await kv(env, 'build_status', JSON.stringify(S)); return out.join(', ') || 'ok';
 }
 
 export async function postTemp(env, now = Date.now()) {
@@ -996,7 +1042,9 @@ const ago = (d, n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, d 
 const num = v => (v == null ? '—' : String(v));
 const WF = { districts: ['districts.yml', { force: 'yes' }, 'Погода по районам (все районы)'], short_day: ['short.yml', { when: 'day' }, 'Погода сегодня · день'], short_night: ['short.yml', { when: 'night' }, 'Погода сегодня · ночь'],
   fog_am: ['fog.yml', { slot: 'am' }, 'Туман · утро'], fog_pm: ['fog.yml', { slot: 'pm' }, 'Туман · вечер'], mountains: ['mountains.yml', { branch: 'mountains' }, 'Погода в горах'],
-  weekly: ['weekly.yml', { week: 'auto', publish: 'false' }, 'Недельные карты (без публикации)'] };
+  weekly: ['weekly.yml', { week: 'auto', publish: 'false' }, 'Недельные карты (без публикации)'],
+  radar: ['radar.yml', { force: 'yes' }, 'Видео Узбекистана (10 роликов)'], world: ['world.yml', { force: 'yes' }, 'Видео мира, Европы, Азии (18 роликов)'],
+  tempmap: ['tempmap.yml', { force: 'yes', mode: 'fact' }, 'Карта фактической температуры'] };
 const POSTS = [['films', 'Видео (Узбекистан 09:00–10:20, вс 12:00 / 12:02; мир 11:00–12:40)', 'film_post_'], ['world', 'Видео мира, Европы, Азии (11:00–12:40)', 'film_post_'], ['temp', 'Карта температуры 08:30 / 14:30 / 20:30', 'temp_post_'], ['short', 'Погода сегодня (день/ночь)', 'short_post_w_'], ['fog', 'Туман 08:00 / 20:00', 'fog_post_'], ['mtn', 'Горы 09:00', 'mtn_post_'], ['week', 'Неделя (суббота)', 'week_post_']];
 async function gh(env, path, o = {}) {
   const tok = env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN;
@@ -1108,7 +1156,13 @@ export async function adminView(env, sec, chat, mid, arg) {
     const next = FILM_PLAN.filter(p => (p.sun === undefined || p.sun === sun) && p.h * 60 + p.m > m0 && !(p.terr !== 'uz' && wOff))[0];
     lines.push(`<b>Следующая публикация</b>: ${next ? `${next.h}:${String(next.m).padStart(2, '0')} — ${next.id}` : 'завтра 09:00 — uz_cloud'}${wOff ? '\n<i>Мир, Европа, Азия — на паузе (Расписание → ⏯)</i>' : ''}`);
     lines.push(`<b>Проверка ECMWF</b>: ${E.checked ? tash(E.checked) : '—'}${E.err ? ' · ⚠️ ' + esc(E.err) : ' · ошибок нет'}`);
-    return S(lines.join('\n'));
+    const B = JSON.parse((await kv(env, 'build_status')) || '{}');
+    lines.push('', `<b>Все сборки</b> (проверено ${B.checked ? tash(B.checked) : '—'}):`);
+    for (const [wf, name, times] of BUILDS) {
+      const x = B[wf], st = !x ? '—' : x.status !== 'completed' ? `⏳ идёт (попытка ${x.attempt})` : x.conclusion === 'success' ? '✓' : `✗ ${esc(x.conclusion || '')} (попытка ${x.attempt}${x.attempt < 4 ? ', будет повтор' : ', окончательно'})`;
+      lines.push(`• ${esc(name)}: ${st}${x ? ' · ' + tash(x.upd || x.at) : ''} · успешно ${x && x.last_ok ? tash(x.last_ok) : '—'} · следующая ${tash(nextBuild(times, now))}`);
+    }
+    return S(lines.join('\n'), [[b('🔄 Пересобрать видео Узбекистана', 'A:run:radar')], [b('🔄 Пересобрать видео мира, Европы, Азии', 'A:run:world')], [b('🔄 Другие сборки', 'A:build')], ...back]);
   }
   if (sec === 'srv') {
     const t0 = Date.now(), ok = await q1(env, 'SELECT 1 AS x'), dbms = Date.now() - t0;
@@ -1745,7 +1799,7 @@ export default {
       await kv(env, 'tick', iso());
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
-      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env)); await step('runwatch', () => runWatch(env)); await step('ecmwf', () => ecmwfWatch(env));
+      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env)); await step('runwatch', () => runWatch(env)); await step('ecmwf', () => ecmwfWatch(env)); await step('builds', () => buildWatch(env));
       await step('autobackup', () => autoBackup(env)); await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());

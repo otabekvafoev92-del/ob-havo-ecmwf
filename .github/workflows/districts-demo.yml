@@ -10,7 +10,7 @@ permissions: {contents: write}
 concurrency: {group: districts, cancel-in-progress: false}
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

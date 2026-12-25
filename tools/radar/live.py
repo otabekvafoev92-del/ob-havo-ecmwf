@@ -136,9 +136,15 @@ def validate_world(d):
     print('all 18 world films correct', flush=True)
 
 
-def film_ok(d, f, langs, seconds, hours=None):
-    """the problems of ONE film (record f of video.json in folder d)"""
+NOMINAL = {'48h': 48, '72h': 72, '7d': 168, '14d': 336}
+
+
+def film_ok(d, f, langs, seconds, hours=None, run=None, terr='uz'):
+    """the problems of ONE film (record f of video.json in folder d): the data (steps, accumulation, period, the run) and each MP4
+    (decodes whole without an error, codec, size, 1920×1080 at 30 fps, length, frame count, sound, and its own territory / film / language / run)"""
     bad = []
+    if run and f.get('run') != run: bad.append(f'run {f.get("run")} ≠ the set\'s {run}')
+    if f.get('hours', 0) < NOMINAL.get(f.get('per'), 0) - 3: bad.append(f'period {f.get("hours")} h of {NOMINAL[f["per"]]}')
     if f.get('steps') != f.get('want'): bad.append(f'{f.get("steps")} of {f.get("want")} steps')
     if not f.get('gaps_ok') or not f.get('acc_ok'): bad.append('uneven steps / accumulation')
     if f.get('missing_steps'): bad.append(f'steps without data {f["missing_steps"]}')
@@ -154,38 +160,36 @@ def film_ok(d, f, langs, seconds, hours=None):
             if abs(sec - seconds) > 0.6: bad.append(f'{p.name}: {sec:.1f} s')
             au = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', str(p)], capture_output=True, text=True).stdout.strip()
             if au != 'aac': bad.append(f'{p.name}: no sound')
+            nfr = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', str(p)], capture_output=True, text=True).stdout.strip()
+            if f.get('frames') and nfr != str(f['frames']): bad.append(f'{p.name}: {nfr} frames of {f["frames"]}')
+            tag = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format_tags=comment', '-of', 'csv=p=0', str(p)], capture_output=True, text=True).stdout.strip()
+            want_tag = f'osmon;terr={terr};kind={f["kind"]};per={f["per"]};lang={L};run={f.get("run")}'
+            if tag != want_tag: bad.append(f'{p.name}: identity «{tag}» ≠ «{want_tag}»')
+            dec = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(p), '-f', 'null', '-'], capture_output=True, text=True)
+            if dec.returncode or dec.stderr.strip(): bad.append(f'{p.name}: decode errors {dec.stderr.strip()[:120]}')
         except Exception as ex: bad.append(f'{p.name}: {ex}')
     return bad
 
 
-def assemble(d, prev, want, langs, seconds, hours=None, exit_on_none=True):
-    """keep every new film that passes; a failed one is replaced by its previous correct version (marked «fallback») — one bad film never
-    stops the others. Exit 1 only when nothing new passed (then the whole previous set stays)."""
-    import shutil
-    d, prev = pathlib.Path(d), pathlib.Path(prev); J = json.load(open(d / 'video.json')); P = json.load(open(prev / 'video.json')) if (prev / 'video.json').exists() else {'films': []}
-    new = {(f['kind'], f['per']): f for f in J['films']}; old = {(f['kind'], f['per']): f for f in P['films']}; out, okn, report = [], 0, []
+def assemble(d, want, langs, seconds, hours=None, terr='uz'):
+    """the whole new set or nothing (the owner, 25.12.2026): every film of ONE run must pass film_ok; any failure → exit 1, the published
+    set stays untouched (no mixing of runs inside a set) and the workflow retries later. Returns the report lines."""
+    d = pathlib.Path(d); J = json.load(open(d / 'video.json')); run = J.get('run')
+    new = {(f['kind'], f['per']): f for f in J['films']}; report, failed = [], 0
     for key in want:
-        f = new.get(key); bad = ['not built'] if f is None else film_ok(d, f, langs, seconds(key[1]), hours)
-        if not bad: out.append(f); okn += 1; report.append(f'{key}: new ✓'); continue
-        o = old.get(key)
-        if o and not film_ok(prev, o, langs, seconds(key[1]), hours):
-            for L in langs: shutil.copy(prev / f'{key[0]}_{key[1]}_{L}.mp4', d / f'{key[0]}_{key[1]}_{L}.mp4')
-            out.append(dict(o, fallback=True, fallback_reason=bad)); report.append(f'{key}: FAILED {bad} → previous film kept (run {o.get("run")})')
-        else: report.append(f'{key}: FAILED {bad}, no previous film')
+        f = new.get(key); bad = ['not built'] if f is None else film_ok(d, f, langs, seconds(key[1]), hours, run, terr)
+        report.append(f'{terr} {key[0]} {key[1]}: ' + ('✓' if not bad else 'FAILED ' + '; '.join(bad))); failed += bool(bad)
     for r in report: print(r, flush=True)
-    if okn == 0:
-        print('nothing new passed: the published set stays', flush=True)
-        if exit_on_none: sys.exit(1)
-        if prev.exists(): shutil.rmtree(d, ignore_errors=True); shutil.copytree(prev, d)
-        return 0
-    J['films'] = out; J['report'] = report; json.dump(J, open(d / 'video.json', 'w'), ensure_ascii=False, indent=1); return okn
+    J['report'] = report; json.dump(J, open(d / 'video.json', 'w'), ensure_ascii=False, indent=1)
+    return failed
 
 
 if __name__ == '__main__':
     a = sys.argv
-    if a[1] == 'assemble':      # live.py assemble NEW PREV      (Uzbekistan)
-        assemble(a[2], a[3], FILMS, LANGS, lambda per: SECONDS[per])
-    elif a[1] == 'assemble_world':   # live.py assemble_world NEW PREV   (each territory folder)
-        n = sum(assemble(pathlib.Path(a[2]) / t, pathlib.Path(a[3]) / t, [(k, '7d') for k in LAYERS], ['uz', 'ru'], lambda per: 32.0, 168, exit_on_none=False) for t in WORLD)
-        if n == 0: sys.exit(1)
+    if a[1] == 'assemble':      # live.py assemble NEW   (Uzbekistan: all 10 films or nothing)
+        if assemble(a[2], FILMS, LANGS, lambda per: SECONDS[per]): print('::error::the new Uzbekistan set failed its checks — the published set stays', flush=True); sys.exit(1)
+    elif a[1] == 'assemble_world':   # live.py assemble_world NEW   (all 18 films of the three territories, one run, or nothing)
+        runs = {json.load(open(pathlib.Path(a[2]) / t / 'video.json')).get('run') for t in WORLD}
+        n = sum(assemble(pathlib.Path(a[2]) / t, [(k, '7d') for k in LAYERS], ['uz', 'ru'], lambda per: 32.0, 168, t) for t in WORLD)
+        if n or len(runs) != 1: print(f'::error::the new world set failed its checks ({n} films, runs {runs}) — the published set stays', flush=True); sys.exit(1)
     else: {'check': check, 'validate': validate, 'check_world': check_world, 'validate_world': validate_world}[a[1]](a[2])

@@ -7,11 +7,13 @@ import { d1, member5 } from './d1.mjs';
 import { menu, onCallback, FILES, ULAYERS, PERIODS, LANGS, T, filmCaption, tgLen } from '../worker.js';
 
 const calls = []; let have = new Set(), meta = null, fid = null, n = 0, ecDown = false;
+let ghApi = null;
 globalThis.fetch = async (url, o = {}) => {
   url = String(url);
   if (o.method === 'HEAD') return { ok: have.has(url.split('?')[0]) };
   if (url.includes('video.json')) return { ok: !!meta, json: async () => meta };
   if (url.includes('data.ecmwf.int') && ecDown) throw new Error('connect ETIMEDOUT');   // the main ECMWF server unreachable (scenario)
+  if (url.includes('api.github.com') && ghApi) { const r = ghApi(url); if (r) return { ok: true, status: 200, json: async () => r }; }
   if (url.includes('api.github.com')) { calls.push({ m: 'dispatch', body: JSON.parse(o.body || '{}'), url }); return { ok: true, status: 204, json: async () => ({}) }; }
   const m = url.split('/').pop(), body = JSON.parse(o.body || '{}'); calls.push({ m, body });
   return { json: async () => ({ ok: true, result: { message_id: 7, ...(m === 'sendVideo' && typeof body.video === 'string' && body.video.startsWith('http') ? { video: { file_id: fid = `F${++n}` } } : {}) } }) };
@@ -101,12 +103,13 @@ test('the channel: the daily plan in order, once, Uzbek film, caption uz then ru
   assert.ok(v.body.video.includes('/radar-live/uz/cloud_72h_uz.mp4')); assert.equal(v.body.chat_id, -1005868797289); assert.equal(v.body.reply_markup.inline_keyboard[0].length, 2);
   assert.equal(await postFilms(env, at(day, '09:12')), 'uz_cloud: already');
   assert.equal(await postFilms(env, at(day, '09:42')), 'posted'); assert.equal(await postFilms(env, at(day, '10:22')), 'posted');
-  assert.equal(await postFilms(env, at(day, '11:02')), 'world_temp: world paused');   // the world posts wait for the owner
+  assert.ok((await postFilms(env, at(day, '11:02'))).endsWith('world_temp: world paused'));   // the world posts wait for the owner
   meta = { ...M, run: '2026-12-23T12:00Z', made: '2026-12-26T01:00Z' }; calls.length = 0;      // a fresh rebuild of an old run is not fresh
-  assert.equal(await postFilms(env, at('2026-12-26', '09:02')), 'uz_cloud: technical note');   // older than 60 h: no old film as new — a technical note
+  assert.equal(await postFilms(env, at('2026-12-26', '09:02')), 'uz_cloud: waiting for 2026-12-25T12:00Z');   // a late build: the post waits for the fresh run
+  assert.equal(await postFilms(env, at('2026-12-26', '13:02')), 'uz_cloud: technical note');   // still nothing after 4 h, older than 60 h: no old film as new — a technical note
   assert.ok(!calls.some(x => x.m === 'sendVideo' && x.body.chat_id === -1005868797289)); assert.ok(calls.some(x => x.m === 'sendMessage' && x.body.chat_id === -1005868797289 && /Texnik kechikish/.test(x.body.text)));
   meta = { ...M, run: '2026-12-25T00:00Z', made: '2026-12-26T02:00Z', films: M.films.map(f => ({ ...f, caption: '🌡 <b>Matn</b>\n<i>hisob 00 UTC</i>', text_problems: [] })) }; calls.length = 0;
-  assert.equal(await postFilms(env, at('2026-12-26', '09:42')), 'posted');   // 33 h old: the last correct set, said plainly, with the build's own text
+  assert.equal(await postFilms(env, at('2026-12-26', '13:42')), 'posted');   // 4 h after 09:40, 33 h old: the last correct set, said plainly, with the build's own text
   const c2 = calls.find(x => x.m === 'sendVideo').body.caption; assert.ok(c2.startsWith('🌡 <b>Matn</b>') && /kechikmoqda/.test(c2) && /задерживается/.test(c2));
 });
 
@@ -140,7 +143,7 @@ test('reliability: ECMWF delay, main server down (mirror), restart without dupli
   assert.equal(await W.runWatch(env, Date.parse('2026-12-25T19:00:00Z')), 'uz late'); assert.ok(calls.some(c => c.m === 'sendMessage' && /Задержка прогона ECMWF/.test(c.body.text)));
   calls.length = 0; await W.runWatch(env, Date.parse('2026-12-25T19:10:00Z')); assert.ok(!calls.some(c => c.m === 'sendMessage'));
   // 3. a restart of the bot (the worker starts again: only D1 remains) — a post already out is not sent again
-  const M = { run: '2026-12-26T00:00Z', res: '0p1', made: '2026-12-26T03:00Z', films: ['cloud', 'temp', 'precip'].map(k => ({ kind: k, per: '72h', sum: { first: '2026-12-26T06:00Z', last: '2026-12-29T03:00Z' } })) };
+  const M = { run: '2026-12-26T12:00Z', res: '0p1', made: '2026-12-26T21:00Z', films: ['cloud', 'temp', 'precip'].map(k => ({ kind: k, per: '72h', sum: { first: '2026-12-27T00:00Z', last: '2026-12-29T21:00Z' } })) };
   meta = M; have = new Set(['cloud', 'temp', 'precip'].map(l => FILES.film(l, '72h'))); const at = hm => Date.parse(`2026-12-27T${hm}:00Z`) - 5 * 3600e3;
   calls.length = 0; assert.equal(await W.postFilms(env, at('09:01')), 'posted');
   const W2 = await import('../worker.js?restart'); assert.equal(await W2.postFilms(env, at('09:11')), 'uz_cloud: already');
@@ -158,4 +161,39 @@ test('bot reply under a film: the full text in the user language, else the short
   assert.equal(botFilmText('ru', M, 'cloud', '72h', 'SHORT', now), 'SHORT');    // an old set without texts
   assert.equal(botFilmText('ru', null, 'cloud', '72h', 'SHORT', now), 'SHORT');
   assert.match(botFilmText('ru', M, 'precip', '14d', 'SHORT', Date.parse('2026-12-25T06:00Z')), /задерживается/);
+});
+
+test('a late build: the posts wait for the fresh checked set and go out the same day, in order, one at a time, once', async () => {
+  const W = await import('../worker.js?late'); const at = hm => Date.parse(`2026-12-28T${hm}:00Z`) - 5 * 3600e3;
+  await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('admin', '111')").run();
+  const films = ['cloud', 'temp', 'precip'].map(k => ({ kind: k, per: '72h', sum: { first: '2026-12-28T00:00Z', last: '2026-12-30T21:00Z' } }));
+  have = new Set(['cloud', 'temp', 'precip'].map(l => FILES.film(l, '72h')));
+  meta = { run: '2026-12-27T00:00Z', res: '0p1', made: '2026-12-27T10:00Z', films }; calls.length = 0;
+  assert.equal(await W.postFilms(env, at('09:00')), 'uz_cloud: waiting for 2026-12-27T12:00Z');
+  assert.ok(calls.some(c => c.m === 'sendMessage' && /ещё не собран/.test(c.body.text)));   // the admin is told once
+  assert.equal(await W.postFilms(env, at('09:40')), 'uz_cloud: waiting for 2026-12-27T12:00Z');   // uz_temp does not jump the queue
+  meta = { run: '2026-12-27T12:00Z', res: '0p1', made: '2026-12-28T05:10Z', films }; calls.length = 0;   // the late build passed its checks
+  assert.equal(await W.postFilms(env, at('10:30')), 'posted'); assert.ok(calls.find(c => c.m === 'sendVideo').body.video.includes('cloud_72h'));
+  calls.length = 0; assert.equal(await W.postFilms(env, at('10:40')), 'posted'); assert.ok(calls.find(c => c.m === 'sendVideo').body.video.includes('temp_72h'));
+  calls.length = 0; assert.equal(await W.postFilms(env, at('10:50')), 'posted'); assert.ok(calls.find(c => c.m === 'sendVideo').body.video.includes('precip_72h'));
+  calls.length = 0; await W.postFilms(env, at('11:00')); assert.ok(!calls.some(c => c.m === 'sendVideo' && /_72h_/.test(c.body.video)));   // never twice
+});
+
+test('builds: a failed build retries itself; the FINAL failure (4th try) is told to the admin once, with the reason, time, link, last success', async () => {
+  const W = await import('../worker.js?builds'); env.GH_DISPATCH = 't'; const now = Date.parse('2026-12-25T06:00:00Z');
+  await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('admin', '111')").run();
+  const run = (id, t, a, st, c) => ({ id, display_title: `Video · schedule · attempt ${a}`, status: st, conclusion: c, html_url: `https://github.com/x/actions/runs/${id}`, created_at: t, updated_at: t });
+  let radar = [run(3, '2026-12-25T05:40:00Z', 2, 'completed', 'failure'), run(1, '2026-12-24T21:00:00Z', 1, 'completed', 'success')];
+  ghApi = url => url.includes('/radar.yml/runs') ? { workflow_runs: radar } : url.includes('/workflows/') ? { workflow_runs: [run(9, '2026-12-25T05:00:00Z', 1, 'completed', 'success')] }
+    : url.includes('/jobs') ? { jobs: [{ name: 'films', conclusion: 'failure', steps: [{ name: 'Set up job', conclusion: 'success' }, { name: 'Run bash tools/ci/deps.sh fonts-inter ffmpeg', conclusion: 'failure' }] }] } : null;
+  calls.length = 0; assert.equal(await W.buildWatch(env, now), 'ok');   // try 2 failed 20 min ago: its retry is still due — no alarm
+  radar = [run(4, '2026-12-25T05:59:00Z', 4, 'completed', 'failure'), ...radar];
+  calls.length = 0; assert.equal(await W.buildWatch(env, now), 'radar.yml FINAL FAILURE');
+  const m = calls.find(c => c.m === 'sendMessage' && c.body.chat_id === '111'); assert.ok(m && /после 4 попыток/.test(m.body.text) && /deps\.sh/.test(m.body.text) && /runs\/4/.test(m.body.text) && /Последнее успешное обновление/.test(m.body.text), m && m.body.text);
+  calls.length = 0; await W.buildWatch(env, now + 600e3); assert.ok(!calls.some(c => c.m === 'sendMessage'));   // once
+  const S = JSON.parse((await env.DB.prepare("SELECT v FROM meta WHERE k = 'build_status'").first()).v); assert.equal(S['radar.yml'].attempt, 4); assert.equal(S['radar.yml'].last_ok, '2026-12-24T21:00:00Z');
+  radar = [run(5, '2026-12-25T06:30:00Z', 1, 'completed', 'failure')];   // a failure whose retry never came (45 min later)
+  calls.length = 0; assert.equal(await W.buildWatch(env, Date.parse('2026-12-25T07:15:00Z')), 'radar.yml FINAL FAILURE');
+  assert.equal(W.nextBuild([[8, 50], [20, 50]], Date.parse('2026-12-25T09:00:00Z')), '2026-12-25T20:50:00.000Z');
+  ghApi = null;
 });

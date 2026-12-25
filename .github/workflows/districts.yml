@@ -1,22 +1,37 @@
 name: Districts · forecasts of every district and city
+run-name: "${{ github.workflow }} · ${{ github.event_name }} · attempt ${{ inputs.attempt || '1' }}"
 # «Погода по районам» (approved 23.12.2026): after every new ECMWF IFS 0.1° run (00 and 12 UTC, published ≈ 09:35 / 21:35 UTC) → branch dfc.
 # Started by the bot's clock (JOBS in telegram/worker.js) at 14:50 and 02:50 Tashkent; GitHub's schedule below is the backup. A finished run is not rebuilt.
 on:
   workflow_dispatch:
     inputs:
+      attempt: {description: 'automatic retry number (set by the workflow itself)', default: '1'}
       force: {description: 'rebuild even if the run is already built (yes/no)', default: 'no'}
   schedule: [{cron: '20 10 * * *'}, {cron: '20 22 * * *'}]
-permissions: {contents: write}
+permissions: {contents: write, actions: write}
 concurrency: {group: districts, cancel-in-progress: false}
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: |
-          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null || { (timeout 240 sudo apt-get update -qq >/dev/null || true); timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null; }
-          pip install -q numpy eccodes requests cairocffi pillow
+          bash tools/ci/deps.sh fonts-inter
+          bash tools/ci/pydeps.sh numpy eccodes requests cairocffi pillow
           bash tools/osmon/build_dfc.sh "${{ github.repository }}" "${{ github.token }}" "${{ inputs.force || 'no' }}"
+  # a failed build is tried again up to three times, after 10, 20 and 30 minutes (the owner, 25.12.2026). The workflow's concurrency group
+  # holds while this job waits, so no parallel build starts; the bot reads the final failure (attempt 4) from the Actions API and alerts the admin.
+  retry:
+    needs: build
+    if: failure() && fromJSON(inputs.attempt || '1') < 4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          A=${{ inputs.attempt || '1' }}; D=$((A * 10)); echo "attempt $A failed: attempt $((A + 1)) in $D min"; sleep $((D * 60))
+          args=(); for kv in force=${{ inputs.force || 'no' }}; do case $kv in *=) ;; *) args+=(-f "$kv") ;; esac; done
+          gh workflow run districts.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f attempt=$((A + 1)) "${args[@]}"

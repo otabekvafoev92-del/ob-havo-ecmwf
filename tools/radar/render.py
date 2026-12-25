@@ -949,7 +949,7 @@ def main():
                 procs[L].stdin.close()
                 if procs[L].wait() != 0: raise RuntimeError('ffmpeg failed')
                 os.replace(out / f'{kind}_{per}_{L}.part.mp4', out / f'{kind}_{per}_{L}.mp4')
-                SOUND.mux(out / f'{kind}_{per}_{L}.mp4', wav, keep=True)
+                SOUND.mux(out / f'{kind}_{per}_{L}.mp4', wav, keep=True, tag=f'osmon;terr={TERR};kind={kind};per={per};lang={L};run={run:%Y-%m-%dT%H:%MZ}')
             wav.unlink()
             for L in langs:   # Telegram takes a video by URL only under 20 MB: a heavier film is encoded once more, a little stronger
                 f_ = out / f'{kind}_{per}_{L}.mp4'; crf = 25

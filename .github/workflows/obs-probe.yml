@@ -2,7 +2,7 @@ name: Obs · Uzhydromet open data on data.gov.uz (check)
 on: {workflow_dispatch: {}}
 jobs:
   c:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - run: |
           for id in 60faa5632a2e256d868e823f 61111fecdb32b99538e08260; do

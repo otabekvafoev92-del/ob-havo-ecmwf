@@ -208,10 +208,10 @@ def track(levels, frame_sec, path, intro_sec=0.0, seed=7, mode='all'):
     return path
 
 
-def mux(mp4, wav, keep=False):
-    """Add the sound to the video (the picture is copied as it is)."""
+def mux(mp4, wav, keep=False, tag=None):
+    """Add the sound to the video (the picture is copied as it is). tag: the film's identity in its metadata (comment), checked before publishing."""
     tmp = str(mp4) + '.a.mp4'
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(mp4), '-i', str(wav), '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k',
-                    '-shortest', '-movflags', '+faststart', tmp], check=True)
+                    *(['-metadata', f'comment={tag}'] if tag else []), '-shortest', '-movflags', '+faststart', tmp], check=True)
     import os; os.replace(tmp, mp4)
     if not keep: os.remove(wav)
