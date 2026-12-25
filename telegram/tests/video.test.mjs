@@ -231,3 +231,17 @@ test('a post made today by the previous version (ids cloud/temp/precip) is never
   for (const hm of ['10:30', '10:40', '10:50']) await W.postFilms(env, at(hm));
   assert.ok(!calls.some(c => c.m === 'sendVideo'));
 });
+
+test('audit 25.12: the previous version\'s posts are updated in place too; a set without any text is never posted with a bare caption', async () => {
+  const W = await import('../worker.js?audit'); const day = '2026-12-31', at = hm => Date.parse(`${day}T${hm}:00Z`) - 5 * 3600e3;
+  const put = (k, v) => env.DB.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?1, ?2)').bind(k, v).run();
+  await put(`film_post_${day}_precip`, '2026-12-31T05:20:00.000Z'); await put(`msg_film_${day}_precip`, '[777]');
+  const films = ['cloud', 'temp', 'precip'].map(k => ({ kind: k, per: '72h', caption: `🌧 <b>Matn ${k}</b>`, text_problems: [] }));
+  meta = { run: '2026-12-30T12:00Z', res: '0p1', made: '2026-12-31T05:50Z', films }; calls.length = 0;
+  assert.equal(await W.refreshFilms(env, at('11:00')), 'uz_precip: updated'); assert.equal(calls.find(c => c.m === 'editMessageMedia').body.message_id, 777);
+  // a set built by the old version (no caption, no summary): no post with a bare caption — it waits, then a technical note
+  const day2 = '2027-01-01', at2 = hm => Date.parse(`${day2}T${hm}:00Z`) - 5 * 3600e3;
+  meta = { run: '2026-12-31T12:00Z', res: '0p1', made: '2027-01-01T03:00Z', films: ['cloud', 'temp', 'precip'].map(k => ({ kind: k, per: '72h' })) }; calls.length = 0;
+  assert.match(await W.postFilms(env, at2('09:00')), /waiting/); assert.ok(!calls.some(c => c.m === 'sendVideo'));
+  assert.equal(await W.postFilms(env, at2('13:01')), 'uz_cloud: technical note'); assert.ok(!calls.some(c => c.m === 'sendVideo'));
+});

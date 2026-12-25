@@ -698,15 +698,15 @@ export async function postFilms(env, now = Date.now(), plan = FILM_PLAN) {
     }
     const M = await metaOf(P.terr), age = M && M.run ? (now - Date.parse(M.run)) / 3600e3 : Infinity;
     const film = M && (M.films || []).find(x => x.kind === P.layer && x.per === P.per);
-    const t0 = slotAt(now, P), want = expectedRun(t0), fresh = M && M.run && M.run >= want;
+    const t0 = slotAt(now, P), want = expectedRun(t0), texted = film && ((film.caption && !(film.text_problems || []).length) || film.sum), fresh = M && M.run && M.run >= want && texted;
     if (!fresh && now < Math.min(t0 + FILM_WAIT_H * 3600e3, Date.parse(`${day}T22:00:00Z`) - 5 * 3600e3 - 1)) {   // the build is late: wait, keep the order
       await late(env, `film_wait_${day}_${P.id}`, `⏳ <b>Видео ${esc(P.id)}</b> (${P.h}:${String(P.m).padStart(2, '0')}): свежий прогон ECMWF ${esc(want)} ещё не собран и не проверен (в боте ${esc(M && M.run || '—')}). Пост выйдет сразу после успешной проверки, в том же порядке; если к ${new Date(Math.min(t0 + FILM_WAIT_H * 3600e3, Date.parse(day + 'T17:00:00Z')) + 5 * 3600e3).toISOString().slice(11, 16)} его не будет — по последнему корректному набору с честной датой.`);
       res.push(P.id + ': waiting for ' + want); break;
     }
-    if (!M || !M.run || age > MAX_RUN_AGE || !film) {   // nothing usable: a short technical note instead of silence, and the owner is told
+    if (!M || !M.run || age > MAX_RUN_AGE || !film || !texted) {   // nothing usable: a short technical note instead of silence, and the owner is told
       await kv(env, pk, 'technical note');
       const tr = await tg(env, 'sendMessage', { chat_id: CHAN, parse_mode: 'HTML', text: techNote(P) });
-      await late(env, `film_late_${day}_${P.id}`, `⚠️ <b>Видео ${esc(P.id)}</b> (${P.h}:${String(P.m).padStart(2, '0')}): ${!M || !M.run ? 'набора роликов нет' : !film ? 'этого ролика нет в наборе' : `прогон ECMWF ${esc(M.run)} старше ${MAX_RUN_AGE} ч`} — в канал ушло сообщение о технической задержке${tr.ok ? '' : ' (не отправилось: ' + esc(tr.description || '') + ')'}.`);
+      await late(env, `film_late_${day}_${P.id}`, `⚠️ <b>Видео ${esc(P.id)}</b> (${P.h}:${String(P.m).padStart(2, '0')}): ${!M || !M.run ? 'набора роликов нет' : !film ? 'этого ролика нет в наборе' : !texted ? 'у ролика нет проверенного текста' : `прогон ECMWF ${esc(M.run)} старше ${MAX_RUN_AGE} ч`} — в канал ушло сообщение о технической задержке${tr.ok ? '' : ' (не отправилось: ' + esc(tr.description || '') + ')'}.`);
       res.push(P.id + ': technical note'); break;
     }
     await kv(env, pk, 'sending');
@@ -728,9 +728,10 @@ export async function postFilms(env, now = Date.now(), plan = FILM_PLAN) {
 export async function refreshFilms(env, now = Date.now(), plan = FILM_PLAN) {
   const day = tday(now), forced = (await kv(env, `film_refresh_${day}`)) === '1', out = [];
   for (const P of plan) {
-    const posted = await kv(env, `film_post_${day}_${P.id}`), ids = JSON.parse((await kv(env, `msg_film_${day}_${P.id}`)) || '[]');
-    if (!posted || !/^\d{4}-/.test(posted) || !ids.length || (await kv(env, `film_edit_${day}_${P.id}`))) continue;
-    const info = JSON.parse((await kv(env, `film_meta_${day}_${P.id}`)) || 'null'), M = await metaOf(P.terr);
+    for (const key of P.terr === 'uz' && P.per === '72h' ? [P.id, P.layer] : [P.id]) {   // P.layer: the same post made by the version before 25.12.2026
+    const posted = await kv(env, `film_post_${day}_${key}`), ids = JSON.parse((await kv(env, `msg_film_${day}_${key}`)) || '[]');
+    if (!posted || !/^\d{4}-/.test(posted) || !ids.length || (await kv(env, `film_edit_${day}_${key}`))) continue;
+    const info = JSON.parse((await kv(env, `film_meta_${day}_${key}`)) || 'null'), M = await metaOf(P.terr);
     const film = M && (M.films || []).find(x => x.kind === P.layer && x.per === P.per);
     if (!film || !film.caption || (film.text_problems || []).length) continue;   // only a checked set with its own text
     if (!((!info || !info.text) || (forced && (!info || info.made !== M.made)))) continue;
@@ -738,10 +739,11 @@ export async function refreshFilms(env, now = Date.now(), plan = FILM_PLAN) {
     const r = await tg(env, 'editMessageMedia', { chat_id: CHAN, message_id: ids[0], reply_markup: { inline_keyboard: postButtons(P) },
       media: { type: 'video', media: `${url}?v=${encodeURIComponent(v)}`, caption: filmText(P, M, film, now), parse_mode: 'HTML', supports_streaming: true } });
     if (!r.ok) { out.push(P.id + ': ' + (r.description || 'error')); if (!/not modified/i.test(r.description || '')) continue; }
-    await kv(env, `film_edit_${day}_${P.id}`, new Date(now).toISOString()); await kv(env, `film_meta_${day}_${P.id}`, JSON.stringify({ run: M.run, made: M.made, text: true }));
+    await kv(env, `film_edit_${day}_${key}`, new Date(now).toISOString()); await kv(env, `film_meta_${day}_${key}`, JSON.stringify({ run: M.run, made: M.made, text: true }));
     const admin = await kv(env, 'admin');
-    if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🔁 <b>${esc(P.id)}</b> — пост в канале обновлён: новый ролик и текст (прогон ${esc(M.run)})` });
-    out.push(P.id + ': updated'); break;
+    if (admin) await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `🔁 <b>${esc(P.id)}</b>${key !== P.id ? ' (пост прежней версии)' : ''} — пост в канале обновлён: новый ролик и текст (прогон ${esc(M.run)})` });
+    out.push(P.id + ': updated'); return out.join('; ');
+    }
   }
   return out.join('; ') || 'nothing';
 }
