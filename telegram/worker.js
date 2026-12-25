@@ -690,6 +690,7 @@ export async function postFilms(env, now = Date.now(), plan = FILM_PLAN) {
   const day = tday(now), res = [];
   for (const P of due) {   // in the plan's order; at most ONE post per run of the cron (a late series goes out 10 minutes apart, in order)
     const pk = `film_post_${day}_${P.id}`; if (await kv(env, pk)) { res.push(P.id + ': already'); continue; }
+    if (P.terr === 'uz' && P.per === '72h' && (await kv(env, `film_post_${day}_${P.layer}`))) { res.push(P.id + ': already (old version)'); continue; }   // posted today by the version before 25.12.2026 (ids cloud/temp/precip)
     if (res.some(r => /: posted$/.test(r))) break;
     if (P.terr !== 'uz') {   // world / Europe / Asia: paused until the owner resumes them in the admin panel
       const wo = await kv(env, 'post_off_world'); if (wo === null || wo === undefined || wo === '') await kv(env, 'post_off_world', '1');

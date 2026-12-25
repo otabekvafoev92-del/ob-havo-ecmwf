@@ -222,3 +222,12 @@ test('today\'s channel films updated in place: a post without the full text gets
   calls.length = 0; assert.equal(await W.refreshFilms(env, now + 600e3), 'nothing'); assert.ok(!calls.some(c => c.m === 'editMessageMedia'));   // once
   assert.ok(!calls.some(c => /delete/i.test(c.m)));
 });
+
+test('a post made today by the previous version (ids cloud/temp/precip) is never sent again', async () => {
+  const W = await import('../worker.js?legacy'); const day = '2026-12-30', at = hm => Date.parse(`${day}T${hm}:00Z`) - 5 * 3600e3;
+  for (const id of ['cloud', 'temp', 'precip']) await env.DB.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?1, ?2)').bind(`film_post_${day}_${id}`, '2026-12-30T04:00:00.000Z').run();
+  meta = { run: '2026-12-29T12:00Z', res: '0p1', made: '2026-12-30T03:00Z', films: ['cloud', 'temp', 'precip'].map(k => ({ kind: k, per: '72h', caption: 'x', text_problems: [] })) };
+  have = new Set(['cloud', 'temp', 'precip'].map(l => FILES.film(l, '72h'))); calls.length = 0;
+  for (const hm of ['10:30', '10:40', '10:50']) await W.postFilms(env, at(hm));
+  assert.ok(!calls.some(c => c.m === 'sendVideo'));
+});
