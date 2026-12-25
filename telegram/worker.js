@@ -148,7 +148,7 @@ export function menu(L, kind, terr, layer, o = {}) {
     [b(X.terr.europe, `t:${L}:europe`), b(X.terr.asia, `t:${L}:asia`)], [b(X.m.favs, `F:${L}`), b(X.m.notif, `N:${L}`)],
     [b(X.m.settings, `S:${L}`), b(X.m.about, `I:${L}`)], ...(o.admin ? [[b(X.m.admin, 'A:home')]] : [])] };
   if (kind === 'terr') return terr === 'uz'
-    ? { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [[b(X.tnow, `Tn:${L}`)], [b(X.today, `n:${L}`)], [b(X.wk, `k:${L}`)], [b(X.fog, `f:${L}`), b(X.mtn, `m:${L}`)],
+    ? { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [[b(X.today, `n:${L}`)], [b(X.wk, `k:${L}`)], [b(X.fog, `f:${L}`), b(X.mtn, `m:${L}`)],
       [b(X.wlayer.temp, `l:${L}:${terr}:temp`), b(X.wlayer.precip, `l:${L}:${terr}:precip`)], [b(X.wlayer.cloud, `l:${L}:${terr}:cloud`), b(X.layer.wind, `l:${L}:${terr}:wind`)], nav(L, `h:${L}`)] }
     : { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [   // the 7-day film at once (the owner, 24.12.2026)
       [b(X.wlayer.temp, `W:${L}:${terr}:temp`), b(X.wlayer.precip, `W:${L}:${terr}:precip`)],

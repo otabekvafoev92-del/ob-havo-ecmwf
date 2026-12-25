@@ -29,8 +29,8 @@ test('main menu (23.12.2026): five pairs — Uzbekistan | Districts, World | Mou
 });
 
 test('Uzbekistan: «today\'s weather» first, the full width; not in the other territories', () => {
-  assert.deepEqual(menu('uz', 'terr', 'uz').kb[0].map(x => x.text), ['🌡 Hozirgi havo harorati']); assert.deepEqual(menu('ru', 'terr', 'uz').kb[0].map(x => x.text), ['🌡 Текущая температура']);
-  assert.deepEqual(menu('uz', 'terr', 'uz').kb[1].map(x => x.text), ['🌤 Bugungi ob-havo']); assert.deepEqual(menu('ru', 'terr', 'uz').kb[1].map(x => x.text), ['🌤 Погода сегодня']);
+  assert.deepEqual(menu('uz', 'terr', 'uz').kb[0].map(x => x.text), ['🌤 Bugungi ob-havo']); assert.deepEqual(menu('ru', 'terr', 'uz').kb[0].map(x => x.text), ['🌤 Погода сегодня']);
+  for (const L of ['uz', 'ru']) assert.ok(!menu(L, 'terr', 'uz').kb.flat().some(x => String(x.callback_data).startsWith('Tn:')), 'no current-temperature button (the owner, 25.12)');
   for (const t of ['world', 'europe', 'asia']) assert.deepEqual(menu('ru', 'terr', t).kb.map(r => r.length), [2, 2, 2]);
 });
 
@@ -106,7 +106,7 @@ test('under every post: the information block as a quote, inside the caption (�
 });
 
 test('the weekly forecast: in the bot an album of 3 maps in the user\'s language; in the channel the 3 Uzbek maps once a week, only when publish', async () => {
-  assert.deepEqual(menu('ru', 'terr', 'uz').kb[2].map(x => x.text), ['📅 Прогноз на неделю']); assert.deepEqual(menu('uz', 'terr', 'uz').kb[2].map(x => x.text), ['📅 Haftalik prognoz']);
+  assert.deepEqual(menu('ru', 'terr', 'uz').kb[1].map(x => x.text), ['📅 Прогноз на неделю']); assert.deepEqual(menu('uz', 'terr', 'uz').kb[1].map(x => x.text), ['📅 Haftalik prognoz']);
   wjson = { monday: '2026-12-21', made: '2026-12-22T15:00Z', complete: true, publish: false, caption: '<b>c</b>', caption_one: { uz: 'cu', ru: 'cr' } };
   for (const L of LANGS) { have = new Set(weekUrls(wjson, L)); calls.length = 0; await onCallback(env, cb(`k:${L}`));
     const g = calls.find(c => c.m === 'sendMediaGroup'); assert.equal(g.body.media.length, 3); assert.equal(g.body.media[0].caption, L === 'uz' ? 'cu' : 'cr');
