@@ -42,6 +42,9 @@ def _tpal():
     return lev, cols
 CHEX = ['#F7FAFC', '#ECF1F6', '#E0E7EF', '#D3DDE7', '#C6D2DE', '#B8C6D4', '#AABACA', '#9CAEC0', '#8FA3B6', '#8398AD']   # 0–10 … 90–100 %
 CLEV = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
+CALPHA = [0.0, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.82, 0.94]                    # the world films: the cloud classes as white opacity
+CMUTE = (78, 96, 118)                                                                   # the muted base under the cloud (world films)
+CHEX_W = ['#%02X%02X%02X' % tuple(int(c_ + (255 - c_) * a_) for c_ in (78, 96, 118)) for a_ in [0.0, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.82, 0.94]]   # the legend: what each class looks like
 # visibility (fog film, km): < 0.2, 0.2–0.5, 0.5–1, 1–2, 2–5, 5–10; 10 km and more stays clear (no fill)
 VLEV = [0, 0.05, 0.2, 0.5, 1, 5, 10]                                                   # km: the Osmon visibility palette (the owner, 24.12.2026)
 VHEX = ['#5A0F1E', '#D7263D', '#F28C28', '#F6D44A', '#9FB4C8', '#DADDE1']              # <50 m, 50–200 m, 200–500 m, 500–1000 m, 1–5 km, 5–10 km; >10 km no fill
@@ -61,6 +64,9 @@ HATCH = {'snow': '..', 'mix': '//', 'frz': 'xx', 'tstm': '+'}
 CH_TEND = {}   # where the chart's title ends, per language (drawn once)
 TX0, TX1, CH_Y0, CH_Y1 = 118, W - 56, 932, 1012                                        # the chart's plot area (px); y axis left of TX0
 HDR_H, FOOT_Y = 118, 810                                                               # header card bottom, footer card top
+BAND_BG = (233, 238, 243)
+TARGET_B = float(os.environ.get('OSMON_TARGET_MB', '16.5')) * 1e6                    # the film's size (Telegram takes a video by URL under 20 MB)                                                              # the bands of the world films (no map under the panels)
+HDR_SRC = None                                                                         # (res, run) for the world films' header
 TLEV, THEX = _tpal()
 PER = {'48h': dict(dt=3, n=16, hold=23.0 / 15), '72h': dict(dt=3, n=24, hold=1.0), '7d': dict(dt=3, n=56, hold=29.7 / 55), '14d': dict(dt=3, n=112, hold=44.0 / 111)}   # every film in 3-hour steps (the owner, 24.12.2026)
 INTERP = set()                                                                         # the 3-hour steps made between ECMWF's 6-hour steps (after 144 h)
@@ -267,6 +273,12 @@ def field_layer(M, lon, lat, v, kind, h, types=None, snow=None):
         cm = ListedColormap(VHEX); nm = BoundaryNorm(VLEV, cm.N)
         ax.contourf(Xz, Yz, Zc, levels=VLEV, cmap=cm, norm=nm, antialiased=True, zorder=2)
         ax.contour(Xz, Yz, Z, levels=[1], colors='#3B1A10', linewidths=0.8, alpha=0.6, zorder=2.2)   # 1 km: fog
+    elif TERR != 'uz':   # Broadcast 2.0 §9: white cloud on a muted base — each 10 % class one step more opaque; a soft shadow under thick cloud
+        lev = CLEV + [TOP]; Zc = np.clip(Z, 0, 100)
+        sh = 3 * M.s; ax.contourf(Xz + sh, Yz - sh, Zc, levels=[60, TOP], colors=[(0.05, 0.10, 0.18, 0.16)], antialiased=True, zorder=1.9)
+        cm = ListedColormap([(1, 1, 1, a_) for a_ in CALPHA]); nm = BoundaryNorm(lev, cm.N)
+        ax.contourf(Xz, Yz, Zc, levels=lev, cmap=cm, norm=nm, antialiased=True, zorder=2)
+        ax.contour(Xz, Yz, Z, levels=[50], colors='#FFFFFF', linewidths=0.6, alpha=0.5, zorder=2.2)
     else:
         lev, hx = CLEV + [TOP], CHEX
         cm = ListedColormap(hx); nm = BoundaryNorm(lev, cm.N)
@@ -327,8 +339,30 @@ def _card(c, x, y, w, hh, r=20, a=0.96):
 def fdate(d, L): return f"{WD[L][d.weekday()]}, {dname(d, L)}"
 
 
+def header_world(L, kind, per, h, t0, t1, when, acc, unc):
+    """Broadcast 2.0 §10: compact — OSMON | territory · the product · the period; the full day and the Tashkent time; the source and run"""
+    import cairocffi as cairo
+    import render_arctic as A
+    X = T[L]; S = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, HDR_H + 10); c = cairo.Context(S); text = _ctx_text(c)
+    INK, SUB, BLUE = A.INK, A.SUB, A.BLUE_T
+    _card(c, 20, 10, W - 40, HDR_H - 16, r=16)
+    A.logo(c, 92, 14, 0.52)
+    lay = X['precip'] if kind == 'precip' else X['temp'] if kind == 'temp' else X['cloud']
+    w0 = text(f"{X['terr'][TERR].upper()}", 168, 40, 18, BLUE, True); text(f"  ·  {lay} · {X['per'][per].replace('🎬 ', '')}", 168 + w0, 40, 17, SUB, True)
+    w_ = text(f"{fdate(when.date(), L)} · {when:%H:%M}", 168, 76, 28, INK, True); text('UTC+5', 168 + w_ + 10, 76, 17, SUB, True)
+    a0, b0 = t0 + dt.timedelta(hours=5), t1 + dt.timedelta(hours=5)
+    yr = lambda d: f"{dname(d, L)} {d.year}" if L == 'ru' else f"{dname(d, L)} {d.year}"
+    text(f"{yr(a0.date())} — {yr(b0.date())}", W - 44, 40, 18, INK, True, 'r')
+    res, run = HDR_SRC if HDR_SRC else ('0p25', None)
+    src = X['src']('0,1°' if res == '0p1' else '0,25°', run) if run else ''
+    text((acc + '  ·  ' if kind == 'precip' and acc else '') + src, W - 44, 72, 14, SUB, False, 'r')
+    S.flush(); a = np.frombuffer(S.get_data(), np.uint8).reshape(HDR_H + 10, W, 4)
+    return np.dstack([a[..., 2], a[..., 1], a[..., 0], a[..., 3]]).copy()
+
+
 def header_img(L, kind, per, h, t0, t1, when, acc, unc, ip=False):
     """the header for one moment: `when` = the marker's time (local, to the hour) — the same moment as the chart's marker and the map"""
+    if TERR != 'uz': return header_world(L, kind, per, h, t0, t1, when, acc, unc)
     import cairocffi as cairo
     import render_arctic as A
     X = T[L]; S = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, HDR_H + 10); c = cairo.Context(S); text = _ctx_text(c)
@@ -487,6 +521,13 @@ def footer_img(L, kind, per, h, run, res, chart, temp_range=None):
                 if e % 4 == 0: c.set_source_rgb(0.08, 0.14, 0.23); c.rectangle(xe - 0.6, y + 28, 1.2, 5); c.fill(); text(('+' if e > 0 else '−' if e < 0 else '') + str(abs(e)), xe, y + 50, 16, INK, True, 'c')
             if temp_range[0] < 0 < temp_range[1]: c.set_source_rgb(0.08, 0.14, 0.23); c.rectangle(edges[TLEV[lo_i:hi_i + 1].index(0)] - 1.5, y, 3, 32); c.fill()
             text('°C', 1770, y + 22, 17, INK, True)
+        elif kind == 'precip' and TERR != 'uz':   # Broadcast 2.0 §8: rain, sleet, snow side by side, mm / 6 h, no thunder sign
+            lev = LEV[h]
+            for r_, (nm, hx) in enumerate([(X['rainL'], HEX), (X['mixL'], MHEX), (X['snowL'], SHEX)]):
+                x0_ = 150 + r_ * 560; text(nm, x0_, y + 2, 14, INK, True); edges = cbar(x0_, y + 8, 500, 18, hx, False, True)
+                for v, xe in zip(lev, edges):
+                    if r_ == 0 or v in (lev[0], lev[len(lev) // 2], lev[-1]): text(num(v), xe, y + 44, 13, INK, True, 'c')
+            text(X['unit_p'](h), 150 + 3 * 560 - 40, y + 22, 15, INK, True)
         elif kind == 'precip':
             lev = LEV[h]
             for r_, (nm, hx) in enumerate([(X['rainL'], HEX), (X['mixL'], MHEX), (X['snowL'], SHEX)]):
@@ -503,12 +544,13 @@ def footer_img(L, kind, per, h, run, res, chart, temp_range=None):
             for lab, xe in zip(VLAB if L == 'uz' else [x.replace('km', 'км').replace(' m', ' м') for x in VLAB], edges): text(lab, xe, y + 50, 15, INK, True, 'c')
             text(X['clear'], 186 + 1080 + 18, y + 22, 15, SUB, True)
         else:
-            edges = cbar(186, y + 4, 1100, 24, CHEX, False, False); text(X['cloudL'], 176, y + 22, 14, INK, True, 'r')
+            edges = cbar(186, y + 4, 1100, 24, CHEX_W if TERR != 'uz' else CHEX, False, False); text(X['cloudL'], 176, y + 22, 14, INK, True, 'r')
             for v, xe in zip(CLEV + [100], edges): text(f'{v}', xe, y + 50, 16, INK, True, 'c')
             text('%', 186 + 1100 + 14, y + 22, 17, INK, True)
         chart.draw(c, L)
-        text(X['src']('0,1°' if res == '0p1' else '0,25°', run), 56, H - 22, 14, INK, True)
-        text(X['note'] + ' · @osmon_obhavo · @ObHavo_ECMWF_bot', W - 50, H - 22, 14, SUB, False, 'r')
+        if TERR == 'uz':
+            text(X['src']('0,1°' if res == '0p1' else '0,25°', run), 56, H - 22, 14, INK, True)
+            text(X['note'] + ' · @osmon_obhavo · @ObHavo_ECMWF_bot', W - 50, H - 22, 14, SUB, False, 'r')
     return cairo_rgba(draw)
 
 
@@ -784,6 +826,8 @@ def render_frame(job):
             li = field_layer(INSET, C['lon'][xs], C['lat'][ys], v[ys, xs], 'precip', C['h'], tuple(t[ys, xs] for t in C['types'][near]), None if sh is None else sh[ys, xs])
         else: li = field_layer(INSET, C['lon'][xs], C['lat'][ys], v[ys, xs], C['kind'], C['h'])
         m[y0:y0 + h0, x0:x0 + w0] = over(C['base'][y0:y0 + h0, x0:x0 + w0], li[y0:y0 + h0, x0:x0 + w0], False)
+    if TERR != 'uz':   # Broadcast 2.0 §1: the header and the footer sit on their own bands — no territory under a panel
+        m = m.copy(); m[:HDR_H] = BAND_BG; m[FOOT_Y:] = BAND_BG
     A = C['anchors']; tt = A[k] + (A[k + 1] - A[k]) * q if k + 1 < n else A[k]
     lt = tt + dt.timedelta(hours=5); when = lt.replace(minute=0, second=0, microsecond=0) + dt.timedelta(hours=1 if lt.minute >= 30 else 0)
     ch = C['chart']; val, kk = ch.value(tt); x = int(round(ch.x(tt))); yv = int(round(ch.y(val)))
@@ -828,6 +872,7 @@ def main():
         sys.path.insert(0, str(ROOT / 'tools' / 'world')); import terr as TW; TW.install(globals(), a.terr)
     NOW = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     Dz = np.load(a.npz); res = str(Dz['res']); out = pathlib.Path(a.out) / a.terr; (out / 'check').mkdir(parents=True, exist_ok=True)
+    global HDR_SRC; HDR_SRC = (res, dt.datetime.fromisoformat(str(Dz['run']).replace('Z', '')))   # the world films' header: the source and the run
     have = set(map(str, Dz['params'])); print('fields:', ' '.join(sorted(have)), flush=True)
     if a.terr != 'uz':   # only the territory's box of the shared global fields
         import profiles as PRF
@@ -865,7 +910,7 @@ def main():
                 if kind == 'precip':
                     v = (Dz['tp'][i] - Dz['tp'][j]) * 1000.0; v[v < 0] = 0
                     conv = np.zeros(v.shape, bool)
-                    if 'cp' in have and 'mucape' in have:
+                    if TERR == 'uz' and 'cp' in have and 'mucape' in have:   # world films: no lightning from convective rain alone (Broadcast 2.0, §8)
                         c = (Dz['cp'][i] - Dz['cp'][j]) * 1000.0; conv = (c >= 0.5 * np.maximum(v, 1e-6)) & (np.nan_to_num(Dz['mucape'][i]) >= 300) & (v >= 1)
                     F.append(smooth(v)); TY.append((Dz['ptype'][i], conv))
                     if 'sf' in have: sw = (Dz['sf'][i] - Dz['sf'][j]) * 1000.0; sw[sw < 0] = 0; SF.append(smooth(np.minimum(sw, v)))
@@ -926,9 +971,12 @@ def main():
             static = {}
             for L in langs:
                 ov = ovl_t[L][0] if kind in ('temp', 'fog') else ovl[L]
+                if TERR != 'uz':   # Broadcast 2.0 §1: nothing of the map (relief, borders, names) in the header and footer bands
+                    relief = relief.copy(); ov = ov.copy(); relief[:HDR_H, ..., 3] = 0; relief[FOOT_Y:, ..., 3] = 0; ov[:HDR_H, ..., 3] = 0; ov[FOOT_Y:, ..., 3] = 0
                 static[L] = merge([(relief, False), (ov, False), (footer_img(L, kind, per, h, run, res, chart, TRANGE if kind == 'temp' else None), True)])
             cvals = [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F] if kind in ('temp', 'fog') else None
-            CTX = dict(SF=SF if SF else None, F=F, FL=FL, types=TY, kind=kind, h=h, M=M, lon=lon, lat=lat, base=base, static=static, langs=langs, per=per,
+            bk = (np.clip(base.astype(np.float32) * 0.42 + np.array(CMUTE, np.float32) * 0.58, 0, 255).astype(np.uint8) if (kind == 'cloud' and TERR != 'uz') else base)   # the muted base under the cloud
+            CTX = dict(SF=SF if SF else None, F=F, FL=FL, types=TY, kind=kind, h=h, M=M, lon=lon, lat=lat, base=bk, static=static, langs=langs, per=per,
                        frames=frames, t0=t0, t1=t1, unc_t=unc_t, chart=chart, anchors=[b for _, b in frames],
                        vpos={L: ovl_t[L][1] for L in langs}, cvals=cvals, inset=inset_ctx, ip=[s_ in INTERP for s_ in ends])
             HCACHE.clear()
@@ -948,7 +996,7 @@ def main():
                        for key in snd[k]} for k, q in jobs]
             wav = out / f'{kind}_{per}.wav'; SOUND.track(levels, 1 / FPS, wav, seed=hash((kind, per)) % 1000, mode=smode)
             procs = {L: subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                                          '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', '25', '-g', '60', '-maxrate', f'{int(16.5e6 * 8 / total)}', '-bufsize', f'{int(16.5e6 * 8 / total * 2)}',
+                                          '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', '25', '-g', '60', '-maxrate', f'{int(TARGET_B * 8 / total)}', '-bufsize', f'{int(TARGET_B * 8 / total * 2)}',
                                           '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out / f'{kind}_{per}_{L}.part.mp4')], stdin=subprocess.PIPE) for L in langs}
             checks = {0, nf // 4, nf // 2, (3 * nf) // 4, nf - 1}
             with mp.get_context('fork').Pool(a.workers) as pool:

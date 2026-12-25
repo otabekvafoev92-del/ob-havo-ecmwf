@@ -30,7 +30,11 @@ jobs:
           bash tools/ci/pydeps.sh cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
           git fetch -q origin world-geo && mkdir -p tools/world/geo && git archive origin/world-geo | tar -x -C tools/world/geo
           python3 -u tools/radar/fetch.py /tmp/g.npz --run ${{ steps.chk.outputs.run }} --res 0p25 --box=-180,-90,180,90 --maxstep 192 --every 6   # one global dataset
-          for t in world europe asia; do python3 -u tools/radar/render.py /tmp/g.npz out --terr $t --layers temp,precip,cloud --periods 7d --langs uz --workers 4   # the films in Uzbek only; the texts under them uz + ru (the owner, 25.12.2026); done
+          # the films in Uzbek only, the texts under them uz + ru (the owner, 25.12.2026)
+          for t in world europe; do python3 -u tools/radar/render.py /tmp/g.npz out --terr $t --layers temp,precip,cloud --periods 7d --langs uz --workers 4; done
+          # Asia in two stages (Broadcast 2.0 §6): the whole of Asia, then Central Asia full screen — each half the size, joined without re-encoding
+          for t in asia ca; do OSMON_TARGET_MB=8.6 python3 -u tools/radar/render.py /tmp/g.npz out --terr $t --layers temp,precip,cloud --periods 7d --langs uz --workers 4; done
+          python3 -u tools/world/two_stage.py out uz
           python3 -u tools/radar/live.py assemble_world out   # all 18 films of one run checked: any failure → nothing replaced, retried
       - if: steps.chk.outputs.new == 'yes'
         run: |

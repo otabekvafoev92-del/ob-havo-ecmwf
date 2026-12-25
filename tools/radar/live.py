@@ -190,6 +190,6 @@ if __name__ == '__main__':
         if assemble(a[2], FILMS, LANGS, lambda per: SECONDS[per]): print('::error::the new Uzbekistan set failed its checks — the published set stays', flush=True); sys.exit(1)
     elif a[1] == 'assemble_world':   # live.py assemble_world NEW   (all 18 films of the three territories, one run, or nothing)
         runs = {json.load(open(pathlib.Path(a[2]) / t / 'video.json')).get('run') for t in WORLD}
-        n = sum(assemble(pathlib.Path(a[2]) / t, [(k, '7d') for k in LAYERS], ['uz'], lambda per: 32.0, 168, t) for t in WORLD)   # Uzbek films only (25.12.2026)
+        n = sum(assemble(pathlib.Path(a[2]) / t, [(k, '7d') for k in LAYERS], ['uz'], lambda per, t=t: 64.0 if t == 'asia' else 32.0, 168, t) for t in WORLD)   # Asia: two stages   # Uzbek films only (25.12.2026)
         if n or len(runs) != 1: print(f'::error::the new world set failed its checks ({n} films, runs {runs}) — the published set stays', flush=True); sys.exit(1)
     else: {'check': check, 'validate': validate, 'check_world': check_world, 'validate_world': validate_world}[a[1]](a[2])

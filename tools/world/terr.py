@@ -15,7 +15,7 @@ INK_C, GREY = '#0F2238', '#3A4E62'
 # the cities that carry the model value (the rest: dots and names where there is room) — by English name in Natural Earth
 VALUES = {
     # spread over the continents (the owner, 24.12.2026), Australia and New Zealand in full
-    'world': ['Tashkent', 'Delhi', 'Beijing', 'Tokyo', 'Bangkok', 'Jakarta', 'Riyadh', 'Tehran', 'Novosibirsk', 'Yakutsk', 'Ulaanbaatar',
+    'world': ['Tashkent', 'Delhi', 'Beijing', 'Tokyo', 'Bangkok', 'Jakarta', 'Riyadh', 'Novosibirsk', 'Yakutsk', 'Ulaanbaatar',
               'London', 'Moscow', 'Madrid', 'Rome', 'Reykjavík',
               'Cairo', 'Algiers', 'Dakar', 'Lagos', 'Kinshasa', 'Nairobi', 'Addis Ababa', 'Johannesburg', 'Cape Town',
               'Anchorage', 'Los Angeles', 'Chicago', 'New York', 'Mexico City', 'Nuuk', 'Honolulu', 'Toronto|CAN',
@@ -23,7 +23,7 @@ VALUES = {
               'Sydney|AUS', 'Melbourne|AUS', 'Perth|AUS', 'Darwin|AUS', 'Brisbane|AUS', 'Canberra|AUS', 'Auckland|NZL', 'Wellington|NZL'],
     'europe': ['London', 'Paris', 'Berlin', 'Madrid', 'Lisbon', 'Rome', 'Vienna', 'Warsaw', 'Prague', 'Budapest', 'Bucharest', 'Sofia', 'Athens', 'Belgrade',
                'Kyiv', 'Minsk', 'Moscow', 'St.  Petersburg', 'Helsinki', 'Stockholm', 'Oslo', 'København', 'Amsterdam', 'Brussels', 'Dublin', 'Reykjavík',
-               'Riga', 'Vilnius', 'Tallinn', 'Istanbul', 'Ankara', 'Bern', 'Zagreb', 'Chișinău', 'Kazan', 'Tbilisi', 'Baku', 'Yerevan'],
+               'Riga', 'Vilnius', 'Tallinn', 'Istanbul', 'Ankara', 'Bern', 'Zagreb', 'Chișinău', 'Kazan', 'Tbilisi', 'Baku', 'Yerevan', 'Tashkent'],
     'asia': ['Tashkent', 'Tehran', 'Baghdad', 'Riyadh', 'Ankara', 'Delhi', 'Mumbai', 'Kolkata',
              'Karachi', 'Kathmandu', 'Dhaka', 'Colombo', 'Beijing', 'Shanghai', 'Guangzhou', 'Chengdu', 'Urumqi', 'Lhasa', 'Ulaanbaatar', 'Tokyo', 'Seoul',
              'Bangkok', 'Hanoi', 'Manila', 'Jakarta', 'Singapore', 'Novosibirsk', 'Yakutsk', 'Vladivostok', 'Irkutsk', 'Norilsk', 'Dubai', 'Muscat', 'Yekaterinburg',
@@ -85,15 +85,15 @@ ALT = {}   # a label's name in the other language (the same layout in UZ and RU)
 # the neighbours' cities are placed automatically around them (the owner, 25.12.2026)
 CA_PLACE = {'qq': (10, 0, 'left'), 'xo': (10, 0, 'left'), 'bu': (-10, 0, 'right'), 'nv': (-8, -14, 'right'), 'sa': (0, 17, 'center'),
             'ji': (10, 4, 'left'), 'si': (-10, 3, 'right'), 'tc': (-6, -17, 'right'), 'to': (-10, 2, 'right'), 'na': (0, -18, 'center'),
-            'an': (10, 0, 'left'), 'fe': (8, 14, 'left'), 'qa': (-10, 4, 'right'), 'su': (10, 0, 'left')}
+            'an': (10, 0, 'left'), 'fe': (8, 14, 'left'), 'qa': (-10, 4, 'right'), 'su': (10, 0, 'left'), 'Khujand': (60, 28, 'left')}
 
 CA_CNAME = {'KAZ': [(70.6, 45.3)], 'KGZ': [(74.35, 41.74), (74.6, 41.2), (73.9, 42.1)], 'TKM': [(59.7, 39.25)]}   # the panel's country names, where its frame shows them
 
 
 def in_panel(c):
     x0, y0, x1, y1 = prof('ca')['core']; return x0 <= c['lon'] <= x1 and y0 <= c['lat'] <= y1
-MINPOP_PLAIN = {'world': 2e6, 'europe': 3e5, 'asia': 1.5e6, 'ca': 6e4}     # plain city labels: capitals above this, other cities above 3×
-MAX_PLAIN = {'world': 36, 'europe': 70, 'asia': 55, 'ca': 70}
+MINPOP_PLAIN = {'world': 3e6, 'europe': 6e5, 'asia': 2.5e6, 'ca': 6e4}     # plain city labels: capitals above this, other cities above 3×
+MAX_PLAIN = {'world': 24, 'europe': 28, 'asia': 34, 'ca': 60}   # Broadcast 2.0 §3: fewer secondary names (Central Europe, the Middle East)
 SHORT = {'China': ('Xitoy', 'Китай'), 'United States of America': ('AQSH', 'США'), 'Russia': ('Rossiya', 'Россия'), 'United Kingdom': ('Buyuk Britaniya', 'Великобритания'),
          'Democratic Republic of the Congo': ('KDR', 'ДР Конго'), 'Central African Republic': ('MAR', 'ЦАР'), 'South Korea': ('Janubiy Koreya', 'Южная Корея'),
          'North Korea': ('KXDR', 'КНДР'), 'Bosnia and Herz.': ('Bosniya va Gersegovina', 'Босния и Герцеговина'), 'United Arab Emirates': ('BAA', 'ОАЭ')}
@@ -204,7 +204,7 @@ def _place(G, ax, M, pts, boxes, want_values, halo, lw_line=1.2):
     from matplotlib.font_manager import FontProperties
     from matplotlib.textpath import TextPath
     import matplotlib.patheffects as pe
-    W, H = G['W'], G['H']; R = M.rect; vpos = {}
+    W, H = G['W'], G['H']; R = M.rect; vpos = {}; CAM = R is not None or M.name == 'ca'   # the Central Asia map (a panel before, its own stage now)
     lim = (R[0] + 4, R[1] + 4, R[0] + R[2] - 4, R[1] + R[3] - 4) if R else (8, G['HDR_H'] + 6, W - 8, G['FOOT_Y'] - 6)
     ME = [None]   # the label's own dot does not count against it
     def over(b): return sum(max(0, min(b[2], o[2]) - max(b[0], o[0])) * max(0, min(b[3], o[3]) - max(b[1], o[1])) for o in boxes
@@ -225,11 +225,11 @@ def _place(G, ax, M, pts, boxes, want_values, halo, lw_line=1.2):
         if abs(dx) + abs(dy) <= 26: return False
         a, e = leader(px, py, b)
         return any(_x(a, e, s0, s1) for s0, s1 in segs) or any(_thru(a, e, o) for o in boxes if not (o[0] - 6 <= px <= o[2] + 6 and o[1] - 6 <= py <= o[3] + 6))
-    PAD = 4 if R else 0
+    PAD = 4 if CAM else 0
     def hit(b): return over(b) > 0
     must = [(px, py) for _, _, _, px, py, kind, _, _ in pts if kind != 'city']
     dens = lambda p_: sum(1 for qx, qy in must if math.hypot(qx - p_[3], qy - p_[4]) < 90)
-    pts = sorted(pts, key=lambda p_: (not (R and p_[6] in CA_PLACE), p_[5] == 'city', p_[5] not in ('value',), -dens(p_)))   # the hand-placed centres first, so the others go round them
+    pts = sorted(pts, key=lambda p_: (not (CAM and p_[6] in CA_PLACE), p_[5] == 'city', p_[5] not in ('value',), -dens(p_)))   # the hand-placed centres first, so the others go round them
     n_dots = len(boxes)
     for nm, x, y, px, py, kind, key, fs in pts:
         mine = kind == 'value'; ME[0] = (px, py)
@@ -237,16 +237,16 @@ def _place(G, ax, M, pts, boxes, want_values, halo, lw_line=1.2):
         nb = [(qx, qy) for qx, qy in must if 0 < math.hypot(qx - px, qy - py) < 120]
         ox, oy = (px - sum(q[0] for q in nb) / len(nb), py - sum(q[1] for q in nb) / len(nb)) if nb else (0.0, 0.0)
         uzc = key in CA_UZ_VALUES
-        wt = ('bold' if uzc else 'medium' if kind != 'city' else 'normal') if R else ('bold' if kind in ('value', 'centre', 'cap') else 'semibold')
+        wt = ('bold' if uzc else 'medium' if kind != 'city' else 'normal') if CAM else ('bold' if kind in ('value', 'centre', 'cap') else 'semibold')
         fp = FontProperties(family='Inter', weight=wt, size=fs)
         ta_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72; th_ = fs * 100 / 72 * 0.78
         tw_ = max(ta_, TextPath((0, 0), ALT.get(key, nm), prop=fp).get_extents().width * 100 / 72)   # the wider of the two languages: the same layout in UZ and RU
         vw = ((54 if M.rect else 54) if (mine and want_values) else 0)
         best = None; cands = []
-        if R and key in CA_PLACE:   # by hand (the panel's Uzbek centres)
+        if CAM and key in CA_PLACE:   # by hand (the panel's Uzbek centres)
             dx, dy, ha = CA_PLACE[key]; w_ = tw_ + vw; x0 = px + dx - (w_ if ha == 'right' else w_ / 2 if ha == 'center' else 0); yc = py + dy
             best = (dx, dy, x0, yc, (x0 - 2, yc - th_ / 2 - 2, x0 + w_ + 3, yc + th_ / 2 + 2), ha)
-        for k_ in ([] if best else (1.0, 1.7, 2.5, 3.4, 4.3, 5.4, 6.6)):   # a crowded label moves out along a leader line (Fergana valley, the Benelux)
+        for k_ in ([] if best else (1.0, 1.7, 2.5, 3.4, 4.3, 5.4, 6.6) if kind in ('value', 'centre') else (1.0,)):   # tier 1 may move out along a leader line; tiers 2–3 stay at their dot (Broadcast 2.0 §3)
             dirs = [(9, 0, 'left'), (-9, 0, 'right'), (0, -14, 'center'), (0, 14, 'center'), (8, -12, 'left'), (8, 12, 'left'), (-8, -12, 'right'), (-8, 12, 'right'),
                     (14, -6, 'left'), (14, 6, 'left'), (-14, -6, 'right'), (-14, 6, 'right')]
             if k_ > 1 and (ox or oy): dirs.sort(key=lambda d: -(d[0] * ox + d[1] * oy) / (math.hypot(d[0], d[1]) * math.hypot(ox, oy) + 1e-9))
@@ -259,19 +259,20 @@ def _place(G, ax, M, pts, boxes, want_values, halo, lw_line=1.2):
                 cands.append((over(b) + (5e4 if bad else 0), (dx, dy, x0, yc, b, ha)))
                 if not hit(b) and not bad: best = cands[-1][1]; break
             if best: break
-        if best is None:
-            if kind == 'city': continue
-            best = min(cands, key=lambda c: c[0])[1]
+        if best is None:   # zero overlaps (Broadcast 2.0 §3): no room → the dot only, no label
+            if kind != 'city': ax.plot(x, y, 's' if kind == 'cap' else 'o', ms=3.6, mfc='#5A6B7C', mec='white', mew=0.8, zorder=5)
+            continue
         dx, dy, x0, yc, b, ha = best; boxes.append(b); x0 += (tw_ - ta_) if ha == 'right' else (tw_ - ta_) / 2 if ha == 'center' else 0; tw_ = ta_
         if abs(dx) + abs(dy) > 26: segs.append(leader(px, py, b))
         if kind == 'cap': ax.plot(x, y, 's', ms=4.6, mfc='#14233A', mec='white', mew=1.0, zorder=5.6)
+        elif key == 'Tashkent' and not R and G.get('TERR') != 'ca': ax.plot(x, y, 'o', ms=10, mfc='#E8B84B', mec='#14233A', mew=1.8, zorder=6.5)
         elif kind in ('value', 'centre'): ax.plot(x, y, 'o', ms=7 if kind == 'value' else 6.5, mfc='#D7263D', mec='white', mew=1.6, zorder=6)
         else: ax.plot(x, y, 'o', ms=4.2, mfc='#5A6B7C', mec='white', mew=1.0, zorder=5)
         if abs(dx) + abs(dy) > 26:
             ex = min(max(px, b[0]), b[2]); ey = min(max(py, b[1]), b[3]); d_ = max(1e-6, math.hypot(ex - px, ey - py))
             sx, sy = px + (ex - px) * 5 / d_, py + (ey - py) * 5 / d_
             ax.plot([M.X0 + sx * M.s, M.X0 + ex * M.s], [M.Y1 - sy * M.s, M.Y1 - ey * M.s], color=INK_C, lw=lw_line, zorder=5.5, path_effects=[pe.withStroke(linewidth=3, foreground='white')])
-        ax.text(M.X0 + x0 * M.s, M.Y1 - yc * M.s, nm, fontproperties=fp, color=(INK_C if (uzc or not R) else '#33475C') if kind != 'city' else GREY, path_effects=halo, zorder=7, ha='left', va='center')
+        ax.text(M.X0 + x0 * M.s, M.Y1 - yc * M.s, nm, fontproperties=fp, color=(INK_C if (uzc or not CAM) else '#33475C') if kind != 'city' else GREY, path_effects=halo, zorder=7, ha='left', va='center')
         if mine and want_values: vpos[key] = (int(x0 + tw_ + 6), int(yc))
     return vpos
 
@@ -329,14 +330,14 @@ def overlay(G, M, name, L, want_values=False):
     for c in order:
         if c['en'] in NAME_SKIP: continue
         if name == 'ca' and c['a3'] == 'UZB': continue          # Uzbekistan: its 14 centres above
-        if not inside(c['a3']) and not isv(c): continue
+        if name in ('world', 'europe', 'asia') and c['a3'] == 'UZB' and c['en'] != 'Tashkent': continue   # the overview maps: only Tashkent by name (§2)
+        if not inside(c['a3']) and not isv(c) and c['en'] != 'Tashkent': continue   # Tashkent: the home city, on every overview map
         key = (round(c['lon'], 1), round(c['lat'], 1))
         if any(abs(c['lon'] - a_) < 0.25 and abs(c['lat'] - b_) < 0.2 for a_, b_ in seen): continue   # one label per place (Natural Earth and Wikidata)
         x, y = M.p(*snap(c)); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
         if not lim_ok(px, py): continue
         if name == 'ca' and c['a3'] not in CA6: continue                                        # the panel: Uzbekistan and its five neighbours only
-        if name == 'asia' and c['a3'] in CA6 and c['a3'] != 'UZB' and not isv(c) and in_panel(c): continue   # their cities inside the panel's area are in the panel
-        must_cap = c['cap'] and name in ('europe', 'asia', 'ca') and not (name == 'asia' and CAREA.get(c['a3'], 99) < 3)   # every capital is named (a leader line when crowded);
+        must_cap = c['cap'] and name in ('europe', 'asia', 'ca') and not (name == 'asia' and CAREA.get(c['a3'], 99) < 3) and not (name == 'europe' and CAREA.get(c['a3'], 99) < 0.3)   # every capital is named (a leader line when crowded);
         # in Asia not the capitals of the smallest countries (the Levant, the Gulf: the owner, 25.12.2026 — «оптимизировать подписи на Ближнем Востоке»)
         if not isv(c) and not must_cap and not (c['cap'] and c['pop'] >= MINPOP_PLAIN[name]) and c['pop'] < 3 * MINPOP_PLAIN[name]: continue
         if not isv(c) and not must_cap:
@@ -351,6 +352,14 @@ def overlay(G, M, name, L, want_values=False):
     # dots reserve their place before any label
     dr = 10 if name == 'ca' else 5   # the panel: a label keeps clear of every other city's dot
     for _, _, _, px, py, kind, _, _ in pts: boxes.append((px - dr, py - dr, px + dr, py + dr))
+    if name in ('world', 'europe', 'asia'):   # the 13 other centres of Uzbekistan: small gold dots with a soft halo, no names (§2)
+        for k, lo, la, *_ in G['UZ_CENTRES']:
+            if k == 'tc': continue
+            x, y = M.p(lo, la); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
+            if not lim_ok(px, py): continue
+            ax.plot(x, y, 'o', ms=7.5 if name != 'world' else 5.5, mfc='#F4D58A', mec='none', alpha=0.45, zorder=5.8)
+            ax.plot(x, y, 'o', ms=3.8 if name != 'world' else 2.8, mfc='#E8B84B', mec='#7A5A12', mew=0.5, zorder=5.9)
+            boxes.append((px - 4, py - 4, px + 4, py + 4))
     # country names: the big ones (by area), large and quiet; then the seas
     for c in sorted(g['countries'], key=lambda c: -c['area']):
         if (c['lx'] is None and not (name == 'ca' and c['a3'] in CA_CNAME)) or c['area'] < pr.get('min_area', {'world': 60, 'europe': 4, 'asia': 25, 'ca': 2}[name]): continue
@@ -406,13 +415,13 @@ def install(G, name):
         X['vals'] = 'Raqamlar — shaharlardagi model qiymatlari' if L == 'uz' else 'Цифры — модельные значения в городах'
         X['note'] = 'Sonli model prognozi' if L == 'uz' else 'Численный модельный прогноз'
     G['PER']['7d'] = dict(dt=6, n=28, hold=30 / 27, full=True)   # 168 h, 32 s
+    G['HDR_H'], G['FOOT_Y'], G['CH_Y0'], G['CH_Y1'] = 92, 874, 974, 1032   # Broadcast 2.0 §1: compact header and footer bands, the map between them
     G['TEMP_RANGE'] = (-60, 50)                               # the world's extremes stay readable (open ends beyond)
     G['CLASS_LINES'] = name != 'world'
     G['ZOOM'] = 1 if name == 'world' else 2
     Gm = make_map(G, name); G['Map'] = lambda: Gm
     inset = None
-    if name == 'asia':
-        Mi = make_map(G, 'ca', CA_INSET['rect']); inset = Mi
+    # (Broadcast 2.0 §6: no panel over Asia — Central Asia is the film's second stage, rendered as the territory 'ca')
     G['INSET'] = inset
 
     def base_layer(M):
@@ -439,6 +448,8 @@ def install(G, name):
     C = []
     for c in cities_of(name, g):
         if (c['en'], c['lon'], c['lat']) in VID: C.append((c['en'], *snap(c), c['uz'], c['ru']))   # Tashkent: the centre's own point (= the panel's value)
+    if name == 'ca':   # Central Asia on its own: the 14 centres of Uzbekistan carry their values (keys as in the overlay)
+        C += [(k, lo, la, uz, ru) for k, lo, la, uz, ru, *_ in G['UZ_CENTRES'] if k in CA_UZ_VALUES]
     if inset is not None:
         C += [('ca:' + k, lo, la, uz, ru) for k, lo, la, uz, ru, *_ in G['UZ_CENTRES'] if k in CA_UZ_VALUES]
         gc = geo('ca'); VC = pick('ca', gc)
