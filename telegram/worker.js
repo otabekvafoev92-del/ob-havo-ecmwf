@@ -794,6 +794,28 @@ export async function buildWatch(env, now = Date.now()) {
   S.checked = new Date(now).toISOString(); await kv(env, 'build_status', JSON.stringify(S)); return out.join(', ') || 'ok';
 }
 
+// «Данные обновились» (the owner, 25.12.2026): when any photo or video set is replaced by a new checked one, the admin gets ONE message:
+// what was updated (run, time), and whether ALL photos and videos are now on fresh data (each against its own update rhythm).
+export const MATS = [['🎬 Видео Узбекистана', () => FILES.filmMeta(), 24], ['🌍 Видео мира, Европы, Азии', () => FILES.wmeta('world'), 24],
+  ['🌡 Карта фактической температуры', () => FILES.factMeta(), 7], ['🌤 Погода сегодня', () => FILES.shortMeta(), 13], ['🌫 Туман', () => FILES.fogMeta(), 13],
+  ['⛰️ Горы', () => FILES.mtnMeta(), 25], ['📅 Недельные карты', () => FILES.weekMeta(), 8 * 24]];
+export async function freshWatch(env, now = Date.now()) {
+  if ((await kv(env, 'notify_fresh')) === '0') return 'off';
+  const old = JSON.parse((await kv(env, 'fresh_seen')) || 'null'), seen = {}, rows = [], upd = [];
+  for (const [name, url, maxH] of MATS) {
+    const M = await getJson(url()); if (!M || !M.made) { rows.push(`• ${name}: нет данных`); continue; }
+    seen[name] = M.made; const age = (now - Date.parse(M.made)) / 3600e3, ok = age <= maxH;
+    const run = M.run ? ` · прогон ECMWF ${esc(utc(String(M.run).replace(/T(\d\d)Z$/, 'T$1:00Z')))}` : '';
+    rows.push(`${ok ? '✓' : '⚠️'} ${name}: ${tash(M.made)}${run}${ok ? '' : ` — старше ${maxH} ч`}`);
+    if (old && old[name] !== M.made) upd.push(`🔄 <b>${name}</b> — новый проверенный набор${run}${M.films ? ` · роликов: ${M.films.length}` : ''}`);
+  }
+  await kv(env, 'fresh_seen', JSON.stringify(seen));
+  if (!old || !upd.length) return old ? 'no change' : 'first look';   // the first look only remembers
+  const allFresh = !rows.some(r => !r.startsWith('✓')), admin = await kv(env, 'admin'); if (!admin) return 'no admin';
+  await tg(env, 'sendMessage', { chat_id: admin, parse_mode: 'HTML', disable_web_page_preview: true, text: `✅ <b>Данные обновились</b>\n${upd.join('\n')}\n\n<b>Все материалы:</b>\n${rows.join('\n')}\n\n${allFresh ? '🟢 На всех фото и видео сформированы свежие данные.' : '🟡 Не все материалы свежие — отмечены ⚠️.'}` });
+  return 'told: ' + upd.length;
+}
+
 export async function postTemp(env, now = Date.now()) {
   const slot = tempSlot(now); if (!slot) return 'outside window';
   if ((await kv(env, 'post_off_temp')) === '1') return 'paused';
@@ -1799,7 +1821,7 @@ export default {
       await kv(env, 'tick', iso());
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
-      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env)); await step('runwatch', () => runWatch(env)); await step('ecmwf', () => ecmwfWatch(env)); await step('builds', () => buildWatch(env));
+      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env)); await step('runwatch', () => runWatch(env)); await step('ecmwf', () => ecmwfWatch(env)); await step('builds', () => buildWatch(env)); await step('fresh', () => freshWatch(env));
       await step('autobackup', () => autoBackup(env)); await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());

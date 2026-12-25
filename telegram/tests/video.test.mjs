@@ -11,7 +11,7 @@ let ghApi = null;
 globalThis.fetch = async (url, o = {}) => {
   url = String(url);
   if (o.method === 'HEAD') return { ok: have.has(url.split('?')[0]) };
-  if (url.includes('video.json')) return { ok: !!meta, json: async () => meta };
+  if (url.includes('video.json') || (url.includes('githubusercontent') && /\.json/.test(url))) return { ok: !!meta, json: async () => meta };
   if (url.includes('data.ecmwf.int') && ecDown) throw new Error('connect ETIMEDOUT');   // the main ECMWF server unreachable (scenario)
   if (url.includes('api.github.com') && ghApi) { const r = ghApi(url); if (r) return { ok: true, status: 200, json: async () => r }; }
   if (url.includes('api.github.com')) { calls.push({ m: 'dispatch', body: JSON.parse(o.body || '{}'), url }); return { ok: true, status: 204, json: async () => ({}) }; }
@@ -196,4 +196,16 @@ test('builds: a failed build retries itself; the FINAL failure (4th try) is told
   calls.length = 0; assert.equal(await W.buildWatch(env, Date.parse('2026-12-25T07:15:00Z')), 'radar.yml FINAL FAILURE');
   assert.equal(W.nextBuild([[8, 50], [20, 50]], Date.parse('2026-12-25T09:00:00Z')), '2026-12-25T20:50:00.000Z');
   ghApi = null;
+});
+
+test('«Данные обновились»: one message to the admin when a set is replaced; all fresh → the green line; the first look only remembers', async () => {
+  const W = await import('../worker.js?fresh'); const now = Date.parse('2026-12-25T04:00:00Z');
+  await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('admin', '111')").run();
+  meta = { run: '2026-12-24T12:00Z', made: '2026-12-25T03:00Z', films: [1, 2, 3] };   // every material answers with this record in the test
+  calls.length = 0; assert.equal(await W.freshWatch(env, now), 'first look'); assert.ok(!calls.some(c => c.m === 'sendMessage'));
+  assert.equal(await W.freshWatch(env, now + 600e3), 'no change');
+  meta = { ...meta, made: '2026-12-25T03:51Z' }; calls.length = 0; assert.equal(await W.freshWatch(env, now + 1200e3), 'told: 7');
+  const m = calls.find(c => c.m === 'sendMessage'); assert.ok(/Данные обновились/.test(m.body.text) && /На всех фото и видео сформированы свежие данные/.test(m.body.text), m.body.text);
+  meta = { ...meta, made: '2026-12-25T04:30Z' }; calls.length = 0; await W.freshWatch(env, Date.parse('2026-12-26T12:00:00Z'));
+  assert.ok(/Не все материалы свежие/.test(calls.find(c => c.m === 'sendMessage').body.text));
 });
