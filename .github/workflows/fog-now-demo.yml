@@ -22,6 +22,7 @@ jobs:
           python -u tools/fog/fog_data.py data --start "$S"
           python -u tools/fog/models.py data --start "$S" || true
           python -u tools/fog/fog_now.py out --data data --stills
+          python -u tools/fog/fog_cine.py out --data data
           python3 tools/ci/check_mp4.py out/fog_now_uz.mp4 || true
           cp data/now.json data/fog_meta.json out/; cp data/models.json out/ 2>/dev/null || true
       - run: |
