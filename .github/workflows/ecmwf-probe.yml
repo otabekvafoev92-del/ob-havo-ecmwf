@@ -1,22 +1,13 @@
-name: 'ECMWF probe · TEST helper — a small real 0.25° sample for the control frame'
-# TEST helper on osmon-v6: the newest complete 0.25° run, steps 0–12, global → branch «world-npz-test» (never a live branch). Restore before merge.
+name: ECMWF · open data probe (0.1°)
+# Which parameters the 0.1° files carry at step 0 and later (sfc and pl). Read-only.
 on: {workflow_dispatch: {}}
-permissions: {contents: write}
 jobs:
-  sample:
+  probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
-      - run: pip install -q numpy eccodes requests
-      - id: chk
-        env: {FORCE: 'yes'}
-        run: python3 -u tools/radar/live.py check_world "$GITHUB_OUTPUT"
       - run: |
-          mkdir -p o && python3 -u tools/radar/fetch.py o/g.npz --run ${{ steps.chk.outputs.run }} --res 0p25 --box=-180,-90,180,90 --maxstep 12 --every 6
-          ls -la o
-          cd o && git init -q && git checkout -q -b world-npz-test && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "sample ${{ steps.chk.outputs.run }}"
-          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" world-npz-test
+          D=$(date -u -d '-12 hours' +%Y%m%d)
+          for st in 0 3 144; do for k in sfc pl; do
+            u="https://data.ecmwf.int/forecasts/$D/00z/ifs/0p1/oper/${D}000000-${st}h-oper-fc-$k.index"
+            echo "== $st $k"; curl -sSL "$u" | python3 -c "import json,sys; print(sorted({(j['param'],j.get('levelist','')) for j in map(json.loads,filter(str.strip,sys.stdin))}))"
+          done; done

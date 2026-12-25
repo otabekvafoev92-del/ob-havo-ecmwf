@@ -33,13 +33,13 @@ STATUS=$(head -1 "$W/report"); echo "restore check: $STATUS · integrity $IC · 
 gzip -9 -c "$W/db.sql" > "$W/osmon.sql.gz"; SZ=$(stat -c %s "$W/osmon.sql.gz")
 split -b 49M -d -a 2 "$W/osmon.sql.gz" "$W/part_"; N=$(ls "$W"/part_* | wc -l); i=0; sent=0; STAMP=$(TZ=Asia/Tashkent date +%Y-%m-%d_%H-%M)
 for f in "$W"/part_*; do i=$((i + 1)); name="osmon_db_${STAMP}.sql.gz"; [ "$N" -gt 1 ] && name="osmon_db_${STAMP}.sql.gz.part$i"
-  r=$(curl -sS "https://api.telegram.org/bot$TGT/sendDocument" --form-string "chat_id=$CHAT" --form-string "caption=💾 Часть $i из $N · $(( $(stat -c %s "$f") / 1000000 )) МБ" -F "document=@$f;filename=$name")
+  r=$(curl -sS "https://api.telegram.org/bot$TGT/sendDocument" --form-string "chat_id=$CHAT" --form-string "caption=💾 Часть $i из $N · $(( $(stat -c %s "$f") / 1048576 )) МБ" -F "document=@$f;filename=$name")
   echo "$r" | grep -q '"ok":true' && sent=$((sent + 1)) || echo "::warning::part $i was not accepted: $(echo "$r" | head -c 160)"
 done
 JOIN=$([ "$N" -gt 1 ] && echo $'\n<i>Части склеиваются: cat osmon_db_*.part* &gt; osmon_db.sql.gz</i>' || true)
 tg "💾 <b>Резервная копия базы osmon</b> · $(TZ=Asia/Tashkent date '+%d.%m.%Y %H:%M') (Ташкент)
 Способ: официальная выгрузка Cloudflare D1 (SQL) · $((T1 - T0)) с
-Файлов: $sent из $N · $((SZ / 1000000)) МБ (сжато)
+Файлов: $sent из $N · $((SZ / 1048576)) МБ (сжато)
 Проверка восстановления: $([ "$STATUS" = OK ] && echo '✓ копия развёрнута во временную базу, целостность ok, все строки на месте' || echo "✗ расхождение (целостность: $IC)")$JOIN
 
 $(tail -n +2 "$W/report")"
