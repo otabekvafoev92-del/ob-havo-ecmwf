@@ -43,7 +43,7 @@ test('all 9 films, for Uzbek and Russian users alike: the right file, streaming,
     calls.length = 0; await onCallback(env, cb(`v:${L}:uz:${l}:${per}`));
     const v = vid(); assert.ok(v, `${L} ${l} ${per}`); assert.ok(v.body.video.startsWith(url + '?v=2026-12-24T00:00Z_2026-12-24T09:41Z') || (L === 'ru' && /^F\d+$/.test(v.body.video)));   // ru reuses the Uzbek film's Telegram copy
     assert.equal(v.body.supports_streaming, true); assert.equal(v.body.reply_markup.inline_keyboard[0][0].callback_data, `l:${L}:uz:${l}`);
-    assert.ok(v.body.caption.includes(L === 'uz' ? 'hisob 24-dekabr 00 UTC' : 'прогон 24 декабря 00 UTC') && v.body.caption.includes('ECMWF IFS 0,1°'), v.body.caption);
+    assert.ok(!/hisob \d|прогон \d/.test(v.body.caption) && v.body.caption.includes('ECMWF IFS 0,1°'), v.body.caption);   // the run: admin panel only (25.12.2026)
     assert.ok(!/undefined|NaN/.test(v.body.caption));
   }
 });
@@ -53,21 +53,21 @@ test('the cache: the same run → Telegram\'s copy (no download); a new run → 
   calls.length = 0; await onCallback(env, cb('v:uz:uz:precip:7d')); const v1 = vid().body.video, f1 = v1.startsWith('http') ? fid : v1;   // downloaded now or earlier
   calls.length = 0; await onCallback(env, cb('v:uz:uz:precip:7d')); assert.equal(vid().body.video, f1);
   meta = M2; calls.length = 0; await onCallback(env, cb('v:uz:uz:precip:7d'));
-  assert.ok(vid().body.video.startsWith(url + '?v=2026-12-24T12:00Z')); assert.ok(vid().body.caption.includes('hisob 24-dekabr 12 UTC'));
+  assert.ok(vid().body.video.startsWith(url + '?v=2026-12-24T12:00Z')); assert.ok(!/hisob \d/.test(vid().body.caption));
   const f2 = fid; assert.notEqual(f2, f1);
   calls.length = 0; await onCallback(env, cb('v:uz:uz:precip:7d')); assert.equal(vid().body.video, f2);
 });
 
 test('a failed rebuild: the last correct films stay, with their own run; no film at all → the «not ready» note', async () => {
   meta = M1; have = new Set([FILES.film('cloud', '14d')]); calls.length = 0; await onCallback(env, cb('v:ru:uz:cloud:14d'));
-  assert.ok(vid().body.caption.includes('прогон 24 декабря 00 UTC'));
+  assert.ok(!/прогон \d/.test(vid().body.caption));
   have = new Set(); meta = null; calls.length = 0; await onCallback(env, cb('v:ru:uz:temp:72h'));
   assert.ok(!vid()); assert.equal(calls.at(-1).body.text, T.ru.none);
 });
 
 test('captions in both languages', () => {
-  assert.equal(filmCaption('uz', 'cloud', '14d', M1), '<b>🇺🇿 O‘zbekiston · Bulutlilik · 14 kunlik prognoz</b>\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 00 UTC</i>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot');
-  assert.equal(filmCaption('ru', 'temp', '72h', { ...M2, res: '0p25' }), '<b>🇺🇿 Узбекистан · Температура · Прогноз на 72 часа</b>\n<i>ECMWF IFS 0,25° · прогон 24 декабря 12 UTC</i>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot');
+  assert.equal(filmCaption('uz', 'cloud', '14d', M1), '<b>🇺🇿 O‘zbekiston · Bulutlilik · 14 kunlik prognoz</b>\n<i>ECMWF IFS 0,1°</i>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot');
+  assert.equal(filmCaption('ru', 'temp', '72h', { ...M2, res: '0p25' }), '<b>🇺🇿 Узбекистан · Температура · Прогноз на 72 часа</b>\n<i>ECMWF IFS 0,25°</i>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot');
 });
 
 test('the schedule: after each 00 / 12 UTC run; one dataset; nothing replaced unless all 9 films pass', () => {
@@ -91,7 +91,7 @@ test('the channel: the daily plan in order, once, Uzbek film, caption uz then ru
     days: { '2026-12-25': [-6, 3], '2026-12-26': [-3, 4], '2026-12-27': [-5, 9] }, change: { day: '2026-12-27', dmax: 5 }, frost_first: '2026-12-25T00:00Z', snow_share: 0.7, wettest: ['2026-12-26', 2.4] };
   const M = { run: '2026-12-24T12:00Z', res: '0p1', made: '2026-12-24T21:30Z', films: ['temp', 'precip', 'cloud'].map(k => ({ kind: k, per: '72h', sum: { ...S, kind: k } })) };
   const ct = postCaption('uz', 'temp', '72h', M), cp = postCaption('uz', 'precip', '72h', M), cc = postCaption('uz', 'cloud', '72h', M);
-  for (const c of [ct, cp, cc]) { assert.ok(tgLen(c) <= 1024, tgLen(c)); assert.ok(c.indexOf('O‘zbekiston') < c.indexOf('Узбекистан')); assert.ok(c.includes('<blockquote>') && c.includes('hisob 24-dekabr 12 UTC') && c.includes('прогон 24 декабря 12 UTC') && c.includes('@osmon_obhavo')); }
+  for (const c of [ct, cp, cc]) { assert.ok(tgLen(c) <= 1024, tgLen(c)); assert.ok(c.indexOf('O‘zbekiston') < c.indexOf('Узбекистан')); assert.ok(c.includes('<blockquote>') && !/hisob \d|прогон \d/.test(c) && c.includes('@osmon_obhavo')); }
   assert.ok(ct.includes('Eng sovuq shimolda: <b>−12°C</b>') && ct.includes('Холоднее всего на севере: до <b>−12°C</b>') && ct.includes('25–27-dekabr, 2026-yil'));
   assert.ok(cp.includes('Farg‘ona vodiysida: <b>6,1 mm</b>') && cp.includes('asosan qor')); assert.ok(cc.includes('o‘rtacha <b>80%</b>'));
   assert.notEqual(ct.split('\n')[2], cp.split('\n')[2]);   // no two forecasts with the same text
@@ -244,4 +244,9 @@ test('audit 25.12: the previous version\'s posts are updated in place too; a set
   meta = { run: '2026-12-31T12:00Z', res: '0p1', made: '2027-01-01T03:00Z', films: ['cloud', 'temp', 'precip'].map(k => ({ kind: k, per: '72h' })) }; calls.length = 0;
   assert.match(await W.postFilms(env, at2('09:00')), /waiting/); assert.ok(!calls.some(c => c.m === 'sendVideo'));
   assert.equal(await W.postFilms(env, at2('13:01')), 'uz_cloud: technical note'); assert.ok(!calls.some(c => c.m === 'sendVideo'));
+});
+
+test('the run is not shown under posts (admin panel only): a caption built before is cleaned', async () => {
+  const { noRun } = await import('../worker.js');
+  assert.equal(noRun('🌧 <b>X</b>\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n…\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>'), '🌧 <b>X</b>\n<i>ECMWF IFS 0,1°</i>\n…\n<i>ECMWF IFS 0,1°</i>');
 });

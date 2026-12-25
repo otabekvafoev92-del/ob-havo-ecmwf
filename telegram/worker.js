@@ -265,14 +265,14 @@ export function filmCaption(L, layer, per, M) {
   const r = Date.parse(M.run), d = new Date(r), res = M.res === '0p25' ? '0,25°' : '0,1°';
   const run = L === 'ru' ? `прогон ${d.getUTCDate()} ${DATE.ru[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, '0')} UTC`
     : `hisob ${d.getUTCDate()}-${DATE.uz[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, '0')} UTC`;
-  return `${head}\n<i>ECMWF IFS ${res} · ${run}</i>\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}`;
+  void run; return `${head}\n<i>ECMWF IFS ${res}</i>\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}`;
 }
 // the bot's reply under a film: the full text written at the build from the film's own data, in the user's language only
 // (video.json films[].captions[L], checked at the build); a set built before that, or a text that failed its check, keeps the short caption
 export function botFilmText(L, M, layer, per, short, now = Date.now()) {
   const f = M && (M.films || []).find(x => x.kind === layer && x.per === per);
-  let c = f && f.captions && f.captions[L] && !((f.captions_problems || {})[L] || []).length ? f.captions[L] : short;
-  if (c !== short && M.run && now - Date.parse(M.run) > 24 * 3600e3) {
+  let c = noRun(f && f.captions && f.captions[L] && !((f.captions_problems || {})[L] || []).length ? f.captions[L] : short);
+  if (c !== noRun(short) && M.run && now - Date.parse(M.run) > 24 * 3600e3) {
     const r = new Date(Date.parse(M.run)), h = String(r.getUTCHours()).padStart(2, '0');
     const n = L === 'ru' ? `\n\n<i>⏳ Новый прогон ECMWF задерживается: использован прогон ${r.getUTCDate()} ${DATE.ru[r.getUTCMonth()]} ${h} UTC</i>` : `\n\n<i>⏳ Yangi ECMWF hisobi kechikmoqda: ${r.getUTCDate()}-${DATE.uz[r.getUTCMonth()]} ${h} UTC hisobi ishlatildi</i>`;
     if (tgLen(c + n) <= 1024) c += n;
@@ -288,11 +288,11 @@ export async function sendFilm(env, chat, L, terr, layer, per) {
   }
   const M = await getJson(FILES.wmeta(terr)), X = T[L];
   const head = `<b>${X.terr[terr]} · ${X.wlayer[layer].replace(/^\S+\s/, '')} · ${X.per['7d'].replace('🎬 ', '')}</b>`;
-  const short = M && M.run ? `${head}\n<i>ECMWF IFS 0,25° · ${L === 'ru' ? 'прогон' : 'hisob'} ${tash(M.run)}</i>\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}` : `${head}\n<i>${X.src}</i>`;
+  const short = M && M.run ? `${head}\n<i>ECMWF IFS 0,25°</i>\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}` : `${head}\n<i>${X.src}</i>`;
   return media(env, chat, L, 'video', FILES.wfilm(terr, layer, L), botFilmText(L, M, layer, '7d', short), `t:${L}:${terr}`, M ? `${M.run}_${M.made}` : undefined);
 }
 const fogCap = (L, M) => `<b>${T[L].terr.uz} · ${L === 'uz' ? 'Tuman va ko‘rinish' : 'Туман и видимость'}</b>\n<i>${L === 'uz' ? 'Ko‘rinish — model ma’lumotlari bo‘yicha diagnostik baho, kuzatuv emas' : 'Видимость — диагностическая оценка по данным модели, не наблюдения'}</i>` +
-  (M && M.run ? `\n<i>ECMWF IFS ${M.res === '0p25' ? '0,25°' : '0,1°'} · ${L === 'ru' ? 'прогон' : 'hisob'} ${tash(M.run)}</i>` : '') + `\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}`;
+  (M && M.run ? `\n<i>ECMWF IFS ${M.res === '0p25' ? '0,25°' : '0,1°'}</i>` : '') + `\n📣 @${CHAN_USER} · 🤖 @${BOT_USER}`;
 async function media(env, chat, L, kind, url, caption, back, ver) {
   const X = T[L], kb = { inline_keyboard: [nav(L, back)] }, m = kind === 'photo' ? 'sendPhoto' : 'sendVideo', extra = kind === 'video' ? { supports_streaming: true } : {};
   ver = ver || String(Math.floor(Date.now() / 1800e3));
@@ -610,7 +610,7 @@ function spanOf(S, L) {
 function capLang(L, terr, layer, per, S, M, full = true) {
   const r = new Date(Date.parse(M.run)), hh = String(r.getUTCHours()).padStart(2, '0'), res = M.res === '0p25' ? '0,25°' : '0,1°';
   const head = L === 'uz' ? `${FILM_ICON[layer]} <b>${TERR_N.uz[terr]} — ${PER_UZ[per]} ${FILM_NAME.uz[layer]} prognozi</b>` : `${FILM_ICON[layer]} <b>${TERR_N.ru[terr]} — прогноз ${FILM_NAME.ru[layer]} ${PER_RU[per]}</b>`;
-  const src = L === 'uz' ? `🌐 Manba: ECMWF IFS ${res} · hisob ${r.getUTCDate()}-${DATE.uz[r.getUTCMonth()]} ${hh} UTC` : `🌐 Источник: ECMWF IFS ${res} · прогон ${r.getUTCDate()} ${DATE.ru[r.getUTCMonth()]} ${hh} UTC`;
+  void hh; const src = L === 'uz' ? `🌐 Manba: ECMWF IFS ${res}` : `🌐 Источник: ECMWF IFS ${res}`;
   const out = [head, `📅 ${spanOf(S, L)}`]; let main = '', rows = [], note = '';
   const G = S.groups || {}, gs = GORDER.filter(g => G[g]);
   if (terr === 'uz' && gs.length) {
@@ -663,8 +663,10 @@ export function postButtons(P) {
 export const MAX_RUN_AGE = 60;   // h: the last correct set is used while its run is at most 60 h old (00/12 runs reach 360 h; the films restart at the current hour)
 // the post's text: the one written at the build from the film's own data (tools/radar/texts.py) when it passed its checks, else the bot's own;
 // a run older than 24 h is said plainly (never presented as new)
+// the run's date and hour are not shown under posts — they stay in the admin panel (the owner, 25.12.2026); a caption built before that is cleaned
+export const noRun = c => String(c || '').replace(/ · (hisob|прогон) \d{1,2}[- ][^\s<·]+ \d{2} UTC/g, '');
 export function filmText(P, M, film, now = Date.now()) {
-  let c = film && film.caption && !(film.text_problems || []).length ? film.caption : postCaption(P.terr, P.layer, P.per, M);
+  let c = noRun(film && film.caption && !(film.text_problems || []).length ? film.caption : postCaption(P.terr, P.layer, P.per, M));
   if (now - Date.parse(M.run) > 24 * 3600e3) {
     const r = new Date(Date.parse(M.run)), n = `\n\n<i>⏳ Yangi ECMWF hisobi kechikmoqda: ${r.getUTCDate()}-${DATE.uz[r.getUTCMonth()]} ${String(r.getUTCHours()).padStart(2, '0')} UTC hisobi ishlatildi · Новый прогон ECMWF задерживается: использован прогон ${r.getUTCDate()} ${DATE.ru[r.getUTCMonth()]} ${String(r.getUTCHours()).padStart(2, '0')} UTC</i>`;
     if (tgLen(c + n) <= 1024) c += n;

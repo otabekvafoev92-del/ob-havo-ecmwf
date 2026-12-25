@@ -254,7 +254,7 @@ def lang(F, L, tier=0):
     title = f"{ic} <b>{headline(F, L)}</b>"
     sub = f"<b>{TERR[L][F['terr']]}</b> · {PER[L][F['per']]} · {span(F['first'], F['last'], L)}" + ((' · <i>7-kundan keyin noaniqlik yuqori</i>' if L == 'uz' else ' · <i>после 7-го дня неопределённость выше</i>') if F['per'] == '14d' else '')
     q, rows, note = body(F, L)
-    src = (f"<i>ECMWF IFS {res} · hisob {day(run.date(), 'uz')} {run:%H} UTC</i>" if L == 'uz' else f"<i>ECMWF IFS {res} · прогон {day(run.date(), 'ru')} {run:%H} UTC</i>")
+    src = f"<i>ECMWF IFS {res}</i>"   # the run's date and hour stay in the admin panel, not under the post (the owner, 25.12.2026)
     out = [title, sub]
     if q: out.append(f'<blockquote>{q}</blockquote>')
     if tier == 0: out += rows
@@ -290,7 +290,7 @@ def check(F, cap):
     for tag in ('b', 'i', 'blockquote'):
         if cap.count(f'<{tag}>') != cap.count(f'</{tag}>'): bad.append(f'unbalanced <{tag}>')
     run = dt.datetime.fromisoformat(F['run'].replace('Z', ''))
-    if f"{run:%H} UTC" not in cap: bad.append('run hour missing')
+    if re.search(r'(hisob|прогон) \d', cap): bad.append('the run is under the post (admin panel only)')
     if not re.search(r'(cyclon|циклон|антициклон|фронт|front|havo massa|воздушн\w+ масс)', cap, re.I) is None: bad.append('a cause the data do not show')
     nums = set()
     def walk(x):
