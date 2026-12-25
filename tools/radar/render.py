@@ -58,6 +58,7 @@ TERR, ZOOM, CLASS_LINES, INSET = 'uz', 2, True, None
 TEMP_RANGE = (-40, 40)                                                                 # the legend's shown part (world / Europe / Asia: −60…+50)                         # the territory (tools/world/terr.py swaps it in)
 PTYPE = {'frz': (3, 12)}                                                               # freezing rain from ptype; snow / rain from sf / tp
 HATCH = {'snow': '..', 'mix': '//', 'frz': 'xx', 'tstm': '+'}
+CH_TEND = {}   # where the chart's title ends, per language (drawn once)
 TX0, TX1, CH_Y0, CH_Y1 = 118, W - 56, 932, 1012                                        # the chart's plot area (px); y axis left of TX0
 HDR_H, FOOT_Y = 118, 810                                                               # header card bottom, footer card top
 TLEV, THEX = _tpal()
@@ -401,7 +402,8 @@ class Chart:
             yy = self.y(v); c.set_source_rgba(0.55, 0.62, 0.70, 0.35 if v else 0.8); c.set_line_width(1); c.move_to(TX0, yy); c.line_to(TX1, yy); c.stroke()
             lab = (('+' if v > 0 else '−' if v < 0 else '') + f'{abs(v):g}') if self.kind == 'temp' else num(round(v, 2)) if self.kind in ('precip', 'fog') else f'{v:g}'
             text(lab, TX0 - 8, yy + 5, 14, SUB, True, 'r')
-        if self.kind in ('temp', 'fog'): text('· ' + (X['vals'] if self.kind == 'temp' else X['vals_f']), 56 + self.tw0 + 10, CH_Y0 - 12, 14, SUB, False)
+        CH_TEND[L] = 56 + self.tw0
+        if self.kind in ('temp', 'fog'): CH_TEND[L] = 56 + self.tw0 + 10 + text('· ' + (X['vals'] if self.kind == 'temp' else X['vals_f']), 56 + self.tw0 + 10, CH_Y0 - 12, 14, SUB, False)
         if self.kind == 'temp' and self.lo < 0 < self.hi:
             c.set_source_rgb(0.08, 0.14, 0.23); c.set_line_width(1.4); c.set_dash([5, 4]); c.move_to(TX0, self.y(0)); c.line_to(TX1, self.y(0)); c.stroke(); c.set_dash([])
         d = (self.t0 + dt.timedelta(hours=5)).date() + dt.timedelta(days=1)   # the day lines and full dates
@@ -802,7 +804,10 @@ def render_frame(job):
         vs = (('+' if round(val, 1) > 0 else '−' if round(val, 1) < 0 else '') + f'{abs(val):.1f}'.replace('.', ',') + ' °C') if C['kind'] == 'temp' else \
              (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['mm']) if C['kind'] == 'precip' else \
              (f'{val:.0f} %') if C['kind'] == 'fog' else f'{val:.0f} %'
-        tg = pill(f"{when:%H:%M} · {vs}", dark=True, size=16); paste(im, tg, min(max(x - tg.shape[1] // 2, TX0), TX1 - tg.shape[1]), CH_Y0 - tg.shape[0] - 4)
+        tg = pill(f"{when:%H:%M} · {vs}", dark=True, size=16); px_ = min(max(x - tg.shape[1] // 2, TX0), TX1 - tg.shape[1])
+        # the world films (the owner, 25.12.2026): the marker's tag never covers the chart's title — over the title it goes just inside the plot
+        py_ = CH_Y0 + 4 if (TERR != 'uz' and px_ < CH_TEND.get(L, 0) + 8) else CH_Y0 - tg.shape[0] - 4
+        paste(im, tg, px_, py_)
         out.append(im)
     return out
 

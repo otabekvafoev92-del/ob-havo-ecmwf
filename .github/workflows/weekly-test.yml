@@ -1,26 +1,38 @@
-name: Weekly maps · TEST (no bot, no posts)
-# 22.12.2026, stage 1 of the owner's brief «недельный прогноз»: four test pictures (temperature and precipitation, Uzbek and Russian) and the
-# analytical comment for the CURRENT calendar week, from ECMWF IFS open data (2t, tp). Kept on the "weekly-test" branch for the owner's approval.
-# Nothing goes to the bot or the channel at this stage.
+name: 'Weekly maps · TEST — helper, the world film chain (forced)'
+# TEST helper on osmon-v6 (restore from main before the merge): the world.yml chain → branch «world-test-out», never the live branch.
+run-name: "${{ github.workflow }} · ${{ github.event_name }} · attempt ${{ inputs.attempt || '1' }}"
+# 18 films (3 territories × temperature / precipitation / cloud × uz, ru) from ONE global ECMWF IFS 0.25° run → branch «world-live».
+# Built only for a newer run; published only when all 18 pass tools/radar/live.py validate_world (else the last correct set stays).
 on:
   workflow_dispatch:
     inputs:
-      week: {description: 'current or next', type: choice, options: [current, next], default: current}
-permissions: {contents: write}
-concurrency: {group: weekly-test, cancel-in-progress: true}
+      attempt: {description: 'automatic retry number (set by the workflow itself)', default: '1'}
+      force: {description: 'build even if the run is already published (yes/no)', default: 'no'}
+permissions: {contents: write, actions: write}
+concurrency: {group: world-test, cancel-in-progress: false}
 jobs:
-  maps:
+  films:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: |
-          (sudo apt-get update -qq >/dev/null || true); sudo apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null
-          pip install -q eccodes numpy requests scipy matplotlib shapely pyproj
-          python -u tools/weekly/weekly.py out ${{ inputs.week }}
-          B=weekly-test; [ "${{ inputs.week }}" = next ] && B=weekly-test-next
-          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-          cd out && git init -q && git checkout -q -b $B && git add -A
-          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "weekly test $(date -u +%F' '%H:%M)" && git push -fq "$R" $B
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests
+      - id: chk
+        env: {FORCE: '${{ inputs.force }}'}
+        run: python3 -u tools/radar/live.py check_world "$GITHUB_OUTPUT"
+      - if: steps.chk.outputs.new == 'yes'
+        run: |
+          bash tools/ci/deps.sh fonts-inter ffmpeg jq
+          bash tools/ci/pydeps.sh cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
+          git fetch -q origin world-geo && mkdir -p tools/world/geo && git archive origin/world-geo | tar -x -C tools/world/geo
+          python3 -u tools/radar/fetch.py /tmp/g.npz --run ${{ steps.chk.outputs.run }} --res 0p25 --box=-180,-90,180,90 --maxstep 192 --every 6   # one global dataset
+          for t in world europe asia; do python3 -u tools/radar/render.py /tmp/g.npz out --terr $t --layers temp,precip,cloud --periods 7d --langs uz,ru --workers 4; done
+          python3 -u tools/radar/live.py assemble_world out   # all 18 films of one run checked: any failure → nothing replaced, retried
+      - if: steps.chk.outputs.new == 'yes'
+        run: |
+          for t in world europe asia; do mkdir -p keep/$t && cp out/$t/check/*_0240.png keep/$t/ 2>/dev/null; done; rm -rf out/*/check; for t in world europe asia; do cp keep/$t/*.png out/$t/ 2>/dev/null || true; done
+          cd out && git init -q && git checkout -q -b world-test-out && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "world films (test) $(jq -r .run world/video.json)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" world-test-out
