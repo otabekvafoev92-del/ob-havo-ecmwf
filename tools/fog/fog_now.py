@@ -273,7 +273,7 @@ def caption(J, FC, L):
             a, b = now + dt.timedelta(hours=hrs[0]), now + dt.timedelta(hours=hrs[-1])
             items.append(f"{pts[pid][L]} — {a:%H}–{b:%H}:00, {RISK[lv][1 if L == 'uz' else 2]} ({nf}/{n})")
         fc += '; '.join(items) + '.'
-    else: fc += ('kamida ikki model tuman ko‘rsatmayapti.' if L == 'uz' else 'ни в одной точке туман не дают хотя бы две модели.')
+    else: fc += ('modellar tuman kutmayapti (hech bir nuqtada ikki model birga tuman ko‘rsatmaydi).' if L == 'uz' else 'модели туман не ждут (ни в одной точке его не дают хотя бы две модели).')
     miss = [pts[pid][L] for pid, rows in FC.items() if '0' in pts[pid]['obs'] and (pts[pid]['obs']['0']['kind'] in ('fog', 'mist') or (pts[pid]['obs']['0']['vis'] or 1e9) < 2000)
             and all((rows[k]['level'] or 0) < 2 for k in range(1, 7))]
     if miss:
