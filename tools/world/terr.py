@@ -236,14 +236,16 @@ def _place(G, ax, M, pts, boxes, want_values, halo, lw_line=1.2):
         # a crowded label moves OUT of its cluster (away from the neighbours within 120 px), so leader lines fan out instead of crossing
         nb = [(qx, qy) for qx, qy in must if 0 < math.hypot(qx - px, qy - py) < 120]
         ox, oy = (px - sum(q[0] for q in nb) / len(nb), py - sum(q[1] for q in nb) / len(nb)) if nb else (0.0, 0.0)
-        uzc = key in CA_UZ_VALUES
+        uzc = key in CA_UZ_VALUES; bare = bool(R) and uzc and not nm   # a gold dot with only its value next to it
         wt = ('bold' if uzc else 'medium' if kind != 'city' else 'normal') if R else ('bold' if kind in ('value', 'centre', 'cap') else 'semibold')
         fp = FontProperties(family='Inter', weight=wt, size=fs)
-        ta_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72; th_ = fs * 100 / 72 * 0.78
-        tw_ = max(ta_, TextPath((0, 0), ALT.get(key, nm), prop=fp).get_extents().width * 100 / 72)   # the wider of the two languages: the same layout in UZ and RU
-        vw = ((54 if M.rect else 54) if (mine and want_values) else 0)
+        ta_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72 if nm else 0.0; th_ = fs * 100 / 72 * 0.78
+        tw_ = max(ta_, TextPath((0, 0), ALT.get(key, nm), prop=fp).get_extents().width * 100 / 72) if nm else 0.0   # the wider of the two languages: the same layout in UZ and RU
+        if not nm: ta_ = 0.0
+        vw = ((74 if want_values == 'mm' else 54) if (mine and want_values) else 0)
         best = None; cands = []
-        if R and key in CA_PLACE:   # by hand (the panel's Uzbek centres)
+        if bare and not (mine and want_values): continue   # no value in this film (cloud): the gold dot alone (drawn below with the others)
+        if R and key in CA_PLACE and not bare:   # by hand (Tashkent in the panel)
             dx, dy, ha = CA_PLACE[key]; w_ = tw_ + vw; x0 = px + dx - (w_ if ha == 'right' else w_ / 2 if ha == 'center' else 0); yc = py + dy
             best = (dx, dy, x0, yc, (x0 - 2, yc - th_ / 2 - 2, x0 + w_ + 3, yc + th_ / 2 + 2), ha)
         for k_ in ([] if best else (1.0, 1.7, 2.5, 3.4, 4.3, 5.4, 6.6)):   # a crowded label moves out along a leader line (Fergana valley, the Benelux)
@@ -265,14 +267,18 @@ def _place(G, ax, M, pts, boxes, want_values, halo, lw_line=1.2):
         dx, dy, x0, yc, b, ha = best; boxes.append(b); x0 += (tw_ - ta_) if ha == 'right' else (tw_ - ta_) / 2 if ha == 'center' else 0; tw_ = ta_
         if abs(dx) + abs(dy) > 26: segs.append(leader(px, py, b))
         if kind == 'cap': ax.plot(x, y, 's', ms=4.6, mfc='#14233A', mec='white', mew=1.0, zorder=5.6)
+        elif R and uzc: ax.plot(x, y, 'o', ms=9.5 if key == 'tc' else 7.5, mfc=G['GOLD'], mec='#0B1A2C', mew=1.3, zorder=6)   # Uzbekistan's centres: gold (25.12.2026)
         elif kind in ('value', 'centre'): ax.plot(x, y, 'o', ms=7 if kind == 'value' else 6.5, mfc='#D7263D', mec='white', mew=1.6, zorder=6)
         else: ax.plot(x, y, 'o', ms=4.2, mfc='#5A6B7C', mec='white', mew=1.0, zorder=5)
         if abs(dx) + abs(dy) > 26:
             ex = min(max(px, b[0]), b[2]); ey = min(max(py, b[1]), b[3]); d_ = max(1e-6, math.hypot(ex - px, ey - py))
             sx, sy = px + (ex - px) * 5 / d_, py + (ey - py) * 5 / d_
             ax.plot([M.X0 + sx * M.s, M.X0 + ex * M.s], [M.Y1 - sy * M.s, M.Y1 - ey * M.s], color=INK_C, lw=lw_line, zorder=5.5, path_effects=[pe.withStroke(linewidth=3, foreground='white')])
-        ax.text(M.X0 + x0 * M.s, M.Y1 - yc * M.s, nm, fontproperties=fp, color=(INK_C if (uzc or not R) else '#33475C') if kind != 'city' else GREY, path_effects=halo, zorder=7, ha='left', va='center')
-        if mine and want_values: vpos[key] = (int(x0 + tw_ + 6), int(yc))
+        if nm: ax.text(M.X0 + x0 * M.s, M.Y1 - yc * M.s, nm, fontproperties=fp, color=(INK_C if (uzc or not R) else '#33475C') if kind != 'city' else GREY, path_effects=halo, zorder=7, ha='left', va='center')
+        if mine and want_values: vpos[key] = (int(x0 + tw_ + 6), int(yc)) if nm else (int(x0), int(yc))
+    # the gold dots of the centres that carry no value in this film (cloud)
+    for nm, x, y, px, py, kind, key, fs in pts:
+        if R and key in CA_UZ_VALUES and not nm and not (kind == 'value' and want_values): ax.plot(x, y, 'o', ms=7.5, mfc=G['GOLD'], mec='#0B1A2C', mew=1.3, zorder=6)
     return vpos
 
 
@@ -323,7 +329,8 @@ def overlay(G, M, name, L, want_values=False):
     for k, lo, la, uz, ru in centres:
         x, y = M.p(lo, la); px, py = (x - M.X0) / M.s, (M.Y1 - y) / M.s
         kk = ('value' if want_values else 'centre') if k in CA_UZ_VALUES else 'centre'
-        pts.append((uz if L == 'uz' else ru, x, y, px, py, kk, k, 13.5)); seen.add((lo, la)); ALT[k] = ru if L == 'uz' else uz
+        nm_ = (uz if L == 'uz' else ru) if k == 'tc' else ''   # the owner, 25.12.2026 18:49: only Tashkent is named; the others a gold dot and the value
+        pts.append((nm_, x, y, px, py, kk, k, 13.5)); seen.add((lo, la)); ALT[k] = (ru if L == 'uz' else uz) if k == 'tc' else ''
     nplain = [0]
     order = sorted(cities, key=lambda c: (not isv(c), c.get('wd', False), not c['cap'], -c['pop']))
     for c in order:
@@ -342,7 +349,7 @@ def overlay(G, M, name, L, want_values=False):
         if not isv(c) and not must_cap:
             if nplain[0] >= MAX_PLAIN[name]: continue
             nplain[0] += 1
-        seen.add((c['lon'], c['lat'])); kind = 'value' if (isv(c) and want_values) else 'centre' if isv(c) else 'cap' if must_cap else 'city'
+        seen.add((c['lon'], c['lat'])); kind = 'value' if (isv(c) and want_values is True) else 'centre' if isv(c) else 'cap' if must_cap else 'city'
         fs = 14.5 if kind in ('value', 'centre') else 12.5 if kind == 'cap' else (12 if c['cap'] else 11)
         if name == 'world' and kind == 'cap': fs = 11
         if name == 'ca': fs = 12 if kind in ('value', 'centre') else 11.5 if kind == 'cap' else 10.5

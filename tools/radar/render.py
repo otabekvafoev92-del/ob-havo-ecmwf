@@ -59,7 +59,8 @@ TEMP_RANGE = (-40, 40)                                                          
 PTYPE = {'frz': (3, 12)}                                                               # freezing rain from ptype; snow / rain from sf / tp
 HATCH = {'snow': '..', 'mix': '//', 'frz': 'xx', 'tstm': '+'}
 CH_TEND = {}   # where the chart's title ends, per language (drawn once)
-TX0, TX1, CH_Y0, CH_Y1 = 118, W - 56, 932, 1012                                        # the chart's plot area (px); y axis left of TX0
+TX0, TX1, CH_Y0, CH_Y1 = 118, W - 56, 932, 1012
+TL_Y = 960                                                                              # the world films' time line (no chart)
 HDR_H, FOOT_Y = 118, 810                                                               # header card bottom, footer card top
 TLEV, THEX = _tpal()
 PER = {'48h': dict(dt=3, n=16, hold=23.0 / 15), '72h': dict(dt=3, n=24, hold=1.0), '7d': dict(dt=3, n=56, hold=29.7 / 55), '14d': dict(dt=3, n=112, hold=44.0 / 111)}   # every film in 3-hour steps (the owner, 24.12.2026)
@@ -309,6 +310,10 @@ def over(dst, rgba, premult):
 def hexrgb(h): return tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
 
 
+def cairo_round():
+    import cairocffi as cairo; return cairo.LINE_CAP_ROUND
+
+
 def _ctx_text(c):
     import cairocffi as cairo
     def text(s, x, y, size, col, bold=False, align='l'):
@@ -391,6 +396,15 @@ class Chart:
     def draw(self, c, L):
         import render_arctic as A
         text = _ctx_text(c); X = T[L]; INK, SUB = A.INK, A.SUB
+        if TERR != 'uz':   # world / Europe / Asia (the owner, 25.12.2026 18:49): no chart — only the time moving and the dates under it
+            yc = TL_Y; c.set_source_rgba(0.55, 0.62, 0.70, 0.35); c.set_line_width(6); c.set_line_cap(cairo_round()); c.move_to(TX0, yc); c.line_to(TX1, yc); c.stroke()
+            d = (self.t0 + dt.timedelta(hours=5)).date() + dt.timedelta(days=1)
+            while True:
+                tt = dt.datetime.combine(d, dt.time(0)) - dt.timedelta(hours=5)
+                if tt >= self.t1: break
+                xx = self.x(tt); c.set_source_rgba(0.08, 0.14, 0.23, 0.75); c.rectangle(xx - 1, yc - 9, 2, 18); c.fill()
+                text(dname(d, L), xx, yc + 30, 15, SUB, True, 'c'); d += dt.timedelta(days=1)
+            return
         title = X['chart_t'] if self.kind == 'temp' else X['chart_p'] if self.kind == 'precip' else X['chart_f'] if self.kind == 'fog' else X['chart_c']
         self.tw0 = text(title, 56, CH_Y0 - 12, 16, INK, True)
         c.set_source_rgb(1, 1, 1); c.rectangle(TX0, CH_Y0, TX1 - TX0, CH_Y1 - CH_Y0); c.fill()
@@ -757,6 +771,11 @@ def merge(layers):
     return np.dstack([np.clip(rgb, 0, 255), np.clip(al * 255, 0, 255)]).astype(np.uint8)
 
 
+def mmtxt(v):
+    v = max(0.0, float(v))
+    return '0 mm' if v < 0.05 else (f'{v:.1f}'.replace('.', ',') + ' mm') if v < 10 else f'{v:.0f} mm'
+
+
 def cval(v):
     r = int(round(v)); return ('+' if r > 0 else '−' if r < 0 else '') + f'{abs(r)}°'
 
@@ -799,6 +818,15 @@ def render_frame(job):
             for ck, (px, py) in C['vpos'][L].items():
                 vv = C['cvals'][near].get(ck)
                 if vv is not None: tg = pill(cval(vv) if C['kind'] == 'temp' else vclass(vv, L), dark=False, size=14 if ck.startswith('ca:') else 17 if TERR == 'uz' else 15, signed=TERR != 'uz' and C['kind'] == 'temp'); paste(im, tg, px, py - tg.shape[0] // 2)
+        if C['kind'] == 'precip' and C.get('pvals') is not None:   # the panel's Uzbek centres: the interval's precipitation, mm (0 when dry) — 25.12.2026
+            for ck, (px, py) in C['vpos'][L].items():
+                vv = C['pvals'][kk].get(ck)
+                if vv is not None: tg = pill(mmtxt(vv), dark=False, size=14); paste(im, tg, px, py - tg.shape[0] // 2)
+        if TERR != 'uz':   # the world films: the time moving along the line, the time in a tag above it (no chart, no value)
+            cv2.line(im, (TX0, TL_Y), (x, TL_Y), (31, 95, 168), 6, cv2.LINE_AA)
+            cv2.circle(im, (x, TL_Y), 10, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(im, (x, TL_Y), 7, (20, 35, 58), -1, cv2.LINE_AA)
+            tg = pill(f"{when:%H:%M}", dark=True, size=16); px_ = min(max(x - tg.shape[1] // 2, TX0 - 20), TX1 + 20 - tg.shape[1]); paste(im, tg, px_, TL_Y - 16 - tg.shape[0])
+            out.append(im); continue
         cv2.line(im, (x, CH_Y0), (x, CH_Y1), (20, 35, 58), 2, cv2.LINE_AA)   # the marker: the same moment as the header and the map
         cv2.circle(im, (x, yv), 7, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(im, (x, yv), 5, (20, 35, 58), -1, cv2.LINE_AA)
         vs = (('+' if round(val, 1) > 0 else '−' if round(val, 1) < 0 else '') + f'{abs(val):.1f}'.replace('.', ',') + ' °C') if C['kind'] == 'temp' else \
@@ -842,6 +870,7 @@ def main():
     try: relief = relief_layer(M)
     except Exception as ex: relief = np.zeros((H, W, 4), np.uint8); print('relief not available:', repr(ex)[:120], flush=True)
     ovl = {L: overlay_layer(M, L) for L in langs}; ovl_t = {L: overlay_layer(M, L, want_values=True) for L in langs}
+    ovl_p = {L: overlay_layer(M, L, want_values='mm') for L in langs} if (a.terr != 'uz' and INSET is not None and 'precip' in a.layers) else None   # Asia: the panel's Uzbek mm
     steps = list(map(int, Dz['steps'])); UZm = uz_mask(Dz['lon'], Dz['lat'])
     UZall = UZm.copy()
     if a.terr == 'uz':   # the chart and the sound follow Tashkent (the owner, 24.12.2026): the grid cells within 0.12° of the city centre
@@ -851,6 +880,7 @@ def main():
         i = np.interp(la, lat, np.arange(len(lat))); j = np.interp(lo, lon, np.arange(len(lon))); i0, j0 = int(i), int(j); di, dj = i - i0, j - j0; q = f[i0:i0 + 2, j0:j0 + 2]
         return float(q[0, 0] * (1 - di) * (1 - dj) + q[0, 1] * (1 - di) * dj + q[1, 0] * di * (1 - dj) + q[1, 1] * di * dj)
     inset_ctx = None
+    UZK = {k_ for k_, *_ in (UZ_CENTRES if 'UZ_CENTRES' in globals() else CENTRES)}
     if INSET is not None:
         import profiles as PRF
         b_ = PRF.PROFILES['ca']['box']; xs_ = np.where((lon >= b_[0]) & (lon <= b_[2]))[0]; ys_ = np.where((lat >= b_[1]) & (lat <= b_[3]))[0]
@@ -925,12 +955,13 @@ def main():
                                   facts=FACTS, caption=CAP, text_problems=PROB, captions=CAPS, captions_problems=PROBS)); continue
             static = {}
             for L in langs:
-                ov = ovl_t[L][0] if kind in ('temp', 'fog') else ovl[L]
+                ov = ovl_t[L][0] if kind in ('temp', 'fog') else ovl_p[L][0] if (kind == 'precip' and ovl_p) else ovl[L]
                 static[L] = merge([(relief, False), (ov, False), (footer_img(L, kind, per, h, run, res, chart, TRANGE if kind == 'temp' else None), True)])
             cvals = [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F] if kind in ('temp', 'fog') else None
             CTX = dict(SF=SF if SF else None, F=F, FL=FL, types=TY, kind=kind, h=h, M=M, lon=lon, lat=lat, base=base, static=static, langs=langs, per=per,
                        frames=frames, t0=t0, t1=t1, unc_t=unc_t, chart=chart, anchors=[b for _, b in frames],
-                       vpos={L: ovl_t[L][1] for L in langs}, cvals=cvals, inset=inset_ctx, ip=[s_ in INTERP for s_ in ends])
+                       vpos={L: (ovl_p[L][1] if (kind == 'precip' and ovl_p) else ovl_t[L][1]) for L in langs}, cvals=cvals,
+                       pvals=[{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES if ck.startswith('ca:') and ck[3:] in UZK} for f in F] if (kind == 'precip' and ovl_p) else None, inset=inset_ctx, ip=[s_ in INTERP for s_ in ends])
             HCACHE.clear()
             hold = PER[per]['hold'] if not PER[per].get('full') else 30.0 / max(1, n - 1); total = (n - 1) * hold + 2.0; nf = int(round(total * FPS))   # world: always 32 s
             jobs = []

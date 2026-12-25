@@ -28,7 +28,7 @@ const TZ = 5;
 
 export const FILES = {
   video: (terr, layer, per, L) => `${RAW}/video/${terr}/${layer}_${per}_${L}.mp4`,
-  wfilm: (terr, layer, L) => `${RAW}/world-live/${terr}/${layer}_7d_${L}.mp4`,   // world / Europe / Asia, 7 days (tools/world, world.yml)
+  wfilm: (terr, layer) => `${RAW}/world-live/${terr}/${layer}_7d_uz.mp4`,   // the Uzbek film for everyone, the caption in the user's language (the owner, 25.12.2026)   // world / Europe / Asia, 7 days (tools/world, world.yml)
   wmeta: terr => `${RAW}/world-live/${terr}/video.json`,
   film: (layer, per) => `${RAW}/radar-live/uz/${layer}_${per}_uz.mp4`,   // Uzbekistan: temperature, precipitation, cloud — the films are in Uzbek for every user (the owner, 24.12.2026); the caption is in the user's language
   filmMeta: () => `${RAW}/radar-live/uz/video.json`,

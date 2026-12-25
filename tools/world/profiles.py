@@ -11,6 +11,6 @@ PROFILES = {
                  sea_rank=3, dem_z=4, name={'uz': 'Osiyo', 'ru': 'Азия'}, region={'uz': 'Osiyo quruqligi', 'ru': 'суше Азии'}),
     # the enlarged Central Asia of the Asia film (a panel): Uzbekistan close up with its neighbours around it, so all 14 centres carry a value without crowding
     # (the owner, 25.12.2026); the neighbours' cities outside it (northern Kazakhstan, southern Afghanistan) stay on the Asia map
-    'ca': dict(proj='+proj=lcc +lat_1=37 +lat_2=45 +lat_0=41 +lon_0=66 +datum=WGS84 +units=m', box=(38, 25, 94, 58), core=(57.6, 34.2, 75.2, 46.0), ne=10, tol=0.006, lake_rank=8, min_pop=1e5,
+    'ca': dict(proj='+proj=lcc +lat_1=37 +lat_2=45 +lat_0=41 +lon_0=66 +datum=WGS84 +units=m', box=(38, 25, 94, 58), core=(55.0, 34.6, 74.0, 46.0), ne=10, tol=0.006, lake_rank=8, min_pop=1e5,
                sea_rank=8, dem_z=6, ca_all=True, name={'uz': 'Markaziy Osiyo', 'ru': 'Центральная Азия'}, region={'uz': '', 'ru': ''}),
 }
