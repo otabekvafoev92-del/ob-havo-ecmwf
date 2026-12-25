@@ -155,8 +155,9 @@ def footer(L, act, now_loc, hours_fc, sat_time):
                 c.new_path(); c.arc(x + 10, y + 26, 10, 0, 2 * math.pi); c.set_source_rgb(*hexc(hx)); c.fill_preserve(); c.set_source_rgb(0.08, 0.14, 0.23); c.set_line_width(1.4); c.stroke()
                 x += 28 + text(uz if L == 'uz' else ru, x + 28, y + 32, 15, A.INK, True) + 24
             x += 10
-            text(('«2/3» — tuman ko‘rsatgan modellar soni: ECMWF IFS 0,1°, NOAA GFS (ko‘rinish), ECMWF AIFS (6 soatda bir)' if L == 'uz'
-                  else '«2/3» — сколько моделей дают туман: ECMWF IFS 0,1°, NOAA GFS (видимость), ECMWF AIFS (раз в 6 ч)'), x, y + 32, 15, A.SUB, True)
+            c.new_path(); c.arc(x + 12, y + 26, 13, 0, 2 * math.pi); c.set_source_rgb(0.12, 0.37, 0.66); c.set_line_width(2.2); c.set_dash([4, 3]); c.stroke(); c.set_dash([])
+            x += 32 + text('hozir kuzatilmoqda, modellar ko‘rsatmayapti' if L == 'uz' else 'наблюдается сейчас, модели не дают', x + 32, y + 32, 15, A.INK, True) + 28
+            text(('«2/3» — tuman ko‘rsatgan modellar: IFS 0,1°, GFS, AIFS' if L == 'uz' else '«2/3» — сколько моделей дают туман: IFS 0,1°, GFS, AIFS'), x, y + 32, 15, A.SUB, True)
         # the time line: −4 h … now … +6 h
         xs = lambda k: x0 + (k + 4) / n * (x1 - x0)
         c.set_source_rgba(0.08, 0.14, 0.23, 0.85); c.set_line_width(6); c.set_line_cap(cairo.LINE_CAP_ROUND); c.move_to(x0, yl); c.line_to(xs(0), yl); c.stroke()
@@ -222,6 +223,9 @@ def markers(L, pts, xy, act, k, FC, occ=None):
                 if ap: c.rectangle(x - r, y - r, 2 * r, 2 * r)
                 else: c.arc(x, y, r, 0, 2 * math.pi)
                 c.set_source_rgb(*hexc(RISK[lv][0])); c.fill_preserve(); c.set_source_rgb(0.05, 0.10, 0.18); c.set_line_width(1.6); c.stroke()
+                o0 = p['obs'].get('0')
+                if o0 and lv < 2 and (o0['kind'] in ('fog', 'mist') or (o0['vis'] or 1e9) < 2000):   # seen now, the models give no fog: said, not hidden
+                    c.new_path(); c.arc(x, y, r + 7, 0, 2 * math.pi); c.set_source_rgb(0.12, 0.37, 0.66); c.set_line_width(2.2); c.set_dash([4, 3]); c.stroke(); c.set_dash([])
                 if f['fog']: lab.append((x, y, r, f"{f['fog']}/{f['n']}", (0.08, 0.14, 0.23), (1, 1, 1), -lv * 10 - f['fog']))
         LAB[:] = lab
     LAB = []
@@ -270,6 +274,11 @@ def caption(J, FC, L):
             items.append(f"{pts[pid][L]} — {a:%H}–{b:%H}:00, {RISK[lv][1 if L == 'uz' else 2]} ({nf}/{n})")
         fc += '; '.join(items) + '.'
     else: fc += ('kamida ikki model tuman ko‘rsatmayapti.' if L == 'uz' else 'ни в одной точке туман не дают хотя бы две модели.')
+    miss = [pts[pid][L] for pid, rows in FC.items() if '0' in pts[pid]['obs'] and (pts[pid]['obs']['0']['kind'] in ('fog', 'mist') or (pts[pid]['obs']['0']['vis'] or 1e9) < 2000)
+            and all((rows[k]['level'] or 0) < 2 for k in range(1, 7))]
+    if miss:
+        fc += ((' Hozir g‘ubor yoki tuman kuzatilayotgan joylarda (' + ', '.join(dict.fromkeys(miss[:5])) + ') modellar tuman ko‘rsatmayapti — kuzatuvlarga e’tibor bering.') if L == 'uz'
+               else (' Там, где сейчас наблюдаются дымка или туман (' + ', '.join(dict.fromkeys(miss[:5])) + '), модели туман не дают — ориентируйтесь на наблюдения.'))
     note = ('<blockquote expandable>ℹ️ Fakt — aeroportlar (METAR) va O‘zgidromet stansiyalari (SYNOP) kuzatuvi, Meteosat-9 (© EUMETSAT). Prognoz — ECMWF IFS 0,1°, NOAA GFS, ECMWF AIFS; '
             'har bir model alohida baholanadi, raqam — tuman ko‘rsatgan modellar soni. G‘ubor tuman emas. Osmon ob havo — mustaqil axborot loyihasi, O‘zgidrometning rasmiy prognozi emas.</blockquote>' if L == 'uz'
             else '<blockquote expandable>ℹ️ Факт — наблюдения аэропортов (METAR) и станций Узгидромета (SYNOP), Meteosat-9 (© EUMETSAT). Прогноз — ECMWF IFS 0,1°, NOAA GFS, ECMWF AIFS; '
@@ -299,13 +308,12 @@ def main():
         if act == 'fact' and (D / f'sat_{k}.npy').exists():
             v, share = sat_veil(M, np.load(D / f'sat_{k}.npy')); straight(im, v); st = J['sat'].get(str(k))
         ft, xs, yl = footer(L, act, now, 6, st)
-        over(im, ft)
         sub = (('Kuzatuv: aeroportlar (METAR), O‘zgidromet stansiyalari (SYNOP)' + (f", Meteosat-9 {(P_(st) + dt.timedelta(hours=TZ)):%H:%M}" if st else '')) if L == 'uz'
                else ('Наблюдения: аэропорты (METAR), станции Узгидромета (SYNOP)' + (f", Meteosat-9 {(P_(st) + dt.timedelta(hours=TZ)):%H:%M}" if st else ''))) if act == 'fact' else \
               ((f'Prognoz: har bir model alohida — {runs}' if L == 'uz' else f'Прогноз: каждая модель отдельно — {runs}'))
-        over(im, header(L, t, act, sub))
         shp, chp = markers(L, pts, xy, act, k, FC, occ)
         over(im, shp); straight(im, ov); over(im, chp)   # the points, then the borders and names, then the value tags (kept off the names)
+        over(im, ft); over(im, header(L, t, act, sub))   # the cards last: nothing of the map over them
         # the marker on the time line
         def mk(c, k=k):
             x = xs(k); c.arc(x, yl, 11, 0, 2 * math.pi); c.set_source_rgb(1, 1, 1); c.fill(); c.arc(x, yl, 8, 0, 2 * math.pi); c.set_source_rgb(*((0.08, 0.14, 0.23) if k <= 0 else hexc('#1F5FA8'))); c.fill()

@@ -42,7 +42,7 @@ def main():
         ob = {}
         for k in hours:
             t = N + dt.timedelta(hours=k)
-            back = [r for r in s.get('series', []) if t - dt.timedelta(hours=3) < P(r['time']) <= t + dt.timedelta(minutes=10) and r['vis'] is not None]
+            back = [r for r in s.get('series', []) if t - dt.timedelta(hours=3) <= P(r['time']) <= t + dt.timedelta(minutes=10) and r['vis'] is not None]
             if back: r = back[-1]; ob[str(k)] = dict(time=r['time'], vis=r['vis'], kind=r['kind'], wx=r['ww'] or '')
         # an airport and a station in the same town: both kept (two sources), the station slightly apart on the map
         pts.append(dict(id=s['id'], src='SYNOP', ru=s['ru'], uz=s['uz'], lat=s['lat'], lon=s['lon'], obs=ob))

@@ -62,7 +62,7 @@ def latest(now=None, hours=6, series=False):
     for sid, x in rows.items():
         s = S[sid]
         km = lambda q: math.hypot(q['lat'] - s['lat'], (q['lon'] - s['lon']) * math.cos(math.radians(s['lat']))) * 111
-        ALIAS = {'shirabad': 'sherobod', 'buzaubaj': 'buzaubo', 'dzizak': 'jizzax', 'syr-darja': 'guliston', 'andizan': 'andijon', 'buhara': 'buxoro', 'karshi': 'qarshi', 'termez': 'termiz', 'kokand': 'qoqon', 'fergana': 'fargona', 'denau': 'denov', 'guzar': 'guzor', 'samarkand': 'samarqand', 'urgench': 'urganch', 'nukus': 'nukus', 'navoi': 'navoiy', 'nurata': 'nurota', 'pskem': 'pskom', 'tamdy': 'tomdi', 'dzangeldy': 'jangeldi', 'jangier': 'yangiyer', 'ayakagitma': 'ayoqogitma', 'minchukur': 'minchuqur', 'akrabat': 'oqrabot'}
+        ALIAS = {'tashkent': 'toshkent', 'shirabad': 'sherobod', 'buzaubaj': 'buzaubo', 'dzizak': 'jizzax', 'syr-darja': 'guliston', 'andizan': 'andijon', 'buhara': 'buxoro', 'karshi': 'qarshi', 'termez': 'termiz', 'kokand': 'qoqon', 'fergana': 'fargona', 'denau': 'denov', 'guzar': 'guzor', 'samarkand': 'samarqand', 'urgench': 'urganch', 'nukus': 'nukus', 'navoi': 'navoiy', 'nurata': 'nurota', 'pskem': 'pskom', 'tamdy': 'tomdi', 'dzangeldy': 'jangeldi', 'jangier': 'yangiyer', 'ayakagitma': 'ayoqogitma', 'minchukur': 'minchuqur', 'akrabat': 'oqrabot'}
         key = re.sub(r'[^a-z]', '', ALIAS.get(s['en'].lower().strip(), s['en'].lower()))[:5]
         same = [q for q in P if km(q) <= 35 and re.sub(r'[^a-z]', '', q['name']['uz'].lower().replace('‘', ''))[:5] == key]   # the station's own town (Namangan → Наманган)
         near = same[0] if same else min(P, key=km)
