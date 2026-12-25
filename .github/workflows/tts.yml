@@ -1,4 +1,4 @@
-name: TTS sample (Sardor, evaluation only)
+name: TTS sample (evaluation only)
 on: {push: {branches: [tts-sample]}}
 permissions: {contents: write}
 jobs:
@@ -9,7 +9,8 @@ jobs:
       - run: |
           pip install edge-tts
           mkdir out
-          edge-tts --voice uz-UZ-SardorNeural --rate=-8% --file narr.txt --write-media out/sardor_sample.mp3
-          edge-tts --voice uz-UZ-MadinaNeural --rate=-8% --file narr.txt --write-media out/madina_sample.mp3
+          for v in Sardor Madina; do for n in A B C; do
+            edge-tts --voice uz-UZ-${v}Neural --rate=-8% --file n$n.txt --write-media out/${v}_$n.mp3
+          done; done
           ls -la out
-          cd out && git init -q && git checkout -q -b tts-test-out && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "tts sample" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:tts-test-out
+          cd out && git init -q && git checkout -q -b tts-test-out && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "tts samples A B C" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:tts-test-out
