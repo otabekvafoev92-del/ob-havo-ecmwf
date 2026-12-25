@@ -1,0 +1,24 @@
+name: Database backup (D1 → the owner in Telegram)
+# Every night at 04:00 Tashkent and on the bot's «💾 Резервная копия базы» button: tools/ci/d1_backup.sh — the official Cloudflare export,
+# restored and checked in a temporary database, sent to the owner in parts up to 49 MB. Secrets: CLOUDFLARE_D1_TOKEN, TELEGRAM_BOT_TOKEN.
+on:
+  schedule: [{cron: '0 23 * * *'}]
+  workflow_dispatch: {}
+permissions: {contents: read}
+concurrency: {group: backup, cancel-in-progress: false}
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          for i in 1 2 3; do command -v sqlite3 >/dev/null && break; timeout 300 sudo apt-get install -y -qq sqlite3 >/dev/null 2>&1 || { timeout 240 sudo apt-get update -qq >/dev/null 2>&1 || true; sleep $((i * 10)); }; done
+          command -v sqlite3 >/dev/null || { echo "::error::sqlite3 is missing"; exit 1; }
+      - env: {D1TOK: '${{ secrets.CLOUDFLARE_D1_TOKEN }}', TGT: '${{ secrets.TELEGRAM_BOT_TOKEN }}', A: ed0f287fbf7471f481c3b797c091d6bc, D: 19e0f252-1086-4e37-9722-e63a9ccf730d}
+        run: |
+          [ -n "$D1TOK" ] || { echo "::error::the CLOUDFLARE_D1_TOKEN secret is not set"; exit 1; }
+          [ -n "$TGT" ] || { echo "::error::the TELEGRAM_BOT_TOKEN secret is not set"; exit 1; }
+          bash tools/ci/d1_backup.sh
