@@ -1,0 +1,42 @@
+{
+ "gfs": {
+  "model": "NOAA GFS",
+  "grid": "0.25\u00b0",
+  "step": "3 h",
+  "run": "2026-12-25T12:00Z",
+  "steps": [
+   6,
+   9,
+   12,
+   15,
+   18,
+   21,
+   24,
+   27,
+   30
+  ],
+  "param": "VIS (surface), m"
+ },
+ "aifs": {
+  "model": "ECMWF AIFS",
+  "grid": "0.25\u00b0",
+  "step": "6 h",
+  "run": "2026-12-25T12:00Z",
+  "steps": [
+   6,
+   12,
+   18,
+   24,
+   30,
+   36
+  ],
+  "times": [
+   0,
+   2,
+   4,
+   6,
+   8
+  ],
+  "param": "fog-risk estimate from 2 m T, Td, 10 m wind (no visibility in AIFS)"
+ }
+}
