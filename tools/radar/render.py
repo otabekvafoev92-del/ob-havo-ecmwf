@@ -898,8 +898,9 @@ def main():
             # the text under the film, from the same data (tools/radar/texts.py): the facts, the caption, its check
             try:
                 import texts as TXT
-                cen = [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F]
-                csn = [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in SF] if (kind == 'precip' and SF) else None
+                PTS = list(CENTRES) + ([(k_, lo_, la_) for k_, lo_, la_ in TXT.MOUNT] if (a.terr == 'uz' and kind != 'fog') else [])   # + the mountain points (Tog‘li hududlar)
+                cen = [{p_[0]: at(f, p_[1], p_[2]) for p_ in PTS} for f in F]
+                csn = [{p_[0]: at(f, p_[1], p_[2]) for p_ in PTS} for f in SF] if (kind == 'precip' and SF) else None
                 regs = None
                 if a.terr in TXT.REGIONS:
                     LOg, LAg = np.meshgrid(lon, lat); Wg = np.cos(np.radians(LAg)); regs = {}
@@ -908,6 +909,9 @@ def main():
                         if mk.sum() > 20: regs[rk] = [float(np.nansum(f[mk] * Wg[mk]) / np.sum(Wg[mk])) for f in F]
                 nmz = {ck: (uz, ru) for ck, lo, la, uz, ru, *_ in CENTRES}
                 FACTS = TXT.analyze(kind, per, a.terr, [b_ for _, b_ in frames], cen, csn, ser, regs, nmz, f'{run:%Y-%m-%dT%H:%MZ}', res, f'{unc_t:%Y-%m-%dT%H:%MZ}' if unc_t else None)
+                if os.environ.get('OSMON_TEXT_INPUTS'):   # the demo: the analysis inputs kept, so the writing can be reviewed without a rebuild
+                    import json as _jj; _jj.dump(dict(kind=kind, per=per, terr=a.terr, times=[f'{b_:%Y-%m-%dT%H:%MZ}' for _, b_ in frames], cen=cen, csn=csn, ser=[float(v) for v in ser] if ser is not None else None,
+                                                      regs=regs, names=nmz, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res, unc=f'{unc_t:%Y-%m-%dT%H:%MZ}' if unc_t else None), open(out / f'text_inputs_{kind}_{per}.json', 'w'), ensure_ascii=False)
                 CAP = TXT.compose(FACTS); PROB = TXT.check(FACTS, CAP)
                 CAPS = {L_: TXT.compose_one(FACTS, L_) for L_ in ('uz', 'ru')}; PROBS = {L_: TXT.check(FACTS, c_) for L_, c_ in CAPS.items()}   # the bot: one language per user
             except Exception as ex:

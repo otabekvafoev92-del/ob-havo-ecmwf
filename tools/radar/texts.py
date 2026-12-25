@@ -13,6 +13,8 @@ import numpy as np
 TZ = dt.timedelta(hours=5)
 MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
        'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']}
+# the mountain points of Uzbekistan (Tog‘li hududlar): Chimyon, Pskem, the Angren plateau, Zomin, Hisor (Boysun)
+MOUNT = [('m_chim', 70.03, 41.55), ('m_psk', 70.35, 41.95), ('m_ang', 70.25, 41.05), ('m_zom', 68.40, 39.60), ('m_his', 67.25, 38.35)]
 GROUP_KEYS = {'tash': ['tc', 'to', 'si'], 'east': ['an', 'na', 'fe'], 'centre': ['nv', 'bu', 'sa', 'ji'], 'south': ['qa', 'su'], 'north': ['qq', 'xo']}
 GN = {'uz': {'tash': 'Toshkent', 'east': 'Farg‘ona vodiysi', 'centre': 'Markaz', 'south': 'Janub', 'north': 'Qoraqalpog‘iston, Xorazm'},
       'ru': {'tash': 'Ташкент', 'east': 'Ферганская долина', 'centre': 'Центр', 'south': 'Юг', 'north': 'Каракалпакстан, Хорезм'}}
