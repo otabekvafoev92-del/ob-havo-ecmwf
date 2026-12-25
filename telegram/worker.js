@@ -768,7 +768,7 @@ export async function runWatch(env, now = Date.now()) {
 // the link and the last successful update. The admin panel reads the same record (kv build_status).
 export const BUILDS = [['radar.yml', 'Видео Узбекистана', [[8, 50], [10, 50], [12, 50], [20, 50], [22, 50], [0, 50]]], ['world.yml', 'Видео мира · Европы · Азии', [[9, 15], [12, 15], [21, 15], [0, 15]]],
   ['fog.yml', 'Туман', [[1, 50], [13, 50]]], ['tempmap.yml', 'Карта фактической температуры', [[3, 20], [9, 20], [15, 20]]], ['mountains.yml', 'Горы (метеограммы)', [[3, 25]]],
-  ['districts.yml', 'Районы', [[10, 20], [22, 20]]], ['weekly.yml', 'Недельные карты', [[4, 0]]], ['short.yml', 'Погода сегодня', [[0, 40], [11, 40]]]];
+  ['districts.yml', 'Районы', [[10, 20], [22, 20]]], ['weekly.yml', 'Недельные карты', [[4, 0]]], ['short.yml', 'Погода сегодня', [[0, 40], [11, 40]]], ['backup.yml', 'Резервная копия базы', [[23, 0]]]];
 export const attemptOf = R => { const m = /attempt (\d+)/.exec((R && (R.display_title || R.name)) || ''); return m ? +m[1] : 1; };
 export function nextBuild(times, now = Date.now()) {   // the next start (UTC hour, minute) → its time
   let best = Infinity; for (const [h, m] of times) { const d = new Date(now); d.setUTCHours(h, m, 0, 0); if (d.getTime() <= now) d.setUTCDate(d.getUTCDate() + 1); best = Math.min(best, d.getTime()); }
@@ -1217,11 +1217,14 @@ export async function adminView(env, sec, chat, mid, arg) {
     return S(`⚙️ <b>Настройки бота</b>\nАдминистраторы (Telegram user ID): ${ids.map(x => `<code>${x}</code>`).join(', ') || '—'}\n<i>Список задаётся переменной ADMIN_IDS воркера; владелец, сохранённый ранее в базе, остаётся администратором.</i>\nМеню команд: ${(await kv(env, 'cmds_ver')) === CMD_VER ? '✓ актуально' : '⏳ не обновлено'}\nИмя бота: ${BOT_NAME}`,
       [[b('🔄 Обновить меню команд', 'A:cmds')], [b('🔗 Перенастроить вебхук', 'A:wh')], ...back]);
   }
-  if (sec === 'bk') {   // the copy runs in the bot's background schedule (up to 15 minutes there), never inside a reply to Telegram
-    const q = JSON.parse((await kv(env, 'backup_req')) || 'null'), last = JSON.parse((await kv(env, 'backup_last')) || 'null');
-    if (!q) await kv(env, 'backup_req', JSON.stringify({ chat, at: iso() }));
-    return S(`💾 <b>Резервная копия базы</b>\n${q ? 'Копия уже в очереди' : 'Копия поставлена в очередь'}: файлы придут сюда в течение 10 минут (по частям до 50 МБ), затем итог с проверкой восстановления.\n🔄 Автоматическая копия: каждый день в ${String(AUTO_BACKUP_HOUR).padStart(2, '0')}:00 (Ташкент), приходит сюда же.` +
-      (last ? `\n\nПоследняя копия: ${tash(last.made)} · ${last.ok ? '✓ проверена' : '✗ расхождение'} · файлов ${(last.parts || []).length}` : ''));
+  if (sec === 'bk') {   // the copy is made on GitHub (backup.yml: the official Cloudflare export, restored and checked) — the bot's own copy was cut off by Cloudflare's limits (25.12.2026)
+    const ok = await ghDispatch(env, 'backup.yml', {}), B = JSON.parse((await kv(env, 'build_status')) || '{}')['backup.yml'];
+    if (!ok) {   // no GitHub token: the bot's own copy, as before (queued for the schedule)
+      const q = JSON.parse((await kv(env, 'backup_req')) || 'null'); if (!q) await kv(env, 'backup_req', JSON.stringify({ chat, at: iso() }));
+      return S(`💾 <b>Резервная копия базы</b>\n${q ? 'Копия уже в очереди' : 'Копия поставлена в очередь'}: файлы придут сюда в течение 10 минут (по частям до 50 МБ), затем итог с проверкой восстановления.\n<i>Запуск копии на GitHub недоступен (нет токена).</i>`);
+    }
+    return S(`💾 <b>Резервная копия базы</b>\n${ok ? '✓ Копия запущена: файлы и итог с проверкой восстановления придут сюда через 2–5 минут.' : '✗ Не удалось запустить копию (нет токена GitHub) — она сделается ночью по расписанию.'}\nСпособ: официальная выгрузка Cloudflare D1 → разворачивание во временной базе → сверка строк по каждой таблице.\n🔄 Автоматическая копия: каждый день в 04:00 (Ташкент), приходит сюда же.` +
+      (B ? `\n\nПоследняя копия: ${B.status !== 'completed' ? '⏳ идёт' : B.conclusion === 'success' ? '✓' : '✗ ' + esc(B.conclusion || '')} · ${tash(B.upd || B.at)}` : ''));
   }
   if (sec === 'cmds') return S(`🔄 Меню команд: ${await setupCommands(env, true)}`, [[b('⬅️ Настройки', 'A:set')], ...back]);
   if (sec === 'wh') return confirmBox(env, chat, mid, 'Перенастроить вебхук Telegram (тот же адрес, секретный токен, обновления канала)?', 'wh');
@@ -1595,6 +1598,7 @@ export const isOwner = isAdmin;
 // for the owner once; the next tick makes and sends it (the same files and the same restore check as the button)
 export const AUTO_BACKUP_HOUR = 4;
 export async function autoBackup(env, now = Date.now()) {
+  if (env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN) return 'github';   // 25.12.2026: the nightly copy is GitHub's backup.yml (04:00 Tashkent); the in-bot copy could not finish 178 MB within Cloudflare's limits
   const t = new Date(now + TZ * 3600e3), day = tday(now); if (t.getUTCHours() < AUTO_BACKUP_HOUR) return 'not yet';
   if ((await kv(env, 'backup_auto_day')) === day) return 'done today';
   const owner = (await adminIds(env))[0]; if (!owner) return 'no owner';
@@ -1603,7 +1607,8 @@ export async function autoBackup(env, now = Date.now()) {
 }
 export async function backupTick(env) {   // a queued /backup: taken once (cleared first, so a failure never loops), then made and sent
   const q = JSON.parse((await kv(env, 'backup_req')) || 'null'); if (!q) return 'none';
-  await qr(env, "DELETE FROM meta WHERE k = 'backup_req'"); const r = await sendBackup(env, q.chat, !!q.auto);
+  await qr(env, "DELETE FROM meta WHERE k = 'backup_req'"); if ((env.GH_DISPATCH || env.GH_TOKEN || env.GITHUB_TOKEN) && (await ghDispatch(env, 'backup.yml', {}))) return 'github';   // an old queued request → the GitHub copy
+  const r = await sendBackup(env, q.chat, !!q.auto);
   if (!r.sent) await tg(env, 'sendMessage', { chat_id: q.chat, text: `⚠️ Копия не отправлена: ${r.error || 'Telegram не принял файл'}` }); return r;
 }
 

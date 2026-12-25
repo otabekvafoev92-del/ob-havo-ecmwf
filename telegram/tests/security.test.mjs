@@ -65,3 +65,13 @@ test('the automatic copy: every day at 04:00 Tashkent, to the owner, once a day'
   assert.ok(calls.some(c => c.m === 'sendMessage' && /автоматическая/.test(c.body.text)));
   assert.equal(await autoBackup(env, at('2026-12-25', 4, 0)), 'queued', 'the next day again');
 });
+
+test('the copy on GitHub (25.12.2026): with the GitHub token the button starts backup.yml, the nightly copy is GitHub\'s, nothing is made in the bot', async () => {
+  const { D1 } = d1(seed); const env = { BOT_TOKEN: 'x', DB: D1, GH_DISPATCH: 't' }; const disp = [];
+  const f0 = globalThis.fetch; globalThis.fetch = async (url, o = {}) => { if (String(url).includes('api.github.com')) { disp.push(String(url)); return { ok: true, status: 204, json: async () => ({}) }; } return f0(url, o); };
+  docs = []; calls = []; await W.fetch(req(msg(111, '/backup')), env, null);
+  assert.ok(disp.some(u => u.endsWith('/actions/workflows/backup.yml/dispatches'))); assert.ok(calls.some(c => c.m === 'sendMessage' && /Копия запущена/.test(c.body.text)));
+  assert.equal(await backupTick(env), 'none'); assert.equal(docs.length, 0, 'nothing made inside the bot');
+  assert.equal(await autoBackup(env, Date.parse('2026-12-26T04:05:00+05:00')), 'github');
+  globalThis.fetch = f0;
+});
