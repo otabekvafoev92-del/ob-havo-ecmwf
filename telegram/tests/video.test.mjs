@@ -251,3 +251,9 @@ test('the run is not shown under posts (admin panel only): a caption built befor
   const { noRun } = await import('../worker.js');
   assert.equal(noRun('🌧 <b>X</b>\n<i>ECMWF IFS 0,1° · hisob 24-dekabr 12 UTC</i>\n…\n<i>ECMWF IFS 0,1° · прогон 24 декабря 12 UTC</i>'), '🌧 <b>X</b>\n<i>ECMWF IFS 0,1°</i>\n…\n<i>ECMWF IFS 0,1°</i>');
 });
+
+test('«Погода на ночь»: a post made outside the window (12:20) does not block the evening one; one made inside does', async () => {
+  const W = await import('../worker.js');
+  assert.equal(W.inWindow(true, Date.parse('2026-12-25T07:20:00Z')), false);   // 12:20 Tashkent
+  assert.equal(W.inWindow(true, Date.parse('2026-12-25T12:00:00Z')), true);    // 17:00 Tashkent
+});

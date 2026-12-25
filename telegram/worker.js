@@ -341,7 +341,9 @@ export async function postShort(env, now = Date.now()) {
   if ((await kv(env, 'post_off_short')) === '1') return 'paused';
   const media = ['uz', 'ru'].map((L, i) => ({ type: 'video', media: `${FILES.short(L)}?v=${v}`, supports_streaming: true, width: 1080, height: 1920, ...(i ? {} : { caption: addLink(capBoth(M.comment), 'today'), parse_mode: 'HTML' }) }));
   const pk = 'short_post_w_' + M.key;   // «_w_»: posts made inside the windows (the 00:15 post of 23.12 does not block that morning's)
-  if (!M.posted && !(await kv(env, pk))) {
+  const was = await kv(env, pk);   // a post made OUTSIDE its period's window (25.12: the night post at 12:20 from a late GitHub run) does not block the right one
+  const blocks = !!was && (was === 'sending' || isNaN(Date.parse(was)) || inWindow(!!M.night, Date.parse(was)));
+  if (!M.posted && !blocks) {
     if (!(await exists(FILES.short('uz'))) || !(await exists(FILES.short('ru')))) return 'files missing';
     await kv(env, pk, 'sending'); const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media });
     if (!r.ok) { await kv(env, pk, ''); console.log('channel', r.description); return 'error: ' + r.description; }
