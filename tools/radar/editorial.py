@@ -78,6 +78,9 @@ def cap1(s): return s[:1].upper() + s[1:]
 
 
 # ── the analysis ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+UZ14 = {'tc', 'to', 'si', 'ji', 'sa', 'fe', 'na', 'an', 'qa', 'su', 'bu', 'nv', 'xo', 'qq'}
+
+
 def facts(I):
     k, per, terr = I['kind'], I['per'], I['terr']; times = I['times']; cen = I['cen'] or []; csn = I.get('csn')
     F = dict(kind=k, per=per, terr=terr, run=I['run'], res=I.get('res', '0p1'), first=times[0], last=times[-1], n=len(times))
@@ -133,6 +136,14 @@ def facts(I):
             tot = {x: float(np.nansum(V(x))) for x in vk}; F['cities'] = dict(wet=[[x, tot[x]] for x in sorted(vk, key=lambda x: -tot[x])[:3] if tot[x] >= 1])
         elif k == 'cloud' and vk:
             mn = {x: float(np.nanmean(V(x))) for x in vk}; c_, d_ = min(vk, key=mn.get), max(vk, key=mn.get); F['cities'] = dict(clear=[c_, mn[c_]], dull=[d_, mn[d_]])
+        # the conclusion for Uzbekistan (the owner's agreement, 25.12.2026): the panel's 14 centres (Asia), else Tashkent
+        uk = [x for x in keys if x.startswith('ca:') and x[3:] in UZ14] or [x for x in keys if x in ('Tashkent', 'ca:tc')]
+        if uk:
+            M = np.vstack([V(x) for x in uk]); tk = 'ca:tc' if 'ca:tc' in uk else 'Tashkent' if 'Tashkent' in uk else None
+            if k == 'temp': F['uzc'] = dict(n=len(uk), min=float(np.nanmin(M)), max=float(np.nanmax(M)), tash=[float(np.nanmin(V(tk))), float(np.nanmax(V(tk)))] if tk else None)
+            elif k == 'precip':
+                tot = np.nansum(M, 1); i = int(np.nanargmax(tot)); F['uzc'] = dict(n=len(uk), max=float(tot[i]), where=uk[i], wet=int(np.sum(tot >= 1)))
+            elif k == 'cloud': F['uzc'] = dict(n=len(uk), mean=float(np.nanmean(M)))
         if terr == 'asia':
             ca = [x for x in keys if x.startswith('ca:')]
             if ca and k == 'temp': F['ca'] = dict(tash=[float(np.nanmin(V('ca:tc'))), float(np.nanmax(V('ca:tc')))] if 'ca:tc' in ca else None)
@@ -415,6 +426,8 @@ def write(F, L, tier=0):
     if s and tier < 5: out.append(s)
     q = keypoint(F, L)
     if q: out.append(f'<blockquote>{q}</blockquote>')
+    u = uz_line(F, L)
+    if u and tier < 5: out.append(u)
     if tier < 3:
         rg = regions(F, L, short=tier >= 1)
         if rg: out.append(('<b>Hududlar bo‘yicha:</b>' if L == 'uz' else '<b>По регионам:</b>') + '\n' + '\n'.join(rg))
@@ -424,6 +437,31 @@ def write(F, L, tier=0):
     if F['kind'] == 'fog': out.append('<i>Ko‘rinish — model ma’lumotlari bo‘yicha diagnostik baho, kuzatuv emas.</i>' if L == 'uz' else '<i>Видимость — диагностическая оценка по данным модели, не наблюдение.</i>')
     out.append(f'<i>{"Manba" if L == "uz" else "Источник"}: ECMWF IFS {res}</i>')
     return '\n\n'.join(out)
+
+
+def uz_line(F, L):
+    """the world films: what the week means for Uzbekistan — the conclusion under the post (the owner, 25.12.2026)"""
+    U = F.get('uzc'); k = F['kind']
+    if not U or F['terr'] == 'uz': return ''
+    sg = lambda v: ('+' if round(v) > 0 else '−' if round(v) < 0 else '') + str(abs(round(v)))
+    nm = lambda key: (F.get('names', {}).get(key) or [key, key])[0 if L == 'uz' else 1]
+    h = '🇺🇿 <b>O‘zbekistonda:</b> ' if L == 'uz' else '🇺🇿 <b>В Узбекистане:</b> '
+    if k == 'temp':
+        if U['n'] > 1:
+            t = (f'markazlarda harorat {sg(U["min"])}°C dan {sg(U["max"])}°C gacha' if L == 'uz' else f'в центрах областей от {sg(U["min"])} до {sg(U["max"])} °C')
+            if U.get('tash'): t += (f', Toshkentda {sg(U["tash"][0])}…{sg(U["tash"][1])}°C' if L == 'uz' else f', в Ташкенте {sg(U["tash"][0])}…{sg(U["tash"][1])} °C')
+        else:
+            t = (f'Toshkentda harorat {sg(U["tash"][0])}°C dan {sg(U["tash"][1])}°C gacha' if L == 'uz' else f'в Ташкенте от {sg(U["tash"][0])} до {sg(U["tash"][1])} °C')
+        return h + t + '.'
+    if k == 'precip':
+        if U['max'] < 1: return h + ('hafta davomida sezilarli yog‘in kutilmaydi.' if L == 'uz' else 'заметных осадков за неделю не ожидается.')
+        v = f'{U["max"]:.1f}'.replace('.', ',') if U['max'] < 10 else f'{U["max"]:.0f}'
+        return h + (f'eng ko‘p yog‘in — {nm(U["where"])}, <b>{v} mm</b>' if L == 'uz' else f'больше всего осадков — {nm(U["where"])}, <b>{v} мм</b>') + \
+            ((f'; 1 mm dan ortiq yog‘in {U["wet"]} ta markazda.' if L == 'uz' else f'; больше 1 мм — в {U["wet"]} центрах из {U["n"]}.') if U['n'] > 1 else '.')
+    if k == 'cloud':
+        m = U['mean']; w = ('asosan ochiq' if m < 30 else 'o‘zgaruvchan bulutli' if m < 70 else 'asosan bulutli') if L == 'uz' else ('преимущественно ясно' if m < 30 else 'переменная облачность' if m < 70 else 'преимущественно облачно')
+        return h + (f'hafta davomida {w} (o‘rtacha {m:.0f} %).' if L == 'uz' else f'в течение недели {w} (в среднем {m:.0f} %).')
+    return ''
 
 
 def tglen(h): return len(html.unescape(re.sub(r'<[^>]+>', '', h)).encode('utf-16-le')) // 2
