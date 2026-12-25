@@ -8,8 +8,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - env: {CF: '${{ secrets.CLOUDFLARE_API_TOKEN }}'}
+      - env: {CF: '${{ secrets.CLOUDFLARE_D1_TOKEN }}', TGT: '${{ secrets.TELEGRAM_BOT_TOKEN }}'}
         run: |
+          echo "CLOUDFLARE_D1_TOKEN: $([ -n "$CF" ] && echo set || echo MISSING) · TELEGRAM_BOT_TOKEN: $([ -n "$TGT" ] && echo set || echo MISSING)"
           A=ed0f287fbf7471f481c3b797c091d6bc; D=19e0f252-1086-4e37-9722-e63a9ccf730d; U="https://api.cloudflare.com/client/v4/accounts/$A/d1/database/$D"
           q() { python3 -c "import json,sys;print(json.dumps({'sql':sys.argv[1]}))" "$1" > q.json; curl -sS -X POST "$U/query" -H "Authorization: Bearer $CF" -H "Content-Type: application/json" --data @q.json; }
           echo "== database"; curl -sS "$U" -H "Authorization: Bearer $CF" | python3 -c "import json,sys;r=json.load(sys.stdin);x=r.get('result') or {};print('ok' if r.get('success') else r.get('errors'), 'size MB', round((x.get('file_size') or 0)/1e6,1), 'tables', x.get('num_tables'))"
