@@ -1,0 +1,734 @@
+{
+ "run": "2026-12-24T12:00Z",
+ "res": "0p25",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-25T06:41Z",
+ "films": [
+  {
+   "kind": "temp",
+   "per": "7d",
+   "steps": 29,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p25",
+   "first": "2026-12-25T12:00Z",
+   "last": "2027-01-01T12:00Z",
+   "facts": {
+    "kind": "temp",
+    "per": "7d",
+    "terr": "europe",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p25",
+    "first": "2026-12-25T12:00Z",
+    "last": "2027-01-01T12:00Z",
+    "hours": 168,
+    "days": {
+     "2026-12-25": [
+      3.7375927496200894,
+      5.277488145808755
+     ],
+     "2026-12-26": [
+      2.6446845008010333,
+      5.161882846216717
+     ],
+     "2026-12-27": [
+      1.9493080788647372,
+      4.096991291517344
+     ],
+     "2026-12-28": [
+      1.3739037786636248,
+      3.9013294888712253
+     ],
+     "2026-12-29": [
+      1.8949754587935748,
+      4.753696083922144
+     ],
+     "2026-12-30": [
+      1.4177045218590338,
+      4.297341647851019
+     ],
+     "2026-12-31": [
+      1.3780469092429248,
+      4.028295413228096
+     ],
+     "2027-01-01": [
+      1.4204255654084694,
+      3.9320842210300997
+     ]
+    },
+    "regions": {
+     "en": {
+      "first": 1.0938250930981128,
+      "last": -1.0064195736295911,
+      "mean": -0.2733316929872384,
+      "min": -1.9730120040420527,
+      "max": 1.5845181297515705
+     },
+     "ew": {
+      "first": 8.53889179425568,
+      "last": 1.853331504847303,
+      "mean": 5.586885984918028,
+      "min": 0.4450186136182972,
+      "max": 10.556482404161615
+     },
+     "ec": {
+      "first": 4.176279574750045,
+      "last": 3.5410568812557814,
+      "mean": 3.616881954330043,
+      "min": 1.2901766585541412,
+      "max": 6.5048004250065405
+     },
+     "es": {
+      "first": 6.65707325940395,
+      "last": 5.17353588593206,
+      "mean": 5.607290382568993,
+      "min": 2.4820799326206124,
+      "max": 10.54807670577153
+     },
+     "ee": {
+      "first": 1.2767869959883003,
+      "last": 2.9511023275654997,
+      "mean": 1.7743907113292174,
+      "min": 0.04315782594198743,
+      "max": 5.174025102818905
+     }
+    },
+    "cities": {
+     "hot": [
+      "Lisbon",
+      15.097796868160401
+     ],
+     "cold": [
+      "Reykjavík",
+      -11.48263378143308
+     ]
+    },
+    "names": {
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Paris": [
+      "Parij",
+      "Париж"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Berlin": [
+      "Berlin",
+      "Берлин"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Athens": [
+      "Afina",
+      "Афины"
+     ],
+     "Lisbon": [
+      "Lissabon",
+      "Лиссабон"
+     ],
+     "Kyiv": [
+      "Kiyev",
+      "Киев"
+     ],
+     "Vienna": [
+      "Vena",
+      "Вена"
+     ],
+     "Baku": [
+      "Boku",
+      "Баку"
+     ],
+     "Bucharest": [
+      "Buharest",
+      "Бухарест"
+     ],
+     "Minsk": [
+      "Minsk",
+      "Минск"
+     ],
+     "Brussels": [
+      "Bryussel",
+      "Брюссель"
+     ],
+     "Warsaw": [
+      "Varshava",
+      "Варшава"
+     ],
+     "Budapest": [
+      "Budapesht",
+      "Будапешт"
+     ],
+     "Stockholm": [
+      "Stokgolm",
+      "Стокгольм"
+     ],
+     "Sofia": [
+      "Sofiya",
+      "София"
+     ],
+     "Prague": [
+      "Praga",
+      "Прага"
+     ],
+     "Helsinki": [
+      "Helsinki",
+      "Хельсинки"
+     ],
+     "Yerevan": [
+      "Yerevan",
+      "Ереван"
+     ],
+     "Tbilisi": [
+      "Tbilisi",
+      "Тбилиси"
+     ],
+     "Belgrade": [
+      "Belgrad",
+      "Белград"
+     ],
+     "København": [
+      "Kopengagen",
+      "Копенгаген"
+     ],
+     "Dublin": [
+      "Dublin",
+      "Дублин"
+     ],
+     "Amsterdam": [
+      "Amsterdam",
+      "Амстердам"
+     ],
+     "Oslo": [
+      "Oslo",
+      "Осло"
+     ],
+     "Riga": [
+      "Riga",
+      "Рига"
+     ],
+     "Zagreb": [
+      "Zagreb",
+      "Загреб"
+     ],
+     "Chișinău": [
+      "Kishinyov",
+      "Кишинёв"
+     ],
+     "Vilnius": [
+      "Vilnyus",
+      "Вильнюс"
+     ],
+     "Tallinn": [
+      "Tallinn",
+      "Таллин"
+     ],
+     "Bern": [
+      "Bern",
+      "Берн"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ],
+     "St.  Petersburg": [
+      "Sankt-Peterburg",
+      "Санкт-Петербург"
+     ],
+     "Kazan": [
+      "Qozon",
+      "Казань"
+     ]
+    }
+   },
+   "caption": "🌡 <b>Harorat sezilarli o‘zgarmaydi</b>\n<b>Yevropa</b> · 7 kun · 25-dekabr – 1-yanvar, 2027-yil\n<blockquote>Eng issiq — Lissabon: <b>+15°C</b>; eng sovuq — Reykyavik: <b>−11°C</b>.</blockquote>\n▪️ Shimoliy Yevropa: <b>−2°C … +2°C</b>\n▪️ G‘arbiy Yevropa: <b>0°C … +11°C</b> (sovish)\n▪️ Markaziy Yevropa: <b>+1°C … +7°C</b>\n▪️ Janubiy Yevropa: <b>+2°C … +11°C</b>\n▪️ Sharqiy Yevropa: <b>0°C … +5°C</b>\n<i>ECMWF IFS 0,25°</i>\n\n🌡 <b>Температура существенно не изменится</b>\n<b>Европа</b> · 7 дней · 25 декабря – 1 января 2027 г.\n<blockquote>Теплее всего — Лиссабон: <b>+15°C</b>; холоднее всего — Рейкьявик: <b>−11°C</b>.</blockquote>\n▪️ Северная Европа: <b>−2°C … +2°C</b>\n▪️ Западная Европа: <b>0°C … +11°C</b> (похолодание)\n▪️ Центральная Европа: <b>+1°C … +7°C</b>\n▪️ Южная Европа: <b>+2°C … +11°C</b>\n▪️ Восточная Европа: <b>0°C … +5°C</b>\n<i>ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b>Harorat sezilarli o‘zgarmaydi</b>\n<b>Yevropa</b> · 7 kun · 25-dekabr – 1-yanvar, 2027-yil\n<blockquote>Eng issiq — Lissabon: <b>+15°C</b>; eng sovuq — Reykyavik: <b>−11°C</b>.</blockquote>\n▪️ Shimoliy Yevropa: <b>−2°C … +2°C</b>\n▪️ G‘arbiy Yevropa: <b>0°C … +11°C</b> (sovish)\n▪️ Markaziy Yevropa: <b>+1°C … +7°C</b>\n▪️ Janubiy Yevropa: <b>+2°C … +11°C</b>\n▪️ Sharqiy Yevropa: <b>0°C … +5°C</b>\n<i>ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b>Температура существенно не изменится</b>\n<b>Европа</b> · 7 дней · 25 декабря – 1 января 2027 г.\n<blockquote>Теплее всего — Лиссабон: <b>+15°C</b>; холоднее всего — Рейкьявик: <b>−11°C</b>.</blockquote>\n▪️ Северная Европа: <b>−2°C … +2°C</b>\n▪️ Западная Европа: <b>0°C … +11°C</b> (похолодание)\n▪️ Центральная Европа: <b>+1°C … +7°C</b>\n▪️ Южная Европа: <b>+2°C … +11°C</b>\n▪️ Восточная Европа: <b>0°C … +5°C</b>\n<i>ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   }
+  },
+  {
+   "kind": "precip",
+   "per": "7d",
+   "steps": 28,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p25",
+   "first": "2026-12-25T12:00Z",
+   "last": "2027-01-01T06:00Z",
+   "facts": {
+    "kind": "precip",
+    "per": "7d",
+    "terr": "europe",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p25",
+    "first": "2026-12-25T12:00Z",
+    "last": "2027-01-01T06:00Z",
+    "hours": 168,
+    "days": {
+     "2026-12-25": 0.9754184364161209,
+     "2026-12-26": 1.669319913291055,
+     "2026-12-27": 2.0513418948935005,
+     "2026-12-28": 1.613811367183303,
+     "2026-12-29": 1.4997043233782406,
+     "2026-12-30": 1.9078468297439954,
+     "2026-12-31": 3.34671498097123,
+     "2027-01-01": 1.7086928213003154
+    },
+    "regions": {
+     "en": {
+      "sum": 23.29799309273844
+     },
+     "ew": {
+      "sum": 22.76372746737297
+     },
+     "ec": {
+      "sum": 14.15120405420306
+     },
+     "es": {
+      "sum": 12.253460353291551
+     },
+     "ee": {
+      "sum": 6.025254595976299
+     }
+    },
+    "cities": {
+     "wet": [
+      [
+       "Reykjavík",
+       30.021926449400187
+      ],
+      [
+       "Athens",
+       23.651332597452384
+      ],
+      [
+       "Bern",
+       23.36561515036403
+      ]
+     ]
+    },
+    "names": {
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Paris": [
+      "Parij",
+      "Париж"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Berlin": [
+      "Berlin",
+      "Берлин"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Athens": [
+      "Afina",
+      "Афины"
+     ],
+     "Lisbon": [
+      "Lissabon",
+      "Лиссабон"
+     ],
+     "Kyiv": [
+      "Kiyev",
+      "Киев"
+     ],
+     "Vienna": [
+      "Vena",
+      "Вена"
+     ],
+     "Baku": [
+      "Boku",
+      "Баку"
+     ],
+     "Bucharest": [
+      "Buharest",
+      "Бухарест"
+     ],
+     "Minsk": [
+      "Minsk",
+      "Минск"
+     ],
+     "Brussels": [
+      "Bryussel",
+      "Брюссель"
+     ],
+     "Warsaw": [
+      "Varshava",
+      "Варшава"
+     ],
+     "Budapest": [
+      "Budapesht",
+      "Будапешт"
+     ],
+     "Stockholm": [
+      "Stokgolm",
+      "Стокгольм"
+     ],
+     "Sofia": [
+      "Sofiya",
+      "София"
+     ],
+     "Prague": [
+      "Praga",
+      "Прага"
+     ],
+     "Helsinki": [
+      "Helsinki",
+      "Хельсинки"
+     ],
+     "Yerevan": [
+      "Yerevan",
+      "Ереван"
+     ],
+     "Tbilisi": [
+      "Tbilisi",
+      "Тбилиси"
+     ],
+     "Belgrade": [
+      "Belgrad",
+      "Белград"
+     ],
+     "København": [
+      "Kopengagen",
+      "Копенгаген"
+     ],
+     "Dublin": [
+      "Dublin",
+      "Дублин"
+     ],
+     "Amsterdam": [
+      "Amsterdam",
+      "Амстердам"
+     ],
+     "Oslo": [
+      "Oslo",
+      "Осло"
+     ],
+     "Riga": [
+      "Riga",
+      "Рига"
+     ],
+     "Zagreb": [
+      "Zagreb",
+      "Загреб"
+     ],
+     "Chișinău": [
+      "Kishinyov",
+      "Кишинёв"
+     ],
+     "Vilnius": [
+      "Vilnyus",
+      "Вильнюс"
+     ],
+     "Tallinn": [
+      "Tallinn",
+      "Таллин"
+     ],
+     "Bern": [
+      "Bern",
+      "Берн"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ],
+     "St.  Petersburg": [
+      "Sankt-Peterburg",
+      "Санкт-Петербург"
+     ],
+     "Kazan": [
+      "Qozon",
+      "Казань"
+     ]
+    }
+   },
+   "caption": "🌧 <b>Yog‘ingarchilik kutiladi</b>\n<b>Yevropa</b> · 7 kun · 25-dekabr – 1-yanvar, 2027-yil\n<blockquote>Hafta davomida eng ko‘p yog‘in: Reykyavik <b>30 mm</b>, Afina <b>24 mm</b>, Bern <b>23 mm</b>.</blockquote>\n▪️ Shimoliy Yevropa: <b>23 mm</b>\n▪️ G‘arbiy Yevropa: <b>23 mm</b>\n▪️ Markaziy Yevropa: <b>14 mm</b>\n▪️ Janubiy Yevropa: <b>12 mm</b>\n▪️ Sharqiy Yevropa: <b>6,0 mm</b>\n<i>ECMWF IFS 0,25°</i>\n\n🌧 <b>Ожидаются осадки</b>\n<b>Европа</b> · 7 дней · 25 декабря – 1 января 2027 г.\n<blockquote>Больше всего осадков за неделю: Рейкьявик <b>30 мм</b>, Афины <b>24 мм</b>, Берн <b>23 мм</b>.</blockquote>\n▪️ Северная Европа: <b>23 мм</b>\n▪️ Западная Европа: <b>23 мм</b>\n▪️ Центральная Европа: <b>14 мм</b>\n▪️ Южная Европа: <b>12 мм</b>\n▪️ Восточная Европа: <b>6,0 мм</b>\n<i>ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Yog‘ingarchilik kutiladi</b>\n<b>Yevropa</b> · 7 kun · 25-dekabr – 1-yanvar, 2027-yil\n<blockquote>Hafta davomida eng ko‘p yog‘in: Reykyavik <b>30 mm</b>, Afina <b>24 mm</b>, Bern <b>23 mm</b>.</blockquote>\n▪️ Shimoliy Yevropa: <b>23 mm</b>\n▪️ G‘arbiy Yevropa: <b>23 mm</b>\n▪️ Markaziy Yevropa: <b>14 mm</b>\n▪️ Janubiy Yevropa: <b>12 mm</b>\n▪️ Sharqiy Yevropa: <b>6,0 mm</b>\n<i>ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Ожидаются осадки</b>\n<b>Европа</b> · 7 дней · 25 декабря – 1 января 2027 г.\n<blockquote>Больше всего осадков за неделю: Рейкьявик <b>30 мм</b>, Афины <b>24 мм</b>, Берн <b>23 мм</b>.</blockquote>\n▪️ Северная Европа: <b>23 мм</b>\n▪️ Западная Европа: <b>23 мм</b>\n▪️ Центральная Европа: <b>14 мм</b>\n▪️ Южная Европа: <b>12 мм</b>\n▪️ Восточная Европа: <b>6,0 мм</b>\n<i>ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   }
+  },
+  {
+   "kind": "cloud",
+   "per": "7d",
+   "steps": 29,
+   "run": "2026-12-24T12:00Z",
+   "res": "0p25",
+   "first": "2026-12-25T12:00Z",
+   "last": "2027-01-01T12:00Z",
+   "facts": {
+    "kind": "cloud",
+    "per": "7d",
+    "terr": "europe",
+    "run": "2026-12-24T12:00Z",
+    "res": "0p25",
+    "first": "2026-12-25T12:00Z",
+    "last": "2027-01-01T12:00Z",
+    "hours": 168,
+    "days": {
+     "2026-12-25": 85.14622116506045,
+     "2026-12-26": 79.21784428493143,
+     "2026-12-27": 82.22599765714395,
+     "2026-12-28": 80.53823770773106,
+     "2026-12-29": 73.46540856629835,
+     "2026-12-30": 77.32019802180288,
+     "2026-12-31": 81.37019393868378,
+     "2027-01-01": 81.8365420577213
+    },
+    "regions": {
+     "en": {
+      "first": 94.30426963484845,
+      "last": 92.56976642687697,
+      "mean": 90.53016215026906,
+      "min": 75.48532849516921,
+      "max": 98.72058505869813
+     },
+     "ew": {
+      "first": 81.91639848746013,
+      "last": 64.8986517144929,
+      "mean": 74.15734910562199,
+      "min": 50.45491079874873,
+      "max": 87.14354330589016
+     },
+     "ec": {
+      "first": 80.84260502823587,
+      "last": 89.20974660023927,
+      "mean": 79.164428178772,
+      "min": 58.325411695384034,
+      "max": 96.36454037471304
+     },
+     "es": {
+      "first": 56.151069688447905,
+      "last": 65.87758074203606,
+      "mean": 56.850012120685555,
+      "min": 28.611407202482354,
+      "max": 72.70463778968022
+     },
+     "ee": {
+      "first": 93.40790985578748,
+      "last": 89.10877390335665,
+      "mean": 90.08578793177743,
+      "min": 71.263434259761,
+      "max": 97.62822539449529
+     }
+    },
+    "cities": {
+     "clear": "Rome",
+     "dull": "St.  Petersburg",
+     "cm": 43.08699930640736,
+     "dm": 98.51780739223024
+    },
+    "names": {
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Paris": [
+      "Parij",
+      "Париж"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Berlin": [
+      "Berlin",
+      "Берлин"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Athens": [
+      "Afina",
+      "Афины"
+     ],
+     "Lisbon": [
+      "Lissabon",
+      "Лиссабон"
+     ],
+     "Kyiv": [
+      "Kiyev",
+      "Киев"
+     ],
+     "Vienna": [
+      "Vena",
+      "Вена"
+     ],
+     "Baku": [
+      "Boku",
+      "Баку"
+     ],
+     "Bucharest": [
+      "Buharest",
+      "Бухарест"
+     ],
+     "Minsk": [
+      "Minsk",
+      "Минск"
+     ],
+     "Brussels": [
+      "Bryussel",
+      "Брюссель"
+     ],
+     "Warsaw": [
+      "Varshava",
+      "Варшава"
+     ],
+     "Budapest": [
+      "Budapesht",
+      "Будапешт"
+     ],
+     "Stockholm": [
+      "Stokgolm",
+      "Стокгольм"
+     ],
+     "Sofia": [
+      "Sofiya",
+      "София"
+     ],
+     "Prague": [
+      "Praga",
+      "Прага"
+     ],
+     "Helsinki": [
+      "Helsinki",
+      "Хельсинки"
+     ],
+     "Yerevan": [
+      "Yerevan",
+      "Ереван"
+     ],
+     "Tbilisi": [
+      "Tbilisi",
+      "Тбилиси"
+     ],
+     "Belgrade": [
+      "Belgrad",
+      "Белград"
+     ],
+     "København": [
+      "Kopengagen",
+      "Копенгаген"
+     ],
+     "Dublin": [
+      "Dublin",
+      "Дублин"
+     ],
+     "Amsterdam": [
+      "Amsterdam",
+      "Амстердам"
+     ],
+     "Oslo": [
+      "Oslo",
+      "Осло"
+     ],
+     "Riga": [
+      "Riga",
+      "Рига"
+     ],
+     "Zagreb": [
+      "Zagreb",
+      "Загреб"
+     ],
+     "Chișinău": [
+      "Kishinyov",
+      "Кишинёв"
+     ],
+     "Vilnius": [
+      "Vilnyus",
+      "Вильнюс"
+     ],
+     "Tallinn": [
+      "Tallinn",
+      "Таллин"
+     ],
+     "Bern": [
+      "Bern",
+      "Берн"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ],
+     "St.  Petersburg": [
+      "Sankt-Peterburg",
+      "Санкт-Петербург"
+     ],
+     "Kazan": [
+      "Qozon",
+      "Казань"
+     ]
+    }
+   },
+   "caption": "☁️ <b>Bulutli havo ustunlik qiladi</b>\n<b>Yevropa</b> · 7 kun · 25-dekabr – 1-yanvar, 2027-yil\n<blockquote>Eng ochiq — Rim (<b>43%</b>), eng bulutli — Sankt-Peterburg (<b>99%</b>).</blockquote>\n▪️ Shimoliy Yevropa: <b>91%</b>\n▪️ G‘arbiy Yevropa: <b>74%</b>\n▪️ Markaziy Yevropa: <b>79%</b>\n▪️ Janubiy Yevropa: <b>57%</b>\n▪️ Sharqiy Yevropa: <b>90%</b>\n<i>ECMWF IFS 0,25°</i>\n\n☁️ <b>Преобладает облачная погода</b>\n<b>Европа</b> · 7 дней · 25 декабря – 1 января 2027 г.\n<blockquote>Яснее всего — Рим (<b>43%</b>), облачнее всего — Санкт-Петербург (<b>99%</b>).</blockquote>\n▪️ Северная Европа: <b>91%</b>\n▪️ Западная Европа: <b>74%</b>\n▪️ Центральная Европа: <b>79%</b>\n▪️ Южная Европа: <b>57%</b>\n▪️ Восточная Европа: <b>90%</b>\n<i>ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Bulutli havo ustunlik qiladi</b>\n<b>Yevropa</b> · 7 kun · 25-dekabr – 1-yanvar, 2027-yil\n<blockquote>Eng ochiq — Rim (<b>43%</b>), eng bulutli — Sankt-Peterburg (<b>99%</b>).</blockquote>\n▪️ Shimoliy Yevropa: <b>91%</b>\n▪️ G‘arbiy Yevropa: <b>74%</b>\n▪️ Markaziy Yevropa: <b>79%</b>\n▪️ Janubiy Yevropa: <b>57%</b>\n▪️ Sharqiy Yevropa: <b>90%</b>\n<i>ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Преобладает облачная погода</b>\n<b>Европа</b> · 7 дней · 25 декабря – 1 января 2027 г.\n<blockquote>Яснее всего — Рим (<b>43%</b>), облачнее всего — Санкт-Петербург (<b>99%</b>).</blockquote>\n▪️ Северная Европа: <b>91%</b>\n▪️ Западная Европа: <b>74%</b>\n▪️ Центральная Европа: <b>79%</b>\n▪️ Южная Европа: <b>57%</b>\n▪️ Восточная Европа: <b>90%</b>\n<i>ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   }
+  }
+ ]
+}
