@@ -13,7 +13,7 @@ permissions: {contents: write}
 concurrency: {group: radar, cancel-in-progress: false}
 jobs:
   films:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +25,10 @@ jobs:
         run: python3 -u tools/radar/live.py check "$GITHUB_OUTPUT"
       - if: steps.chk.outputs.new == 'yes'
         run: |
-          timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter ffmpeg >/dev/null || true
+          # dependencies first, loudly: update the package lists and retry; stop if anything critical is still missing
+          for i in 1 2 3; do timeout 300 sudo apt-get install -y -qq --no-install-recommends fonts-inter ffmpeg >/dev/null && break; (timeout 240 sudo apt-get update -qq >/dev/null || true); sleep $((i*10)); done
+          for b in ffmpeg ffprobe; do command -v $b >/dev/null || { echo "::error::$b is missing"; exit 1; }; done
+          fc-list | grep -qi "Inter" || { echo "::error::the Inter font is missing"; exit 1; }
           pip install -q cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
           python3 -u tools/radar/fetch.py /tmp/f.npz --run ${{ steps.chk.outputs.run }} --res ${{ steps.chk.outputs.res }}   # one download, all languages
           python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz
