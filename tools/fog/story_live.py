@@ -90,8 +90,11 @@ class Base:
         # the regions: pixel masks (half size) and their polygons (lon/lat) for the point-in-region test
         self.reg = []
         for r in B['regions']:
-            m = rgba(lambda c, r=r: self._fill(c, r['r']), BW // 2, BH // 2)[..., 3].astype(np.float32) / 255
-            rings = [np.asarray(ring) for ring in (r['r'] if isinstance(r['r'][0][0], list) else [r['r']])]
+            rings = rings_of(r['r'])
+            if not rings:   # Tashkent city: no polygon in the set — a disc of ~14 km around its centre
+                lo, la = r['c']; ang = np.linspace(0, 2 * np.pi, 48)
+                rings = [np.c_[lo + 0.17 * np.cos(ang), la + 0.125 * np.sin(ang)]]
+            m = rgba(lambda c, rings=rings: self._fill(c, rings), BW // 2, BH // 2)[..., 3].astype(np.float32) / 255
             self.reg.append(dict(name=r['name'], c=r['c'], mask=m, paths=[MPath(x) for x in rings]))
 
     def _gold(self, c, lw):
@@ -101,14 +104,15 @@ class Base:
         c.set_source_rgb(*GOLD); c.set_line_width(lw); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
 
     def _fill(self, c, rr):
-        rings = rr if isinstance(rr[0][0], list) else [rr]
-        for ring in rings:
-            a = np.asarray(ring); x, y = self.pxk(a[:, 0], a[:, 1]); x, y = x / 2, y / 2; c.move_to(x[0], y[0])
+        for a in rings_of(rr):
+            x, y = self.pxk(a[:, 0], a[:, 1]); x, y = x / 2, y / 2; c.move_to(x[0], y[0])
             for p, q in zip(x[1:], y[1:]): c.line_to(p, q)
             c.close_path()
         c.set_source_rgb(1, 1, 1); c.fill()
 
     def region_of(self, lon, lat):
+        for i, r in enumerate(self.reg):   # the city first (it lies inside its region)
+            if r['name']['en'] == 'Tashkent' and any(p.contains_point((lon, lat)) for p in r['paths']): return i
         for i, r in enumerate(self.reg):
             if any(p.contains_point((lon, lat)) for p in r['paths']): return i
         return None
@@ -120,6 +124,20 @@ def homography(cx, cy, z, tilt=0.16):
     src = np.float32([[0, 0], [SW, 0], [SW, SH], [0, SH]]); i = SW * tilt
     dst = np.float32([[i, SH * 0.06], [SW - i, SH * 0.06], [SW + i * 0.3, SH], [-i * 0.3, SH]])
     return cv2.getPerspectiveTransform(src, dst) @ Aff
+
+
+def rings_of(rr):
+    """every ring (n×2) of a polygon or multipolygon, however nested"""
+    out = []
+    def walk(x):
+        if isinstance(x, np.ndarray):
+            if x.ndim == 2: out.append(x.astype(float))
+            return
+        if not x: return
+        if isinstance(x[0], (int, float)): return
+        if isinstance(x[0][0], (int, float)): out.append(np.asarray(x, float)); return
+        for y in x: walk(y)
+    walk(rr); return [r for r in out if len(r) >= 3]
 
 
 def ease(t): return t * t * (3 - 2 * t)
