@@ -16,7 +16,7 @@ def rings(x):
     return [r for y in x for r in (rings(y) or [])]
 REG = [(r['name']['uz'], [MP(ring) for ring in rings(r['r']) if len(ring) > 2]) for r in B['regions']]
 ALIAS = {'tashkent': 'toshkent', 'shirabad': 'sherobod', 'buzaubaj': 'buzaubo', 'dzizak': 'jizzax', 'syr-darja': 'guliston', 'andizan': 'andijon', 'buhara': 'buxoro', 'karshi': 'qarshi', 'termez': 'termiz', 'kokand': 'qoqon', 'fergana': 'fargona', 'denau': 'denov', 'guzar': 'guzor', 'samarkand': 'samarqand', 'urgench': 'urganch', 'navoi': 'navoiy', 'nurata': 'nurota', 'pskem': 'pskom', 'tamdy': 'tomdi', 'dzangeldy': 'jangeldi', 'jangier': 'yangiyer', 'ayakagitma': 'ayoqogitma', 'minchukur': 'minchuqur', 'akrabat': 'oqrabot'}
-FIX = {'tashkent': 'Toshkent', 'shirabad': 'Sherobod', 'buzaubaj': 'Buzaubay', 'ayakagitma': 'Ayoqog‘itma', 'dzangeldy': 'Jangeldi'}
+FIX = {'minchukur': 'Minchuqur', 'akrabat': 'Oqrabot', 'tashkent': 'Toshkent', 'shirabad': 'Sherobod', 'buzaubaj': 'Buzaubay', 'ayakagitma': 'Ayoqog‘itma', 'dzangeldy': 'Jangeldi'}
 out = {}
 for sid, s in S.items():
     km = lambda q: math.hypot(q['lat'] - s['lat'], (q['lon'] - s['lon']) * math.cos(math.radians(s['lat']))) * 111

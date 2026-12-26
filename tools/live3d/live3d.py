@@ -135,6 +135,8 @@ def fog_fields(h, events):
         X, Y = xy(e['lon'], e['lat']); i, j = int(X / DX), int(Y / DX); R = e.get('radius', 35) / DX
         y0, y1, x0, x1 = max(0, int(j - R * 1.3)), min(h.shape[0], int(j + R * 1.3)), max(0, int(i - R * 1.3)), min(h.shape[1], int(i + R * 1.3))
         floor = float(np.percentile(hs[y0:y1, x0:x1], 8))
+        hst = float(h[min(max(j, 0), h.shape[0] - 1), min(max(i, 0), h.shape[1] - 1)])
+        if hst - floor > 400: floor = hst - 150; R = min(R, 18 / DX)     # a mountain station in fog = the cloud on the mountain, round the station
         vis = e.get('vis') or 800; thick = 90 + 260 * float(np.clip((1000 - vis) / 900, 0, 1)) if e['kind'] != 'mist' else 70
         d = np.hypot(gx[y0:y1, x0:x1] - i, gy[y0:y1, x0:x1] - j) / R; w = np.clip((1.35 - d) / 0.45, 0, 1); w = w * w * (3 - 2 * w)
         nz = NOISE[y0:y1, x0:x1]
@@ -246,7 +248,7 @@ def main():
             ii = np.clip((X / DX).astype(int), 0, GW - 1); jj = np.clip((Y / DX).astype(int), 0, GH - 1)
             BL.append((X, Y, H0[jj, ii] * ZX / 1000 + 0.05, col, lw))
     t_loc = dt.datetime.fromisoformat(SC['time']); night = t_loc.hour >= 18 or t_loc.hour < 7
-    sun_el = 12 if night else 28; sun = np.array([math.cos(math.radians(sun_el)) * -0.6, math.cos(math.radians(sun_el)) * 0.8, math.sin(math.radians(sun_el))], np.float32); sun /= np.linalg.norm(sun)
+    sun_el = 22 if night else 28; sun = np.array([math.cos(math.radians(sun_el)) * -0.6, math.cos(math.radians(sun_el)) * 0.8, math.sin(math.radians(sun_el))], np.float32); sun /= np.linalg.norm(sun)
     LIB.bake.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_float] + [ctypes.c_void_p] * 4
     import time as _t0; _b = _t0.time(); LIT = np.zeros_like(ALB); LIB.bake(GW, GH, DX, P(HZ), P(ALB), P(sun), P(LIT))
     print('bake s', round(_t0.time() - _b, 2), flush=True)
@@ -284,7 +286,7 @@ def main():
         drift = np.array([tt * 0.25, tt * 0.08], np.float32)
         _r = _T.time(); LIB.render(GW, GH, DX, P(HZ), P(LIT), P(FT), P(FS), P(CB), P(CT), P(CS) if CS is not None else None, P(cam.arr()), P(sun), P(drift), 0.00018 if dist > 800 else 0.0009 if dist > 300 else 0.0020, OW, OH, P(rgb), P(dep))
         RT.append(_T.time() - _r); img = rgb
-        if night: img = img * np.array([0.60, 0.66, 0.82], np.float32)
+        if night: img = img * np.array([0.80, 0.83, 0.92], np.float32)
         lay, rain = SN.draw(cam, dep, tt, a.scale)
         img = img * (1 - lay[..., None] * 0.95) + lay[..., None] * 0.97
         if rain.any(): img = img * (1 - rain[..., None] * 0.5) + rain[..., None] * np.array([0.75, 0.82, 0.95])

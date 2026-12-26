@@ -25,7 +25,7 @@ jobs:
         with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v2, fail-on-cache-miss: true }
       - uses: actions/cache@v4
         id: st
-        with: { path: tools/live3d/stations_uz.json, key: live-stations-v1 }
+        with: { path: tools/live3d/stations_uz.json, key: live-stations-v2 }
       - id: deps
         run: |
           bash tools/ci/deps.sh fonts-inter ffmpeg

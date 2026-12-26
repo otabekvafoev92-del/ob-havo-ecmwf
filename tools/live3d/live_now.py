@@ -30,6 +30,7 @@ AIR = {   # ICAO: uz place, region, lat, lon
 WX = re.compile(r'^(?:[-+]|VC)?(?:MI|BC|PR|DR|BL|SH|TS|FZ)?(?:DZ|RA|SN|SG|PL|GR|GS|BR|FG|FU|HZ|DU|SA)+$')
 RANK = {'fog': 2, 'fogd': 3, 'snow1': 1, 'snow2': 2, 'snow3': 3, 'mix': 2}
 WORD = {'fog': 'tuman', 'fogd': 'quyuq tuman', 'snow1': 'kuchsiz qor', 'snow2': 'qor', 'snow3': 'kuchli qor', 'mix': 'qor aralash yomg‘ir'}
+MOUNTAIN = {'38816', '38818'}   # Minchuqur, Oqrabot: high mountain stations — their fog is the cloud on the mountain
 KIND = {'fog': 'fog', 'fogd': 'fog', 'snow1': 'snow', 'snow2': 'snow', 'snow3': 'snow_heavy', 'mix': 'mix'}
 
 
@@ -133,7 +134,9 @@ def main():
         stt = 'none' if not errors else 'partial_data'   # a failed source is never «no phenomenon»
         json.dump(dict(status=stt, note='fresh reports have no fog or snow' + ('' if not errors else ' — but a source failed, so this is NOT a confirmed absence'), **st, times=TM), open(out / 'live.json', 'w'), ensure_ascii=False, indent=1)
         print('no fog or snow in', len(reporting), 'fresh reports'); return
-    for e in events: e['c'] = max(e['cls'], key=lambda c: RANK[c])
+    for e in events:
+        e['c'] = max(e['cls'], key=lambda c: RANK[c]); e['mountain'] = e['id'] in MOUNTAIN
+        if e['mountain']: e['src_uz'] = e['src_uz'].replace(' meteostansiyasi', ' tog‘ meteostansiyasi')
     # the same place twice (an airport and a station within 15 km): the airport's report
     keep = []
     for e in sorted(events, key=lambda e: (e['src'] == 'SYNOP', -RANK[e['c']])):
@@ -176,12 +179,12 @@ def main():
     def tv(t): r = round(t); return 'nol daraja' if r == 0 else f'{abs(r)} daraja {"sovuq" if r < 0 else "iliq"}'
     def line(e):
         w = {'fog': 'tuman kuzatilmoqda', 'fogd': 'quyuq tuman kuzatilmoqda', 'snow1': 'kuchsiz qor yog‘moqda', 'snow2': 'qor yog‘moqda', 'snow3': 'kuchli qor yog‘moqda', 'mix': 'qor aralash yomg‘ir yog‘moqda'}[e['c']]
-        s = f"{e['place']}da {w}"
+        s = f"{e['place']} tog‘ meteostansiyasida {w}" if e.get('mountain') else f"{e['place']}da {w}"
         if e['vis'] is not None and e['vis'] < 1000: s += f", ko‘rinish {e['vis']} metr"
         if e['temp'] is not None: s += f", havo harorati {tv(e['temp'])}"
         return s + '.'
     kinds = {KIND[e['c']] for e in events}; has_f = 'fog' in kinds; has_s = bool(kinds - {'fog'})
-    if len(events) > 1: first = 'Bugun O‘zbekistonda ' + ('qor yog‘ishi va tuman kuzatilmoqda.' if has_s and has_f else 'qor yog‘moqda.' if has_s else 'tuman kuzatilmoqda.')
+    if len(events) > 1: first = 'Bugun O‘zbekistonda ayrim hududlarda ' + ('qor yog‘ishi va tuman kuzatilmoqda.' if has_s and has_f else 'qor yog‘moqda.' if has_s else 'tuman kuzatilmoqda.')
     else: first = 'Bugun O‘zbekistonda, ' + line(events[0])
     EVS = 4.6 if len(shown) <= 2 else 3.6
     NAR = [dict(t=0.3, text=first)] + ([dict(t=round(2.2 + k * EVS + 0.5, 2), text=line(e)) for k, e in enumerate(shown)] if len(events) > 1 else [])
