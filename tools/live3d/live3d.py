@@ -400,7 +400,7 @@ def main():
             elif e is None:
                 kinds = sorted({ev_['kind'] for ev_ in EV}); lab = 'Bugun O‘zbekistonda'
                 text(c, lab, FW / 2, 200 * sc, 40 * sc, (1, 1, 1), True, 'c')
-                text(c, SC.get('title_uz', ''), FW / 2, 270 * sc, 46 * sc, (0.95, 0.85, 0.55), True, 'c')
+                text(c, f"{t_loc:%H:%M} holatiga · " + SC.get('title_uz', '') if not SC.get('demo') else SC.get('title_uz', ''), FW / 2, 270 * sc, 46 * sc, (0.95, 0.85, 0.55), True, 'c')
             elif e == 'end' and k > FPS * 0.8:
                 A_ = min(1, (k - FPS * 0.8) / (FPS * 0.6)); c.push_group()
                 c.rectangle(0, 0, FW, FH); c.set_source_rgba(0.03, 0.06, 0.10, 0.55); c.fill()

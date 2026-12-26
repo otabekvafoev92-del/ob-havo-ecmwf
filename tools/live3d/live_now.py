@@ -34,6 +34,18 @@ MOUNTAIN = {'38816', '38818'}   # Minchuqur, Oqrabot: high mountain stations —
 KIND = {'fzfg': 'frz_fog', 'fog': 'fog', 'fogd': 'fog', 'snow1': 'snow', 'snow2': 'snow', 'snow3': 'snow_heavy', 'mix': 'mix'}
 
 
+ONES = ['nol', 'bir', 'ikki', 'uch', 'to‘rt', 'besh', 'olti', 'yetti', 'sakkiz', 'to‘qqiz']
+TENS = {1: 'o‘n', 2: 'yigirma', 3: 'o‘ttiz', 4: 'qirq', 5: 'ellik'}
+def num_uz(n):
+    if n < 10: return ONES[n]
+    t, o = divmod(n, 10); return TENS[t] + ('' if o == 0 else ' ' + ONES[o])
+def soat_uz(t):
+    """22:00 → «soat yigirma ikkida», 22:30 → «soat yigirma ikki o‘ttizda» (for the voice; the screen shows digits)"""
+    h, m = t.hour, t.minute
+    if h == 0: return f"tungi soat o‘n ikki{'' if m == 0 else ' ' + num_uz(m)}da"
+    return f"soat {num_uz(h) if m == 0 else num_uz(h) + ' ' + num_uz(m)}da"
+
+
 def metar_cls(toks, vis):
     out = []
     for t in toks:
@@ -200,12 +212,14 @@ def main():
     def line(e):
         w = {'fzfg': 'muzli tuman kuzatilmoqda', 'fog': 'tuman kuzatilmoqda', 'fogd': 'quyuq tuman kuzatilmoqda', 'snow1': 'kuchsiz qor yog‘moqda', 'snow2': 'qor yog‘moqda', 'snow3': 'kuchli qor yog‘moqda', 'mix': 'qor aralash yomg‘ir yog‘moqda'}[e['c']]
         s = f"{e['place']} tog‘ meteostansiyasida {w}" if e.get('mountain') else f"{e['place']}da {w}"
+        if LOC(e['time']).strftime('%H:%M') != LOC(tobs).strftime('%H:%M'): s = f"{soat_uz(LOC(e['time']))} " + s
         if e['vis'] is not None and e['vis'] < 1000: s += f", ko‘rinish {e['vis']} metr"
         if e['temp'] is not None: s += f", havo harorati {tv(e['temp'])}"
         return s + '.'
     kinds = {KIND[e['c']] for e in events}; has_f = bool(kinds & {'fog', 'frz_fog'}); has_s = bool(kinds - {'fog', 'frz_fog'})
-    if len(events) > 1: first = 'Bugun O‘zbekistonda ayrim hududlarda ' + ('qor yog‘ishi va tuman kuzatilmoqda.' if has_s and has_f else 'qor yog‘moqda.' if has_s else 'tuman kuzatilmoqda.')
-    else: first = 'Bugun O‘zbekistonda, ' + line(events[0])
+    T_ = soat_uz(LOC(tobs))
+    if len(events) > 1: first = f'Bugun O‘zbekistonda {T_} ayrim hududlarda ' + ('qor yog‘ishi va tuman kuzatilmoqda.' if has_s and has_f else 'qor yog‘moqda.' if has_s else 'tuman kuzatilmoqda.')
+    else: first = f'Bugun O‘zbekistonda {T_} ' + line(events[0])
     EVS = 4.6 if len(shown) <= 2 else 3.6
     NAR = [dict(t=0.3, text=first)] + ([dict(t=round(3.0 + k * EVS + 0.5, 2), text=line(e)) for k, e in enumerate(shown)] if len(events) > 1 else [])
     if others_nar and cities: NAR.append(dict(t=round(3.0 + len(shown) * EVS + 0.4, 2), text=others_nar))
