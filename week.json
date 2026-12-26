@@ -1,0 +1,251 @@
+{
+ "week": [
+  "2026-12-28",
+  "2027-01-03"
+ ],
+ "run": "2026-12-26T00Z",
+ "complete": true,
+ "missing": [],
+ "made": "2026-12-26T11:52Z",
+ "centres_t": {
+  "Andijon": 0.019493353239064627,
+  "Namangan": -0.12667596472168383,
+  "Farg‘ona": 0.33459144264412416,
+  "Qoraqalpog‘iston": -3.6125774220352045,
+  "Xorazm": 0.0035637779951153414,
+  "Navoiy": 2.77511407181551,
+  "Surxondaryo": 4.008226138824457,
+  "Samarqand": 2.5084428356933586,
+  "Toshkent viloyati": 1.6613217163085914,
+  "Sirdaryo": 1.9634153259277176,
+  "Jizzax": 1.907665046989439,
+  "Buxoro": 2.676557144874574,
+  "Qashqadaryo": 3.535656324081422,
+  "Toshkent shahri": 1.1359233278779959
+ },
+ "centres_p": {
+  "Andijon": 0.7530168828525423,
+  "Namangan": 0.5581315437889114,
+  "Farg‘ona": 1.243307185348511,
+  "Qoraqalpog‘iston": 7.839175781249991,
+  "Xorazm": 2.2181640624999845,
+  "Navoiy": 11.462574470184286,
+  "Surxondaryo": 7.5415520673828,
+  "Samarqand": 9.370859375000002,
+  "Toshkent viloyati": 4.4921875190734895,
+  "Sirdaryo": 5.8138023399353,
+  "Jizzax": 4.016447885314941,
+  "Buxoro": 7.2993283267822795,
+  "Qashqadaryo": 16.853639029235836,
+  "Toshkent shahri": 5.384382292968743
+ },
+ "regions_t": {
+  "Andijon": -0.08771487733706315,
+  "Namangan": -2.300744289747195,
+  "Farg‘ona": 0.09468527884346482,
+  "Qoraqalpog‘iston": -5.910610732820952,
+  "Xorazm": 0.1766481383519733,
+  "Navoiy": -1.3317411715645888,
+  "Surxondaryo": 1.3909756648011258,
+  "Samarqand": 2.6525573241277796,
+  "Toshkent viloyati": -3.557644286332714,
+  "Sirdaryo": 2.200863559770743,
+  "Jizzax": 1.5664758292216416,
+  "Buxoro": 1.7246337139086367,
+  "Qashqadaryo": 1.8131013004921932,
+  "Toshkent shahri": 1.1359233278779959
+ },
+ "regions_p": {
+  "Andijon": 0.8602387441519591,
+  "Namangan": 2.264961009980308,
+  "Farg‘ona": 1.3598151037558137,
+  "Qoraqalpog‘iston": 2.919153432265357,
+  "Xorazm": 2.662549907612064,
+  "Navoiy": 3.581094721757035,
+  "Surxondaryo": 15.797354656801712,
+  "Samarqand": 11.549063826476043,
+  "Toshkent viloyati": 4.709504366546125,
+  "Sirdaryo": 5.599441194258703,
+  "Jizzax": 6.5276660793072345,
+  "Buxoro": 4.396594921222322,
+  "Qashqadaryo": 16.33672152559129,
+  "Toshkent shahri": 5.384382292968743
+ },
+ "regions_cloud": {
+  "Andijon": 54.871414383699204,
+  "Namangan": 55.73209228884355,
+  "Farg‘ona": 58.20396479033061,
+  "Qoraqalpog‘iston": 53.72386702361532,
+  "Xorazm": 52.04477945414224,
+  "Navoiy": 45.706058327528616,
+  "Surxondaryo": 66.62499959387372,
+  "Samarqand": 62.62569248381709,
+  "Toshkent viloyati": 55.306945013923034,
+  "Sirdaryo": 59.57911770704883,
+  "Jizzax": 60.210047785712554,
+  "Buxoro": 57.12993199194494,
+  "Qashqadaryo": 65.14557709035499,
+  "Toshkent shahri": 54.18212283428955
+ },
+ "sunny_days": {
+  "Andijon": 2,
+  "Namangan": 2,
+  "Farg‘ona": 2,
+  "Qoraqalpog‘iston": 1,
+  "Xorazm": 3,
+  "Navoiy": 3,
+  "Surxondaryo": 2,
+  "Samarqand": 3,
+  "Toshkent viloyati": 2,
+  "Sirdaryo": 2,
+  "Jizzax": 3,
+  "Buxoro": 2,
+  "Qashqadaryo": 2,
+  "Toshkent shahri": 3
+ },
+ "uz_daytime_cloud": [
+  24.005830014466998,
+  33.7995260829365,
+  55.63343004688993,
+  9.562803408194009,
+  82.02843480717675,
+  92.6208356376125,
+  70.49646953376948
+ ],
+ "normals": {
+  "Andijon": {
+   "t": 0.5414285714285714,
+   "p": 4.379999999999999,
+   "years": 30
+  },
+  "Namangan": {
+   "t": 0.7476190476190477,
+   "p": 3.9333333333333327,
+   "years": 30
+  },
+  "Farg‘ona": {
+   "t": 1.561904761904762,
+   "p": 3.39,
+   "years": 30
+  },
+  "Qoraqalpog‘iston": {
+   "t": -1.8638095238095238,
+   "p": 2.2399999999999998,
+   "years": 30
+  },
+  "Xorazm": {
+   "t": -0.47857142857142854,
+   "p": 1.9066666666666665,
+   "years": 30
+  },
+  "Navoiy": {
+   "t": 3.2838095238095235,
+   "p": 4.593333333333334,
+   "years": 30
+  },
+  "Surxondaryo": {
+   "t": 4.700952380952381,
+   "p": 4.14,
+   "years": 30
+  },
+  "Samarqand": {
+   "t": 0.7228571428571429,
+   "p": 10.053333333333333,
+   "years": 30
+  },
+  "Toshkent viloyati": {
+   "t": 1.127619047619048,
+   "p": 9.963333333333335,
+   "years": 30
+  },
+  "Sirdaryo": {
+   "t": 2.768095238095237,
+   "p": 7.3566666666666665,
+   "years": 30
+  },
+  "Jizzax": {
+   "t": 2.021904761904762,
+   "p": 9.833333333333334,
+   "years": 30
+  },
+  "Buxoro": {
+   "t": 2.9985714285714287,
+   "p": 2.9099999999999997,
+   "years": 30
+  },
+  "Qashqadaryo": {
+   "t": 3.0414285714285714,
+   "p": 5.333333333333333,
+   "years": 30
+  },
+  "Toshkent shahri": {
+   "t": 0.5357142857142857,
+   "p": 11.776666666666667,
+   "years": 30
+  }
+ },
+ "analysis": {
+  "zones": {
+   "north": -5.910610732820952,
+   "west": 0.950640926130305,
+   "centre": 1.272038885388894,
+   "east": -0.9430989693391021,
+   "south": 1.6020384826466594
+  },
+  "cold": "Qoraqalpog‘iston",
+  "warm": "Samarqand",
+  "wet": [
+   "Qashqadaryo",
+   "Surxondaryo",
+   "Samarqand"
+  ],
+  "dry": [
+   "Andijon"
+  ],
+  "mean_p": 5.996324413049622,
+  "dev": {
+   "t": -0.20848619214352335,
+   "p": 1.0371173299305414
+  },
+  "risks": [],
+  "kinds": {
+   "snow": 18.27875988485715,
+   "sleet": 49.241248792075176,
+   "rain": 17.021921874999983
+  }
+ },
+ "comment": {
+  "uz": {
+   "t": "Haftalik o‘rtacha harorat −5,9° (Qoraqalpog‘iston) dan +2,7° (Samarqand) gacha. Harorat iqlim me’yoriga yaqin (1991–2020).",
+   "p": "Eng ko‘p yog‘in — Qashqadaryo (16 mm), Surxondaryo (16 mm), Samarqand (12 mm); asosan qor aralash yomg‘ir ko‘rinishida. 1 ta hududda yog‘in deyarli bo‘lmaydi. Bu iqlim me’yorining taxminan 104 %.",
+   "c": "Haftalik o‘rtacha bulutlilik 46 % (Navoiy) dan 67 % (Surxondaryo) gacha. Asosan quyoshli kunlar: dushanba 28, payshanba 31. Qovog‘i soliq: juma 1, shanba 2, yakshanba 3."
+  },
+  "ru": {
+   "t": "Средняя температура за неделю — от −5,9° (Каракалпакстан) до +2,7° (Самарканд). Температура около климатической нормы 1991–2020.",
+   "p": "Больше всего осадков — Кашкадарья (16 мм), Сурхандарья (16 мм), Самарканд (12 мм); преимущественно мокрый снег. В 1 регионах осадков почти не будет. Это около 104 % климатической нормы.",
+   "c": "Средняя облачность за неделю — от 46 % (Навои) до 67 % (Сурхандарья). Преимущественно солнечные дни: понедельник 28, четверг 31. Пасмурно: пятница 1, суббота 2, воскресенье 3."
+  }
+ },
+ "post": "<b>Haftalik ob-havo tahlili</b>\n📅 28-dekabr 2026 – 3-yanvar 2027\n<blockquote>🌡 Haftalik o‘rtacha harorat −5,9° (Qoraqalpog‘iston) dan +2,7° (Samarqand) gacha. Harorat iqlim me’yoriga yaqin (1991–2020).</blockquote>\n<blockquote>🌧 Eng ko‘p yog‘in — Qashqadaryo (16 mm), Surxondaryo (16 mm), Samarqand (12 mm); asosan qor aralash yomg‘ir ko‘rinishida. 1 ta hududda yog‘in deyarli bo‘lmaydi. Bu iqlim me’yorining taxminan 104 %.</blockquote>\n<blockquote>☀️ Haftalik o‘rtacha bulutlilik 46 % (Navoiy) dan 67 % (Surxondaryo) gacha. Asosan quyoshli kunlar: dushanba 28, payshanba 31. Qovog‘i soliq: juma 1, shanba 2, yakshanba 3.</blockquote>\n\n<b>Анализ погоды на неделю</b>\n📅 28 декабря 2026 – 3 января 2027\n<blockquote>🌡 Средняя температура за неделю — от −5,9° (Каракалпакстан) до +2,7° (Самарканд). Температура около климатической нормы 1991–2020.</blockquote>\n<blockquote>🌧 Больше всего осадков — Кашкадарья (16 мм), Сурхандарья (16 мм), Самарканд (12 мм); преимущественно мокрый снег. В 1 регионах осадков почти не будет. Это около 104 % климатической нормы.</blockquote>\n<blockquote>☀️ Средняя облачность за неделю — от 46 % (Навои) до 67 % (Сурхандарья). Преимущественно солнечные дни: понедельник 28, четверг 31. Пасмурно: пятница 1, суббота 2, воскресенье 3.</blockquote>\n\n<i>ℹ️ Manba: ECMWF Open Data (IFS HRES 0.25°). Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.</i>\n<i>ℹ️ Источник: ECMWF Open Data (IFS HRES 0.25°). Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+ "post_len": 1791,
+ "caption": "<b>Haftalik prognoz · 28-dekabr 2026 – 3-yanvar 2027</b>\n<blockquote>🌡 −5,9° … +2,7°.\n🌧 Eng ko‘p — Qashqadaryo, 16 mm; qor aralash yomg‘ir; 1 ta hududda deyarli quruq.\n☀️ Quyoshli: dushanba 28, payshanba 31.</blockquote>\n\n<b>Прогноз на неделю · 28 декабря 2026 – 3 января 2027</b>\n<blockquote>🌡 −5,9° … +2,7°.\n🌧 Больше всего — Кашкадарья, 16 мм; мокрый снег; почти сухо в 1 регионах.\n☀️ Солнечно: понедельник 28, четверг 31.</blockquote>\n\n<blockquote expandable>ℹ️ Manba: ECMWF Open Data (IFS HRES 0.25°). Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.\n\nℹ️ Источник: ECMWF Open Data (IFS HRES 0.25°). Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+ "caption_len": 882,
+ "caption_one": {
+  "uz": "<b>Haftalik prognoz · 28-dekabr 2026 – 3-yanvar 2027</b>\n<blockquote>🌡 −5,9° (Qoraqalpog‘iston) … +2,7° (Samarqand).\n🌧 Eng ko‘p — Qashqadaryo, 16 mm; qor aralash yomg‘ir; 1 ta hududda deyarli quruq.\n☀️ Quyoshli: dushanba 28, payshanba 31; bulutli: juma 1, shanba 2, yakshanba 3.</blockquote>\n\n<blockquote expandable>ℹ️ Manba: ECMWF Open Data (IFS HRES 0.25°). Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+  "ru": "<b>Прогноз на неделю · 28 декабря 2026 – 3 января 2027</b>\n<blockquote>🌡 −5,9° (Каракалпакстан) … +2,7° (Самарканд).\n🌧 Больше всего — Кашкадарья, 16 мм; мокрый снег; почти сухо в 1 регионах.\n☀️ Солнечно: понедельник 28, четверг 31; пасмурно: пятница 1, суббота 2, воскресенье 3.</blockquote>\n\n<blockquote expandable>ℹ️ Источник: ECMWF Open Data (IFS HRES 0.25°). Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+ },
+ "monday": "2026-12-28",
+ "files": {
+  "uz": [
+   "week_temp_uz.png",
+   "week_precip_uz.png",
+   "week_cloud_uz.png"
+  ],
+  "ru": [
+   "week_temp_ru.png",
+   "week_precip_ru.png",
+   "week_cloud_ru.png"
+  ]
+ },
+ "publish": true
+}
