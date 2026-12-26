@@ -17,7 +17,7 @@ jobs:
           bash tools/ci/deps.sh ffmpeg fonts-inter
           bash tools/ci/pydeps.sh numpy scipy pyproj shapely matplotlib cairocffi requests pillow opencv-python-headless
           python -u tools/fog/story_live.py out
-          python -u tools/fog/obs_live.py out --stills || true
+          pip install -q edge-tts && python -u tools/fog/story_voice.py out || echo 'voice failed'
           python3 tools/ci/check_mp4.py out/obs_live_uz.mp4 || true
       - run: |
           cd out && git init -q && git checkout -q -b obs-live-test-out && git add -A

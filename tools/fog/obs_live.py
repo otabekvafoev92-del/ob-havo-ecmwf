@@ -60,15 +60,23 @@ def synop_cls(ww, vis):
     return out
 
 
+NEIGH = {   # the neighbours' airports near Uzbekistan (the owner, 26.12.2026): ICAO: ru, uz, lat, lon
+    'UAAA': ('Алматы', 'Olmaota', 43.352, 77.040), 'UADD': ('Тараз', 'Taroz', 42.853, 71.303), 'UAII': ('Шымкент', 'Chimkent', 42.364, 69.479),
+    'UAIT': ('Туркестан', 'Turkiston', 43.313, 68.548), 'UAOO': ('Кызылорда', 'Qizilo‘rda', 44.706, 65.592), 'UCFM': ('Бишкек', 'Bishkek', 43.061, 74.478),
+    'UCFO': ('Ош', 'O‘sh', 40.609, 72.793), 'UTDD': ('Душанбе', 'Dushanbe', 38.543, 68.825), 'UTDL': ('Худжанд', 'Xo‘jand', 40.215, 69.695),
+    'UTDK': ('Куляб', 'Ko‘lob', 37.986, 69.805), 'UTAA': ('Ашхабад', 'Ashxobod', 37.987, 58.361), 'UTAV': ('Туркменабад', 'Turkmanobod', 39.083, 63.613),
+    'UTAT': ('Дашогуз', 'Dashoguz', 41.761, 59.826), 'UTAM': ('Мары', 'Mari', 37.620, 61.897), 'OAMS': ('Мазари-Шариф', 'Mozori Sharif', 36.707, 67.210)}
+
+
 def collect(hours):
     utc = dt.datetime.utcnow()
-    r = requests.get('https://aviationweather.gov/api/data/metar', params=dict(ids=','.join(FA.AIRPORTS), hours=hours + 1, format='raw'), headers=FA.UA, timeout=60)
+    r = requests.get('https://aviationweather.gov/api/data/metar', params=dict(ids=','.join(list(FA.AIRPORTS) + list(NEIGH)), hours=hours + 1, format='raw'), headers=FA.UA, timeout=60)
     met = {}
     for l in r.text.splitlines():
         g = l.split()
         if len(g) < 4: continue
         i = 1 if g[0] in ('METAR', 'SPECI') else 0; icao = g[i]
-        if icao not in FA.AIRPORTS: continue
+        if icao not in FA.AIRPORTS and icao not in NEIGH: continue
         m = re.fullmatch(r'(\d\d)(\d\d)(\d\d)Z', g[i + 1])
         if not m: continue
         t = utc.replace(day=int(m[1]), hour=int(m[2]), minute=int(m[3]), second=0, microsecond=0)
@@ -83,6 +91,7 @@ def collect(hours):
         n8 = 0 if ('CAVOK' in body or 'NSC' in body or 'SKC' in body or 'CLR' in body or 'NCD' in body) else max([{'FEW': 2, 'SCT': 4, 'BKN': 6, 'OVC': 8, 'VV': 8}[c] for c in cov], default=None)
         met.setdefault(icao, []).append(dict(time=t.strftime('%Y-%m-%dT%H:%MZ'), vis=vis, wx=' '.join(toks), cls=sorted(metar_cls(toks, vis)), raw=l.strip(), temp=temp, n8=n8))
     pts = [dict(id=k, src='METAR', ru=v[0], uz=v[1], lat=v[2], lon=v[3], rep=sorted(met.get(k, []), key=lambda o: o['time'])) for k, v in FA.AIRPORTS.items()]
+    pts += [dict(id=k, src='METAR', neigh=True, ru=v[0], uz=v[1], lat=v[2], lon=v[3], rep=sorted(met.get(k, []), key=lambda o: o['time'])) for k, v in NEIGH.items()]
     try:
         for s in OB.latest(utc, hours=hours + 3, series=True):
             pts.append(dict(id=s['id'], src='SYNOP', ru=s['ru'], uz=s['uz'], lat=s['lat'], lon=s['lon'],
