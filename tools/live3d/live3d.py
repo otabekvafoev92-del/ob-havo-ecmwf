@@ -135,7 +135,7 @@ def fog_fields(h, events):
         X, Y = xy(e['lon'], e['lat']); i, j = int(X / DX), int(Y / DX); R = e.get('radius', 35) / DX
         y0, y1, x0, x1 = max(0, int(j - R * 1.3)), min(h.shape[0], int(j + R * 1.3)), max(0, int(i - R * 1.3)), min(h.shape[1], int(i + R * 1.3))
         floor = float(np.percentile(hs[y0:y1, x0:x1], 8))
-        vis = e.get('vis', 500); thick = 90 + 260 * float(np.clip((1000 - vis) / 900, 0, 1)) if e['kind'] != 'mist' else 70
+        vis = e.get('vis') or 800; thick = 90 + 260 * float(np.clip((1000 - vis) / 900, 0, 1)) if e['kind'] != 'mist' else 70
         d = np.hypot(gx[y0:y1, x0:x1] - i, gy[y0:y1, x0:x1] - j) / R; w = np.clip((1.35 - d) / 0.45, 0, 1); w = w * w * (3 - 2 * w)
         nz = NOISE[y0:y1, x0:x1]
         lvl = (floor + thick * (0.85 + 0.3 * nz)) * ZX / 1000 - (1 - w) * 0.6
