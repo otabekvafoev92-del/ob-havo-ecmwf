@@ -38,7 +38,7 @@ void render(int W, int H, float dx, const float *h, const uint8_t *alb, const fl
   const int baked = sun[3] > 0.5f;
   const float fw[3] = { cam[3], cam[4], cam[5] }, rt[3] = { cam[6], cam[7], cam[8] }, up[3] = { cam[9], cam[10], cam[11] };
   const float maxx = (W - 1) * dx, maxy = (H - 1) * dx;
-  const float sky0[3] = { 0.78f, 0.85f, 0.93f }, sky1[3] = { 0.42f, 0.60f, 0.82f };
+  const float sky0[3] = { 0.80f, 0.86f, 0.94f }, sky1[3] = { 0.30f, 0.50f, 0.78f };
   const float fogc[3] = { 0.93f, 0.94f, 0.96f };
   #pragma omp parallel for schedule(dynamic, 4)
   for (int py = 0; py < OH; py++) {

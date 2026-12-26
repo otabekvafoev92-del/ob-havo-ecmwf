@@ -67,13 +67,26 @@ def dem(cache):
 
 def albedo(h, water_mask):
     """the ground's colour (no shading — the renderer lights it): plains, foothills, rock, the high snow and ice (above ~3600 m), water"""
-    stops = [(-50, '#A8AC88'), (150, '#C2B993'), (450, '#CDBF95'), (1000, '#B19C78'), (1900, '#927E66'), (2900, '#8A8279'), (3700, '#A9AAAC'), (4300, '#CBD0D6'), (5200, '#E4E8EC')]
+    stops = [(-50, '#B7B48C'), (150, '#D2C59B'), (450, '#D9C99C'), (900, '#C2A77D'), (1600, '#A08465'), (2400, '#8B7765'), (3200, '#8F8A86'), (3900, '#B9BEC4'), (4600, '#DDE3E9'), (5400, '#F1F4F7')]
     zs = np.array([a for a, _ in stops], np.float32); cs = np.array([hexc(c) for _, c in stops], np.float32) * 255
     col = np.stack([np.interp(h, zs, cs[:, k]) for k in range(3)], -1)
-    col[water_mask] = np.array(hexc('#5B8DB0')) * 255
+    col[water_mask] = np.array(hexc('#3F7FB0')) * 255
     rng = np.random.default_rng(2); nz = cv2.GaussianBlur(rng.random(h.shape).astype(np.float32), (0, 0), 1.2)
     col *= (0.94 + 0.12 * nz)[..., None]
     return np.clip(col, 0, 255).astype(np.uint8)
+
+
+def country(shape):
+    """Uzbekistan on the film's grid (1 inside, soft edge): the country bright, the neighbours quieter"""
+    B = json.load(open(ROOT / 'tools' / 'geo' / 'osmon_borders.json'))
+    S = cairo.ImageSurface(cairo.FORMAT_A8, shape[1], shape[0]); c = cairo.Context(S)
+    for ring in B['uz']:
+        r = np.asarray(ring); X, Y = xy(r[:, 0], r[:, 1]); X, Y = X / DX, Y / DX; c.move_to(X[0], Y[0])
+        for p, q in zip(X[1:], Y[1:]): c.line_to(p, q)
+        c.close_path()
+    c.fill(); S.flush()
+    m = (np.frombuffer(S.get_data(), np.uint8).reshape(shape[0], S.get_stride())[:, :shape[1]] / 255.0).astype(np.float32)
+    return cv2.GaussianBlur(m, (0, 0), 3)
 
 
 def water(shape):
@@ -259,6 +272,10 @@ def main():
     FW, FH = (1080, 1920) if a.fmt == 'v' else (1920, 1080); OW, OH = int(FW * a.scale) // 2 * 2, int(FH * a.scale) // 2 * 2
     H0 = dem(a.cache or None); wm = water(H0.shape); H0[wm] = np.minimum(H0[wm], H0[wm].min() + 1)
     HZ = (H0 * ZX / 1000).astype(np.float32); ALB = albedo(H0, wm)
+    UZ = country(H0.shape)[..., None]                          # the neighbours: quieter (greyer, darker), the country: warm and bright
+    grey = ALB.astype(np.float32).mean(-1, keepdims=True)
+    nb = (ALB * 0.45 + grey * 0.55) * 0.74 + np.array([8, 12, 20], np.float32)
+    ALB = np.clip(ALB * (1.04 * UZ + 0) + nb * (1 - UZ), 0, 255).astype(np.uint8)
     def hgt(X, Y):
         i = int(np.clip(X / DX, 0, GW - 1)); j = int(np.clip(Y / DX, 0, GH - 1)); return float(H0[j, i])
     global NOISE, NOISE2; NOISE = _noise(H0.shape); NOISE2 = _noise(H0.shape, 11)
@@ -270,7 +287,7 @@ def main():
     LIB.render.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_float] + [ctypes.c_void_p] * 10 + [ctypes.c_float, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p]
     B = json.load(open(ROOT / 'tools' / 'geo' / 'osmon_borders.json'))
     BL = []
-    for key, col, lw in (('neighbours', (1, 1, 1, 0.45), 1.6), ('adm1', (1, 1, 1, 0.35), 1.2), ('state', (*GOLD, 0.95), 2.4)):
+    for key, col, lw in (('neighbours', (1, 1, 1, 0.30), 1.3), ('adm1', (1, 1, 1, 0.55), 1.3), ('state', (*GOLD, 1.0), 3.0)):
         for l in B['lines'][key]:
             arr = np.asarray(l)[::2]; X, Y = xy(arr[:, 0], arr[:, 1])
             ii = np.clip((X / DX).astype(int), 0, GW - 1); jj = np.clip((Y / DX).astype(int), 0, GH - 1)
@@ -332,7 +349,14 @@ def main():
                 for p_, q_, o_ in zip(sx.tolist(), sy.tolist(), ok.tolist()):
                     if not o_: started = False; continue
                     (c.line_to if started else c.move_to)(p_, q_); started = True
-                c.set_source_rgba(*col); c.set_line_width(lw * sc); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
+                c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_cap(cairo.LINE_CAP_ROUND)
+                if lw >= 3:                                   # the state border: a soft dark halo, the gold line, a light core
+                    c.set_source_rgba(0.05, 0.08, 0.12, 0.30); c.set_line_width(9 * sc); c.stroke_preserve()
+                    c.set_source_rgba(*GOLD, 0.35); c.set_line_width(6 * sc); c.stroke_preserve()
+                    c.set_source_rgba(*col); c.set_line_width(lw * sc); c.stroke_preserve()
+                    c.set_source_rgba(1, 0.95, 0.80, 0.85); c.set_line_width(1.0 * sc); c.stroke()
+                else:
+                    c.set_source_rgba(*col); c.set_line_width(lw * sc); c.stroke()
             # the cities: Tashkent named; the others yellow dots; the event's place named; temperatures blue / orange
             ev = s['ev'] if isinstance(s['ev'], dict) and q > 0.6 else None
             if ev and not any(abs(c_['lon'] - ev['lon']) < 0.25 and abs(c_['lat'] - ev['lat']) < 0.25 for c_ in CITIES):
@@ -411,8 +435,10 @@ def main():
                 c.pop_group_to_source(); c.paint_with_alpha(A_)
         # a soft shade under the text
         if SHADE is None:
-            yv = np.arange(FH, dtype=np.float32)[:, None]; sh = np.clip((420 * sc - yv) / (420 * sc), 0, 1) * 0.55 + np.clip((yv - (FH - 220 * sc)) / (220 * sc), 0, 1) * 0.55
-            SHADE = np.repeat(np.repeat((1 - sh)[..., None] * 255, FW, 1), 3, 2).astype(np.uint8)
+            yv, xv = np.mgrid[0:FH, 0:FW].astype(np.float32)
+            sh = np.clip((360 * sc - yv) / (360 * sc), 0, 1) * 0.50 + np.clip((yv - (FH - 200 * sc)) / (200 * sc), 0, 1) * 0.45
+            vig = 1 - 0.28 * np.clip((((xv - FW / 2) / (FW / 2)) ** 2 + ((yv - FH / 2) / (FH / 2)) ** 2 - 0.35) / 1.2, 0, 1)
+            SHADE = np.repeat(((1 - sh) * vig * 255)[..., None], 3, 2).astype(np.uint8)
         im[:] = cv2.multiply(im, SHADE, scale=1 / 255)
         bg = cv2.cvtColor(im, cv2.COLOR_RGB2BGRA)                          # cairo draws straight onto the frame (premultiplied, opaque)
         SF = cairo.ImageSurface.create_for_data(memoryview(bg.reshape(-1)), cairo.FORMAT_ARGB32, FW, FH, FW * 4); cc = cairo.Context(SF)
