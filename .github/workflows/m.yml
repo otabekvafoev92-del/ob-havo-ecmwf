@@ -5,10 +5,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - run: |
-          echo "=== names"
-          for s in 38601 38605 38608 38610 38612 38614 38616 38617 38621 38625 38626 38628 38692 38694 38695 38698 38699; do
-            t=$(curl -s "https://www.ogimet.com/cgi-bin/gsynres?ind=$s&lang=en" | tr '\n' ' ' | grep -oE "(Station|Estaci)[^<]{0,10}<[^>]*>[^<]{0,80}|Latitude[^0-9]{0,40}[0-9-]{2,3}[^ ]{0,20}|Longitude[^0-9]{0,40}[0-9-]{2,3}[^ ]{0,20}" | head -3 | tr '\n' ' ')
-            t2=$(curl -s "https://www.ogimet.com/cgi-bin/gsynres?ind=$s&lang=en" | tr '\n' ' ' | grep -oE "<title>[^<]*</title>" | head -1)
-            echo "$s | $t2 | $t"; sleep 2
-          done
-          echo "=== done"
+          echo "=== METAR UZFN"; curl -s "https://aviationweather.gov/api/data/metar?ids=UZFN&hours=3&format=raw"
+          B=$(date -u -d '-5 hour' +%Y%m%d%H%M); E=$(date -u +%Y%m%d%H%M)
+          echo "=== SYNOP 38611 38605 38601"; for s in 38611 38605 38601; do curl -s "https://www.ogimet.com/cgi-bin/getsynop?block=$s&begin=$B&end=$E"; done
+          echo "=== done $(date -u +%FT%H:%MZ)"
