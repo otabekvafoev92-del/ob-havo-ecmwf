@@ -1,0 +1,186 @@
+{
+ "status": "film",
+ "replay": true,
+ "why": {
+  "UZFF": "new phenomenon"
+ },
+ "all_latest": [
+  {
+   "id": "UZFA",
+   "src": "METAR",
+   "place": "Andijon",
+   "time_local": "23:00",
+   "age_min": 13,
+   "vis": 1200,
+   "temp": -4,
+   "cls": [],
+   "raw": "METAR UZFA 261800Z 24002KT 1200 BR SCT043 M04/M05 Q1033"
+  },
+  {
+   "id": "UZSB",
+   "src": "METAR",
+   "place": "Buxoro",
+   "time_local": "23:00",
+   "age_min": 13,
+   "vis": 6000,
+   "temp": -2,
+   "cls": [],
+   "raw": "METAR UZSB 261800Z 36002KT 6000 OVC029 M02/M06 Q1034 NOSIG"
+  },
+  {
+   "id": "UZFF",
+   "src": "METAR",
+   "place": "Farg‘ona",
+   "time_local": "23:00",
+   "age_min": 13,
+   "vis": 650,
+   "temp": -4,
+   "cls": [
+    "fzfg"
+   ],
+   "raw": "METAR UZFF 261800Z 35002KT 0650 FZFG NSC M04/M05 Q1032"
+  },
+  {
+   "id": "UZFN",
+   "src": "METAR",
+   "place": "Namangan",
+   "time_local": "23:00",
+   "age_min": 13,
+   "vis": 3000,
+   "temp": -2,
+   "cls": [],
+   "raw": "METAR UZFN 261800Z 35002KT 3000 BR OVC030 M02/M07 Q1032 NOSIG"
+  },
+  {
+   "id": "UZSA",
+   "src": "METAR",
+   "place": "Navoiy",
+   "time_local": "23:00",
+   "age_min": 13,
+   "vis": 7000,
+   "temp": -2,
+   "cls": [],
+   "raw": "METAR UZSA 261800Z 09002KT 7000 BKN044 M02/M07 Q1033 NOSIG"
+  },
+  {
+   "id": "UZNN",
+   "src": "METAR",
+   "place": "Nukus",
+   "time_local": "23:00",
+   "age_min": 13,
+   "vis": 10000,
+   "temp": -15,
+   "cls": [],
+   "raw": "METAR UZNN 261800Z 01004KT CAVOK M15/M17 Q1037 NOSIG"
+  },
+  {
+   "id": "UZSK",
+   "src": "METAR",
+   "place": "Qarshi",
+   "time_local": "23:00",
+   "age_min": 13,
+   "vis": 3000,
+   "temp": -3,
+   "cls": [],
+   "raw": "METAR UZSK 261800Z 32004KT 3000 BR OVC033 M03/M05 Q1032"
+  },
+  {
+   "id": "UZSS",
+   "src": "METAR",
+   "place": "Samarqand",
+   "time_local": "23:00",
+   "age_min": 13,
+   "vis": 7000,
+   "temp": -4,
+   "cls": [],
+   "raw": "METAR UZSS 261800Z 09004KT 7000 OVC036 M04/M07 Q1030 NOSIG"
+  },
+  {
+   "id": "UZST",
+   "src": "METAR",
+   "place": "Termiz",
+   "time_local": "23:00",
+   "age_min": 13,
+   "vis": 4600,
+   "temp": -2,
+   "cls": [],
+   "raw": "METAR UZST 261800Z 12004KT 4600 BR SCT046 M02/M02 Q1033 NOSIG"
+  },
+  {
+   "id": "UZTT",
+   "src": "METAR",
+   "place": "Toshkent",
+   "time_local": "23:00",
+   "age_min": 13,
+   "vis": 3000,
+   "temp": -4,
+   "cls": [],
+   "raw": "METAR UZTT 261800Z 05006KT 320V100 3000 BR NSC M04/M07 Q1033 NOSIG"
+  },
+  {
+   "id": "UZNU",
+   "src": "METAR",
+   "place": "Urganch",
+   "time_local": "23:00",
+   "age_min": 13,
+   "vis": 10000,
+   "temp": -11,
+   "cls": [],
+   "raw": "METAR UZNU 261800Z 36006KT CAVOK M11/M14 Q1035 NOSIG"
+  },
+  {
+   "id": "38685",
+   "src": "SYNOP",
+   "place": "Karakul‘",
+   "time_local": "22:00",
+   "age_min": 73,
+   "vis": null,
+   "temp": -5.0,
+   "cls": [],
+   "raw": "38685,2026,12,26,17,00,AAXX 26171 38685 46/// /0100 11050 29071 39205 4//// 333 91001=="
+  }
+ ],
+ "stations_reporting": 11,
+ "stations_total": 46,
+ "errors": [],
+ "events": [
+  {
+   "id": "UZFF",
+   "src": "METAR",
+   "place": "Farg‘ona",
+   "region": "Farg‘ona viloyati",
+   "c": "fzfg",
+   "vis": 650,
+   "temp": -4,
+   "time_local": "26.12 23:00",
+   "raw": "METAR UZFF 261800Z 35002KT 0650 FZFG NSC M04/M05 Q1032"
+  }
+ ],
+ "caption": "🔴 OSMON LIVE · Joriy ob-havo\n⚠️ SINOV: bugungi haqiqiy kuzatuvlar asosida (kanalga emas)\n🕒 26.12.2026 23:00 holatiga\n\n• Farg‘ona (Farg‘ona viloyati): muzli tuman, ko‘rinish 650 m, −4° — Farg‘ona aeroporti (METAR), 23:00\n\n☁️ Boshqa hududlarda (aeroportlar, 23:00):\nNukus −15° ochiq · Namangan −2° bulutli, g‘ubor · Toshkent −4° ochiq, g‘ubor · Andijon −4° qisman bulutli, g‘ubor · Termiz −2° qisman bulutli, g‘ubor · Samarqand −4° bulutli · Qarshi −3° bulutli, g‘ubor · Buxoro −2° bulutli · Navoiy −2° bulutli · Urganch −11° ochiq\n\nFaqat haqiqiy kuzatuvlar: aeroportlar (METAR/SPECI) va O‘zgidromet stansiyalari (SYNOP).",
+ "narration": [
+  {
+   "t": 0.3,
+   "text": "Bugun O‘zbekistonda soat yigirma uchda Farg‘onada muzli tuman kuzatilmoqda, ko‘rinish 650 metr, havo harorati 4 daraja sovuq."
+  },
+  {
+   "t": 8.0,
+   "text": "Boshqa hududlarda havo asosan bulutli, ayrim joylarda g‘ubor. Toshkentda 4 daraja sovuq, Nukusda 15 daraja sovuq, Namanganda 2 daraja sovuq."
+  }
+ ],
+ "voice": {
+  "ok": true,
+  "s": 4.0
+ },
+ "times": {
+  "started_utc": "18:13:03",
+  "fetched_utc": "18:13:12",
+  "fetch_s": 9.8,
+  "film_s": 37.5,
+  "film_ready_utc": "18:13:50",
+  "voice_s": 4.0,
+  "ready_utc": "18:13:50",
+  "total_s": 47.3,
+  "latest_obs_local": "23:00",
+  "latest_obs_age_min_at_ready": 13.8
+ }
+}
