@@ -28,10 +28,10 @@ AIR = {   # ICAO: uz place, region, lat, lon
     'UZST': ('Termiz', 'Surxondaryo viloyati', 37.287, 67.310), 'UZNU': ('Urganch', 'Xorazm viloyati', 41.584, 60.642),
     'UZNN': ('Nukus', 'Qoraqalpog‘iston Respublikasi', 42.488, 59.623)}
 WX = re.compile(r'^(?:[-+]|VC)?(?:MI|BC|PR|DR|BL|SH|TS|FZ)?(?:DZ|RA|SN|SG|PL|GR|GS|BR|FG|FU|HZ|DU|SA)+$')
-RANK = {'fog': 2, 'fogd': 3, 'snow1': 1, 'snow2': 2, 'snow3': 3, 'mix': 2}
-WORD = {'fog': 'tuman', 'fogd': 'quyuq tuman', 'snow1': 'kuchsiz qor', 'snow2': 'qor', 'snow3': 'kuchli qor', 'mix': 'qor aralash yomg‘ir'}
+RANK = {'fzfg': 2, 'fog': 2, 'fogd': 3, 'snow1': 1, 'snow2': 2, 'snow3': 3, 'mix': 2}
+WORD = {'fzfg': 'muzli tuman', 'fog': 'tuman', 'fogd': 'quyuq tuman', 'snow1': 'kuchsiz qor', 'snow2': 'qor', 'snow3': 'kuchli qor', 'mix': 'qor aralash yomg‘ir'}
 MOUNTAIN = {'38816', '38818'}   # Minchuqur, Oqrabot: high mountain stations — their fog is the cloud on the mountain
-KIND = {'fog': 'fog', 'fogd': 'fog', 'snow1': 'snow', 'snow2': 'snow', 'snow3': 'snow_heavy', 'mix': 'mix'}
+KIND = {'fzfg': 'frz_fog', 'fog': 'fog', 'fogd': 'fog', 'snow1': 'snow', 'snow2': 'snow', 'snow3': 'snow_heavy', 'mix': 'mix'}
 
 
 def metar_cls(toks, vis):
@@ -41,7 +41,7 @@ def metar_cls(toks, vis):
         b = t.lstrip('+-')
         if 'SN' in b and ('RA' in b or 'DZ' in b): out.append('mix')
         elif ('SN' in b or 'SG' in b) and not b.startswith(('DR', 'BL')): out.append('snow3' if t.startswith('+') else 'snow1' if t.startswith('-') else 'snow2')
-        if 'FG' in b and not b.startswith(('MI', 'BC', 'PR')): out.append('fogd' if vis is not None and vis < 200 else 'fog')
+        if 'FG' in b and not b.startswith(('MI', 'BC', 'PR')): out.append(('fzfg' if b.startswith('FZ') else 'fogd' if vis is not None and vis < 200 else 'fog'))
     return out
 
 
@@ -160,7 +160,7 @@ def main():
     shown = events[:4]
     yaw = {'fog': 20, 'snow': 15}
     EV = [dict(kind=KIND[e['c']], lon=e['lon'], lat=e['lat'], place_uz=e['place'], region_uz=e['region'], src_uz=e['src_uz'], vis=e['vis'],
-               temp=e['temp'], time=LOC(e['time']).strftime('%H:%M'), radius=45 if 'fog' in e['c'] else 35, yaw=yaw.get(KIND[e['c']][:4], 20),
+               temp=e['temp'], time=LOC(e['time']).strftime('%H:%M'), radius=45 if KIND[e['c']] in ('fog', 'frz_fog') else 35, yaw=yaw.get(KIND[e['c']][:4], 20),
                wind=[0.7, 0.25]) for e in shown]
     cities = []
     for o in last.values():
@@ -170,20 +170,21 @@ def main():
     lons = [e['lon'] for e in shown]; lats = [e['lat'] for e in shown]
     span = max(max(lons) - min(lons), (max(lats) - min(lats)) * 1.3, 2.0)
     tobs = max(e['time'] for e in events)
-    title = ('Qor va tuman' if {'fog', 'snow'} <= {KIND[e['c']][:4].replace('mix', 'snow').replace('snow_', 'snow') for e in events}
-             else 'Tuman' if all('fog' in e['c'] for e in events) else 'Qor yog‘moqda')
+    _k = {KIND[e['c']] for e in events}; _f = bool(_k & {'fog', 'frz_fog'}); _s = bool(_k - {'fog', 'frz_fog'})
+    title = 'Qor va tuman' if _f and _s else 'Tuman' if _f else 'Qor yog‘moqda'
+
     SC = dict(name='osmon_live', title_uz=title, time=LOC(tobs).strftime('%Y-%m-%dT%H:%M'), demo=False, events=EV, cities=cities,
               overview=[(max(lons) + min(lons)) / 2, (max(lats) + min(lats)) / 2], ov_dist=min(2300, 650 + span * 260))
     json.dump(SC, open(out / 'scenario.json', 'w'), ensure_ascii=False, indent=1)
     # the narration and the caption (literary Uzbek; no greeting, no update rhythm)
     def tv(t): r = round(t); return 'nol daraja' if r == 0 else f'{abs(r)} daraja {"sovuq" if r < 0 else "iliq"}'
     def line(e):
-        w = {'fog': 'tuman kuzatilmoqda', 'fogd': 'quyuq tuman kuzatilmoqda', 'snow1': 'kuchsiz qor yog‘moqda', 'snow2': 'qor yog‘moqda', 'snow3': 'kuchli qor yog‘moqda', 'mix': 'qor aralash yomg‘ir yog‘moqda'}[e['c']]
+        w = {'fzfg': 'muzli tuman kuzatilmoqda', 'fog': 'tuman kuzatilmoqda', 'fogd': 'quyuq tuman kuzatilmoqda', 'snow1': 'kuchsiz qor yog‘moqda', 'snow2': 'qor yog‘moqda', 'snow3': 'kuchli qor yog‘moqda', 'mix': 'qor aralash yomg‘ir yog‘moqda'}[e['c']]
         s = f"{e['place']} tog‘ meteostansiyasida {w}" if e.get('mountain') else f"{e['place']}da {w}"
         if e['vis'] is not None and e['vis'] < 1000: s += f", ko‘rinish {e['vis']} metr"
         if e['temp'] is not None: s += f", havo harorati {tv(e['temp'])}"
         return s + '.'
-    kinds = {KIND[e['c']] for e in events}; has_f = 'fog' in kinds; has_s = bool(kinds - {'fog'})
+    kinds = {KIND[e['c']] for e in events}; has_f = bool(kinds & {'fog', 'frz_fog'}); has_s = bool(kinds - {'fog', 'frz_fog'})
     if len(events) > 1: first = 'Bugun O‘zbekistonda ayrim hududlarda ' + ('qor yog‘ishi va tuman kuzatilmoqda.' if has_s and has_f else 'qor yog‘moqda.' if has_s else 'tuman kuzatilmoqda.')
     else: first = 'Bugun O‘zbekistonda, ' + line(events[0])
     EVS = 4.6 if len(shown) <= 2 else 3.6

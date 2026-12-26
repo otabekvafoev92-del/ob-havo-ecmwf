@@ -115,7 +115,7 @@ void render(int W, int H, float dx, const float *h, const uint8_t *alb, const fl
         float A[3]; albedo(&S, x, y, A);
 
         float out = fmaxf(fmaxf(-x, x - maxx), fmaxf(-y, y - maxy));     /* beyond the relief grid: fade into the haze */
-        if (out > 0) { float f = clampf(out / 40.f, 0, 1); for (int k = 0; k < 3; k++) A[k] = A[k] * (1 - f) + 0.80f * f; }
+        if (out > 0) { float f = clampf(out / 6.f, 0, 1); for (int k = 0; k < 3; k++) A[k] = A[k] * (1 - f) + 0.80f * f; }
         float amb = 0.42f + 0.18f * N[2];
         for (int k = 0; k < 3; k++) col[k] = baked ? A[k] : A[k] * (amb + 0.95f * ndl * (0.25f + 0.75f * sh));
         float hz = 1.f - expf(-t * haze);
