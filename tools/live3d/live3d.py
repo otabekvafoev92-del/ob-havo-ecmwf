@@ -17,7 +17,7 @@ sys.path[:0] = [str(ROOT / 'tools' / 'radar'), str(ROOT / 'tools' / 'osmon')]
 os.environ.setdefault('OMP_NUM_THREADS', str(os.cpu_count() or 2))
 import cairocffi as cairo
 
-LON0, LON1, LAT0, LAT1 = 55.5, 76.5, 35.8, 46.2
+LON0, LON1, LAT0, LAT1 = 54.5, 78.5, 35.0, 46.8
 LATC = 41.0; KX = 111.32 * math.cos(math.radians(LATC)); KY = 110.57; DX = 0.5
 GW, GH = int((LON1 - LON0) * KX / DX), int((LAT1 - LAT0) * KY / DX)
 ZX = 1.9                                     # the vertical exaggeration (the relief reads in a film)
@@ -156,7 +156,7 @@ def cloud_fields(h, events):
         y0, y1, x0, x1 = max(0, int(j - R * 1.3)), min(h.shape[0], int(j + R * 1.3)), max(0, int(i - R * 1.3)), min(h.shape[1], int(i + R * 1.3))
         d = np.hypot(gx[y0:y1, x0:x1] - i, gy[y0:y1, x0:x1] - j) / R; w = np.clip((1.3 - d) / 0.5, 0, 1); w = w * w * (3 - 2 * w)
         nz = NOISE2[y0:y1, x0:x1]; heavy = e['kind'] == 'snow_heavy'
-        dens = (0.50 if heavy else 0.24) * w * np.clip((nz - 0.25) / 0.5, 0, 1) ** 1.3
+        dens = (0.40 if heavy else 0.16) * w * np.clip((nz - 0.42) / 0.4, 0, 1) ** 1.2
         base = (np.maximum(hs[y0:y1, x0:x1], float(np.percentile(h[y0:y1, x0:x1], 40))) + (900 if heavy else 1300)) * ZX / 1000
         cs[y0:y1, x0:x1] = np.maximum(cs[y0:y1, x0:x1], dens)
         cb[y0:y1, x0:x1] = np.where(dens > 0, np.minimum(cb[y0:y1, x0:x1], base), cb[y0:y1, x0:x1])
@@ -171,8 +171,8 @@ class Snow:
         rng = np.random.default_rng(9)
         for e in events:
             if e['kind'] not in ('snow', 'snow_heavy', 'mix'): continue
-            n = {'snow': 6000, 'snow_heavy': 16000, 'mix': 5000}[e['kind']]; X, Y = xy(e['lon'], e['lat']); R = e.get('radius', 30)
-            a = rng.random(n) * 2 * math.pi; r = R * np.sqrt(rng.random(n)); px = X + r * np.cos(a); py = Y + r * np.sin(a)
+            n = {'snow': 7000, 'snow_heavy': 15000, 'mix': 6000}[e['kind']]; X, Y = xy(e['lon'], e['lat']); R = e.get('radius', 30)
+            a = rng.random(n) * 2 * math.pi; r = R * 0.55 * np.abs(rng.standard_normal(n)); px = X + r * np.cos(a); py = Y + r * np.sin(a)
             base = np.array([hgt(x_, y_) for x_, y_ in zip(px, py)]) * ZX / 1000
             cbase = np.array([CB[int(np.clip(y_ / DX, 0, GH - 1)), int(np.clip(x_ / DX, 0, GW - 1))] for x_, y_ in zip(px, py)]) if CB is not None else base + 2.5
             cbase = np.where(cbase > 90, base + 2.0, cbase)
@@ -188,7 +188,7 @@ class Snow:
             sx, sy, zc, sz = sx[ok].astype(int), sy[ok].astype(int), zc[ok], S['sz'][ok]
             vis = zc < depth[sy, sx] + 0.05          # behind a mountain: hidden
             sx, sy, zc, sz = sx[vis], sy[vis], zc[vis], sz[vis]
-            size = np.clip(sz * 240.0 / zc * scale, 0.7, 6); al = np.clip(1.2 - zc / 400, 0.2, 0.85)
+            size = np.clip(sz * 240.0 / zc * scale, 0.7, 6); al = np.clip(1.3 - zc / 500, 0.45, 0.95)
             for lo, hi in ((0, 1.6), (1.6, 3.2), (3.2, 99)):
                 m = (size >= lo) & (size < hi)
                 if not m.any(): continue

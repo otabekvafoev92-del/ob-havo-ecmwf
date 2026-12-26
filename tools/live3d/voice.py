@@ -19,7 +19,7 @@ for i, n in enumerate(M['narration']):
     ins += ['-i', str(tmp / f'{i}.mp3')]; ms = int(n['t'] * 1000)
     flt.append(f'[{i + 1}:a]aresample=48000,asetrate=48000*0.97,aresample=48000,adelay={ms}|{ms},volume=1.6[a{i}]')
 mix = ''.join(f'[a{i}]' for i in range(len(M['narration'])))
-fc = ';'.join(flt) + f';{mix}amix=inputs={len(M["narration"])}:normalize=0,alimiter=limit=0.95[a]'
+fc = ';'.join(flt) + f';{mix}amix=inputs={len(M["narration"])}:normalize=0,alimiter=limit=0.95,apad[a]'
 tmpout = str(pathlib.Path(out).with_suffix('.tmp.mp4'))
 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', film, *ins, '-filter_complex', fc, '-map', '0:v', '-map', '[a]', '-c:v', 'copy',
                 '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-shortest', tmpout], check=True)
