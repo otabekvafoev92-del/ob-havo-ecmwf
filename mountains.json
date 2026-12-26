@@ -1,0 +1,931 @@
+{
+ "caption": "<b>🏔 Tog‘larda ob-havo · 26–28-dekabr</b>\n<blockquote>❄️ Sezilarli qor yog‘ishi kutilmaydi.\n🌡 Amirsoy: 28-sanaga 5° iliqroq.</blockquote>\n\n<b>🏔 Погода в горах · 26–28 декабря</b>\n<blockquote>❄️ Существенного снегопада не ожидается.\n🌡 Амирсой: к 28 числу теплее на 5°.</blockquote>\n\n📷 Фото: Wikimedia Commons — <a href=\"https://github.com/otabekvafoev92-del/ob-havo-ecmwf/blob/mountains/credits.md\">авторы и лицензии</a>\n\n<blockquote expandable>ℹ️ Manba: ECMWF Open Data, IFS 0,1°, 25-dekabr 23:00 hisobi. Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.\n\nℹ️ Источник: ECMWF Open Data, IFS 0,1°, прогон 25 декабря 23:00 по Ташкенту. Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+ "caption_len": 820,
+ "caption_one": {
+  "ru": "<b>🏔 Погода в горах · 26–28 декабря</b>\n<blockquote>❄️ Существенного снегопада не ожидается.\n🌡 Амирсой: к 28 числу теплее на 5°.\n🏔 Снежный покров по модели: Чимган 62 см, Амирсой 35 см, Чарвак 45 см, Перевал Камчик 20 см, Медеу 14 см, Большое Алматинское озеро 37 см, Каракол (горнолыжная база) 15 см, Сон-Куль 4 см, Джети-Огуз 9 см.</blockquote>\n📷 Фото: Wikimedia Commons — <a href=\"https://github.com/otabekvafoev92-del/ob-havo-ecmwf/blob/mountains/credits.md\">авторы и лицензии</a>\n<blockquote expandable>ℹ️ Источник: ECMWF Open Data, IFS 0,1°, прогон 25 декабря 23:00 по Ташкенту. Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+  "uz": "<b>🏔 Tog‘larda ob-havo · 26–28-dekabr</b>\n<blockquote>❄️ Sezilarli qor yog‘ishi kutilmaydi.\n🌡 Amirsoy: 28-sanaga 5° iliqroq.\n🏔 Modeldagi qor qoplami: Chimyon 62 sm, Amirsoy 35 sm, Chorvoq 45 sm, Qamchiq dovoni 20 sm, Medeu 14 sm, Katta Olmaota ko‘li 37 sm, Qoraqo‘l tog‘-chang‘i bazasi 15 sm, So‘nko‘l 4 sm, Jeti-O‘g‘uz 9 sm.</blockquote>\n📷 Foto: Wikimedia Commons — <a href=\"https://github.com/otabekvafoev92-del/ob-havo-ecmwf/blob/mountains/credits.md\">mualliflar va litsenziyalar</a>\n<blockquote expandable>ℹ️ Manba: ECMWF Open Data, IFS 0,1°, 25-dekabr 23:00 hisobi. Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+ },
+ "made": "2026-12-26T03:38Z",
+ "today": "2026-12-26",
+ "run": "2026-12-25T18:00Z",
+ "res": "0p1",
+ "sample": false,
+ "places": [
+  {
+   "id": "chimgan",
+   "country": "UZ",
+   "name": {
+    "uz": "Chimyon",
+    "ru": "Чимган"
+   },
+   "elev": 1620,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": -8.186213718370775,
+     "tmin": -15.88747714610515,
+     "precip": 0.1,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 62,
+     "wind": 0,
+     "gust": 3,
+     "cloud": 64,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -7.574214206652025,
+     "tmin": -12.003230319933275,
+     "precip": 0.1,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 60,
+     "wind": 1,
+     "gust": 3,
+     "cloud": 52,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -3.4939682349723373,
+     "tmin": -13.704386936144212,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 59,
+     "wind": 1,
+     "gust": 5,
+     "cloud": 41,
+     "line": null,
+     "kind": "partly"
+    }
+   ],
+   "grid": 1722.7637135499253,
+   "photo": "chimgan_winter.jpg",
+   "credit": "Галиев Ярослав · CC BY-SA 4.0 · Wikimedia Commons"
+  },
+  {
+   "id": "amirsoy",
+   "country": "UZ",
+   "name": {
+    "uz": "Amirsoy",
+    "ru": "Амирсой"
+   },
+   "elev": 1630,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": -9.387349656739127,
+     "tmin": -15.088613084473502,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 35,
+     "wind": 1,
+     "gust": 2,
+     "cloud": 89,
+     "line": null,
+     "kind": "cloudy"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -8.775350145020377,
+     "tmin": -12.177983812012565,
+     "precip": 0.1,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 34,
+     "wind": 1,
+     "gust": 2,
+     "cloud": 55,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -4.4104819809578775,
+     "tmin": -10.59677653662194,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 34,
+     "wind": 1,
+     "gust": 2,
+     "cloud": 39,
+     "line": null,
+     "kind": "partly"
+    }
+   ],
+   "grid": 1355.6658768778711,
+   "photo": "amirsoy_winter.jpg",
+   "credit": "Iplossusvulpes19 · CC BY-SA 4.0 · Wikimedia Commons"
+  },
+  {
+   "id": "charvak",
+   "country": "UZ",
+   "name": {
+    "uz": "Chorvoq",
+    "ru": "Чарвак"
+   },
+   "elev": 900,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": -4.313900339184203,
+     "tmin": -11.015163766918578,
+     "precip": 0.2,
+     "ptype": "snow",
+     "fresh": 0,
+     "depth": 45,
+     "wind": 0,
+     "gust": 2,
+     "cloud": 82,
+     "line": null,
+     "kind": "snow"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -3.451900827465453,
+     "tmin": -8.10453449445764,
+     "precip": 0.2,
+     "ptype": "sleet",
+     "fresh": 0,
+     "depth": 44,
+     "wind": 1,
+     "gust": 2,
+     "cloud": 65,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": 0.3783451442142347,
+     "tmin": -9.58207355695764,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 43,
+     "wind": 1,
+     "gust": 3,
+     "cloud": 44,
+     "line": null,
+     "kind": "partly"
+    }
+   ],
+   "grid": 1290.811925732475,
+   "photo": "charvak_winter.jpg",
+   "credit": "Hammasigakulibqoydim · CC0 · Wikimedia Commons"
+  },
+  {
+   "id": "kamchik",
+   "country": "UZ",
+   "name": {
+    "uz": "Qamchiq dovoni",
+    "ru": "Перевал Камчик"
+   },
+   "elev": 2268,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": -8.769013124895938,
+     "tmin": -17.470276552630313,
+     "precip": 0.1,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 20,
+     "wind": 1,
+     "gust": 3,
+     "cloud": 48,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -9.407013613177188,
+     "tmin": -13.086029726458438,
+     "precip": 0.2,
+     "ptype": "sleet",
+     "fresh": 0,
+     "depth": 20,
+     "wind": 2,
+     "gust": 4,
+     "cloud": 57,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -7.042145449114688,
+     "tmin": -19.546845156145938,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 20,
+     "wind": 2,
+     "gust": 4,
+     "cloud": 67,
+     "line": null,
+     "kind": "partly"
+    }
+   ],
+   "grid": 1973.4099586999002,
+   "photo": "kamchik_winter.jpg",
+   "credit": "Mirzoulugʻbek · CC0 · Wikimedia Commons"
+  },
+  {
+   "id": "zaamin",
+   "country": "UZ",
+   "name": {
+    "uz": "Zomin",
+    "ru": "Заамин"
+   },
+   "elev": 2000,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": -4.454219188763,
+     "tmin": -9.338023510052063,
+     "precip": 0.7,
+     "ptype": "snow",
+     "fresh": 1,
+     "depth": null,
+     "wind": 1,
+     "gust": 4,
+     "cloud": 74,
+     "line": null,
+     "kind": "snow"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -3.5247605705989375,
+     "tmin": -10.600917186809875,
+     "precip": 0.2,
+     "ptype": "snow",
+     "fresh": 0,
+     "depth": null,
+     "wind": 1,
+     "gust": 4,
+     "cloud": 49,
+     "line": null,
+     "kind": "snow"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -1.69451459891925,
+     "tmin": -9.414592113567688,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 1,
+     "gust": 5,
+     "cloud": 90,
+     "line": null,
+     "kind": "cloudy"
+    }
+   ],
+   "grid": 2725.756580635016,
+   "photo": "zaamin_summer.jpg",
+   "credit": "Mirzozominiy · CC BY-SA 4.0 · Wikimedia Commons"
+  },
+  {
+   "id": "shymbulak",
+   "country": "KZ",
+   "name": {
+    "uz": "Shimbuloq",
+    "ru": "Шымбулак"
+   },
+   "elev": 2260,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": 1.7395025714711254,
+     "tmin": -10.394301749817938,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 5,
+     "gust": 13,
+     "cloud": 78,
+     "line": null,
+     "kind": "cloudy"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -0.5810388103648121,
+     "tmin": -10.65719542657575,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 3,
+     "gust": 10,
+     "cloud": 51,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -3.0007928386851246,
+     "tmin": -15.470870353333563,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 2,
+     "gust": 8,
+     "cloud": 77,
+     "line": null,
+     "kind": "cloudy"
+    }
+   ],
+   "grid": 3015.559928363343,
+   "photo": "shymbulak_winter.jpg",
+   "credit": "Matti Blume · CC BY-SA 4.0 · Wikimedia Commons"
+  },
+  {
+   "id": "medeu",
+   "country": "KZ",
+   "name": {
+    "uz": "Medeu",
+    "ru": "Медеу"
+   },
+   "elev": 1691,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": -0.4495023359131487,
+     "tmin": -11.583306657202211,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 14,
+     "wind": 5,
+     "gust": 10,
+     "cloud": 71,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -2.770043717749086,
+     "tmin": -11.596200333960024,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 14,
+     "wind": 4,
+     "gust": 11,
+     "cloud": 46,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -3.3986600507568987,
+     "tmin": -9.409875260717836,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 13,
+     "wind": 3,
+     "gust": 11,
+     "cloud": 77,
+     "line": null,
+     "kind": "cloudy"
+    }
+   ],
+   "grid": 1802.0976349196083,
+   "photo": "medeu_winter.jpg",
+   "credit": "Mauro4683 · CC BY-SA 4.0 · Wikimedia Commons"
+  },
+  {
+   "id": "big_almaty_lake",
+   "country": "KZ",
+   "name": {
+    "uz": "Katta Olmaota ko‘li",
+    "ru": "Большое Алматинское озеро"
+   },
+   "elev": 2511,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": -1.9542052161015935,
+     "tmin": -14.338009537390656,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 37,
+     "wind": 3,
+     "gust": 10,
+     "cloud": 80,
+     "line": null,
+     "kind": "cloudy"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -4.524746597937531,
+     "tmin": -14.177380264929718,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 36,
+     "wind": 1,
+     "gust": 8,
+     "cloud": 53,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -6.1945006262578435,
+     "tmin": -17.41457814090628,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 35,
+     "wind": 2,
+     "gust": 7,
+     "cloud": 80,
+     "line": null,
+     "kind": "cloudy"
+    }
+   ],
+   "grid": 2544.45103796754,
+   "photo": "big_almaty_lake_winter.jpg",
+   "credit": "Vikas Tanwar · CC BY-SA 4.0 · Wikimedia Commons"
+  },
+  {
+   "id": "kolsay",
+   "country": "KZ",
+   "name": {
+    "uz": "Ko‘lsay ko‘llari",
+    "ru": "Кольсайские озёра"
+   },
+   "elev": 1818,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": 3.4928885850435503,
+     "tmin": -5.271164759683012,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 1,
+     "gust": 3,
+     "cloud": 93,
+     "line": null,
+     "kind": "cloudy"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": 1.9223472032076128,
+     "tmin": -7.461563929604887,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 0,
+     "gust": 3,
+     "cloud": 34,
+     "line": null,
+     "kind": "clear"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": 0.0025931748873002647,
+     "tmin": -9.394226893472075,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 1,
+     "gust": 4,
+     "cloud": 94,
+     "line": null,
+     "kind": "cloudy"
+    }
+   ],
+   "grid": 2881.773161220639,
+   "photo": "kolsay_winter.jpg",
+   "credit": "Paliy.M. · CC BY-SA 4.0 · Wikimedia Commons"
+  },
+  {
+   "id": "oi_qaragai",
+   "country": "KZ",
+   "name": {
+    "uz": "Oy-Qarag‘ay",
+    "ru": "Ой-Карагай"
+   },
+   "elev": 2000,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": 1.3672947838984064,
+     "tmin": -11.016509537390656,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 3,
+     "gust": 10,
+     "cloud": 80,
+     "line": null,
+     "kind": "cloudy"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -1.203246597937531,
+     "tmin": -10.855880264929718,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 1,
+     "gust": 8,
+     "cloud": 53,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -2.8730006262578436,
+     "tmin": -14.09307814090628,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 2,
+     "gust": 7,
+     "cloud": 80,
+     "line": null,
+     "kind": "cloudy"
+    }
+   ],
+   "grid": 2544.45103796754,
+   "photo": "oi_qaragai_autumn.jpg",
+   "credit": "Alfira Khissamutdin · CC BY-SA 4.0 · Wikimedia Commons"
+  },
+  {
+   "id": "ala_archa",
+   "country": "KG",
+   "name": {
+    "uz": "Ala-Archa",
+    "ru": "Ала-Арча"
+   },
+   "elev": 2100,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": -0.41067705153978906,
+     "tmin": -11.294481372828852,
+     "precip": 0.1,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 1,
+     "gust": 11,
+     "cloud": 51,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -3.7312184333757266,
+     "tmin": -11.115129566188227,
+     "precip": 0.6,
+     "ptype": "snow",
+     "fresh": 0,
+     "depth": null,
+     "wind": 1,
+     "gust": 8,
+     "cloud": 41,
+     "line": null,
+     "kind": "snow"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -3.900972461696039,
+     "tmin": -12.121049976344477,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 1,
+     "gust": 8,
+     "cloud": 77,
+     "line": null,
+     "kind": "cloudy"
+    }
+   ],
+   "grid": 2755.5322940539713,
+   "photo": "ala_archa_winter.jpg",
+   "credit": "Nuraikaaah · CC BY-SA 4.0 · Wikimedia Commons"
+  },
+  {
+   "id": "karakol",
+   "country": "KG",
+   "name": {
+    "uz": "Qoraqo‘l tog‘-chang‘i bazasi",
+    "ru": "Каракол (горнолыжная база)"
+   },
+   "elev": 2300,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": -3.8370594043310073,
+     "tmin": -10.529167558627883,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 15,
+     "wind": 1,
+     "gust": 5,
+     "cloud": 73,
+     "line": null,
+     "kind": "partly"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -3.657600786166945,
+     "tmin": -11.733757402377883,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 14,
+     "wind": 1,
+     "gust": 4,
+     "cloud": 9,
+     "line": null,
+     "kind": "clear"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -5.077354814487257,
+     "tmin": -10.047432329135695,
+     "precip": 0.2,
+     "ptype": "snow",
+     "fresh": 0,
+     "depth": 14,
+     "wind": 1,
+     "gust": 4,
+     "cloud": 97,
+     "line": null,
+     "kind": "snow"
+    }
+   ],
+   "grid": 2236.0888551630146,
+   "photo": null,
+   "credit": "? · ? · Wikimedia Commons"
+  },
+  {
+   "id": "too_ashuu",
+   "country": "KG",
+   "name": {
+    "uz": "To‘o-Oshuu dovoni",
+    "ru": "Перевал Тоо-Ашуу"
+   },
+   "elev": 3200,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": -10.3424921973847,
+     "tmin": -19.976296518673763,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 2,
+     "gust": 4,
+     "cloud": 87,
+     "line": null,
+     "kind": "cloudy"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -10.913033579220638,
+     "tmin": -21.046944712033138,
+     "precip": 0.2,
+     "ptype": "snow",
+     "fresh": 0,
+     "depth": null,
+     "wind": 2,
+     "gust": 3,
+     "cloud": 30,
+     "line": null,
+     "kind": "clear"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -13.58278760754095,
+     "tmin": -22.052865122189388,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": null,
+     "wind": 2,
+     "gust": 4,
+     "cloud": 91,
+     "line": null,
+     "kind": "cloudy"
+    }
+   ],
+   "grid": 2750.6376562316773,
+   "photo": "too_ashuu_winter.jpg",
+   "credit": "Azika20 · CC BY-SA 4.0 · Wikimedia Commons"
+  },
+  {
+   "id": "song_kol",
+   "country": "KG",
+   "name": {
+    "uz": "So‘nko‘l",
+    "ru": "Сон-Куль"
+   },
+   "elev": 3016,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": -9.639179557492383,
+     "tmin": -12.772983878781446,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 4,
+     "wind": 3,
+     "gust": 5,
+     "cloud": 29,
+     "line": null,
+     "kind": "clear"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -8.45972093932832,
+     "tmin": -14.035877555539258,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 4,
+     "wind": 3,
+     "gust": 4,
+     "cloud": 6,
+     "line": null,
+     "kind": "clear"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -10.09485277526582,
+     "tmin": -16.59955248229707,
+     "precip": 0.5,
+     "ptype": "snow",
+     "fresh": 0,
+     "depth": 4,
+     "wind": 3,
+     "gust": 3,
+     "cloud": 99,
+     "line": null,
+     "kind": "snow"
+    }
+   ],
+   "grid": 3174.8396008304953,
+   "photo": "song_kol_winter.jpg",
+   "credit": "Thomas Holbach · CC BY 4.0 · Wikimedia Commons"
+  },
+  {
+   "id": "jeti_oguz",
+   "country": "KG",
+   "name": {
+    "uz": "Jeti-O‘g‘uz",
+    "ru": "Джети-Огуз"
+   },
+   "elev": 2200,
+   "days": [
+    {
+     "date": "2026-12-26",
+     "wd": 5,
+     "tmax": -1.4605434687158882,
+     "tmin": -7.152651623012764,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 9,
+     "wind": 1,
+     "gust": 6,
+     "cloud": 82,
+     "line": null,
+     "kind": "cloudy"
+    },
+    {
+     "date": "2026-12-27",
+     "wd": 6,
+     "tmax": -1.2744930536768257,
+     "tmin": -8.914995983364326,
+     "precip": 0.0,
+     "ptype": null,
+     "fresh": 0,
+     "depth": 8,
+     "wind": 2,
+     "gust": 5,
+     "cloud": 5,
+     "line": null,
+     "kind": "clear"
+    },
+    {
+     "date": "2026-12-28",
+     "wd": 0,
+     "tmax": -3.2008388788721382,
+     "tmin": -8.170916393520576,
+     "precip": 0.7,
+     "ptype": "snow",
+     "fresh": 1,
+     "depth": 9,
+     "wind": 1,
+     "gust": 3,
+     "cloud": 96,
+     "line": null,
+     "kind": "snow"
+    }
+   ],
+   "grid": 2540.168229873033,
+   "photo": "jeti_oguz_summer.jpg",
+   "credit": "Jiří Komárek · CC BY-SA 4.0 · Wikimedia Commons"
+  }
+ ],
+ "comment": {
+  "uz": [
+   "❄️ Sezilarli qor yog‘ishi kutilmaydi.",
+   "🌡 Amirsoy: 28-sanaga 5° iliqroq.",
+   "🏔 Modeldagi qor qoplami: Chimyon 62 sm, Amirsoy 35 sm, Chorvoq 45 sm, Qamchiq dovoni 20 sm, Medeu 14 sm, Katta Olmaota ko‘li 37 sm, Qoraqo‘l tog‘-chang‘i bazasi 15 sm, So‘nko‘l 4 sm, Jeti-O‘g‘uz 9 sm."
+  ],
+  "ru": [
+   "❄️ Существенного снегопада не ожидается.",
+   "🌡 Амирсой: к 28 числу теплее на 5°.",
+   "🏔 Снежный покров по модели: Чимган 62 см, Амирсой 35 см, Чарвак 45 см, Перевал Камчик 20 см, Медеу 14 см, Большое Алматинское озеро 37 см, Каракол (горнолыжная база) 15 см, Сон-Куль 4 см, Джети-Огуз 9 см."
+  ]
+ },
+ "credits": [
+  "Alfira Khissamutdin · CC BY-SA 4.0 · Wikimedia Commons",
+  "Azika20 · CC BY-SA 4.0 · Wikimedia Commons",
+  "Hammasigakulibqoydim · CC0 · Wikimedia Commons",
+  "Iplossusvulpes19 · CC BY-SA 4.0 · Wikimedia Commons",
+  "Jiří Komárek · CC BY-SA 4.0 · Wikimedia Commons",
+  "Matti Blume · CC BY-SA 4.0 · Wikimedia Commons",
+  "Mauro4683 · CC BY-SA 4.0 · Wikimedia Commons",
+  "Mirzoulugʻbek · CC0 · Wikimedia Commons",
+  "Mirzozominiy · CC BY-SA 4.0 · Wikimedia Commons",
+  "Nuraikaaah · CC BY-SA 4.0 · Wikimedia Commons",
+  "Paliy.M. · CC BY-SA 4.0 · Wikimedia Commons",
+  "Thomas Holbach · CC BY 4.0 · Wikimedia Commons",
+  "Vikas Tanwar · CC BY-SA 4.0 · Wikimedia Commons",
+  "Галиев Ярослав · CC BY-SA 4.0 · Wikimedia Commons"
+ ],
+ "groups": [
+  "all"
+ ]
+}
