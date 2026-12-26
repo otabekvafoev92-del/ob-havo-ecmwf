@@ -137,6 +137,7 @@ def fog_fields(h, events):
         floor = float(np.percentile(hs[y0:y1, x0:x1], 8))
         hst = float(h[min(max(j, 0), h.shape[0] - 1), min(max(i, 0), h.shape[1] - 1)])
         if hst - floor > 400: floor = hst - 150; R = min(R, 18 / DX)     # a mountain station in fog = the cloud on the mountain, round the station
+        else: floor = max(floor, hst - 60)                                  # the observing station is always inside its fog
         vis = e.get('vis') or 800; thick = 90 + 260 * float(np.clip((1000 - vis) / 900, 0, 1)) if e['kind'] != 'mist' else 70
         d = np.hypot(gx[y0:y1, x0:x1] - i, gy[y0:y1, x0:x1] - j) / R; w = np.clip((1.35 - d) / 0.45, 0, 1); w = w * w * (3 - 2 * w)
         nz = NOISE[y0:y1, x0:x1]
