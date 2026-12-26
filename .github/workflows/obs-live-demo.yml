@@ -16,7 +16,9 @@ jobs:
       - run: |
           bash tools/ci/deps.sh ffmpeg fonts-inter
           bash tools/ci/pydeps.sh numpy scipy pyproj shapely matplotlib cairocffi requests pillow opencv-python-headless
-          python -u tools/fog/story_live.py out
+          mkdir -p tpl && (git fetch -q origin obs-live-template && git archive origin/obs-live-template | tar -x -C tpl) || echo 'no template yet'
+          OSMON_STORY_BASE=$PWD/tpl/story_base.png python -u tools/fog/story_live.py out
+          if [ ! -f tpl/.kept ] && [ -f tpl/story_base.png ]; then (cd tpl && touch .kept && git init -q && git checkout -q -b obs-live-template && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "story map template" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:obs-live-template) || true; fi
           pip install -q edge-tts && python -u tools/fog/story_voice.py out || echo 'voice failed'
           python3 tools/ci/check_mp4.py out/obs_live_uz.mp4 || true
       - run: |

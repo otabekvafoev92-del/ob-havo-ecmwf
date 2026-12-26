@@ -51,6 +51,10 @@ class Base:
         self.M = R.Map(); B = json.load(open(ROOT / 'tools' / 'geo' / 'osmon_borders.json')); Ly = json.load(open(ROOT / 'tools' / 'radar' / 'layers_uz.json'))
         self.B = B; pxk = lambda lon, lat: tuple(np.asarray(v) * K for v in self.M.px(lon, lat))
         self.pxk = pxk
+        import os
+        cache = os.environ.get('OSMON_STORY_BASE')
+        if cache and pathlib.Path(cache).exists():   # the template: the map as drawn before (same projection, same scale)
+            self.im = cv2.imread(cache)[..., ::-1].copy(); self._regions(B); print('base: the cached template'); return
         im = np.zeros((BH, BW, 3), np.uint8); im[:] = (np.array(hexc('#EFE8D6')) * 255).astype(np.uint8)
         self.peaks = []
         try:   # the scheme (the owner, 26.12.2026 13:43): flat tints by height, the mountains drawn as peaks — no photographic relief
@@ -102,6 +106,10 @@ class Base:
         over(im, rgba(lines, BW, BH))
         over(im, rgba(lambda c: self._gold(c, 9.0, (0.06, 0.10, 0.16)), BW, BH)); over(im, rgba(lambda c: self._gold(c, 6.0), BW, BH))   # gold, a thin dark edge
         self.im = im
+        if cache: cv2.imwrite(cache, im[..., ::-1]); print('base: drawn and kept as the template', cache)
+        self._regions(B)
+
+    def _regions(self, B):
         # the regions: pixel masks (half size) and their polygons (lon/lat) for the point-in-region test
         self.reg = []
         for r in B['regions']:
@@ -127,7 +135,7 @@ class Base:
 
     def region_of(self, lon, lat):
         for i, r in enumerate(self.reg):   # the city first (it lies inside its region)
-            if r['name']['en'] == 'Tashkent' and any(p.contains_point((lon, lat)) for p in r['paths']): return i
+            if r['name'].get('en') == 'Tashkent' and any(p.contains_point((lon, lat)) for p in r['paths']): return i
         for i, r in enumerate(self.reg):
             if any(p.contains_point((lon, lat)) for p in r['paths']): return i
         return None
