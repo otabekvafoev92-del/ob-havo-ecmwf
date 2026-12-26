@@ -3,7 +3,7 @@
   python live_now.py OUT [--replay-hours H] [--state state.json] [--dem cache.npz]
 
 1. Fetch the fresh reports: METAR/SPECI of Uzbekistan's 11 airports (aviationweather.gov) and SYNOP of Uzhydromet's stations (OGIMET).
-2. Keep only fresh, confirmed fog and snow: METAR within 75 min, SYNOP within 200 min (3-hourly) of now (--replay-hours: the latest phenomenon of
+2. Keep only fresh, confirmed fog and snow: METAR within 75 min, SYNOP within 70 min of now (--replay-hours: the latest phenomenon of
    the last H hours — a test on real past reports, said so in the caption).
 3. «No data» is never «no phenomenon»: OUT/live.json says how many stations reported; with no reports at all, status = no_data.
 4. Not again for the same reports: state.json keeps what was published; a new film only for a new place, a new phenomenon, stronger snow
@@ -119,7 +119,7 @@ def main():
     # the freshest report of each station; the fresh window (or the replay window)
     last = {}
     for o in sorted(rep, key=lambda o: o['time']): last[o['id']] = o
-    fresh_lim = {'METAR': 75, 'SPECI': 75, 'SYNOP': 200}   # SYNOP: most stations report every 3 hours
+    fresh_lim = {'METAR': 75, 'SPECI': 75, 'SYNOP': 70}   # only fresh: an older report is not shown at all
     reporting = [o for o in last.values() if (utc - o['time']).total_seconds() <= fresh_lim[o['src']] * 60]
     if a.replay_hours:   # the test on real past reports: the latest report WITH the phenomenon of each station within the window
         cand = {}
