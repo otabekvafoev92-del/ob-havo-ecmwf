@@ -116,14 +116,14 @@ def vignette():
     y, x = np.mgrid[0:H, 0:W]; d = np.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)); return np.clip((d - 0.65) / 0.7, 0, 1) ** 1.6 * 0.55
 
 
-def title_card(L, t, act, sub):
+def title_card(L, t, act, sub, head=None):
     """the top-left glass title: the logo chip, the act, the time"""
     def d(c):
         text = R._ctx_text(c)
         A.rrect(c, 28, 24, 620, 112, 22); c.set_source_rgba(0.04, 0.09, 0.16, 0.72); c.fill()
         A.rrect(c, 44, 40, 120, 80, 16); c.set_source_rgba(1, 1, 1, 0.95); c.fill(); A.logo(c, 104, 44, 0.5)
         col = (0.55, 0.85, 1.0) if act == 'fc' else (1, 0.85, 0.45)
-        text(('TUMAN · ' + ('PROGNOZ' if act == 'fc' else 'FAKT' if act == 'fact' else 'FAKT VA PROGNOZ')) if L == 'uz' else ('ТУМАН · ' + ('ПРОГНОЗ' if act == 'fc' else 'ФАКТ' if act == 'fact' else 'ФАКТ И ПРОГНОЗ')), 186, 62, 17, col, True)
+        text(head or (('TUMAN · ' + ('PROGNOZ' if act == 'fc' else 'FAKT' if act == 'fact' else 'FAKT VA PROGNOZ')) if L == 'uz' else ('ТУМАН · ' + ('ПРОГНОЗ' if act == 'fc' else 'ФАКТ' if act == 'fact' else 'ФАКТ И ПРОГНОЗ'))), 186, 62, 17, col, True)
         text(f"{FN.tdate(t, L)} · {t:%H:%M}", 186, 98, 30, (1, 1, 1), True)
         text(sub, 186, 124, 14, (0.70, 0.78, 0.88))
     return rgba_of(d)

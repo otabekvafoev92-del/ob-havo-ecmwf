@@ -263,10 +263,17 @@ def cine(out, L, times, loc, pts, last_seen, cap):
     import cv2
     import fog_cine as FC
     M = R.Map(); NM = FC.Night(M)
-    cam = FC.Cam(W / 2, H / 2, 1.0)                     # the map's own pixels: the zones line up
-    base = NM.draw(cam, L); FC.add_white(base, FC.vignette(), (2, 6, 12))
     P = [p for p in pts if 55.8 <= p['lon'] <= 73.3 and 37.0 <= p['lat'] <= 45.7]
     Z = [zones(M, P, t)[0] for t in times]
+    # the camera: on the area where snow / fog / mist is reported (the whole country when it is everywhere or nowhere)
+    act = [M.px(p['lon'], p['lat']) for p in P if any(frame_obs(p, t) and frame_obs(p, t)['cls'] for t in times)]
+    if act:
+        ax_ = [float(x) for x, _ in act]; ay_ = [float(y) for _, y in act]
+        x0_, x1_, y0_, y1_ = min(ax_) - 120, max(ax_) + 120, min(ay_) - 110, max(ay_) + 110
+        z = float(np.clip(min((W - 160) / (x1_ - x0_), (H - 360) / (y1_ - y0_)), 1.0, 2.6)); cam = FC.Cam((x0_ + x1_) / 2, (y0_ + y1_) / 2, z, W / 2, H / 2 - 40)
+    else: cam = FC.Cam(W / 2, H / 2, 1.0)
+    A_ = cam.affine(); Z = [{k: cv2.warpAffine(v, A_, (W, H), flags=cv2.INTER_LINEAR) for k, v in m.items()} for m in Z]
+    base = NM.draw(cam, L); FC.add_white(base, FC.vignette(), (2, 6, 12))
     grp = lambda m: dict(snow=np.maximum.reduce([m['snow1'] * 0.45, m['snow2'] * 0.75, m['snow3'], m['mix'] * 0.75]), fog=np.maximum(m['fog'] * 0.8, m['fogd']),
                          mist=m['mist'] * 0.55, frz=m['frz'])
     G = [grp(m) for m in Z]
@@ -318,7 +325,7 @@ def cine(out, L, times, loc, pts, last_seen, cap):
             FC.add_white(im, np.clip(lay, 0, 0.95), (245, 240, 255))
             FC.add_white(im, np.clip(g['snow'] * 0.22, 0, 0.25), (150, 120, 220))   # a faint violet glow of the snow zone
         k_ = a if q < 0.5 else b
-        if k_ not in titles: titles[k_] = FC.title_card(L, loc[k_], 'fact', sub); tls[k_] = tl(k_)
+        if k_ not in titles: titles[k_] = FC.title_card(L, loc[k_], 'fact', sub, ('QOR VA TUMAN · FAKT' if L == 'uz' else 'СНЕГ И ТУМАН · ФАКТ')); tls[k_] = tl(k_)
         FC.over(im, titles[k_]); FC.over(im, tls[k_]); FC.over(im, leg)
         pr.stdin.write(im.tobytes())
         if f in (0, len(seq) - 1): cv2.imwrite(str(out / f'cine_{f}.png'), im[..., ::-1])
