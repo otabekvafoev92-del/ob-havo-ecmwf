@@ -1,0 +1,612 @@
+{
+ "caption": "<b>🌫 Tuman va ko‘rinish · tun va ertalab, 26-dekabr</b>\n<blockquote>👁 O‘zgidromet stansiyalari, 20:00: Navoiy (aeroport) 3,7 km (yengil tuman), Andijon (aeroport) 2,2 km (yengil tuman), Farg‘ona (aeroport) 1,1 km (yengil tuman), Namangan (aeroport) 1,1 km (yengil tuman).</blockquote>\n\n<b>🌫 Туман и видимость · ночь и утро, 26 декабря</b>\n<blockquote>👁 Станции Узгидромета, 20:00: Навои (аэропорт) 3,7 км (дымка), Андижан (аэропорт) 2,2 км (дымка), Фергана (аэропорт) 1,1 км (дымка), Наманган (аэропорт) 1,1 км (дымка).</blockquote>\n\n<blockquote expandable>ℹ️ Manba: ECMWF IFS 0,1°, 26-dekabr 11:00 hisobi; tuman xavfi — hisoblangan baho. Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.\n\nℹ️ Источник: ECMWF IFS 0,1°, прогон 26 декабря 11:00; риск тумана — расчётная оценка. Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+ "caption_len": 1054,
+ "caption_one": {
+  "ru": "<b>🌫 Туман и видимость · ночь и утро, 26 декабря</b>\n🕒 20:00 26 декабря – 20:00 27 декабря\n<blockquote>👁 Станции Узгидромета, 20:00: Навои (аэропорт) 3,7 км (дымка), Андижан (аэропорт) 2,2 км (дымка), Фергана (аэропорт) 1,1 км (дымка), Наманган (аэропорт) 1,1 км (дымка).\n• Сурхандарьинская обл.: Байсунский, Сариасийский, Шерабадский, Шурчинский и ещё 4. Риск тумана умеренный, 20:00–08:00, сильнее всего около 20:00–23:00.\n• Кашкадарьинская обл.: Дехканабадский, Китабский, Камашинский. Риск тумана умеренный, 20:00–23:00, сильнее всего около 20:00–23:00.</blockquote>\n<blockquote expandable>ℹ️ Источник: ECMWF Open Data, IFS 0,1° (прогон 26 декабря 11:00 по Ташкенту); риск тумана — расчётная оценка по температуре, точке росы и ветру; наблюдения — станции Узгидромета (WMO SYNOP). Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+  "uz": "<b>🌫 Tuman va ko‘rinish · tun va ertalab, 26-dekabr</b>\n🕒 20:00 26-dekabr – 20:00 27-dekabr\n<blockquote>👁 O‘zgidromet stansiyalari, 20:00: Navoiy (aeroport) 3,7 km (yengil tuman), Andijon (aeroport) 2,2 km (yengil tuman), Farg‘ona (aeroport) 1,1 km (yengil tuman), Namangan (aeroport) 1,1 km (yengil tuman).\n• Surxondaryo: Boysun, Sariosiyo, Sherobod, Sho‘rchi va yana 4. Tuman xavfi o‘rtacha, 20:00–08:00, eng kuchli 20:00–23:00 atrofida.\n• Qashqadaryo: Dehqonobod, Kitob, Qamashi. Tuman xavfi o‘rtacha, 20:00–23:00, eng kuchli 20:00–23:00 atrofida.</blockquote>\n<blockquote expandable>ℹ️ Manba: ECMWF Open Data, IFS 0,1° (26-dekabr 11:00, Toshkent vaqti hisobi); tuman xavfi — harorat, shudring nuqtasi va shamol bo‘yicha hisoblangan baho; kuzatuvlar — O‘zgidromet stansiyalari (WMO SYNOP). Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+ },
+ "comment": {
+  "ru": {
+   "head": "🌫 Туман и видимость · ночь и утро, 26 декабря",
+   "text": "👁 Станции Узгидромета, 20:00: Навои (аэропорт) 3,7 км (дымка), Андижан (аэропорт) 2,2 км (дымка), Фергана (аэропорт) 1,1 км (дымка), Наманган (аэропорт) 1,1 км (дымка).\n• Сурхандарьинская обл.: Байсунский, Сариасийский, Шерабадский, Шурчинский и ещё 4. Риск тумана умеренный, 20:00–08:00, сильнее всего около 20:00–23:00.\n• Кашкадарьинская обл.: Дехканабадский, Китабский, Камашинский. Риск тумана умеренный, 20:00–23:00, сильнее всего около 20:00–23:00.\n• Бухарская обл.: Каракульский. Риск тумана умеренный, 23:00–08:00, сильнее всего около 02:00–05:00.\n• Джизакская обл.: Бахмальский, Зааминский. Риск тумана умеренный, 20:00–23:00, сильнее всего около 20:00–23:00."
+  },
+  "uz": {
+   "head": "🌫 Tuman va ko‘rinish · tun va ertalab, 26-dekabr",
+   "text": "👁 O‘zgidromet stansiyalari, 20:00: Navoiy (aeroport) 3,7 km (yengil tuman), Andijon (aeroport) 2,2 km (yengil tuman), Farg‘ona (aeroport) 1,1 km (yengil tuman), Namangan (aeroport) 1,1 km (yengil tuman).\n• Surxondaryo: Boysun, Sariosiyo, Sherobod, Sho‘rchi va yana 4. Tuman xavfi o‘rtacha, 20:00–08:00, eng kuchli 20:00–23:00 atrofida.\n• Qashqadaryo: Dehqonobod, Kitob, Qamashi. Tuman xavfi o‘rtacha, 20:00–23:00, eng kuchli 20:00–23:00 atrofida.\n• Buxoro: Qorako‘l. Tuman xavfi o‘rtacha, 23:00–08:00, eng kuchli 02:00–05:00 atrofida.\n• Jizzax: Baxmal, Zomin. Tuman xavfi o‘rtacha, 20:00–23:00, eng kuchli 20:00–23:00 atrofida."
+  }
+ },
+ "key": "2026-12-26_pm",
+ "start": "2026-12-26T20:00",
+ "demo": false,
+ "fog": true,
+ "zones": [
+  {
+   "regions": [
+    "Сурхандарьинская обл."
+   ],
+   "first": 0,
+   "last": 3
+  },
+  {
+   "regions": [
+    "Кашкадарьинская обл."
+   ],
+   "first": 0,
+   "last": 0
+  },
+  {
+   "regions": [
+    "Джизакская обл."
+   ],
+   "first": 0,
+   "last": 0
+  },
+  {
+   "regions": [
+    "Бухарская обл."
+   ],
+   "first": 1,
+   "last": 3
+  }
+ ],
+ "method": "estimate: FSL relation from 2 m T, Td and 10 m wind; + low cloud ≥ 0.8 with RH ≥ 95 % and wind ≤ 2 m/s → moderate risk",
+ "files": {
+  "ru": "fog_ru.mp4",
+  "uz": "fog_uz.mp4"
+ },
+ "version": 5,
+ "facts": [
+  {
+   "id": "UZSA",
+   "src": "METAR",
+   "ru": "Навои (аэропорт)",
+   "uz": "Navoiy (aeroport)",
+   "lat": 40.117,
+   "lon": 65.171,
+   "vis": 3700,
+   "wx": "BR",
+   "kind": "mist",
+   "raw": "METAR UZSA 261500Z 01002KT 3700 BR SCT021 M03/M07 Q1034 NOSIG",
+   "time": "2026-12-26T15:00Z"
+  },
+  {
+   "id": "UZNU",
+   "src": "METAR",
+   "ru": "Ургенч (аэропорт)",
+   "uz": "Urganch (aeroport)",
+   "lat": 41.584,
+   "lon": 60.642,
+   "vis": 10000,
+   "wx": "",
+   "kind": null,
+   "raw": "METAR UZNU 261500Z 03010KT CAVOK M09/M13 Q1036 NOSIG",
+   "time": "2026-12-26T15:00Z"
+  },
+  {
+   "id": "UZFA",
+   "src": "METAR",
+   "ru": "Андижан (аэропорт)",
+   "uz": "Andijon (aeroport)",
+   "lat": 40.727,
+   "lon": 72.294,
+   "vis": 2200,
+   "wx": "BR",
+   "kind": "mist",
+   "raw": "METAR UZFA 261500Z 00000KT 2200 BR BKN043 M03/M06 Q1034",
+   "time": "2026-12-26T15:00Z"
+  },
+  {
+   "id": "UZNN",
+   "src": "METAR",
+   "ru": "Нукус (аэропорт)",
+   "uz": "Nukus (aeroport)",
+   "lat": 42.488,
+   "lon": 59.623,
+   "vis": 10000,
+   "wx": "",
+   "kind": null,
+   "raw": "METAR UZNN 261500Z 04006KT CAVOK M13/M15 Q1038 NOSIG",
+   "time": "2026-12-26T15:00Z"
+  },
+  {
+   "id": "UZFF",
+   "src": "METAR",
+   "ru": "Фергана (аэропорт)",
+   "uz": "Farg‘ona (aeroport)",
+   "lat": 40.359,
+   "lon": 71.745,
+   "vis": 1100,
+   "wx": "BR",
+   "kind": "mist",
+   "raw": "METAR UZFF 261500Z VRB02KT 1100 BR NSC M04/M06 Q1033",
+   "time": "2026-12-26T15:00Z"
+  },
+  {
+   "id": "UZFN",
+   "src": "METAR",
+   "ru": "Наманган (аэропорт)",
+   "uz": "Namangan (aeroport)",
+   "lat": 40.984,
+   "lon": 71.557,
+   "vis": 1100,
+   "wx": "BR",
+   "kind": "mist",
+   "raw": "METAR UZFN 261500Z 28002KT 1100 R28/P2000N BR OVC016 M03/M05 Q1033 NOSIG",
+   "time": "2026-12-26T15:00Z"
+  },
+  {
+   "id": "UZST",
+   "src": "METAR",
+   "ru": "Термез (аэропорт)",
+   "uz": "Termiz (aeroport)",
+   "lat": 37.287,
+   "lon": 67.31,
+   "vis": 5000,
+   "wx": "BR",
+   "kind": "mist",
+   "raw": "METAR UZST 261500Z 09004KT 5000 BR SCT046 M01/M02 Q1033 NOSIG",
+   "time": "2026-12-26T15:00Z"
+  },
+  {
+   "id": "UZTT",
+   "src": "METAR",
+   "ru": "Ташкент (аэропорт)",
+   "uz": "Toshkent (aeroport)",
+   "lat": 41.258,
+   "lon": 69.281,
+   "vis": 4000,
+   "wx": "BR",
+   "kind": "mist",
+   "raw": "METAR UZTT 261500Z 00000KT 4000 BR NSC M03/M06 Q1033 NOSIG",
+   "time": "2026-12-26T15:00Z"
+  },
+  {
+   "id": "UZSS",
+   "src": "METAR",
+   "ru": "Самарканд (аэропорт)",
+   "uz": "Samarqand (aeroport)",
+   "lat": 39.7,
+   "lon": 66.984,
+   "vis": 5000,
+   "wx": "BR",
+   "kind": "mist",
+   "raw": "METAR UZSS 261500Z 06002KT 5000 BR SCT015 BKN027 M03/M06 Q1031 NOSIG",
+   "time": "2026-12-26T15:00Z"
+  },
+  {
+   "id": "UZSK",
+   "src": "METAR",
+   "ru": "Карши (аэропорт)",
+   "uz": "Qarshi (aeroport)",
+   "lat": 38.803,
+   "lon": 65.774,
+   "vis": 6000,
+   "wx": "",
+   "kind": null,
+   "raw": "METAR UZSK 261500Z 34002KT 6000 OVC047 M01/M05 Q1033",
+   "time": "2026-12-26T15:00Z"
+  },
+  {
+   "id": "UZSB",
+   "src": "METAR",
+   "ru": "Бухара (аэропорт)",
+   "uz": "Buxoro (aeroport)",
+   "lat": 39.775,
+   "lon": 64.483,
+   "vis": 6000,
+   "wx": "",
+   "kind": null,
+   "raw": "METAR UZSB 261500Z 02002KT 6000 OVC026 M01/M06 Q1034 NOSIG",
+   "time": "2026-12-26T15:00Z"
+  },
+  {
+   "id": "38611",
+   "ru": "Наманган",
+   "uz": "Namangan",
+   "lat": 40.983333333333334,
+   "lon": 71.58333333333333,
+   "time": "2026-12-26T15:00Z",
+   "vis": 1000,
+   "ww": "10",
+   "kind": "mist",
+   "src": "SYNOP",
+   "wx": "10"
+  },
+  {
+   "id": "38475",
+   "ru": "Андижан",
+   "uz": "Andijon",
+   "lat": 40.733333333333334,
+   "lon": 72.33333333333333,
+   "time": "2026-12-26T15:00Z",
+   "vis": 4000,
+   "ww": "10",
+   "kind": "mist",
+   "src": "SYNOP",
+   "wx": "10"
+  },
+  {
+   "id": "38683",
+   "ru": "Бухара",
+   "uz": "Buxoro",
+   "lat": 39.71666666666667,
+   "lon": 64.61666666666666,
+   "time": "2026-12-26T15:00Z",
+   "vis": 4000,
+   "ww": "05",
+   "kind": null,
+   "src": "SYNOP",
+   "wx": "05"
+  },
+  {
+   "id": "38812",
+   "ru": "Карши",
+   "uz": "Qarshi",
+   "lat": 38.8,
+   "lon": 65.71666666666667,
+   "time": "2026-12-26T15:00Z",
+   "vis": 4000,
+   "ww": "10",
+   "kind": "mist",
+   "src": "SYNOP",
+   "wx": "10"
+  },
+  {
+   "id": "38927",
+   "ru": "Термез",
+   "uz": "Termiz",
+   "lat": 37.233333333333334,
+   "lon": 67.26666666666667,
+   "time": "2026-12-26T15:00Z",
+   "vis": 5000,
+   "ww": "10",
+   "kind": "mist",
+   "src": "SYNOP",
+   "wx": "10"
+  },
+  {
+   "id": "38396",
+   "ru": "Ургенч",
+   "uz": "Urganch",
+   "lat": 41.56666666666667,
+   "lon": 60.56666666666667,
+   "time": "2026-12-26T15:00Z",
+   "vis": 10000,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38457",
+   "ru": "Ташкент",
+   "uz": "Tashkent",
+   "lat": 41.266666666666666,
+   "lon": 69.26666666666667,
+   "time": "2026-12-26T15:00Z",
+   "vis": 10000,
+   "ww": "10",
+   "kind": "mist",
+   "src": "SYNOP",
+   "wx": "10"
+  },
+  {
+   "id": "38583",
+   "ru": "Сырдарья",
+   "uz": "Sirdaryo",
+   "lat": 40.81666666666667,
+   "lon": 68.68333333333334,
+   "time": "2026-12-26T15:00Z",
+   "vis": 10000,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38606",
+   "ru": "Коканд",
+   "uz": "Qo‘qon",
+   "lat": 40.55,
+   "lon": 70.95,
+   "time": "2026-12-26T15:00Z",
+   "vis": 10000,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38553",
+   "ru": "Аякагитма",
+   "uz": "Ayoqog‘itma",
+   "lat": 40.68333333333333,
+   "lon": 64.48333333333333,
+   "time": "2026-12-26T15:00Z",
+   "vis": 20000,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38685",
+   "ru": "Каракуль",
+   "uz": "Karakul‘",
+   "lat": 39.5,
+   "lon": 63.85,
+   "time": "2026-12-26T15:00Z",
+   "vis": 20000,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38339",
+   "ru": "Olgaing",
+   "uz": "Olgaing",
+   "lat": 42.166666666666664,
+   "lon": 70.88333333333334,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38403",
+   "ru": "Бузаубай",
+   "uz": "Buzaubay",
+   "lat": 41.75,
+   "lon": 62.46666666666667,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38413",
+   "ru": "Тамдыбулак",
+   "uz": "Tomdibuloq",
+   "lat": 41.733333333333334,
+   "lon": 64.61666666666666,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38427",
+   "ru": "Mashikuduk",
+   "uz": "Mashikuduk",
+   "lat": 41.05,
+   "lon": 65.28333333333333,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38462",
+   "ru": "Pskem",
+   "uz": "Pskem",
+   "lat": 41.9,
+   "lon": 70.36666666666666,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38551",
+   "ru": "Джангельды",
+   "uz": "Jangeldi",
+   "lat": 40.85,
+   "lon": 63.333333333333336,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38565",
+   "ru": "Нурата",
+   "uz": "Nurota",
+   "lat": 40.55,
+   "lon": 65.68333333333334,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38567",
+   "ru": "Навои",
+   "uz": "Navoiy",
+   "lat": 40.13333333333333,
+   "lon": 65.35,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": "10",
+   "kind": "mist",
+   "src": "SYNOP",
+   "wx": "10"
+  },
+  {
+   "id": "38579",
+   "ru": "Джизак",
+   "uz": "Jizzax",
+   "lat": 40.11666666666667,
+   "lon": 67.83333333333333,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": "02",
+   "kind": null,
+   "src": "SYNOP",
+   "wx": "02"
+  },
+  {
+   "id": "38589",
+   "ru": "Янгиер",
+   "uz": "Yangiyer",
+   "lat": 40.21666666666667,
+   "lon": 68.83333333333333,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38618",
+   "ru": "Фергана",
+   "uz": "Farg‘ona",
+   "lat": 40.36666666666667,
+   "lon": 71.75,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38696",
+   "ru": "Самарканд",
+   "uz": "Samarqand",
+   "lat": 39.56666666666667,
+   "lon": 66.95,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": "02",
+   "kind": null,
+   "src": "SYNOP",
+   "wx": "02"
+  },
+  {
+   "id": "38815",
+   "ru": "Гузар",
+   "uz": "G‘uzor",
+   "lat": 38.61666666666667,
+   "lon": 66.26666666666667,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38816",
+   "ru": "Minchukur",
+   "uz": "Minchukur",
+   "lat": 38.65,
+   "lon": 66.93333333333334,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": "45",
+   "kind": "fog",
+   "src": "SYNOP",
+   "wx": "45"
+  },
+  {
+   "id": "38818",
+   "ru": "Akrabat",
+   "uz": "Akrabat",
+   "lat": 38.25,
+   "lon": 66.83333333333333,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": "45",
+   "kind": "fog",
+   "src": "SYNOP",
+   "wx": "45"
+  },
+  {
+   "id": "38829",
+   "ru": "Денау",
+   "uz": "Denov",
+   "lat": 38.266666666666666,
+   "lon": 67.9,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  },
+  {
+   "id": "38921",
+   "ru": "Шерабад",
+   "uz": "Sherobod",
+   "lat": 37.666666666666664,
+   "lon": 67.01666666666667,
+   "time": "2026-12-26T15:00Z",
+   "vis": null,
+   "ww": null,
+   "kind": null,
+   "src": "SYNOP",
+   "wx": ""
+  }
+ ],
+ "models": {
+  "gfs": {
+   "model": "NOAA GFS",
+   "grid": "0.25°",
+   "step": "3 h",
+   "run": "2026-12-26T12:00Z",
+   "steps": [
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    21,
+    24,
+    27
+   ],
+   "param": "VIS (surface), m"
+  },
+  "aifs": {
+   "model": "ECMWF AIFS",
+   "grid": "0.25°",
+   "step": "6 h",
+   "run": "2026-12-26T12:00Z",
+   "steps": [
+    0,
+    6,
+    12,
+    18,
+    24,
+    30
+   ],
+   "times": [
+    1,
+    3,
+    5,
+    7
+   ],
+   "param": "fog-risk estimate from 2 m T, Td, 10 m wind (no visibility in AIFS)"
+  }
+ },
+ "sat_time": "2026-12-26T15:00Z",
+ "run": "2026-12-26T06:00Z",
+ "run_local": "2026-12-26T11:00",
+ "made": "2026-12-26T18:37Z"
+}
