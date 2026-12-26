@@ -1,0 +1,24 @@
+name: Snow and fog online · demo (observations, last 6 h)
+# DEMO only (the owner, 26.12.2026): on a push to «obs-live-demo»; the film, stills and captions go to «obs-live-test-out». Posts nothing.
+on:
+  push:
+    branches: [obs-live-demo]
+permissions: {contents: write}
+concurrency: {group: obs-live-demo, cancel-in-progress: true}
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          bash tools/ci/deps.sh ffmpeg fonts-inter
+          bash tools/ci/pydeps.sh numpy scipy pyproj shapely matplotlib cairocffi requests pillow opencv-python-headless
+          python -u tools/fog/obs_live.py out --stills
+          python3 tools/ci/check_mp4.py out/obs_live_uz.mp4 || true
+      - run: |
+          cd out && git init -q && git checkout -q -b obs-live-test-out && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "obs live demo $(date -u +%FT%H:%MZ)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:obs-live-test-out
