@@ -51,7 +51,24 @@ class Base:
         self.M = R.Map(); B = json.load(open(ROOT / 'tools' / 'geo' / 'osmon_borders.json')); Ly = json.load(open(ROOT / 'tools' / 'radar' / 'layers_uz.json'))
         self.B = B; pxk = lambda lon, lat: tuple(np.asarray(v) * K for v in self.M.px(lon, lat))
         self.pxk = pxk
-        im = np.zeros((BH, BW, 3), np.uint8); im[:] = (np.array(LAND) * 255).astype(np.uint8)
+        im = np.zeros((BH, BW, 3), np.uint8); im[:] = (np.array(hexc('#B9AE8A')) * 255).astype(np.uint8)
+        try:   # the terrain as it looks from above in winter: plains sand-olive, foothills brown, high mountains snow-white; the hillshade over it
+            import importlib.util as iu
+            from matplotlib.colors import LightSource
+            from scipy.ndimage import map_coordinates
+            sp = iu.spec_from_file_location('tm', ROOT / 'tools' / 'tempmap' / 'make.py'); TM = iu.module_from_spec(sp); sp.loader.exec_module(TM)
+            lon, lat, Z = TM.dem(); hs = LightSource(azdeg=315, altdeg=40).hillshade(Z, vert_exag=0.035, dx=1, dy=1)
+            gx, gy = np.meshgrid(np.arange(0, BW, 2) + 1, np.arange(0, BH, 2) + 1)
+            lo, la = self.M.tr.transform(self.M.X0 + gx.ravel() / K * self.M.s, self.M.Y1 - gy.ravel() / K * self.M.s, direction='INVERSE')
+            ii = (np.asarray(la) - lat[0]) / (lat[1] - lat[0]); jj = (np.asarray(lo) - lon[0]) / (lon[1] - lon[0])
+            h_ = map_coordinates(hs, [ii, jj], order=1, cval=0.7).reshape(gy.shape); z_ = map_coordinates(Z, [ii, jj], order=1, cval=0).reshape(gy.shape)
+            h_ = cv2.resize(h_.astype(np.float32), (BW, BH)); z_ = cv2.resize(z_.astype(np.float32), (BW, BH))
+            stops = [(-50, '#9FA98A'), (150, '#B9B48F'), (400, '#C7B98E'), (900, '#A99472'), (1800, '#8A7660'), (2600, '#9C948C'), (3300, '#E4E8EC'), (5000, '#F7F9FB')]
+            zs = np.array([x for x, _ in stops], np.float32); cs = np.array([hexc(c) for _, c in stops], np.float32) * 255
+            col = np.stack([np.interp(z_, zs, cs[:, k]) for k in range(3)], -1)
+            shade = np.clip(0.55 + 0.75 * (h_ - 0.25), 0.45, 1.25)[..., None]
+            im[:] = np.clip(col * shade, 0, 255).astype(np.uint8)
+        except Exception as e: print('relief unavailable:', e)
         def water(c):
             for g in Ly['water']:
                 for poly in (g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]):
@@ -59,33 +76,17 @@ class Base:
                         r = np.asarray(ring); x, y = pxk(r[:, 0], r[:, 1]); c.move_to(x[0], y[0])
                         for p, q in zip(x[1:], y[1:]): c.line_to(p, q)
                         c.close_path()
-            c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.set_source_rgb(*SEA); c.fill()
+            c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.set_source_rgb(*hexc('#4C7FA3')); c.fill_preserve(); c.set_source_rgba(1, 1, 1, 0.35); c.set_line_width(2); c.stroke()
         over(im, rgba(water, BW, BH))
-        try:   # the relief (the same DEM as the films), shaded on the K× grid
-            import importlib.util as iu
-            from matplotlib.colors import LightSource
-            from scipy.ndimage import map_coordinates
-            sp = iu.spec_from_file_location('tm', ROOT / 'tools' / 'tempmap' / 'make.py'); TM = iu.module_from_spec(sp); sp.loader.exec_module(TM)
-            lon, lat, Z = TM.dem(); hs = LightSource(azdeg=315, altdeg=38).hillshade(Z, vert_exag=0.03, dx=1, dy=1)
-            gx, gy = np.meshgrid(np.arange(0, BW, 2) + 1, np.arange(0, BH, 2) + 1)
-            lo, la = self.M.tr.transform(self.M.X0 + gx.ravel() / K * self.M.s, self.M.Y1 - gy.ravel() / K * self.M.s, direction='INVERSE')
-            ii = (np.asarray(la) - lat[0]) / (lat[1] - lat[0]); jj = (np.asarray(lo) - lon[0]) / (lon[1] - lon[0])
-            h_ = map_coordinates(hs, [ii, jj], order=1, cval=0.7).reshape(gy.shape); z_ = map_coordinates(Z, [ii, jj], order=1, cval=0).reshape(gy.shape)
-            h_ = cv2.resize(h_.astype(np.float32), (BW, BH)); z_ = cv2.resize(z_.astype(np.float32), (BW, BH))
-            mt = np.clip((z_ - 300) / 1200, 0, 1)[..., None]; light = (h_[..., None] - 0.7)
-            im[:] = np.clip(im + mt * light * np.array([150, 190, 205]) + mt * 10, 0, 255).astype(np.uint8)
-        except Exception as e: print('relief unavailable:', e)
         def lines(c):
             def seq(L_, col, lw):
                 for l in L_:
                     a = np.asarray(l); x, y = pxk(a[:, 0], a[:, 1]); c.move_to(x[0], y[0])
                     for p, q in zip(x[1:], y[1:]): c.line_to(p, q)
                 c.set_source_rgba(*col); c.set_line_width(lw); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
-            seq(B['lines']['neighbours'], (0.55, 0.72, 0.78, 0.45), 2.0); seq(B['lines']['adm1'], (0.55, 0.72, 0.78, 0.40), 1.8)
+            seq(B['lines']['neighbours'], (1, 1, 1, 0.55), 2.4); seq(B['lines']['adm1'], (1, 1, 1, 0.45), 2.0)
         over(im, rgba(lines, BW, BH))
-        g = rgba(lambda c: self._gold(c, 5.5), BW, BH)
-        glow = cv2.resize(cv2.GaussianBlur(cv2.resize(g, (BW // 4, BH // 4), interpolation=cv2.INTER_AREA), (0, 0), 3), (BW, BH))
-        im[:] = np.clip(im.astype(np.int32) + glow[..., :3].astype(np.int32), 0, 255).astype(np.uint8); over(im, g)
+        over(im, rgba(lambda c: self._gold(c, 9.0, (0.06, 0.10, 0.16)), BW, BH)); over(im, rgba(lambda c: self._gold(c, 6.0), BW, BH))   # gold, a thin dark edge
         self.im = im
         # the regions: pixel masks (half size) and their polygons (lon/lat) for the point-in-region test
         self.reg = []
@@ -97,11 +98,11 @@ class Base:
             m = rgba(lambda c, rings=rings: self._fill(c, rings), BW // 2, BH // 2)[..., 3].astype(np.float32) / 255
             self.reg.append(dict(name=r['name'], c=r['c'], mask=m, paths=[MPath(x) for x in rings]))
 
-    def _gold(self, c, lw):
+    def _gold(self, c, lw, col=None):
         for l in self.B['lines']['state']:
             a = np.asarray(l); x, y = self.pxk(a[:, 0], a[:, 1]); c.move_to(x[0], y[0])
             for p, q in zip(x[1:], y[1:]): c.line_to(p, q)
-        c.set_source_rgb(*GOLD); c.set_line_width(lw); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
+        c.set_source_rgb(*(col or GOLD)); c.set_line_width(lw); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
 
     def _fill(self, c, rr):
         for a in rings_of(rr):
@@ -167,6 +168,86 @@ def foot(L):
     return rgba(d, SW, SH)
 
 
+# ── the weather of the cities (observed now): an icon and the temperature ────────────────────────────────────────────────────────────
+def city_weather(pts, now, loc):
+    out = []
+    night = loc.hour < 7 or loc.hour >= 18
+    for k, lo, la, uz, ru, *_ in R.CENTRES:
+        best = None
+        for p in pts:
+            d = math.hypot((p['lon'] - lo) * math.cos(math.radians(la)), p['lat'] - la) * 111
+            if d > 35: continue
+            o = OL.frame_obs(p, now)
+            if not o or (o.get('temp') is None and o.get('n8') is None and not o['cls']): continue
+            key = (p['src'] != 'METAR', d)
+            if best is None or key < best[0]: best = (key, p, o)
+        if not best: continue
+        _, p, o = best; g = {OL.GRP[c] for c in o['cls']}
+        kind = 'snow' if 'snow' in g else 'frz' if 'frz' in g else 'fog' if 'fog' in g else 'mist' if 'mist' in g else \
+            None if o.get('n8') is None else ('moon' if night else 'sun') if o['n8'] <= 2 else ('partly_n' if night else 'partly') if o['n8'] <= 5 else 'cloud'
+        out.append(dict(k=k, lon=lo, lat=la, uz=uz, ru=ru, kind=kind, temp=o.get('temp')))
+    return out
+
+
+def _cloud(c, x, y, s, col=(0.96, 0.97, 0.99)):
+    c.new_path()
+    for dx, dy, r in ((-0.45, 0.10, 0.36), (0.0, -0.12, 0.48), (0.48, 0.10, 0.34)): c.new_sub_path(); c.arc(x + dx * s, y + dy * s, r * s, 0, 6.283)
+    c.rectangle(x - 0.45 * s, y + 0.02 * s, 0.93 * s, 0.42 * s); c.set_source_rgb(*col); c.fill()
+
+
+def icon(c, kind, x, y, s=30):
+    if kind in ('sun', 'partly', 'mist'):
+        sx, sy = (x - 0.25 * s, y - 0.25 * s) if kind == 'partly' else (x, y)
+        c.set_source_rgb(1.0, 0.80, 0.20)
+        for i in range(8):
+            a = i * math.pi / 4; c.move_to(sx + math.cos(a) * 0.42 * s, sy + math.sin(a) * 0.42 * s); c.line_to(sx + math.cos(a) * 0.62 * s, sy + math.sin(a) * 0.62 * s)
+        c.set_line_width(0.09 * s); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
+        c.new_path(); c.arc(sx, sy, 0.32 * s, 0, 6.283); c.fill()
+    if kind in ('moon', 'partly_n'):
+        mx, my = (x - 0.25 * s, y - 0.25 * s) if kind == 'partly_n' else (x, y)
+        c.new_path(); c.arc(mx, my, 0.40 * s, 0, 6.283); c.set_source_rgb(0.98, 0.93, 0.70); c.fill()
+        c.new_path(); c.arc(mx + 0.18 * s, my - 0.12 * s, 0.34 * s, 0, 6.283); c.set_source_rgb(0.10, 0.14, 0.22); c.fill()
+    if kind in ('partly', 'partly_n'): _cloud(c, x + 0.12 * s, y + 0.12 * s, 0.75 * s)
+    if kind in ('cloud', 'snow', 'frz'): _cloud(c, x, y - 0.12 * s, 0.85 * s, (0.86, 0.89, 0.93) if kind != 'cloud' else (0.93, 0.95, 0.97))
+    if kind == 'snow':
+        c.set_source_rgb(0.80, 0.74, 1.0)
+        for fx in (-0.32, 0.0, 0.32):
+            cx_, cy_ = x + fx * s, y + 0.50 * s
+            for i in range(3):
+                a = i * math.pi / 3; c.move_to(cx_ - math.cos(a) * 0.11 * s, cy_ - math.sin(a) * 0.11 * s); c.line_to(cx_ + math.cos(a) * 0.11 * s, cy_ + math.sin(a) * 0.11 * s)
+        c.set_line_width(0.06 * s); c.stroke()
+    if kind == 'frz':
+        c.set_source_rgb(1.0, 0.45, 0.45)
+        for fx in (-0.3, 0.0, 0.3): c.move_to(x + fx * s, y + 0.38 * s); c.line_to(x + fx * s - 0.08 * s, y + 0.62 * s)
+        c.set_line_width(0.07 * s); c.stroke()
+    if kind in ('fog', 'mist'):
+        c.set_source_rgb(0.90, 0.92, 0.95) if kind == 'fog' else c.set_source_rgba(0.90, 0.92, 0.95, 0.85)
+        for i, w in enumerate((0.9, 0.7, 0.9)): yy = y + (0.05 if kind == 'mist' else -0.25) * s + i * 0.24 * s; c.move_to(x - w / 2 * s, yy); c.line_to(x + w / 2 * s, yy)
+        c.set_line_width(0.10 * s); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
+
+
+def city_layer(L, cw, Hm, zoomed):
+    """the cities on the screen: a dark pill with the icon, the temperature and (zoomed in) the name"""
+    def d(c):
+        text = R._ctx_text(c); boxes = []
+        for w in cw:
+            bx, by = w['bx'], w['by']; v = Hm @ np.array([bx, by, 1.0]); x, y = v[0] / v[2], v[1] / v[2]
+            if not (40 < x < SW - 40 and 470 < y < SH - 330): continue
+            t = '' if w['temp'] is None else ('+' if round(w['temp']) > 0 else '−' if round(w['temp']) < 0 else '') + f"{abs(round(w['temp']))}°"
+            nm = (w['uz'] if L == 'uz' else w['ru']) if zoomed else ''
+            c.select_font_face('Inter', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(30); tw = c.text_extents(t)[4]
+            c.set_font_size(22); nw = c.text_extents(nm)[4] if nm else 0
+            wd = 16 + (44 if w['kind'] else 0) + tw + (12 + nw if nm else 0) + 16; hh = 58
+            b = (x - wd / 2, y - hh / 2, x + wd / 2, y + hh / 2)
+            if any(not (b[2] < q[0] or b[0] > q[2] or b[3] < q[1] or b[1] > q[3]) for q in boxes): continue
+            boxes.append(b); A.rrect(c, b[0], b[1], wd, hh, 29); c.set_source_rgba(0.05, 0.09, 0.15, 0.78); c.fill()
+            xx = b[0] + 16
+            if w['kind']: icon(c, w['kind'], xx + 20, y, 34); xx += 44
+            text(t, xx, y + 11, 30, (1, 1, 1), True); xx += tw + 12
+            if nm: text(nm, xx, y + 8, 22, (0.85, 0.90, 0.95), True)
+    return rgba(d, SW, SH)
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--hours', type=int, default=3); ap.add_argument('--lang', default='uz')
     a = ap.parse_args(); out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True); L = a.lang
@@ -197,7 +278,11 @@ def main():
     cams.append(C0)
     # the scenes: (camera from, camera to, seconds, the region index lit or None)
     scenes = [(0, 0, 3.0, None)] + [(i, i + 1, 4.6, order[i]) for i in range(len(order))] + [(len(order), len(order) + 1, 3.4, 'all')]
-    rng = np.random.default_rng(3); NP = 9000; px0, py0 = rng.random(NP) * SW, rng.random(NP) * SH; vy = 90 + rng.random(NP) * 140; ph = rng.random(NP) * 6.28; thr = rng.random(NP)
+    rng = np.random.default_rng(3)
+    LAYERS = [(rng.random(n) * SW, rng.random(n) * SH, v + rng.random(n) * dv, sz, al, bl) for n, v, dv, sz, al, bl in
+              ((5200, 55, 30, 1, 0.55, 0.5), (1800, 130, 60, 3, 0.85, 0.8), (260, 300, 120, 7, 0.95, 1.8))]
+    CW = city_weather(pts, now, loc)
+    for w in CW: w['bx'], w['by'] = (float(v) for v in Bm.pxk(w['lon'], w['lat']))
     from fog_cine import noise
     tex = noise(SW * 2, SH, 13).astype(np.float32)
     F = foot(L); MON = R.MON
@@ -236,20 +321,33 @@ def main():
             im = np.ascontiguousarray(im)
             Hh = Hm @ np.diag([2.0, 2.0, 1.0])                     # the half-size masks
             lits = list(regs) if lit == 'all' else ([lit] if lit is not None else [])
+            tt = f / FPS; snowA = np.zeros((SH, SW), np.float32); fogA = np.zeros((SH, SW), np.float32)
             for ri in lits:
                 g = regs[ri]['g']; mk = cv2.warpPerspective(Bm.reg[ri]['mask'], Hh, (SW, SH), flags=cv2.INTER_LINEAR)
-                pulse = 0.30 + 0.08 * math.sin(f / FPS * 3.2)
-                edge = cv2.GaussianBlur(mk, (0, 0), 6) - cv2.GaussianBlur(mk, (0, 0), 1.5)
-                veil(im, np.clip(mk * pulse + np.clip(edge, 0, 1) * 1.4, 0, 0.85), COL[g])
-                tt = f / FPS
-                if 'fog' in regs[ri]['all'] or g == 'mist':
-                    sh = int(tt * 30) % SW; veil(im, np.clip(mk * (0.15 + 0.55 * tex[:, sh:sh + SW]), 0, 0.7), COL['fog'])
+                soft = cv2.GaussianBlur(cv2.resize(mk, (SW // 4, SH // 4), interpolation=cv2.INTER_AREA), (0, 0), 14); soft = cv2.resize(soft, (SW, SH))
                 if 'snow' in regs[ri]['all']:
-                    yy = ((py0 + vy * tt) % SH).astype(int); xx = ((px0 + 14 * np.sin(ph + tt * 1.4)) % SW).astype(int)
-                    on = mk[yy, xx] > 0.5
-                    lay = np.zeros((SH, SW), np.float32); lay[yy[on], xx[on]] = 1
-                    lay = cv2.GaussianBlur(cv2.dilate(lay, np.ones((3, 3), np.uint8)), (0, 0), 1.0) * 1.8
-                    veil(im, np.clip(lay, 0, 0.95), (1.0, 0.98, 1.0))
+                    snowA = np.maximum(snowA, soft)
+                    edge = np.clip(cv2.GaussianBlur(mk, (0, 0), 5) - cv2.GaussianBlur(mk, (0, 0), 1.2), 0, 1)
+                    veil(im, np.clip(soft * 0.10 + edge * 0.9, 0, 0.6), COL['snow'])
+                if 'fog' in regs[ri]['all']: fogA = np.maximum(fogA, soft)
+                elif g == 'mist': fogA = np.maximum(fogA, soft * 0.45)
+            if fogA.max() > 0:   # the fog: two slow layers of soft noise, the map's contrast taken away under it — no outline
+                s1 = int(tt * 14) % SW; s2 = int(tt * 9) % SW
+                n1 = tex[:, s1:s1 + SW]; n2 = tex[::-1, (SW - s2):(2 * SW - s2)]
+                dens = np.clip(0.30 + 0.55 * n1 * 0.6 + 0.45 * n2 * 0.6, 0, 1)
+                veil(im, np.clip(fogA * dens * 0.92, 0, 0.88), (0.89, 0.90, 0.91))
+            if snowA.max() > 0.05:   # the snow falls from above, three depths: far small and slow, near large, soft and fast
+                lay = np.zeros((SH, SW), np.float32)
+                for (P0x, P0y, V, SZ, AL, BL) in LAYERS:
+                    yy = (P0y + V * tt) % SH; xx = (P0x + 18 * np.sin(P0y * 0.01 + tt * (0.6 + V / 400))) % SW
+                    iy, ix = yy.astype(int), xx.astype(int); on = snowA[iy, ix] > (P0x * 7.3 % 1.0) * 0.8 + 0.1
+                    if not on.any(): continue
+                    l = np.zeros((SH, SW), np.float32); l[iy[on], ix[on]] = AL
+                    if SZ > 1: l = cv2.dilate(l, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (SZ, int(SZ * 1.6))))
+                    lay = np.maximum(lay, cv2.GaussianBlur(l, (0, 0), BL))
+                veil(im, np.clip(lay * 1.25, 0, 0.95), (1.0, 1.0, 1.0))
+                veil(im, snowA * 0.12, (0.93, 0.94, 0.97))   # the light of a snowy day
+            over(im, city_layer(L, CW, Hm, z > C0[2] * 1.3))
             # the shades top and bottom (the text sits on them)
             if f == 0:
                 gr = np.zeros((SH, SW), np.float32); yv = np.arange(SH)[:, None]

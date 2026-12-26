@@ -56,7 +56,9 @@ def latest(now=None, hours=6, series=False):
             end = g.index('333') if '333' in g else len(g)
             ww = next((x[1:3] for x in g[i + 3:end] if re.fullmatch(r'7\d{4}', x)), None)
             t = dt.datetime(int(p[1]), int(p[2]), int(p[3]), int(p[4]), int(p[5]))
-            ALL.setdefault(p[0], {})[t] = dict(t=t, vis=v, ww=ww)
+            nd = g[i + 2] if len(g) > i + 2 else ''; n8 = int(nd[0]) if len(nd) == 5 and nd[0].isdigit() and nd[0] != '9' else None   # total cloud, oktas
+            tg = next((x for x in g[i + 3:end] if re.fullmatch(r'1[01]\d{3}', x)), None); tc = (-1 if tg[1] == '1' else 1) * int(tg[2:]) / 10 if tg else None
+            ALL.setdefault(p[0], {})[t] = dict(t=t, vis=v, ww=ww, n8=n8, temp=tc)
             if p[0] not in rows or t > rows[p[0]]['t']: rows[p[0]] = dict(t=t, vis=v, ww=ww)
     out = []
     for sid, x in rows.items():
@@ -73,7 +75,7 @@ def latest(now=None, hours=6, series=False):
         o_ = dict(id=sid, ru=nm['ru'], uz=nm['uz'], lat=s['lat'], lon=s['lon'], time=x['t'].strftime('%Y-%m-%dT%H:%MZ'), vis=x['vis'], ww=x['ww'], kind=kind)
         if series:   # every report of the period (the fog «fact» hours, 25.12.2026)
             kd = lambda w: 'fog' if w and (40 <= int(w) <= 49 or w in ('11', '12')) else 'mist' if w == '10' else None
-            o_['series'] = [dict(time=r['t'].strftime('%Y-%m-%dT%H:%MZ'), vis=r['vis'], ww=r['ww'], kind=kd(r['ww'])) for _, r in sorted(ALL.get(sid, {}).items())]
+            o_['series'] = [dict(time=r['t'].strftime('%Y-%m-%dT%H:%MZ'), vis=r['vis'], ww=r['ww'], kind=kd(r['ww']), n8=r.get('n8'), temp=r.get('temp')) for _, r in sorted(ALL.get(sid, {}).items())]
         out.append(o_)
     return sorted(out, key=lambda o: o['vis'] if o['vis'] is not None else 1e9)
 

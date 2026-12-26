@@ -77,12 +77,16 @@ def collect(hours):
         if 'RMK' in body: body = body[:body.index('RMK')]
         vis = 10000 if 'CAVOK' in body else next((int(x) for x in body if re.fullmatch(r'\d{4}', x)), None)
         toks = [x for x in body if WX.match(x)]
-        met.setdefault(icao, []).append(dict(time=t.strftime('%Y-%m-%dT%H:%MZ'), vis=vis, wx=' '.join(toks), cls=sorted(metar_cls(toks, vis)), raw=l.strip()))
+        tm = next((re.fullmatch(r'(M?\d\d)/(M?\d\d)?', x) for x in body if re.fullmatch(r'M?\d\d/(M?\d\d)?', x)), None)
+        temp = (-int(tm[1][1:]) if tm[1].startswith('M') else int(tm[1])) if tm else None
+        cov = [x[:3] for x in body if re.fullmatch(r'(FEW|SCT|BKN|OVC)\d{3}(CB|TCU)?', x)] + (['VV'] if any(x.startswith('VV') for x in body) else [])
+        n8 = 0 if ('CAVOK' in body or 'NSC' in body or 'SKC' in body or 'CLR' in body or 'NCD' in body) else max([{'FEW': 2, 'SCT': 4, 'BKN': 6, 'OVC': 8, 'VV': 8}[c] for c in cov], default=None)
+        met.setdefault(icao, []).append(dict(time=t.strftime('%Y-%m-%dT%H:%MZ'), vis=vis, wx=' '.join(toks), cls=sorted(metar_cls(toks, vis)), raw=l.strip(), temp=temp, n8=n8))
     pts = [dict(id=k, src='METAR', ru=v[0], uz=v[1], lat=v[2], lon=v[3], rep=sorted(met.get(k, []), key=lambda o: o['time'])) for k, v in FA.AIRPORTS.items()]
     try:
         for s in OB.latest(utc, hours=hours + 3, series=True):
             pts.append(dict(id=s['id'], src='SYNOP', ru=s['ru'], uz=s['uz'], lat=s['lat'], lon=s['lon'],
-                            rep=[dict(time=x['time'], vis=x['vis'], wx=x['ww'] or '', cls=sorted(synop_cls(x['ww'], x['vis']))) for x in s.get('series', [])]))
+                            rep=[dict(time=x['time'], vis=x['vis'], wx=x['ww'] or '', cls=sorted(synop_cls(x['ww'], x['vis'])), temp=x.get('temp'), n8=x.get('n8')) for x in s.get('series', [])]))
     except Exception as e: print('SYNOP unavailable:', e)
     return utc, pts
 
