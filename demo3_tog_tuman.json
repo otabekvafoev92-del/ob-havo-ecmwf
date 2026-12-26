@@ -1,0 +1,19 @@
+{
+ "name": "demo3_tog_tuman",
+ "demo": true,
+ "seconds": 19.4,
+ "narration": [
+  {
+   "t": 0.4,
+   "text": "Bugun O‘zbekistonda ayrim hududlarda tuman kuzatilmoqda."
+  },
+  {
+   "t": 4.1,
+   "text": "Angrenda tuman tushgan, ko‘rinish 150 metrgacha qisqargan, havo harorati 4 daraja sovuq."
+  },
+  {
+   "t": 10.5,
+   "text": "Chorvoqda tuman tushgan, ko‘rinish 300 metrgacha qisqargan, havo harorati 3 daraja sovuq."
+  }
+ ]
+}

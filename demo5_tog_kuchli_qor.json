@@ -1,0 +1,19 @@
+{
+ "name": "demo5_tog_kuchli_qor",
+ "demo": true,
+ "seconds": 19.4,
+ "narration": [
+  {
+   "t": 0.4,
+   "text": "Bugun O‘zbekistonda ayrim hududlarda qor yog‘moqda."
+  },
+  {
+   "t": 4.1,
+   "text": "Chimyon–Chorvoq tog‘larida kuchli qor yog‘moqda, ko‘rinish 400 metrgacha qisqargan, havo harorati 7 daraja sovuq."
+  },
+  {
+   "t": 10.5,
+   "text": "Zarafshon tizmasida kuchli qor yog‘moqda, ko‘rinish 600 metrgacha qisqargan, havo harorati 9 daraja sovuq."
+  }
+ ]
+}

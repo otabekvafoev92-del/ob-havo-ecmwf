@@ -1,0 +1,19 @@
+{
+ "name": "demo4_qor_va_tuman",
+ "demo": true,
+ "seconds": 19.4,
+ "narration": [
+  {
+   "t": 0.4,
+   "text": "Bugun O‘zbekistonda ayrim hududlarda qor yog‘ishi va tuman kuzatilmoqda."
+  },
+  {
+   "t": 4.1,
+   "text": "Toshkentda qor yog‘moqda, havo harorati 1 daraja sovuq."
+  },
+  {
+   "t": 10.5,
+   "text": "Farg‘onada tuman tushgan, ko‘rinish 250 metrgacha qisqargan, havo harorati 3 daraja sovuq."
+  }
+ ]
+}

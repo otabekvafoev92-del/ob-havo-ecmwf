@@ -1,0 +1,19 @@
+{
+ "name": "demo2_namangan_qor",
+ "demo": true,
+ "seconds": 19.4,
+ "narration": [
+  {
+   "t": 0.4,
+   "text": "Bugun O‘zbekistonda ayrim hududlarda qor yog‘moqda."
+  },
+  {
+   "t": 4.1,
+   "text": "Namanganda qor yog‘moqda, havo harorati 2 daraja sovuq."
+  },
+  {
+   "t": 10.5,
+   "text": "Popda qor yog‘moqda, havo harorati 1 daraja sovuq."
+  }
+ ]
+}

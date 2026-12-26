@@ -1,0 +1,23 @@
+{
+ "name": "demo1_fargona_tuman",
+ "demo": true,
+ "seconds": 25.8,
+ "narration": [
+  {
+   "t": 0.4,
+   "text": "Bugun O‘zbekistonda ayrim hududlarda tuman kuzatilmoqda."
+  },
+  {
+   "t": 4.1,
+   "text": "Farg‘onada tuman tushgan, ko‘rinish 200 metrgacha qisqargan, havo harorati 3 daraja sovuq."
+  },
+  {
+   "t": 10.5,
+   "text": "Namanganda tuman tushgan, ko‘rinish 400 metrgacha qisqargan, havo harorati 4 daraja sovuq."
+  },
+  {
+   "t": 16.9,
+   "text": "Andijonda tuman tushgan, ko‘rinish 300 metrgacha qisqargan, havo harorati 2 daraja sovuq."
+  }
+ ]
+}
