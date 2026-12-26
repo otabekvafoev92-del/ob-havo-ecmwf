@@ -21,16 +21,19 @@ jobs:
         with: {python-version: '3.12'}
       - uses: actions/cache@v4
         with: { path: ~/.cache/pip, key: live-pip-v1 }
-      - uses: actions/cache/restore@v4
-        with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v2, fail-on-cache-miss: true }
+      - uses: actions/cache@v4
+        id: dem
+        with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v3 }
       - uses: actions/cache@v4
         id: st
         with: { path: tools/live3d/stations_uz.json, key: live-stations-v2 }
       - id: deps
         run: |
           bash tools/ci/deps.sh fonts-inter ffmpeg
-          bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi requests edge-tts matplotlib
+          bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi requests edge-tts matplotlib pillow
           echo "t=$(date -u +%H:%M:%S)" >> "$GITHUB_OUTPUT"
+      - if: steps.dem.outputs.cache-hit != 'true'
+        run: python -c "import sys; sys.argv=['x']; sys.path.insert(0,'tools/live3d'); import live3d; live3d.dem('/tmp/live_dem.npz')"
       - if: steps.st.outputs.cache-hit != 'true'
         run: python tools/live3d/make_stations.py tools/live3d/stations_uz.json
       - run: git fetch -q --depth 1 origin osmon-live-now-out && git show FETCH_HEAD:state.json > /tmp/state.json || echo '{}' > /tmp/state.json

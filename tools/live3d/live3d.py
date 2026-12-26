@@ -17,7 +17,7 @@ sys.path[:0] = [str(ROOT / 'tools' / 'radar'), str(ROOT / 'tools' / 'osmon')]
 os.environ.setdefault('OMP_NUM_THREADS', str(os.cpu_count() or 2))
 import cairocffi as cairo
 
-LON0, LON1, LAT0, LAT1 = 54.5, 78.5, 35.0, 46.8
+LON0, LON1, LAT0, LAT1 = 50.5, 79.5, 34.0, 48.5
 LATC = 41.0; KX = 111.32 * math.cos(math.radians(LATC)); KY = 110.57; DX = 0.5
 GW, GH = int((LON1 - LON0) * KX / DX), int((LAT1 - LAT0) * KY / DX)
 ZX = 1.9                                     # the vertical exaggeration (the relief reads in a film)
@@ -358,9 +358,9 @@ def main():
                 for cty in CITIES:
                     X, Y = xy(cty['lon'], cty['lat']); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05)
                     if zc <= 0 or not (30 < sx < FW - 30): continue
-                    c.push_group(); icon(c, sx, sy - 22 * sc, 0.9 * sc, cty)
-                    text(c, cty['name_uz'], sx, sy + 16 * sc, 20 * sc, (1, 1, 1), True, 'c')
-                    if cty.get('temp') is not None: text(c, tstr(cty['temp']), sx, sy + 42 * sc, 24 * sc, tcol(cty['temp']), True, 'c')
+                    c.push_group(); icon(c, sx, sy - 26 * sc, 1.25 * sc, cty)
+                    text(c, cty['name_uz'], sx, sy + 18 * sc, 22 * sc, (1, 1, 1), True, 'c')
+                    if cty.get('temp') is not None: text(c, tstr(cty['temp']), sx, sy + 48 * sc, 28 * sc, tcol(cty['temp']), True, 'c')
                     c.pop_group_to_source(); c.paint_with_alpha(A_ * (0.0 if s['ev'] == 'end' and k > FPS * 0.8 else 1.0))
                 return
             for cty in CITIES:

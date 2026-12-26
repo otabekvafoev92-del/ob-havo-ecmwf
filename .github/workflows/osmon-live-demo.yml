@@ -13,7 +13,7 @@ jobs:
         with: {python-version: '3.12'}
       - uses: actions/cache@v4
         id: c
-        with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v2 }
+        with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v3 }
       - if: steps.c.outputs.cache-hit != 'true'
         run: |
           bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi requests pillow
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - uses: actions/cache/restore@v4
-        with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v2, fail-on-cache-miss: true }
+        with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v3, fail-on-cache-miss: true }
       - run: |
           bash tools/ci/deps.sh fonts-inter ffmpeg
           bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi requests pillow edge-tts
