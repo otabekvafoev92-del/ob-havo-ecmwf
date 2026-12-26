@@ -129,7 +129,9 @@ def main():
     else:
         events = [o for o in reporting if o['cls']]
     # Tashkent's airport and city are one place
-    st = dict(stations_reporting=len(reporting), stations_total=len(AIR) + len(json.load(open(HERE / 'stations_uz.json'))), errors=errors)
+    allr = [dict(id=o['id'], src=o['src'], place=o['place'], time_local=LOC(o['time']).strftime('%H:%M'), age_min=round((utc - o['time']).total_seconds() / 60),
+                 vis=o['vis'], temp=o['temp'], cls=o['cls'], raw=o['raw'][:140]) for o in sorted(last.values(), key=lambda o: (o['src'] == 'SYNOP', o['place']))]
+    st = dict(all_latest=allr, stations_reporting=len(reporting), stations_total=len(AIR) + len(json.load(open(HERE / 'stations_uz.json'))), errors=errors)
     if not events:
         stt = 'none' if not errors else 'partial_data'   # a failed source is never «no phenomenon»
         json.dump(dict(status=stt, note='fresh reports have no fog or snow' + ('' if not errors else ' — but a source failed, so this is NOT a confirmed absence'), **st, times=TM), open(out / 'live.json', 'w'), ensure_ascii=False, indent=1)
