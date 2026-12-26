@@ -41,7 +41,7 @@ jobs:
       - if: always()
         run: |
           mkdir -p pub && cp out/live.json pub/ 2>/dev/null || true
-          cp out/OSMON_LIVE_v.mp4 out/scenario.json pub/ 2>/dev/null || true
+          cp out/OSMON_LIVE_*.mp4 out/scenario.json pub/ 2>/dev/null || true
           [ -f out/state.json ] && [ "${{ inputs.replay_hours || '0' }}" = 0 ] && cp out/state.json pub/ || cp /tmp/state.json pub/state.json
           printf '{"job_start_utc":"%s","deps_done_utc":"%s","live_start_utc":"%s","job_end_utc":"%s"}\n' "${{ steps.t0.outputs.t }}" "${{ steps.deps.outputs.t }}" "${{ steps.run.outputs.t }}" "$(date -u +%H:%M:%S)" > pub/runner.json
           cat pub/runner.json; cat pub/live.json | head -60

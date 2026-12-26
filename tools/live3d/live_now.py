@@ -106,7 +106,7 @@ def synops(hours):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--replay-hours', type=float, default=0)
-    ap.add_argument('--state', default=''); ap.add_argument('--dem', default='/tmp/live_dem.npz'); ap.add_argument('--fmt', default='v')
+    ap.add_argument('--state', default=''); ap.add_argument('--dem', default='/tmp/live_dem.npz'); ap.add_argument('--fmt', default='h')
     a = ap.parse_args(); out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     TM = dict(started_utc=now_utc().strftime('%H:%M:%S'))
     rep, errors = [], []
