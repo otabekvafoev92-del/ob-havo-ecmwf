@@ -26,8 +26,8 @@ hexc = FN.hexc
 P_ = FN.P_
 WX = re.compile(r'^(?:[-+]|VC)?(?:MI|BC|PR|DR|BL|SH|TS|FZ)?(?:DZ|RA|SN|SG|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ)+$')
 # the classes: colour, zone radius (km)
-CLS = {'snow1': ('#CFB0EE', 25), 'snow2': ('#9469CF', 25), 'snow3': ('#55248F', 25), 'mix': ('#E277AE', 22), 'frz': ('#D7263D', 18),
-       'fog': ('#6E7F91', 15), 'fogd': ('#3E4C5C', 15), 'mist': ('#B9C6D3', 12)}
+CLS = {'snow1': ('#B596E3', 45), 'snow2': ('#7442B0', 45), 'snow3': ('#3F1673', 45), 'mix': ('#CF4F93', 40), 'frz': ('#D7263D', 30),
+       'fog': ('#5E6E80', 30), 'fogd': ('#33404E', 30), 'mist': ('#9DAEBF', 25)}   # the zone radius (km): visible on the whole-country map
 NAME = {'uz': {'snow1': 'kuchsiz qor', 'snow2': 'qor', 'snow3': 'kuchli qor', 'mix': 'qor aralash yomg‘ir', 'frz': 'muzli yomg‘ir', 'fog': 'tuman', 'fogd': 'quyuq tuman', 'mist': 'g‘ubor'},
         'ru': {'snow1': 'слабый снег', 'snow2': 'снег', 'snow3': 'сильный снег', 'mix': 'снег с дождём', 'frz': 'ледяной дождь', 'fog': 'туман', 'fogd': 'сильный туман', 'mist': 'дымка'}}
 
@@ -119,7 +119,7 @@ def footer(L, times):
         for k in ('snow1', 'snow2', 'snow3', 'mix', 'frz', 'fog', 'fogd', 'mist'):
             c.new_path(); c.arc(x + 11, y + 26, 11, 0, 2 * math.pi); c.set_source_rgb(*hexc(CLS[k][0])); c.fill_preserve(); c.set_source_rgba(0.08, 0.14, 0.23, 0.6); c.set_line_width(1); c.stroke()
             x += 28 + text(NAME[L][k], x + 28, y + 32, 15, A.INK, True) + 22
-        text(('Zona — kuzatuv nuqtasi atrofida taxminan 15–25 km; o‘lchangan maydon emas' if L == 'uz' else 'Зона — около 15–25 км вокруг пункта наблюдения; не измеренная площадь'), 56, y + 62, 14, A.SUB, True)
+        text(('Zona — kuzatuv nuqtasi atrofida taxminan 25–45 km; o‘lchangan maydon emas' if L == 'uz' else 'Зона — около 25–45 км вокруг пункта наблюдения; не измеренная площадь'), 56, y + 62, 14, A.SUB, True)
         c.set_source_rgba(0.08, 0.14, 0.23, 0.25); c.set_line_width(6); c.set_line_cap(cairo.LINE_CAP_ROUND); c.move_to(x0, yl); c.line_to(x1, yl); c.stroke()
         for i, t in enumerate(times):
             c.set_source_rgb(0.08, 0.14, 0.23); c.rectangle(xs(i) - 1, yl - (8 if t.minute == 0 else 4), 2, 16 if t.minute == 0 else 8); c.fill()
@@ -149,7 +149,7 @@ def zones(M, pts, t):
 def paint(im, masks):
     order = ['mist', 'snow1', 'snow2', 'snow3', 'mix', 'frz', 'fog', 'fogd']   # snow under fog: the fog veil on top
     for k in order:
-        a = masks[k][..., None] * (0.62 if k.startswith('snow') or k in ('mix', 'frz') else 0.70)
+        a = masks[k][..., None] * (0.72 if k.startswith('snow') or k in ('mix', 'frz') else 0.62 if k == 'mist' else 0.78)
         if a.max() <= 0: continue
         col = np.array(hexc(CLS[k][0])) * 255; im[:] = (im.astype(np.float32) * (1 - a) + col * a).clip(0, 255).astype(np.uint8)
 
@@ -159,6 +159,7 @@ def chips(L, M, seen, occ):
         boxes = []
         pri = lambda po: min(['fogd', 'snow3', 'frz', 'fog', 'snow2', 'mix', 'snow1', 'mist'].index(k) for k in po[1]['cls'])
         for p, o in sorted(seen, key=pri):
+            if set(o['cls']) == {'mist'} and (o.get('vis') or 1e9) >= 2000: continue   # light mist: the colour only
             x, y = M.px(p['lon'], p['lat']); x, y = float(x), float(y)
             nm = p[L].replace(' (aeroport)', ' aerop.').replace(' (аэропорт)', ' аэроп.')
             s = f"{nm} · {', '.join(NAME[L][k] for k in sorted(o['cls'], key=lambda k: list(CLS).index(k)))}" + (f" · {FN.vtxt(o['vis'], L)}" if o.get('vis') is not None and o['vis'] < 5000 else '')
@@ -178,15 +179,16 @@ def chips(L, M, seen, occ):
     return surface(d)
 
 
-def caption(L, last, seen_now, since):
+def caption(L, last, seen_now, since, first=None):
     head = (f"<b>🌨 Qor va tuman · kuzatuv</b>\n🕒 {R.dname(last.date(), L)} {last:%H:%M} holatiga" if L == 'uz' else f"<b>🌨 Снег и туман · наблюдения</b>\n🕒 на {last:%H:%M} {R.dname(last.date(), L)}")
     rows = []
     for grp, keys in ((('Qor' if L == 'uz' else 'Снег'), ('snow1', 'snow2', 'snow3', 'mix')), (('Tuman' if L == 'uz' else 'Туман'), ('fog', 'fogd')),
                       (('Muzli yomg‘ir' if L == 'uz' else 'Ледяной дождь'), ('frz',)), (('G‘ubor' if L == 'uz' else 'Дымка'), ('mist',))):
         it = [(p, o) for p, o in seen_now if set(o['cls']) & set(keys)]
         if it:
-            rows.append(f"• <b>{grp}:</b> " + ', '.join(f"{p[L]}" + (f" ({FN.vtxt(o['vis'], L)})" if o.get('vis') is not None and o['vis'] < 5000 else '') +
-                                                      ((f" — {since[p['id']]:%H:%M} dan beri" if L == 'uz' else f" — с {since[p['id']]:%H:%M}") if since.get(p['id']) else '') for p, o in it[:8]) + '.')
+            rows.append(f"• <b>{grp}:</b> " + ', '.join(p[L].replace(' (aeroport)', ' aeroporti').replace(' (аэропорт)', ', аэропорт') + (f" {FN.vtxt(o['vis'], L)}" if o.get('vis') is not None and o['vis'] < 5000 else '') +
+                                                      ((f" ({since[p['id']]:%H:%M} dan beri)" if L == 'uz' else f" (с {since[p['id']]:%H:%M})") if since.get(p['id']) and since[p['id']] != first else
+                (' (6 soatdan ortiq)' if L == 'uz' else ' (более 6 часов)') if since.get(p['id']) else '') for p, o in it[:8]) + '.')
     body = '\n'.join(rows) if rows else ('Hozir aeroportlar va stansiyalarda qor ham, tuman ham kuzatilmayapti.' if L == 'uz' else 'Сейчас ни аэропорты, ни станции не сообщают о снеге или тумане.')
     note = ('<blockquote expandable>ℹ️ Faqat kuzatuvlar: aeroportlar (METAR, har 30 daqiqada) va O‘zgidromet stansiyalari (SYNOP). Rang — kuzatuv nuqtasi atrofidagi taxminiy zona. '
             'Osmon ob havo — mustaqil loyiha, O‘zgidrometning rasmiy ma’lumoti emas.</blockquote>' if L == 'uz'
@@ -225,7 +227,7 @@ def main():
         if a.stills and (i % 4 == 0 or i == len(times) - 1):
             import cv2; cv2.imwrite(str(out / f'still_{loc[i]:%H%M}.png'), im[..., ::-1])
         last_seen = seen
-    cap = {Lc: caption(Lc, loc[-1], last_seen, since) for Lc in ('uz', 'ru')}
+    cap = {Lc: caption(Lc, loc[-1], last_seen, since, loc[0]) for Lc in ('uz', 'ru')}
     hold, fade, endhold = 1.4, 0.35, 3.0
     mp4 = out / f'obs_live_{L}.mp4'; tmp = out / f'.obs_live_{L}.tmp.mp4'
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',

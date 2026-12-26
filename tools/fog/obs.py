@@ -66,7 +66,7 @@ def latest(now=None, hours=6, series=False):
         key = re.sub(r'[^a-z]', '', ALIAS.get(s['en'].lower().strip(), s['en'].lower()))[:5]
         same = [q for q in P if km(q) <= 35 and re.sub(r'[^a-z]', '', q['name']['uz'].lower().replace('‘', ''))[:5] == key]   # the station's own town (Namangan → Наманган)
         near = same[0] if same else min(P, key=km)
-        FIX = {'shirabad': ('Шерабад', 'Sherobod'), 'buzaubaj': ('Бузаубай', 'Buzaubay'), 'ayakagitma': ('Аякагитма', 'Ayoqog‘itma'), 'dzangeldy': ('Джангельды', 'Jangeldi')}
+        FIX = {'tashkent': ('Ташкент', 'Toshkent'), 'shirabad': ('Шерабад', 'Sherobod'), 'buzaubaj': ('Бузаубай', 'Buzaubay'), 'ayakagitma': ('Аякагитма', 'Ayoqog‘itma'), 'dzangeldy': ('Джангельды', 'Jangeldi')}
         f = FIX.get(s['en'].lower().strip())
         nm = {'ru': f[0], 'uz': f[1]} if f else near['name'] if same or km(near) <= 20 else {'ru': s['en'].title(), 'uz': s['en'].title()}
         kind = 'fog' if x['ww'] and (40 <= int(x['ww']) <= 49 or x['ww'] in ('11', '12')) else 'mist' if x['ww'] == '10' else None
