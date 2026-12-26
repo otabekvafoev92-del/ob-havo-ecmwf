@@ -1,0 +1,26 @@
+"""OSMON LIVE · the demo narration: each line read in Uzbek (Latin), placed at its time, mixed under the film (AAC 48 kHz).
+TEST VOICE: Microsoft Edge neural voice uz-UZ-SardorNeural (male), lowered a little — only for the demo; the channel needs a licensed
+voice (Azure key, Aisha, or our own speaker), as agreed."""
+import asyncio, json, pathlib, subprocess, sys
+import edge_tts
+
+film, meta, out = sys.argv[1:4]
+M = json.load(open(meta)); tmp = pathlib.Path(out).parent / '.vo'; tmp.mkdir(exist_ok=True)
+
+async def say(i, text):
+    t = text.replace('‘', 'ʻ').replace('’', 'ʼ')
+    await edge_tts.Communicate(t, 'uz-UZ-SardorNeural', rate='-6%', pitch='-10Hz').save(str(tmp / f'{i}.mp3'))
+
+async def main():
+    for i, n in enumerate(M['narration']): await say(i, n['text'])
+asyncio.run(main())
+ins, flt = [], []
+for i, n in enumerate(M['narration']):
+    ins += ['-i', str(tmp / f'{i}.mp3')]; ms = int(n['t'] * 1000)
+    flt.append(f'[{i + 1}:a]aresample=48000,asetrate=48000*0.97,aresample=48000,adelay={ms}|{ms},volume=1.6[a{i}]')
+mix = ''.join(f'[a{i}]' for i in range(len(M['narration'])))
+fc = ';'.join(flt) + f';{mix}amix=inputs={len(M["narration"])}:normalize=0,alimiter=limit=0.95[a]'
+tmpout = str(pathlib.Path(out).with_suffix('.tmp.mp4'))
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', film, *ins, '-filter_complex', fc, '-map', '0:v', '-map', '[a]', '-c:v', 'copy',
+                '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-shortest', tmpout], check=True)
+pathlib.Path(tmpout).rename(out)

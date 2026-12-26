@@ -1,0 +1,129 @@
+{
+ "name": "demo1_fargona_tuman",
+ "title_uz": "Farg‘ona vodiysida tuman",
+ "time": "2026-12-27T08:30",
+ "demo": true,
+ "events": [
+  {
+   "kind": "fog",
+   "lon": 71.78,
+   "lat": 40.39,
+   "place_uz": "Farg‘ona",
+   "region_uz": "Farg‘ona viloyati",
+   "src_uz": "Farg‘ona aeroporti (METAR)",
+   "vis": 200,
+   "temp": -3,
+   "radius": 55,
+   "yaw": 25
+  },
+  {
+   "kind": "fog",
+   "lon": 71.67,
+   "lat": 41.0,
+   "place_uz": "Namangan",
+   "region_uz": "Namangan viloyati",
+   "src_uz": "Namangan aeroporti (METAR)",
+   "vis": 400,
+   "temp": -4,
+   "radius": 45,
+   "yaw": 10
+  },
+  {
+   "kind": "fog",
+   "lon": 72.29,
+   "lat": 40.73,
+   "place_uz": "Andijon",
+   "region_uz": "Andijon viloyati",
+   "src_uz": "Andijon aeroporti (METAR)",
+   "vis": 300,
+   "temp": -2,
+   "radius": 45,
+   "yaw": 340
+  }
+ ],
+ "cities": [
+  {
+   "name_uz": "Toshkent",
+   "lon": 69.24,
+   "lat": 41.3,
+   "temp": 1
+  },
+  {
+   "name_uz": "Farg‘ona",
+   "lon": 71.78,
+   "lat": 40.39,
+   "temp": -3
+  },
+  {
+   "name_uz": "Namangan",
+   "lon": 71.67,
+   "lat": 41.0,
+   "temp": -4
+  },
+  {
+   "name_uz": "Andijon",
+   "lon": 72.34,
+   "lat": 40.78,
+   "temp": -2
+  },
+  {
+   "name_uz": "Guliston",
+   "lon": 68.78,
+   "lat": 40.49,
+   "temp": 0
+  },
+  {
+   "name_uz": "Jizzax",
+   "lon": 67.84,
+   "lat": 40.12,
+   "temp": 1
+  },
+  {
+   "name_uz": "Samarqand",
+   "lon": 66.96,
+   "lat": 39.65,
+   "temp": 2
+  },
+  {
+   "name_uz": "Qarshi",
+   "lon": 65.79,
+   "lat": 38.86,
+   "temp": 4
+  },
+  {
+   "name_uz": "Termiz",
+   "lon": 67.28,
+   "lat": 37.22,
+   "temp": 6
+  },
+  {
+   "name_uz": "Buxoro",
+   "lon": 64.42,
+   "lat": 39.77,
+   "temp": 3
+  },
+  {
+   "name_uz": "Navoiy",
+   "lon": 65.38,
+   "lat": 40.1,
+   "temp": 2
+  },
+  {
+   "name_uz": "Urganch",
+   "lon": 60.63,
+   "lat": 41.55,
+   "temp": 0
+  },
+  {
+   "name_uz": "Nukus",
+   "lon": 59.61,
+   "lat": 42.46,
+   "temp": -1
+  }
+ ],
+ "overview": [
+  70.0,
+  40.9
+ ],
+ "ov_dist": 1400
+}

@@ -1,0 +1,67 @@
+name: OSMON LIVE 3D demo (side branch only)
+on:
+  push:
+    branches: [osmon-live-demo]
+    paths: ['tools/live3d/**', '.github/workflows/osmon-live-demo.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: osmon-live-demo, cancel-in-progress: true }
+jobs:
+  dem:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/cache@v4
+        id: c
+        with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v1 }
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: |
+          bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi requests pillow
+          python - <<'P'
+          import sys; sys.argv = ['x']; sys.path.insert(0, 'tools/live3d')
+          import live3d; live3d.dem('/tmp/live_dem.npz'); print('dem ok')
+          P
+  film:
+    needs: dem
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scen: [demo1_fargona_tuman, demo2_namangan_qor, demo3_tog_tuman, demo4_qor_va_tuman, demo5_tog_kuchli_qor]
+        fmt: [v, h]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/cache/restore@v4
+        with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v1, fail-on-cache-miss: true }
+      - run: |
+          bash tools/ci/deps.sh fonts-inter ffmpeg
+          bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi requests pillow edge-tts
+      - name: Render
+        run: python tools/live3d/live3d.py out --scenario tools/live3d/scen/${{ matrix.scen }}.json --fmt ${{ matrix.fmt }} --scale 1.0 --cache /tmp/live_dem.npz
+      - name: Voice (test voice)
+        run: |
+          python tools/live3d/voice.py out/${{ matrix.scen }}_${{ matrix.fmt }}.mp4 out/${{ matrix.scen }}.json out/${{ matrix.scen }}_${{ matrix.fmt }}_ovoz.mp4 || cp out/${{ matrix.scen }}_${{ matrix.fmt }}.mp4 out/${{ matrix.scen }}_${{ matrix.fmt }}_ovoz.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,sample_rate -show_entries format=duration -of compact out/${{ matrix.scen }}_${{ matrix.fmt }}_ovoz.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.scen }}_${{ matrix.fmt }}', path: 'out/${{ matrix.scen }}_${{ matrix.fmt }}_ovoz.mp4' }
+      - if: matrix.fmt == 'v'
+        uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.scen }}_json', path: 'out/${{ matrix.scen }}.json' }
+  publish:
+    needs: film
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: got, merge-multiple: true }
+      - run: |
+          ls -la got
+          git init -q pub && cd pub && git checkout -q -b osmon-live-test-out
+          cp ../got/* . && git add -A
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "OSMON LIVE 3D demo $(date -u +%FT%H:%MZ)"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} osmon-live-test-out
