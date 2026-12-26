@@ -3,7 +3,7 @@
   python live_now.py OUT [--replay-hours H] [--state state.json] [--dem cache.npz]
 
 1. Fetch the fresh reports: METAR/SPECI of Uzbekistan's 11 airports (aviationweather.gov) and SYNOP of Uzhydromet's stations (OGIMET).
-2. Keep only fresh, confirmed fog and snow: METAR within 75 min, SYNOP within 100 min of now (--replay-hours: the latest phenomenon of
+2. Keep only fresh, confirmed fog and snow: METAR within 75 min, SYNOP within 200 min (3-hourly) of now (--replay-hours: the latest phenomenon of
    the last H hours — a test on real past reports, said so in the caption).
 3. «No data» is never «no phenomenon»: OUT/live.json says how many stations reported; with no reports at all, status = no_data.
 4. Not again for the same reports: state.json keeps what was published; a new film only for a new place, a new phenomenon, stronger snow
@@ -56,7 +56,7 @@ def synop_cls(ww, vis):
 
 
 def metars(hours):
-    r = requests.get('https://aviationweather.gov/api/data/metar', params=dict(ids=','.join(AIR), hours=hours, format='raw'), headers=UA, timeout=30)
+    r = requests.get('https://aviationweather.gov/api/data/metar', params=dict(ids=','.join(AIR), hours=int(math.ceil(hours)), format='raw'), headers=UA, timeout=30)
     r.raise_for_status(); utc = now_utc(); out = []
     for l in r.text.splitlines():
         g = l.split()
@@ -118,7 +118,7 @@ def main():
     # the freshest report of each station; the fresh window (or the replay window)
     last = {}
     for o in sorted(rep, key=lambda o: o['time']): last[o['id']] = o
-    fresh_lim = {'METAR': 75, 'SPECI': 75, 'SYNOP': 100}
+    fresh_lim = {'METAR': 75, 'SPECI': 75, 'SYNOP': 200}   # SYNOP: most stations report every 3 hours
     reporting = [o for o in last.values() if (utc - o['time']).total_seconds() <= fresh_lim[o['src']] * 60]
     if a.replay_hours:   # the test on real past reports: the latest report WITH the phenomenon of each station within the window
         cand = {}
@@ -130,7 +130,8 @@ def main():
     # Tashkent's airport and city are one place
     st = dict(stations_reporting=len(reporting), stations_total=len(AIR) + len(json.load(open(HERE / 'stations_uz.json'))), errors=errors)
     if not events:
-        json.dump(dict(status='none', note='fresh reports have no fog or snow', **st, times=TM), open(out / 'live.json', 'w'), ensure_ascii=False, indent=1)
+        stt = 'none' if not errors else 'partial_data'   # a failed source is never «no phenomenon»
+        json.dump(dict(status=stt, note='fresh reports have no fog or snow' + ('' if not errors else ' — but a source failed, so this is NOT a confirmed absence'), **st, times=TM), open(out / 'live.json', 'w'), ensure_ascii=False, indent=1)
         print('no fog or snow in', len(reporting), 'fresh reports'); return
     for e in events: e['c'] = max(e['cls'], key=lambda c: RANK[c])
     # the same place twice (an airport and a station within 15 km): the airport's report
