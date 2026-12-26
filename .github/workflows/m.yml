@@ -5,8 +5,5 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - run: |
-          echo "=== METAR UZFN (Namangan), last 4 h"; curl -s "https://aviationweather.gov/api/data/metar?ids=UZFN&hours=4&format=raw"
-          echo "=== TAF UZFN"; curl -s "https://aviationweather.gov/api/data/taf?ids=UZFN&format=raw"
-          echo "=== SYNOP 38611 (Namangan station) via OGIMET, last 6 h"; B=$(date -u -d '-6 hour' +%Y%m%d%H%M); E=$(date -u +%Y%m%d%H%M)
-          curl -s "https://www.ogimet.com/cgi-bin/getsynop?block=38611&begin=$B&end=$E" | tail -4
+          echo "=== METAR now"; curl -s "https://aviationweather.gov/api/data/metar?ids=UZTT,UZSS,UZSB,UZSA,UZSK,UZST,UZNU,UZNN,UZFN,UZFA,UZFF,UAAA,UADD,UAII,UAIT,UAOO,UCFM,UCFO,UTDD,UTDL,UTDK,UTAA,UTAV,UTAT,UTAM,OAMS&hours=1&format=raw"
           echo "=== done $(date -u +%FT%H:%MZ)"
