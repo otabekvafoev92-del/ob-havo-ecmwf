@@ -443,7 +443,9 @@ def main():
     for si, (ca, cb, secs, lit) in enumerate(scenes):
         if lit is None:
             n_ = len([ri for ri in regs if regs[ri]['g'] != 'mist'])
-            NAR.append((t0 + 0.4, f"Hozir {n_} ta hududda qor va tuman kuzatilmoqda." if n_ else "Hozir qor va tuman kuzatilmayapti."))
+            ns_ = any('snow' in regs[ri]['all'] for ri in regs); nf_ = any('fog' in regs[ri]['all'] for ri in regs)
+            what = 'qor va tuman kuzatilmoqda' if (ns_ and nf_) else 'qor yog‘moqda' if ns_ else 'tuman kuzatilmoqda' if nf_ else 'muzli yomg‘ir kuzatilmoqda'
+            NAR.append((t0 + 0.4, f"Hozir {n_} ta hududda {what}." if n_ else "Hozir qor va tuman kuzatilmayapti."))
         elif lit == 'all': NAR.append((t0 + 0.6, "Ma’lumotlar har o‘ttiz daqiqada yangilanadi."))
         else:
             r = regs[lit]; nm = Bm.reg[lit]['name']['uz']; g = r['g']
