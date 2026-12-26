@@ -5,7 +5,5 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - run: |
-          echo "=== METAR UZFN UZFA UZFF UCFO UTDL"; curl -s "https://aviationweather.gov/api/data/metar?ids=UZFN,UZFA,UZFF,UCFO,UTDL&hours=1&format=raw"
-          B=$(date -u -d '-4 hour' +%Y%m%d%H%M); E=$(date -u +%Y%m%d%H%M)
-          echo "=== SYNOP block 386 (Fergana valley stations)"; curl -s "https://www.ogimet.com/cgi-bin/getsynop?block=386&begin=$B&end=$E"
-          echo "=== done $(date -u +%FT%H:%MZ)"
+          echo "=== stations"; curl -s https://tgftp.nws.noaa.gov/data/nsd_bbsss.txt | grep -E "^38;6(0|1|2|8|9)" | cut -d';' -f1-4,8-9
+          echo "=== done"
