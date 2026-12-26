@@ -274,7 +274,7 @@ def main():
     HZ = (H0 * ZX / 1000).astype(np.float32); ALB = albedo(H0, wm)
     UZ = country(H0.shape)[..., None]                          # the neighbours: quieter (greyer, darker), the country: warm and bright
     grey = ALB.astype(np.float32).mean(-1, keepdims=True)
-    nb = (ALB * 0.45 + grey * 0.55) * 0.74 + np.array([8, 12, 20], np.float32)
+    nb = np.array([128, 136, 148], np.float32) * 0.86 + grey * 0.14 * np.array([1.0, 1.02, 1.06], np.float32)   # the neighbours: one quiet grey-blue (the relief shows by its light only)
     ALB = np.clip(ALB * (1.04 * UZ + 0) + nb * (1 - UZ), 0, 255).astype(np.uint8)
     def hgt(X, Y):
         i = int(np.clip(X / DX, 0, GW - 1)); j = int(np.clip(Y / DX, 0, GH - 1)); return float(H0[j, i])
@@ -289,7 +289,7 @@ def main():
     BL = []
     for key, col, lw in (('neighbours', (1, 1, 1, 0.30), 1.3), ('adm1', (1, 1, 1, 0.55), 1.3), ('state', (*GOLD, 1.0), 3.0)):
         for l in B['lines'][key]:
-            arr = np.asarray(l)[::2]; X, Y = xy(arr[:, 0], arr[:, 1])
+            arr = np.asarray(l); X, Y = xy(arr[:, 0], arr[:, 1])       # every point: skipping points cut the corners of the straight border sections
             ii = np.clip((X / DX).astype(int), 0, GW - 1); jj = np.clip((Y / DX).astype(int), 0, GH - 1)
             BL.append((X, Y, H0[jj, ii] * ZX / 1000 + 0.05, col, lw))
     t_loc = dt.datetime.fromisoformat(SC['time']); night = t_loc.hour >= 18 or t_loc.hour < 7
