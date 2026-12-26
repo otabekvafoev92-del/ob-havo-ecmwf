@@ -244,7 +244,7 @@ def main():
     # the shots: the country, each event, the country again
     cx_, cy_ = xy(64.6, 41.3)
     ov = SC.get('overview', [64.6, 41.3]); cx_, cy_ = xy(*ov)
-    shots = [dict(t=(float(cx_), float(cy_)), dist=SC.get('ov_dist', 2300 if a.fmt == 'v' else 1500), pitch=62, yaw=0, fov=38, secs=3.2, ev=None)]
+    shots = [dict(t=(float(cx_), float(cy_)), dist=SC.get('ov_dist', 2300) * (1.0 if a.fmt == 'v' else 0.72), pitch=62, yaw=0, fov=38, secs=3.2, ev=None)]
     for e in EV:
         X, Y = xy(e.get('look_lon', e['lon']), e.get('look_lat', e['lat'])); shots.append(dict(t=(float(X), float(Y + 8)), dist=e.get('dist', 150 if e['kind'] != 'snow_heavy' else 120), pitch=34, yaw=e.get('yaw', 20), fov=40, secs=6.4, ev=e))
     shots.append(dict(t=shots[0]['t'], dist=shots[0]['dist'], pitch=62, yaw=0, fov=38, secs=3.4, ev='end'))

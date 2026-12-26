@@ -17,7 +17,10 @@ static inline float bil(const Scene *S, const float *g, float x, float y) {   /*
   if (i < 0) { i = 0; u = 0; } if (j < 0) { j = 0; v = 0; } if (i >= S->W - 1) { i = S->W - 2; u = 1; } if (j >= S->H - 1) { j = S->H - 2; v = 1; }
   const float *a = g + (size_t)j * S->W + i; return (a[0] * (1 - u) + a[1] * u) * (1 - v) + (a[S->W] * (1 - u) + a[S->W + 1] * u) * v;
 }
-static inline float height(const Scene *S, float x, float y) { return bil(S, S->h, x, y); }
+static inline float height(const Scene *S, float x, float y) {
+  if (x < 0 || y < 0 || x > (S->W - 1) * S->dx || y > (S->H - 1) * S->dx) return -0.5f;   /* beyond the grid: low flat ground, fading into haze */
+  return bil(S, S->h, x, y);
+}
 static inline void albedo(const Scene *S, float x, float y, float *c) {
   float fx = x / S->dx, fy = y / S->dx; int i = (int)floorf(fx), j = (int)floorf(fy); float u = fx - i, v = fy - j;
   if (i < 0) { i = 0; u = 0; } if (j < 0) { j = 0; v = 0; } if (i >= S->W - 1) { i = S->W - 2; u = 1; } if (j >= S->H - 1) { j = S->H - 2; v = 1; }

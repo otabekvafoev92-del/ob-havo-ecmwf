@@ -31,7 +31,7 @@ jobs:
       fail-fast: false
       matrix:
         scen: [demo1_fargona_tuman, demo2_namangan_qor, demo3_tog_tuman, demo4_qor_va_tuman, demo5_tog_kuchli_qor]
-        fmt: [v, h]
+        fmt: [h]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -61,7 +61,7 @@ jobs:
         with: { path: got, merge-multiple: true }
       - run: |
           ls -la got
-          git init -q pub && cd pub && git checkout -q -b osmon-live-test-out
-          cp ../got/* . && git add -A
+          git clone -q --depth 1 -b osmon-live-test-out https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} pub || { git init -q pub; cd pub; git checkout -q -b osmon-live-test-out; cd ..; }
+          cd pub && cp ../got/* . && git add -A
           git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "OSMON LIVE 3D demo $(date -u +%FT%H:%MZ)"
-          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} osmon-live-test-out
+          git push -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} osmon-live-test-out
