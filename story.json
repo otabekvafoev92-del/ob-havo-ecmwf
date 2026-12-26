@@ -1,0 +1,170 @@
+{
+ "now": "2026-12-26T15:30Z",
+ "seconds": 11.0,
+ "regions": {
+  "Toshkent shahri": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Toshkent (aeroport)",
+   "vis": 4000,
+   "time": "2026-12-26T15:30Z"
+  },
+  "Namangan viloyati": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Namangan",
+   "vis": 1000,
+   "time": "2026-12-26T15:00Z"
+  },
+  "Andijon viloyati": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Andijon (aeroport)",
+   "vis": 2100,
+   "time": "2026-12-26T15:30Z"
+  },
+  "Farg‘ona viloyati": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Farg‘ona (aeroport)",
+   "vis": 1100,
+   "time": "2026-12-26T15:30Z"
+  },
+  "Samarqand viloyati": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Samarqand (aeroport)",
+   "vis": 5000,
+   "time": "2026-12-26T15:30Z"
+  },
+  "Qashqadaryo viloyati": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Qarshi",
+   "vis": 4000,
+   "time": "2026-12-26T15:00Z"
+  },
+  "Surxondaryo viloyati": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Termiz (aeroport)",
+   "vis": 5000,
+   "time": "2026-12-26T15:30Z"
+  },
+  "Olmaota": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Olmaota",
+   "vis": 5000,
+   "time": "2026-12-26T15:30Z"
+  },
+  "Taroz": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Taroz",
+   "vis": 4900,
+   "time": "2026-12-26T15:30Z"
+  },
+  "Chimkent": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Chimkent",
+   "vis": 4300,
+   "time": "2026-12-26T15:30Z"
+  },
+  "Bishkek": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Bishkek",
+   "vis": 1900,
+   "time": "2026-12-26T15:30Z"
+  },
+  "O‘sh": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "O‘sh",
+   "vis": 1700,
+   "time": "2026-12-26T15:30Z"
+  },
+  "Dushanbe": {
+   "g": "snow",
+   "all": [
+    "snow",
+    "mist"
+   ],
+   "point": "Dushanbe",
+   "vis": 4100,
+   "time": "2026-12-26T15:30Z"
+  },
+  "Xo‘jand": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Xo‘jand",
+   "vis": 3700,
+   "time": "2026-12-26T15:30Z"
+  },
+  "Ko‘lob": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Ko‘lob",
+   "vis": 5000,
+   "time": "2026-12-26T15:30Z"
+  },
+  "Navoiy viloyati": {
+   "g": "mist",
+   "all": [
+    "mist"
+   ],
+   "point": "Navoiy",
+   "vis": null,
+   "time": "2026-12-26T15:00Z"
+  }
+ },
+ "order": [
+  "Dushanbe"
+ ],
+ "made": "2026-12-26T15:43Z",
+ "onset": [],
+ "caption_one": {
+  "uz": "<b>🌨 Qor va tuman · kuzatuv</b>\n🕒 26-dekabr 20:30 holatiga\n\n• <b>Qor:</b> Dushanbe 4,1 km.\n• <b>G‘ubor:</b> Toshkent aeroporti 4 km, Namangan aeroporti 1,6 km, Andijon aeroporti 2,1 km, Farg‘ona aeroporti 1,1 km, Samarqand aeroporti, Qarshi aeroporti, Termiz aeroporti, Olmaota.\n\n<blockquote expandable>ℹ️ Faqat kuzatuvlar: aeroportlar (METAR, har 30 daqiqada) va O‘zgidromet stansiyalari (SYNOP). Rang — kuzatuv nuqtasi atrofidagi taxminiy zona. Osmon ob havo — mustaqil loyiha, O‘zgidrometning rasmiy ma’lumoti emas.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+  "ru": "<b>🌨 Снег и туман · наблюдения</b>\n🕒 на 20:30 26 декабря\n\n• <b>Снег:</b> Душанбе 4,1 км.\n• <b>Дымка:</b> Ташкент, аэропорт 4 км, Наманган, аэропорт 1,6 км, Андижан, аэропорт 2,1 км, Фергана, аэропорт 1,1 км, Самарканд, аэропорт, Карши, аэропорт, Термез, аэропорт, Алматы.\n\n<blockquote expandable>ℹ️ Только наблюдения: аэропорты (METAR, каждые 30 минут) и станции Узгидромета (SYNOP). Цвет — примерная зона вокруг пункта наблюдения. Osmon ob havo — независимый проект, не официальные данные Узгидромета.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+ },
+ "narration": [
+  {
+   "t": 0.4,
+   "text": "Hozir 1 ta hududda qor yog‘moqda."
+  },
+  {
+   "t": 4.4,
+   "text": "Dushanbeda qor yog‘moqda."
+  }
+ ]
+}
