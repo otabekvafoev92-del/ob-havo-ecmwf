@@ -73,8 +73,10 @@ def metars(hours):
         toks = [x for x in body if WX.match(x)]
         tm = next((re.fullmatch(r'(M?\d\d)/(M?\d\d)?', x) for x in body if re.fullmatch(r'M?\d\d/(M?\d\d)?', x)), None)
         temp = (-int(tm[1][1:]) if tm[1].startswith('M') else int(tm[1])) if tm else None
+        cov = [x[:3] for x in body if re.fullmatch(r'(FEW|SCT|BKN|OVC)\d{3}(CB|TCU)?', x)] + (['VV'] if any(x.startswith('VV') for x in body) else [])
+        n8 = 0 if any(x in body for x in ('CAVOK', 'NSC', 'SKC', 'CLR', 'NCD')) else max([{'FEW': 2, 'SCT': 4, 'BKN': 6, 'OVC': 8, 'VV': 8}[c] for c in cov], default=None)
         p = AIR[icao]
-        out.append(dict(id=icao, src='METAR' if g[0] != 'SPECI' else 'SPECI', src_uz=f'{p[0]} aeroporti ({g[0] if g[0] in ("METAR", "SPECI") else "METAR"})',
+        out.append(dict(n8=n8, mist=any(t.lstrip('+-') in ('BR', 'HZ') for t in toks), id=icao, src='METAR' if g[0] != 'SPECI' else 'SPECI', src_uz=f'{p[0]} aeroporti ({g[0] if g[0] in ("METAR", "SPECI") else "METAR"})',
                         place=p[0], region=p[1], lat=p[2], lon=p[3], time=t, vis=vis, temp=temp, cls=metar_cls(toks, vis), raw=l.strip()))
     return out
 
@@ -164,18 +166,33 @@ def main():
     EV = [dict(kind=KIND[e['c']], lon=e['lon'], lat=e['lat'], place_uz=e['place'], region_uz=e['region'], src_uz=e['src_uz'], vis=e['vis'],
                temp=e['temp'], time=LOC(e['time']).strftime('%H:%M'), radius=45 if KIND[e['c']] in ('fog', 'frz_fog') else 35, yaw=yaw.get(KIND[e['c']][:4], 20),
                wind=[0.7, 0.25]) for e in shown]
-    cities = []
+    cities = []; nightl = not (7 <= LOC(utc).hour < 18)
+    evp = {e['id'] for e in events}
     for o in last.values():
-        if o['src'] != 'SYNOP' and o['temp'] is not None and (utc - o['time']).total_seconds() <= 75 * 60:
-            cities.append(dict(name_uz=o['place'], lon=o['lon'], lat=o['lat'], temp=o['temp']))
-    if not any(c['name_uz'] == 'Toshkent' for c in cities): cities.append(dict(name_uz='Toshkent', lon=69.24, lat=41.30, temp=None))
+        if o['src'] != 'SYNOP' and (utc - o['time']).total_seconds() <= 75 * 60 and o['id'] not in evp:
+            cities.append(dict(name_uz=o['place'], lon=o['lon'], lat=o['lat'], temp=o['temp'], n8=o.get('n8'), mist=o.get('mist', False), night=nightl))
+    # the other regions' line (real reports only)
+    oth = [c for c in cities if c['temp'] is not None]
+    ncl = sum(1 for c in cities if (c['n8'] or 0) >= 6); nmi = sum(1 for c in cities if c['mist'])
+    sky = 'asosan bulutli' if ncl >= max(1, len(cities) / 2) else 'qisman bulutli' if ncl else 'ochiq'
+    others_line = f"Havo {sky}" + (', g‘ubor' if nmi >= 2 else '')
+    others_nar = None
+    if oth:
+        def tv2(t): r = round(t); return 'nol daraja' if r == 0 else f'{abs(r)} daraja {"sovuq" if r < 0 else "iliq"}'
+        pick = []
+        for nm in ('Toshkent',): pick += [c for c in oth if c['name_uz'] == nm]
+        lo, hi = min(oth, key=lambda c: c['temp']), max(oth, key=lambda c: c['temp'])
+        for c in (lo, hi):
+            if c not in pick: pick.append(c)
+        others_nar = f"Boshqa hududlarda havo {sky}" + (', ayrim joylarda g‘ubor' if nmi >= 2 else '') + '. ' + ', '.join(f"{c['name_uz']}da {tv2(c['temp'])}" for c in pick) + '.'
+        others_nar = others_nar[0] + others_nar[1:]
     lons = [e['lon'] for e in shown]; lats = [e['lat'] for e in shown]
     span = max(max(lons) - min(lons), (max(lats) - min(lats)) * 1.3, 2.0)
     tobs = max(e['time'] for e in events)
     _k = {KIND[e['c']] for e in events}; _f = bool(_k & {'fog', 'frz_fog'}); _s = bool(_k - {'fog', 'frz_fog'})
     title = 'Qor va tuman' if _f and _s else 'Tuman' if _f else 'Qor yog‘moqda'
 
-    SC = dict(name='osmon_live', title_uz=title, time=LOC(tobs).strftime('%Y-%m-%dT%H:%M'), demo=False, events=EV, cities=cities,
+    SC = dict(others=bool(cities), others_line=others_line, name='osmon_live', title_uz=title, time=LOC(tobs).strftime('%Y-%m-%dT%H:%M'), demo=False, events=EV, cities=cities,
               overview=[(max(lons) + min(lons)) / 2, (max(lats) + min(lats)) / 2], ov_dist=min(2300, 650 + span * 260))
     json.dump(SC, open(out / 'scenario.json', 'w'), ensure_ascii=False, indent=1)
     # the narration and the caption (literary Uzbek; no greeting, no update rhythm)
@@ -190,9 +207,10 @@ def main():
     if len(events) > 1: first = 'Bugun O‘zbekistonda ayrim hududlarda ' + ('qor yog‘ishi va tuman kuzatilmoqda.' if has_s and has_f else 'qor yog‘moqda.' if has_s else 'tuman kuzatilmoqda.')
     else: first = 'Bugun O‘zbekistonda, ' + line(events[0])
     EVS = 4.6 if len(shown) <= 2 else 3.6
-    NAR = [dict(t=0.3, text=first)] + ([dict(t=round(2.2 + k * EVS + 0.5, 2), text=line(e)) for k, e in enumerate(shown)] if len(events) > 1 else [])
+    NAR = [dict(t=0.3, text=first)] + ([dict(t=round(3.0 + k * EVS + 0.5, 2), text=line(e)) for k, e in enumerate(shown)] if len(events) > 1 else [])
+    if others_nar and cities: NAR.append(dict(t=round(3.0 + len(shown) * EVS + 0.4, 2), text=others_nar))
     rest = events[4:]
-    if rest: NAR.append(dict(t=round(2.2 + len(shown) * EVS + 0.2, 2), text='Shuningdek, ' + ', '.join(e['place'] + 'da' for e in rest) + ' ham kuzatilmoqda.'))
+    if rest: NAR.insert(-1 if others_nar else len(NAR), dict(t=round(3.0 + len(shown) * EVS - 0.8, 2), text='Shuningdek, ' + ', '.join(e['place'] + 'da' for e in rest) + ' ham kuzatilmoqda.'))
     cap = [f"🔴 OSMON LIVE · Joriy ob-havo", f"🕒 {LOC(tobs):%d.%m.%Y %H:%M} holatiga", '']
     for e in events:
         b = f"• {e['place']} ({e['region']}): {WORD[e['c']]}"
@@ -200,6 +218,10 @@ def main():
         if e['temp'] is not None: b += f", {('+' if round(e['temp']) > 0 else '−' if round(e['temp']) < 0 else '')}{abs(round(e['temp']))}°"
         b += f" — {e['src_uz']}, {LOC(e['time']):%H:%M}"
         cap.append(b)
+    if cities:
+        cap += ['', '☁️ Boshqa hududlarda (aeroportlar, ' + LOC(tobs).strftime('%H:%M') + '):']
+        sk = lambda c: ('ochiq' if c['n8'] == 0 else 'qisman bulutli' if (c['n8'] or 0) <= 5 else 'bulutli' if c['n8'] is not None else '') + (', g‘ubor' if c['mist'] else '')
+        cap.append(' · '.join(f"{c['name_uz']} {('+' if round(c['temp']) > 0 else '−' if round(c['temp']) < 0 else '')}{abs(round(c['temp']))}° {sk(c)}".strip() for c in oth))
     cap += ['', 'Faqat haqiqiy kuzatuvlar: aeroportlar (METAR/SPECI) va O‘zgidromet stansiyalari (SYNOP).']
     if a.replay_hours: cap.insert(1, '⚠️ SINOV: bugungi haqiqiy kuzatuvlar asosida (kanalga emas)')
     meta = dict(name='osmon_live', narration=NAR)

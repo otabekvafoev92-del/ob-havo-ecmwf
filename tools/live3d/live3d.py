@@ -220,6 +220,33 @@ def text(c, s, x, y, size, col, bold=True, align='l', shadow=True):
     c.set_source_rgb(*col); c.move_to(xx, y); c.show_text(s); return e[4]
 
 
+def icon(c, x, y, s, cty):
+    """the observed sky of an airport: clear (sun / moon at night), partly cloudy, cloudy, overcast; mist as lines"""
+    n8 = cty.get('n8'); night = cty.get('night', False); mist = cty.get('mist', False)
+    def cloud(cx, cy, k, col):
+        c.new_path()
+        for dx_, dy_, r_ in ((-14, 4, 11), (0, -4, 15), (15, 3, 11), (0, 8, 11)):
+            c.new_sub_path(); c.arc(cx + dx_ * k, cy + dy_ * k, r_ * k, 0, 6.283)
+        c.set_source_rgb(*col); c.fill()
+    def sun(cx, cy, k):
+        if night:
+            c.new_path(); c.arc(cx, cy, 11 * k, 0, 6.283); c.set_source_rgb(0.93, 0.93, 0.82); c.fill()
+            c.new_path(); c.arc(cx + 6 * k, cy - 4 * k, 9.5 * k, 0, 6.283); c.set_source_rgb(0.20, 0.24, 0.32); c.fill()
+        else:
+            c.set_source_rgb(1.0, 0.78, 0.25)
+            for i in range(8):
+                a_ = i * math.pi / 4; c.move_to(cx + math.cos(a_) * 14 * k, cy + math.sin(a_) * 14 * k); c.line_to(cx + math.cos(a_) * 19 * k, cy + math.sin(a_) * 19 * k)
+            c.set_line_width(2.4 * k); c.stroke(); c.new_path(); c.arc(cx, cy, 10 * k, 0, 6.283); c.fill()
+    if n8 is None and not mist: return
+    if n8 is not None and n8 <= 1: sun(x, y, s)
+    elif n8 is not None and n8 <= 5: sun(x - 9 * s, y - 7 * s, s * 0.9); cloud(x + 4 * s, y + 3 * s, s * 0.85, (0.95, 0.96, 0.98))
+    elif n8 is not None: cloud(x, y, s, (0.80, 0.83, 0.88) if n8 >= 8 else (0.90, 0.92, 0.95))
+    if mist:
+        c.set_source_rgba(0.92, 0.94, 0.97, 0.95); c.set_line_width(2.6 * s)
+        for i, w_ in enumerate((22, 16, 22)): c.move_to(x - w_ * s, y + (20 + i * 6) * s); c.line_to(x + w_ * s, y + (20 + i * 6) * s)
+        c.stroke()
+
+
 def tcol(t): return (0.40, 0.70, 1.0) if t < 0 else (1.0, 0.62, 0.25) if t > 0 else (0.95, 0.95, 0.95)
 def tstr(t): r = round(t); return ('+' if r > 0 else '−' if r < 0 else '') + f'{abs(r)}°'
 
@@ -259,11 +286,14 @@ def main():
     # the shots: the country, each event, the country again
     cx_, cy_ = xy(64.6, 41.3)
     EVS = 4.6 if a.fast else 6.4
-    ov = SC.get('overview', [64.6, 41.3]); cx_, cy_ = xy(*ov)
-    shots = [dict(t=(float(cx_), float(cy_)), dist=SC.get('ov_dist', 2300) * (1.0 if a.fmt == 'v' else 0.72), pitch=62, yaw=0, fov=38, secs=2.2 if a.fast else 3.2, ev=None)]
+    ov = [64.2, 41.0] if SC.get('others') else SC.get('overview', [64.6, 41.3]); cx_, cy_ = xy(*ov)
+    shots = [dict(t=(float(cx_), float(cy_)), dist=(2350 if SC.get('others') else SC.get('ov_dist', 2300)) * (1.0 if a.fmt == 'v' else 0.72), pitch=64, yaw=0, fov=38, secs=3.0 if a.fast else 3.6, ev=None)]
     for e in EV:
         X, Y = xy(e.get('look_lon', e['lon']), e.get('look_lat', e['lat'])); shots.append(dict(t=(float(X), float(Y + 8)), dist=e.get('dist', 150 if e['kind'] != 'snow_heavy' else 120), pitch=34, yaw=e.get('yaw', 20), fov=40, secs=EVS, ev=e))
-    shots.append(dict(t=shots[0]['t'], dist=shots[0]['dist'], pitch=62, yaw=0, fov=38, secs=1.8 if a.fast else 3.4, ev='end'))
+    if SC.get('others'):   # the other regions: cloud and the real temperature of every reporting airport
+        oX, oY = xy(64.2, 41.0)
+        shots.append(dict(t=(float(oX), float(oY)), dist=2350 * (1.0 if a.fmt == 'v' else 0.72), pitch=64, yaw=0, fov=38, secs=4.2 if a.fast else 5.0, ev='others'))
+    shots.append(dict(t=shots[-1]['t'], dist=shots[-1]['dist'], pitch=64, yaw=0, fov=38, secs=1.3 if a.fast else 3.4, ev='end'))
     FPS = 30; frames = []
     for si, s in enumerate(shots):
         prev = shots[si - 1] if si else s; n = int(s['secs'] * FPS)
@@ -311,6 +341,28 @@ def main():
                     c.new_path(); c.arc(sx, sy, 5.5 * sc, 0, 6.283); c.set_source_rgb(*GOLD); c.fill()
                     text(c, ev['place_uz'], sx + 10 * sc, sy - 6 * sc, 24 * sc, (1, 1, 1))
                     if ev.get('temp') is not None: text(c, tstr(ev['temp']), sx + 10 * sc, sy + 22 * sc, 22 * sc, tcol(ev['temp']))
+            if s['ev'] is None and k > FPS * 0.5:          # the opening: where the fog and the snow are
+                A_ = ease((k - FPS * 0.5) / (FPS * 0.5)); pul = 0.5 + 0.5 * math.sin(tt * 5)
+                for e_ in EV:
+                    X, Y = xy(e_['lon'], e_['lat']); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05)
+                    if zc <= 0: continue
+                    snow = e_['kind'] in ('snow', 'snow_heavy', 'mix'); colr = (0.80, 0.72, 1.0) if snow else (0.92, 0.95, 1.0)
+                    c.new_path(); c.arc(sx, sy, (14 + 10 * pul) * sc, 0, 6.283); c.set_source_rgba(*colr, 0.35 * A_); c.fill()
+                    c.new_path(); c.arc(sx, sy, 7 * sc, 0, 6.283); c.set_source_rgba(*colr, A_); c.fill()
+                    lab = {'fog': 'tuman', 'frz_fog': 'muzli tuman', 'snow': 'qor', 'snow_heavy': 'kuchli qor', 'mix': 'qor, yomg‘ir'}[e_['kind']]
+                    c.push_group(); w1 = text(c, e_['place_uz'], sx + 16 * sc, sy - 4 * sc, 26 * sc, (1, 1, 1)); text(c, lab, sx + 16 * sc, sy + 24 * sc, 22 * sc, colr)
+                    c.pop_group_to_source(); c.paint_with_alpha(A_)
+                return
+            if s['ev'] in ('others', 'end'):
+                A_ = 1.0 if s['ev'] == 'end' else ease((k - FPS * 0.6) / (FPS * 0.5))
+                for cty in CITIES:
+                    X, Y = xy(cty['lon'], cty['lat']); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05)
+                    if zc <= 0 or not (30 < sx < FW - 30): continue
+                    c.push_group(); icon(c, sx, sy - 22 * sc, 0.9 * sc, cty)
+                    text(c, cty['name_uz'], sx, sy + 16 * sc, 20 * sc, (1, 1, 1), True, 'c')
+                    if cty.get('temp') is not None: text(c, tstr(cty['temp']), sx, sy + 42 * sc, 24 * sc, tcol(cty['temp']), True, 'c')
+                    c.pop_group_to_source(); c.paint_with_alpha(A_ * (0.0 if s['ev'] == 'end' and k > FPS * 0.8 else 1.0))
+                return
             for cty in CITIES:
                 X, Y = xy(cty['lon'], cty['lat']); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05)
                 if zc <= 0 or not (20 < sx < FW - 20 and 200 * sc < sy < FH - 300 * sc): continue
@@ -337,6 +389,13 @@ def main():
                     w_ = text(c, ' · '.join(bits), FW / 2 - 40 * sc, 340 * sc, 30 * sc, (0.92, 0.94, 0.97), True, 'c') if bits else 0
                     if e.get('temp') is not None: text(c, tstr(e['temp']), FW / 2 + w_ / 2 + 10 * sc, 340 * sc, 30 * sc, tcol(e['temp']), True, 'l')
                     text(c, f"Ma’lumot: {e['src_uz']}, {e.get('time', t_loc.strftime('%H:%M'))}", FW / 2, FH - 100 * sc, 20 * sc, (0.85, 0.88, 0.92), False, 'c')
+                    c.pop_group_to_source(); c.paint_with_alpha(al)
+            elif e == 'others':
+                al = ease((k - FPS * 0.3) / (FPS * 0.5))
+                if al > 0:
+                    c.push_group(); text(c, 'Boshqa hududlarda', FW / 2, 200 * sc, 40 * sc, (1, 1, 1), True, 'c')
+                    text(c, SC.get('others_line', ''), FW / 2, 262 * sc, 34 * sc, (0.95, 0.85, 0.55), True, 'c')
+                    text(c, f"Ma’lumot: aeroportlar (METAR), {t_loc:%H:%M}", FW / 2, FH - 100 * sc, 20 * sc, (0.85, 0.88, 0.92), False, 'c')
                     c.pop_group_to_source(); c.paint_with_alpha(al)
             elif e is None:
                 kinds = sorted({ev_['kind'] for ev_ in EV}); lab = 'Bugun O‘zbekistonda'
