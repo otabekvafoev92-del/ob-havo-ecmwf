@@ -278,12 +278,14 @@ def city_layer(L, cw, Hm, zoomed, tt=0.0):
 
 
 def _puff(c, x, y, w, top, bottom, alpha=1.0):
-    """a drawn cloud: overlapping puffs, a lighter top and a shaded underside"""
+    """a drawn cloud: overlapping puffs, a lighter top and a shaded underside, its soft shadow on the ground"""
+    sh = cairo.RadialGradient(x, y + 0.75 * w, 2, x, y + 0.75 * w, 0.6 * w); sh.add_color_stop_rgba(0, 0.20, 0.22, 0.28, 0.22 * alpha); sh.add_color_stop_rgba(1, 0.20, 0.22, 0.28, 0)
+    c.save(); c.translate(x, y + 0.75 * w); c.scale(1, 0.35); c.translate(-x, -(y + 0.75 * w)); c.new_path(); c.arc(x, y + 0.75 * w, 0.6 * w, 0, 6.283); c.set_source(sh); c.fill(); c.restore()
     P = [(-0.38, 0.05, 0.26), (-0.14, -0.14, 0.34), (0.16, -0.10, 0.30), (0.38, 0.06, 0.24), (0.0, 0.08, 0.30)]
     c.new_path()
     for dx, dy, r in P: c.new_sub_path(); c.arc(x + dx * w, y + dy * w, r * w, 0, 6.283)
     g = cairo.LinearGradient(0, y - 0.45 * w, 0, y + 0.35 * w); g.add_color_stop_rgba(0, *top, alpha); g.add_color_stop_rgba(1, *bottom, alpha)
-    c.set_source(g); c.fill_preserve(); c.set_source_rgba(0.35, 0.40, 0.50, 0.35 * alpha); c.set_line_width(2); c.stroke()
+    c.set_source(g); c.fill()   # one silhouette: no outlines between the puffs
 
 
 def weather_layer(items, tt):
@@ -405,7 +407,7 @@ def main():
             lits = list(regs) if lit == 'all' else ([lit] if lit is not None else [])
             tt = f / FPS; ov_ = []
             for ri in lits:
-                g = regs[ri]['g']; mk = cv2.warpPerspective(Bm.reg[ri]['mask'][::2, ::2].copy(), Hh @ np.diag([2.0, 2.0, 1.0]), (SW // 2, SH // 2), flags=cv2.INTER_LINEAR)
+                g = regs[ri]['g']; mk = cv2.warpPerspective(Bm.reg[ri]['mask'][::2, ::2].copy(), np.diag([0.5, 0.5, 1.0]) @ Hh @ np.diag([2.0, 2.0, 1.0]), (SW // 2, SH // 2), flags=cv2.INTER_LINEAR)   # quarter mask → half screen
                 mm = cv2.moments(mk, binaryImage=False)
                 if mm['m00'] < 50: continue
                 cx_, cy_ = mm['m10'] / mm['m00'] * 2, mm['m01'] / mm['m00'] * 2; size = math.sqrt(mm['m00']) * 2
