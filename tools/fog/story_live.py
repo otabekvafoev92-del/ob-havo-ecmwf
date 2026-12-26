@@ -56,27 +56,24 @@ class Base:
         cache = os.environ.get('OSMON_STORY_BASE')
         if cache and pathlib.Path(cache).exists():   # the template: the map as drawn before (same projection, same scale)
             self.im = cv2.imread(cache)[..., ::-1].copy(); self._regions(B); print('base: the cached template'); return
-        im = np.zeros((BH, BW, 3), np.uint8); im[:] = (np.array(hexc('#EFE8D6')) * 255).astype(np.uint8)
+        im = np.zeros((BH, BW, 3), np.uint8); im[:] = (np.array(hexc('#B9AE8A')) * 255).astype(np.uint8)
         self.peaks = []
-        try:   # the scheme (the owner, 26.12.2026 13:43): flat tints by height, the mountains drawn as peaks — no photographic relief
+        try:   # the terrain as it looks from above in winter: plains sand-olive, foothills brown, high mountains snow-white; the hillshade over it
             import importlib.util as iu
-            from scipy.ndimage import map_coordinates, maximum_filter
+            from matplotlib.colors import LightSource
+            from scipy.ndimage import map_coordinates
             sp = iu.spec_from_file_location('tm', ROOT / 'tools' / 'tempmap' / 'make.py'); TM = iu.module_from_spec(sp); sp.loader.exec_module(TM)
-            lon, lat, Z = TM.dem()
-            gx, gy = np.meshgrid(np.arange(0, BW, 4) + 2, np.arange(0, BH, 4) + 2)
+            lon, lat, Z = TM.dem(); hs = LightSource(azdeg=315, altdeg=40).hillshade(Z, vert_exag=0.05, dx=1, dy=1)
+            gx, gy = np.meshgrid(np.arange(0, BW, 2) + 1, np.arange(0, BH, 2) + 1)
             lo, la = self.M.tr.transform(self.M.X0 + gx.ravel() / K * self.M.s, self.M.Y1 - gy.ravel() / K * self.M.s, direction='INVERSE')
             ii = (np.asarray(la) - lat[0]) / (lat[1] - lat[0]); jj = (np.asarray(lo) - lon[0]) / (lon[1] - lon[0])
-            z4 = map_coordinates(Z, [ii, jj], order=1, cval=0).reshape(gy.shape).astype(np.float32)
-            zz = cv2.resize(cv2.GaussianBlur(z4, (0, 0), 2), (BW, BH))
-            for lim, colr in ((700, '#E6DCC4'), (1400, '#DCCDAE'), (2400, '#CDBB98')):   # flat steps, soft edges
-                m = cv2.GaussianBlur((zz > lim).astype(np.float32), (0, 0), 3)[..., None]; im[:] = (im * (1 - m) + np.array(hexc(colr)) * 255 * m).astype(np.uint8)
-            mx = maximum_filter(z4, size=17); cand = np.argwhere((z4 == mx) & (z4 > 1500))
-            cand = sorted(cand, key=lambda q: -z4[q[0], q[1]]); keep = []
-            for y_, x_ in cand:
-                X, Y = x_ * 4 + 2, y_ * 4 + 2
-                if all((X - a_) ** 2 + (Y - b_) ** 2 > 70 ** 2 for a_, b_, _ in keep): keep.append((X, Y, float(z4[y_, x_])))
-                if len(keep) >= 420: break
-            self.peaks = keep
+            h_ = map_coordinates(hs, [ii, jj], order=1, cval=0.7).reshape(gy.shape); z_ = map_coordinates(Z, [ii, jj], order=1, cval=0).reshape(gy.shape)
+            h_ = cv2.resize(h_.astype(np.float32), (BW, BH)); z_ = cv2.resize(z_.astype(np.float32), (BW, BH))
+            stops = [(-50, '#9FA98A'), (150, '#B9B48F'), (400, '#C7B98E'), (900, '#A99472'), (1800, '#8A7660'), (2600, '#9C948C'), (3300, '#E4E8EC'), (5000, '#F7F9FB')]
+            zs = np.array([x for x, _ in stops], np.float32); cs = np.array([hexc(c) for _, c in stops], np.float32) * 255
+            col = np.stack([np.interp(z_, zs, cs[:, k]) for k in range(3)], -1)
+            shade = np.clip(0.55 + 0.75 * (h_ - 0.25), 0.45, 1.25)[..., None]
+            im[:] = np.clip(col * shade, 0, 255).astype(np.uint8)
         except Exception as e: print('relief unavailable:', e)
         def water(c):
             for g in Ly['water']:
@@ -85,7 +82,7 @@ class Base:
                         r = np.asarray(ring); x, y = pxk(r[:, 0], r[:, 1]); c.move_to(x[0], y[0])
                         for p, q in zip(x[1:], y[1:]): c.line_to(p, q)
                         c.close_path()
-            c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.set_source_rgb(*hexc('#A9CDE3')); c.fill_preserve(); c.set_source_rgba(0.35, 0.55, 0.70, 0.6); c.set_line_width(2.5); c.stroke()
+            c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.set_source_rgb(*hexc('#4C7FA3')); c.fill_preserve(); c.set_source_rgba(1, 1, 1, 0.35); c.set_line_width(2); c.stroke()
         over(im, rgba(water, BW, BH))
         def peaks(c):   # a peak: two faces (lit / shaded), a snow cap above 2500 m; the far ones first
             for X, Y, zp in sorted(self.peaks, key=lambda q: q[1]):
@@ -96,14 +93,14 @@ class Base:
                     k_ = 0.30 + 0.2 * min(1.0, (zp - 2500) / 2000)
                     c.move_to(X - w / 2 * k_, Y - h * 0.65 + h * k_); c.line_to(X, Y - h * 0.65); c.line_to(X + w / 2 * k_, Y - h * 0.65 + h * k_)
                     c.line_to(X + w * 0.12 * k_, Y - h * 0.65 + h * k_ * 0.8); c.line_to(X - w * 0.05 * k_, Y - h * 0.65 + h * k_ * 1.05); c.close_path(); c.set_source_rgb(1, 1, 1); c.fill()
-        if self.peaks: over(im, rgba(peaks, BW, BH))
+        if self.peaks: over(im, rgba(peaks, BW, BH))   # (the scheme only; the real terrain has none)
         def lines(c):
             def seq(L_, col, lw):
                 for l in L_:
                     a = np.asarray(l); x, y = pxk(a[:, 0], a[:, 1]); c.move_to(x[0], y[0])
                     for p, q in zip(x[1:], y[1:]): c.line_to(p, q)
                 c.set_source_rgba(*col); c.set_line_width(lw); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
-            seq(B['lines']['neighbours'], (0.45, 0.42, 0.38, 0.55), 2.4); seq(B['lines']['adm1'], (0.55, 0.52, 0.47, 0.45), 2.0)
+            seq(B['lines']['neighbours'], (1, 1, 1, 0.55), 2.4); seq(B['lines']['adm1'], (1, 1, 1, 0.45), 2.0)
         over(im, rgba(lines, BW, BH))
         over(im, rgba(lambda c: self._gold(c, 9.0, (0.06, 0.10, 0.16)), BW, BH)); over(im, rgba(lambda c: self._gold(c, 6.0), BW, BH))   # gold, a thin dark edge
         self.im = im
@@ -289,29 +286,71 @@ def _puff(c, x, y, w, top, bottom, alpha=1.0):
     c.set_source(g); c.fill()   # one silhouette: no outlines between the puffs
 
 
-def weather_layer(items, tt):
-    """over each lit region: snow — a cloud above the valley and snow falling from it to the ground; fog — a low cloud lying in the valley,
-    its bands drifting; mist — a thin veil of the same"""
-    def d(c):
-        for cx, cy, size, allg, ri in items:
-            w = size * 0.62
-            if 'fog' in allg or (allg == ['mist']):
-                k_ = 1.0 if 'fog' in allg else 0.55
-                for j in range(4):   # the bands lie on the ground and drift
-                    yy = cy + (j - 1.5) * w * 0.10; ph = math.sin(tt * 0.5 + j * 1.7) * w * 0.10; ww = w * (1.25 - 0.12 * abs(j - 1.5))
-                    c.new_path(); A.rrect(c, cx - ww / 2 + ph, yy - w * 0.035, ww, w * 0.07, w * 0.035); c.set_source_rgba(0.97, 0.98, 1.0, 0.78 * k_); c.fill()
-                _puff(c, cx + math.sin(tt * 0.3) * w * 0.05, cy - w * 0.16, w * 0.95, (0.97, 0.98, 1.0), (0.80, 0.84, 0.90), 0.82 * k_)
-            if 'snow' in allg:
-                ycl = cy - w * 0.55; yg = cy + w * 0.05; D = yg - ycl
-                rng = np.random.default_rng(ri)
-                xs0 = rng.random(140) * w * 0.85 - w * 0.42; ph0 = rng.random(140); v = 0.30 + rng.random(140) * 0.25; r0 = 2.2 + rng.random(140) * 2.2
-                for x0, p0, vv, rr in zip(xs0, ph0, v, r0):
-                    q = (p0 + tt * vv) % 1.0; y = ycl + q * D; x = cx + x0 + math.sin(tt * 1.5 + p0 * 9) * 6
-                    a = min(1.0, q * 6) * min(1.0, (1 - q) * 5)
-                    c.new_path(); c.arc(x, y, rr, 0, 6.283); c.set_source_rgba(1, 1, 1, a); c.fill_preserve(); c.set_source_rgba(0.42, 0.36, 0.70, 0.75 * a); c.set_line_width(1.1); c.stroke()
-                _puff(c, cx + math.sin(tt * 0.4) * w * 0.04, ycl - w * 0.05, w, (0.93, 0.94, 0.97), (0.66, 0.70, 0.79), 0.96)
-    return rgba(d, SW, SH)
+def weather_layer(items, tt):   # (the scheme's drawn clouds — kept for reference, not used by the real-terrain story)
+    return np.zeros((SH, SW, 4), np.uint8)
 
+
+_CT = {}
+def cloud_tex(seed, w, h):
+    """a cloud's texture once per size: fractal noise in an elliptical, flattened envelope with a ragged edge"""
+    key = (seed, w, h)
+    if key in _CT: return _CT[key]
+    from fog_cine import noise
+    n = noise(w * 2, h, 40 + seed).astype(np.float32); yy, xx = np.mgrid[0:h, 0:w]
+    env = 1 - (((xx - w / 2) / (w * 0.48)) ** 2 + ((yy - h * 0.55) / (h * 0.46)) ** 2)
+    _CT[key] = (n, env.astype(np.float32)); return _CT[key]
+
+
+def real_weather(im, items, tt):
+    """over each lit region, drawn on the frame itself: snow — a real-looking cloud above the valley, its shadow, snow falling from its base
+    to the ground in depths; fog — two soft layers lying in the valley (no outline), the map's contrast taken away under them"""
+    for cx, cy, size, allg, ri, soft in items:
+        if 'fog' in allg or allg == ['mist']:
+            k_ = 1.0 if 'fog' in allg else 0.5
+            s1, s2 = int(tt * 12) % SW, int(tt * 7) % SW
+            if 'tex' not in _CT:
+                from fog_cine import noise
+                _CT['tex'] = noise(SW * 2, SH, 13).astype(np.float32)
+            T = _CT['tex']; n1 = T[:, s1:s1 + SW]; n2 = T[::-1, SW - s2:2 * SW - s2]
+            veil(im, np.clip(soft * (0.30 + 0.38 * n1 + 0.32 * n2) * 0.95 * k_, 0, 0.90), (0.90, 0.91, 0.92))
+        if 'snow' in allg:
+            w = int(np.clip(size * 0.78, 220, 640)); h = int(w * 0.42)
+            n, env = cloud_tex(ri, w, h); sh = int(tt * 10) % w
+            nn = n[:, sh:sh + w]; dens = np.clip(env * 1.3 - 0.15, 0, 1) * np.clip(0.35 + 0.9 * nn, 0, 1.3)
+            dens = np.clip((dens[:, :w] - 0.25) * 1.6, 0, 1)
+            x0, y0 = int(cx - w / 2), int(cy - size * 0.58 - h / 2); yb = int(cy + size * 0.02)
+            # the cloud's shadow on the ground
+            gx0, gy0 = int(cx - w * 0.45), int(cy - h * 0.10)
+            shd = cv2.GaussianBlur(cv2.resize(dens, (int(w * 0.9), int(h * 0.45))), (0, 0), 9)
+            _paste_veil(im, shd * 0.28, gx0, gy0, (0.08, 0.09, 0.11))
+            # the snow: from the cloud base to the ground, three depths
+            rng = np.random.default_rng(ri); lay = np.zeros((SH, SW), np.float32)
+            base = y0 + int(h * 0.62); D = max(80, yb - base)
+            for n_, sz, al, sp in ((520, 1, 0.65, 0.22), (200, 2, 0.85, 0.32), (50, 4, 0.95, 0.45)):
+                px_ = rng.random(n_); ph_ = rng.random(n_); vv = sp + rng.random(n_) * 0.1
+                q = (ph_ + tt * vv) % 1.0; X = (x0 + w * (0.12 + 0.76 * px_) + 9 * np.sin(tt * 1.3 + ph_ * 9)).astype(int); Y = (base + q * D).astype(int)
+                ok = (X > 0) & (X < SW) & (Y > 0) & (Y < SH); a_ = np.minimum(1, q * 5) * np.minimum(1, (1 - q) * 4) * al
+                l = np.zeros((SH, SW), np.float32); l[Y[ok], X[ok]] = a_[ok]
+                if sz > 1: l = cv2.dilate(l, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (sz, sz + 1)))
+                lay = np.maximum(lay, cv2.GaussianBlur(l, (0, 0), 0.6 + sz * 0.25))
+            veil(im, np.clip(lay * 1.3, 0, 0.95), (1.0, 1.0, 1.0))
+            # the cloud: lit top, grey base
+            yy = np.linspace(0, 1, h)[:, None]; col = np.clip(np.dstack([np.clip(0.97 - 0.30 * yy, 0, 1)] * 3) * np.array([1.0, 1.0, 1.02]) - (1 - np.clip(nn, 0, 1))[..., None] * 0.10, 0, 1)
+            _paste_rgb(im, col, np.clip(dens * 0.96, 0, 0.96), x0, y0)
+
+
+def _paste_veil(im, a, x, y, col):
+    h, w = a.shape; x1, y1 = max(0, x), max(0, y); x2, y2 = min(SW, x + w), min(SH, y + h)
+    if x2 <= x1 or y2 <= y1: return
+    sub = a[y1 - y:y2 - y, x1 - x:x2 - x][..., None]; reg = im[y1:y2, x1:x2].astype(np.float32)
+    im[y1:y2, x1:x2] = (np.array(col) * 255 * sub + reg * (1 - sub)).clip(0, 255).astype(np.uint8)
+
+
+def _paste_rgb(im, rgb, a, x, y):
+    h, w = a.shape; x1, y1 = max(0, x), max(0, y); x2, y2 = min(SW, x + w), min(SH, y + h)
+    if x2 <= x1 or y2 <= y1: return
+    sub = a[y1 - y:y2 - y, x1 - x:x2 - x][..., None]; c_ = rgb[y1 - y:y2 - y, x1 - x:x2 - x] * 255; reg = im[y1:y2, x1:x2].astype(np.float32)
+    im[y1:y2, x1:x2] = (c_ * sub + reg * (1 - sub)).clip(0, 255).astype(np.uint8)
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--hours', type=int, default=3); ap.add_argument('--lang', default='uz')
@@ -347,6 +386,9 @@ def main():
     for ri, r in regs.items():
         past = [OL.frame_obs(r['p'], now - dt.timedelta(minutes=m_)) for m_ in (60, 90)]
         r['onset'] = all(not o_ or r['g'] not in {OL.GRP[k] for k in o_['cls']} for o_ in past)
+    if not any(r['g'] != 'mist' for r in regs.values()):   # nothing to show: no film (the bot and the workflow read «none»)
+        json.dump(dict(now=f'{now:%Y-%m-%dT%H:%MZ}', none=True, made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ')), open(out / 'story.json', 'w'))
+        print('story: no snow, fog or freezing rain observed now — no film'); return
     order = sorted([ri for ri in regs if regs[ri]['g'] != 'mist'], key=lambda ri: (RANK[regs[ri]['g']], regs[ri]['o'].get('vis') or 1e9))[:4]
     # the cameras (base px): the country, then each region
     xs_, ys_ = Bm.pxk(np.array([56.0, 73.2]), np.array([37.2, 45.6])); C0 = (float(np.mean(xs_)), float(np.mean(ys_)) + 60, SW / (xs_[1] - xs_[0]) * 1.02)
@@ -384,7 +426,7 @@ def main():
             line = (f"{nsnow + nfog} ta viloyatda kuzatilmoqda" if L == 'uz' else f"наблюдается в {nsnow + nfog} регионах") if (nsnow or nfog) else ''
             cards[si] = card(L, dstr, ('Hozir' if L == 'uz' else 'Сейчас'), mid, line, GOLD)
         elif lit == 'all':
-            cards[si] = card(L, dstr, ('Batafsil — postda' if L == 'uz' else 'Подробно — в посте'), 'osmon ob-havo', ('Har 30 daqiqada yangilanadi' if L == 'uz' else 'Обновляется каждые 30 минут'), GOLD)
+            cards[si] = card(L, dstr, ('Batafsil — postda' if L == 'uz' else 'Подробно — в посте'), 'osmon ob-havo', ('Kuzatuv ma’lumotlari asosida' if L == 'uz' else 'По данным наблюдений'), GOLD)
         else:
             r = regs[lit]; p, o = r['p'], r['o']; t_ = FN.P_(o['time']) + dt.timedelta(hours=TZ)
             vis = FN.vtxt(o.get('vis'), L) if o.get('vis') is not None and o['vis'] < 10000 else ''
@@ -417,10 +459,10 @@ def main():
                 mm = cv2.moments(mk, binaryImage=False)
                 if mm['m00'] < 50: continue
                 cx_, cy_ = mm['m10'] / mm['m00'] * 2, mm['m01'] / mm['m00'] * 2; size = math.sqrt(mm['m00']) * 2
-                soft = cv2.resize(cv2.GaussianBlur(mk, (0, 0), 6), (SW, SH))
-                veil(im, soft * 0.12, COL['snow'] if 'snow' in regs[ri]['all'] else (0.55, 0.60, 0.68))
-                ov_.append((cx_, cy_, float(np.clip(size, 160, 520)), regs[ri]['all'], ri))
-            if ov_: over(im, weather_layer(ov_, tt))
+                soft = cv2.resize(cv2.GaussianBlur(mk, (0, 0), 9), (SW, SH))
+                if 'snow' in regs[ri]['all']: veil(im, soft * 0.10, (0.93, 0.94, 0.97))   # the light of a snowy day
+                ov_.append((cx_, cy_, float(np.clip(size, 160, 520)), regs[ri]['all'], ri, soft))
+            if ov_: real_weather(im, ov_, tt)
             over(im, city_layer(L, CW, Hm, z > C0[2] * 1.3, tt))
             # the shades top and bottom (the text sits on them)
             if f == 0:
@@ -446,7 +488,7 @@ def main():
             ns_ = any('snow' in regs[ri]['all'] for ri in regs); nf_ = any('fog' in regs[ri]['all'] for ri in regs)
             what = 'qor va tuman kuzatilmoqda' if (ns_ and nf_) else 'qor yog‘moqda' if ns_ else 'tuman kuzatilmoqda' if nf_ else 'muzli yomg‘ir kuzatilmoqda'
             NAR.append((t0 + 0.4, f"Hozir {n_} ta hududda {what}." if n_ else "Hozir qor va tuman kuzatilmayapti."))
-        elif lit == 'all': NAR.append((t0 + 0.6, "Ma’lumotlar har o‘ttiz daqiqada yangilanadi."))
+        elif lit == 'all': pass   # the last scene: no words (the owner, 26.12.2026 20:33)
         else:
             r = regs[lit]; nm = Bm.reg[lit]['name']['uz']; g = r['g']
             verb = {'snow': ('qor yog‘a boshladi' if r['onset'] else 'qor yog‘moqda'), 'fog': ('tuman tushdi' if r['onset'] else 'tuman saqlanmoqda'),
