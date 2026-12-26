@@ -10,7 +10,11 @@ import obs as OB
 S = OB.stations()
 P = json.load(open(ROOT / 'tools' / 'geo' / 'osmon_places.json'))['places']
 B = json.load(open(ROOT / 'tools' / 'geo' / 'osmon_borders.json'))
-REG = [(r['name']['uz'], [MP(ring) for poly in (r['r'] if isinstance(r['r'][0][0][0], list) else [r['r']]) for ring in poly[:1]]) for r in B['regions']]
+def rings(x):
+    if x and isinstance(x[0], (int, float)): return None
+    if x and isinstance(x[0], list) and x[0] and isinstance(x[0][0], (int, float)): return [x]
+    return [r for y in x for r in (rings(y) or [])]
+REG = [(r['name']['uz'], [MP(ring) for ring in rings(r['r']) if len(ring) > 2]) for r in B['regions']]
 ALIAS = {'tashkent': 'toshkent', 'shirabad': 'sherobod', 'buzaubaj': 'buzaubo', 'dzizak': 'jizzax', 'syr-darja': 'guliston', 'andizan': 'andijon', 'buhara': 'buxoro', 'karshi': 'qarshi', 'termez': 'termiz', 'kokand': 'qoqon', 'fergana': 'fargona', 'denau': 'denov', 'guzar': 'guzor', 'samarkand': 'samarqand', 'urgench': 'urganch', 'navoi': 'navoiy', 'nurata': 'nurota', 'pskem': 'pskom', 'tamdy': 'tomdi', 'dzangeldy': 'jangeldi', 'jangier': 'yangiyer', 'ayakagitma': 'ayoqogitma', 'minchukur': 'minchuqur', 'akrabat': 'oqrabot'}
 FIX = {'tashkent': 'Toshkent', 'shirabad': 'Sherobod', 'buzaubaj': 'Buzaubay', 'ayakagitma': 'Ayoqog‘itma', 'dzangeldy': 'Jangeldi'}
 out = {}
@@ -20,9 +24,9 @@ for sid, s in S.items():
     same = [q for q in P if km(q) <= 35 and re.sub(r'[^a-z]', '', q['name']['uz'].lower().replace('‘', ''))[:5] == key]
     near = same[0] if same else min(P, key=km)
     nm = FIX.get(s['en'].lower().strip()) or (near['name']['uz'] if same or km(near) <= 20 else s['en'].title())
-    reg = next((n for n, ps in REG if any(p.contains_point((s['lon'], s['lat'])) for p in ps)), None)
+    reg = 'Toshkent shahri' if math.hypot(s['lat'] - 41.31, (s['lon'] - 69.27) * 0.75) * 111 < 14 else next((n for n, ps in REG if any(p.contains_point((s['lon'], s['lat'])) for p in ps)), None)
     if reg is None: continue          # outside Uzbekistan
-    if nm == 'Toshkent' and reg != 'Toshkent shahri': reg = 'Toshkent shahri'
+    if nm == 'Toshkent' or math.hypot(s['lat'] - 41.31, (s['lon'] - 69.27) * 0.75) * 111 < 14: reg = 'Toshkent shahri'
     out[sid] = dict(uz=nm, region=reg, lat=round(s['lat'], 4), lon=round(s['lon'], 4))
 json.dump(out, open(sys.argv[1], 'w'), ensure_ascii=False, indent=1)
 print(len(out), 'stations')
