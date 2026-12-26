@@ -1,0 +1,1015 @@
+{
+ "run": "2026-12-26T00:00Z",
+ "res": "0p25",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-26T08:29Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2026-12-26T12:00Z",
+    "last": "2027-01-02T12:00Z",
+    "cities": {
+     "hot": [
+      "Perth",
+      35.6
+     ],
+     "cold": [
+      "Yakutsk",
+      -46.2
+     ]
+    },
+    "names": {
+     "Perth": [
+      "Pert",
+      "Перт"
+     ],
+     "Yakutsk": [
+      "Yakutsk",
+      "Якутск"
+     ]
+    },
+    "days": {
+     "2026-12-26": [
+      5.5,
+      6.3
+     ],
+     "2026-12-27": [
+      4.0,
+      6.4
+     ],
+     "2026-12-28": [
+      4.0,
+      6.2
+     ],
+     "2026-12-29": [
+      3.9,
+      6.3
+     ],
+     "2026-12-30": [
+      3.8,
+      6.3
+     ],
+     "2026-12-31": [
+      3.8,
+      6.2
+     ],
+     "2027-01-01": [
+      3.6,
+      6.1
+     ],
+     "2027-01-02": [
+      3.6,
+      6.1
+     ]
+    },
+    "change": {
+     "day": "2026-12-28",
+     "dmax": -0.2
+    },
+    "frost_first": null
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "7d",
+    "terr": "world",
+    "run": "2026-12-26T00:00Z",
+    "res": "0p25",
+    "first": "2026-12-26T12:00Z",
+    "last": "2027-01-02T12:00Z",
+    "n": 29,
+    "names": {
+     "Tokyo": [
+      "Tokio",
+      "Токио"
+     ],
+     "Mexico City": [
+      "Mexiko shahri",
+      "Мехико"
+     ],
+     "Buenos Aires": [
+      "Buenos Ayres",
+      "Буэнос-Айрес"
+     ],
+     "Cairo": [
+      "Qohira",
+      "Каир"
+     ],
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Lagos": [
+      "Lagos",
+      "Лагос"
+     ],
+     "Jakarta": [
+      "Jakarta",
+      "Джакарта"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Lima": [
+      "Lima",
+      "Лима"
+     ],
+     "Tehran": [
+      "Tehron",
+      "Тегеран"
+     ],
+     "Kinshasa": [
+      "Kinshasa",
+      "Киншаса"
+     ],
+     "Bogota": [
+      "Bogota",
+      "Богота"
+     ],
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Santiago": [
+      "Santiyago",
+      "Сантьяго"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Riyadh": [
+      "Ar-Riyod",
+      "Эр-Рияд"
+     ],
+     "Johannesburg": [
+      "Yoxannesburg",
+      "Йоханнесбург"
+     ],
+     "Algiers": [
+      "Jazoir",
+      "Алжир"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Cape Town": [
+      "Keyptaun",
+      "Кейптаун"
+     ],
+     "Addis Ababa": [
+      "Addis-Abeba",
+      "Аддис-Абеба"
+     ],
+     "Nairobi": [
+      "Nayrobi",
+      "Найроби"
+     ],
+     "Dakar": [
+      "Dakar",
+      "Дакар"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ],
+     "Wellington": [
+      "Vellington",
+      "Веллингтон"
+     ],
+     "Canberra": [
+      "Kanberra",
+      "Канберра"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ],
+     "New York": [
+      "New York shahri",
+      "Нью-Йорк"
+     ],
+     "São Paulo": [
+      "San Paulu",
+      "Сан-Паулу"
+     ],
+     "Delhi": [
+      "Dehli",
+      "Дели"
+     ],
+     "Los Angeles": [
+      "Los Anjeles",
+      "Лос-Анджелес"
+     ],
+     "Chicago": [
+      "Chikago",
+      "Чикаго"
+     ],
+     "Toronto": [
+      "Toronto",
+      "Торонто"
+     ],
+     "Sydney": [
+      "Sidney",
+      "Сидней"
+     ],
+     "Melbourne": [
+      "Melburn",
+      "Мельбурн"
+     ],
+     "Brisbane": [
+      "Brisben",
+      "Брисбен"
+     ],
+     "Perth": [
+      "Pert",
+      "Перт"
+     ],
+     "Novosibirsk": [
+      "Novosibirsk",
+      "Новосибирск"
+     ],
+     "Auckland": [
+      "Oklend",
+      "Окленд"
+     ],
+     "Honolulu": [
+      "Gonolulu",
+      "Гонолулу"
+     ],
+     "Anchorage": [
+      "Ankorij",
+      "Анкоридж"
+     ],
+     "Yakutsk": [
+      "Yakutsk",
+      "Якутск"
+     ],
+     "Darwin": [
+      "Darvin",
+      "Дарвин"
+     ],
+     "Ushuaia": [
+      "Ushuaia",
+      "Ушуая"
+     ],
+     "Nuuk": [
+      "Nuuk",
+      "Нуук"
+     ]
+    },
+    "cities": {
+     "hot": [
+      "Perth",
+      35.621696928077334
+     ],
+     "cold": [
+      "Yakutsk",
+      -46.20842446441653
+     ]
+    },
+    "uzc": {
+     "n": 1,
+     "min": -8.21793865441126,
+     "max": 7.975440455691135,
+     "tash": [
+      -8.21793865441126,
+      7.975440455691135
+     ]
+    },
+    "regions": {
+     "na": {
+      "first": -4.115018234509554,
+      "last": -3.061197396834486,
+      "min": -6.710586338438337,
+      "max": -1.1747204912237217,
+      "mean": -3.943538702443072
+     },
+     "sa": {
+      "first": 24.833034805417768,
+      "last": 24.451748310295784,
+      "min": 21.126488349107735,
+      "max": 29.423880021257805,
+      "mean": 24.524405164080434
+     },
+     "eu": {
+      "first": 3.6004688415707005,
+      "last": 2.1602308794333576,
+      "min": 1.1573148711738488,
+      "max": 5.804840540111379,
+      "mean": 2.959275938143632
+     },
+     "af": {
+      "first": 20.720779785413818,
+      "last": 20.32234359377739,
+      "min": 17.140812683500506,
+      "max": 26.3308116510044,
+      "mean": 20.995896236121386
+     },
+     "as": {
+      "first": -4.781437938377694,
+      "last": -5.370311502354339,
+      "min": -7.668839133378525,
+      "max": -2.0441698869908156,
+      "mean": -4.797947938689902
+     },
+     "oc": {
+      "first": 28.64683116509912,
+      "last": 27.86398450462472,
+      "min": 21.796813682452775,
+      "max": 36.59324964598284,
+      "mean": 28.373214237967744
+     }
+    }
+   },
+   "caption": "🌡 <b>Dunyoda harorat katta o‘zgarmaydi</b>\n26-dekabr – 2-yanvar | 7 kunlik prognoz\n\nO‘rtacha eng sovuq hudud — Osiyo (−5°C), eng issiq hudud — Avstraliya va Okeaniya (+28°C).\n\n<blockquote>Eng issiq joy — Pert: <b>+36°C</b> gacha; eng sovuq joy — Yakutsk: <b>−46°C</b> gacha.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> Toshkentda harorat −8°C dan +8°C gacha.\n\n<b>Hududlar bo‘yicha:</b>\n• Yevropa — +1…+6°C\n• Shimoliy Amerika — −7…−1°C\n• Avstraliya va Okeaniya — +22…+37°C\n• Osiyo — −8…−2°C\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n🌡 <b>В мире температура существенно не изменится</b>\n26 декабря – 2 января | прогноз на 7 дней\n\nХолоднее всего в среднем — Азия (−5°C), теплее всего — Австралия и Океания (+28°C).\n\n<blockquote>Самое тёплое место — Перт: до <b>+36°C</b>; самое холодное — Якутск: до <b>−46°C</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в Ташкенте от −8 до +8 °C.\n\n<b>По регионам:</b>\n• Европа — +1…+6°C\n• Северная Америка — −7…−1°C\n• Австралия и Океания — +22…+37°C\n• Азия — −8…−2°C\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b>Dunyoda harorat katta o‘zgarmaydi</b>\n26-dekabr – 2-yanvar | 7 kunlik prognoz\n\nO‘rtacha eng sovuq hudud — Osiyo (−5°C), eng issiq hudud — Avstraliya va Okeaniya (+28°C).\n\n<blockquote>Eng issiq joy — Pert: <b>+36°C</b> gacha; eng sovuq joy — Yakutsk: <b>−46°C</b> gacha.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> Toshkentda harorat −8°C dan +8°C gacha.\n\n<b>Hududlar bo‘yicha:</b>\n• Yevropa — +1…+6°C\n• Shimoliy Amerika — −7…−1°C\n• Avstraliya va Okeaniya — +22…+37°C\n• Osiyo — −8…−2°C\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b>В мире температура существенно не изменится</b>\n26 декабря – 2 января | прогноз на 7 дней\n\nХолоднее всего в среднем — Азия (−5°C), теплее всего — Австралия и Океания (+28°C).\n\n<blockquote>Самое тёплое место — Перт: до <b>+36°C</b>; самое холодное — Якутск: до <b>−46°C</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в Ташкенте от −8 до +8 °C.\n\n<b>По регионам:</b>\n• Европа — +1…+6°C\n• Северная Америка — −7…−1°C\n• Австралия и Океания — +22…+37°C\n• Азия — −8…−2°C\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "7d",
+   "steps": 29,
+   "interpolated": 0,
+   "want": 29,
+   "step_h": 6,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-26T12:00Z",
+   "last": "2027-01-02T12:00Z",
+   "hours": 168,
+   "seconds": 32.0,
+   "frames": 960,
+   "run": "2026-12-26T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 13.5
+   }
+  },
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-26T12:00Z",
+    "last": "2027-01-02T06:00Z",
+    "cities": {
+     "wet": [
+      [
+       "Los Angeles",
+       129.8
+      ],
+      [
+       "Bogota",
+       60.8
+      ],
+      [
+       "Darwin",
+       58.1
+      ]
+     ]
+    },
+    "names": {
+     "Bogota": [
+      "Bogota",
+      "Богота"
+     ],
+     "Los Angeles": [
+      "Los Anjeles",
+      "Лос-Анджелес"
+     ],
+     "Darwin": [
+      "Darvin",
+      "Дарвин"
+     ]
+    },
+    "days": {
+     "2026-12-26": 1.2,
+     "2026-12-27": 2.1,
+     "2026-12-28": 2.1,
+     "2026-12-29": 1.9,
+     "2026-12-30": 2.1,
+     "2026-12-31": 2.3,
+     "2027-01-01": 2.3,
+     "2027-01-02": 1.0
+    },
+    "snow_share": 0.16,
+    "wettest": [
+     "2026-12-31",
+     2.3
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "7d",
+    "terr": "world",
+    "run": "2026-12-26T00:00Z",
+    "res": "0p25",
+    "first": "2026-12-26T06:00Z",
+    "last": "2027-01-02T06:00Z",
+    "n": 28,
+    "names": {
+     "Tokyo": [
+      "Tokio",
+      "Токио"
+     ],
+     "Mexico City": [
+      "Mexiko shahri",
+      "Мехико"
+     ],
+     "Buenos Aires": [
+      "Buenos Ayres",
+      "Буэнос-Айрес"
+     ],
+     "Cairo": [
+      "Qohira",
+      "Каир"
+     ],
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Lagos": [
+      "Lagos",
+      "Лагос"
+     ],
+     "Jakarta": [
+      "Jakarta",
+      "Джакарта"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Lima": [
+      "Lima",
+      "Лима"
+     ],
+     "Tehran": [
+      "Tehron",
+      "Тегеран"
+     ],
+     "Kinshasa": [
+      "Kinshasa",
+      "Киншаса"
+     ],
+     "Bogota": [
+      "Bogota",
+      "Богота"
+     ],
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Santiago": [
+      "Santiyago",
+      "Сантьяго"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Riyadh": [
+      "Ar-Riyod",
+      "Эр-Рияд"
+     ],
+     "Johannesburg": [
+      "Yoxannesburg",
+      "Йоханнесбург"
+     ],
+     "Algiers": [
+      "Jazoir",
+      "Алжир"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Cape Town": [
+      "Keyptaun",
+      "Кейптаун"
+     ],
+     "Addis Ababa": [
+      "Addis-Abeba",
+      "Аддис-Абеба"
+     ],
+     "Nairobi": [
+      "Nayrobi",
+      "Найроби"
+     ],
+     "Dakar": [
+      "Dakar",
+      "Дакар"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ],
+     "Wellington": [
+      "Vellington",
+      "Веллингтон"
+     ],
+     "Canberra": [
+      "Kanberra",
+      "Канберра"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ],
+     "New York": [
+      "New York shahri",
+      "Нью-Йорк"
+     ],
+     "São Paulo": [
+      "San Paulu",
+      "Сан-Паулу"
+     ],
+     "Delhi": [
+      "Dehli",
+      "Дели"
+     ],
+     "Los Angeles": [
+      "Los Anjeles",
+      "Лос-Анджелес"
+     ],
+     "Chicago": [
+      "Chikago",
+      "Чикаго"
+     ],
+     "Toronto": [
+      "Toronto",
+      "Торонто"
+     ],
+     "Sydney": [
+      "Sidney",
+      "Сидней"
+     ],
+     "Melbourne": [
+      "Melburn",
+      "Мельбурн"
+     ],
+     "Brisbane": [
+      "Brisben",
+      "Брисбен"
+     ],
+     "Perth": [
+      "Pert",
+      "Перт"
+     ],
+     "Novosibirsk": [
+      "Novosibirsk",
+      "Новосибирск"
+     ],
+     "Auckland": [
+      "Oklend",
+      "Окленд"
+     ],
+     "Honolulu": [
+      "Gonolulu",
+      "Гонолулу"
+     ],
+     "Anchorage": [
+      "Ankorij",
+      "Анкоридж"
+     ],
+     "Yakutsk": [
+      "Yakutsk",
+      "Якутск"
+     ],
+     "Darwin": [
+      "Darvin",
+      "Дарвин"
+     ],
+     "Ushuaia": [
+      "Ushuaia",
+      "Ушуая"
+     ],
+     "Nuuk": [
+      "Nuuk",
+      "Нуук"
+     ]
+    },
+    "cities": {
+     "wet": [
+      [
+       "Los Angeles",
+       129.7507114189803
+      ],
+      [
+       "Bogota",
+       60.76604105464614
+      ],
+      [
+       "Darwin",
+       58.12094841111346
+      ]
+     ]
+    },
+    "uzc": {
+     "n": 1,
+     "max": 0.05890751917582448,
+     "where": "Tashkent",
+     "wet": 0
+    },
+    "regions": {
+     "na": {
+      "sum": 11.822858716877507
+     },
+     "sa": {
+      "sum": 43.68572565423607
+     },
+     "eu": {
+      "sum": 17.389833797228977
+     },
+     "af": {
+      "sum": 13.157502840466424
+     },
+     "as": {
+      "sum": 5.314395432453903
+     },
+     "oc": {
+      "sum": 10.21259905065193
+     }
+    }
+   },
+   "caption": "🌧 <b>Eng ko‘p yog‘ingarchilik Janubiy Amerikada kutilmoqda</b>\n26-dekabr – 2-yanvar | 7 kunlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Los Anjeles — <b>130 mm</b>, Bogota — <b>61 mm</b>, Darvin — <b>58 mm</b>.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida sezilarli yog‘in kutilmaydi.\n\n<b>Hududlar bo‘yicha:</b>\n• Janubiy Amerika — 44 mm\n• Yevropa — 17 mm\n• Afrika — 13 mm\n• Shimoliy Amerika — 12 mm\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n🌧 <b>Больше всего осадков ожидается в Южной Америке</b>\n26 декабря – 2 января | прогноз на 7 дней\n\n<blockquote>Больше всего осадков за неделю: Лос-Анджелес — <b>130 мм</b>, Богота — <b>61 мм</b>, Дарвин — <b>58 мм</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> заметных осадков за неделю не ожидается.\n\n<b>По регионам:</b>\n• Южная Америка — 44 мм\n• Европа — 17 мм\n• Африка — 13 мм\n• Северная Америка — 12 мм\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Eng ko‘p yog‘ingarchilik Janubiy Amerikada kutilmoqda</b>\n26-dekabr – 2-yanvar | 7 kunlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Los Anjeles — <b>130 mm</b>, Bogota — <b>61 mm</b>, Darvin — <b>58 mm</b>.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida sezilarli yog‘in kutilmaydi.\n\n<b>Hududlar bo‘yicha:</b>\n• Janubiy Amerika — 44 mm\n• Yevropa — 17 mm\n• Afrika — 13 mm\n• Shimoliy Amerika — 12 mm\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Больше всего осадков ожидается в Южной Америке</b>\n26 декабря – 2 января | прогноз на 7 дней\n\n<blockquote>Больше всего осадков за неделю: Лос-Анджелес — <b>130 мм</b>, Богота — <b>61 мм</b>, Дарвин — <b>58 мм</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> заметных осадков за неделю не ожидается.\n\n<b>По регионам:</b>\n• Южная Америка — 44 мм\n• Европа — 17 мм\n• Африка — 13 мм\n• Северная Америка — 12 мм\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "7d",
+   "steps": 28,
+   "interpolated": 0,
+   "want": 28,
+   "step_h": 6,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-26T12:00Z",
+   "last": "2027-01-02T06:00Z",
+   "hours": 168,
+   "seconds": 32.0,
+   "frames": 960,
+   "run": "2026-12-26T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 14.2
+   }
+  },
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2026-12-26T12:00Z",
+    "last": "2027-01-02T12:00Z",
+    "cities": {
+     "clear": "Mexico City",
+     "dull": "Moscow"
+    },
+    "names": {
+     "Mexico City": [
+      "Mexiko shahri",
+      "Мехико"
+     ],
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ]
+    },
+    "days": {
+     "2026-12-26": 52,
+     "2026-12-27": 53,
+     "2026-12-28": 52,
+     "2026-12-29": 55,
+     "2026-12-30": 56,
+     "2026-12-31": 54,
+     "2027-01-01": 53,
+     "2027-01-02": 55
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "7d",
+    "terr": "world",
+    "run": "2026-12-26T00:00Z",
+    "res": "0p25",
+    "first": "2026-12-26T12:00Z",
+    "last": "2027-01-02T12:00Z",
+    "n": 29,
+    "names": {
+     "Tokyo": [
+      "Tokio",
+      "Токио"
+     ],
+     "Mexico City": [
+      "Mexiko shahri",
+      "Мехико"
+     ],
+     "Buenos Aires": [
+      "Buenos Ayres",
+      "Буэнос-Айрес"
+     ],
+     "Cairo": [
+      "Qohira",
+      "Каир"
+     ],
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Lagos": [
+      "Lagos",
+      "Лагос"
+     ],
+     "Jakarta": [
+      "Jakarta",
+      "Джакарта"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Lima": [
+      "Lima",
+      "Лима"
+     ],
+     "Tehran": [
+      "Tehron",
+      "Тегеран"
+     ],
+     "Kinshasa": [
+      "Kinshasa",
+      "Киншаса"
+     ],
+     "Bogota": [
+      "Bogota",
+      "Богота"
+     ],
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Santiago": [
+      "Santiyago",
+      "Сантьяго"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Riyadh": [
+      "Ar-Riyod",
+      "Эр-Рияд"
+     ],
+     "Johannesburg": [
+      "Yoxannesburg",
+      "Йоханнесбург"
+     ],
+     "Algiers": [
+      "Jazoir",
+      "Алжир"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Cape Town": [
+      "Keyptaun",
+      "Кейптаун"
+     ],
+     "Addis Ababa": [
+      "Addis-Abeba",
+      "Аддис-Абеба"
+     ],
+     "Nairobi": [
+      "Nayrobi",
+      "Найроби"
+     ],
+     "Dakar": [
+      "Dakar",
+      "Дакар"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ],
+     "Wellington": [
+      "Vellington",
+      "Веллингтон"
+     ],
+     "Canberra": [
+      "Kanberra",
+      "Канберра"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ],
+     "New York": [
+      "New York shahri",
+      "Нью-Йорк"
+     ],
+     "São Paulo": [
+      "San Paulu",
+      "Сан-Паулу"
+     ],
+     "Delhi": [
+      "Dehli",
+      "Дели"
+     ],
+     "Los Angeles": [
+      "Los Anjeles",
+      "Лос-Анджелес"
+     ],
+     "Chicago": [
+      "Chikago",
+      "Чикаго"
+     ],
+     "Toronto": [
+      "Toronto",
+      "Торонто"
+     ],
+     "Sydney": [
+      "Sidney",
+      "Сидней"
+     ],
+     "Melbourne": [
+      "Melburn",
+      "Мельбурн"
+     ],
+     "Brisbane": [
+      "Brisben",
+      "Брисбен"
+     ],
+     "Perth": [
+      "Pert",
+      "Перт"
+     ],
+     "Novosibirsk": [
+      "Novosibirsk",
+      "Новосибирск"
+     ],
+     "Auckland": [
+      "Oklend",
+      "Окленд"
+     ],
+     "Honolulu": [
+      "Gonolulu",
+      "Гонолулу"
+     ],
+     "Anchorage": [
+      "Ankorij",
+      "Анкоридж"
+     ],
+     "Yakutsk": [
+      "Yakutsk",
+      "Якутск"
+     ],
+     "Darwin": [
+      "Darvin",
+      "Дарвин"
+     ],
+     "Ushuaia": [
+      "Ushuaia",
+      "Ушуая"
+     ],
+     "Nuuk": [
+      "Nuuk",
+      "Нуук"
+     ]
+    },
+    "cities": {
+     "clear": [
+      "Mexico City",
+      7.9895330079120015
+     ],
+     "dull": [
+      "Moscow",
+      98.75575655430548
+     ]
+    },
+    "uzc": {
+     "n": 1,
+     "mean": 48.217034833410004
+    },
+    "regions": {
+     "na": {
+      "first": 57.420693098138514,
+      "last": 67.61871737338694,
+      "min": 52.56135078323539,
+      "max": 71.07329140997152,
+      "mean": 60.98245715068953
+     },
+     "sa": {
+      "first": 55.936241017675144,
+      "last": 68.33718682789727,
+      "min": 50.92948443396055,
+      "max": 74.51804510138167,
+      "mean": 63.850458754184665
+     },
+     "eu": {
+      "first": 76.91416181218446,
+      "last": 81.10517445288032,
+      "min": 71.32861106523345,
+      "max": 88.48765116244044,
+      "mean": 78.6878054796078
+     },
+     "af": {
+      "first": 44.90618248565259,
+      "last": 44.4236913353803,
+      "min": 38.86777004085103,
+      "max": 51.33430593660127,
+      "mean": 44.707713619693315
+     },
+     "as": {
+      "first": 54.12589662995064,
+      "last": 47.92264733224919,
+      "min": 45.74267754466212,
+      "max": 60.42228752399194,
+      "mean": 52.99039792721784
+     },
+     "oc": {
+      "first": 23.07591360572196,
+      "last": 26.717718072537032,
+      "min": 19.67627235897959,
+      "max": 36.25250535908176,
+      "mean": 25.742677521924634
+     }
+    }
+   },
+   "caption": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n26-dekabr – 2-yanvar | 7 kunlik prognoz\n\n<blockquote>Eng ochiq havo — Mexiko shahri (o‘rtacha <b>8%</b>), eng bulutli — Moskva (<b>99%</b>).</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida o‘zgaruvchan bulutli (o‘rtacha 48 %).\n\n<b>Hududlar bo‘yicha:</b>\n• Avstraliya va Okeaniya — 26%\n• Afrika — 45%\n• Osiyo — 53%\n• Shimoliy Amerika — 61%\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n☁️ <b>Во многих регионах переменная облачность</b>\n26 декабря – 2 января | прогноз на 7 дней\n\n<blockquote>Яснее всего — Мехико (в среднем <b>8%</b>), облачнее всего — Москва (<b>99%</b>).</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в течение недели переменная облачность (в среднем 48 %).\n\n<b>По регионам:</b>\n• Австралия и Океания — 26%\n• Африка — 45%\n• Азия — 53%\n• Северная Америка — 61%\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n26-dekabr – 2-yanvar | 7 kunlik prognoz\n\n<blockquote>Eng ochiq havo — Mexiko shahri (o‘rtacha <b>8%</b>), eng bulutli — Moskva (<b>99%</b>).</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida o‘zgaruvchan bulutli (o‘rtacha 48 %).\n\n<b>Hududlar bo‘yicha:</b>\n• Avstraliya va Okeaniya — 26%\n• Afrika — 45%\n• Osiyo — 53%\n• Shimoliy Amerika — 61%\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Во многих регионах переменная облачность</b>\n26 декабря – 2 января | прогноз на 7 дней\n\n<blockquote>Яснее всего — Мехико (в среднем <b>8%</b>), облачнее всего — Москва (<b>99%</b>).</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в течение недели переменная облачность (в среднем 48 %).\n\n<b>По регионам:</b>\n• Австралия и Океания — 26%\n• Африка — 45%\n• Азия — 53%\n• Северная Америка — 61%\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "7d",
+   "steps": 29,
+   "interpolated": 0,
+   "want": 29,
+   "step_h": 6,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-26T12:00Z",
+   "last": "2027-01-02T12:00Z",
+   "hours": 168,
+   "seconds": 32.0,
+   "frames": 960,
+   "run": "2026-12-26T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 17.0
+   }
+  }
+ ],
+ "report": [
+  "world temp 7d: ✓",
+  "world precip 7d: ✓",
+  "world cloud 7d: ✓"
+ ]
+}
