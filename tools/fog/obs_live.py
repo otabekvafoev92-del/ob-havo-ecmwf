@@ -257,9 +257,6 @@ def main():
     print('film', mp4, round(nfr / FPS, 1), 's'); print(cap['uz']); print(cap['ru'])
 
 
-if __name__ == '__main__':
-    main()
-
 
 # ── the «live phenomena» look (the owner, 26.12.2026 12:06): no words on the map — falling snow and drifting fog in the observation zones ──
 def cine(out, L, times, loc, pts, last_seen, cap):
@@ -328,3 +325,7 @@ def cine(out, L, times, loc, pts, last_seen, cap):
     pr.stdin.close(); pr.wait()
     if pr.returncode == 0: tmp.rename(mp4)
     return round(len(seq) / FPS, 1)
+
+
+if __name__ == '__main__':
+    main()
