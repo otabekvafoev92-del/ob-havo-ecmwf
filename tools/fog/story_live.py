@@ -30,6 +30,7 @@ GOLD = hexc('#E8B84B')
 COL = {'snow': hexc('#B9A6FF'), 'fog': hexc('#EDE6D8'), 'mist': hexc('#A9B6C3'), 'frz': hexc('#FF6B6B')}
 WORD = {'uz': {'snow': 'Qor', 'fog': 'Tuman', 'mist': 'G‘ubor', 'frz': 'Muzli yomg‘ir'}, 'ru': {'snow': 'Снег', 'fog': 'Туман', 'mist': 'Дымка', 'frz': 'Ледяной дождь'}}
 RANK = {'frz': 0, 'fog': 1, 'snow': 2, 'mist': 3}
+MOUNTAIN = {'38818', '38816'}   # Akrabat, Minchukur: high stations (their «fog» is the cloud on the mountain)
 
 
 def rgba(draw, w, h):
@@ -322,9 +323,14 @@ def main():
     # what is observed now, per region: the worst phenomenon, its point, the visibility
     regs = {}
     seen = []
+    # the freshest word wins: a region whose airport reported in this half hour does not take an older (≥ 90 min) station report
+    fresh_regions = {Bm.region_of(p['lon'], p['lat']) for p in pts if p['src'] == 'METAR' and not p.get('neigh') and OL.frame_obs(p, now)}
     for p in pts:
         o = OL.frame_obs(p, now)
         if not o or not o['cls']: continue
+        if p['src'] == 'SYNOP' and FN.P_(o['time']) < now - dt.timedelta(minutes=90) and Bm.region_of(p['lon'], p['lat']) in fresh_regions: continue
+        if p['id'] in MOUNTAIN and set(o['cls']) <= {'fog', 'fogd', 'mist'}:   # a high station in fog = in the cloud on the mountain, not fog in the valley
+            seen.append((p, dict(o, cls=[], mountain=True))); continue
         seen.append((p, o)); g = sorted({OL.GRP[k] for k in o['cls']}, key=RANK.get)[0]
         ri = None if p.get('neigh') else Bm.region_of(p['lon'], p['lat'])
         if p.get('neigh'):   # a neighbour's city: a disc of ~35 km around its airport, named after the city
@@ -419,7 +425,7 @@ def main():
             # the shades top and bottom (the text sits on them)
             if f == 0:
                 gr = np.zeros((SH, SW), np.float32); yv = np.arange(SH)[:, None]
-                gr[:] = np.clip((520 - yv) / 520, 0, 1) * 0.85 + np.clip((yv - (SH - 420)) / 420, 0, 1) * 0.85
+                gr[:] = np.clip((520 - yv) / 520, 0, 1) * 0.92 + np.clip((yv - (SH - 420)) / 420, 0, 1) * 0.88
             veil(im, gr, SEA)
             al = min(1.0, max(0.0, (j - FPS * 1.2) / (FPS * 0.5))) if si > 0 else min(1.0, j / (FPS * 0.6))
             if al > 0:
@@ -447,7 +453,7 @@ def main():
             NAR.append((t0 + 1.4, f"{loc6(nm)} {verb}{extra}."))
         t0 += secs
     json.dump(dict(now=f'{now:%Y-%m-%dT%H:%MZ}', seconds=round(f / FPS, 1), regions={Bm.reg[ri]['name']['uz']: dict(g=r['g'], all=r['all'], point=r['p']['uz'], vis=r['o'].get('vis'), time=r['o']['time'])
-                                                                                       for ri, r in regs.items()}, order=[Bm.reg[ri]['name']['uz'] for ri in order], caption_one=cap, narration=[dict(t=round(t_, 2), text=x) for t_, x in NAR]),
+                                                                                       for ri, r in regs.items()}, order=[Bm.reg[ri]['name']['uz'] for ri in order], made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), onset=[Bm.reg[ri]['name']['uz'] for ri, r in regs.items() if r.get('onset') and r['g'] != 'mist'], caption_one=cap, narration=[dict(t=round(t_, 2), text=x) for t_, x in NAR]),
               open(out / 'story.json', 'w'), ensure_ascii=False, indent=1)
     print('story', mp4, round(f / FPS, 1), 's', [Bm.reg[ri]['name']['uz'] for ri in order])
 
