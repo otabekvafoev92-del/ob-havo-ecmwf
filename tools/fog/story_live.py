@@ -204,7 +204,7 @@ def city_weather(pts, now, loc):
             if best is None or key < best[0]: best = (key, p, o)
         if not best: continue
         _, p, o = best; g = {OL.GRP[c] for c in o['cls']}
-        kind = 'snow' if 'snow' in g else 'frz' if 'frz' in g else 'fog' if 'fog' in g else 'mist' if 'mist' in g else \
+        kind = 'snow' if 'snow' in g else 'frz' if 'frz' in g else 'fog' if 'fog' in g else ('mist_n' if night else 'mist') if 'mist' in g else \
             None if o.get('n8') is None else ('moon' if night else 'sun') if o['n8'] <= 2 else ('partly_n' if night else 'partly') if o['n8'] <= 5 else 'cloud'
         out.append(dict(k=k, lon=lo, lat=la, uz=uz, ru=ru, kind=kind, temp=o.get('temp')))
     return out
@@ -224,7 +224,7 @@ def icon(c, kind, x, y, s=30):
             a = i * math.pi / 4; c.move_to(sx + math.cos(a) * 0.42 * s, sy + math.sin(a) * 0.42 * s); c.line_to(sx + math.cos(a) * 0.62 * s, sy + math.sin(a) * 0.62 * s)
         c.set_line_width(0.09 * s); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
         c.new_path(); c.arc(sx, sy, 0.32 * s, 0, 6.283); c.fill()
-    if kind in ('moon', 'partly_n'):
+    if kind in ('moon', 'partly_n', 'mist_n'):
         mx, my = (x - 0.25 * s, y - 0.25 * s) if kind == 'partly_n' else (x, y)
         c.new_path(); c.arc(mx, my, 0.40 * s, 0, 6.283); c.set_source_rgb(0.98, 0.93, 0.70); c.fill()
         c.new_path(); c.arc(mx + 0.18 * s, my - 0.12 * s, 0.34 * s, 0, 6.283); c.set_source_rgb(0.10, 0.14, 0.22); c.fill()
@@ -241,9 +241,9 @@ def icon(c, kind, x, y, s=30):
         c.set_source_rgb(1.0, 0.45, 0.45)
         for fx in (-0.3, 0.0, 0.3): c.move_to(x + fx * s, y + 0.38 * s); c.line_to(x + fx * s - 0.08 * s, y + 0.62 * s)
         c.set_line_width(0.07 * s); c.stroke()
-    if kind in ('fog', 'mist'):
-        c.set_source_rgb(0.90, 0.92, 0.95) if kind == 'fog' else c.set_source_rgba(0.90, 0.92, 0.95, 0.85)
-        for i, w in enumerate((0.9, 0.7, 0.9)): yy = y + (0.05 if kind == 'mist' else -0.25) * s + i * 0.24 * s; c.move_to(x - w / 2 * s, yy); c.line_to(x + w / 2 * s, yy)
+    if kind in ('fog', 'mist', 'mist_n'):
+        c.set_source_rgb(0.90, 0.92, 0.95) if kind == 'fog' else c.set_source_rgba(0.80, 0.84, 0.90, 0.95)
+        for i, w in enumerate((0.9, 0.7, 0.9)): yy = y + (0.05 if kind in ('mist', 'mist_n') else -0.25) * s + i * 0.24 * s; c.move_to(x - w / 2 * s, yy); c.line_to(x + w / 2 * s, yy)
         c.set_line_width(0.10 * s); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
 
 
@@ -314,10 +314,10 @@ def real_weather(im, items, tt):
             T = _CT['tex']; n1 = T[:, s1:s1 + SW]; n2 = T[::-1, SW - s2:2 * SW - s2]
             veil(im, np.clip(soft * (0.30 + 0.38 * n1 + 0.32 * n2) * 0.95 * k_, 0, 0.90), (0.90, 0.91, 0.92))
         if 'snow' in allg:
-            w = int(np.clip(size * 0.78, 220, 640)); h = int(w * 0.42)
+            w = int(np.clip(size * 1.1, 400, 720)); h = int(w * 0.45)
             n, env = cloud_tex(ri, w, h); sh = int(tt * 10) % w
             nn = n[:, sh:sh + w]; dens = np.clip(env * 1.3 - 0.15, 0, 1) * np.clip(0.35 + 0.9 * nn, 0, 1.3)
-            dens = np.clip((dens[:, :w] - 0.25) * 1.6, 0, 1)
+            dens = np.clip((dens[:, :w] - 0.12) * 2.1, 0, 1)
             x0, y0 = int(cx - w / 2), int(cy - size * 0.58 - h / 2); yb = int(cy + size * 0.02)
             # the cloud's shadow on the ground
             gx0, gy0 = int(cx - w * 0.45), int(cy - h * 0.10)
@@ -326,7 +326,7 @@ def real_weather(im, items, tt):
             # the snow: from the cloud base to the ground, three depths
             rng = np.random.default_rng(ri); lay = np.zeros((SH, SW), np.float32)
             base = y0 + int(h * 0.62); D = max(80, yb - base)
-            for n_, sz, al, sp in ((520, 1, 0.65, 0.22), (200, 2, 0.85, 0.32), (50, 4, 0.95, 0.45)):
+            for n_, sz, al, sp in ((int(w * 1.6), 1, 0.7, 0.22), (int(w * 0.6), 2, 0.9, 0.32), (int(w * 0.15), 4, 0.97, 0.45)):
                 px_ = rng.random(n_); ph_ = rng.random(n_); vv = sp + rng.random(n_) * 0.1
                 q = (ph_ + tt * vv) % 1.0; X = (x0 + w * (0.12 + 0.76 * px_) + 9 * np.sin(tt * 1.3 + ph_ * 9)).astype(int); Y = (base + q * D).astype(int)
                 ok = (X > 0) & (X < SW) & (Y > 0) & (Y < SH); a_ = np.minimum(1, q * 5) * np.minimum(1, (1 - q) * 4) * al
@@ -408,7 +408,7 @@ def main():
         o_ = OL.frame_obs(p, now)
         if not o_ or (o_.get('temp') is None and o_.get('n8') is None): continue
         g_ = {OL.GRP[k] for k in o_['cls']}; night = loc.hour < 7 or loc.hour >= 18
-        kind = 'snow' if 'snow' in g_ else 'frz' if 'frz' in g_ else 'fog' if 'fog' in g_ else 'mist' if 'mist' in g_ else None if o_.get('n8') is None else \
+        kind = 'snow' if 'snow' in g_ else 'frz' if 'frz' in g_ else 'fog' if 'fog' in g_ else ('mist_n' if night else 'mist') if 'mist' in g_ else None if o_.get('n8') is None else \
             ('moon' if night else 'sun') if o_['n8'] <= 2 else ('partly_n' if night else 'partly') if o_['n8'] <= 5 else 'cloud'
         CW.append(dict(k=p['id'], lon=p['lon'], lat=p['lat'], uz=p['uz'], ru=p['ru'], kind=kind, temp=o_.get('temp')))
     for w in CW: w['bx'], w['by'] = (float(v) for v in Bm.pxk(w['lon'], w['lat']))
@@ -423,7 +423,7 @@ def main():
         if lit is None:
             nsnow = sum(1 for ri in regs if 'snow' in regs[ri]['all']); nfog = sum(1 for ri in regs if 'fog' in regs[ri]['all'])
             mid = ('Qor va tuman' if L == 'uz' else 'Снег и туман') if (nsnow and nfog) else WORD[L]['snow'] if nsnow else WORD[L]['fog'] if nfog else ('Qor va tuman yo‘q' if L == 'uz' else 'Снега и тумана нет')
-            line = (f"{nsnow + nfog} ta viloyatda kuzatilmoqda" if L == 'uz' else f"наблюдается в {nsnow + nfog} регионах") if (nsnow or nfog) else ''
+            line = (f"{nsnow + nfog} ta hududda kuzatilmoqda" if L == 'uz' else f"наблюдается в {nsnow + nfog} местах") if (nsnow or nfog) else ''
             cards[si] = card(L, dstr, ('Hozir' if L == 'uz' else 'Сейчас'), mid, line, GOLD)
         elif lit == 'all':
             cards[si] = card(L, dstr, ('Batafsil — postda' if L == 'uz' else 'Подробно — в посте'), 'osmon ob-havo', ('Kuzatuv ma’lumotlari asosida' if L == 'uz' else 'По данным наблюдений'), GOLD)
@@ -451,6 +451,7 @@ def main():
             Hm = homography(cx, cy, z)
             im = cv2.warpPerspective(Bm.im, Hm, (SW, SH), flags=cv2.INTER_LINEAR, borderValue=(int(SEA[2] * 255), int(SEA[1] * 255), int(SEA[0] * 255)))
             im = np.ascontiguousarray(im)
+            if loc.hour >= 18 or loc.hour < 7: im[:] = (im.astype(np.float32) * np.array([0.62, 0.66, 0.78])).astype(np.uint8)   # the night: the map in the dusk
             Hh = Hm @ np.diag([2.0, 2.0, 1.0])                     # the half-size masks
             lits = list(regs) if lit == 'all' else ([lit] if lit is not None else [])
             tt = f / FPS; ov_ = []
