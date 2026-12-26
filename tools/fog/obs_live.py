@@ -199,7 +199,7 @@ def caption(L, last, seen_now, since, first=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--hours', type=int, default=6); ap.add_argument('--stills', action='store_true'); ap.add_argument('--lang', default='uz')
+    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--hours', type=int, default=6); ap.add_argument('--stills', action='store_true'); ap.add_argument('--lang', default='uz'); ap.add_argument('--style', default='cine')
     a = ap.parse_args(); out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True); L = a.lang
     utc, pts = collect(a.hours)
     lastm = max((P_(o['time']) for p in pts if p['src'] == 'METAR' for o in p['rep']), default=utc)
@@ -220,6 +220,8 @@ def main():
                 now_keys.add((p['id'], g)); since.setdefault((p['id'], g), loc[i])   # since when THIS phenomenon is reported here
         for key in list(since):
             if key not in now_keys: since.pop(key)   # the episode ended: «since» starts again
+        last_seen = seen
+        if a.style == 'cine': continue
         im = base.copy(); paint(im, masks); FN.straight(im, ov); FN.over(im, chips(L, M, seen, occ)); FN.over(im, ft)
         sub = ('Aeroportlar (METAR, har 30 daqiqa) · O‘zgidromet stansiyalari (SYNOP)' if L == 'uz' else 'Аэропорты (METAR, каждые 30 мин) · станции Узгидромета (SYNOP)')
         FN.over(im, header(L, loc[i], sub))
@@ -230,6 +232,12 @@ def main():
             import cv2; cv2.imwrite(str(out / f'still_{loc[i]:%H%M}.png'), im[..., ::-1])
         last_seen = seen
     cap = {Lc: caption(Lc, loc[-1], last_seen, since, loc[0]) for Lc in ('uz', 'ru')}
+    if a.style == 'cine':
+        secs = cine(out, L, times, loc, pts, last_seen, cap)
+        json.dump(dict(made=utc.strftime('%Y-%m-%dT%H:%MZ'), last=f'{end:%Y-%m-%dT%H:%MZ}', seconds=secs, caption_one=cap,
+                       now=[dict(id=p_['id'], name=p_['uz'], cls=o['cls'], vis=o.get('vis'), wx=o.get('wx')) for p_, o in last_seen], points=pts),
+                  open(out / 'obs_live.json', 'w'), ensure_ascii=False, indent=1)
+        print('film', secs, 's'); print(cap['uz']); return
     hold, fade, endhold = 1.4, 0.35, 3.0
     mp4 = out / f'obs_live_{L}.mp4'; tmp = out / f'.obs_live_{L}.tmp.mp4'
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
@@ -251,3 +259,72 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+# ── the «live phenomena» look (the owner, 26.12.2026 12:06): no words on the map — falling snow and drifting fog in the observation zones ──
+def cine(out, L, times, loc, pts, last_seen, cap):
+    import cv2
+    import fog_cine as FC
+    M = R.Map(); NM = FC.Night(M)
+    cam = FC.Cam(W / 2, H / 2, 1.0)                     # the map's own pixels: the zones line up
+    base = NM.draw(cam, L); FC.add_white(base, FC.vignette(), (2, 6, 12))
+    P = [p for p in pts if 55.8 <= p['lon'] <= 73.3 and 37.0 <= p['lat'] <= 45.7]
+    Z = [zones(M, P, t)[0] for t in times]
+    grp = lambda m: dict(snow=np.maximum.reduce([m['snow1'] * 0.45, m['snow2'] * 0.75, m['snow3'], m['mix'] * 0.75]), fog=np.maximum(m['fog'] * 0.8, m['fogd']),
+                         mist=m['mist'] * 0.55, frz=m['frz'])
+    G = [grp(m) for m in Z]
+    tex = FC.noise(W * 2, H, 21).astype(np.float32)
+    rng = np.random.default_rng(5); NP = 26000
+    px, py = rng.random(NP) * W, rng.random(NP) * H; vy = 40 + rng.random(NP) * 70; ph = rng.random(NP) * 6.28; thr = rng.random(NP); big = rng.random(NP) < 0.25
+    def legend(c):
+        text = R._ctx_text(c); x, y = W - 560, H - 190
+        FC.A.rrect(c, x, y, 520, 64, 14); c.set_source_rgba(0.04, 0.09, 0.16, 0.72); c.fill()
+        for i, (lab, col) in enumerate([(('qor' if L == 'uz' else 'снег'), (0.85, 0.78, 1.0)), (('tuman' if L == 'uz' else 'туман'), (0.93, 0.95, 0.98)),
+                                        (('g‘ubor' if L == 'uz' else 'дымка'), (0.70, 0.76, 0.84)), (('muzli yomg‘ir' if L == 'uz' else 'ледяной дождь'), (1.0, 0.45, 0.45))]):
+            xx = x + 22 + i * 125; c.new_path(); c.arc(xx + 8, y + 32, 8, 0, 6.283); c.set_source_rgb(*col); c.fill(); text(lab, xx + 24, y + 38, 15, (1, 1, 1), True)
+    leg = FC.rgba_of(legend)
+    sub = ('Aeroportlar va O‘zgidromet stansiyalari kuzatuvi · har 30 daqiqa' if L == 'uz' else 'Наблюдения аэропортов и станций Узгидромета · каждые 30 минут')
+    def tl(k_):   # the time line −6 h … now
+        def d(c):
+            text = R._ctx_text(c); x0, x1, y = 120, W - 640, H - 70; n = len(times) - 1
+            FC.A.rrect(c, x0 - 40, y - 46, x1 - x0 + 80, 82, 16); c.set_source_rgba(0.04, 0.09, 0.16, 0.65); c.fill()
+            xs = lambda q: x0 + q / max(1, n) * (x1 - x0)
+            c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(4); c.set_source_rgba(1, 1, 1, 0.25); c.move_to(x0, y); c.line_to(x1, y); c.stroke()
+            c.set_source_rgba(0.85, 0.78, 1.0, 0.95); c.move_to(x0, y); c.line_to(xs(k_), y); c.stroke()
+            for q, t in enumerate(loc):
+                if t.minute == 0: c.set_source_rgba(1, 1, 1, 0.6); c.rectangle(xs(q) - 1, y - 6, 2, 12); c.fill(); text(f'{t:%H:%M}', xs(q), y + 26, 13, (0.75, 0.82, 0.90), True, 'c')
+            c.new_path(); c.arc(xs(k_), y, 9, 0, 6.283); c.set_source_rgb(1, 1, 1); c.fill()
+        return FC.rgba_of(d)
+    hold, fade, endhold = 1.6, 0.5, 3.0
+    seq = []
+    for i in range(len(times)):
+        seq += [(i, i, 0.0)] * int((endhold if i == len(times) - 1 else hold) * FPS)
+        if i < len(times) - 1: nf = int(fade * FPS); seq += [(i, i + 1, (j + 1) / (nf + 1)) for j in range(nf)]
+    mp4 = out / f'obs_live_{L}.mp4'; tmp = out / f'.obs_live_{L}.tmp.mp4'
+    pr = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
+                           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(tmp)], stdin=subprocess.PIPE)
+    titles = {}; tls = {}
+    for f, (a, b, q) in enumerate(seq):
+        tt = f / FPS; g = {k: G[a][k] * (1 - q) + G[b][k] * q for k in G[a]} if q else G[a]
+        im = base.copy()
+        sh = int(tt * 22) % W; T_ = tex[:, sh:sh + W]                                 # the mist drifts east
+        fogA = np.clip(g['fog'] * (0.35 + 0.75 * T_) + g['mist'] * (0.15 + 0.45 * T_), 0, 0.9)
+        FC.add_white(im, fogA, (232, 238, 246))
+        if g['frz'].max() > 0: FC.add_white(im, g['frz'] * 0.45, (230, 90, 90))
+        # the snow: flakes fall where it snows, more where it snows harder
+        yy = (py + vy * tt) % H; xx = (px + 12 * np.sin(ph + tt * 1.3)) % W; ix, iy = xx.astype(int), yy.astype(int)
+        on = g['snow'][iy, ix] > thr * 0.95 + 0.05
+        if on.any():
+            lay = np.zeros((H, W), np.float32); lay[iy[on & ~big], ix[on & ~big]] = 1.0; lay[iy[on & big], ix[on & big]] = 1.0
+            lay = cv2.dilate(lay, np.ones((2, 2), np.uint8)); lb = np.zeros((H, W), np.float32); lb[iy[on & big], ix[on & big]] = 1.0
+            lay = np.maximum(cv2.GaussianBlur(lay, (0, 0), 0.8) * 1.6, cv2.GaussianBlur(cv2.dilate(lb, np.ones((4, 4), np.uint8)), (0, 0), 1.2) * 1.4)
+            FC.add_white(im, np.clip(lay, 0, 0.95), (245, 240, 255))
+            FC.add_white(im, np.clip(g['snow'] * 0.22, 0, 0.25), (150, 120, 220))   # a faint violet glow of the snow zone
+        k_ = a if q < 0.5 else b
+        if k_ not in titles: titles[k_] = FC.title_card(L, loc[k_], 'fact', sub); tls[k_] = tl(k_)
+        FC.over(im, titles[k_]); FC.over(im, tls[k_]); FC.over(im, leg)
+        pr.stdin.write(im.tobytes())
+        if f in (0, len(seq) - 1): cv2.imwrite(str(out / f'cine_{f}.png'), im[..., ::-1])
+    pr.stdin.close(); pr.wait()
+    if pr.returncode == 0: tmp.rename(mp4)
+    return round(len(seq) / FPS, 1)
