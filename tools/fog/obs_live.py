@@ -28,6 +28,7 @@ WX = re.compile(r'^(?:[-+]|VC)?(?:MI|BC|PR|DR|BL|SH|TS|FZ)?(?:DZ|RA|SN|SG|PL|GR|
 # the classes: colour, zone radius (km)
 CLS = {'snow1': ('#B596E3', 45), 'snow2': ('#7442B0', 45), 'snow3': ('#3F1673', 45), 'mix': ('#CF4F93', 40), 'frz': ('#D7263D', 30),
        'fog': ('#5E6E80', 30), 'fogd': ('#33404E', 30), 'mist': ('#9DAEBF', 25)}   # the zone radius (km): visible on the whole-country map
+GRP = {'snow1': 'snow', 'snow2': 'snow', 'snow3': 'snow', 'mix': 'snow', 'fog': 'fog', 'fogd': 'fog', 'frz': 'frz', 'mist': 'mist'}
 NAME = {'uz': {'snow1': 'kuchsiz qor', 'snow2': 'qor', 'snow3': 'kuchli qor', 'mix': 'qor aralash yomg‘ir', 'frz': 'muzli yomg‘ir', 'fog': 'tuman', 'fogd': 'quyuq tuman', 'mist': 'g‘ubor'},
         'ru': {'snow1': 'слабый снег', 'snow2': 'снег', 'snow3': 'сильный снег', 'mix': 'снег с дождём', 'frz': 'ледяной дождь', 'fog': 'туман', 'fogd': 'сильный туман', 'mist': 'дымка'}}
 
@@ -182,13 +183,13 @@ def chips(L, M, seen, occ):
 def caption(L, last, seen_now, since, first=None):
     head = (f"<b>🌨 Qor va tuman · kuzatuv</b>\n🕒 {R.dname(last.date(), L)} {last:%H:%M} holatiga" if L == 'uz' else f"<b>🌨 Снег и туман · наблюдения</b>\n🕒 на {last:%H:%M} {R.dname(last.date(), L)}")
     rows = []
-    for grp, keys in ((('Qor' if L == 'uz' else 'Снег'), ('snow1', 'snow2', 'snow3', 'mix')), (('Tuman' if L == 'uz' else 'Туман'), ('fog', 'fogd')),
-                      (('Muzli yomg‘ir' if L == 'uz' else 'Ледяной дождь'), ('frz',)), (('G‘ubor' if L == 'uz' else 'Дымка'), ('mist',))):
+    for grp, keys, gk in ((('Qor' if L == 'uz' else 'Снег'), ('snow1', 'snow2', 'snow3', 'mix'), 'snow'), (('Tuman' if L == 'uz' else 'Туман'), ('fog', 'fogd'), 'fog'),
+                          (('Muzli yomg‘ir' if L == 'uz' else 'Ледяной дождь'), ('frz',), 'frz'), (('G‘ubor' if L == 'uz' else 'Дымка'), ('mist',), 'mist')):
         it = [(p, o) for p, o in seen_now if set(o['cls']) & set(keys)]
         if it:
             rows.append(f"• <b>{grp}:</b> " + ', '.join(p[L].replace(' (aeroport)', ' aeroporti').replace(' (аэропорт)', ', аэропорт') + (f" {FN.vtxt(o['vis'], L)}" if o.get('vis') is not None and o['vis'] < 5000 else '') +
-                                                      ((f" ({since[p['id']]:%H:%M} dan beri)" if L == 'uz' else f" (с {since[p['id']]:%H:%M})") if since.get(p['id']) and since[p['id']] != first else
-                (' (6 soatdan ortiq)' if L == 'uz' else ' (более 6 часов)') if since.get(p['id']) else '') for p, o in it[:8]) + '.')
+                                                      ((f" ({since[(p['id'], gk)]:%H:%M} dan beri)" if L == 'uz' else f" (с {since[(p['id'], gk)]:%H:%M})") if since.get((p['id'], gk)) and since[(p['id'], gk)] != first else
+                (' (6 soatdan ortiq)' if L == 'uz' else ' (более 6 часов)') if since.get((p['id'], gk)) else '') for p, o in it[:8]) + '.')
     body = '\n'.join(rows) if rows else ('Hozir aeroportlar va stansiyalarda qor ham, tuman ham kuzatilmayapti.' if L == 'uz' else 'Сейчас ни аэропорты, ни станции не сообщают о снеге или тумане.')
     note = ('<blockquote expandable>ℹ️ Faqat kuzatuvlar: aeroportlar (METAR, har 30 daqiqada) va O‘zgidromet stansiyalari (SYNOP). Rang — kuzatuv nuqtasi atrofidagi taxminiy zona. '
             'Osmon ob havo — mustaqil loyiha, O‘zgidrometning rasmiy ma’lumoti emas.</blockquote>' if L == 'uz'
@@ -213,11 +214,12 @@ def main():
     keys = []; since = {}
     for i, t in enumerate(times):
         masks, seen = zones(M, [p for p in pts if 55.8 <= p['lon'] <= 73.3 and 37.0 <= p['lat'] <= 45.7], t)
+        now_keys = set()
         for p, o in seen:
-            since.setdefault(p['id'], None)
-            if since[p['id']] is None: since[p['id']] = loc[i]
-        for pid in list(since):
-            if pid not in {p['id'] for p, _ in seen}: since.pop(pid)   # an episode ended: «since» starts again
+            for g in {GRP[k] for k in o['cls']}:
+                now_keys.add((p['id'], g)); since.setdefault((p['id'], g), loc[i])   # since when THIS phenomenon is reported here
+        for key in list(since):
+            if key not in now_keys: since.pop(key)   # the episode ended: «since» starts again
         im = base.copy(); paint(im, masks); FN.straight(im, ov); FN.over(im, chips(L, M, seen, occ)); FN.over(im, ft)
         sub = ('Aeroportlar (METAR, har 30 daqiqa) · O‘zgidromet stansiyalari (SYNOP)' if L == 'uz' else 'Аэропорты (METAR, каждые 30 мин) · станции Узгидромета (SYNOP)')
         FN.over(im, header(L, loc[i], sub))
