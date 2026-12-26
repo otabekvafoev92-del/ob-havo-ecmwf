@@ -4,7 +4,10 @@ voice (Azure key, Aisha, or our own speaker), as agreed."""
 import asyncio, json, pathlib, subprocess, sys
 import edge_tts
 
-film, meta, out = sys.argv[1:4]
+ONLY = sys.argv[1] == '--only-audio'
+args = sys.argv[2:] if ONLY else sys.argv[1:]
+if ONLY: meta, out = args[:2]; film = None
+else: film, meta, out = args[:3]
 M = json.load(open(meta)); tmp = pathlib.Path(out).parent / '.vo'; tmp.mkdir(exist_ok=True)
 
 async def say(i, text):
@@ -12,14 +15,19 @@ async def say(i, text):
     await edge_tts.Communicate(t, 'uz-UZ-SardorNeural', rate='-6%', pitch='-10Hz').save(str(tmp / f'{i}.mp3'))
 
 async def main():
-    for i, n in enumerate(M['narration']): await say(i, n['text'])
+    await asyncio.gather(*[say(i, n['text']) for i, n in enumerate(M['narration'])])
 asyncio.run(main())
 ins, flt = [], []
 for i, n in enumerate(M['narration']):
     ins += ['-i', str(tmp / f'{i}.mp3')]; ms = int(n['t'] * 1000)
-    flt.append(f'[{i + 1}:a]aresample=48000,asetrate=48000*0.97,aresample=48000,adelay={ms}|{ms},volume=1.6[a{i}]')
+    flt.append(f'[{i + (0 if ONLY else 1)}:a]aresample=48000,asetrate=48000*0.97,aresample=48000,adelay={ms}|{ms},volume=1.6[a{i}]')
 mix = ''.join(f'[a{i}]' for i in range(len(M['narration'])))
 fc = ';'.join(flt) + f';{mix}amix=inputs={len(M["narration"])}:normalize=0,alimiter=limit=0.95,apad[a]'
+if ONLY:
+    fc = fc.replace(',apad[a]', '[a]')
+    tmpa = str(pathlib.Path(out).with_suffix('.tmp.m4a'))
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *ins, '-filter_complex', fc, '-map', '[a]', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', tmpa], check=True)
+    pathlib.Path(tmpa).rename(out); sys.exit(0)
 tmpout = str(pathlib.Path(out).with_suffix('.tmp.mp4'))
 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', film, *ins, '-filter_complex', fc, '-map', '0:v', '-map', '[a]', '-c:v', 'copy',
                 '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-shortest', tmpout], check=True)

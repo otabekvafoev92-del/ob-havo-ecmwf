@@ -1,0 +1,50 @@
+name: OSMON LIVE now — operational test (side branch only, no channel)
+on:
+  push:
+    branches: [osmon-live-demo]
+    paths: ['tools/live3d/live_now.py', '.github/workflows/osmon-live-now.yml']
+  workflow_dispatch:
+    inputs:
+      replay_hours: {description: 'test on the real reports of the last N hours (0 = only fresh)', default: '0'}
+permissions:
+  contents: write
+concurrency: { group: osmon-live-now, cancel-in-progress: false }
+jobs:
+  now:
+    runs-on: ubuntu-latest
+    steps:
+      - id: t0
+        run: echo "t=$(date -u +%H:%M:%S)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/pip, key: live-pip-v1 }
+      - uses: actions/cache/restore@v4
+        with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v2, fail-on-cache-miss: true }
+      - uses: actions/cache@v4
+        id: st
+        with: { path: tools/live3d/stations_uz.json, key: live-stations-v1 }
+      - id: deps
+        run: |
+          bash tools/ci/deps.sh fonts-inter ffmpeg
+          bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi requests edge-tts matplotlib
+          echo "t=$(date -u +%H:%M:%S)" >> "$GITHUB_OUTPUT"
+      - if: steps.st.outputs.cache-hit != 'true'
+        run: python tools/live3d/make_stations.py tools/live3d/stations_uz.json
+      - run: git fetch -q --depth 1 origin osmon-live-now-out && git show FETCH_HEAD:state.json > /tmp/state.json || echo '{}' > /tmp/state.json
+      - id: run
+        run: |
+          echo "t=$(date -u +%H:%M:%S)" >> "$GITHUB_OUTPUT"
+          python -u tools/live3d/live_now.py out --replay-hours "${{ inputs.replay_hours || '0' }}" --state /tmp/state.json --dem /tmp/live_dem.npz
+      - if: always()
+        run: |
+          mkdir -p pub && cp out/live.json pub/ 2>/dev/null || true
+          cp out/OSMON_LIVE_v.mp4 out/scenario.json pub/ 2>/dev/null || true
+          [ -f out/state.json ] && [ "${{ inputs.replay_hours || '0' }}" = 0 ] && cp out/state.json pub/ || cp /tmp/state.json pub/state.json
+          printf '{"job_start_utc":"%s","deps_done_utc":"%s","live_start_utc":"%s","job_end_utc":"%s"}\n' "${{ steps.t0.outputs.t }}" "${{ steps.deps.outputs.t }}" "${{ steps.run.outputs.t }}" "$(date -u +%H:%M:%S)" > pub/runner.json
+          cat pub/runner.json; cat pub/live.json | head -60
+          cd pub && git init -q && git checkout -q -b osmon-live-now-out && git add -A
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "OSMON LIVE now $(date -u +%FT%H:%MZ)"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} osmon-live-now-out

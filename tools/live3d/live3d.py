@@ -223,7 +223,7 @@ def tstr(t): r = round(t); return ('+' if r > 0 else '−' if r < 0 else '') + f
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--scenario', required=True); ap.add_argument('--fmt', default='v')
-    ap.add_argument('--scale', type=float, default=0.67); ap.add_argument('--cache', default=''); ap.add_argument('--stills', action='store_true'); ap.add_argument('--peek', default='')
+    ap.add_argument('--scale', type=float, default=0.67); ap.add_argument('--cache', default=''); ap.add_argument('--stills', action='store_true'); ap.add_argument('--peek', default=''); ap.add_argument('--fast', action='store_true'); ap.add_argument('--timing', default='')
     a = ap.parse_args(); out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     SC = json.load(open(a.scenario)); EV = SC['events']; name = SC['name']
     FW, FH = (1080, 1920) if a.fmt == 'v' else (1920, 1080); OW, OH = int(FW * a.scale) // 2 * 2, int(FH * a.scale) // 2 * 2
@@ -239,15 +239,28 @@ def main():
     LIB = ctypes.CDLL(so); P = lambda x: x.ctypes.data_as(ctypes.c_void_p)
     LIB.render.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_float] + [ctypes.c_void_p] * 10 + [ctypes.c_float, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p]
     B = json.load(open(ROOT / 'tools' / 'geo' / 'osmon_borders.json'))
+    BL = []
+    for key, col, lw in (('neighbours', (1, 1, 1, 0.45), 1.6), ('adm1', (1, 1, 1, 0.35), 1.2), ('state', (*GOLD, 0.95), 2.4)):
+        for l in B['lines'][key]:
+            arr = np.asarray(l)[::2]; X, Y = xy(arr[:, 0], arr[:, 1])
+            ii = np.clip((X / DX).astype(int), 0, GW - 1); jj = np.clip((Y / DX).astype(int), 0, GH - 1)
+            BL.append((X, Y, H0[jj, ii] * ZX / 1000 + 0.05, col, lw))
     t_loc = dt.datetime.fromisoformat(SC['time']); night = t_loc.hour >= 18 or t_loc.hour < 7
     sun_el = 12 if night else 28; sun = np.array([math.cos(math.radians(sun_el)) * -0.6, math.cos(math.radians(sun_el)) * 0.8, math.sin(math.radians(sun_el))], np.float32); sun /= np.linalg.norm(sun)
+    LIB.bake.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_float] + [ctypes.c_void_p] * 4
+    import time as _t0; _b = _t0.time(); LIT = np.zeros_like(ALB); LIB.bake(GW, GH, DX, P(HZ), P(ALB), P(sun), P(LIT))
+    print('bake s', round(_t0.time() - _b, 2), flush=True)
+    zmax = float(HZ.max()); 
+    if CS is not None and (CS > 0).any(): zmax = max(zmax, float(CT[CS > 0].max()))
+    sun = np.array(list(sun) + [1.0, zmax + 0.2], np.float32)
     # the shots: the country, each event, the country again
     cx_, cy_ = xy(64.6, 41.3)
+    EVS = 4.6 if a.fast else 6.4
     ov = SC.get('overview', [64.6, 41.3]); cx_, cy_ = xy(*ov)
-    shots = [dict(t=(float(cx_), float(cy_)), dist=SC.get('ov_dist', 2300) * (1.0 if a.fmt == 'v' else 0.72), pitch=62, yaw=0, fov=38, secs=3.2, ev=None)]
+    shots = [dict(t=(float(cx_), float(cy_)), dist=SC.get('ov_dist', 2300) * (1.0 if a.fmt == 'v' else 0.72), pitch=62, yaw=0, fov=38, secs=2.2 if a.fast else 3.2, ev=None)]
     for e in EV:
-        X, Y = xy(e.get('look_lon', e['lon']), e.get('look_lat', e['lat'])); shots.append(dict(t=(float(X), float(Y + 8)), dist=e.get('dist', 150 if e['kind'] != 'snow_heavy' else 120), pitch=34, yaw=e.get('yaw', 20), fov=40, secs=6.4, ev=e))
-    shots.append(dict(t=shots[0]['t'], dist=shots[0]['dist'], pitch=62, yaw=0, fov=38, secs=3.4, ev='end'))
+        X, Y = xy(e.get('look_lon', e['lon']), e.get('look_lat', e['lat'])); shots.append(dict(t=(float(X), float(Y + 8)), dist=e.get('dist', 150 if e['kind'] != 'snow_heavy' else 120), pitch=34, yaw=e.get('yaw', 20), fov=40, secs=EVS, ev=e))
+    shots.append(dict(t=shots[0]['t'], dist=shots[0]['dist'], pitch=62, yaw=0, fov=38, secs=1.8 if a.fast else 3.4, ev='end'))
     FPS = 30; frames = []
     for si, s in enumerate(shots):
         prev = shots[si - 1] if si else s; n = int(s['secs'] * FPS)
@@ -259,35 +272,34 @@ def main():
     pr = None if peek else subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{FW}x{FH}', '-r', str(FPS), '-i', '-',
                            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(tmp)], stdin=subprocess.PIPE)
     rgb = np.zeros((OH, OW, 3), np.float32); dep = np.zeros((OH, OW), np.float32)
-    TAS = xy(69.24, 41.30)
+    TAS = xy(69.24, 41.30); SHADE = None; RT = []; import time as _T; T0 = _T.time()
     CITIES = SC.get('cities', [])
     for fi, (si, k, n, prev, s) in frames:
-        tt = fi / FPS; q = ease(k / (FPS * 2.2))
+        tt = fi / FPS; q = ease(k / (FPS * (1.3 if a.fast else 2.2)))
         L_ = lambda key: prev[key] + (s[key] - prev[key]) * q
         tx_ = prev['t'][0] + (s['t'][0] - prev['t'][0]) * q; ty_ = prev['t'][1] + (s['t'][1] - prev['t'][1]) * q
         dist = math.exp(math.log(prev['dist']) + (math.log(s['dist']) - math.log(prev['dist'])) * q) * (1 - 0.04 * k / n)
         yaw = L_('yaw') + (6 * k / n if s['ev'] not in (None, 'end') else 0)
         cam = Cam(tx_, ty_, dist, L_('pitch'), yaw, L_('fov'), OW, OH, hgt)
         drift = np.array([tt * 0.25, tt * 0.08], np.float32)
-        LIB.render(GW, GH, DX, P(HZ), P(ALB), P(FT), P(FS), P(CB), P(CT), P(CS) if CS is not None else None, P(cam.arr()), P(sun), P(drift), 0.00018 if dist > 800 else 0.0009 if dist > 300 else 0.0020, OW, OH, P(rgb), P(dep))
-        img = rgb.clip(0, 1)
+        _r = _T.time(); LIB.render(GW, GH, DX, P(HZ), P(LIT), P(FT), P(FS), P(CB), P(CT), P(CS) if CS is not None else None, P(cam.arr()), P(sun), P(drift), 0.00018 if dist > 800 else 0.0009 if dist > 300 else 0.0020, OW, OH, P(rgb), P(dep))
+        RT.append(_T.time() - _r); img = rgb
         if night: img = img * np.array([0.60, 0.66, 0.82], np.float32)
         lay, rain = SN.draw(cam, dep, tt, a.scale)
         img = img * (1 - lay[..., None] * 0.95) + lay[..., None] * 0.97
         if rain.any(): img = img * (1 - rain[..., None] * 0.5) + rain[..., None] * np.array([0.75, 0.82, 0.95])
-        im = cv2.resize((img * 255).astype(np.uint8), (FW, FH), interpolation=cv2.INTER_CUBIC)
+        im = cv2.resize(cv2.convertScaleAbs(img, alpha=255), (FW, FH), interpolation=cv2.INTER_LINEAR if a.fast else cv2.INTER_CUBIC)
         camF = Cam(tx_, ty_, dist, L_('pitch'), yaw, L_('fov'), FW, FH, hgt)
         sc = FW / 1080 if a.fmt == 'v' else FH / 1080
         def lines(c):
-            for key, col, lw in (('neighbours', (1, 1, 1, 0.45), 1.6), ('adm1', (1, 1, 1, 0.35), 1.2), ('state', (*GOLD, 0.95), 2.4)):
-                for l in B['lines'][key]:
-                    arr = np.asarray(l)[::2]; X, Y = xy(arr[:, 0], arr[:, 1]); Z = np.array([hgt(x_, y_) for x_, y_ in zip(X, Y)]) * ZX / 1000 + 0.05
-                    sx, sy, zc = camF.project(X, Y, Z); ok = zc > 0.5
-                    started = False
-                    for p_, q_, o_ in zip(sx, sy, ok):
-                        if not o_ or abs(p_) > 4 * FW or abs(q_) > 4 * FH: started = False; continue
-                        (c.line_to if started else c.move_to)(p_, q_); started = True
-                    c.set_source_rgba(*col); c.set_line_width(lw * sc); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
+            for X, Y, Z, col, lw in BL:
+                sx, sy, zc = camF.project(X, Y, Z); ok = (zc > 0.5) & (np.abs(sx) < 4 * FW) & (np.abs(sy) < 4 * FH)
+                if not ok.any(): continue
+                started = False
+                for p_, q_, o_ in zip(sx.tolist(), sy.tolist(), ok.tolist()):
+                    if not o_: started = False; continue
+                    (c.line_to if started else c.move_to)(p_, q_); started = True
+                c.set_source_rgba(*col); c.set_line_width(lw * sc); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
             # the cities: Tashkent named; the others yellow dots; the event's place named; temperatures blue / orange
             ev = s['ev'] if isinstance(s['ev'], dict) and q > 0.6 else None
             if ev and not any(abs(c_['lon'] - ev['lon']) < 0.25 and abs(c_['lat'] - ev['lat']) < 0.25 for c_ in CITIES):
@@ -303,7 +315,6 @@ def main():
                 named = cty['name_uz'] == 'Toshkent' or (ev and abs(cty['lon'] - ev['lon']) < 0.25 and abs(cty['lat'] - ev['lat']) < 0.25) or (s['ev'] == 'end' and False)
                 if named: text(c, cty['name_uz'], sx + 10 * sc, sy - 6 * sc, 24 * sc, (1, 1, 1))
                 if cty.get('temp') is not None and (named or dist < 400): text(c, tstr(cty['temp']), sx + 10 * sc, sy + (22 if named else 8) * sc, 22 * sc, tcol(cty['temp']))
-        over(im, rgba(lines, FW, FH))
         # the cards: the title at the top; the event (place, phenomenon, visibility, temperature, time) — the source small at the bottom
         def card(c):
             text(c, 'OSMON LIVE · Joriy ob-havo', FW / 2, 70 * sc, 22 * sc, (0.95, 0.85, 0.55), True, 'c')
@@ -312,7 +323,7 @@ def main():
                 text(c, 'NAMUNA · demo ma’lumotlar', FW / 2, FH - 60 * sc, 20 * sc, (1, 0.55, 0.45), True, 'c')
             e = s['ev']
             if isinstance(e, dict):
-                al = ease((k - FPS * 1.6) / (FPS * 0.6))
+                al = ease((k - FPS * (0.9 if a.fast else 1.6)) / (FPS * 0.5))
                 if al > 0:
                     word = {'fog': 'Tuman', 'frz_fog': 'Muzli tuman', 'snow': 'Qor yog‘moqda', 'snow_heavy': 'Kuchli qor', 'mix': 'Qor aralash yomg‘ir', 'mist': 'G‘ubor'}[e['kind']]
                     c.push_group()
@@ -337,14 +348,21 @@ def main():
                 text(c, '@osmon_obhavo · @ObHavo_ECMWF_bot', FW / 2, FH / 2 + 160 * sc, 24 * sc, (0.85, 0.88, 0.92), False, 'c')
                 c.pop_group_to_source(); c.paint_with_alpha(A_)
         # a soft shade under the text
-        sh = np.zeros((FH, FW), np.float32); yv = np.arange(FH)[:, None]; sh[:] = np.clip((420 * sc - yv) / (420 * sc), 0, 1) * 0.55 + np.clip((yv - (FH - 220 * sc)) / (220 * sc), 0, 1) * 0.55
-        im[:] = (im * (1 - sh[..., None])).astype(np.uint8)
-        over(im, rgba(card, FW, FH))
+        if SHADE is None:
+            yv = np.arange(FH, dtype=np.float32)[:, None]; sh = np.clip((420 * sc - yv) / (420 * sc), 0, 1) * 0.55 + np.clip((yv - (FH - 220 * sc)) / (220 * sc), 0, 1) * 0.55
+            SHADE = np.repeat(np.repeat((1 - sh)[..., None] * 255, FW, 1), 3, 2).astype(np.uint8)
+        im[:] = cv2.multiply(im, SHADE, scale=1 / 255)
+        bg = cv2.cvtColor(im, cv2.COLOR_RGB2BGRA)                          # cairo draws straight onto the frame (premultiplied, opaque)
+        SF = cairo.ImageSurface.create_for_data(memoryview(bg.reshape(-1)), cairo.FORMAT_ARGB32, FW, FH, FW * 4); cc = cairo.Context(SF)
+        lines(cc); card(cc); SF.flush(); del cc, SF
+        im = cv2.cvtColor(bg, cv2.COLOR_BGRA2RGB)
         if peek: cv2.imwrite(str(out / f'{name}_{a.fmt}_t{fi / FPS:05.1f}.jpg'), im[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 88]); continue
         pr.stdin.write(im.tobytes())
         if a.stills and k == n - 1: cv2.imwrite(str(out / f'{name}_{a.fmt}_{si}.png'), im[..., ::-1])
         if fi % 60 == 0: print('frame', fi, flush=True)
+    print('render C mean', round(float(np.mean(RT)), 3), 'total frame mean', round((_T.time() - T0) / max(1, len(frames)), 3))
     if peek: return
+    T_render = _T.time() - T0
     pr.stdin.close(); pr.wait()
     if pr.returncode == 0: tmp.rename(mp4)
     # the narration (Uzbek), from the scenario's facts
@@ -359,7 +377,8 @@ def main():
             tv = round(e['temp']); s_ += f", havo harorati {abs(tv)} daraja {'sovuq' if tv < 0 else 'iliq'}" if tv else ', havo harorati nol daraja'
         NAR.append((t0 + 0.9, s_ + '.')); t0 += 6.4
     json.dump(dict(name=name, demo=SC.get('demo', False), seconds=round(len(frames) / FPS, 1) if not peek else 0, narration=[dict(t=round(t_, 2), text=x) for t_, x in NAR]), open(out / f'{name}.json', 'w'), ensure_ascii=False, indent=1)
-    print('film', mp4)
+    print('film', mp4, 'render s', round(T_render, 1))
+    if a.timing: json.dump(dict(render_s=round(T_render, 1), frames=len(frames)), open(a.timing, 'w'))
 
 
 if __name__ == '__main__':

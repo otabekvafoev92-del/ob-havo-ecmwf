@@ -1,8 +1,5 @@
 name: OSMON LIVE 3D demo (side branch only)
 on:
-  push:
-    branches: [osmon-live-demo]
-    paths: ['tools/live3d/**', '.github/workflows/osmon-live-demo.yml']
   workflow_dispatch:
 permissions:
   contents: write
