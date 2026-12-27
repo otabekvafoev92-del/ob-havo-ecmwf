@@ -60,10 +60,41 @@ def soat_uz(t):
     return f"soat {num_uz(h) if m == 0 else num_uz(h) + ' ' + num_uz(m)}da"
 
 
+ELEVEN_VOICE = 'lfURk3CpW1Pit4p2rQoL'   # «Akmal — Calm Educator and Narrator», an Uzbek voice of the ElevenLabs library (the owner chose «спокойнее», 27.12.2026)
+
+
+def eleven(texts, d):
+    """the lines read by ElevenLabs (the owner's subscription; key: secret ELEVENLABS_API_KEY) → d/i.mp3; a line that fails stays missing"""
+    import requests
+    from concurrent.futures import ThreadPoolExecutor
+    key = os.environ.get('ELEVENLABS_API_KEY', '')
+    def one(it):
+        i, t = it
+        for k in range(3):
+            try:
+                r = requests.post(f'https://api.elevenlabs.io/v1/text-to-speech/{ELEVEN_VOICE}?output_format=mp3_44100_128', timeout=60,
+                                  headers={'xi-api-key': key, 'Content-Type': 'application/json'},
+                                  json=dict(text='[calm, measured] ' + t, model_id='eleven_v4', voice_settings=dict(stability=0.6, similarity_boost=0.8, style=0.0, speed=0.95)))
+                if r.status_code == 200 and len(r.content) > 2000: (d / f'{i}.mp3').write_bytes(r.content); return True
+                print('ElevenLabs', r.status_code, r.text[:160], flush=True)
+                if r.status_code in (400, 401, 402, 403): return False
+            except Exception as e: print('ElevenLabs', e, flush=True)
+            time.sleep(2 + 2 * k)
+        return False
+    with ThreadPoolExecutor(3) as ex: return all(ex.map(one, enumerate(texts)))
+
+
 def speak(texts, d):
-    """each line read by the voice into d/i.mp3; returns the lengths (s). Uzbek Latin with the proper letters ʻ (oʻ, gʻ) and ʼ."""
+    """each line read by the voice into d/i.mp3; returns the lengths (s). Uzbek Latin with the proper letters ʻ (oʻ, gʻ) and ʼ.
+    OSMON_VOICE=eleven: ElevenLabs (Akmal); if any line fails there, the whole narration falls back to the Edge voice (one voice per film)."""
     import asyncio
     d.mkdir(parents=True, exist_ok=True)
+    used = 'edge'
+    if os.environ.get('OSMON_VOICE') == 'eleven' and os.environ.get('ELEVENLABS_API_KEY'):
+        if eleven([t.replace('‘', 'ʻ').replace('’', 'ʼ') for t in texts], d): used = 'eleven'
+        else:
+            for f in d.glob('*.mp3'): f.unlink()
+            print('ElevenLabs failed: the Edge voice reads this film', flush=True)
     async def one(i, t):
         import edge_tts
         t = t.replace('‘', 'ʻ').replace('’', 'ʼ')
@@ -73,8 +104,10 @@ def speak(texts, d):
             except Exception: await asyncio.sleep(1 + k)
     async def all_():
         await asyncio.gather(*[one(i, t) for i, t in enumerate(texts)])
-    try: asyncio.run(all_())
-    except Exception: return None
+    if used == 'edge':
+        try: asyncio.run(all_())
+        except Exception: return None
+    print('voice:', used, flush=True)
     out = []
     for i in range(len(texts)):
         p = d / f'{i}.mp3'

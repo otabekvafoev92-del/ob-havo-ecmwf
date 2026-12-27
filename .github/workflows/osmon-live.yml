@@ -7,6 +7,7 @@ on:
       dry: {description: 'build but do not post (yes/no)', default: 'no'}
       replace_id: {description: 'replace the video of this channel post (message id) — rebuilt from the reports of «at»', default: ''}
       at: {description: 'the observation time of the post to replace, UTC (e.g. 2026-12-27T07:30Z)', default: ''}
+      voice: {description: 'edge (Sardor, the channel now) or eleven (ElevenLabs Akmal — the test until the owner approves)', default: 'edge'}
 permissions:
   contents: write
 concurrency: { group: osmon-live, cancel-in-progress: false }
@@ -37,6 +38,7 @@ jobs:
       - name: Earlier posts (no repeats)
         run: git fetch -q --depth 1 origin osmon-live && git show FETCH_HEAD:state.json > /tmp/state.json || echo '{}' > /tmp/state.json
       - name: Fresh reports → film
+        env: { ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}', OSMON_VOICE: '${{ inputs.voice || ''edge'' }}' }
         run: python -u tools/live3d/live_now.py out --state /tmp/state.json --dem /tmp/live_dem.npz --fmt h ${{ inputs.at && format('--at {0}', inputs.at) || '' }}
       - name: Post to the channel
         env: { TGT: '${{ secrets.TELEGRAM_BOT_TOKEN }}', DRY: '${{ inputs.dry || ''no'' }}', REPL: '${{ inputs.replace_id }}' }
@@ -64,8 +66,11 @@ jobs:
               if not j.get('ok'): json.dump(post, open('out/post.json', 'w')); raise SystemExit('channel post failed — state kept, the next run tries again')
           json.dump(post, open('out/post.json', 'w'))
           P
-      - name: Keep the state and the last film
+      - uses: actions/upload-artifact@v4
         if: always()
+        with: { name: film, path: out/OSMON_LIVE_h.mp4, retention-days: 3, if-no-files-found: ignore }
+      - name: Keep the state and the last film
+        if: always() && inputs.dry != 'yes'
         run: |
           mkdir -p pub && cp out/live.json out/post.json pub/ 2>/dev/null || true
           if [ -z "${{ inputs.replace_id }}" ] && [ -f out/post.json ] && grep -q '"ok": true' out/post.json; then cp out/state.json pub/state.json; else cp /tmp/state.json pub/state.json; fi
