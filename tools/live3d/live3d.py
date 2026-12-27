@@ -414,7 +414,9 @@ def main():
         d = max(150.0, span * (2.6 if not V else 3.6)) * (1.0 if not V else 1.25)
         shots.append(dict(t=(float(X), float(Y + d * (0.20 if not V else 0.10))), dist=d, pitch=42, yaw=0, fov=40, secs=gsecs[gi] if gi < len(gsecs) else 6.0, kind='group', ev=g))
     if SC.get('others'): shots.append(dict(OV, secs=SC.get('secs_others', 4.0), kind='others', ev=None))
-    shots.append(dict(shots[-1], secs=2.0, kind='end', ev=None))
+    PUSH = lambda sh: 0.035 if sh['kind'] == 'group' else 0.018
+    for sh in shots: sh['dist_end'] = sh['dist'] * (1 - PUSH(sh))
+    shots.append(dict(shots[-1], dist=shots[-1]['dist_end'], secs=2.0, kind='end', ev=None)); shots[-1]['dist_end'] = shots[-1]['dist'] * (1 - PUSH(shots[-1]))
     FPS = 30; frames = []
     for si, s_ in enumerate(shots):
         prev = shots[si - 1] if si else s_; n = int(round(s_['secs'] * FPS))
@@ -435,10 +437,11 @@ def main():
         tt = fi / FPS; moving = s is not prev and (prev['t'] != s['t'] or prev['dist'] != s['dist'])
         q = ease2(k / (FPS * TR)) if moving else 1.0
         tx_ = prev['t'][0] + (s['t'][0] - prev['t'][0]) * q; ty_ = prev['t'][1] + (s['t'][1] - prev['t'][1]) * q
-        dist = math.exp(math.log(prev['dist']) + (math.log(s['dist']) - math.log(prev['dist'])) * q)
+        d0 = prev['dist_end'] if moving else s['dist']   # a move starts exactly where the previous shot's slow push-in ended (no jump at the cut)
+        dist = math.exp(math.log(d0) + (math.log(s['dist']) - math.log(d0)) * q)
         hold_s = max(0.0, k / FPS - (TR if moving else 0.0)); span_s = max(1.0, s['secs'] - (TR if moving else 0.0))
         # a continuous slow push-in in every hold (no frozen frames); it starts from rest, the move's quintic end has zero speed too
-        dist *= 1 - (0.035 if s['kind'] == 'group' else 0.018) * ease2(hold_s / span_s) * (hold_s / span_s)
+        dist *= 1 - PUSH(s) * ease2(hold_s / span_s) * (hold_s / span_s)
         pitch = prev['pitch'] + (s['pitch'] - prev['pitch']) * q; fov = prev['fov'] + (s['fov'] - prev['fov']) * q
         cam = Cam(tx_, ty_, dist, pitch, 0.0, fov, OW, OH, hgt)       # north stays up (the brief: the geographic orientation is kept)
         drift = np.array([tt * 0.25, tt * 0.08], np.float32)
