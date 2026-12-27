@@ -1,0 +1,18 @@
+name: ENS peek (side branch)
+on:
+  push: { branches: [osmon-live-demo], paths: ['.github/workflows/ens-peek.yml'] }
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          D=$(date -u -d '-14 hours' +%Y%m%d); R=00
+          for typ in em es ep; do
+            for st in 120 240; do
+              u="https://data.ecmwf.int/forecasts/$D/${R}z/ifs/0p25/enfo/$D${R}0000-${st}h-enfo-$typ.index"
+              [ $typ = ep ] && u="https://data.ecmwf.int/forecasts/$D/${R}z/ifs/0p25/enfo/$D${R}0000-${st}h-enfo-ep.index"
+              echo "== $typ $st $u"; curl -s "$u" | python3 -c "import sys,json; [print(json.loads(l).get('param'), json.loads(l).get('type'), json.loads(l).get('levtype'), json.loads(l).get('number',''), json.loads(l).get('_length')) for l in sys.stdin][:60]" | sort | uniq -c | head -60
+            done
+          done
+          echo "== ef listing"; curl -s "https://data.ecmwf.int/forecasts/$D/${R}z/ifs/0p25/enfo/" | grep -o 'href="[^"]*"' | sed -n '1,12p;/240h/p' | head -30
+          u="https://data.ecmwf.int/forecasts/$D/${R}z/ifs/0p25/enfo/$D${R}0000-240h-enfo-ef.index"; echo "== ef 240"; curl -s "$u" | python3 -c "import sys,json; [print(json.loads(l).get('param'), json.loads(l).get('type'), json.loads(l).get('levtype'), json.loads(l).get('_length')) for l in sys.stdin]" | sort | uniq -c | head -60
