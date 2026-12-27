@@ -6,9 +6,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for u in https://otabekvafoev92-del.github.io/ob-havo-ecmwf/ https://otabekvafoev92-del.github.io/ob-havo-ecmwf/README.md https://tiles.openfreemap.org/styles/liberty "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=34&maxlatitude=47&minlongitude=55&maxlongitude=78&minmagnitude=2.5&limit=5"; do echo "== $u"; curl -s -o /tmp/x -w "%{http_code} %{content_type} %{size_download}\n" -D /tmp/h "$u"; grep -i "access-control-allow-origin" /tmp/h; head -c 300 /tmp/x; echo; done
-          python3 - <<'P'
-          import json,urllib.request
-          s=json.load(urllib.request.urlopen('https://tiles.openfreemap.org/styles/liberty'))
-          print([ (l['id'], l['type']) for l in s['layers'] if 'build' in l['id']])
-          P
+          B=https://otabekvafoev92-del.github.io/ob-havo-ecmwf
+          for p in / assets/brand/welcome.png telegram/wrangler.toml tools/radar/render.py index.html; do echo "== $p $(curl -s -o /dev/null -w '%{http_code}' $B/$p)"; done
+          curl -s $B/ | grep -o "<title>[^<]*" ; curl -s $B/ | head -c 800
