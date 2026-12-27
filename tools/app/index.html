@@ -129,6 +129,16 @@ function nearestObs(ll) {
   return best && bd < 80 ? Object.assign({ dist: bd }, best) : null;
 }
 const condOf = o => { const c = (o.cls || [])[0]; return c ? (c.startsWith('snow') ? 'snow' : c === 'fzfg' ? 'fzfg' : c.startsWith('fog') ? 'fog' : c) : (o.vis != null && o.vis < 5000 ? 'mist' : null); };
+const DIRS = { N: ['shimolda', 'к северу от'], S: ['janubda', 'к югу от'], E: ['sharqda', 'к востоку от'], W: ['g‘arbda', 'к западу от'], NE: ['shimoli-sharqda', 'к северо-востоку от'], NW: ['shimoli-g‘arbda', 'к северо-западу от'],
+  SE: ['janubi-sharqda', 'к юго-востоку от'], SW: ['janubi-g‘arbda', 'к юго-западу от'], NNE: ['shimoli-sharqda', 'к северо-востоку от'], ENE: ['shimoli-sharqda', 'к северо-востоку от'], ESE: ['janubi-sharqda', 'к юго-востоку от'], SSE: ['janubi-sharqda', 'к юго-востоку от'],
+  SSW: ['janubi-g‘arbda', 'к юго-западу от'], WSW: ['janubi-g‘arbda', 'к юго-западу от'], WNW: ['shimoli-g‘arbda', 'к северо-западу от'], NNW: ['shimoli-g‘arbda', 'к северо-западу от'] };
+const CTRY = { Uzbekistan: ['O‘zbekiston', 'Узбекистан'], Tajikistan: ['Tojikiston', 'Таджикистан'], Kyrgyzstan: ['Qirg‘iziston', 'Кыргызстан'], Kazakhstan: ['Qozog‘iston', 'Казахстан'], Turkmenistan: ['Turkmaniston', 'Туркменистан'], Afghanistan: ['Afg‘oniston', 'Афганистан'], Pakistan: ['Pokiston', 'Пакистан'], China: ['Xitoy', 'Китай'], Iran: ['Eron', 'Иран'] };
+function qplace(s) {   // «8 km NE of Murghob, Tajikistan» → Uzbek / Russian; anything else: the country translated, the rest as USGS gives it
+  const li = L === 'uz' ? 0 : 1, tr = x => x.replace(/\b(Uzbekistan|Tajikistan|Kyrgyzstan|Kazakhstan|Turkmenistan|Afghanistan|Pakistan|China|Iran)\b/g, m => CTRY[m][li]);
+  const m = /^(\d+) km ([NSEW]{1,3}) of (.+)$/.exec(s || '');
+  if (!m || !DIRS[m[2]]) return tr(s || '');
+  return L === 'uz' ? `${tr(m[3])} — ${m[1]} km ${DIRS[m[2]][0]}` : `${m[1]} км ${DIRS[m[2]][1]} ${tr(m[3])}`;
+}
 const icon = (c, pr, night) => c >= 85 ? (pr ? '🌨' : '☁️') : c >= 50 ? (pr ? '🌦' : '⛅️') : c >= 20 ? (night ? '☁️' : '🌤') : (night ? '🌙' : '☀️');
 
 function render() {
@@ -170,7 +180,7 @@ function render() {
   } else if (tab === 'eq') {
     h = QUAKES.length ? QUAKES.slice(0, 25).map(f => { const p = f.properties, c = f.geometry.coordinates, m = p.mag, d = new Date(p.time), dist = Math.round(km(cur.ll, [c[0], c[1]]));
       const col = m >= 5 ? '#ff3b30' : m >= 4 ? '#ff9f0a' : '#5e9cff';
-      return `<div class="q" data-lon="${c[0]}" data-lat="${c[1]}"><div class="mag" style="background:${col}">${m.toFixed(1)}</div><div><b>${esc(p.place || '')}</b><div class="cond">${d.toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${esc(t('depth'))} ${Math.round(c[2])} ${esc(t('km'))} · ${dist} ${esc(t('km'))} ${esc(t('from'))} ${esc(cur.name)}</div></div></div>`; }).join('') : `<div class="note">${esc(t('eqnone'))}</div>`;
+      return `<div class="q" data-lon="${c[0]}" data-lat="${c[1]}"><div class="mag" style="background:${col}">${m.toFixed(1)}</div><div><b>${esc(qplace(p.place))}</b><div class="cond">${d.toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${esc(t('depth'))} ${Math.round(c[2])} ${esc(t('km'))} · ${dist} ${esc(t('km'))} ${esc(t('from'))} ${esc(cur.name)}</div></div></div>`; }).join('') : `<div class="note">${esc(t('eqnone'))}</div>`;
     h += `<div class="note">${esc(t('eqnote'))}</div>`;
   }
   $('panel').innerHTML = h;
