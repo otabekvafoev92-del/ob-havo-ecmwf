@@ -1,0 +1,131 @@
+name: Mini App 2.0 (test)
+# OSMON WEATHER Mini App 2.0 — TEST version only (branch app2; the bot, main, live.html and the posting schedule are not touched).
+# A push to app2 builds the site; a commit message with [data] also rebuilds the weather data from the newest complete ECMWF run.
+# Served by the test Worker osmon-app2 (*.workers.dev) and, if the token allows Pages, as the preview app2.osmon-obhavo.pages.dev.
+on:
+  push:
+    branches: [app2]
+    paths: ['tools/app2/**', '.github/workflows/app2.yml', 'tools/radar/ens.py']
+permissions: {contents: write}
+concurrency: {group: app2, cancel-in-progress: false}
+jobs:
+  check:
+    if: contains(github.event.head_commit.message, '[data]')
+    runs-on: ubuntu-24.04
+    outputs: {run: '${{ steps.chk.outputs.run }}', res: '${{ steps.chk.outputs.res }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests
+      - id: chk
+        env: {FORCE: 'yes'}
+        run: python3 -u tools/radar/live.py check "$GITHUB_OUTPUT"
+  fields:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests
+      - run: |
+          python3 -u tools/radar/fetch.py /tmp/f.npz --run ${{ needs.check.outputs.run }} --res ${{ needs.check.outputs.res }} --box 55,37,74,46 \
+            --params 2t,2d,tp,sf,ptype,tcc,10u,10v,10fg,10fg3,msl,sd,mx2t3,mn2t3,mx2t6,mn2t6
+          python3 -u tools/app2/prep.py oro ${{ needs.check.outputs.run }} ${{ needs.check.outputs.res }} /tmp/f.oro.json || echo '{}' > /tmp/f.oro.json
+      - uses: actions/upload-artifact@v4
+        with: {name: fields, path: '/tmp/f.npz', retention-days: 1, compression-level: 0}
+      - uses: actions/upload-artifact@v4
+        with: {name: oro, path: '/tmp/f.oro.json', retention-days: 1}
+  ensemble:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests
+      - run: python3 tools/app2/prep.py points /tmp/pts.json
+      - env: {OSMON_ENS_POINTS: /tmp/pts.json, OSMON_ENS_PARAMS: '2t,tp,mx2t6,mn2t6'}
+        run: python3 -u tools/radar/ens.py ${{ needs.check.outputs.run }} /tmp/ens.npz
+      - uses: actions/upload-artifact@v4
+        with: {name: ensemble, path: /tmp/ens.npz, retention-days: 1}
+  data:
+    needs: [check, fields, ensemble]
+    if: always() && needs.fields.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy requests matplotlib
+      - uses: actions/download-artifact@v4
+        with: {name: fields, path: /tmp}
+      - uses: actions/download-artifact@v4
+        with: {name: oro, path: /tmp}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: {name: ensemble, path: /tmp}
+      - run: |
+          python3 tools/live3d/make_stations.py /tmp/st0.json
+          python3 tools/app2/prep.py stations /tmp/st0.json /tmp/stations.json
+          python3 -u tools/app2/build.py /tmp/f.npz /tmp/ens.npz /tmp/stations.json /tmp/data
+      - uses: actions/upload-artifact@v4
+        with: {name: data, path: /tmp/data, retention-days: 3}
+  site:
+    needs: [data]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: needs.data.result == 'success'
+        with: {name: data, path: /tmp/data}
+      - name: assemble
+        run: |
+          set -e
+          mkdir -p out && cp -r tools/app2/site/. out/
+          if [ -d /tmp/data ] && [ -f /tmp/data/meta.json ]; then cp -r /tmp/data out/data; echo "fresh data"
+          else
+            git fetch -q origin app2-site
+            mkdir -p /tmp/old && git archive origin/app2-site data | tar -x -C /tmp/old && cp -r /tmp/old/data out/data && echo "previous data"
+          fi
+          # the Yandex Maps key of the existing live.html (it is already public in that page): taken from the file, never typed
+          K=$(grep -oE "YKEY *= *'[^']*'" telegram/live.html | head -1 | sed -E "s/.*'([^']*)'.*/\1/")
+          sed -i "s|__YKEY__|$K|g" out/app.js
+          V=$(date -u +%Y%m%d%H%M); sed -i "s|__V__|$V|g" out/index.html out/app.js out/sw.js 2>/dev/null || true
+          cp tools/app2/worker.js out/_worker.js
+          ls -la out out/data | head -30; du -sh out
+      - name: test-parsers
+        run: node -e "import('./tools/app2/worker.js').then(m=>{const o=m.parseMetar('METAR UZTT 271620Z 34003MPS 0600 FZFG VV002 M02/M03 Q1029 NOSIG');if(o.vis!==600||o.t!==-2||o.ph[0]!=='fzfg')process.exit(1);console.log('parsers ok')})"
+      - name: publish the files (branch app2-site)
+        run: |
+          cd out && git init -q && git checkout -q -b app2-site && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "mini app 2.0 test build $(date -u +%FT%TZ)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:app2-site
+      - name: deploy the test Worker (osmon-app2)
+        env: {CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: ed0f287fbf7471f481c3b797c091d6bc}
+        run: |
+          mkdir -p wk && cp tools/app2/worker.js wk/worker.js && rm -f out/_worker.js.bak
+          cp -r out wk/public && rm -f wk/public/_worker.js
+          cat > wk/wrangler.toml <<'EOF'
+          name = "osmon-app2"
+          main = "worker.js"
+          compatibility_date = "2024-09-23"
+          workers_dev = true
+          [assets]
+          directory = "./public"
+          binding = "ASSETS"
+          not_found_handling = "none"
+          run_worker_first = ["/api/*"]
+          EOF
+          cd wk && npx -y wrangler@4 deploy 2>&1 | tail -15
+      - name: deploy the Pages preview (app2.osmon-obhavo.pages.dev)
+        continue-on-error: true
+        env: {CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: ed0f287fbf7471f481c3b797c091d6bc}
+        run: npx -y wrangler@4 pages deploy out --project-name osmon-obhavo --branch app2 --commit-dirty=true 2>&1 | tail -10
