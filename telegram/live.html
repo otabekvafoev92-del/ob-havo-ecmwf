@@ -369,7 +369,8 @@ function borders() {
 const YKEY = '649694b8-d22e-45ca-a243-a11d798074da';
 let YMAP = null, YG = null;
 function yandex() {
-  if (Q.get('ya') !== '1') return;   // our own map by default (Yandex only when asked: ?ya=1, with its logo and terms)
+  // the Yandex map: on the site osmon-obhavo.pages.dev (its key is made for that site, the owner's page, 27.12.2026), elsewhere only with ?ya=1; ?ya=0 turns it off
+  if (Q.get('ya') === '0' || (Q.get('ya') !== '1' && !/osmon-obhavo\.pages\.dev$/.test(location.hostname))) return;
   const sc = document.createElement('script'); sc.src = `https://api-maps.yandex.ru/2.1/?apikey=${YKEY}&lang=${LANG === 'uz' ? 'uz_UZ' : LANG === 'tr' ? 'tr_TR' : 'ru_RU'}`;
   sc.onload = () => ymaps.ready(() => {
     try {
