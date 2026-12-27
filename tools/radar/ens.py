@@ -61,7 +61,7 @@ def decode_points(msg, P):
     finally: eccodes.codes_release(g)
     ix = lambda lo: int(round(((lo - lo1) % 360) / di)) % ni; jy = lambda la: int(round((la1 - la) / dj))
     out = [float(V[jy(la), ix(lo)]) for _, lo, la in P]
-    box = V[jy(BOX[3]):jy(BOX[2]) + 1, ix(BOX[0]):ix(BOX[1]) + 1]
+    box = V[jy(BOX[3]):jy(BOX[2]) + 1, ix(BOX[0]):ix(BOX[1]) + 1].astype(np.float32).copy()   # a copy: a view would keep the whole global field in memory
     return int(num), out, box
 
 
