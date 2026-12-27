@@ -104,6 +104,8 @@ def blocking(z):
 def main():
     d = pathlib.Path(sys.argv[1]); M = json.load(open(d / 'models.json')); C = [c[0] for c in M['centres']]
     I = load(d, 'IFS'); A = load(d, 'AIFS'); G = load(d, 'GFS')
+    for nm, X in (('IFS', I), ('AIFS', A), ('GFS', G)):
+        if X: print(nm, X['run'], {k: int(np.isfinite(v).reshape(v.shape[0], -1).any(1).sum()) for k, v in X.items() if isinstance(v, np.ndarray)}, flush=True)   # steps that came, per field
     if I is None: raise SystemExit('no IFS run: no analysis (nothing is invented)')
     steps = I['steps']; run = dt.datetime.fromisoformat(I['run'].replace('Z', ''))
     F = dict(run=I['run'], steps=steps, made=f'{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%MZ}', used=[m['model'] for m in M['models'] if m['ok'] and m['model'] != 'IFS_prev'],
@@ -127,7 +129,10 @@ def main():
     F['z500_wave_ca'] = [round(float(np.nanmean(zan[k, j0:j1, i0:i1])), 1) for k in range(len(steps))]   # dam: <0 a trough over Central Asia, >0 a ridge
     F['blocking_30_90E'] = blocking(zz)
     w250 = np.hypot(I['u250'], I['v250']); jj0, jj1, ii0, ii1 = int((90 - 55) / 0.5), int((90 - 25) / 0.5), int(40 / 0.5), int(90 / 0.5)
-    sub = w250[:, jj0:jj1, ii0:ii1]; F['jet_ca'] = [dict(step=s, max=round(float(np.nanmax(sub[k])), 0), lat=float(LAT[jj0 + np.unravel_index(np.nanargmax(sub[k]), sub[k].shape)[0]])) for k, s in enumerate(steps)]
+    sub = w250[:, jj0:jj1, ii0:ii1]; F['jet_ca'] = []
+    for k, s in enumerate(steps):
+        if not np.isfinite(sub[k]).any(): F['jet_ca'].append(dict(step=s, max=None, lat=None)); continue   # a step that did not come: no value
+        F['jet_ca'].append(dict(step=s, max=round(float(np.nanmax(sub[k])), 0), lat=float(LAT[jj0 + np.unravel_index(np.nanargmax(sub[k]), sub[k].shape)[0]])))
     if G is not None and 'u10hpa' in G:
         u60 = [round(float(np.nanmean(G['u10hpa'][k, int(30 / 0.5)])), 1) for k in range(len(G['steps']))]
         F['vortex'] = dict(model='GFS', run=G['run'], u60_10hpa=u60, reversal=any(x < 0 for x in u60), min=min(u60), start=u60[0], end=u60[-1])
