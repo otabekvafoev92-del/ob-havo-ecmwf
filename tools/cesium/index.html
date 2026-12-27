@@ -103,7 +103,7 @@ function square() { const c = document.createElement('canvas'); c.width = c.heig
   g.fillStyle = '#142D43'; g.fillRect(2, 2, 32, 32); g.fillStyle = '#E8B84B'; g.fillRect(6, 6, 24, 24); return c.toDataURL(); }
 // one frame: the camera (lon, lat, height, heading, pitch), overlays' opacity; render until the needed tiles are in (a picture is never taken half-loaded)
 window.frame = async (f) => {
-  const v = S.v, sc = v.scene;
+  S.f = f; const v = S.v, sc = v.scene;
   const tg = Cesium.Cartesian3.fromDegrees(f.tlon, f.tlat, S.hAt(f.tlon, f.tlat) * 1.9);   // the camera looks at a ground point from a range, heading north, pitched down
   sc.camera.lookAt(tg, new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(f.pt), f.range)); sc.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
   if (S.fog) S.fog.uniforms.amount = f.fog || 0;
@@ -112,7 +112,29 @@ window.frame = async (f) => {
   let k = 0; do { v.render(); await new Promise(r => setTimeout(r, 0)); k++; } while ((!sc.globe.tilesLoaded) && k < 400);
   v.render(); return k;
 };
-window.setup = async (sc) => {
+window.grab = () => {
+  const gl = S.v.scene.canvas, W = gl.width, H = gl.height; if (!S.cv) { S.cv = document.createElement('canvas'); S.cv.width = W; S.cv.height = H; }
+  const g = S.cv.getContext('2d'); g.drawImage(gl, 0, 0, W, H); overlay(g, W, H); return S.cv.toDataURL('image/jpeg', 0.9);
+};
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function overlay(g, W, H) {
+  const ink = '#142D43', grey = '#64748B', gold = '#E8B84B';
+  g.fillStyle = 'rgba(255,255,255,.95)'; g.fillRect(0, 0, W, 84); g.fillStyle = gold; g.fillRect(0, 81, W, 3);
+  g.fillStyle = '#DC2626'; g.beginPath(); g.arc(42, 42, 8, 0, 7); g.fill();
+  g.textBaseline = 'middle'; g.fillStyle = ink; g.font = '700 27px Inter'; g.fillText('OSMON LIVE', 62, 43); let x = 62 + g.measureText('OSMON LIVE').width + 16;
+  g.fillStyle = 'rgba(20,45,67,.2)'; g.fillRect(x, 26, 2, 32); x += 18; g.fillStyle = '#0075C9'; g.font = '400 25px Inter'; g.fillText('Joriy ob-havo', x, 43);
+  g.fillStyle = ink; g.font = '400 24px Inter'; g.textAlign = 'right'; g.fillText(S.sc.when, W - 34, 43); g.textAlign = 'left';
+  const card = (x, y, w, h, a) => { g.globalAlpha = a; rr(g, x, y, w, h, 18); g.fillStyle = 'rgba(255,255,255,.96)'; g.fill(); rr(g, x, y, 8, h, 4); g.fillStyle = gold; g.fill(); };
+  if (S.f.head > 0) { card(34, H - 180, W - 68, 150, S.f.head); g.fillStyle = grey; g.font = '400 28px Inter'; g.fillText('Bugun O‘zbekistonda', 66, H - 138); g.fillStyle = ink; g.font = '700 44px Inter'; g.fillText(S.sc.headline, 66, H - 84); g.globalAlpha = 1; }
+  if (S.f.cards > 0) { const n = S.sc.events.length, gap = 18, cw = (W - 68 - gap * (n - 1)) / n, ch = 220, y = H - ch - 30;
+    S.sc.events.forEach((e, i) => { const x = 34 + i * (cw + gap); card(x, y, cw, ch, S.f.cards); g.fillStyle = ink; g.font = '700 30px Inter'; g.fillText(e.name, x + 32, y + 42);
+      const wn = g.measureText(e.name).width; g.font = '700 22px Inter'; const tw = g.measureText(e.word).width; rr(g, x + 48 + wn, y + 24, tw + 26, 36, 18); g.fillStyle = '#0075C9'; g.fill(); g.fillStyle = '#fff'; g.fillText(e.word, x + 61 + wn, y + 43);
+      g.fillStyle = grey; g.font = '700 16px Inter'; g.fillText('HARORAT', x + 32, y + 92); g.fillText('KO‘RINISH', x + 210, y + 92);
+      g.font = '700 62px Inter'; g.fillStyle = e.temp < 0 ? '#0075C9' : e.temp > 0 ? '#E87519' : grey; g.fillText((e.temp < 0 ? '−' : e.temp > 0 ? '+' : '') + Math.abs(e.temp) + '°', x + 32, y + 136);
+      g.fillStyle = ink; g.fillText(e.vis + ' m', x + 210, y + 136); g.fillStyle = grey; g.font = '400 18px Inter'; g.fillText(`Manba: METAR, ${e.time} · tuman maydoni — taxminiy tasvir`, x + 32, y + 192); });
+    g.globalAlpha = 1; }
+}
+window.setup = async (sc) => { S.sc = sc;
   document.getElementById('when').textContent = sc.when; document.getElementById('headline').textContent = sc.headline;
   document.getElementById('lt').innerHTML = sc.events.map(e => `<div class="card"><span class="n">${e.name}</span><span class="tag">${e.word}</span>
     <div class="row"><div><div class="lab">HARORAT</div><div class="big" style="color:${e.temp < 0 ? '#0075C9' : e.temp > 0 ? '#E87519' : '#64748B'}">${e.temp < 0 ? '−' : e.temp > 0 ? '+' : ''}${Math.abs(e.temp)}°</div></div>

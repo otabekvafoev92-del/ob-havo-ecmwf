@@ -8,7 +8,7 @@ const SC = JSON.parse(fs.readFileSync(new URL('./scenario_fog.json', import.meta
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--disable-gpu-sandbox'] });
 const pg = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 pg.on('console', m => { if (/error|warn/i.test(m.type())) console.log('page:', m.text().slice(0, 200)); });
-const t0 = Date.now(); await pg.goto(url); await pg.waitForFunction(() => window.setup); await pg.evaluate(s => window.setup(s), SC);
+pg.setDefaultTimeout(600000); const t0 = Date.now(); await pg.goto(url); await pg.waitForFunction(() => window.setup); await pg.evaluate(s => window.setup(s), SC);
 console.log('setup s', ((Date.now() - t0) / 1000).toFixed(1));
 const q5 = t => { t = Math.min(1, Math.max(0, t)); return t < .5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2; };   // ease in-out quint
 const A = { tlon: 64.3, tlat: 40.6, range: 1750e3, pt: -62 }, B = { tlon: 72.0, tlat: 40.45, range: 175e3, pt: -38 };
@@ -25,7 +25,7 @@ for (let i = 0; i < n; i++) {
   else { const s = t - T.open - T.fly, all = T.detail + T.cards + T.end; const d = s / all;
     f = { ...B, range: B.range * (1 - .05 * q5(d) * d), fog: Math.min(1, s / 1.5), evl: 1, cards: ph === 'cards' ? Math.min(1, (s - T.detail) / .5) * Math.min(1, (T.detail + T.cards - s) / .5) : 0 }; }
   const a = Date.now(); const k = await pg.evaluate(x => window.frame(x), f); tr += Date.now() - a;
-  const c = Date.now(); const jpg = await pg.screenshot({ type: 'jpeg', quality: 90 }); tl += Date.now() - c;
+  const c = Date.now(); const jpg = Buffer.from((await pg.evaluate(() => window.grab())).split(',')[1], 'base64'); tl += Date.now() - c;
   if (!ff.stdin.write(jpg)) await new Promise(r => ff.stdin.once('drain', r));
   if (i % 30 === 0) console.log(`frame ${i}/${n} ${ph} renders ${k} · avg render ${(tr / (i + 1)).toFixed(0)} ms, capture ${(tl / (i + 1)).toFixed(0)} ms`);
   if ([0, 60, 200, 330, 470, 620].includes(i)) fs.writeFileSync(out.replace('.mp4', `_f${i}.jpg`), jpg);
