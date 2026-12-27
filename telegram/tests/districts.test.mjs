@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { d1, member5 } from './d1.mjs';
 import { onCallback, onMessage, dailyTick, drain, cardText, tomorrowText, LANGS } from '../worker.js';
 
+Date.now = () => Date.parse('2026-12-23T06:00:00Z');   // the fixtures are the run of 23.12 00 UTC: the tests see them as fresh
 const FX = p => JSON.parse(fs.readFileSync(new URL(`./fixtures/${p}`, import.meta.url)));
 let calls = [], dataOk = true;
 globalThis.fetch = async (url, o = {}) => {

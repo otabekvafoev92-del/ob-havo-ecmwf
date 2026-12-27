@@ -349,7 +349,7 @@ export async function postShort(env, now = Date.now()) {
     if (!(await exists(FILES.short('uz'))) || !(await exists(FILES.short('ru')))) return 'files missing';
     await kv(env, pk, 'sending'); const r = await tg(env, 'sendMediaGroup', { chat_id: CHAN, media });
     if (!r.ok) { await kv(env, pk, ''); console.log('channel', r.description); return 'error: ' + r.description; }
-    await kv(env, pk, new Date().toISOString()); await kv(env, 'msg_' + pk.replace('short_post_w_', 'short_'), JSON.stringify(msgIds(r)));
+    await kv(env, pk, new Date(now).toISOString()); await kv(env, 'msg_' + pk.replace('short_post_w_', 'short_'), JSON.stringify(msgIds(r)));
     await notifyPost(env, { cat: 'today', pk, mid: firstId(r), terr: 'uz', at: now, text: { uz: short(M.comment.uz.text), ru: short(M.comment.ru.text) } }).catch(e => logErr(env, 'notify short', e));
   }
   const ck = 'short_copy_' + M.key, admin = await kv(env, 'admin');
@@ -877,6 +877,22 @@ export async function ghDispatch(env, wf, inputs) {
     headers: { authorization: `Bearer ${tok}`, accept: 'application/vnd.github+json', 'user-agent': 'osmon-bot', 'content-type': 'application/json' },
     body: JSON.stringify({ ref: 'main', inputs }) }).catch(() => ({ ok: false }));
   return r.ok;
+}
+// OSMON LIVE · Joriy ob-havo (the owner, 27.12.2026): every half hour, after the airports' :00 and :30 reports reach the database, the bot
+// starts osmon-live.yml once. The run checks the fresh METAR/SYNOP carefully and, only when fog or snow is confirmed and new (a new place,
+// stronger snow, worse visibility), builds the 3D film with the Uzbek voice and posts it to the channel itself (#muhimhabar). Nothing
+// observed → nothing posted. Pause: /panel or meta key post_off_live = 1.
+export function liveSlot(now = Date.now()) {
+  const t = new Date(now), m = t.getUTCMinutes();
+  const half = m >= 5 && m < 25 ? 'a' : m >= 35 && m < 55 ? 'b' : null;
+  return half ? `live_d_${t.toISOString().slice(0, 13)}_${half}` : null;
+}
+export async function liveWatch(env, now = Date.now()) {
+  if ((await kv(env, 'post_off_live')) === '1') return 'paused';
+  const k = liveSlot(now); if (!k) return 'outside window';
+  if (await kv(env, k)) return 'already';
+  if (await ghDispatch(env, 'osmon-live.yml', {})) { await kv(env, k, '1'); return 'started'; }
+  return 'dispatch failed';
 }
 export function tmValid(now = Date.now()) { const t = new Date(now + 90 * 60e3); t.setUTCMinutes(0, 0, 0); t.setUTCHours(t.getUTCHours() - t.getUTCHours() % 3); return t; }
 export async function tempWatch(env, now = Date.now()) {
@@ -1863,7 +1879,7 @@ export default {
       await kv(env, 'tick', iso());
       await step('commands', () => setupCommands(env)); await step('webhook', () => setupWebhook(env));
       await step('dispatch', () => dispatch(env)); await step('name', () => botName(env));
-      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env)); await step('filmfix', () => refreshFilms(env)); await step('runwatch', () => runWatch(env)); await step('ecmwf', () => ecmwfWatch(env)); await step('builds', () => buildWatch(env)); await step('fresh', () => freshWatch(env));
+      const p = await step('short', () => postShort(env)); await step('week', () => postWeek(env)); await step('fog', () => postFog(env)); await step('mountains', () => postMountains(env)); await step('temp', () => postTemp(env)); await step('tempwatch', () => tempWatch(env)); await step('live', () => liveWatch(env)); await step('tempfix', () => tempReplace(env)); await step('temprecap', () => tempRecaption(env)); await step('films', () => postFilms(env)); await step('filmfix', () => refreshFilms(env)); await step('runwatch', () => runWatch(env)); await step('ecmwf', () => ecmwfWatch(env)); await step('builds', () => buildWatch(env)); await step('fresh', () => freshWatch(env));
       await step('autobackup', () => autoBackup(env)); await step('backup', () => backupTick(env));
       await step('briefing', () => briefing(env, p)); await step('daily', () => dailyTick(env)); await step('queue', () => drain(env));
     })());
