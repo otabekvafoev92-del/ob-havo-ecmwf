@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       dry: {description: 'build but do not post (yes/no)', default: 'no'}
+      replace_id: {description: 'replace the video of this channel post (message id) — rebuilt from the reports of «at»', default: ''}
+      at: {description: 'the observation time of the post to replace, UTC (e.g. 2026-12-27T07:30Z)', default: ''}
 permissions:
   contents: write
 concurrency: { group: osmon-live, cancel-in-progress: false }
@@ -35,14 +37,22 @@ jobs:
       - name: Earlier posts (no repeats)
         run: git fetch -q --depth 1 origin osmon-live && git show FETCH_HEAD:state.json > /tmp/state.json || echo '{}' > /tmp/state.json
       - name: Fresh reports → film
-        run: python -u tools/live3d/live_now.py out --state /tmp/state.json --dem /tmp/live_dem.npz --fmt h
+        run: python -u tools/live3d/live_now.py out --state /tmp/state.json --dem /tmp/live_dem.npz --fmt h ${{ inputs.at && format('--at {0}', inputs.at) || '' }}
       - name: Post to the channel
-        env: { TGT: '${{ secrets.TELEGRAM_BOT_TOKEN }}', DRY: '${{ inputs.dry || ''no'' }}' }
+        env: { TGT: '${{ secrets.TELEGRAM_BOT_TOKEN }}', DRY: '${{ inputs.dry || ''no'' }}', REPL: '${{ inputs.replace_id }}' }
         run: |
           python - <<'P'
           import json, os, subprocess, pathlib
           L = json.load(open('out/live.json')); print('status:', L['status'], L.get('note', ''))
           post = dict(status=L['status'])
+          if L['status'] == 'film' and os.environ['REPL'] and os.environ['DRY'] != 'yes':   # replace the video of an earlier post (same caption)
+              media = json.dumps(dict(type='video', media='attach://v', caption=L['caption_html'], parse_mode='HTML', supports_streaming=True, width=1920, height=1080))
+              r = subprocess.run(['curl', '-s', '--max-time', '120', '--form-string', 'chat_id=-1005868797289', '--form-string', 'message_id=' + os.environ['REPL'],
+                                  '--form-string', 'media=' + media, '-F', 'v=@out/OSMON_LIVE_h.mp4', f"https://api.telegram.org/bot{os.environ['TGT']}/editMessageMedia"], capture_output=True, text=True)
+              j = json.loads(r.stdout or '{}'); post.update(replaced=os.environ['REPL'], ok=j.get('ok'), error=j.get('description')); print('replaced:', post)
+              json.dump(post, open('out/post.json', 'w'))
+              if not j.get('ok'): raise SystemExit('replace failed')
+              raise SystemExit(0)
           if L['status'] == 'film' and not L.get('replay') and os.environ['DRY'] != 'yes' and pathlib.Path('out/OSMON_LIVE_h.mp4').exists():
               dur = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', 'out/OSMON_LIVE_h.mp4'], capture_output=True, text=True).stdout.strip()
               r = subprocess.run(['curl', '-s', '--max-time', '120', '--form-string', 'chat_id=-1005868797289', '-F', 'video=@out/OSMON_LIVE_h.mp4',
@@ -58,7 +68,7 @@ jobs:
         if: always()
         run: |
           mkdir -p pub && cp out/live.json out/post.json pub/ 2>/dev/null || true
-          if [ -f out/post.json ] && grep -q '"ok": true' out/post.json; then cp out/state.json pub/state.json; else cp /tmp/state.json pub/state.json; fi
+          if [ -z "${{ inputs.replace_id }}" ] && [ -f out/post.json ] && grep -q '"ok": true' out/post.json; then cp out/state.json pub/state.json; else cp /tmp/state.json pub/state.json; fi
           cp out/OSMON_LIVE_h.mp4 pub/ 2>/dev/null || true
           cd pub && git init -q && git checkout -q -b osmon-live && git add -A
           git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "OSMON LIVE $(date -u +%FT%H:%MZ)"

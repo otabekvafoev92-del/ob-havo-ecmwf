@@ -304,12 +304,12 @@ def main():
     cx_, cy_ = xy(64.6, 41.3)
     EVS = 4.6 if a.fast else 6.4
     ov = [64.2, 41.0] if SC.get('others') else SC.get('overview', [64.6, 41.3]); cx_, cy_ = xy(*ov)
-    shots = [dict(t=(float(cx_), float(cy_)), dist=(2350 if SC.get('others') else SC.get('ov_dist', 2300)) * (1.0 if a.fmt == 'v' else 0.72), pitch=64, yaw=0, fov=38, secs=3.0 if a.fast else 3.6, ev=None)]
+    shots = [dict(t=(float(cx_), float(cy_)), dist=(2350 if SC.get('others') else SC.get('ov_dist', 2300)) * (1.0 if a.fmt == 'v' else 0.72), pitch=64, yaw=0, fov=38, secs=SC.get('secs_open', 3.0 if a.fast else 3.6), ev=None)]
     for e in EV:
-        X, Y = xy(e.get('look_lon', e['lon']), e.get('look_lat', e['lat'])); shots.append(dict(t=(float(X), float(Y + 8)), dist=e.get('dist', 150 if e['kind'] != 'snow_heavy' else 120), pitch=34, yaw=e.get('yaw', 20), fov=40, secs=EVS, ev=e))
+        X, Y = xy(e.get('look_lon', e['lon']), e.get('look_lat', e['lat'])); shots.append(dict(t=(float(X), float(Y + 8)), dist=e.get('dist', 150 if e['kind'] != 'snow_heavy' else 120), pitch=34, yaw=e.get('yaw', 20), fov=40, secs=e.get('secs', EVS), ev=e))
     if SC.get('others'):   # the other regions: cloud and the real temperature of every reporting airport
         oX, oY = xy(64.2, 41.0)
-        shots.append(dict(t=(float(oX), float(oY)), dist=2350 * (1.0 if a.fmt == 'v' else 0.72), pitch=64, yaw=0, fov=38, secs=4.2 if a.fast else 5.0, ev='others'))
+        shots.append(dict(t=(float(oX), float(oY)), dist=2350 * (1.0 if a.fmt == 'v' else 0.72), pitch=64, yaw=0, fov=38, secs=SC.get('secs_others', 4.2 if a.fast else 5.0), ev='others'))
     shots.append(dict(t=shots[-1]['t'], dist=shots[-1]['dist'], pitch=64, yaw=0, fov=38, secs=1.3 if a.fast else 3.4, ev='end'))
     FPS = 30; frames = []
     for si, s in enumerate(shots):

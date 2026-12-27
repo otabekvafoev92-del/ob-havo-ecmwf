@@ -36,14 +36,52 @@ KIND = {'fzfg': 'frz_fog', 'fog': 'fog', 'fogd': 'fog', 'snow1': 'snow', 'snow2'
 
 ONES = ['nol', 'bir', 'ikki', 'uch', 'to‘rt', 'besh', 'olti', 'yetti', 'sakkiz', 'to‘qqiz']
 TENS = {1: 'o‘n', 2: 'yigirma', 3: 'o‘ttiz', 4: 'qirq', 5: 'ellik'}
+TENS2 = {1: 'o‘n', 2: 'yigirma', 3: 'o‘ttiz', 4: 'qirq', 5: 'ellik', 6: 'oltmish', 7: 'yetmish', 8: 'sakson', 9: 'to‘qson'}
 def num_uz(n):
     if n < 10: return ONES[n]
     t, o = divmod(n, 10); return TENS[t] + ('' if o == 0 else ' ' + ONES[o])
+def son_uz(n):
+    """any whole number 0…99 999 in Uzbek words (the voice reads words more cleanly than digits)"""
+    n = int(round(abs(n)))
+    if n < 60: return num_uz(n) if n < 10 or n // 10 in TENS else num_uz(n)
+    out = []
+    th, n = divmod(n, 1000)
+    if th: out.append(('' if th == 1 else son_uz(th) + ' ') + 'ming')
+    h, n = divmod(n, 100)
+    if h: out.append(('' if h == 1 else ONES[h] + ' ') + 'yuz')
+    if n: t, o = divmod(n, 10); out.append((TENS2[t] if t else '') + (' ' if t and o else '') + (ONES[o] if o else ''))
+    return ' '.join(x.strip() for x in out if x.strip())
+
+
 def soat_uz(t):
     """22:00 → «soat yigirma ikkida», 22:30 → «soat yigirma ikki o‘ttizda» (for the voice; the screen shows digits)"""
     h, m = t.hour, t.minute
     if h == 0: return f"tungi soat o‘n ikki{'' if m == 0 else ' ' + num_uz(m)}da"
     return f"soat {num_uz(h) if m == 0 else num_uz(h) + ' ' + num_uz(m)}da"
+
+
+def speak(texts, d):
+    """each line read by the voice into d/i.mp3; returns the lengths (s). Uzbek Latin with the proper letters ʻ (oʻ, gʻ) and ʼ."""
+    import asyncio
+    d.mkdir(parents=True, exist_ok=True)
+    async def one(i, t):
+        import edge_tts
+        t = t.replace('‘', 'ʻ').replace('’', 'ʼ')
+        for k in range(3):
+            try:
+                await edge_tts.Communicate(t, 'uz-UZ-SardorNeural', rate='-6%', pitch='-2Hz').save(str(d / f'{i}.mp3')); return
+            except Exception: await asyncio.sleep(1 + k)
+    async def all_():
+        await asyncio.gather(*[one(i, t) for i, t in enumerate(texts)])
+    try: asyncio.run(all_())
+    except Exception: return None
+    out = []
+    for i in range(len(texts)):
+        p = d / f'{i}.mp3'
+        if not p.exists(): out.append(None); continue
+        r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(p)], capture_output=True, text=True)
+        out.append(float(r.stdout.strip() or 0) or None)
+    return out
 
 
 def metar_cls(toks, vis):
@@ -118,7 +156,7 @@ def synops(hours):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--replay-hours', type=float, default=0)
-    ap.add_argument('--state', default=''); ap.add_argument('--dem', default='/tmp/live_dem.npz'); ap.add_argument('--fmt', default='h')
+    ap.add_argument('--state', default=''); ap.add_argument('--at', default=''); ap.add_argument('--dem', default='/tmp/live_dem.npz'); ap.add_argument('--fmt', default='h')
     a = ap.parse_args(); out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     TM = dict(started_utc=now_utc().strftime('%H:%M:%S'))
     rep, errors = [], []
@@ -128,6 +166,8 @@ def main():
         except Exception as e: errors.append(f'{name}: {type(e).__name__}')
     TM['fetched_utc'] = now_utc().strftime('%H:%M:%S'); TM['fetch_s'] = round(time.time() - T_START, 1)
     utc = now_utc()
+    if a.at:   # the reports up to that time only, seen from 10 minutes after it (to rebuild an earlier post)
+        AT = dt.datetime.fromisoformat(a.at.replace('Z', '')); rep = [o for o in rep if o['time'] <= AT]; utc = AT + dt.timedelta(minutes=10)
     if not rep:
         json.dump(dict(status='no_data', errors=errors, times=TM), open(out / 'live.json', 'w'), ensure_ascii=False, indent=1); print('no data:', errors); return
     # the freshest report of each station; the fresh window (or the replay window)
@@ -189,7 +229,7 @@ def main():
         if th(e['vis']) > th(p['vis']): return 'visibility worse'
         return None
     why = {e['id']: worse(e) for e in events}
-    if not a.replay_hours and not any(why.values()):
+    if not a.replay_hours and not a.at and not any(why.values()):
         json.dump(dict(status='repeat', note='nothing new since the last post', **st, times=TM), open(out / 'live.json', 'w'), ensure_ascii=False, indent=1); print('nothing new'); return
     # the scenario: up to 4 places in the film, all in the text
     shown = events[:4]
@@ -209,7 +249,7 @@ def main():
     others_line = f"Havo {sky}" + (', g‘ubor' if nmi >= 2 else '')
     others_nar = None
     if oth:
-        def tv2(t): r = round(t); return 'nol daraja' if r == 0 else f'{abs(r)} daraja {"sovuq" if r < 0 else "iliq"}'
+        def tv2(t): r = round(t); return 'nol daraja' if r == 0 else f'{son_uz(r)} daraja {"sovuq" if r < 0 else "iliq"}'
         pick = []
         for nm in ('Toshkent',): pick += [c for c in oth if c['name_uz'] == nm]
         lo, hi = min(oth, key=lambda c: c['temp']), max(oth, key=lambda c: c['temp'])
@@ -227,23 +267,44 @@ def main():
               overview=[(max(lons) + min(lons)) / 2, (max(lats) + min(lats)) / 2], ov_dist=min(2300, 650 + span * 260))
     json.dump(SC, open(out / 'scenario.json', 'w'), ensure_ascii=False, indent=1)
     # the narration and the caption (literary Uzbek; no greeting, no update rhythm)
-    def tv(t): r = round(t); return 'nol daraja' if r == 0 else f'{abs(r)} daraja {"sovuq" if r < 0 else "iliq"}'
+    def tv(t): r = round(t); return 'nol daraja' if r == 0 else f'{son_uz(r)} daraja {"sovuq" if r < 0 else "iliq"}'
     def line(e):
         w = {'fzfg': 'muzli tuman kuzatilmoqda', 'fog': 'tuman kuzatilmoqda', 'fogd': 'quyuq tuman kuzatilmoqda', 'snow1': 'kuchsiz qor yog‘moqda', 'snow2': 'qor yog‘moqda', 'snow3': 'kuchli qor yog‘moqda', 'mix': 'qor aralash yomg‘ir yog‘moqda'}[e['c']]
         s = f"{e['place']} tog‘ meteostansiyasida {w}" if e.get('mountain') else f"{e['place']}da {w}"
         if LOC(e['time']).strftime('%H:%M') != LOC(tobs).strftime('%H:%M'): s = f"{soat_uz(LOC(e['time']))} " + s
-        if e['vis'] is not None and e['vis'] < 1000: s += f", ko‘rinish {e['vis']} metr"
+        if e['vis'] is not None and e['vis'] < 1000: s += f", ko‘rinish {son_uz(e['vis'])} metr"
         if e['temp'] is not None: s += f", havo harorati {tv(e['temp'])}"
         return s + '.'
     kinds = {KIND[e['c']] for e in events}; has_f = bool(kinds & {'fog', 'frz_fog'}); has_s = bool(kinds - {'fog', 'frz_fog'})
     T_ = soat_uz(LOC(tobs))
     if len(events) > 1: first = f'Bugun O‘zbekistonda {T_} ayrim hududlarda ' + ('qor yog‘ishi va tuman kuzatilmoqda.' if has_s and has_f else 'qor yog‘moqda.' if has_s else 'tuman kuzatilmoqda.')
     else: first = f'Bugun O‘zbekistonda {T_} ' + line(events[0])
-    EVS = 4.6 if len(shown) <= 2 else 3.6
-    NAR = [dict(t=0.3, text=first)] + ([dict(t=round(3.0 + k * EVS + 0.5, 2), text=line(e)) for k, e in enumerate(shown)] if len(events) > 1 else [])
-    if others_nar and cities: NAR.append(dict(t=round(3.0 + len(shown) * EVS + 0.4, 2), text=others_nar))
+    # the voice FIRST (a few seconds), then the film timed to it: every line ends inside its own picture, nothing after the end
     rest = events[4:]
-    if rest: NAR.insert(-1 if others_nar else len(NAR), dict(t=round(3.0 + len(shown) * EVS - 0.8, 2), text='Shuningdek, ' + ', '.join(e['place'] + 'da' for e in rest) + ' ham kuzatilmoqda.'))
+    LINES = [('open', first)] + ([('ev', line(e)) for e in shown] if len(events) > 1 else [])
+    if rest: LINES.append(('rest', 'Shuningdek, ' + ', '.join(e['place'] + 'da' for e in rest) + ' ham kuzatilmoqda.'))
+    if others_nar and cities: LINES.append(('oth', others_nar))
+    tv0 = time.time(); DUR = speak([t_ for _, t_ in LINES], out / 'vo')
+    TM['voice_s'] = round(time.time() - tv0, 1)
+    EVS = 4.6 if len(shown) <= 2 else 3.6
+    d_ = lambda i: DUR[i] if DUR and DUR[i] else 0.0
+    secs_open = 3.0; ev_secs = []; NAR = []
+    if len(events) > 1:
+        secs_open = max(3.0, d_(0) + 0.6); NAR.append(dict(t=0.3, text=LINES[0][1], d=d_(0)))
+        t0_ = secs_open
+        for k_ in range(len(shown)):
+            ev_secs.append(max(EVS, d_(1 + k_) + 1.0)); NAR.append(dict(t=round(t0_ + 0.5, 2), text=LINES[1 + k_][1], d=d_(1 + k_))); t0_ += ev_secs[-1]
+        i_ = 1 + len(shown)
+    else:
+        ev_secs = [max(EVS, d_(0) + 0.3 + 0.8 - secs_open)]; NAR.append(dict(t=0.3, text=LINES[0][1], d=d_(0))); t0_ = secs_open + ev_secs[0]; i_ = 1
+    oth_secs = 4.2
+    if i_ < len(LINES) and LINES[i_][0] == 'rest':
+        ev_secs[-1] += d_(i_) + 0.4; NAR.append(dict(t=round(t0_ - d_(i_) - 0.3, 2), text=LINES[i_][1], d=d_(i_))); i_ += 1
+    if i_ < len(LINES) and LINES[i_][0] == 'oth':
+        oth_secs = max(4.2, d_(i_) + 1.2); NAR.append(dict(t=round(t0_ + 0.5, 2), text=LINES[i_][1], d=d_(i_)))
+    for k_, e_ in enumerate(EV): e_['secs'] = round(ev_secs[k_], 2)
+    SC['secs_open'] = round(secs_open, 2); SC['secs_others'] = round(oth_secs, 2)
+    json.dump(SC, open(out / 'scenario.json', 'w'), ensure_ascii=False, indent=1)
     cap = [f"🔴 OSMON LIVE · Joriy ob-havo", f"🕒 {LOC(tobs):%d.%m.%Y %H:%M} holatiga", '']
     for e in events:
         b = f"• {e['place']} ({e['region']}): {WORD[e['c']]}"
@@ -282,24 +343,24 @@ def main():
     cap_html = cap_html[:1024]
     meta = dict(name='osmon_live', narration=NAR)
     json.dump(meta, open(out / 'osmon_live.json', 'w'), ensure_ascii=False, indent=1)
-    # the voice while the film renders
-    vo = dict()
-    def voice():
-        t = time.time()
+    vo = dict(ok=False)
+    if DUR and all(DUR):
         try:
-            subprocess.run([sys.executable, str(HERE / 'voice.py'), '--only-audio', str(out / 'osmon_live.json'), str(out / 'voice.m4a')], check=True, timeout=60)
+            ins, flt = [], []
+            for i_, n_ in enumerate(NAR):
+                k_ = [t_ for _, t_ in LINES].index(n_['text']); ins += ['-i', str(out / 'vo' / f'{k_}.mp3')]; ms = int(n_['t'] * 1000)
+                flt.append(f'[{i_}:a]aresample=48000,highpass=f=70,adelay={ms}|{ms}[a{i_}]')
+            fc = ';'.join(flt) + ';' + ''.join(f'[a{i_}]' for i_ in range(len(NAR))) + f'amix=inputs={len(NAR)}:normalize=0,loudnorm=I=-15:TP=-1.5:LRA=7,aresample=48000[a]'
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *ins, '-filter_complex', fc, '-map', '[a]', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', str(out / 'voice.m4a')], check=True, timeout=60)
             vo['ok'] = True
         except Exception as e: vo['err'] = str(e)[:200]
-        vo['s'] = round(time.time() - t, 1)
-    th = threading.Thread(target=voice); th.start()
     t = time.time()
     subprocess.run([sys.executable, str(HERE / 'live3d.py'), str(out), '--scenario', str(out / 'scenario.json'), '--fmt', a.fmt, '--fast', '--scale', '0.4', '--cache', a.dem,
                     '--timing', str(out / 'render.json')], check=True)
     TM['film_s'] = round(time.time() - t, 1); TM['film_ready_utc'] = now_utc().strftime('%H:%M:%S')
-    th.join(); TM['voice_s'] = vo.get('s')
     film = out / f'osmon_live_{a.fmt}.mp4'; fin = out / f'OSMON_LIVE_{a.fmt}.mp4'
     if vo.get('ok'):
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(film), '-i', str(out / 'voice.m4a'), '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'copy', '-shortest', str(fin)], check=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(film), '-i', str(out / 'voice.m4a'), '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'copy', str(fin)], check=True)   # the film is longer than the voice by design: nothing cut
     else: film.rename(fin)
     TM['ready_utc'] = now_utc().strftime('%H:%M:%S'); TM['total_s'] = round(time.time() - T_START, 1)
     TM['latest_obs_local'] = LOC(tobs).strftime('%H:%M'); TM['latest_obs_age_min_at_ready'] = round((now_utc() - tobs).total_seconds() / 60, 1)
