@@ -29,7 +29,7 @@ AIR = {   # ICAO: uz place, region, lat, lon
     'UZNN': ('Nukus', 'Qoraqalpog‘iston Respublikasi', 42.488, 59.623)}
 WX = re.compile(r'^(?:[-+]|VC)?(?:MI|BC|PR|DR|BL|SH|TS|FZ)?(?:DZ|RA|SN|SG|PL|GR|GS|BR|FG|FU|HZ|DU|SA)+$')
 RANK = {'fzfg': 2, 'fog': 2, 'fogd': 3, 'snow1': 1, 'snow2': 2, 'snow3': 3, 'mix': 2}
-WORD = {'fzfg': 'muzli tuman', 'fog': 'tuman', 'fogd': 'quyuq tuman', 'snow1': 'kuchsiz qor', 'snow2': 'qor', 'snow3': 'kuchli qor', 'mix': 'qor aralash yomg‘ir'}
+WORD = {'fzfg': 'muzlovchi tuman', 'fog': 'tuman', 'fogd': 'quyuq tuman', 'snow1': 'kuchsiz qor', 'snow2': 'qor', 'snow3': 'kuchli qor', 'mix': 'qor aralash yomg‘ir'}
 MOUNTAIN = {'38816', '38818'}   # Minchuqur, Oqrabot: high mountain stations — their fog is the cloud on the mountain
 KIND = {'fzfg': 'frz_fog', 'fog': 'fog', 'fogd': 'fog', 'snow1': 'snow', 'snow2': 'snow', 'snow3': 'snow_heavy', 'mix': 'mix'}
 
@@ -60,7 +60,7 @@ def soat_uz(t):
     return f"soat {num_uz(h) if m == 0 else num_uz(h) + ' ' + num_uz(m)}da"
 
 
-ELEVEN_VOICE = 'lfURk3CpW1Pit4p2rQoL'   # «Akmal — Calm Educator and Narrator», an Uzbek voice of the ElevenLabs library (the owner chose «спокойнее», 27.12.2026)
+ELEVEN_VOICE = os.environ.get('ELEVEN_VOICE_ID') or 'lfURk3CpW1Pit4p2rQoL'   # «Akmal — Calm Educator and Narrator», an Uzbek voice of the ElevenLabs library (the owner chose «спокойнее», 27.12.2026)
 
 
 def eleven(texts, d):
@@ -267,9 +267,10 @@ def main():
     # the scenario: up to 4 places in the film, all in the text
     shown = events[:4]
     yaw = {'fog': 20, 'snow': 15}
+    INT = {'snow1': 'kuchsiz', 'snow2': 'o‘rtacha', 'snow3': 'kuchli'}
     EV = [dict(kind=KIND[e['c']], lon=e['lon'], lat=e['lat'], place_uz=e['place'], region_uz=e['region'], src_uz=e['src_uz'], vis=e['vis'],
-               temp=e['temp'], time=LOC(e['time']).strftime('%H:%M'), radius=45 if KIND[e['c']] in ('fog', 'frz_fog') else 35, yaw=yaw.get(KIND[e['c']][:4], 20),
-               wind=[0.7, 0.25]) for e in shown]
+               temp=e['temp'], time=LOC(e['time']).strftime('%H:%M'), radius=12 if KIND[e['c']] in ('fog', 'frz_fog') else 20,
+               src_kind='synop' if e['src'] == 'SYNOP' else 'metar', src_short=e['src'], intensity=INT.get(e['c']), wind=[0.7, 0.25]) for e in shown]
     cities = []; nightl = not (7 <= LOC(utc).hour < 18)
     evp = {e['id'] for e in events}
     for o in last.values():
@@ -299,44 +300,76 @@ def main():
     SC = dict(others=bool(cities), others_line=others_line, name='osmon_live', title_uz=title, time=LOC(tobs).strftime('%Y-%m-%dT%H:%M'), demo=False, events=EV, cities=cities,
               overview=[(max(lons) + min(lons)) / 2, (max(lats) + min(lats)) / 2], ov_dist=min(2300, 650 + span * 260))
     json.dump(SC, open(out / 'scenario.json', 'w'), ensure_ascii=False, indent=1)
-    # the narration and the caption (literary Uzbek; no greeting, no update rhythm)
+    # the narration (Broadcast 3.0, the owner's brief 27.12.2026 22:27): «Bugun O‘zbekistonda …» first, only the main facts, one sentence per group
     def tv(t): r = round(t); return 'nol daraja' if r == 0 else f'{son_uz(r)} daraja {"sovuq" if r < 0 else "iliq"}'
-    def line(e):
-        w = {'fzfg': 'muzli tuman kuzatilmoqda', 'fog': 'tuman kuzatilmoqda', 'fogd': 'quyuq tuman kuzatilmoqda', 'snow1': 'kuchsiz qor yog‘moqda', 'snow2': 'qor yog‘moqda', 'snow3': 'kuchli qor yog‘moqda', 'mix': 'qor aralash yomg‘ir yog‘moqda'}[e['c']]
-        s = f"{e['place']} tog‘ meteostansiyasida {w}" if e.get('mountain') else f"{e['place']}da {w}"
-        if LOC(e['time']).strftime('%H:%M') != LOC(tobs).strftime('%H:%M'): s = f"{soat_uz(LOC(e['time']))} " + s
-        if e['vis'] is not None and e['vis'] < 1000: s += f", ko‘rinish {son_uz(e['vis'])} metr"
-        if e['temp'] is not None: s += f", havo harorati {tv(e['temp'])}"
-        return s + '.'
-    kinds = {KIND[e['c']] for e in events}; has_f = bool(kinds & {'fog', 'frz_fog'}); has_s = bool(kinds - {'fog', 'frz_fog'})
+    PH = {'fzfg': 'muzlovchi tuman', 'fog': 'tuman', 'fogd': 'quyuq tuman', 'snow1': 'kuchsiz qor', 'snow2': 'qor', 'snow3': 'kuchli qor', 'mix': 'qor aralash yomg‘ir'}
+    VERB = lambda c: 'kuzatilmoqda' if c in ('fzfg', 'fog', 'fogd') else 'yog‘moqda'
+    where = lambda e: f"{e['place']} {'tog‘ meteostansiyasida' if e.get('mountain') else 'meteostansiyasida' if e['src'] == 'SYNOP' else 'aeroportida'}"
+    def grp(ev, km=170):
+        G_ = []
+        for e in ev:
+            for g in G_:
+                if any(math.hypot((e['lon'] - f['lon']) * 84, (e['lat'] - f['lat']) * 111) < km for f in g): g.append(e); break
+            else: G_.append([e])
+        return G_
+    G = grp(shown); VALLEY = {'Andijon viloyati', 'Farg‘ona viloyati', 'Namangan viloyati'}
+    def area(g):
+        if len(g) > 1 and all(e['region'] in VALLEY for e in g): return 'Farg‘ona vodiysining ayrim hududlarida'
+        if len(g) > 1: return ' va '.join(e['place'] for e in g) + ' hududlarida'
+        return where(g[0])
+    def phr(g):
+        cs = []
+        for e in g:
+            if PH[e['c']] not in cs: cs.append(PH[e['c']])
+        return ' va '.join(cs), VERB(g[0]['c'])
+    def temps(g):
+        ts = sorted({abs(round(e['temp'])) for e in g if e['temp'] is not None}); sg = [round(e['temp']) for e in g if e['temp'] is not None]
+        if not ts: return ''
+        if all(x < 0 for x in sg) or all(x > 0 for x in sg):
+            w_ = 'sovuq' if sg[0] < 0 else 'iliq'
+            return f"Havo harorati {son_uz(ts[0])} daraja {w_}." if len(ts) == 1 else f"Havo harorati {son_uz(ts[0])}-{son_uz(ts[-1])} daraja {w_}."
+        return 'Havo harorati ' + ', '.join(f"{e['place']}da {tv(e['temp'])}" for e in g if e['temp'] is not None) + '.'
+    def detail(g):
+        vis = [e for e in g if e['vis'] is not None and e['vis'] < 1000]
+        s_ = ''
+        if len(vis) == 1: s_ = f"Ko‘rinish masofasi {son_uz(vis[0]['vis'])} metrni tashkil etmoqda. " if len(g) == 1 else f"{where(vis[0])} ko‘rinish masofasi {son_uz(vis[0]['vis'])} metrni tashkil etmoqda. "
+        elif len(vis) >= 2: s_ = f"{where(vis[0])} ko‘rinish masofasi {son_uz(vis[0]['vis'])} metrni, " + ', '.join(f"{where(e)} esa {son_uz(e['vis'])} metrni" for e in vis[1:]) + ' tashkil etmoqda. '
+        return (s_ + temps(g)).strip()
     T_ = soat_uz(LOC(tobs))
-    if len(events) > 1: first = f'Bugun O‘zbekistonda {T_} ayrim hududlarda ' + ('qor yog‘ishi va tuman kuzatilmoqda.' if has_s and has_f else 'qor yog‘moqda.' if has_s else 'tuman kuzatilmoqda.')
-    else: first = f'Bugun O‘zbekistonda {T_} ' + line(events[0])
-    # the voice FIRST (a few seconds), then the film timed to it: every line ends inside its own picture, nothing after the end
+    if len(G) == 1:
+        ph_, vb = phr(G[0]); first = f"Bugun O‘zbekistonda {T_} {area(G[0])} {ph_} {vb}."
+    else:
+        ph_, vb = phr(shown); first = f"Bugun O‘zbekistonda {T_} ayrim hududlarda {ph_} {vb}."
     rest = events[4:]
-    LINES = [('open', first)] + ([('ev', line(e)) for e in shown] if len(events) > 1 else [])
-    if rest: LINES.append(('rest', 'Shuningdek, ' + ', '.join(e['place'] + 'da' for e in rest) + ' ham kuzatilmoqda.'))
-    if others_nar and cities: LINES.append(('oth', others_nar))
+    LINES = [('open', first)]
+    for g in G:
+        d0 = detail(g)
+        if len(G) > 1: ph_, vb = phr(g); d0 = f"{area(g)[0].upper() + area(g)[1:]} {ph_} {vb}. " + d0
+        LINES.append(('grp', d0.strip()))
+    if rest: LINES[-1] = ('grp', LINES[-1][1] + ' Shuningdek, ' + ', '.join(e['place'] + 'da' for e in rest) + ' ham kuzatilmoqda.')
+    if others_nar and cities:
+        sh = f"Boshqa hududlarda havo {sky}."
+        tk = [c for c in oth if c['name_uz'] == 'Toshkent']
+        if tk: sh = sh[:-1] + f", Toshkentda {tv(tk[0]['temp'])}."
+        LINES.append(('oth', sh))
     tv0 = time.time(); DUR = speak([t_ for _, t_ in LINES], out / 'vo')
     TM['voice_s'] = round(time.time() - tv0, 1)
-    EVS = 4.6 if len(shown) <= 2 else 3.6
     d_ = lambda i: DUR[i] if DUR and DUR[i] else 0.0
-    secs_open = 3.0; ev_secs = []; NAR = []
-    if len(events) > 1:
-        secs_open = max(3.0, d_(0) + 0.6); NAR.append(dict(t=0.3, text=LINES[0][1], d=d_(0)))
-        t0_ = secs_open
-        for k_ in range(len(shown)):
-            ev_secs.append(max(EVS, d_(1 + k_) + 1.0)); NAR.append(dict(t=round(t0_ + 0.5, 2), text=LINES[1 + k_][1], d=d_(1 + k_))); t0_ += ev_secs[-1]
-        i_ = 1 + len(shown)
-    else:
-        ev_secs = [max(EVS, d_(0) + 0.3 + 0.8 - secs_open)]; NAR.append(dict(t=0.3, text=LINES[0][1], d=d_(0))); t0_ = secs_open + ev_secs[0]; i_ = 1
-    oth_secs = 4.2
-    if i_ < len(LINES) and LINES[i_][0] == 'rest':
-        ev_secs[-1] += d_(i_) + 0.4; NAR.append(dict(t=round(t0_ - d_(i_) - 0.3, 2), text=LINES[i_][1], d=d_(i_))); i_ += 1
-    if i_ < len(LINES) and LINES[i_][0] == 'oth':
-        oth_secs = max(4.2, d_(i_) + 1.2); NAR.append(dict(t=round(t0_ + 0.5, 2), text=LINES[i_][1], d=d_(i_)))
-    for k_, e_ in enumerate(EV): e_['secs'] = round(ev_secs[k_], 2)
-    SC['secs_open'] = round(secs_open, 2); SC['secs_others'] = round(oth_secs, 2)
+    # the film timed to the voice: the opening (country) → each group (camera 2.2 s, then the cards) → the others → the end card (2 s)
+    NAR = [dict(t=0.3, text=LINES[0][1], d=d_(0))]
+    secs_open = min(4.0, max(2.6, d_(0) - 1.0))       # the headline may run on into the camera's move to the first group
+    t0_ = secs_open; gsec = []
+    for gi in range(len(G)):
+        st_ = max(t0_ + 2.0, NAR[-1]['t'] + NAR[-1]['d'] + 0.35)
+        NAR.append(dict(t=round(st_, 2), text=LINES[1 + gi][1], d=d_(1 + gi)))
+        gsec.append(round(max(5.0, st_ + d_(1 + gi) + 0.8 - t0_), 2)); t0_ += gsec[-1]
+    oth_secs = 0.0
+    if LINES[-1][0] == 'oth':
+        st_ = max(t0_ + 1.2, NAR[-1]['t'] + NAR[-1]['d'] + 0.3); NAR.append(dict(t=round(st_, 2), text=LINES[-1][1], d=d_(len(LINES) - 1)))
+        oth_secs = round(max(3.4, st_ + d_(len(LINES) - 1) + 0.6 - t0_), 2)
+    SC['secs_open'] = round(secs_open, 2); SC['group_secs'] = gsec; SC['secs_others'] = oth_secs
+    _w = {'fzfg': 'Muzlovchi tuman', 'fog': 'Tuman', 'fogd': 'Quyuq tuman', 'snow1': 'Kuchsiz qor', 'snow2': 'Qor', 'snow3': 'Kuchli qor', 'mix': 'Qor aralash yomg‘ir'}
+    SC['headline'] = ' va '.join(dict.fromkeys(_w[e['c']] for e in events)) + ' · ' + (', '.join(e['place'] for e in shown) if len(shown) <= 3 else f"{len(events)} ta joy")
     json.dump(SC, open(out / 'scenario.json', 'w'), ensure_ascii=False, indent=1)
     cap = [f"🔴 OSMON LIVE · Joriy ob-havo", f"🕒 {LOC(tobs):%d.%m.%Y %H:%M} holatiga", '']
     for e in events:
@@ -389,7 +422,7 @@ def main():
         except Exception as e: vo['err'] = str(e)[:200]
     t = time.time()
     subprocess.run([sys.executable, str(HERE / 'live3d.py'), str(out), '--scenario', str(out / 'scenario.json'), '--fmt', a.fmt, '--fast', '--scale', '0.4', '--cache', a.dem,
-                    '--timing', str(out / 'render.json')], check=True)
+                    '--timing', str(out / 'render.json')] + (['--scale', os.environ['OSMON_SCALE']] if os.environ.get('OSMON_SCALE') else []), check=True)
     TM['film_s'] = round(time.time() - t, 1); TM['film_ready_utc'] = now_utc().strftime('%H:%M:%S')
     film = out / f'osmon_live_{a.fmt}.mp4'; fin = out / f'OSMON_LIVE_{a.fmt}.mp4'
     if vo.get('ok'):

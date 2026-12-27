@@ -1,0 +1,42 @@
+name: OSMON LIVE Broadcast 3.0 (demo, branch osmon-live-v3)
+# the demo films (horizontal and vertical) from the real reports of 27.12.2026 20:00 (Andijon, Farg‘ona); nothing is posted, the state is not touched
+on:
+  push:
+    branches: [osmon-live-v3]
+permissions: {contents: write}
+concurrency: {group: osmon-live-v3, cancel-in-progress: true}
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/pip, key: live-pip-v1 }
+      - uses: actions/cache@v4
+        id: dem
+        with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v3 }
+      - uses: actions/cache@v4
+        id: st
+        with: { path: tools/live3d/stations_uz.json, key: live-stations-v2 }
+      - run: |
+          bash tools/ci/deps.sh fonts-inter ffmpeg
+          bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi requests edge-tts matplotlib pillow
+      - if: steps.dem.outputs.cache-hit != 'true'
+        run: python -c "import sys; sys.argv=['x']; sys.path.insert(0,'tools/live3d'); import live3d; live3d.dem('/tmp/live_dem.npz')"
+      - if: steps.st.outputs.cache-hit != 'true'
+        run: python tools/live3d/make_stations.py tools/live3d/stations_uz.json
+      - name: films
+        env: { ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}', OSMON_VOICE: eleven }
+        run: |
+          export ELEVEN_VOICE_ID=$(cat tools/live3d/demo_voice.txt)
+          echo '{}' > /tmp/empty.json
+          for f in h v; do
+            python -u tools/live3d/live_now.py out_$f --state /tmp/empty.json --dem /tmp/live_dem.npz --fmt $f --at 2026-12-27T15:00Z
+          done
+          mkdir -p pub && cp out_h/OSMON_LIVE_h.mp4 out_v/OSMON_LIVE_v.mp4 pub/ && cp out_h/live.json pub/live_h.json && cp out_h/scenario.json pub/scenario_h.json && cp out_v/live.json pub/live_v.json
+          cd pub && git init -q && git checkout -q -b osmon-live-v3-out && git add -A
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "Broadcast 3.0 demo $(date -u +%FT%H:%MZ)"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} osmon-live-v3-out

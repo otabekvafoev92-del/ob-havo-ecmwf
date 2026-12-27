@@ -269,22 +269,89 @@ def PP(c, a):
     if a < 0.999: c.pop_group_to_source(); c.paint_with_alpha(max(0.0, a))
 
 
-def tcol(t): return (0.40, 0.70, 1.0) if t < 0 else (1.0, 0.62, 0.25) if t > 0 else (0.95, 0.95, 0.95)
+# ── Broadcast 3.0 (the owner's brief, 27.12.2026 22:27): a light natural map, a thin gold border, lower thirds, one scene per group ──
+INK = (0x14 / 255, 0x2B / 255, 0x45 / 255); BLUE = (0x16 / 255, 0x76 / 255, 0xC5 / 255); WARM = (0xD9 / 255, 0x6A / 255, 0x10 / 255)
+NEIGH = [('QOZOG‘ISTON', 66.0, 45.9), ('QIRG‘IZISTON', 75.0, 41.75), ('TOJIKISTON', 71.2, 38.75), ('TURKMANISTON', 58.8, 39.4), ('AFG‘ONISTON', 66.6, 35.9)]
+CENTRES = [('Toshkent', 69.24, 41.30), ('Nukus', 59.61, 42.46), ('Urganch', 60.63, 41.55), ('Buxoro', 64.42, 39.77), ('Navoiy', 65.38, 40.10), ('Qarshi', 65.79, 38.86),
+           ('Termiz', 67.28, 37.22), ('Samarqand', 66.96, 39.65), ('Jizzax', 67.84, 40.12), ('Guliston', 68.78, 40.49), ('Nurafshon', 69.36, 41.04),
+           ('Namangan', 71.67, 41.00), ('Andijon', 72.34, 40.78), ('Farg‘ona', 71.78, 40.39)]
+WORDS = {'fog': 'Tuman', 'frz_fog': 'Muzlovchi tuman', 'snow': 'Qor yog‘moqda', 'snow_heavy': 'Kuchli qor', 'mix': 'Qor aralash yomg‘ir', 'mist': 'G‘ubor'}
+MON = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr']
+def tcol(t): return BLUE if round(t) < 0 else WARM if round(t) > 0 else INK
 def tstr(t): r = round(t); return ('+' if r > 0 else '−' if r < 0 else '') + f'{abs(r)}°'
+def ease2(t): t = min(1.0, max(0.0, t)); return t * t * t * (t * (6 * t - 15) + 10)   # smoother start and stop than smoothstep
+
+
+def rr(c, x, y, w, h, r):
+    c.new_path(); c.arc(x + w - r, y + r, r, -math.pi / 2, 0); c.arc(x + w - r, y + h - r, r, 0, math.pi / 2); c.arc(x + r, y + h - r, r, math.pi / 2, math.pi); c.arc(x + r, y + r, r, math.pi, 1.5 * math.pi); c.close_path()
+
+
+def font(c, size, w='bold'):
+    c.select_font_face('Inter', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if w == 'bold' else cairo.FONT_WEIGHT_NORMAL); c.set_font_size(size)
+
+
+def tw(c, s, size, w='bold'): font(c, size, w); return c.text_extents(s)[4]
+
+
+def put(c, s, x, y, size, col, w='bold', align='l', a=1.0):
+    font(c, size, w); e = c.text_extents(s); xx = x if align == 'l' else x - e[4] if align == 'r' else x - e[4] / 2
+    c.set_source_rgba(*col, a); c.move_to(xx, y); c.show_text(s); return e[4]
+
+
+def halo(c, s, x, y, size, col=(1, 1, 1), w='bold', align='l', a=1.0, hcol=(0.08, 0.12, 0.18)):
+    """a map label: the text with a soft dark outline (reads on any ground)"""
+    font(c, size, w); e = c.text_extents(s); xx = x if align == 'l' else x - e[4] if align == 'r' else x - e[4] / 2
+    c.move_to(xx, y); c.text_path(s); c.set_source_rgba(*hcol, 0.55 * a); c.set_line_width(size * 0.16); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
+    c.set_source_rgba(*col, a); c.move_to(xx, y); c.show_text(s); return e[4]
+
+
+def marker(c, x, y, kind, s, a=1.0, pulse=0.0):
+    """an airport: a square; a weather station: a circle (the brief); gold with a dark rim"""
+    if pulse > 0:
+        c.new_path(); c.arc(x, y, (11 + 12 * pulse) * s, 0, 6.283); c.set_source_rgba(*GOLD, 0.30 * (1 - pulse) * a); c.fill()
+    if kind == 'metar': c.new_path(); c.rectangle(x - 6.5 * s, y - 6.5 * s, 13 * s, 13 * s)
+    else: c.new_path(); c.arc(x, y, 7 * s, 0, 6.283)
+    c.set_source_rgba(*GOLD, a); c.fill_preserve(); c.set_source_rgba(0.08, 0.12, 0.18, 0.85 * a); c.set_line_width(1.8 * s); c.stroke()
+
+
+class Labels:
+    """greedy placement: each label takes the first free side of its point (right, left, above, below) inside the safe area"""
+    def __init__(self, safe): self.box = []; self.safe = safe
+    def place(self, x, y, w, h, gap):
+        for dx, dy in ((gap, -h * 0.25), (-gap - w, -h * 0.25), (-w / 2, -gap - h * 0.9), (-w / 2, gap + h * 0.55)):
+            b = (x + dx, y + dy - h * 0.75, x + dx + w, y + dy + h * 0.35)
+            s = self.safe
+            if b[0] < s[0] or b[2] > s[2] or b[1] < s[1] or b[3] > s[3]: continue
+            if any(not (b[2] < q[0] or b[0] > q[2] or b[3] < q[1] or b[1] > q[3]) for q in self.box): continue
+            self.box.append(b); return x + dx, y + dy
+        return None
+    def block(self, b): self.box.append(b)
+
+
+def groups(EV, km=170):
+    """events closer than ~170 km share one scene (e.g. Andijon and Farg‘ona: the Fergana valley, two cards)"""
+    G = []
+    for e in EV:
+        for g in G:
+            if any(math.hypot((e['lon'] - f['lon']) * 84, (e['lat'] - f['lat']) * 111) < km for f in g): g.append(e); break
+        else: G.append([e])
+    return G
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--scenario', required=True); ap.add_argument('--fmt', default='v')
-    ap.add_argument('--scale', type=float, default=0.67); ap.add_argument('--cache', default=''); ap.add_argument('--stills', action='store_true'); ap.add_argument('--peek', default=''); ap.add_argument('--fast', action='store_true'); ap.add_argument('--timing', default='')
+    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--scenario', required=True); ap.add_argument('--fmt', default='h')
+    ap.add_argument('--scale', type=float, default=0.67); ap.add_argument('--cache', default=''); ap.add_argument('--peek', default=''); ap.add_argument('--fast', action='store_true'); ap.add_argument('--timing', default='')
+    ap.add_argument('--stills', action='store_true')
     a = ap.parse_args(); out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    SC = json.load(open(a.scenario)); EV = SC['events']; name = SC['name']
-    FW, FH = (1080, 1920) if a.fmt == 'v' else (1920, 1080); OW, OH = int(FW * a.scale) // 2 * 2, int(FH * a.scale) // 2 * 2
+    SC = json.load(open(a.scenario)); EV = SC['events']; name = SC['name']; V = a.fmt == 'v'
+    FW, FH = (1080, 1920) if V else (1920, 1080); OW, OH = int(FW * a.scale) // 2 * 2, int(FH * a.scale) // 2 * 2
+    sc = FW / 1080 if V else FH / 1080
     H0 = dem(a.cache or None); wm = water(H0.shape); H0[wm] = np.minimum(H0[wm], H0[wm].min() + 1)
-    HZ = (H0 * ZX / 1000).astype(np.float32); ALB = albedo(H0, wm)
-    UZ = country(H0.shape)[..., None]                          # the neighbours: quieter (greyer, darker), the country: warm and bright
-    grey = ALB.astype(np.float32).mean(-1, keepdims=True)
-    nb = np.array([128, 136, 148], np.float32) * 0.86 + grey * 0.14 * np.array([1.0, 1.02, 1.06], np.float32)   # the neighbours: one quiet grey-blue (the relief shows by its light only)
-    ALB = np.clip(ALB * (1.04 * UZ + 0) + nb * (1 - UZ), 0, 255).astype(np.uint8)
+    HZ = (H0 * ZX / 1000).astype(np.float32); ALB = albedo(H0, wm).astype(np.float32)
+    UZ = country(H0.shape)[..., None]
+    # the natural palette everywhere (the brief: no grey-blue neighbours); the neighbours a little paler, Uzbekistan as it is
+    grey = ALB.mean(-1, keepdims=True); pale = (ALB * 0.70 + grey * 0.30) * 0.92 + 255 * 0.08
+    ALB = np.clip(ALB * UZ + pale * (1 - UZ), 0, 255).astype(np.uint8)
     def hgt(X, Y):
         i = int(np.clip(X / DX, 0, GW - 1)); j = int(np.clip(Y / DX, 0, GH - 1)); return float(H0[j, i])
     global NOISE, NOISE2; NOISE = _noise(H0.shape); NOISE2 = _noise(H0.shape, 11)
@@ -296,68 +363,77 @@ def main():
     LIB.render.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_float] + [ctypes.c_void_p] * 10 + [ctypes.c_float, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p]
     B = json.load(open(ROOT / 'tools' / 'geo' / 'osmon_borders.json'))
     BL = []
-    for key, col, lw in (('neighbours', (1, 1, 1, 0.30), 1.3), ('adm1', (1, 1, 1, 0.55), 1.3), ('state', (*GOLD, 1.0), 3.0)):
+    for key, col, lw in (('neighbours', (0.30, 0.30, 0.32, 0.55), 1.1), ('adm1', (1, 1, 1, 0.60), 1.1), ('state', (*GOLD, 1.0), 2.2)):
         for l in B['lines'][key]:
-            arr = np.asarray(l); X, Y = xy(arr[:, 0], arr[:, 1])       # every point: skipping points cut the corners of the straight border sections
+            arr = np.asarray(l); X, Y = xy(arr[:, 0], arr[:, 1])
             ii = np.clip((X / DX).astype(int), 0, GW - 1); jj = np.clip((Y / DX).astype(int), 0, GH - 1)
             BL.append((X, Y, H0[jj, ii] * ZX / 1000 + 0.05, col, lw))
-    t_loc = dt.datetime.fromisoformat(SC['time']); night = t_loc.hour >= 18 or t_loc.hour < 7
-    sun_el = 22 if night else 28; sun = np.array([math.cos(math.radians(sun_el)) * -0.6, math.cos(math.radians(sun_el)) * 0.8, math.sin(math.radians(sun_el))], np.float32); sun /= np.linalg.norm(sun)
+    t_loc = dt.datetime.fromisoformat(SC['time'])
+    sun_el = 38; sun = np.array([-0.62, -0.78, 0], np.float32) * math.cos(math.radians(sun_el)); sun[2] = math.sin(math.radians(sun_el)); sun /= np.linalg.norm(sun)   # the map light from the north-west
     LIB.bake.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_float] + [ctypes.c_void_p] * 4
-    import time as _t0; _b = _t0.time(); LIT = np.zeros_like(ALB); LIB.bake(GW, GH, DX, P(HZ), P(ALB), P(sun), P(LIT))
-    print('bake s', round(_t0.time() - _b, 2), flush=True)
-    zmax = float(HZ.max()); 
+    LIT = np.zeros_like(ALB); LIB.bake(GW, GH, DX, P(HZ), P(ALB), P(sun), P(LIT))
+    zmax = float(HZ.max())
     if CS is not None and (CS > 0).any(): zmax = max(zmax, float(CT[CS > 0].max()))
     sun = np.array(list(sun) + [1.0, zmax + 0.2], np.float32)
-    # the shots: the country, each event, the country again
-    cx_, cy_ = xy(64.6, 41.3)
-    EVS = 4.6 if a.fast else 6.4
-    ov = [64.2, 41.0] if SC.get('others') else SC.get('overview', [64.6, 41.3]); cx_, cy_ = xy(*ov)
-    shots = [dict(t=(float(cx_), float(cy_)), dist=(2350 if SC.get('others') else SC.get('ov_dist', 2300)) * (1.0 if a.fmt == 'v' else 0.72), pitch=64, yaw=0, fov=38, secs=SC.get('secs_open', 3.0 if a.fast else 3.6), ev=None)]
-    for e in EV:
-        X, Y = xy(e.get('look_lon', e['lon']), e.get('look_lat', e['lat'])); shots.append(dict(t=(float(X), float(Y + 8)), dist=e.get('dist', 150 if e['kind'] != 'snow_heavy' else 120), pitch=34, yaw=e.get('yaw', 20), fov=40, secs=e.get('secs', EVS), ev=e))
-    if SC.get('others'):   # the other regions: cloud and the real temperature of every reporting airport
-        oX, oY = xy(64.2, 41.0)
-        shots.append(dict(t=(float(oX), float(oY)), dist=2350 * (1.0 if a.fmt == 'v' else 0.72), pitch=64, yaw=0, fov=38, secs=SC.get('secs_others', 4.2 if a.fast else 5.0), ev='others'))
-    shots.append(dict(t=shots[-1]['t'], dist=shots[-1]['dist'], pitch=64, yaw=0, fov=38, secs=1.3 if a.fast else 3.4, ev='end'))
+
+    # ---------- the shots: the country (where) → each group (the cards) → the other regions → the end ----------
+    G = groups(EV)
+    ovX, ovY = xy(64.3, 40.9)
+    OV = dict(t=(float(ovX), float(ovY + (60 if not V else -40))), dist=(2500 if V else 1700), pitch=62, yaw=0, fov=38)
+    shots = [dict(OV, secs=SC.get('secs_open', 3.0), kind='open', ev=None)]
+    gsecs = SC.get('group_secs') or [6.0] * len(G)
+    for gi, g in enumerate(G):
+        lo = [e['lon'] for e in g]; la = [e['lat'] for e in g]; span = max((max(lo) - min(lo)) * 84, (max(la) - min(la)) * 111, 1.0)
+        X, Y = xy((max(lo) + min(lo)) / 2, (max(la) + min(la)) / 2)
+        d = max(150.0, span * (2.6 if not V else 3.6)) * (1.0 if not V else 1.25)
+        shots.append(dict(t=(float(X), float(Y + d * (0.20 if not V else 0.10))), dist=d, pitch=42, yaw=0, fov=40, secs=gsecs[gi] if gi < len(gsecs) else 6.0, kind='group', ev=g))
+    if SC.get('others'): shots.append(dict(OV, secs=SC.get('secs_others', 4.0), kind='others', ev=None))
+    shots.append(dict(shots[-1], secs=2.0, kind='end', ev=None))
     FPS = 30; frames = []
-    for si, s in enumerate(shots):
-        prev = shots[si - 1] if si else s; n = int(s['secs'] * FPS)
-        for k in range(n): frames.append((si, k, n, prev, s))
+    for si, s_ in enumerate(shots):
+        prev = shots[si - 1] if si else s_; n = int(round(s_['secs'] * FPS))
+        for k in range(n): frames.append((si, k, n, prev, s_))
     mp4 = out / f'{name}_{a.fmt}.mp4'; tmp = out / f'.{name}_{a.fmt}.tmp.mp4'
     peek = [int(float(x) * FPS) for x in a.peek.split(',') if x]
-    if peek: frames = [(fi, f) for fi, f in enumerate(frames) if fi in peek]
-    else: frames = list(enumerate(frames))
+    frames = [(fi, f) for fi, f in enumerate(frames) if not peek or fi in peek]
     pr = None if peek else subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{FW}x{FH}', '-r', str(FPS), '-i', '-',
-                           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(tmp)], stdin=subprocess.PIPE)
+                           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(tmp)], stdin=subprocess.PIPE)
     rgb = np.zeros((OH, OW, 3), np.float32); dep = np.zeros((OH, OW), np.float32)
-    TAS = xy(69.24, 41.30); SHADE = None; PT = {}; LASTKEY = None; BASEKEY = None; BASEIM = None; RT = []; import time as _T; T0 = _T.time()
+    VIG = None; LASTKEY = None; BASEKEY = None; BASEIM = None; RT = []; import time as _T; T0 = _T.time()
     CITIES = SC.get('cities', [])
+    TOP = 92 * sc                                                 # the top bar's height
+    PANEL_H = (250 if not V else 560) * sc                         # the lower third's height (the map is framed above it)
+    SAFE = (24 * sc, TOP + 18 * sc, FW - 24 * sc, FH - PANEL_H - 40 * sc)
+    TR = 2.2                                                      # seconds of every camera move
     for fi, (si, k, n, prev, s) in frames:
-        _f0 = _T.time(); tt = fi / FPS; q = ease(k / (FPS * (1.3 if a.fast else 2.2)))
-        L_ = lambda key: prev[key] + (s[key] - prev[key]) * q
+        tt = fi / FPS; moving = s is not prev and (prev['t'] != s['t'] or prev['dist'] != s['dist'])
+        q = ease2(k / (FPS * TR)) if moving else 1.0
         tx_ = prev['t'][0] + (s['t'][0] - prev['t'][0]) * q; ty_ = prev['t'][1] + (s['t'][1] - prev['t'][1]) * q
-        dist = math.exp(math.log(prev['dist']) + (math.log(s['dist']) - math.log(prev['dist'])) * q) * (1 - 0.04 * k / n if isinstance(s['ev'], dict) else 1.0)   # the slow push-in only at the places: the country views stand still
-        yaw = L_('yaw') + (6 * k / n if isinstance(s['ev'], dict) else 0)
-        cam = Cam(tx_, ty_, dist, L_('pitch'), yaw, L_('fov'), OW, OH, hgt)
+        dist = math.exp(math.log(prev['dist']) + (math.log(s['dist']) - math.log(prev['dist'])) * q)
+        if s['kind'] == 'group': dist *= 1 - 0.035 * max(0.0, (k / FPS - TR)) / max(1.0, s['secs'] - TR)   # a very slow push-in while the cards are read
+        pitch = prev['pitch'] + (s['pitch'] - prev['pitch']) * q; fov = prev['fov'] + (s['fov'] - prev['fov']) * q
+        cam = Cam(tx_, ty_, dist, pitch, 0.0, fov, OW, OH, hgt)       # north stays up (the brief: the geographic orientation is kept)
         drift = np.array([tt * 0.25, tt * 0.08], np.float32)
-        ckey = (round(tx_, 3), round(ty_, 3), round(dist, 3), round(L_('pitch'), 4), round(yaw, 4), round(L_('fov'), 4))
-        _r = _T.time()
-        if ckey == LASTKEY and not isinstance(s['ev'], dict): RT.append(0.0)   # the same view as the frame before: the relief is not drawn again (fast)
-        else: LASTKEY = ckey; LIB.render(GW, GH, DX, P(HZ), P(LIT), P(FT), P(FS), P(CB), P(CT), P(CS) if CS is not None else None, P(cam.arr()), P(sun), P(drift), 0.00018 if dist > 800 else 0.0009 if dist > 300 else 0.0020, OW, OH, P(rgb), P(dep))
-        if ckey == LASTKEY and RT and RT[-1] == 0.0: pass
-        else: RT.append(_T.time() - _r)
+        ckey = (round(tx_, 3), round(ty_, 3), round(dist, 3), round(pitch, 4), round(fov, 4))
+        weather = s['kind'] == 'group' or (moving and prev['kind'] == 'group')
+        if not (ckey == LASTKEY and not weather):
+            LASTKEY = ckey; _r = _T.time()
+            LIB.render(GW, GH, DX, P(HZ), P(LIT), P(FT), P(FS), P(CB), P(CT), P(CS) if CS is not None else None, P(cam.arr()), P(sun), P(drift), 0.00012 if dist > 800 else 0.0006 if dist > 300 else 0.0012, OW, OH, P(rgb), P(dep))
+            RT.append(_T.time() - _r)
         img = rgb
-        if night: img = img * np.array([0.80, 0.83, 0.92], np.float32)
         lay, rain = SN.draw(cam, dep, tt, a.scale)
         img = img * (1 - lay[..., None] * 0.95) + lay[..., None] * 0.97
         if rain.any(): img = img * (1 - rain[..., None] * 0.5) + rain[..., None] * np.array([0.75, 0.82, 0.95])
-        still = (not isinstance(s['ev'], dict)) and ckey == BASEKEY and BASEIM is not None
+        camF = Cam(tx_, ty_, dist, pitch, 0.0, fov, FW, FH, hgt)
+        still = not weather and ckey == BASEKEY and BASEIM is not None
         if not still:
-            im = cv2.resize(cv2.convertScaleAbs(img, alpha=255), (FW, FH), interpolation=cv2.INTER_LINEAR if a.fast else cv2.INTER_CUBIC)
-        camF = Cam(tx_, ty_, dist, L_('pitch'), yaw, L_('fov'), FW, FH, hgt)
-        sc = FW / 1080 if a.fmt == 'v' else FH / 1080
-        def borders(c):
+            im = cv2.resize(cv2.convertScaleAbs(img, alpha=255 * 1.04, beta=4), (FW, FH), interpolation=cv2.INTER_LINEAR)
+            if VIG is None:
+                yv, xv = np.mgrid[0:FH, 0:FW].astype(np.float32)
+                VIG = np.repeat(((1 - 0.12 * np.clip((((xv - FW / 2) / (FW / 2)) ** 2 + ((yv - FH / 2) / (FH / 2)) ** 2 - 0.5) / 1.0, 0, 1)) * 255)[..., None], 3, 2).astype(np.uint8)
+            im[:] = cv2.multiply(im, VIG, scale=1 / 255)
+            bg = cv2.cvtColor(im, cv2.COLOR_RGB2BGRA)
+            SF = cairo.ImageSurface.create_for_data(memoryview(bg.reshape(-1)), cairo.FORMAT_ARGB32, FW, FH, FW * 4); c = cairo.Context(SF)
             for X, Y, Z, col, lw in BL:
                 sx, sy, zc = camF.project(X, Y, Z); ok = (zc > 0.5) & (np.abs(sx) < 4 * FW) & (np.abs(sy) < 4 * FH)
                 if not ok.any(): continue
@@ -366,131 +442,156 @@ def main():
                     if not o_: started = False; continue
                     (c.line_to if started else c.move_to)(p_, q_); started = True
                 c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_cap(cairo.LINE_CAP_ROUND)
-                if lw >= 3:                                   # the state border: a soft dark halo, the gold line, a light core
-                    c.set_source_rgba(0.05, 0.08, 0.12, 0.30); c.set_line_width(9 * sc); c.stroke_preserve()
-                    c.set_source_rgba(*GOLD, 0.35); c.set_line_width(6 * sc); c.stroke_preserve()
-                    c.set_source_rgba(*col); c.set_line_width(lw * sc); c.stroke_preserve()
-                    c.set_source_rgba(1, 0.95, 0.80, 0.85); c.set_line_width(1.0 * sc); c.stroke()
-                else:
-                    c.set_source_rgba(*col); c.set_line_width(lw * sc); c.stroke()
-        def lines(c):
-            # the cities: Tashkent named; the others yellow dots; the event's place named; temperatures blue / orange
-            ev = s['ev'] if isinstance(s['ev'], dict) and q > 0.6 else None
-            if ev and not any(abs(c_['lon'] - ev['lon']) < 0.25 and abs(c_['lat'] - ev['lat']) < 0.25 for c_ in CITIES):
-                X, Y = xy(ev['lon'], ev['lat']); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05)
-                if zc > 0 and 20 < sx < FW - 20:
-                    c.new_path(); c.arc(sx, sy, 5.5 * sc, 0, 6.283); c.set_source_rgb(*GOLD); c.fill()
-                    text(c, ev['place_uz'], sx + 10 * sc, sy - 6 * sc, 24 * sc, (1, 1, 1))
-                    if ev.get('temp') is not None: text(c, tstr(ev['temp']), sx + 10 * sc, sy + 22 * sc, 22 * sc, tcol(ev['temp']))
-            if s['ev'] is None and k > FPS * 0.5:          # the opening: where the fog and the snow are
-                A_ = ease((k - FPS * 0.5) / (FPS * 0.5)); pul = 0.5 + 0.5 * math.sin(tt * 5)
-                for e_ in EV:
-                    X, Y = xy(e_['lon'], e_['lat']); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05)
-                    if zc <= 0: continue
-                    snow = e_['kind'] in ('snow', 'snow_heavy', 'mix'); colr = (0.80, 0.72, 1.0) if snow else (0.92, 0.95, 1.0)
-                    c.new_path(); c.arc(sx, sy, (14 + 10 * pul) * sc, 0, 6.283); c.set_source_rgba(*colr, 0.35 * A_); c.fill()
-                    c.new_path(); c.arc(sx, sy, 7 * sc, 0, 6.283); c.set_source_rgba(*colr, A_); c.fill()
-                    lab = {'fog': 'tuman', 'frz_fog': 'muzli tuman', 'snow': 'qor', 'snow_heavy': 'kuchli qor', 'mix': 'qor, yomg‘ir'}[e_['kind']]
-                    PG(c, A_); w1 = text(c, e_['place_uz'], sx + 16 * sc, sy - 4 * sc, 26 * sc, (1, 1, 1)); text(c, lab, sx + 16 * sc, sy + 24 * sc, 22 * sc, colr)
-                    PP(c, A_)
-                return
-            if s['ev'] in ('others', 'end'):
-                A_ = 1.0 if s['ev'] == 'end' else ease((k - FPS * 0.6) / (FPS * 0.5))
-                for cty in CITIES:
-                    X, Y = xy(cty['lon'], cty['lat']); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05)
-                    if zc <= 0 or not (30 < sx < FW - 30): continue
-                    a2 = A_ * (0.0 if s['ev'] == 'end' and k > FPS * 0.8 else 1.0)
-                    if a2 <= 0.001: continue
-                    PG(c, a2); icon(c, sx, sy - 26 * sc, 1.25 * sc, cty)
-                    text(c, cty['name_uz'], sx, sy + 18 * sc, 22 * sc, (1, 1, 1), True, 'c')
-                    if cty.get('temp') is not None: text(c, tstr(cty['temp']), sx, sy + 48 * sc, 28 * sc, tcol(cty['temp']), True, 'c')
-                    PP(c, a2)
-                return
-            for cty in CITIES:
-                X, Y = xy(cty['lon'], cty['lat']); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05)
-                if zc <= 0 or not (20 < sx < FW - 20 and 200 * sc < sy < FH - 300 * sc): continue
-                c.new_path(); c.arc(sx, sy, 5.5 * sc, 0, 6.283); c.set_source_rgb(*GOLD); c.fill_preserve(); c.set_source_rgba(0, 0, 0, 0.5); c.set_line_width(1.2); c.stroke()
-                named = cty['name_uz'] == 'Toshkent' or (ev and abs(cty['lon'] - ev['lon']) < 0.25 and abs(cty['lat'] - ev['lat']) < 0.25) or (s['ev'] == 'end' and False)
-                if named: text(c, cty['name_uz'], sx + 10 * sc, sy - 6 * sc, 24 * sc, (1, 1, 1))
-                if cty.get('temp') is not None and (named or dist < 400): text(c, tstr(cty['temp']), sx + 10 * sc, sy + (22 if named else 8) * sc, 22 * sc, tcol(cty['temp']))
-        # the cards: the title at the top; the event (place, phenomenon, visibility, temperature, time) — the source small at the bottom
-        def card(c):
-            text(c, 'OSMON LIVE · Joriy ob-havo', FW / 2, 70 * sc, 22 * sc, (0.95, 0.85, 0.55), True, 'c')
-            text(c, f"{t_loc.day}-{['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'][t_loc.month - 1]} · {t_loc:%H:%M}", FW / 2, 104 * sc, 22 * sc, (0.92, 0.94, 0.97), False, 'c')
-            if SC.get('demo'):
-                text(c, 'NAMUNA · demo ma’lumotlar', FW / 2, FH - 60 * sc, 20 * sc, (1, 0.55, 0.45), True, 'c')
-            e = s['ev']
-            if isinstance(e, dict):
-                al = ease((k - FPS * (0.9 if a.fast else 1.6)) / (FPS * 0.5))
-                if al > 0:
-                    word = {'fog': 'Tuman', 'frz_fog': 'Muzli tuman', 'snow': 'Qor yog‘moqda', 'snow_heavy': 'Kuchli qor', 'mix': 'Qor aralash yomg‘ir', 'mist': 'G‘ubor'}[e['kind']]
-                    PG(c, al)
-                    text(c, e['region_uz'], FW / 2, 190 * sc, 40 * sc, (1, 1, 1), True, 'c')
-                    text(c, word, FW / 2, 280 * sc, 78 * sc, (1, 1, 1) if 'fog' in e['kind'] else (0.82, 0.76, 1.0), True, 'c')
-                    bits = []
-                    if e.get('vis') is not None: bits.append(f"ko‘rinish {e['vis'] if e['vis'] < 1000 else str(round(e['vis'] / 1000, 1)).replace('.', ',') + ' km'}{' m' if e['vis'] < 1000 else ''}")
-                    w_ = text(c, ' · '.join(bits), FW / 2 - 40 * sc, 340 * sc, 30 * sc, (0.92, 0.94, 0.97), True, 'c') if bits else 0
-                    if e.get('temp') is not None: text(c, tstr(e['temp']), FW / 2 + w_ / 2 + 10 * sc, 340 * sc, 30 * sc, tcol(e['temp']), True, 'l')
-                    text(c, f"Ma’lumot: {e['src_uz']}, {e.get('time', t_loc.strftime('%H:%M'))}", FW / 2, FH - 100 * sc, 20 * sc, (0.85, 0.88, 0.92), False, 'c')
-                    PP(c, al)
-            elif e == 'others':
-                al = ease((k - FPS * 0.3) / (FPS * 0.5))
-                if al > 0:
-                    PG(c, al); text(c, 'Boshqa hududlarda', FW / 2, 200 * sc, 40 * sc, (1, 1, 1), True, 'c')
-                    text(c, SC.get('others_line', ''), FW / 2, 262 * sc, 34 * sc, (0.95, 0.85, 0.55), True, 'c')
-                    text(c, f"Ma’lumot: aeroportlar (METAR), {t_loc:%H:%M}", FW / 2, FH - 100 * sc, 20 * sc, (0.85, 0.88, 0.92), False, 'c')
-                    PP(c, al)
-            elif e is None:
-                kinds = sorted({ev_['kind'] for ev_ in EV}); lab = 'Bugun O‘zbekistonda'
-                text(c, lab, FW / 2, 200 * sc, 40 * sc, (1, 1, 1), True, 'c')
-                text(c, f"{t_loc:%H:%M} holatiga · " + SC.get('title_uz', '') if not SC.get('demo') else SC.get('title_uz', ''), FW / 2, 270 * sc, 46 * sc, (0.95, 0.85, 0.55), True, 'c')
-            elif e == 'end' and k > FPS * 0.8:
-                A_ = min(1, (k - FPS * 0.8) / (FPS * 0.6)); PG(c, A_)
-                c.rectangle(0, 0, FW, FH); c.set_source_rgba(0.03, 0.06, 0.10, 0.55); c.fill()
-                import render_arctic as AR
-                AR.rrect(c, FW / 2 - 170 * sc, FH / 2 - 90 * sc, 340 * sc, 140 * sc, 26 * sc); c.set_source_rgb(1, 1, 1); c.fill(); AR.logo(c, FW / 2, FH / 2 - 84 * sc, 0.95 * sc)
-                text(c, 'Osmon ob-havo', FW / 2, FH / 2 + 110 * sc, 40 * sc, (1, 1, 1), True, 'c')
-                text(c, '@osmon_obhavo · @ObHavo_ECMWF_bot', FW / 2, FH / 2 + 160 * sc, 24 * sc, (0.85, 0.88, 0.92), False, 'c')
-                PP(c, A_)
-        # a soft shade under the text
-        if SHADE is None:
-            yv, xv = np.mgrid[0:FH, 0:FW].astype(np.float32)
-            sh = np.clip((360 * sc - yv) / (360 * sc), 0, 1) * 0.50 + np.clip((yv - (FH - 200 * sc)) / (200 * sc), 0, 1) * 0.45
-            vig = 1 - 0.28 * np.clip((((xv - FW / 2) / (FW / 2)) ** 2 + ((yv - FH / 2) / (FH / 2)) ** 2 - 0.35) / 1.2, 0, 1)
-            SHADE = np.repeat(((1 - sh) * vig * 255)[..., None], 3, 2).astype(np.uint8)
-        if not still:
-            im[:] = cv2.multiply(im, SHADE, scale=1 / 255)
-            bg = cv2.cvtColor(im, cv2.COLOR_RGB2BGRA)                      # cairo draws straight onto the frame (premultiplied, opaque)
-            SF = cairo.ImageSurface.create_for_data(memoryview(bg.reshape(-1)), cairo.FORMAT_ARGB32, FW, FH, FW * 4); cc = cairo.Context(SF)
-            borders(cc); SF.flush(); del cc, SF
-            if not isinstance(s['ev'], dict): BASEKEY, BASEIM = ckey, bg.copy()   # a still view: kept for the next frames
+                if lw >= 2:   # the state border: a thin gold line on a faint dark edge, no glow (the brief)
+                    c.set_source_rgba(0.10, 0.10, 0.10, 0.28); c.set_line_width((lw + 1.6) * sc); c.stroke_preserve()
+                c.set_source_rgba(*col); c.set_line_width(lw * sc); c.stroke()
+            # the neighbours' names (the country views only)
+            if dist > 900:
+                for nm, lo_, la_ in NEIGH:
+                    X, Y = xy(lo_, la_); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000)
+                    if zc > 0 and SAFE[0] + 60 * sc < sx < SAFE[2] - 60 * sc and SAFE[1] < sy < SAFE[3]:
+                        font(c, 19 * sc); c.set_source_rgba(0.25, 0.27, 0.30, 0.75); ww = c.text_extents(nm)[4]
+                        # letter-spaced capitals
+                        x0 = sx - (ww + len(nm) * 3 * sc) / 2
+                        for ch in nm: c.move_to(x0, sy); c.show_text(ch); x0 += c.text_extents(ch)[4] + 3 * sc
+            SF.flush(); del c, SF
+            if not weather: BASEKEY, BASEIM = ckey, bg.copy()
         else: bg = BASEIM.copy()
-        SF = cairo.ImageSurface.create_for_data(memoryview(bg.reshape(-1)), cairo.FORMAT_ARGB32, FW, FH, FW * 4); cc = cairo.Context(SF)
-        lines(cc); card(cc); SF.flush(); del cc, SF
+        SF = cairo.ImageSurface.create_for_data(memoryview(bg.reshape(-1)), cairo.FORMAT_ARGB32, FW, FH, FW * 4); c = cairo.Context(SF)
+        LB = Labels(SAFE)
+        def P2(lon, lat):
+            X, Y = xy(lon, lat); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05); return sx, sy, zc
+        hold = (k / FPS - (TR if moving else 0))                   # seconds since the camera stopped
+        # ----- the map marks -----
+        if s['kind'] in ('open', 'end') or (s['kind'] == 'others' and hold < 0.3):
+            A_ = 1.0
+            for nm, lo_, la_ in CENTRES:
+                sx, sy, zc = P2(lo_, la_)
+                if zc <= 0: continue
+                c.new_path(); c.arc(sx, sy, 4.6 * sc, 0, 6.283); c.set_source_rgb(*GOLD); c.fill_preserve(); c.set_source_rgba(0.1, 0.1, 0.1, 0.6); c.set_line_width(1.1 * sc); c.stroke()
+                if nm == 'Toshkent':
+                    w_ = tw(c, nm, 24 * sc); pos = LB.place(sx, sy, w_, 24 * sc, 10 * sc)
+                    if pos: halo(c, nm, pos[0], pos[1], 24 * sc)
+            if s['kind'] == 'open':
+                pul = (tt * 0.8) % 1.0
+                for e_ in EV:
+                    sx, sy, zc = P2(e_['lon'], e_['lat'])
+                    if zc <= 0: continue
+                    marker(c, sx, sy, e_.get('src_kind', 'metar'), sc * 1.15, 1.0, pul)
+                for e_ in EV:
+                    sx, sy, zc = P2(e_['lon'], e_['lat'])
+                    if zc <= 0: continue
+                    w_ = tw(c, e_['place_uz'], 24 * sc); pos = LB.place(sx, sy, w_, 24 * sc, 14 * sc)
+                    if pos: halo(c, e_['place_uz'], pos[0], pos[1], 24 * sc)
+        elif s['kind'] == 'others':
+            A_ = ease2((hold - 0.2) / 0.5)
+            for cty in sorted(CITIES, key=lambda c_: c_['name_uz'] != 'Toshkent'):
+                sx, sy, zc = P2(cty['lon'], cty['lat'])
+                if zc <= 0: continue
+                lab = f"{cty['name_uz']}"; tl = tstr(cty['temp']) if cty.get('temp') is not None else '—'
+                w1 = tw(c, lab, 21 * sc); w2 = tw(c, tl, 23 * sc); W = 36 * sc + w1 + 8 * sc + w2 + 14 * sc; Hh = 36 * sc
+                c.new_path(); c.arc(sx, sy, 4 * sc, 0, 6.283); c.set_source_rgba(*GOLD, A_); c.fill()
+                pos = LB.place(sx, sy, W, Hh * 0.8, 10 * sc)
+                if not pos: continue
+                x0, y0 = pos[0], pos[1] - Hh * 0.62
+                rr(c, x0, y0, W, Hh, Hh / 2); c.set_source_rgba(1, 1, 1, 0.92 * A_); c.fill()
+                c.save(); c.translate(x0 + 18 * sc, y0 + Hh / 2); c.scale(0.62, 0.62); icon(c, 0, 0, sc, cty); c.restore()
+                put(c, lab, x0 + 34 * sc, y0 + Hh / 2 + 7.5 * sc, 21 * sc, INK, a=A_)
+                put(c, tl, x0 + 34 * sc + w1 + 8 * sc, y0 + Hh / 2 + 8 * sc, 23 * sc, tcol(cty['temp']) if cty.get('temp') is not None else INK, a=A_)
+        elif s['kind'] == 'group':
+            g = s['ev']; A_ = ease2((hold - 0.1) / 0.5) if moving else 1.0
+            for e_ in g:
+                sx, sy, zc = P2(e_['lon'], e_['lat'])
+                if zc <= 0: continue
+                marker(c, sx, sy, e_.get('src_kind', 'metar'), sc * 1.25, 1.0)
+            for e_ in g:
+                sx, sy, zc = P2(e_['lon'], e_['lat'])
+                if zc <= 0: continue
+                nm = e_['place_uz'] + (' aeroporti' if e_.get('src_kind', 'metar') == 'metar' else ' meteostansiyasi')
+                w_ = tw(c, nm, 26 * sc); pos = LB.place(sx, sy, w_, 26 * sc, 16 * sc)
+                if pos: halo(c, nm, pos[0], pos[1], 26 * sc, a=max(0.0, A_))
+        # ----- the top bar: OSMON LIVE | Joriy ob-havo | the date and time (UTC+5) -----
+        c.rectangle(0, 0, FW, TOP); c.set_source_rgba(1, 1, 1, 0.94); c.fill()
+        c.rectangle(0, TOP - 3 * sc, FW, 3 * sc); c.set_source_rgb(*GOLD); c.fill()
+        x = 34 * sc; yb = TOP / 2 + 9 * sc
+        c.new_path(); c.arc(x + 8 * sc, TOP / 2, 8 * sc, 0, 6.283); c.set_source_rgba(0.86, 0.15, 0.15, 0.6 + 0.4 * abs(math.sin(tt * 2.2))); c.fill()
+        x += 26 * sc; x += put(c, 'OSMON LIVE', x, yb, 27 * sc, INK) + 16 * sc
+        c.rectangle(x, TOP * 0.3, 2 * sc, TOP * 0.4); c.set_source_rgba(*INK, 0.25); c.fill(); x += 16 * sc
+        put(c, 'Joriy ob-havo', x, yb, 25 * sc, BLUE, 'normal')
+        when = f"{t_loc.day}-{MON[t_loc.month - 1]}, {t_loc:%H:%M}"
+        if V: put(c, when, FW - 34 * sc, yb, 24 * sc, INK, 'normal', 'r')
+        else: put(c, when + '  (UTC+5)', FW - 34 * sc, yb, 24 * sc, INK, 'normal', 'r')
+        # ----- the lower third -----
+        def panel(x0, y0, w, h):
+            rr(c, x0, y0, w, h, 18 * sc); c.set_source_rgba(1, 1, 1, 0.95); c.fill()
+            rr(c, x0, y0, 8 * sc, h, 4 * sc); c.set_source_rgb(*GOLD); c.fill()
+        px0 = 34 * sc; pw = FW - 68 * sc; py0 = FH - PANEL_H - 24 * sc
+        if s['kind'] == 'open':
+            A_ = ease2((k / FPS - 0.25) / 0.45)
+            if A_ > 0:
+                c.push_group()
+                h = 150 * sc; y0 = FH - h - 34 * sc; panel(px0, y0, pw, h)
+                put(c, 'Bugun O‘zbekistonda', px0 + 34 * sc, y0 + 58 * sc, 30 * sc, (0.35, 0.42, 0.50), 'normal')
+                put(c, SC.get('headline', ''), px0 + 34 * sc, y0 + 112 * sc, (44 if not V else 40) * sc, INK)
+                c.pop_group_to_source(); c.paint_with_alpha(A_)
+        elif s['kind'] == 'group':
+            g = s['ev']; A_ = ease2((hold - 0.25) / 0.45) if moving else ease2((k / FPS - 0.25) / 0.45)
+            if A_ > 0:
+                c.push_group()
+                n_ = len(g); cols = 1 if V else min(n_, 3); rows = math.ceil(n_ / cols)
+                gap = 18 * sc; cw = (pw - gap * (cols - 1)) / cols; chh = (PANEL_H - 44 * sc - gap * (rows - 1)) / rows
+                for i_, e_ in enumerate(g):
+                    cx0 = px0 + (i_ % cols) * (cw + gap); cy0 = py0 + (i_ // cols) * (chh + gap); panel(cx0, cy0, cw, chh)
+                    x = cx0 + 32 * sc; big = (60 if cols == 1 else 54) * sc
+                    nm = e_['place_uz'] + (' aeroporti' if e_.get('src_kind', 'metar') == 'metar' else ' meteostansiyasi')
+                    put(c, nm, x, cy0 + 46 * sc, 28 * sc, INK)
+                    word = WORDS.get(e_['kind'], e_['kind']); fc = (0.42, 0.33, 0.85) if e_['kind'] in ('snow', 'snow_heavy', 'mix') else BLUE
+                    tw_ = tw(c, word, 22 * sc); rr(c, x, cy0 + 62 * sc, tw_ + 24 * sc, 34 * sc, 17 * sc); c.set_source_rgba(*fc, 0.12); c.fill()
+                    put(c, word, x + 12 * sc, cy0 + 86 * sc, 22 * sc, fc)
+                    # the two numbers that matter most after the phenomenon: the temperature and the visibility
+                    yb2 = cy0 + chh - 52 * sc
+                    xx = x
+                    if e_.get('temp') is not None:
+                        put(c, 'harorat', xx, yb2 - big - 2 * sc, 18 * sc, (0.40, 0.46, 0.53), 'normal'); xx += put(c, tstr(e_['temp']), xx, yb2, big, tcol(e_['temp'])) + 44 * sc
+                    if e_.get('vis') is not None:
+                        vs = f"{e_['vis']} m" if e_['vis'] < 1000 else (f"{e_['vis'] / 1000:.1f}".replace('.', ',') + ' km')
+                        put(c, 'ko‘rinish', xx, yb2 - big - 2 * sc, 18 * sc, (0.40, 0.46, 0.53), 'normal'); xx += put(c, vs, xx, yb2, big, INK) + 44 * sc
+                    if e_['kind'] in ('snow', 'snow_heavy', 'mix') and e_.get('intensity'):
+                        put(c, 'intensivlik', xx, yb2 - big - 2 * sc, 18 * sc, (0.40, 0.46, 0.53), 'normal'); put(c, e_['intensity'], xx, yb2 - 8 * sc, 34 * sc, INK)
+                    src = f"{e_.get('src_short', 'METAR')} · {e_.get('time', '')}"
+                    put(c, src, cx0 + cw - 26 * sc, cy0 + 46 * sc, 20 * sc, (0.40, 0.46, 0.53), 'normal', 'r')
+                    put(c, 'Kuzatuv nuqtasi — faqat stansiyada; tuman maydoni taxminiy tasvir' if 'fog' in e_['kind'] else 'Kuzatuv nuqtasi — faqat stansiyada; qor maydoni taxminiy tasvir',
+                        x, cy0 + chh - 18 * sc, 16 * sc, (0.45, 0.50, 0.56), 'normal')
+                c.pop_group_to_source(); c.paint_with_alpha(A_)
+        elif s['kind'] == 'others':
+            A_ = ease2((hold - 0.2) / 0.45)
+            if A_ > 0:
+                c.push_group(); h = 120 * sc; y0 = FH - h - 34 * sc; panel(px0, y0, pw, h)
+                put(c, 'Boshqa hududlarda', px0 + 34 * sc, y0 + 50 * sc, 26 * sc, (0.35, 0.42, 0.50), 'normal')
+                put(c, SC.get('others_line', ''), px0 + 34 * sc, y0 + 94 * sc, 34 * sc, INK)
+                put(c, f"Aeroportlar kuzatuvi · {t_loc:%H:%M}", px0 + pw - 30 * sc, y0 + 50 * sc, 20 * sc, (0.40, 0.46, 0.53), 'normal', 'r')
+                c.pop_group_to_source(); c.paint_with_alpha(A_)
+        elif s['kind'] == 'end':
+            A_ = ease2(k / (FPS * 0.5))
+            c.push_group()
+            c.rectangle(0, 0, FW, FH); c.set_source_rgba(1, 1, 1, 0.80); c.fill()
+            try:
+                import render_arctic as AR
+                AR.logo(c, FW / 2, FH / 2 - 120 * sc, 1.0 * sc)
+            except Exception: pass
+            put(c, 'Osmon ob-havo', FW / 2, FH / 2 + 70 * sc, 46 * sc, INK, 'bold', 'c')
+            put(c, '@osmon_obhavo · @ObHavo_ECMWF_bot', FW / 2, FH / 2 + 120 * sc, 26 * sc, BLUE, 'normal', 'c')
+            c.pop_group_to_source(); c.paint_with_alpha(A_)
+        SF.flush(); del c, SF
         im = cv2.cvtColor(bg, cv2.COLOR_BGRA2RGB)
-        if os.environ.get('PROF'): PT.setdefault(str(s['ev'])[:12] if not isinstance(s['ev'], dict) else 'event', []).append(_T.time() - _f0)
-        if peek: cv2.imwrite(str(out / f'{name}_{a.fmt}_t{fi / FPS:05.1f}.jpg'), im[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 88]); continue
+        if peek: cv2.imwrite(str(out / f'{name}_{a.fmt}_t{fi / FPS:05.1f}.jpg'), im[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90]); continue
         pr.stdin.write(im.tobytes())
-        if a.stills and k == n - 1: cv2.imwrite(str(out / f'{name}_{a.fmt}_{si}.png'), im[..., ::-1])
-        if fi % 60 == 0: print('frame', fi, flush=True)
-    print('render C mean', round(float(np.mean(RT)), 3), 'total frame mean', round((_T.time() - T0) / max(1, len(frames)), 3))
-    if os.environ.get('PROF'): print({k_: (len(v_), round(float(np.mean(v_)), 3)) for k_, v_ in PT.items()})
+        if fi % 90 == 0: print('frame', fi, flush=True)
+    print('render C mean', round(float(np.mean(RT)) if RT else 0, 3), 'frames', len(frames), 'C renders', len(RT))
     if peek: return
     T_render = _T.time() - T0
     pr.stdin.close(); pr.wait()
     if pr.returncode == 0: tmp.rename(mp4)
-    # the narration (Uzbek), from the scenario's facts
-    NAR = []; t0 = shots[0]['secs']
-    W_ = {'fog': 'tuman tushgan', 'frz_fog': 'muzli tuman kuzatilmoqda', 'snow': 'qor yog‘moqda', 'snow_heavy': 'kuchli qor yog‘moqda', 'mix': 'qor aralash yomg‘ir yog‘moqda', 'mist': 'g‘ubor kuzatilmoqda'}
-    ks = {e['kind'] for e in EV}; has_s = bool(ks & {'snow', 'snow_heavy', 'mix'}); has_f = bool(ks & {'fog', 'frz_fog'})
-    NAR.append((0.4, 'Bugun O‘zbekistonda ayrim hududlarda ' + ('qor yog‘ishi va tuman kuzatilmoqda.' if has_s and has_f else 'qor yog‘moqda.' if has_s else 'tuman kuzatilmoqda.')))
-    for e in EV:
-        s_ = f"{e['place_uz']}da {W_[e['kind']]}"
-        if e.get('vis') is not None and e['kind'] in ('fog', 'frz_fog', 'snow_heavy'): s_ += f", ko‘rinish {e['vis']} metrgacha qisqargan" if e['vis'] < 1000 else ''
-        if e.get('temp') is not None:
-            tv = round(e['temp']); s_ += f", havo harorati {abs(tv)} daraja {'sovuq' if tv < 0 else 'iliq'}" if tv else ', havo harorati nol daraja'
-        NAR.append((t0 + 0.9, s_ + '.')); t0 += 6.4
-    json.dump(dict(name=name, demo=SC.get('demo', False), seconds=round(len(frames) / FPS, 1) if not peek else 0, narration=[dict(t=round(t_, 2), text=x) for t_, x in NAR]), open(out / f'{name}.json', 'w'), ensure_ascii=False, indent=1)
     print('film', mp4, 'render s', round(T_render, 1))
     if a.timing: json.dump(dict(render_s=round(T_render, 1), frames=len(frames)), open(a.timing, 'w'))
 
