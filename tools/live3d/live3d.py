@@ -397,7 +397,7 @@ def main():
     # ---------- the shots: the country (where) → each group (the cards) → the other regions → the end ----------
     G = groups(EV)
     ovX, ovY = xy(64.3, 40.9)
-    OV = dict(t=(float(ovX + (0 if not V else 40)), float(ovY + (60 if not V else 260))), dist=(3300 if V else 1700), pitch=(62 if not V else 70), yaw=0, fov=38)
+    OV = dict(t=(float(ovX + (0 if not V else -30)), float(ovY + (60 if not V else 260))), dist=(3950 if V else 1700), pitch=(62 if not V else 70), yaw=0, fov=38)
     shots = [dict(OV, secs=SC.get('secs_open', 3.0), kind='open', ev=None)]
     gsecs = SC.get('group_secs') or [6.0] * len(G)
     for gi, g in enumerate(G):
