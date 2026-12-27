@@ -332,13 +332,13 @@ def main():
     if oth:
         H += ['', f"☁️ <b>Boshqa hududlarda</b> ({LOC(tobs):%H:%M}):"]
         sk2 = lambda c: ('☀️' if not nightl else '🌙') if c['n8'] == 0 else '🌤' if (c['n8'] or 0) <= 2 else '⛅️' if (c['n8'] or 0) <= 5 else '☁️' if c['n8'] is not None else ''
-        H.append(' · '.join(f"{c['name_uz']} {sk2(c)} {sg(c['temp'])}".replace('  ', ' ') for c in sorted(oth, key=lambda c: c['name_uz'] != 'Toshkent')))
+        H.append('\n'.join(f"{c['name_uz']} {sk2(c)} {sg(c['temp'])}".replace('  ', ' ') for c in sorted(oth, key=lambda c: c['name_uz'] != 'Toshkent')))   # each city on its own line (the owner, 27.12.2026)
     H += ['', '✅ <i>Faqat tasdiqlangan haqiqiy kuzatuvlar: aeroportlar (METAR) va O‘zgidromet meteostansiyalari.</i>', '', '📲 @osmon_obhavo']
     cap_html = '\n'.join(H)
     if len(cap_html) > 1024 and oth:          # too long: the other regions as names and temperatures only, then fewer of them
         k = next(i for i, x in enumerate(H) if x.startswith('☁️ <b>Boshqa'))
         for n in range(len(oth), 0, -1):
-            H[k + 1] = ' · '.join(f"{c['name_uz']} {sg(c['temp'])}" for c in sorted(oth, key=lambda c: c['name_uz'] != 'Toshkent')[:n]); cap_html = '\n'.join(H)
+            H[k + 1] = '\n'.join(f"{c['name_uz']} {sg(c['temp'])}" for c in sorted(oth, key=lambda c: c['name_uz'] != 'Toshkent')[:n]); cap_html = '\n'.join(H)
             if len(cap_html) <= 1024: break
     cap_html = cap_html[:1024]
     meta = dict(name='osmon_live', narration=NAR)
