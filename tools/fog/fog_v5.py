@@ -292,8 +292,8 @@ def main():
         mm[L] = [f"ECMWF IFS 0,1° ({r} {mon(L, rl)})"] + ([f"NOAA GFS 0,25° ({r} {mon(L, loc(mj['gfs']['run']))})"] if 'gfs' in mj else []) + \
                 ([f"ECMWF AIFS 0,25°, 6 ч ({r} {mon(L, loc(mj['aifs']['run']))})" if L == 'ru' else f"ECMWF AIFS 0,25°, 6 soat ({r} {mon(L, loc(mj['aifs']['run']))})"] if 'aifs' in mj else []) + \
                 ([(f"METAR/SYNOP {mon(L, loc(obs_time))}" )] if obs_time else [])
-    src = {L: ('Факт: METAR (aviationweather.gov), станции Узгидромета (SYNOP), Meteosat-9 (EUMETSAT) · Прогноз: ECMWF IFS 0,1°; сравнение: NOAA GFS, ECMWF AIFS · ' if L == 'ru'
-               else 'Haqiqat: METAR (aviationweather.gov), O‘zgidromet stansiyalari (SYNOP), Meteosat-9 (EUMETSAT) · Prognoz: ECMWF IFS 0,1°; taqqoslash: NOAA GFS, ECMWF AIFS · ') + NOTE[L] for L in NOTE}
+    src = {L: ('Факт: аэропорты и метеостанции (международные открытые данные), Meteosat-9 (EUMETSAT) · Прогноз: ECMWF IFS 0,1°; сравнение: NOAA GFS, ECMWF AIFS · ' if L == 'ru'
+               else 'Haqiqat: aeroportlar va meteostansiyalar (xalqaro ochiq ma’lumotlar), Meteosat-9 (EUMETSAT) · Prognoz: ECMWF IFS 0,1°; taqqoslash: NOAA GFS, ECMWF AIFS · ') + NOTE[L] for L in NOTE}
     np.save(out / 'V.npy', V)
     if Z is not None: np.save(out / 'Z.npy', Z)
     Fi, I, life = V3.analyse(G, V, None, Z)

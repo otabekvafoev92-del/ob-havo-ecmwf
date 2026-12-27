@@ -540,7 +540,7 @@ export function tempCaption(M) {
   return `🌡 <b>O‘zbekistonda havo harorati</b>\n📅 ${d.getUTCDate()}-${MU[d.getUTCMonth()]}, ${TC_WD[d.getUTCDay()]}\n🕗 Soat ${hh} holatiga\n` +
     `<blockquote>${TC_ORDER.map(k => `${TC_TERR[k]}: ${v[k] != null ? `<b>${tdec(v[k])}</b>` : 'Ma’lumot yo‘q'}`).join('\n')}</blockquote>\n` +
     (lo ? `❄️ Eng past harorat — ${TC_LOC[lo]}: <b>${tdec(v[lo])}</b>\n🌡 Eng yuqori harorat — ${TC_LOC[hi]}: <b>${tdec(v[hi])}</b>\n` : '') +
-    `\nManba: meteorologik stansiyalar (SYNOP). Xarita: ECMWF IFS ${M.res === '0p25' ? '0,25°' : '0,1°'}.\n📣 @osmon_obhavo\n🤖 @ObHavo_ECMWF_bot`;
+    `\nManba: meteostansiyalar (xalqaro ochiq ma’lumotlar). Xarita: ECMWF IFS ${M.res === '0p25' ? '0,25°' : '0,1°'}.\n📣 @osmon_obhavo\n🤖 @ObHavo_ECMWF_bot`;
 }
 // once: today's 08:00 post gets the new caption too (edited in place, the picture stays)
 export async function tempRecaption(env, day = '2026-12-24', slot = 8) {
