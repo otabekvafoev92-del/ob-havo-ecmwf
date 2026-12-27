@@ -490,7 +490,9 @@ def main():
         def P2(lon, lat):
             X, Y = xy(lon, lat); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05); return sx, sy, zc
         hold = (k / FPS - (TR if moving else 0))                   # seconds since the camera stopped
-        # ----- the map marks -----
+        # ----- the map marks (each shot's marks and cards fade out in its last 0.45 s: nothing vanishes in one frame) -----
+        FO = 1.0 if s['kind'] == 'end' else ease2((n - 1 - k) / (FPS * 0.45))
+        c.push_group()
         if s['kind'] in ('open', 'end') or (s['kind'] == 'others' and hold < 0.3):
             A_ = 1.0
             for nm, lo_, la_ in CENTRES:
@@ -505,7 +507,7 @@ def main():
                 for e_ in EV:
                     sx, sy, zc = P2(e_['lon'], e_['lat'])
                     if zc <= 0: continue
-                    marker(c, sx, sy, e_.get('src_kind', 'metar'), sc * 1.15, 1.0, pul)
+                    marker(c, sx, sy, e_.get('src_kind', 'metar'), sc * 1.15, ease2(k / (FPS * 0.4)), pul)
                 for e_ in EV:
                     sx, sy, zc = P2(e_['lon'], e_['lat'])
                     if zc <= 0: continue
@@ -538,6 +540,7 @@ def main():
                 nm = e_['place_uz'] + (' aeroporti' if e_.get('src_kind', 'metar') == 'metar' else ' meteostansiyasi')
                 w_ = tw(c, nm, 26 * sc); pos = LB.place(sx, sy, w_, 26 * sc, 16 * sc, 'g' + nm)
                 if pos: halo(c, nm, pos[0], pos[1], 26 * sc, a=max(0.0, A_))
+        c.pop_group_to_source(); c.paint_with_alpha(FO)
         # ----- the top bar: OSMON LIVE | Joriy ob-havo | the date and time (UTC+5) -----
         c.rectangle(0, 0, FW, TOP); c.set_source_rgba(1, 1, 1, 0.94); c.fill()
         c.rectangle(0, TOP - 3 * sc, FW, 3 * sc); c.set_source_rgb(*GOLD); c.fill()
@@ -554,6 +557,7 @@ def main():
             rr(c, x0, y0, w, h, 18 * sc); c.set_source_rgba(1, 1, 1, 0.95); c.fill()
             rr(c, x0, y0, 8 * sc, h, 4 * sc); c.set_source_rgb(*GOLD); c.fill()
         px0 = 34 * sc; pw = FW - 68 * sc; py0 = FH - PANEL_H - 24 * sc
+        c.push_group()
         if s['kind'] == 'open':
             A_ = ease2((k / FPS - 0.25) / 0.45)
             if A_ > 0:
@@ -608,6 +612,7 @@ def main():
             except Exception: put(c, 'Osmon ob-havo', FW / 2, FH / 2, 46 * sc, INK, 'bold', 'c')
             put(c, '@osmon_obhavo · @ObHavo_ECMWF_bot', FW / 2, FH / 2 + 110 * sc, 28 * sc, BLUE, 'normal', 'c')
             c.pop_group_to_source(); c.paint_with_alpha(A_)
+        c.pop_group_to_source(); c.paint_with_alpha(FO)
         SF.flush(); del c, SF
         im = cv2.cvtColor(bg, cv2.COLOR_BGRA2RGB)
         if peek: cv2.imwrite(str(out / f'{name}_{a.fmt}_t{fi / FPS:05.1f}.jpg'), im[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90]); continue
