@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8">
+<title>OSMON PROFESSIONAL WEATHER GRAPHICS · Cesium test</title>
+<script>window.CESIUM_BASE_URL = 'cesium/';</script>
+<script src="cesium/Cesium.js"></script>
+<link href="cesium/Widgets/widgets.css" rel="stylesheet">
+<style>
+  @font-face { font-family: Inter; src: local('Inter'), local('Inter Regular'); }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #F4F7FA; font-family: Inter, sans-serif; }
+  #map { position: absolute; inset: 0; }
+  .cesium-viewer-bottom, .cesium-widget-credits { display: none !important; }
+  #top { position: absolute; left: 0; right: 0; top: 0; height: 84px; background: rgba(255,255,255,.95); border-bottom: 3px solid #E8B84B;
+         display: flex; align-items: center; padding: 0 34px; box-sizing: border-box; color: #142D43; }
+  #top .dot { width: 16px; height: 16px; border-radius: 50%; background: #DC2626; margin-right: 12px; }
+  #top b { font-size: 27px; letter-spacing: .5px; } #top .sep { width: 2px; height: 32px; background: rgba(20,45,67,.2); margin: 0 16px; }
+  #top .k { font-size: 25px; color: #0075C9; } #top .t { margin-left: auto; font-size: 24px; }
+  #lt { position: absolute; left: 34px; right: 34px; bottom: 30px; display: flex; gap: 18px; opacity: 0; }
+  .card { flex: 1; background: rgba(255,255,255,.96); border-radius: 18px; border-left: 8px solid #E8B84B; padding: 20px 28px 16px; color: #142D43; box-shadow: 0 2px 10px rgba(20,45,67,.08); }
+  .card .n { font-size: 30px; font-weight: 700; } .card .tag { display: inline-block; margin-left: 14px; background: #0075C9; color: #fff; font-size: 22px; font-weight: 700; padding: 4px 14px; border-radius: 18px; vertical-align: 3px; }
+  .card .row { display: flex; gap: 46px; margin-top: 14px; } .card .lab { font-size: 16px; color: #64748B; font-weight: 700; letter-spacing: 1px; }
+  .card .big { font-size: 62px; font-weight: 700; line-height: 1.05; } .card .src { font-size: 18px; color: #64748B; margin-top: 6px; }
+  #head { position: absolute; left: 34px; right: 34px; bottom: 30px; background: rgba(255,255,255,.96); border-radius: 18px; border-left: 8px solid #E8B84B; padding: 22px 32px; color: #142D43; }
+  #head .s { font-size: 28px; color: #64748B; } #head .h { font-size: 44px; font-weight: 700; margin-top: 4px; }
+</style></head>
+<body>
+<div id="map"></div>
+<div id="top"><div class="dot"></div><b>OSMON LIVE</b><div class="sep"></div><span class="k">Joriy ob-havo</span><span class="t" id="when"></span></div>
+<div id="head"><div class="s">Bugun O‘zbekistonda</div><div class="h" id="headline"></div></div>
+<div id="lt"></div>
+<script>
+// ---------- the scene: our own DEM as a heightmap terrain, our own ground texture, the unified borders — no Cesium ion ----------
+Cesium.Ion.defaultAccessToken = undefined;
+const S = window.SCN = {};
+async function boot(scenario) {
+  const D = await fetch('data/dem.json').then(r => r.json()), buf = await fetch('data/dem.bin').then(r => r.arrayBuffer()), Hm = new Int16Array(buf);
+  const east = D.lon0 + D.nx * D.dlon, south = D.lat1 - D.ny * D.dlat;
+  const hAt = (lon, lat) => { const x = (lon - D.lon0) / D.dlon - 0.5, y = (D.lat1 - lat) / D.dlat - 0.5;
+    const i = Math.max(0, Math.min(D.nx - 2, Math.floor(x))), j = Math.max(0, Math.min(D.ny - 2, Math.floor(y))), fx = Math.min(1, Math.max(0, x - i)), fy = Math.min(1, Math.max(0, y - j));
+    const a = Hm[j * D.nx + i], b = Hm[j * D.nx + i + 1], c = Hm[(j + 1) * D.nx + i], d = Hm[(j + 1) * D.nx + i + 1];
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy; };
+  S.hAt = hAt;
+  const ts = new Cesium.GeographicTilingScheme(), N = 32;
+  const terrain = new Cesium.CustomHeightmapTerrainProvider({ width: N, height: N, tilingScheme: ts, callback: (x, y, level) => {
+    const r = ts.tileXYToRectangle(x, y, level), out = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const lon = Cesium.Math.toDegrees(r.west + (r.east - r.west) * i / (N - 1)), lat = Cesium.Math.toDegrees(r.north - (r.north - r.south) * j / (N - 1));
+      out[j * N + i] = (lon < D.lon0 || lon > east || lat < south || lat > D.lat1) ? 0 : Math.max(0, hAt(lon, lat)); }
+    return out; } });
+  const v = S.v = new Cesium.Viewer('map', { terrainProvider: terrain, baseLayer: false, animation: false, timeline: false, geocoder: false, homeButton: false, sceneModePicker: false,
+    baseLayerPicker: false, navigationHelpButton: false, fullscreenButton: false, infoBox: false, selectionIndicator: false, useDefaultRenderLoop: false,
+    contextOptions: { webgl: { preserveDrawingBuffer: true, antialias: true } }, requestRenderMode: false, msaaSamples: 4 });
+  const sc = v.scene; sc.verticalExaggeration = 1.9; sc.globe.baseColor = Cesium.Color.fromCssColorString('#EDEAE2');
+  sc.skyAtmosphere.show = true; sc.globe.showGroundAtmosphere = true; sc.fog.enabled = true; sc.fog.density = 0.00012; sc.globe.enableLighting = false;
+  sc.globe.maximumScreenSpaceError = 1.5; sc.globe.tileCacheSize = 2000; sc.globe.preloadSiblings = true; sc.backgroundColor = Cesium.Color.fromCssColorString('#DCE6F0');
+  v.imageryLayers.addImageryProvider(await Cesium.SingleTileImageryProvider.fromUrl('data/tex.jpg', { rectangle: Cesium.Rectangle.fromDegrees(D.lon0, south, east, D.lat1) }));
+  // the unified borders draped on the relief: Uzbekistan gold, its regions thin, the neighbours grey
+  const Lj = await fetch('data/lines.json').then(r => r.json());
+  const add = (arr, col, w, z) => { for (const l of arr) { const p = []; for (let i = 0; i < l.length; i += 2) p.push(l[i] / 1000, l[i + 1] / 1000);
+      v.entities.add({ polyline: { positions: Cesium.Cartesian3.fromDegreesArray(p), width: w, material: Cesium.Color.fromCssColorString(col), clampToGround: true, zIndex: z } }); } };
+  add(Lj.nb, '#84929D', 1.4, 1); add(Lj.adm1, 'rgba(255,255,255,0.75)', 1.3, 2); add(Lj.state, '#E8B84B', 3.0, 3);
+  // the places: Tashkent named, regional centres as yellow dots; the observing airports as squares with their names
+  for (const c of scenario.centres) v.entities.add({ position: Cesium.Cartesian3.fromDegrees(c[1], c[2], hAt(c[1], c[2]) * 1.9 + 30),
+    point: { pixelSize: 9, color: Cesium.Color.fromCssColorString('#FACC15'), outlineColor: Cesium.Color.fromCssColorString('#142D43'), outlineWidth: 1.2, disableDepthTestDistance: 1e9 },
+    label: c[0] === 'Toshkent' ? lab(c[0], 26) : undefined, properties: { kind: 'centre' } });
+  S.ev = scenario.events.map(e => v.entities.add({ position: Cesium.Cartesian3.fromDegrees(e.lon, e.lat, hAt(e.lon, e.lat) * 1.9 + 30),
+    billboard: { image: square(), width: 18, height: 18, disableDepthTestDistance: 1e9 }, label: Object.assign(lab(e.name, 27), { pixelOffset: new Cesium.Cartesian2(e.side === 'l' ? -16 : 16, 0), horizontalOrigin: e.side === 'l' ? Cesium.HorizontalOrigin.RIGHT : Cesium.HorizontalOrigin.LEFT }) }));
+  // the fog: a post-process layer over the real relief — it fills the ground below a level around each station, fades with distance (a picture of one report, not a measured area)
+  const F = scenario.events.filter(e => /fog/.test(e.kind));
+  if (F.length) {
+    const ctr = F.map(e => Cesium.Cartesian3.fromDegrees(e.lon, e.lat, (hAt(e.lon, e.lat) + 60) * 1.9)), up = ctr.map(c => Cesium.Cartesian3.normalize(c, new Cesium.Cartesian3()));
+    const uni = { }; for (let k = 0; k < 4; k++) { const i = Math.min(k, F.length - 1);
+      uni['c' + k] = ctr[i]; uni['u' + k] = up[i]; uni['p' + k] = new Cesium.Cartesian3(F[i].radius * 1000, (90 + 260 * Math.max(0, Math.min(1, (1000 - F[i].vis) / 900))) * 1.9, k < F.length ? 1 : 0); }
+    uni.amount = 0;
+    S.fog = sc.postProcessStages.add(new Cesium.PostProcessStage({ uniforms: uni, fragmentShader: `
+      uniform sampler2D colorTexture; uniform sampler2D depthTexture; in vec2 v_textureCoordinates;
+      uniform vec3 c0; uniform vec3 c1; uniform vec3 c2; uniform vec3 c3; uniform vec3 u0; uniform vec3 u1; uniform vec3 u2; uniform vec3 u3;
+      uniform vec3 p0; uniform vec3 p1; uniform vec3 p2; uniform vec3 p3; uniform float amount;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+      float one(vec3 w, vec3 c, vec3 u, vec3 p) {
+        if (p.z < .5) return 0.;
+        vec3 d = w - c; float h = dot(d, u); vec3 hor = d - h * u; float r = length(hor) / p.x;
+        float n = noise(hor.xy / 4000.) * .6 + noise(hor.yz / 1500.) * .4;
+        float edge = smoothstep(1.25, .55, r * (.75 + .5 * n));
+        float depth = clamp((p.y * (.85 + .3 * n) - h) / p.y, 0., 1.);
+        return edge * smoothstep(0., .5, depth);
+      }
+      void main() {
+        vec4 col = texture(colorTexture, v_textureCoordinates);
+        float z = czm_unpackDepth(texture(depthTexture, v_textureCoordinates));
+        if (z >= 1.0) { out_FragColor = col; return; }
+        vec4 ec = czm_windowToEyeCoordinates(gl_FragCoord.xy, z); vec3 w = (czm_inverseView * vec4(ec.xyz / ec.w, 1.)).xyz;
+        float f = max(max(one(w, c0, u0, p0), one(w, c1, u1, p1)), max(one(w, c2, u2, p2), one(w, c3, u3, p3)));
+        out_FragColor = vec4(mix(col.rgb, vec3(.95, .96, .97), clamp(f * .86 * amount, 0., 1.)), col.a);
+      }` }));
+  }
+  S.ready = true;
+}
+function lab(text, px) { return { text, font: `700 ${px}px Inter, sans-serif`, fillColor: Cesium.Color.WHITE, outlineColor: Cesium.Color.fromCssColorString('rgba(20,30,45,0.7)'),
+  outlineWidth: 5, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(14, -2), horizontalOrigin: Cesium.HorizontalOrigin.LEFT, disableDepthTestDistance: 1e9 }; }
+function square() { const c = document.createElement('canvas'); c.width = c.height = 36; const g = c.getContext('2d');
+  g.fillStyle = '#142D43'; g.fillRect(2, 2, 32, 32); g.fillStyle = '#E8B84B'; g.fillRect(6, 6, 24, 24); return c.toDataURL(); }
+// one frame: the camera (lon, lat, height, heading, pitch), overlays' opacity; render until the needed tiles are in (a picture is never taken half-loaded)
+window.frame = async (f) => {
+  const v = S.v, sc = v.scene;
+  const tg = Cesium.Cartesian3.fromDegrees(f.tlon, f.tlat, S.hAt(f.tlon, f.tlat) * 1.9);   // the camera looks at a ground point from a range, heading north, pitched down
+  sc.camera.lookAt(tg, new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(f.pt), f.range)); sc.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+  if (S.fog) S.fog.uniforms.amount = f.fog || 0;
+  for (const e of S.ev) e.label.fillColor = Cesium.Color.WHITE.withAlpha(f.evl ?? 1), e.label.outlineColor = Cesium.Color.fromCssColorString('rgba(20,30,45,0.7)').withAlpha(0.7 * (f.evl ?? 1));
+  document.getElementById('head').style.opacity = f.head ?? 0; document.getElementById('lt').style.opacity = f.cards ?? 0;
+  let k = 0; do { v.render(); await new Promise(r => setTimeout(r, 0)); k++; } while ((!sc.globe.tilesLoaded) && k < 400);
+  v.render(); return k;
+};
+window.setup = async (sc) => {
+  document.getElementById('when').textContent = sc.when; document.getElementById('headline').textContent = sc.headline;
+  document.getElementById('lt').innerHTML = sc.events.map(e => `<div class="card"><span class="n">${e.name}</span><span class="tag">${e.word}</span>
+    <div class="row"><div><div class="lab">HARORAT</div><div class="big" style="color:${e.temp < 0 ? '#0075C9' : e.temp > 0 ? '#E87519' : '#64748B'}">${e.temp < 0 ? '−' : e.temp > 0 ? '+' : ''}${Math.abs(e.temp)}°</div></div>
+    <div><div class="lab">KO‘RINISH</div><div class="big">${e.vis} m</div></div></div><div class="src">Manba: METAR, ${e.time} · tuman maydoni — taxminiy tasvir</div></div>`).join('');
+  await boot(sc); return true;
+};
+</script></body></html>

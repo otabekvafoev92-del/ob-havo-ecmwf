@@ -1,0 +1,5 @@
+{"when": "27-dekabr, 20:00  (UTC+5)", "headline": "Muzlovchi tuman · Farg‘ona vodiysi",
+ "centres": [["Toshkent",69.24,41.30],["Nukus",59.61,42.46],["Urganch",60.63,41.55],["Buxoro",64.42,39.77],["Navoiy",65.38,40.10],["Qarshi",65.79,38.86],["Termiz",67.28,37.22],["Samarqand",66.96,39.65],["Jizzax",67.84,40.12],["Guliston",68.78,40.49],["Nurafshon",69.36,41.04],["Namangan",71.67,41.00]],
+ "events": [
+  {"name": "Andijon aeroporti", "lon": 72.294, "lat": 40.727, "kind": "frz_fog", "word": "Muzlovchi tuman", "vis": 600, "temp": -4, "time": "20:00", "radius": 16, "side": "r"},
+  {"name": "Farg‘ona aeroporti", "lon": 71.745, "lat": 40.359, "kind": "frz_fog", "word": "Muzlovchi tuman", "vis": 800, "temp": -3, "time": "20:00", "radius": 16, "side": "l"}]}
