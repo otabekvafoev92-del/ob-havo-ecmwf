@@ -6,10 +6,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for p in "41.3/69.3" "40.6/71.8" "39.7/66.9" "41.6/60.6" "42.5/59.6" "37.3/67.3" "39.8/64.4"; do
-            echo "== $p"; curl -s "https://api.adsb.lol/v2/point/$p/250" | python3 -c "
-          import sys,json
-          j=json.load(sys.stdin); ac=j.get('ac',[])
-          print('aircraft', len(ac), 'now', j.get('now'))
-          for a in ac[:25]: print(a.get('flight','').strip(), a.get('r'), a.get('t'), a.get('alt_baro'), a.get('gs'), round(a.get('lat',0),2), round(a.get('lon',0),2), a.get('type'), a.get('seen'))"
-          done
+          for u in https://otabekvafoev92-del.github.io/ob-havo-ecmwf/ https://otabekvafoev92-del.github.io/ob-havo-ecmwf/README.md https://tiles.openfreemap.org/styles/liberty "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=34&maxlatitude=47&minlongitude=55&maxlongitude=78&minmagnitude=2.5&limit=5"; do echo "== $u"; curl -s -o /tmp/x -w "%{http_code} %{content_type} %{size_download}\n" -D /tmp/h "$u"; grep -i "access-control-allow-origin" /tmp/h; head -c 300 /tmp/x; echo; done
+          python3 - <<'P'
+          import json,urllib.request
+          s=json.load(urllib.request.urlopen('https://tiles.openfreemap.org/styles/liberty'))
+          print([ (l['id'], l['type']) for l in s['layers'] if 'build' in l['id']])
+          P
