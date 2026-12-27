@@ -7,7 +7,7 @@ on:
       dry: {description: 'build but do not post (yes/no)', default: 'no'}
       replace_id: {description: 'replace the video of this channel post (message id) — rebuilt from the reports of «at»', default: ''}
       at: {description: 'the observation time of the post to replace, UTC (e.g. 2026-12-27T07:30Z)', default: ''}
-      voice: {description: 'edge (Sardor, the channel now) or eleven (ElevenLabs Akmal — the test until the owner approves)', default: 'edge'}
+      voice: {description: 'eleven (ElevenLabs Akmal — the channel, approved by the owner 28.12.2026) or edge (Sardor, the fallback)', default: 'eleven'}
 permissions:
   contents: write
 concurrency: { group: osmon-live, cancel-in-progress: false }
@@ -38,7 +38,7 @@ jobs:
       - name: Earlier posts (no repeats)
         run: git fetch -q --depth 1 origin osmon-live && git show FETCH_HEAD:state.json > /tmp/state.json || echo '{}' > /tmp/state.json
       - name: Fresh reports → film
-        env: { ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}', OSMON_VOICE: '${{ inputs.voice || ''edge'' }}' }
+        env: { ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}', OSMON_VOICE: '${{ inputs.voice || ''eleven'' }}' }
         run: python -u tools/live3d/live_now.py out --state /tmp/state.json --dem /tmp/live_dem.npz --fmt h ${{ inputs.at && format('--at {0}', inputs.at) || '' }}
       - name: Post to the channel
         env: { TGT: '${{ secrets.TELEGRAM_BOT_TOKEN }}', DRY: '${{ inputs.dry || ''no'' }}', REPL: '${{ inputs.replace_id }}' }
