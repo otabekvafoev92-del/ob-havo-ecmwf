@@ -1,0 +1,54 @@
+name: OSMON Atmosfera tahlili (demo, branch synoptic-demo)
+# the daily 7-day synoptic analysis film — TEST only: nothing is posted; the main branch, the bot, the channel and the schedule are not touched
+on:
+  push:
+    branches: [synoptic-demo]
+permissions: {contents: write}
+concurrency: {group: synoptic-demo, cancel-in-progress: true}
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests scipy
+      - run: python3 -u tools/synoptic/fetch.py /tmp/syn
+      - uses: actions/upload-artifact@v4
+        with: {name: models, path: /tmp/syn, retention-days: 2, compression-level: 0}
+  ensemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests
+      - run: |
+          python3 -c "import json,sys; sys.path.insert(0,'tools/synoptic'); import fetch; json.dump([[c[0],c[1],c[2]] for c in fetch.CENTRES], open('/tmp/pts.json','w'))"
+          RUN=$(python3 -c "import datetime as d; n=d.datetime.utcnow(); r=n.replace(minute=0,second=0,microsecond=0); r-=d.timedelta(hours=r.hour%12); r-=d.timedelta(hours=12 if (n-r).total_seconds()<9*3600 else 0); print(r.strftime('%Y-%m-%dT%H:00Z'))")
+          echo "ENS run $RUN"; OSMON_ENS_POINTS=/tmp/pts.json OSMON_ENS_PARAMS=2t,tp,mx2t6,mn2t6 python3 -u tools/radar/ens.py $RUN /tmp/ens.npz
+      - uses: actions/upload-artifact@v4
+        with: {name: ens, path: /tmp/ens.npz, retention-days: 2}
+  analysis:
+    needs: [models, ensemble]
+    if: always() && needs.models.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy scipy
+      - uses: actions/download-artifact@v4
+        with: {name: models, path: /tmp/syn}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: {name: ens, path: /tmp/syn}
+      - run: python3 -u tools/synoptic/analyze.py /tmp/syn
+      - uses: actions/upload-artifact@v4
+        with: {name: facts, path: /tmp/syn/facts.json, retention-days: 2}
+      - run: |
+          mkdir -p pub && cp /tmp/syn/facts.json /tmp/syn/models.json pub/ && cd pub && git init -q && git checkout -q -b synoptic-out && git add -A
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "synoptic facts $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} synoptic-out
