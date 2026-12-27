@@ -156,7 +156,7 @@ def fog_fields(h, events):
         nz = NOISE[y0:y1, x0:x1]
         lvl = (floor + thick * (0.85 + 0.3 * nz)) * ZX / 1000 - (1 - w) * 0.6
         ftop[y0:y1, x0:x1] = np.maximum(ftop[y0:y1, x0:x1], np.where(w > 0, lvl, -9))
-        sg = VIS_SIG(vis) * (0.30 if e['kind'] != 'mist' else 0.12)
+        sg = VIS_SIG(vis) * (0.55 if e['kind'] != 'mist' else 0.12)
         fsig[y0:y1, x0:x1] = np.maximum(fsig[y0:y1, x0:x1], sg * w * (0.55 + 0.7 * nz))
     return ftop, fsig
 
@@ -328,6 +328,24 @@ class Labels:
     def block(self, b): self.box.append(b)
 
 
+def sky(c, x, y, s, cty):
+    n8 = cty.get('n8'); night = cty.get('night', False)
+    def cloud(cx, cy, k, col):
+        c.new_path()
+        for dx_, dy_, r_ in ((-6, 2, 5), (0, -2, 7), (7, 2, 5), (0, 4, 5)): c.new_sub_path(); c.arc(cx + dx_ * k, cy + dy_ * k, r_ * k, 0, 6.283)
+        c.set_source_rgb(*col); c.fill()
+    def sun(cx, cy, k):
+        if night:
+            c.new_path(); c.arc(cx, cy, 7 * k, 0, 6.283); c.set_source_rgb(0.30, 0.40, 0.62); c.fill()
+            c.new_path(); c.arc(cx + 4 * k, cy - 3 * k, 6 * k, 0, 6.283); c.set_source_rgb(1, 1, 1); c.fill()
+        else:
+            c.new_path(); c.arc(cx, cy, 6.5 * k, 0, 6.283); c.set_source_rgb(0.98, 0.66, 0.10); c.fill()
+    if n8 is None: return
+    if n8 <= 1: sun(x, y, s)
+    elif n8 <= 5: sun(x - 3 * s, y - 3 * s, s * 0.8); cloud(x + 2 * s, y + 2 * s, s * 0.75, (0.55, 0.60, 0.68))
+    else: cloud(x, y, s * 0.9, (0.50, 0.55, 0.62))
+
+
 def groups(EV, km=170):
     """events closer than ~170 km share one scene (e.g. Andijon and Farg‘ona: the Fergana valley, two cards)"""
     G = []
@@ -379,7 +397,7 @@ def main():
     # ---------- the shots: the country (where) → each group (the cards) → the other regions → the end ----------
     G = groups(EV)
     ovX, ovY = xy(64.3, 40.9)
-    OV = dict(t=(float(ovX), float(ovY + (60 if not V else -40))), dist=(2500 if V else 1700), pitch=62, yaw=0, fov=38)
+    OV = dict(t=(float(ovX + (0 if not V else 40)), float(ovY + (60 if not V else 230))), dist=(3900 if V else 1700), pitch=(62 if not V else 74), yaw=0, fov=38)
     shots = [dict(OV, secs=SC.get('secs_open', 3.0), kind='open', ev=None)]
     gsecs = SC.get('group_secs') or [6.0] * len(G)
     for gi, g in enumerate(G):
@@ -402,7 +420,7 @@ def main():
     VIG = None; LASTKEY = None; BASEKEY = None; BASEIM = None; RT = []; import time as _T; T0 = _T.time()
     CITIES = SC.get('cities', [])
     TOP = 92 * sc                                                 # the top bar's height
-    PANEL_H = (250 if not V else 560) * sc                         # the lower third's height (the map is framed above it)
+    PANEL_H = (270 if not V else 600) * sc                         # the lower third's height (the map is framed above it)
     SAFE = (24 * sc, TOP + 18 * sc, FW - 24 * sc, FH - PANEL_H - 40 * sc)
     TR = 2.2                                                      # seconds of every camera move
     for fi, (si, k, n, prev, s) in frames:
@@ -418,7 +436,7 @@ def main():
         weather = s['kind'] == 'group' or (moving and prev['kind'] == 'group')
         if not (ckey == LASTKEY and not weather):
             LASTKEY = ckey; _r = _T.time()
-            LIB.render(GW, GH, DX, P(HZ), P(LIT), P(FT), P(FS), P(CB), P(CT), P(CS) if CS is not None else None, P(cam.arr()), P(sun), P(drift), 0.00012 if dist > 800 else 0.0006 if dist > 300 else 0.0012, OW, OH, P(rgb), P(dep))
+            LIB.render(GW, GH, DX, P(HZ), P(LIT), P(FT), P(FS), P(CB), P(CT), P(CS) if CS is not None else None, P(cam.arr()), P(sun), P(drift), 0.00006 if dist > 800 else 0.00035 if dist > 300 else 0.0008, OW, OH, P(rgb), P(dep))
             RT.append(_T.time() - _r)
         img = rgb
         lay, rain = SN.draw(cam, dep, tt, a.scale)
@@ -427,7 +445,7 @@ def main():
         camF = Cam(tx_, ty_, dist, pitch, 0.0, fov, FW, FH, hgt)
         still = not weather and ckey == BASEKEY and BASEIM is not None
         if not still:
-            im = cv2.resize(cv2.convertScaleAbs(img, alpha=255 * 1.04, beta=4), (FW, FH), interpolation=cv2.INTER_LINEAR)
+            im = cv2.resize(cv2.convertScaleAbs(img, alpha=255 * 0.97, beta=0), (FW, FH), interpolation=cv2.INTER_LINEAR)
             if VIG is None:
                 yv, xv = np.mgrid[0:FH, 0:FW].astype(np.float32)
                 VIG = np.repeat(((1 - 0.12 * np.clip((((xv - FW / 2) / (FW / 2)) ** 2 + ((yv - FH / 2) / (FH / 2)) ** 2 - 0.5) / 1.0, 0, 1)) * 255)[..., None], 3, 2).astype(np.uint8)
@@ -495,7 +513,7 @@ def main():
                 if not pos: continue
                 x0, y0 = pos[0], pos[1] - Hh * 0.62
                 rr(c, x0, y0, W, Hh, Hh / 2); c.set_source_rgba(1, 1, 1, 0.92 * A_); c.fill()
-                c.save(); c.translate(x0 + 18 * sc, y0 + Hh / 2); c.scale(0.62, 0.62); icon(c, 0, 0, sc, cty); c.restore()
+                sky(c, x0 + 18 * sc, y0 + Hh / 2, sc, cty)
                 put(c, lab, x0 + 34 * sc, y0 + Hh / 2 + 7.5 * sc, 21 * sc, INK, a=A_)
                 put(c, tl, x0 + 34 * sc + w1 + 8 * sc, y0 + Hh / 2 + 8 * sc, 23 * sc, tcol(cty['temp']) if cty.get('temp') is not None else INK, a=A_)
         elif s['kind'] == 'group':
@@ -542,26 +560,25 @@ def main():
                 gap = 18 * sc; cw = (pw - gap * (cols - 1)) / cols; chh = (PANEL_H - 44 * sc - gap * (rows - 1)) / rows
                 for i_, e_ in enumerate(g):
                     cx0 = px0 + (i_ % cols) * (cw + gap); cy0 = py0 + (i_ // cols) * (chh + gap); panel(cx0, cy0, cw, chh)
-                    x = cx0 + 32 * sc; big = (60 if cols == 1 else 54) * sc
+                    x = cx0 + 32 * sc; big = (64 if cols == 1 else 58) * sc; GRY = (0.38, 0.44, 0.51)
                     nm = e_['place_uz'] + (' aeroporti' if e_.get('src_kind', 'metar') == 'metar' else ' meteostansiyasi')
-                    put(c, nm, x, cy0 + 46 * sc, 28 * sc, INK)
+                    wn = put(c, nm, x, cy0 + 48 * sc, 30 * sc, INK)
                     word = WORDS.get(e_['kind'], e_['kind']); fc = (0.42, 0.33, 0.85) if e_['kind'] in ('snow', 'snow_heavy', 'mix') else BLUE
-                    tw_ = tw(c, word, 22 * sc); rr(c, x, cy0 + 62 * sc, tw_ + 24 * sc, 34 * sc, 17 * sc); c.set_source_rgba(*fc, 0.12); c.fill()
-                    put(c, word, x + 12 * sc, cy0 + 86 * sc, 22 * sc, fc)
-                    # the two numbers that matter most after the phenomenon: the temperature and the visibility
-                    yb2 = cy0 + chh - 52 * sc
-                    xx = x
+                    tw_ = tw(c, word, 23 * sc); tx0 = x + wn + 16 * sc
+                    if tx0 + tw_ + 26 * sc > cx0 + cw - 20 * sc: tx0 = x; ty0 = cy0 + 62 * sc
+                    else: ty0 = cy0 + 22 * sc
+                    rr(c, tx0, ty0, tw_ + 26 * sc, 36 * sc, 18 * sc); c.set_source_rgb(*fc); c.fill()
+                    put(c, word, tx0 + 13 * sc, ty0 + 25 * sc, 23 * sc, (1, 1, 1))
+                    yb2 = cy0 + chh - 58 * sc; xx = x
                     if e_.get('temp') is not None:
-                        put(c, 'harorat', xx, yb2 - big - 2 * sc, 18 * sc, (0.40, 0.46, 0.53), 'normal'); xx += put(c, tstr(e_['temp']), xx, yb2, big, tcol(e_['temp'])) + 44 * sc
+                        put(c, 'HARORAT', xx, yb2 - big - 4 * sc, 17 * sc, GRY); xx += put(c, tstr(e_['temp']), xx, yb2, big, tcol(e_['temp'])) + 48 * sc
                     if e_.get('vis') is not None:
                         vs = f"{e_['vis']} m" if e_['vis'] < 1000 else (f"{e_['vis'] / 1000:.1f}".replace('.', ',') + ' km')
-                        put(c, 'ko‘rinish', xx, yb2 - big - 2 * sc, 18 * sc, (0.40, 0.46, 0.53), 'normal'); xx += put(c, vs, xx, yb2, big, INK) + 44 * sc
+                        put(c, 'KO‘RINISH', xx, yb2 - big - 4 * sc, 17 * sc, GRY); xx += put(c, vs, xx, yb2, big, INK) + 48 * sc
                     if e_['kind'] in ('snow', 'snow_heavy', 'mix') and e_.get('intensity'):
-                        put(c, 'intensivlik', xx, yb2 - big - 2 * sc, 18 * sc, (0.40, 0.46, 0.53), 'normal'); put(c, e_['intensity'], xx, yb2 - 8 * sc, 34 * sc, INK)
-                    src = f"{e_.get('src_short', 'METAR')} · {e_.get('time', '')}"
-                    put(c, src, cx0 + cw - 26 * sc, cy0 + 46 * sc, 20 * sc, (0.40, 0.46, 0.53), 'normal', 'r')
-                    put(c, 'Kuzatuv nuqtasi — faqat stansiyada; tuman maydoni taxminiy tasvir' if 'fog' in e_['kind'] else 'Kuzatuv nuqtasi — faqat stansiyada; qor maydoni taxminiy tasvir',
-                        x, cy0 + chh - 18 * sc, 16 * sc, (0.45, 0.50, 0.56), 'normal')
+                        put(c, 'INTENSIVLIK', xx, yb2 - big - 4 * sc, 17 * sc, GRY); put(c, e_['intensity'], xx, yb2 - 6 * sc, 36 * sc, INK)
+                    put(c, f"Manba: {e_.get('src_short', 'METAR')}, {e_.get('time', '')}  ·  " + ('tuman maydoni — taxminiy tasvir' if 'fog' in e_['kind'] else 'qor maydoni — taxminiy tasvir'),
+                        x, cy0 + chh - 20 * sc, 18 * sc, GRY, 'normal')
                 c.pop_group_to_source(); c.paint_with_alpha(A_)
         elif s['kind'] == 'others':
             A_ = ease2((hold - 0.2) / 0.45)
@@ -577,10 +594,9 @@ def main():
             c.rectangle(0, 0, FW, FH); c.set_source_rgba(1, 1, 1, 0.80); c.fill()
             try:
                 import render_arctic as AR
-                AR.logo(c, FW / 2, FH / 2 - 120 * sc, 1.0 * sc)
-            except Exception: pass
-            put(c, 'Osmon ob-havo', FW / 2, FH / 2 + 70 * sc, 46 * sc, INK, 'bold', 'c')
-            put(c, '@osmon_obhavo · @ObHavo_ECMWF_bot', FW / 2, FH / 2 + 120 * sc, 26 * sc, BLUE, 'normal', 'c')
+                AR.logo(c, FW / 2, FH / 2 - 150 * sc, 1.25 * sc)
+            except Exception: put(c, 'Osmon ob-havo', FW / 2, FH / 2, 46 * sc, INK, 'bold', 'c')
+            put(c, '@osmon_obhavo · @ObHavo_ECMWF_bot', FW / 2, FH / 2 + 110 * sc, 28 * sc, BLUE, 'normal', 'c')
             c.pop_group_to_source(); c.paint_with_alpha(A_)
         SF.flush(); del c, SF
         im = cv2.cvtColor(bg, cv2.COLOR_BGRA2RGB)

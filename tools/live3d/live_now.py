@@ -269,7 +269,7 @@ def main():
     yaw = {'fog': 20, 'snow': 15}
     INT = {'snow1': 'kuchsiz', 'snow2': 'o‘rtacha', 'snow3': 'kuchli'}
     EV = [dict(kind=KIND[e['c']], lon=e['lon'], lat=e['lat'], place_uz=e['place'], region_uz=e['region'], src_uz=e['src_uz'], vis=e['vis'],
-               temp=e['temp'], time=LOC(e['time']).strftime('%H:%M'), radius=12 if KIND[e['c']] in ('fog', 'frz_fog') else 20,
+               temp=e['temp'], time=LOC(e['time']).strftime('%H:%M'), radius=16 if KIND[e['c']] in ('fog', 'frz_fog') else 22,
                src_kind='synop' if e['src'] == 'SYNOP' else 'metar', src_short=e['src'], intensity=INT.get(e['c']), wind=[0.7, 0.25]) for e in shown]
     cities = []; nightl = not (7 <= LOC(utc).hour < 18)
     evp = {e['id'] for e in events}
