@@ -1,14 +1,14 @@
 name: Cesium speed test (branch cesium-demo)
-# OSMON PROFESSIONAL WEATHER GRAPHICS: one CesiumJS film (fog in the Fergana valley, the real reports of 27.12.2026 20:00) to measure the build time
+# OSMON PROFESSIONAL WEATHER GRAPHICS: the CesiumJS film (fog in the Fergana valley, the real reports of 27.12.2026 20:00) — FAST build:
+# the static layers once, then 9 runners render 3-second parts at the same time, then the parts are joined without re-encoding
 on:
   push:
     branches: [cesium-demo]
 permissions: {contents: write}
 concurrency: {group: cesium-demo, cancel-in-progress: true}
 jobs:
-  film:
+  layers:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,23 +16,48 @@ jobs:
       - uses: actions/cache@v4
         id: dem
         with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v3 }
-      - run: |
-          bash tools/ci/deps.sh fonts-inter ffmpeg
+      - uses: actions/cache@v4
+        id: lay
+        with: { path: web/data, key: cesium-layers-v1-${{ hashFiles('tools/cesium/prep.py') }} }
+      - if: steps.lay.outputs.cache-hit != 'true'
+        run: |
+          bash tools/ci/deps.sh fonts-inter
           bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi requests matplotlib pillow
-      - if: steps.dem.outputs.cache-hit != 'true'
-        run: python -c "import sys; sys.argv=['x']; sys.path.insert(0,'tools/live3d'); import live3d; live3d.dem('/tmp/live_dem.npz')"
-      - name: static layers
-        run: |
+          [ -f /tmp/live_dem.npz ] || python -c "import sys; sys.argv=['x']; sys.path.insert(0,'tools/live3d'); import live3d; live3d.dem('/tmp/live_dem.npz')"
           git fetch -q origin live-assets && git show FETCH_HEAD:osmon_lines.json > /tmp/lines.json
-          mkdir -p web && cp tools/cesium/index.html web/ && python3 tools/cesium/prep.py /tmp/live_dem.npz /tmp/lines.json web/data
-          cd web && npm init -y >/dev/null && npm i -s cesium@1.124.0 playwright@1.49.1 && ln -s node_modules/cesium/Build/Cesium cesium
-          npx playwright install --with-deps chromium >/dev/null 2>&1; ls -la data
-      - name: film
-        run: |
+          python3 tools/cesium/prep.py /tmp/live_dem.npz /tmp/lines.json web/data
+      - run: cp tools/cesium/index.html tools/cesium/render.mjs tools/cesium/scenario_fog.json web/
+      - uses: actions/upload-artifact@v4
+        with: {name: web, path: web, retention-days: 1}
+  part:
+    needs: layers
+    runs-on: ubuntu-latest
+    strategy: {matrix: {k: [0, 1, 2, 3, 4, 5, 6, 7, 8]}}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: web, path: web}
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/ms-playwright, key: pw-chromium-1.49.1 }
+      - uses: actions/cache@v4
+        with: { path: web/node_modules, key: cesium-npm-1.124.0-pw-1.49.1 }
+      - run: |
+          sudo apt-get install -y -qq fonts-inter ffmpeg >/dev/null 2>&1 || true
+          cd web && ([ -d node_modules/cesium ] || (npm init -y >/dev/null && npm i -s cesium@1.124.0 playwright@1.49.1)) && ln -sf node_modules/cesium/Build/Cesium cesium
+          npx playwright install chromium >/dev/null 2>&1; npx playwright install-deps chromium >/dev/null 2>&1 || true
+      - run: |
           cd web && (python3 -m http.server 8090 >/dev/null 2>&1 &) && sleep 1
-          cp ../tools/cesium/render.mjs ../tools/cesium/scenario_fog.json . && node render.mjs http://localhost:8090/index.html /tmp/cesium_fog.mp4
-      - if: always()
-        run: |
-          mkdir -p pub && cp /tmp/cesium_fog*.* pub/ 2>/dev/null; ls -la pub
-          cd pub && git init -q && git checkout -q -b cesium-demo-out && git add -A
+          k=${{ matrix.k }}; node render.mjs http://localhost:8090/index.html /tmp/part_$k.mp4 27 $((k*90))-$((k*90+90))
+      - uses: actions/upload-artifact@v4
+        with: {name: 'part-${{ matrix.k }}', path: '/tmp/part_*', retention-days: 1}
+  join:
+    needs: part
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'part-*', path: /tmp/parts, merge-multiple: true}
+      - run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
+          cd /tmp/parts && ls; for k in 0 1 2 3 4 5 6 7 8; do echo "file 'part_$k.mp4'"; done > list.txt
+          ffmpeg -y -loglevel error -f concat -safe 0 -i list.txt -c copy -movflags +faststart /tmp/cesium_fog.mp4
+          mkdir -p /tmp/pub && cp /tmp/cesium_fog.mp4 /tmp/parts/*.jpg /tmp/pub/ 2>/dev/null; cd /tmp/pub && git init -q && git checkout -q -b cesium-demo-out && git add -A
           git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "Cesium test $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} cesium-demo-out

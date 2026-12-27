@@ -48,7 +48,7 @@ async function boot(scenario) {
     return out; } });
   const v = S.v = new Cesium.Viewer('map', { terrainProvider: terrain, baseLayer: false, animation: false, timeline: false, geocoder: false, homeButton: false, sceneModePicker: false,
     baseLayerPicker: false, navigationHelpButton: false, fullscreenButton: false, infoBox: false, selectionIndicator: false, useDefaultRenderLoop: false,
-    contextOptions: { webgl: { preserveDrawingBuffer: true, antialias: true } }, requestRenderMode: false, msaaSamples: 4 });
+    contextOptions: { webgl: { preserveDrawingBuffer: true, antialias: false } }, requestRenderMode: false, msaaSamples: (window.MSAA || 1) });
   const sc = v.scene; sc.verticalExaggeration = 1.9; sc.globe.baseColor = Cesium.Color.fromCssColorString('#EDEAE2');
   sc.skyAtmosphere.show = true; sc.globe.showGroundAtmosphere = true; sc.fog.enabled = true; sc.fog.density = 0.00012; sc.globe.enableLighting = false;
   sc.globe.maximumScreenSpaceError = 1.5; sc.globe.tileCacheSize = 2000; sc.globe.preloadSiblings = true; sc.backgroundColor = Cesium.Color.fromCssColorString('#DCE6F0');
