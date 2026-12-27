@@ -8,5 +8,25 @@
     "uz": "Puno viloyatida kuchli yomg‘irlardan keyin tushgan ko‘chki qurbonlari 64 taga yetdi, kamida 61 kishi jarohatlangan, 10 mingdan ortiq aholi yo‘lsiz qolgan.",
     "ru_t": "Перу: оползень после ливней",
     "ru": "В регионе Пуно число погибших при оползне после сильных дождей выросло до 64, ранены не менее 61 человека, более 10 тыс. жителей отрезаны от мира."
+  },
+  {
+    "day": "2026-12-27",
+    "lat": 37.0,
+    "lon": 137.5,
+    "src": "JMA",
+    "uz_t": "Yaponiya: qishning eng kuchli sovug‘i",
+    "uz": "26–27-dekabr: Yaponiya dengizi sohilida 48 soatda ~100 sm gacha qor kutildi. JMA: Hokurikuga yana 60 sm. Nagasaki tezyurar yo‘li yopildi.",
+    "ru_t": "Япония: сильнейший холод зимы",
+    "ru": "26–27 декабря: на побережье Японского моря до ~100 см снега за 48 часов. JMA: в Хокурику ещё до 60 см. Скоростная трасса Нагасаки закрыта."
+  },
+  {
+    "day": "2026-12-27",
+    "lat": 39.5,
+    "lon": -76.0,
+    "src": "NWS",
+    "uz_t": "AQSH: 12 shtatda toshqin xavfi",
+    "uz": "NWS 12 shtat va Vashingtonda 27–29-dekabrga toshqin ogohlantirishi berdi: 89 mm gacha yomg‘ir. 24-dekabr Nyuarkda 73,9 mm — kunlik rekord.",
+    "ru_t": "США: угроза паводков в 12 штатах",
+    "ru": "NWS ввела паводковое предупреждение в 12 штатах и Вашингтоне на 27–29 декабря: до 89 мм дождя. 24 декабря в Ньюарке 73,9 мм — рекорд дня."
   }
 ]
