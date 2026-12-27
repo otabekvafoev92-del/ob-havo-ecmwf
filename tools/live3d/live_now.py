@@ -149,7 +149,7 @@ def synops(hours):
         ww = next((x[1:3] for x in g[i + 3:end] if re.fullmatch(r'7\d{4}', x)), None)
         tg = next((x for x in g[i + 3:end] if re.fullmatch(r'1[01]\d{3}', x)), None); temp = (-1 if tg[1] == '1' else 1) * int(tg[2:]) / 10 if tg else None
         s = S[p[0]]
-        out.append(dict(id=p[0], src='SYNOP', src_uz=f'{s["uz"]} meteostansiyasi (SYNOP)', place=s['uz'], region=s['region'], lat=s['lat'], lon=s['lon'],
+        out.append(dict(id=p[0], src='SYNOP', src_uz=f'{s["uz"]} meteostansiyasi', place=s['uz'], region=s['region'], lat=s['lat'], lon=s['lon'],
                         time=dt.datetime(int(p[1]), int(p[2]), int(p[3]), int(p[4]), int(p[5])), vis=vis, temp=temp, cls=synop_cls(ww, vis), raw=l.strip()))
     return out
 
@@ -316,7 +316,7 @@ def main():
         cap += ['', '☁️ Boshqa hududlarda (aeroportlar, ' + LOC(tobs).strftime('%H:%M') + '):']
         sk = lambda c: ('ochiq' if c['n8'] == 0 else 'qisman bulutli' if (c['n8'] or 0) <= 5 else 'bulutli' if c['n8'] is not None else '') + (', g‘ubor' if c['mist'] else '')
         cap.append(' · '.join(f"{c['name_uz']} {('+' if round(c['temp']) > 0 else '−' if round(c['temp']) < 0 else '')}{abs(round(c['temp']))}° {sk(c)}".strip() for c in oth))
-    cap += ['', 'Faqat haqiqiy kuzatuvlar: aeroportlar (METAR/SPECI) va O‘zgidromet stansiyalari (SYNOP).']
+    cap += ['', 'Faqat haqiqiy kuzatuvlar: aeroportlar (METAR/SPECI) va O‘zgidromet meteostansiyalari.']
     if a.replay_hours: cap.insert(1, '⚠️ SINOV: bugungi haqiqiy kuzatuvlar asosida (kanalga emas)')
     # the channel post (HTML, ≤ 1024 characters)
     EMO = {'fog': '🌫', 'fogd': '🌫', 'fzfg': '🌫❄️', 'snow1': '🌨', 'snow2': '🌨', 'snow3': '❄️🌨', 'mix': '🌧❄️'}
@@ -333,7 +333,7 @@ def main():
         H += ['', f"☁️ <b>Boshqa hududlarda</b> ({LOC(tobs):%H:%M}):"]
         sk2 = lambda c: ('☀️' if not nightl else '🌙') if c['n8'] == 0 else '🌤' if (c['n8'] or 0) <= 2 else '⛅️' if (c['n8'] or 0) <= 5 else '☁️' if c['n8'] is not None else ''
         H.append(' · '.join(f"{c['name_uz']} {sk2(c)} {sg(c['temp'])}".replace('  ', ' ') for c in sorted(oth, key=lambda c: c['name_uz'] != 'Toshkent')))
-    H += ['', '✅ <i>Faqat tasdiqlangan haqiqiy kuzatuvlar: aeroportlar (METAR) va O‘zgidromet stansiyalari (SYNOP).</i>', '', '📲 @osmon_obhavo']
+    H += ['', '✅ <i>Faqat tasdiqlangan haqiqiy kuzatuvlar: aeroportlar (METAR) va O‘zgidromet meteostansiyalari.</i>', '', '📲 @osmon_obhavo']
     cap_html = '\n'.join(H)
     if len(cap_html) > 1024 and oth:          # too long: the other regions as names and temperatures only, then fewer of them
         k = next(i for i, x in enumerate(H) if x.startswith('☁️ <b>Boshqa'))
