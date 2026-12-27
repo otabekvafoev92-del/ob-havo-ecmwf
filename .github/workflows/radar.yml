@@ -14,9 +14,11 @@ on:
 permissions: {contents: write, actions: write}
 concurrency: {group: radar, cancel-in-progress: false}
 jobs:
-  films:
+  # FAST (the owner, 27.12.2026: «видео быстро собирались»): the check, then the IFS fields and the ECMWF ensemble downloaded at the same time,
+  # then the 10 films rendered in 7 parallel jobs, then the set checked and published as one (all 10 films of one run or nothing).
+  check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 170
+    outputs: {new: '${{ steps.chk.outputs.new }}', run: '${{ steps.chk.outputs.run }}', res: '${{ steps.chk.outputs.res }}'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,16 +27,89 @@ jobs:
       - id: chk
         env: {FORCE: '${{ inputs.force }}'}
         run: python3 -u tools/radar/live.py check "$GITHUB_OUTPUT"
-      - if: steps.chk.outputs.new == 'yes'
-        run: |
+  fields:
+    needs: check
+    if: needs.check.outputs.new == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests
+      - run: python3 -u tools/radar/fetch.py /tmp/f.npz --run ${{ needs.check.outputs.run }} --res ${{ needs.check.outputs.res }}   # one download, all films
+      - uses: actions/upload-artifact@v4
+        with: {name: fields, path: /tmp/f.npz, retention-days: 1, compression-level: 0}
+  ensemble:   # the 51 ENS members of the same run (2 m temperature, precipitation) for the 14-day films; a failure only leaves them out
+    needs: check
+    if: needs.check.outputs.new == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests
+      - run: python3 -u tools/radar/ens.py ${{ needs.check.outputs.run }} /tmp/ens.npz
+      - uses: actions/upload-artifact@v4
+        with: {name: ensemble, path: /tmp/ens.npz, retention-days: 1}
+  render:
+    needs: [check, fields, ensemble]
+    if: always() && needs.fields.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        part: ['temp:72h,7d', 'temp:14d', 'precip:72h,7d', 'precip:14d', 'cloud:72h,7d', 'cloud:14d', 'fog:48h']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
           bash tools/ci/deps.sh fonts-inter ffmpeg
-          bash tools/ci/pydeps.sh cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
-          python3 -u tools/radar/fetch.py /tmp/f.npz --run ${{ steps.chk.outputs.run }} --res ${{ steps.chk.outputs.res }}   # one download, all languages
-          python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz
+          bash tools/ci/pydeps.sh numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
+      - uses: actions/download-artifact@v4
+        with: {name: fields, path: /tmp}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: {name: ensemble, path: /tmp}
+      - run: |
+          P="${{ matrix.part }}"; L=${P%%:*}; PER=${P#*:}
+          [ -f /tmp/ens.npz ] && export OSMON_ENS=/tmp/ens.npz
+          python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz --layers $L --periods $PER
+          mv out/uz/video.json "out/uz/video_${L}_${PER//,/_}.json"
+      - uses: actions/upload-artifact@v4
+        with: {name: 'films-${{ strategy.job-index }}', path: out/uz, retention-days: 1}
+  films:
+    needs: [check, render]
+    if: always() && needs.render.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/deps.sh ffmpeg && bash tools/ci/pydeps.sh numpy
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'films-*', path: out/uz, merge-multiple: true}
+      - name: One video.json for the set
+        run: |
+          python3 - <<'P'
+          import json, glob
+          parts = [json.load(open(f)) for f in sorted(glob.glob('out/uz/video_*.json'))]
+          order = {(k, p): i for i, (k, p) in enumerate([(k, p) for k in ('temp', 'precip', 'cloud') for p in ('72h', '7d', '14d')] + [('fog', '48h')])}
+          films = sorted([f for J in parts for f in J['films']], key=lambda f: order.get((f['kind'], f['per']), 99))
+          runs = {J['run'] for J in parts}; assert len(runs) == 1, runs
+          J = dict(parts[0]); J['films'] = films; J['made'] = max(P['made'] for P in parts)
+          json.dump(J, open('out/uz/video.json', 'w'), ensure_ascii=False, indent=1)
+          print(len(films), 'films of run', J['run'])
+          P
+          rm -f out/uz/video_*.json
           python3 -u tools/radar/live.py assemble out/uz   # all 10 films of one run checked (MP4, frames, period, run, language): any failure → nothing replaced, retried
           ls -la out/uz
-      - if: steps.chk.outputs.new == 'yes'
-        run: |
+      - run: |
           rm -rf out/uz/check
           cd out && git init -q && git checkout -q -b radar-live && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "films $(jq -r .run uz/video.json)"
@@ -46,7 +121,7 @@ jobs:
   # a failed build is tried again up to three times, after 10, 20 and 30 minutes (the owner, 25.12.2026). The workflow's concurrency group
   # holds while this job waits, so no parallel build starts; the bot reads the final failure (attempt 4) from the Actions API and alerts the admin.
   retry:
-    needs: films
+    needs: [check, fields, render, films]
     if: failure() && fromJSON(inputs.attempt || '1') < 4
     runs-on: ubuntu-24.04
     timeout-minutes: 40

@@ -90,6 +90,33 @@ T = {'uz': dict(terr={'uz': 'O‘zbekiston'}, precip='Yog‘in', cloud='Umumiy b
                 note='Численный модельный прогноз, не официальный прогноз Узгидромета', at='на', fog='Туман и видимость', vv='диагностическая оценка видимости (по T, Td, ветру; не наблюдения)', fogL='Видимость', km='км', clear='>10 км — без заливки', chart_f='Узбекистан: доля территории с пониженной видимостью, %', vals_f='В центрах — класс видимости (оценка)', ip='промежуточное значение (между 6-часовыми шагами модели)')}
 
 
+ENSL = {'uz': dict(t='Ansambl ({n} a’zo): 10–90 % oralig‘i va o‘rtacha', p='Yog‘in ehtimoli ({n} a’zo), %',
+                  cap_t='ECMWF ansambli ({n} ta prognoz): {d}-kuni Toshkentda harorat {lo}…{hi} (80 % ehtimol).',
+                  cap_p='{n} ta prognozdan {k} tasida 14 kun ichida Toshkentda 1 mm dan ortiq yog‘in bor ({pc} %).'),
+        'ru': dict(t='Ансамбль ({n} членов): 10–90 % и среднее', p='Вероятность осадков ({n} членов), %',
+                  cap_t='Ансамбль ECMWF ({n} прогнозов): на {d}-й день в Ташкенте {lo}…{hi} (вероятность 80 %).',
+                  cap_p='В {k} из {n} прогнозов за 14 дней в Ташкенте выпадет больше 1 мм ({pc} %).')}
+
+
+def ens_series(E, run, kind, frames):
+    """the ensemble at the chart's times: temperature (Tashkent, °C) — 10 %, 90 %, mean; precipitation — % of members with ≥ 0.2 mm in the step"""
+    if E is None or str(E['run']) != f'{run:%Y-%m-%dT%H:%MZ}' or int(E['members']) < 40: return None
+    st = np.concatenate([[0], E['steps']]).astype(float)
+    if kind == 'temp':
+        T = E['t2'][:, :, 0]; ok = np.isfinite(T).all(1); T = T[ok]
+        T = np.concatenate([T[:, :1], T], 1)                       # step 0: the first 6-hour value held (the chart starts at its first frame)
+        h = np.array([(b - run).total_seconds() / 3600 for _, b in frames])
+        V = np.stack([np.interp(h, st, m) for m in T])
+        return dict(n=int(ok.sum()), p10=np.percentile(V, 10, 0), p90=np.percentile(V, 90, 0), mean=V.mean(0))
+    if kind == 'precip':
+        R = E['tp'][:, :, 0]; ok = np.isfinite(R).all(1); R = np.concatenate([np.zeros((int(ok.sum()), 1)), R[ok]], 1)
+        a_ = np.array([(a - run).total_seconds() / 3600 for a, _ in frames]); b_ = np.array([(b - run).total_seconds() / 3600 for _, b in frames])
+        A = np.stack([np.interp(b_, st, m) - np.interp(a_, st, m) for m in R])
+        tot = np.array([m[-1] for m in R])
+        return dict(n=int(ok.sum()), prob=100.0 * (A >= 0.2).mean(0), wet=int((tot > 1.0).sum()), tot=tot)
+    return None
+
+
 def num(x): s = f'{x:g}'.replace('.', ','); return s
 
 
@@ -357,11 +384,12 @@ def header_img(L, kind, per, h, t0, t1, when, acc, unc, ip=False):
 
 class Chart:
     """the dynamics chart under the map: numeric axis with units, day lines, the uncertainty zone after day 7; the marker is added per frame"""
-    def __init__(self, kind, frames, t0, t1, ser, parts, unc_t):
-        self.kind, self.frames, self.t0, self.t1, self.ser, self.parts, self.unc_t = kind, frames, t0, t1, ser, parts, unc_t
+    def __init__(self, kind, frames, t0, t1, ser, parts, unc_t, ens=None):
+        self.kind, self.frames, self.t0, self.t1, self.ser, self.parts, self.unc_t, self.ens = kind, frames, t0, t1, ser, parts, unc_t, ens
         self.span = (t1 - t0).total_seconds()
         if kind == 'temp':
             lo, hi = np.nanmin(ser), np.nanmax(ser)
+            if ens is not None: lo, hi = min(lo, float(np.nanmin(ens['p10']))), max(hi, float(np.nanmax(ens['p90'])))   # the ensemble's 10–90 % band fits too
             if TERR == 'uz': lo, hi = min(lo, 0.0), max(hi, 0.0)   # the bars stand on 0 °C
             step = 2 if hi - lo <= 10 else 4 if hi - lo <= 24 else 8
             self.lo = step * math.floor((lo - 0.5) / step); self.hi = step * math.ceil((hi + 0.5) / step); self.ticks = list(np.arange(self.lo, self.hi + 0.01, step))
@@ -392,6 +420,31 @@ class Chart:
             if ts[k] <= t <= ts[k + 1]:
                 q = (t - ts[k]) / (ts[k + 1] - ts[k]); return float(self.ser[k] * (1 - q) + self.ser[k + 1] * q), k
         return float(self.ser[-1]), len(ts) - 1
+
+    def draw_ens(self, c, L):
+        """the ECMWF ensemble over the chart (14 days): temperature — the 10–90 % band of the 51 members and their mean; precipitation —
+        the chance (share of the 51 members) of at least 0.2 mm in each 3-hour step, on its own 0–100 % scale at the right"""
+        E = self.ens
+        if E is None: return
+        text = _ctx_text(c); ts = [b for _, b in self.frames]
+        if self.kind == 'temp':
+            xs = [self.x(t) for t in ts]
+            c.move_to(xs[0], self.y(E['p90'][0]))
+            for x_, v in zip(xs[1:], E['p90'][1:]): c.line_to(x_, self.y(v))
+            for x_, v in zip(xs[::-1], E['p10'][::-1]): c.line_to(x_, self.y(v))
+            c.close_path(); c.set_source_rgba(0.30, 0.45, 0.85, 0.22); c.fill()
+            c.move_to(xs[0], self.y(E['mean'][0]))
+            for x_, v in zip(xs[1:], E['mean'][1:]): c.line_to(x_, self.y(v))
+            c.set_source_rgb(0.16, 0.26, 0.62); c.set_line_width(2.2); c.set_dash([6, 4]); c.stroke(); c.set_dash([])
+            lab = ENSL[L]['t'].format(n=E['n'])
+        else:
+            xs = [self.x(a_ + (b_ - a_) / 2) for a_, b_ in self.frames]; yp = lambda p_: CH_Y1 - p_ / 100 * (CH_Y1 - CH_Y0)
+            c.move_to(xs[0], yp(E['prob'][0]))
+            for x_, v in zip(xs[1:], E['prob'][1:]): c.line_to(x_, yp(v))
+            c.set_source_rgb(0.45, 0.20, 0.70); c.set_line_width(2.2); c.stroke()
+            for v in (50, 100): text(f'{v}%', TX1 + 6, yp(v) + 5, 13, (0.45, 0.20, 0.70), True)
+            lab = ENSL[L]['p'].format(n=E['n'])
+        text(lab, TX1, CH_Y0 - 12, 14, (0.16, 0.26, 0.62) if self.kind == 'temp' else (0.45, 0.20, 0.70), True, 'r')
 
     def draw(self, c, L):
         import render_arctic as A
@@ -436,6 +489,7 @@ class Chart:
                 for part, col in zip(self.parts[k], cols):
                     if part <= 0: continue
                     c.set_source_rgb(*col); c.rectangle(xa, self.y(base + part), xb - xa, self.y(base) - self.y(base + part)); c.fill(); base += part
+            self.draw_ens(c, L)
         elif self.kind == 'temp' and TERR == 'uz':   # Uzbekistan (the owner, 24.12.2026): a bar per 3-hour step from 0 °C, in the map's own class colour
             ts = [b for _, b in F]; y0 = self.y(0.0)
             for k, (b, v) in enumerate(zip(ts, self.ser)):
@@ -448,6 +502,7 @@ class Chart:
                 yv = self.y(v); c.rectangle(xa, min(yv, y0), xb - xa, abs(y0 - yv)); c.fill()
                 c.set_source_rgb(*((0.60, 0.38, 0.02) if v > 0 else (0.10, 0.28, 0.55))); c.set_line_width(0.9); c.rectangle(xa, min(yv, y0), xb - xa, abs(y0 - yv)); c.stroke()
             c.set_source_rgb(0.08, 0.14, 0.23); c.set_line_width(1.2); c.move_to(TX0, y0); c.line_to(TX1, y0); c.stroke()
+            self.draw_ens(c, L)
         else:
             pts = [(self.x(b), self.y(float(v))) for (_, b), v in zip(F, self.ser)]
             if self.kind == 'fog':   # stacked bars: the share of the area in each reduced-visibility class (worst at the bottom)
@@ -866,6 +921,7 @@ def main():
             if isinstance(D2[k], np.ndarray) and D2[k].ndim == 3: D2[k] = D2[k][:, ys_[0]:ys_[-1] + 1, xs_[0]:xs_[-1] + 1]
         D2['lon'], D2['lat'] = lo_[xs_[0]:xs_[-1] + 1], la_[ys_[0]:ys_[-1] + 1]; Dz = D2
     if a.terr == 'uz': Dz = to_3h(Dz)
+    ENS = np.load(os.environ['OSMON_ENS']) if os.environ.get('OSMON_ENS') and pathlib.Path(os.environ['OSMON_ENS']).exists() and a.terr == 'uz' else None
     M = Map(); base = base_layer(M)
     try: relief = relief_layer(M)
     except Exception as ex: relief = np.zeros((H, W, 4), np.uint8); print('relief not available:', repr(ex)[:120], flush=True)
@@ -924,7 +980,9 @@ def main():
             if kind == 'temp':
                 lo_ = 2 * math.floor(min(np.nanmin(f) for f in F) / 2) - 2; hi_ = 2 * math.ceil(max(np.nanmax(f) for f in F) / 2) + 2
                 TRANGE = TEMP_RANGE   # one fixed scale per product (the owner, 24.12.2026)
-            chart = Chart(kind, frames, t0, t1, ser, parts, unc_t)
+            ens = ens_series(ENS, run, kind, frames) if per == '14d' else None
+            if per == '14d': print('ensemble', kind, 'used' if ens else 'not used (no file, another run or < 40 members)', ens['n'] if ens else '', flush=True)
+            chart = Chart(kind, frames, t0, t1, ser, parts, unc_t, ens)
             # the text under the film, from the same data (tools/radar/texts.py): the facts, the caption, its check
             try:
                 import texts as TXT
@@ -949,6 +1007,19 @@ def main():
                 CAPS = {L_: ED.compose_one(FACTS, L_) for L_ in ('uz', 'ru')}; PROBS = {L_: ED.check(FACTS, c_) for L_, c_ in CAPS.items()}   # the bot: one language per user
             except Exception as ex:
                 import traceback; traceback.print_exc(); FACTS, CAP, PROB = None, None, ['text failed: ' + repr(ex)[:160]]; CAPS, PROBS = {}, {}
+            if ens is not None and CAPS:   # the ensemble's line under the 14-day film (the text checks above stay on the model text)
+                for L_ in list(CAPS):
+                    if kind == 'temp':
+                        k7 = min(range(len(frames)), key=lambda i: abs((frames[i][1] - t0).total_seconds() - 10 * 86400))
+                        sg = lambda v: ('+' if round(v) > 0 else '−' if round(v) < 0 else '') + f'{abs(round(v))}°'
+                        line = ENSL[L_]['cap_t'].format(n=ens['n'], d=10, lo=sg(ens['p10'][k7]), hi=sg(ens['p90'][k7]))
+                    elif kind == 'precip':
+                        line = ENSL[L_]['cap_p'].format(n=ens['n'], k=ens['wet'] + 0, pc=round(100 * ens['wet'] / max(1, ens['n'])))
+                    else: continue
+                    c_ = CAPS[L_]
+                    if isinstance(c_, str):
+                        n_ = c_.replace('\n\n' + ED.FOOT, '\n\n🎲 ' + line + '\n\n' + ED.FOOT) if ('\n\n' + ED.FOOT) in c_ else c_.rstrip() + '\n\n🎲 ' + line
+                        if ED.tglen(n_) <= 1024: CAPS[L_] = n_
             print('text', kind, per, 'problems:', PROB, flush=True)
             if a.no_video:
                 CHECK.append(dict(kind=kind, per=per, steps=n, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res, first=f'{frames[0][1]:%Y-%m-%dT%H:%MZ}', last=f'{frames[-1][1]:%Y-%m-%dT%H:%MZ}',

@@ -1,0 +1,89 @@
+"""The ECMWF ensemble (ENS) for the 14-day films (the owner, 27.12.2026: «запусти 52 модели в 14-дневные видео»).
+
+52 forecasts of one run: the high-resolution IFS run the films are drawn from + the 51 ENS members (50 perturbed + the control).
+From ECMWF open data (data.ecmwf.int, enfo/ef and enfo/cf, 0.25°): only the byte ranges of 2 m temperature and total precipitation, every
+6 hours to 360 h. Only the values the films and texts use are kept: Tashkent (the chart's point) and the 14 centres.
+
+  python3 tools/radar/ens.py RUN_ISO out.npz
+  → npz: run, steps (h), members (count), names, t2 (member, step, point; °C), tp (member, step, point; mm accumulated from the start)
+
+Nothing is invented: a member or a step that did not come is NaN and counted; the films use the ensemble only when ≥ 40 members came.
+"""
+import datetime as dt, json, pathlib, sys, time
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+import requests
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+BASE = 'https://data.ecmwf.int/forecasts'
+UA = {'User-Agent': 'OsmonObHavo/1.0'}
+TASH = ('tashkent', 69.2401, 41.2995)
+
+
+def points():
+    sys.path.insert(0, str(ROOT / 'tools' / 'radar'))
+    try:
+        import render as RD
+        C = [(c[0], c[1], c[2]) for c in RD.CENTRES]
+    except Exception:
+        C = []
+    return [TASH] + [c for c in C if c[0] != 'tashkent']
+
+
+def get(url, headers=None):
+    for k in range(5):
+        try:
+            r = requests.get(url, headers={**UA, **(headers or {})}, timeout=90)
+            if r.status_code == 404: return None
+            r.raise_for_status(); return r
+        except Exception:
+            time.sleep(2 + 3 * k)
+    return None
+
+
+def decode_points(msg, P):
+    import eccodes
+    g = eccodes.codes_new_from_message(msg)
+    try:
+        num = eccodes.codes_get(g, 'number') if eccodes.codes_is_defined(g, 'number') else 0
+        out = [eccodes.codes_grib_find_nearest(g, la, lo)[0]['value'] for _, lo, la in P]
+    finally: eccodes.codes_release(g)
+    return int(num), out
+
+
+def main():
+    run = dt.datetime.fromisoformat(sys.argv[1].replace('Z', '')); out = sys.argv[2]
+    P = points(); steps = list(range(6, 361, 6)); t0 = time.time()
+    day = f'{run:%Y%m%d}'; hh = f'{run:%H}'
+    jobs = []
+    for s in steps:
+        for kind in ('ef', 'cf'):
+            idx = get(f'{BASE}/{day}/{hh}z/ifs/0p25/enfo/{day}{hh}0000-{s}h-enfo-{kind}.index')
+            if idx is None: continue
+            for l in idx.text.splitlines():
+                try: j = json.loads(l)
+                except Exception: continue
+                if j.get('param') in ('2t', 'tp') and j.get('type') in ('pf', 'cf'):
+                    jobs.append((s, j['param'], f'{BASE}/{day}/{hh}z/ifs/0p25/enfo/{day}{hh}0000-{s}h-enfo-{kind}.grib2', int(j['_offset']), int(j['_length'])))
+    print('ens: fields to read', len(jobs), f'{sum(j[4] for j in jobs) / 1e6:.0f} MB', flush=True)
+    T = np.full((51, len(steps), len(P)), np.nan, np.float32); R = np.full((51, len(steps), len(P)), np.nan, np.float32)
+    def one(j):
+        s, p, u, o, n = j
+        r = get(u, headers={'Range': f'bytes={o}-{o + n - 1}'})
+        if r is None: return None
+        num, vals = decode_points(r.content, P); return s, p, num, vals
+    got = 0
+    for res in ThreadPoolExecutor(24).map(one, jobs):
+        if res is None: continue
+        s, p, num, vals = res; i = steps.index(s)
+        if not 0 <= num <= 50: continue
+        (T if p == '2t' else R)[num, i] = np.array(vals, np.float32) - (273.15 if p == '2t' else 0); got += 1
+    R *= 1000.0   # m → mm
+    members = int(np.sum(np.isfinite(T[:, -1, 0])))
+    np.savez_compressed(out, run=f'{run:%Y-%m-%dT%H:%MZ}', steps=np.array(steps), members=members, names=np.array([p[0] for p in P]), t2=T, tp=R,
+                        made=f'{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%MZ}')
+    print(f'ens: {got} fields, {members} members complete to 360 h, {time.time() - t0:.0f} s → {out}', flush=True)
+
+
+if __name__ == '__main__':
+    main()
