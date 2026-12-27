@@ -163,6 +163,7 @@ def main():
     ep = d / 'ens.npz'
     if ep.exists():
         E = np.load(ep); names = [str(n) for n in E['names']]; es = [int(s) for s in E['steps']]
+        print('ens names', names[:5], 'members', int(E['members']), 'files', E.files, flush=True)
         if int(E['members']) >= 40:
             ens = {}
             for ci, name in enumerate(C):
@@ -189,7 +190,7 @@ def main():
     chg = [dict(day=dd, d=round(tk['IFS'][dd]['hi'] - tk['IFS_prev'][dd]['hi'], 1)) for dd in sorted(tk.get('IFS', {})) if 'IFS_prev' in tk and dd in tk['IFS_prev']]
     F['change_tashkent'] = chg
     # ---- the week's verdicts (Uzbekistan) ----
-    if 'ens' in F:
+    if 'ens' in F and F['ens']['centres']:
         allc = F['ens']['centres']; dds = sorted(next(iter(allc.values())).keys())[:7]
         meanhi = {dd: float(np.mean([allc[c][dd]['hi'][1] for c in allc if dd in allc[c]])) for dd in dds}
         meanlo = {dd: float(np.mean([allc[c][dd]['lo'][1] for c in allc if dd in allc[c]])) for dd in dds}
