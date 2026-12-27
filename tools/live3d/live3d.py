@@ -260,6 +260,15 @@ def icon(c, x, y, s, cty):
         c.stroke()
 
 
+def PG(c, a):
+    """a layer with its own opacity only while it fades (a full-frame group costs ~10 ms; at full opacity it is drawn straight)"""
+    if a < 0.999: c.push_group()
+
+
+def PP(c, a):
+    if a < 0.999: c.pop_group_to_source(); c.paint_with_alpha(max(0.0, a))
+
+
 def tcol(t): return (0.40, 0.70, 1.0) if t < 0 else (1.0, 0.62, 0.25) if t > 0 else (0.95, 0.95, 0.95)
 def tstr(t): r = round(t); return ('+' if r > 0 else '−' if r < 0 else '') + f'{abs(r)}°'
 
@@ -322,26 +331,33 @@ def main():
     pr = None if peek else subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{FW}x{FH}', '-r', str(FPS), '-i', '-',
                            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(tmp)], stdin=subprocess.PIPE)
     rgb = np.zeros((OH, OW, 3), np.float32); dep = np.zeros((OH, OW), np.float32)
-    TAS = xy(69.24, 41.30); SHADE = None; RT = []; import time as _T; T0 = _T.time()
+    TAS = xy(69.24, 41.30); SHADE = None; PT = {}; LASTKEY = None; BASEKEY = None; BASEIM = None; RT = []; import time as _T; T0 = _T.time()
     CITIES = SC.get('cities', [])
     for fi, (si, k, n, prev, s) in frames:
-        tt = fi / FPS; q = ease(k / (FPS * (1.3 if a.fast else 2.2)))
+        _f0 = _T.time(); tt = fi / FPS; q = ease(k / (FPS * (1.3 if a.fast else 2.2)))
         L_ = lambda key: prev[key] + (s[key] - prev[key]) * q
         tx_ = prev['t'][0] + (s['t'][0] - prev['t'][0]) * q; ty_ = prev['t'][1] + (s['t'][1] - prev['t'][1]) * q
-        dist = math.exp(math.log(prev['dist']) + (math.log(s['dist']) - math.log(prev['dist'])) * q) * (1 - 0.04 * k / n)
-        yaw = L_('yaw') + (6 * k / n if s['ev'] not in (None, 'end') else 0)
+        dist = math.exp(math.log(prev['dist']) + (math.log(s['dist']) - math.log(prev['dist'])) * q) * (1 - 0.04 * k / n if isinstance(s['ev'], dict) else 1.0)   # the slow push-in only at the places: the country views stand still
+        yaw = L_('yaw') + (6 * k / n if isinstance(s['ev'], dict) else 0)
         cam = Cam(tx_, ty_, dist, L_('pitch'), yaw, L_('fov'), OW, OH, hgt)
         drift = np.array([tt * 0.25, tt * 0.08], np.float32)
-        _r = _T.time(); LIB.render(GW, GH, DX, P(HZ), P(LIT), P(FT), P(FS), P(CB), P(CT), P(CS) if CS is not None else None, P(cam.arr()), P(sun), P(drift), 0.00018 if dist > 800 else 0.0009 if dist > 300 else 0.0020, OW, OH, P(rgb), P(dep))
-        RT.append(_T.time() - _r); img = rgb
+        ckey = (round(tx_, 3), round(ty_, 3), round(dist, 3), round(L_('pitch'), 4), round(yaw, 4), round(L_('fov'), 4))
+        _r = _T.time()
+        if ckey == LASTKEY and not isinstance(s['ev'], dict): RT.append(0.0)   # the same view as the frame before: the relief is not drawn again (fast)
+        else: LASTKEY = ckey; LIB.render(GW, GH, DX, P(HZ), P(LIT), P(FT), P(FS), P(CB), P(CT), P(CS) if CS is not None else None, P(cam.arr()), P(sun), P(drift), 0.00018 if dist > 800 else 0.0009 if dist > 300 else 0.0020, OW, OH, P(rgb), P(dep))
+        if ckey == LASTKEY and RT and RT[-1] == 0.0: pass
+        else: RT.append(_T.time() - _r)
+        img = rgb
         if night: img = img * np.array([0.80, 0.83, 0.92], np.float32)
         lay, rain = SN.draw(cam, dep, tt, a.scale)
         img = img * (1 - lay[..., None] * 0.95) + lay[..., None] * 0.97
         if rain.any(): img = img * (1 - rain[..., None] * 0.5) + rain[..., None] * np.array([0.75, 0.82, 0.95])
-        im = cv2.resize(cv2.convertScaleAbs(img, alpha=255), (FW, FH), interpolation=cv2.INTER_LINEAR if a.fast else cv2.INTER_CUBIC)
+        still = (not isinstance(s['ev'], dict)) and ckey == BASEKEY and BASEIM is not None
+        if not still:
+            im = cv2.resize(cv2.convertScaleAbs(img, alpha=255), (FW, FH), interpolation=cv2.INTER_LINEAR if a.fast else cv2.INTER_CUBIC)
         camF = Cam(tx_, ty_, dist, L_('pitch'), yaw, L_('fov'), FW, FH, hgt)
         sc = FW / 1080 if a.fmt == 'v' else FH / 1080
-        def lines(c):
+        def borders(c):
             for X, Y, Z, col, lw in BL:
                 sx, sy, zc = camF.project(X, Y, Z); ok = (zc > 0.5) & (np.abs(sx) < 4 * FW) & (np.abs(sy) < 4 * FH)
                 if not ok.any(): continue
@@ -357,6 +373,7 @@ def main():
                     c.set_source_rgba(1, 0.95, 0.80, 0.85); c.set_line_width(1.0 * sc); c.stroke()
                 else:
                     c.set_source_rgba(*col); c.set_line_width(lw * sc); c.stroke()
+        def lines(c):
             # the cities: Tashkent named; the others yellow dots; the event's place named; temperatures blue / orange
             ev = s['ev'] if isinstance(s['ev'], dict) and q > 0.6 else None
             if ev and not any(abs(c_['lon'] - ev['lon']) < 0.25 and abs(c_['lat'] - ev['lat']) < 0.25 for c_ in CITIES):
@@ -374,18 +391,20 @@ def main():
                     c.new_path(); c.arc(sx, sy, (14 + 10 * pul) * sc, 0, 6.283); c.set_source_rgba(*colr, 0.35 * A_); c.fill()
                     c.new_path(); c.arc(sx, sy, 7 * sc, 0, 6.283); c.set_source_rgba(*colr, A_); c.fill()
                     lab = {'fog': 'tuman', 'frz_fog': 'muzli tuman', 'snow': 'qor', 'snow_heavy': 'kuchli qor', 'mix': 'qor, yomg‘ir'}[e_['kind']]
-                    c.push_group(); w1 = text(c, e_['place_uz'], sx + 16 * sc, sy - 4 * sc, 26 * sc, (1, 1, 1)); text(c, lab, sx + 16 * sc, sy + 24 * sc, 22 * sc, colr)
-                    c.pop_group_to_source(); c.paint_with_alpha(A_)
+                    PG(c, A_); w1 = text(c, e_['place_uz'], sx + 16 * sc, sy - 4 * sc, 26 * sc, (1, 1, 1)); text(c, lab, sx + 16 * sc, sy + 24 * sc, 22 * sc, colr)
+                    PP(c, A_)
                 return
             if s['ev'] in ('others', 'end'):
                 A_ = 1.0 if s['ev'] == 'end' else ease((k - FPS * 0.6) / (FPS * 0.5))
                 for cty in CITIES:
                     X, Y = xy(cty['lon'], cty['lat']); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05)
                     if zc <= 0 or not (30 < sx < FW - 30): continue
-                    c.push_group(); icon(c, sx, sy - 26 * sc, 1.25 * sc, cty)
+                    a2 = A_ * (0.0 if s['ev'] == 'end' and k > FPS * 0.8 else 1.0)
+                    if a2 <= 0.001: continue
+                    PG(c, a2); icon(c, sx, sy - 26 * sc, 1.25 * sc, cty)
                     text(c, cty['name_uz'], sx, sy + 18 * sc, 22 * sc, (1, 1, 1), True, 'c')
                     if cty.get('temp') is not None: text(c, tstr(cty['temp']), sx, sy + 48 * sc, 28 * sc, tcol(cty['temp']), True, 'c')
-                    c.pop_group_to_source(); c.paint_with_alpha(A_ * (0.0 if s['ev'] == 'end' and k > FPS * 0.8 else 1.0))
+                    PP(c, a2)
                 return
             for cty in CITIES:
                 X, Y = xy(cty['lon'], cty['lat']); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05)
@@ -405,7 +424,7 @@ def main():
                 al = ease((k - FPS * (0.9 if a.fast else 1.6)) / (FPS * 0.5))
                 if al > 0:
                     word = {'fog': 'Tuman', 'frz_fog': 'Muzli tuman', 'snow': 'Qor yog‘moqda', 'snow_heavy': 'Kuchli qor', 'mix': 'Qor aralash yomg‘ir', 'mist': 'G‘ubor'}[e['kind']]
-                    c.push_group()
+                    PG(c, al)
                     text(c, e['region_uz'], FW / 2, 190 * sc, 40 * sc, (1, 1, 1), True, 'c')
                     text(c, word, FW / 2, 280 * sc, 78 * sc, (1, 1, 1) if 'fog' in e['kind'] else (0.82, 0.76, 1.0), True, 'c')
                     bits = []
@@ -413,42 +432,49 @@ def main():
                     w_ = text(c, ' · '.join(bits), FW / 2 - 40 * sc, 340 * sc, 30 * sc, (0.92, 0.94, 0.97), True, 'c') if bits else 0
                     if e.get('temp') is not None: text(c, tstr(e['temp']), FW / 2 + w_ / 2 + 10 * sc, 340 * sc, 30 * sc, tcol(e['temp']), True, 'l')
                     text(c, f"Ma’lumot: {e['src_uz']}, {e.get('time', t_loc.strftime('%H:%M'))}", FW / 2, FH - 100 * sc, 20 * sc, (0.85, 0.88, 0.92), False, 'c')
-                    c.pop_group_to_source(); c.paint_with_alpha(al)
+                    PP(c, al)
             elif e == 'others':
                 al = ease((k - FPS * 0.3) / (FPS * 0.5))
                 if al > 0:
-                    c.push_group(); text(c, 'Boshqa hududlarda', FW / 2, 200 * sc, 40 * sc, (1, 1, 1), True, 'c')
+                    PG(c, al); text(c, 'Boshqa hududlarda', FW / 2, 200 * sc, 40 * sc, (1, 1, 1), True, 'c')
                     text(c, SC.get('others_line', ''), FW / 2, 262 * sc, 34 * sc, (0.95, 0.85, 0.55), True, 'c')
                     text(c, f"Ma’lumot: aeroportlar (METAR), {t_loc:%H:%M}", FW / 2, FH - 100 * sc, 20 * sc, (0.85, 0.88, 0.92), False, 'c')
-                    c.pop_group_to_source(); c.paint_with_alpha(al)
+                    PP(c, al)
             elif e is None:
                 kinds = sorted({ev_['kind'] for ev_ in EV}); lab = 'Bugun O‘zbekistonda'
                 text(c, lab, FW / 2, 200 * sc, 40 * sc, (1, 1, 1), True, 'c')
                 text(c, f"{t_loc:%H:%M} holatiga · " + SC.get('title_uz', '') if not SC.get('demo') else SC.get('title_uz', ''), FW / 2, 270 * sc, 46 * sc, (0.95, 0.85, 0.55), True, 'c')
             elif e == 'end' and k > FPS * 0.8:
-                A_ = min(1, (k - FPS * 0.8) / (FPS * 0.6)); c.push_group()
+                A_ = min(1, (k - FPS * 0.8) / (FPS * 0.6)); PG(c, A_)
                 c.rectangle(0, 0, FW, FH); c.set_source_rgba(0.03, 0.06, 0.10, 0.55); c.fill()
                 import render_arctic as AR
                 AR.rrect(c, FW / 2 - 170 * sc, FH / 2 - 90 * sc, 340 * sc, 140 * sc, 26 * sc); c.set_source_rgb(1, 1, 1); c.fill(); AR.logo(c, FW / 2, FH / 2 - 84 * sc, 0.95 * sc)
                 text(c, 'Osmon ob-havo', FW / 2, FH / 2 + 110 * sc, 40 * sc, (1, 1, 1), True, 'c')
                 text(c, '@osmon_obhavo · @ObHavo_ECMWF_bot', FW / 2, FH / 2 + 160 * sc, 24 * sc, (0.85, 0.88, 0.92), False, 'c')
-                c.pop_group_to_source(); c.paint_with_alpha(A_)
+                PP(c, A_)
         # a soft shade under the text
         if SHADE is None:
             yv, xv = np.mgrid[0:FH, 0:FW].astype(np.float32)
             sh = np.clip((360 * sc - yv) / (360 * sc), 0, 1) * 0.50 + np.clip((yv - (FH - 200 * sc)) / (200 * sc), 0, 1) * 0.45
             vig = 1 - 0.28 * np.clip((((xv - FW / 2) / (FW / 2)) ** 2 + ((yv - FH / 2) / (FH / 2)) ** 2 - 0.35) / 1.2, 0, 1)
             SHADE = np.repeat(((1 - sh) * vig * 255)[..., None], 3, 2).astype(np.uint8)
-        im[:] = cv2.multiply(im, SHADE, scale=1 / 255)
-        bg = cv2.cvtColor(im, cv2.COLOR_RGB2BGRA)                          # cairo draws straight onto the frame (premultiplied, opaque)
+        if not still:
+            im[:] = cv2.multiply(im, SHADE, scale=1 / 255)
+            bg = cv2.cvtColor(im, cv2.COLOR_RGB2BGRA)                      # cairo draws straight onto the frame (premultiplied, opaque)
+            SF = cairo.ImageSurface.create_for_data(memoryview(bg.reshape(-1)), cairo.FORMAT_ARGB32, FW, FH, FW * 4); cc = cairo.Context(SF)
+            borders(cc); SF.flush(); del cc, SF
+            if not isinstance(s['ev'], dict): BASEKEY, BASEIM = ckey, bg.copy()   # a still view: kept for the next frames
+        else: bg = BASEIM.copy()
         SF = cairo.ImageSurface.create_for_data(memoryview(bg.reshape(-1)), cairo.FORMAT_ARGB32, FW, FH, FW * 4); cc = cairo.Context(SF)
         lines(cc); card(cc); SF.flush(); del cc, SF
         im = cv2.cvtColor(bg, cv2.COLOR_BGRA2RGB)
+        if os.environ.get('PROF'): PT.setdefault(str(s['ev'])[:12] if not isinstance(s['ev'], dict) else 'event', []).append(_T.time() - _f0)
         if peek: cv2.imwrite(str(out / f'{name}_{a.fmt}_t{fi / FPS:05.1f}.jpg'), im[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 88]); continue
         pr.stdin.write(im.tobytes())
         if a.stills and k == n - 1: cv2.imwrite(str(out / f'{name}_{a.fmt}_{si}.png'), im[..., ::-1])
         if fi % 60 == 0: print('frame', fi, flush=True)
     print('render C mean', round(float(np.mean(RT)), 3), 'total frame mean', round((_T.time() - T0) / max(1, len(frames)), 3))
+    if os.environ.get('PROF'): print({k_: (len(v_), round(float(np.mean(v_)), 3)) for k_, v_ in PT.items()})
     if peek: return
     T_render = _T.time() - T0
     pr.stdin.close(); pr.wait()
