@@ -12,11 +12,11 @@
 html,body{margin:0;height:100%;background:#0d1b2a;color:var(--ink);font:15px/1.4 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
 #map{position:fixed;inset:0}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:2}
-#fog{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity 1.2s;background:linear-gradient(180deg,rgba(225,230,236,.0) 0%,rgba(225,230,236,.55) 45%,rgba(225,230,236,.85) 100%)}
+#fog{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity 1.2s;background:linear-gradient(180deg,rgba(226,231,237,.92) 0%,rgba(226,231,237,.8) 30%,rgba(226,231,237,.55) 60%,rgba(226,231,237,.35) 100%)}
 #night{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(120% 80% at 50% 30%,rgba(10,20,45,.25),rgba(5,10,25,.62))}
 .top{position:fixed;z-index:5;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .bar{display:flex;align-items:center;gap:10px;pointer-events:auto}
-.brand{font-weight:700;letter-spacing:.2px;font-size:16px}.brand b{color:var(--gold)}
+.brand{font-weight:700;letter-spacing:.2px;font-size:15px;background:var(--card);border:1px solid var(--line);padding:5px 11px;border-radius:99px}.brand b{color:var(--gold)}
 .live{margin-left:auto;font-size:12px;padding:4px 9px;border-radius:99px;background:rgba(230,57,70,.9);font-weight:600}
 .lang{font-size:12px;padding:5px 9px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;padding-bottom:2px}.chips::-webkit-scrollbar{display:none}
@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;background:#0d1b2a;color:var(--ink);font:15px/1.4
 .now{pointer-events:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;backdrop-filter:blur(10px);display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:center;max-width:520px}
 .big{font-size:44px;font-weight:700;line-height:1;grid-row:span 3}
 .place{font-weight:600;font-size:16px}.cond{color:var(--sub);font-size:13px}.src{color:var(--sub);font-size:11px}
-.sheet{position:fixed;z-index:5;left:0;right:0;bottom:0;padding:8px 12px calc(env(safe-area-inset-bottom) + 10px);background:linear-gradient(0deg,rgba(13,27,42,.96) 70%,rgba(13,27,42,0));}
+.sheet{position:fixed;z-index:5;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);background:rgba(13,27,42,.94);border-radius:20px 20px 0 0;backdrop-filter:blur(10px);box-shadow:0 -8px 30px rgba(0,0,0,.25)}
 .tabs{display:flex;gap:6px;margin-bottom:8px}.tab{flex:1;border:1px solid var(--line);background:transparent;color:var(--sub);padding:9px 4px;border-radius:12px;font-size:13px}
 .tab.on{background:#fff;color:#0d1b2a;font-weight:600}
 .panel{max-height:34vh;overflow:auto}
@@ -38,7 +38,7 @@ html,body{margin:0;height:100%;background:#0d1b2a;color:var(--ink);font:15px/1.4
 .mag{font-weight:800;font-size:18px;text-align:center;border-radius:12px;padding:6px 0}
 .note{color:var(--sub);font-size:11px;margin-top:6px}
 .btn{position:fixed;z-index:5;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px}
-#me{bottom:calc(36vh + 70px)}#spin{bottom:calc(36vh + 122px)}
+#me{bottom:calc(34vh + 90px)}#spin{bottom:calc(34vh + 142px)}
 .maplibregl-ctrl-attrib{font-size:10px!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -83,6 +83,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const sg = v => { const r = Math.round(v); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r) + '°'; };
 const km = (a, b) => { const k = Math.PI / 180, x = (b[0] - a[0]) * Math.cos((a[1] + b[1]) / 2 * k), y = b[1] - a[1]; return Math.hypot(x, y) * 111.2; };
 const $ = id => document.getElementById(id);
+const TZT = x => new Date(x + '+05:00');                        // the forecast times are Tashkent time
+const tashHour = () => (new Date().getUTCHours() + 5) % 24;
 
 // the map: real streets and 3D buildings
 const map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [69.2797, 41.3111], zoom: 15.4, pitch: 62, bearing: -20, maxPitch: 78, attributionControl: { compact: true } });
@@ -109,13 +111,13 @@ $('spin').onclick = () => { spinning = true; spin(); };
 
 // data: OSMON LIVE (METAR), district forecasts, earthquakes
 let LIVE = null, REG = {}, QUAKES = [], tab = 'now';
-const getJ = u => fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Math.floor(Date.now() / 60000)).then(r => r.ok ? r.json() : null).catch(() => null);
+const getJ = (u, bust = true) => fetch(bust ? u + (u.includes('?') ? '&' : '?') + 't=' + Math.floor(Date.now() / 60000) : u).then(r => r.ok ? r.json() : null).catch(() => null);
 async function loadAll() {
   LIVE = await getJ(`${REPO}/osmon-live/live.json`);
   const idx = await getJ(`${REPO}/dfc/index.json`);
   if (idx) await Promise.all(idx.regions.map(async r => { const j = await getJ(`${REPO}/dfc/${r.id}.json`); if (j) REG[r.id] = j; }));
   const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-  const q = await getJ(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=34&maxlatitude=47.5&minlongitude=54&maxlongitude=80&minmagnitude=2.5&starttime=${since}&orderby=time`);
+  const q = await getJ(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=34&maxlatitude=47.5&minlongitude=54&maxlongitude=80&minmagnitude=2.5&starttime=${since}&orderby=time`, false);   // USGS refuses unknown parameters: no cache-buster
   QUAKES = q && q.features ? q.features : [];
   if (map.getSource('eq')) map.getSource('eq').setData({ type: 'FeatureCollection', features: QUAKES.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { mag: Math.round(f.properties.mag * 10) / 10 } })) });
   render();
@@ -133,7 +135,7 @@ function render() {
   $('lang').textContent = L === 'uz' ? 'RU' : 'UZ';
   $('chips').innerHTML = CITIES.map((c, i) => `<button class="chip${c[0] === cur.key ? ' on' : ''}" data-i="${i}">${esc(L === 'uz' ? c[0] : c[1])}</button>`).join('');
   $('tabs').innerHTML = [['now', t('now')], ['h', t('h24')], ['d', t('d14')], ['eq', '🛑 ' + t('eq')]].map(([k, n]) => `<button class="tab${tab === k ? ' on' : ''}" data-k="${k}">${esc(n)}</button>`).join('');
-  const o = nearestObs(cur.ll), np = nearestPlace(cur.ll), hr = new Date().getHours(), night = hr >= 18 || hr < 7;
+  const o = nearestObs(cur.ll), np = nearestPlace(cur.ll), hr = tashHour(), night = hr >= 18 || hr < 7;
   $('night').style.opacity = night ? 1 : 0;
   // now: the nearest airport's report (real); else the model's nearest hour, said so
   let cond = null;
@@ -144,7 +146,7 @@ function render() {
     $('cond').textContent = (cond ? t(cond) : t('clear')) + (o.vis != null && o.vis < 10000 ? ` · ${t('vis')} ${o.vis < 1000 ? o.vis + ' m' : (o.vis / 1000).toFixed(1).replace('.', ',') + ' ' + t('km')}` : '');
     $('src').textContent = `${o.place} ${t('air')} (METAR) · ${o.time_local} · ${t('metar')}`;
   } else if (np) {
-    const s = np.p.series, i = Math.max(0, s.t.findIndex(x => new Date(x) > new Date()) - 1);
+    const s = np.p.series, i = Math.max(0, s.t.findIndex(x => TZT(x) > new Date()) - 1);
     $('bigT').textContent = sg(s.T[i]); $('bigT').style.color = s.T[i] < 0 ? 'var(--cold)' : 'var(--warm)';
     $('cond').textContent = t('noobs'); $('src').textContent = t('model');
   }
@@ -156,19 +158,19 @@ function render() {
   let h = '';
   if (tab === 'now' || tab === 'h') {
     if (np) {
-      const s = np.p.series, n0 = Math.max(0, s.t.findIndex(x => new Date(x) > new Date()) - 1), N = tab === 'now' ? 8 : 16;
-      h += `<div class="hours">${s.t.slice(n0, n0 + N).map((x, k) => { const i = n0 + k, d = new Date(x), hh = d.getHours(); const pr = s.P[i] >= 0.1;
+      const s = np.p.series, n0 = Math.max(0, s.t.findIndex(x => TZT(x) > new Date()) - 1), N = tab === 'now' ? 8 : 16;
+      h += `<div class="hours">${s.t.slice(n0, n0 + N).map((x, k) => { const i = n0 + k, hh = +x.slice(11, 13); const pr = s.P[i] >= 0.1;
         return `<div class="h"><div class="t">${String(hh).padStart(2, '0')}:00</div><div class="i">${icon(s.C[i], pr, hh >= 18 || hh < 7)}</div><div class="v" style="color:${s.T[i] < 0 ? 'var(--cold)' : 'var(--warm)'}">${sg(s.T[i])}</div><div class="t">${s.P[i] >= 0.1 ? s.P[i].toFixed(1) + 'mm' : Math.round(s.W[i]) + ' m/s'}</div></div>`; }).join('')}</div>`;
       h += `<div class="note">${esc(L === 'uz' ? np.p.name.uz : np.p.name.ru)} · ${esc(t('model'))}</div>`;
     } else h = `<div class="note">${esc(t('load'))}</div>`;
   } else if (tab === 'd') {
     if (np) { const D = np.p.days, lo = Math.min(...D.map(d => d.tmin)), hi = Math.max(...D.map(d => d.tmax)), sp = Math.max(1, hi - lo);
-      h = D.map((d, k) => { const dt = new Date(d.d + 'T12:00'); return `<div class="day"><div>${k ? esc(t('days')[dt.getDay()]) + ' ' + dt.getDate() : esc(t('today'))}</div><div>${icon(d.c, d.p >= 0.5, false)}</div>
+      h = D.map((d, k) => { const dt = new Date(d.d + 'T12:00:00Z'); return `<div class="day"><div>${k ? esc(t('days')[dt.getUTCDay()]) + ' ' + dt.getUTCDate() : esc(t('today'))}</div><div>${icon(d.c, d.p >= 0.5, false)}</div>
         <div class="rng"><i style="left:${(d.tmin - lo) / sp * 100}%;right:${(hi - d.tmax) / sp * 100}%"></i></div><div><b>${sg(d.tmax)}</b> <span style="color:var(--sub)">${sg(d.tmin)}</span></div></div>`; }).join('') + `<div class="note">${esc(t('model'))}</div>`; }
   } else if (tab === 'eq') {
     h = QUAKES.length ? QUAKES.slice(0, 25).map(f => { const p = f.properties, c = f.geometry.coordinates, m = p.mag, d = new Date(p.time), dist = Math.round(km(cur.ll, [c[0], c[1]]));
       const col = m >= 5 ? '#ff3b30' : m >= 4 ? '#ff9f0a' : '#5e9cff';
-      return `<div class="q" data-lon="${c[0]}" data-lat="${c[1]}"><div class="mag" style="background:${col}">${m.toFixed(1)}</div><div><b>${esc(p.place || '')}</b><div class="cond">${d.toLocaleString(L === 'uz' ? 'uz-UZ' : 'ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${esc(t('depth'))} ${Math.round(c[2])} ${esc(t('km'))} · ${dist} ${esc(t('km'))} ${esc(t('from'))} ${esc(cur.name)}</div></div></div>`; }).join('') : `<div class="note">${esc(t('eqnone'))}</div>`;
+      return `<div class="q" data-lon="${c[0]}" data-lat="${c[1]}"><div class="mag" style="background:${col}">${m.toFixed(1)}</div><div><b>${esc(p.place || '')}</b><div class="cond">${d.toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${esc(t('depth'))} ${Math.round(c[2])} ${esc(t('km'))} · ${dist} ${esc(t('km'))} ${esc(t('from'))} ${esc(cur.name)}</div></div></div>`; }).join('') : `<div class="note">${esc(t('eqnone'))}</div>`;
     h += `<div class="note">${esc(t('eqnote'))}</div>`;
   }
   $('panel').innerHTML = h;
@@ -188,17 +190,17 @@ const cv = $('fx'), ctx = cv.getContext('2d'); let P = [], mode = null;
 function size() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; } size(); addEventListener('resize', size);
 function fx(cond, vis) {
   mode = cond === 'snow' ? 'snow' : cond === 'mix' ? 'mix' : null;
-  const fog = cond === 'fog' || cond === 'fzfg' ? Math.min(1, Math.max(.35, 1 - (vis || 500) / 1200)) : cond === 'mist' ? .22 : 0;
+  const fog = cond === 'fog' || cond === 'fzfg' ? Math.min(.95, Math.max(.55, 1.05 - (vis || 500) / 1500)) : cond === 'mist' ? .3 : 0;
   $('fog').style.opacity = fog;
   try { map.setSky({ 'fog-ground-blend': fog ? .9 : .25, 'horizon-fog-blend': fog ? .95 : .6, 'fog-color': fog ? '#dde2e8' : '#e3e8ee' }); } catch (e) {}
-  const n = mode ? (innerWidth * innerHeight / 3500) | 0 : 0;
+  const n = mode ? (innerWidth * innerHeight / 1400) | 0 : 0;
   P = Array.from({ length: n }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, z: .4 + Math.random() * .9, s: Math.random() * 6.28 }));
 }
 function frame() {
   ctx.clearRect(0, 0, cv.width, cv.height);
   if (mode) { const d = devicePixelRatio;
     for (const p of P) {
-      if (mode === 'snow' || (mode === 'mix' && p.z < .8)) { p.y += 1.1 * p.z * d; p.x += Math.sin((p.s += .02)) * .5 * d; ctx.fillStyle = `rgba(255,255,255,${.5 + .4 * p.z})`; ctx.beginPath(); ctx.arc(p.x, p.y, 1.6 * p.z * d, 0, 6.283); ctx.fill(); }
+      if (mode === 'snow' || (mode === 'mix' && p.z < .8)) { p.y += 1.1 * p.z * d; p.x += Math.sin((p.s += .02)) * .5 * d; ctx.fillStyle = `rgba(255,255,255,${.5 + .4 * p.z})`; ctx.beginPath(); ctx.arc(p.x, p.y, 2.4 * p.z * d, 0, 6.283); ctx.fill(); }
       else { p.y += 9 * p.z * d; ctx.strokeStyle = 'rgba(200,215,235,.55)'; ctx.lineWidth = d; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 1.5 * d, p.y + 10 * p.z * d); ctx.stroke(); }
       if (p.y > cv.height) { p.y = -5; p.x = Math.random() * cv.width; }
     } }
