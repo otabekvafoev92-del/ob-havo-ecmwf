@@ -1,0 +1,22 @@
+name: OSMON LIVE caption fix (one-off, 27.12.2026)
+# the owner: no «SYNOP», each city on its own line — the captions of posts 1081, 1085, 1086 edited (the videos stay)
+on:
+  push:
+    branches: [caption-fix]
+permissions: {contents: read}
+jobs:
+  e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - env: {TGT: '${{ secrets.TELEGRAM_BOT_TOKEN }}'}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          C = json.load(open('tools/once/caps_1227.json'))
+          for mid, cap in C.items():
+              r = subprocess.run(['curl', '-s', '--max-time', '60', '--form-string', 'chat_id=-1005868797289', '--form-string', 'message_id=' + mid,
+                                  '--form-string', 'caption=' + cap, '--form-string', 'parse_mode=HTML',
+                                  f"https://api.telegram.org/bot{os.environ['TGT']}/editMessageCaption"], capture_output=True, text=True)
+              j = json.loads(r.stdout or '{}'); print(mid, j.get('ok'), j.get('description', ''))
+          PY
