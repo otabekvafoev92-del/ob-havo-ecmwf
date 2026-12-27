@@ -54,6 +54,27 @@ jobs:
       - run: python3 -u tools/radar/ens.py ${{ needs.check.outputs.run }} /tmp/ens.npz
       - uses: actions/upload-artifact@v4
         with: {name: ensemble, path: /tmp/ens.npz, retention-days: 1}
+  hourly:   # the bot's mini app «Osmon · по часам»: every hour for 7 days and every 3 hours to 14 days from this run (temperature, clouds, wind: IFS; precipitation chance: the ensemble)
+    needs: [check, fields, ensemble]
+    if: always() && needs.fields.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy
+      - uses: actions/download-artifact@v4
+        with: {name: fields, path: /tmp}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: {name: ensemble, path: /tmp}
+      - run: python3 -u tools/hourly/live_data.py /tmp/f.npz /tmp/ens.npz out
+      - run: |
+          cd out && git init -q && git checkout -q -b live-data && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "hourly map data $(jq -r .run UZ_live.json)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:live-data
   render:
     needs: [check, fields]
     if: always() && needs.fields.result == 'success'

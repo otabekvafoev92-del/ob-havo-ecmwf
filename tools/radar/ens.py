@@ -46,14 +46,23 @@ def get(url, headers=None):
     return None
 
 
+BOX = (54.0, 76.0, 35.0, 47.5)   # the Uzbekistan box kept whole (0.25°) for the hourly map's precipitation chance
+
+
 def decode_points(msg, P):
+    """the member number, the values at the points, and the box (0.25° global regular grid, north to south, 0…359.75° east)"""
     import eccodes
     g = eccodes.codes_new_from_message(msg)
     try:
         num = eccodes.codes_get(g, 'number') if eccodes.codes_is_defined(g, 'number') else 0
-        out = [eccodes.codes_grib_find_nearest(g, la, lo)[0]['value'] for _, lo, la in P]
+        ni, nj = eccodes.codes_get(g, 'Ni'), eccodes.codes_get(g, 'Nj'); la1 = eccodes.codes_get(g, 'latitudeOfFirstGridPointInDegrees')
+        lo1 = eccodes.codes_get(g, 'longitudeOfFirstGridPointInDegrees'); di = 360.0 / ni; dj = abs(eccodes.codes_get(g, 'jDirectionIncrementInDegrees'))
+        V = eccodes.codes_get_values(g).reshape(nj, ni)
     finally: eccodes.codes_release(g)
-    return int(num), out
+    ix = lambda lo: int(round(((lo - lo1) % 360) / di)) % ni; jy = lambda la: int(round((la1 - la) / dj))
+    out = [float(V[jy(la), ix(lo)]) for _, lo, la in P]
+    box = V[jy(BOX[3]):jy(BOX[2]) + 1, ix(BOX[0]):ix(BOX[1]) + 1]
+    return int(num), out, box
 
 
 def main():
@@ -90,17 +99,20 @@ def main():
         if r is None: return []
         data = r.content; out_ = []
         for s_, p_, o_, n_ in b_['msgs']:
-            num, vals = decode_points(data[o_ - b_['start']:o_ - b_['start'] + n_], P); out_.append((s_, p_, num, vals))
+            num, vals, box = decode_points(data[o_ - b_['start']:o_ - b_['start'] + n_], P); out_.append((s_, p_, num, vals, box))
         return out_
-    got = 0
+    got = 0; GB = None
     for res in ThreadPoolExecutor(64).map(one, reqs):
-        for s_, p_, num, vals in res:
+        for s_, p_, num, vals, box in res:
             i = steps.index(s_)
             if not 0 <= num <= 50: continue
+            if p_ == 'tp':
+                if GB is None: GB = np.full((51, len(steps)) + box.shape, np.nan, np.float32)
+                GB[num, i] = box * 1000.0
             (T if p_ == '2t' else R)[num, i] = np.array(vals, np.float32) - (273.15 if p_ == '2t' else 0); got += 1
     R *= 1000.0   # m → mm
     members = int(np.sum(np.isfinite(T[:, -1, 0])))
-    np.savez_compressed(out, run=f'{run:%Y-%m-%dT%H:%MZ}', steps=np.array(steps), members=members, names=np.array([p[0] for p in P]), t2=T, tp=R,
+    np.savez_compressed(out, run=f'{run:%Y-%m-%dT%H:%MZ}', steps=np.array(steps), members=members, names=np.array([p[0] for p in P]), t2=T, tp=R, box=np.array(BOX), tp_box=GB if GB is not None else np.zeros((0,), np.float32),
                         made=f'{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%MZ}')
     print(f'ens: {got} fields, {members} members complete to 360 h, {time.time() - t0:.0f} s → {out}', flush=True)
 
