@@ -6,17 +6,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          D=$(date -u -d '-14 hours' +%Y%m%d); R=00; B="https://data.ecmwf.int/forecasts/$D/${R}z/ifs/0p25/enfo"
-          for f in 240h-enfo-ep 240h-enfo-ef 360h-enfo-ef 237h-enfo-ef; do
-            echo "== $f"; curl -s "$B/$D${R}0000-$f.index" | python3 -c "
-          import sys,json,collections
-          C=collections.Counter(); S=collections.Counter(); N=set()
-          for l in sys.stdin:
-              try: j=json.loads(l)
-              except Exception: continue
-              k=(j.get('param'),j.get('type'),j.get('levtype'),j.get('levelist','')); C[k]+=1; S[k]+=int(j.get('_length',0)); N.add(j.get('number'))
-          for k,v in sorted(C.items()): print(k, v, round(S[k]/1e6,1),'MB')
-          print('members', len(N), 'total MB', round(sum(S.values())/1e6))"
+          for p in "41.3/69.3" "40.6/71.8" "39.7/66.9" "41.6/60.6" "42.5/59.6" "37.3/67.3" "39.8/64.4"; do
+            echo "== $p"; curl -s "https://api.adsb.lol/v2/point/$p/250" | python3 -c "
+          import sys,json
+          j=json.load(sys.stdin); ac=j.get('ac',[])
+          print('aircraft', len(ac), 'now', j.get('now'))
+          for a in ac[:25]: print(a.get('flight','').strip(), a.get('r'), a.get('t'), a.get('alt_baro'), a.get('gs'), round(a.get('lat',0),2), round(a.get('lon',0),2), a.get('type'), a.get('seen'))"
           done
-          curl -s "$B/" | grep -o 'enfo-[a-z]*\.[a-z0-9]*' | sort | uniq -c
-          curl -s "$B/" | grep -o '[0-9]*h-enfo-ef.grib2' | sed 's/h-.*//' | sort -n | tr '\n' ' '
