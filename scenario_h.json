@@ -1,0 +1,142 @@
+{
+ "others": true,
+ "others_line": "Havo ochiq, g‘ubor",
+ "name": "osmon_live",
+ "title_uz": "Tuman",
+ "time": "2026-12-27T20:00",
+ "demo": false,
+ "events": [
+  {
+   "kind": "frz_fog",
+   "lon": 72.294,
+   "lat": 40.727,
+   "place_uz": "Andijon",
+   "region_uz": "Andijon viloyati",
+   "src_uz": "Andijon aeroporti (METAR)",
+   "vis": 600,
+   "temp": -4,
+   "time": "20:00",
+   "radius": 16,
+   "src_kind": "metar",
+   "src_short": "METAR",
+   "intensity": null,
+   "wind": [
+    0.7,
+    0.25
+   ]
+  },
+  {
+   "kind": "frz_fog",
+   "lon": 71.745,
+   "lat": 40.359,
+   "place_uz": "Farg‘ona",
+   "region_uz": "Farg‘ona viloyati",
+   "src_uz": "Farg‘ona aeroporti (METAR)",
+   "vis": 800,
+   "temp": -3,
+   "time": "20:00",
+   "radius": 16,
+   "src_kind": "metar",
+   "src_short": "METAR",
+   "intensity": null,
+   "wind": [
+    0.7,
+    0.25
+   ]
+  }
+ ],
+ "cities": [
+  {
+   "name_uz": "Nukus",
+   "lon": 59.623,
+   "lat": 42.488,
+   "temp": -13,
+   "n8": 0,
+   "mist": false,
+   "night": true
+  },
+  {
+   "name_uz": "Qarshi",
+   "lon": 65.774,
+   "lat": 38.803,
+   "temp": -1,
+   "n8": 0,
+   "mist": true,
+   "night": true
+  },
+  {
+   "name_uz": "Samarqand",
+   "lon": 66.984,
+   "lat": 39.7,
+   "temp": -4,
+   "n8": 0,
+   "mist": false,
+   "night": true
+  },
+  {
+   "name_uz": "Urganch",
+   "lon": 60.642,
+   "lat": 41.584,
+   "temp": -8,
+   "n8": 0,
+   "mist": false,
+   "night": true
+  },
+  {
+   "name_uz": "Navoiy",
+   "lon": 65.171,
+   "lat": 40.117,
+   "temp": -3,
+   "n8": 0,
+   "mist": true,
+   "night": true
+  },
+  {
+   "name_uz": "Buxoro",
+   "lon": 64.483,
+   "lat": 39.775,
+   "temp": -3,
+   "n8": 0,
+   "mist": true,
+   "night": true
+  },
+  {
+   "name_uz": "Toshkent",
+   "lon": 69.281,
+   "lat": 41.258,
+   "temp": -2,
+   "n8": 0,
+   "mist": false,
+   "night": true
+  },
+  {
+   "name_uz": "Namangan",
+   "lon": 71.557,
+   "lat": 40.984,
+   "temp": -4,
+   "n8": 0,
+   "mist": true,
+   "night": true
+  },
+  {
+   "name_uz": "Termiz",
+   "lon": 67.31,
+   "lat": 37.287,
+   "temp": 0,
+   "n8": 0,
+   "mist": true,
+   "night": true
+  }
+ ],
+ "overview": [
+  72.0195,
+  40.543
+ ],
+ "ov_dist": 1170.0,
+ "secs_open": 4.0,
+ "group_secs": [
+  15.69
+ ],
+ "secs_others": 7.0,
+ "headline": "Muzlovchi tuman · Andijon, Farg‘ona"
+}
