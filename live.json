@@ -1,0 +1,562 @@
+{
+ "status": "film",
+ "replay": true,
+ "why": {
+  "UZFA": null
+ },
+ "rejected": [],
+ "all_latest": [
+  {
+   "id": "UZFA",
+   "src": "METAR",
+   "place": "Andijon",
+   "time_local": "10:30",
+   "age_min": 5,
+   "vis": 1000,
+   "temp": -3,
+   "cls": [],
+   "raw": "METAR UZFA 270530Z 00000KT 1000 R04/1000 BR OVC009 M03/M06 Q1032"
+  },
+  {
+   "id": "UZSB",
+   "src": "METAR",
+   "place": "Buxoro",
+   "time_local": "10:30",
+   "age_min": 5,
+   "vis": 6000,
+   "temp": -2,
+   "cls": [],
+   "raw": "METAR UZSB 270530Z 07004KT 6000 FEW033 M02/M05 Q1032 NOSIG"
+  },
+  {
+   "id": "UZFF",
+   "src": "METAR",
+   "place": "Farg‘ona",
+   "time_local": "10:30",
+   "age_min": 5,
+   "vis": 1500,
+   "temp": -4,
+   "cls": [],
+   "raw": "METAR UZFF 270530Z 01004KT 1500 BR NSC M04/M06 Q1030"
+  },
+  {
+   "id": "UZFN",
+   "src": "METAR",
+   "place": "Namangan",
+   "time_local": "10:30",
+   "age_min": 5,
+   "vis": 2600,
+   "temp": 3,
+   "cls": [],
+   "raw": "METAR UZFN 270530Z VRB02KT 2600 BR NSC 03/M03 Q1031 NOSIG"
+  },
+  {
+   "id": "UZSA",
+   "src": "METAR",
+   "place": "Navoiy",
+   "time_local": "10:30",
+   "age_min": 5,
+   "vis": 5000,
+   "temp": -3,
+   "cls": [],
+   "raw": "METAR UZSA 270530Z 11004KT 5000 BR NSC M03/M06 Q1032 NOSIG"
+  },
+  {
+   "id": "UZNN",
+   "src": "METAR",
+   "place": "Nukus",
+   "time_local": "10:30",
+   "age_min": 5,
+   "vis": 10000,
+   "temp": -17,
+   "cls": [],
+   "raw": "METAR UZNN 270530Z 02004KT CAVOK M17/M19 Q1034 NOSIG"
+  },
+  {
+   "id": "UZSK",
+   "src": "METAR",
+   "place": "Qarshi",
+   "time_local": "10:30",
+   "age_min": 5,
+   "vis": 2500,
+   "temp": -2,
+   "cls": [],
+   "raw": "METAR UZSK 270530Z VRB02KT 2500 BR NSC M02/M04 Q1031"
+  },
+  {
+   "id": "UZSS",
+   "src": "METAR",
+   "place": "Samarqand",
+   "time_local": "10:30",
+   "age_min": 5,
+   "vis": 6000,
+   "temp": -1,
+   "cls": [],
+   "raw": "METAR UZSS 270530Z 12006KT 6000 BKN032 M01/M08 Q1029 NOSIG"
+  },
+  {
+   "id": "UZST",
+   "src": "METAR",
+   "place": "Termiz",
+   "time_local": "10:30",
+   "age_min": 5,
+   "vis": 4100,
+   "temp": 0,
+   "cls": [],
+   "raw": "METAR UZST 270530Z 04004KT 4100 BR NSC 00/M01 Q1032 NOSIG"
+  },
+  {
+   "id": "UZTT",
+   "src": "METAR",
+   "place": "Toshkent",
+   "time_local": "10:30",
+   "age_min": 5,
+   "vis": 3000,
+   "temp": -2,
+   "cls": [],
+   "raw": "METAR UZTT 270530Z 02004KT 310V080 3000 FU NSC M02/M08 Q1032 NOSIG"
+  },
+  {
+   "id": "UZNU",
+   "src": "METAR",
+   "place": "Urganch",
+   "time_local": "10:30",
+   "age_min": 5,
+   "vis": 10000,
+   "temp": -11,
+   "cls": [],
+   "raw": "METAR UZNU 270530Z 03004KT CAVOK M11/M14 Q1033 NOSIG"
+  },
+  {
+   "id": "38178",
+   "src": "SYNOP",
+   "place": "Ak-Bajtal",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 20000,
+   "temp": -15.0,
+   "cls": [],
+   "raw": "38178,2026,12,27,03,00,AAXX 27031 38178 12770 30000 11150 21210 30020 40334 57010 60002 83060 333 55000=="
+  },
+  {
+   "id": "38475",
+   "src": "SYNOP",
+   "place": "Andijon",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 500,
+   "temp": -5.5,
+   "cls": [
+    "fog"
+   ],
+   "raw": "38475,2026,12,27,03,00,AAXX 27031 38475 11905 80000 11055 21066 39754 40361 53001 60002 74642 8801/ 333 55000=="
+  },
+  {
+   "id": "38553",
+   "src": "SYNOP",
+   "place": "Ayoqog‘itma",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 20000,
+   "temp": -12.4,
+   "cls": [],
+   "raw": "38553,2026,12,27,03,00,AAXX 27031 38553 12970 33602 11124 21144 30061 40354 54000 60002 83080 333 21128=="
+  },
+  {
+   "id": "38683",
+   "src": "SYNOP",
+   "place": "Buxoro",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 4000,
+   "temp": -4.8,
+   "cls": [],
+   "raw": "38683,2026,12,27,03,00,AAXX 27031 38683 11640 60000 11048 21061 30052 40345 53004 60002 71011 86500 333 86642=="
+  },
+  {
+   "id": "38403",
+   "src": "SYNOP",
+   "place": "Buzaubay",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 10000,
+   "temp": -13.1,
+   "cls": [],
+   "raw": "38403,2026,12,27,03,00,AAXX 27031 38403 12960 00702 11131 21202 30306 40439 57002 60002=="
+  },
+  {
+   "id": "38262",
+   "src": "SYNOP",
+   "place": "Chimboy",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": null,
+   "temp": -17.6,
+   "cls": [],
+   "raw": "38262,2026,12,27,03,00,AAXX 27031 38262 129// 00301 11176 21196 30269 40359 54000 60002 333 55078=="
+  },
+  {
+   "id": "38829",
+   "src": "SYNOP",
+   "place": "Denov",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 4000,
+   "temp": -1.4,
+   "cls": [],
+   "raw": "38829,2026,12,27,03,00,AAXX 27031 38829 12640 83601 11014 21026 39650 40296 53002 60002 88500 333 55000=="
+  },
+  {
+   "id": "38618",
+   "src": "SYNOP",
+   "place": "Farg‘ona",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 10000,
+   "temp": -6.3,
+   "cls": [],
+   "raw": "38618,2026,12,27,03,00,AAXX 27031 38618 12960 60000 11063 21071 39631 40363 52001 60002 82031 333 55000=="
+  },
+  {
+   "id": "38815",
+   "src": "SYNOP",
+   "place": "G‘uzor",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 4000,
+   "temp": -4.9,
+   "cls": [],
+   "raw": "38815,2026,12,27,03,00,AAXX 27031 38815 12340 81401 11049 21062 39680 40342 53001 60002 8872/=="
+  },
+  {
+   "id": "38551",
+   "src": "SYNOP",
+   "place": "Jangeldi",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 20000,
+   "temp": -9.2,
+   "cls": [],
+   "raw": "38551,2026,12,27,03,00,AAXX 27031 38551 12970 00101 11092 21148 30067 40342 57014 60002=="
+  },
+  {
+   "id": "38141",
+   "src": "SYNOP",
+   "place": "Jaslyk",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 20000,
+   "temp": -16.2,
+   "cls": [],
+   "raw": "38141,2026,12,27,03,00,AAXX 27031 38141 12970 00602 11162 21212 30198 40373 57015 60002 333 42001=="
+  },
+  {
+   "id": "38579",
+   "src": "SYNOP",
+   "place": "Jizzax",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 10000,
+   "temp": -4.5,
+   "cls": [],
+   "raw": "38579,2026,12,27,03,00,AAXX 27031 38579 12560 50000 11045 21061 39903 40344 52001 60002 85500 333 55000=="
+  },
+  {
+   "id": "38023",
+   "src": "SYNOP",
+   "place": "Karakalpakiya",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": null,
+   "temp": -12.0,
+   "cls": [],
+   "raw": "38023,2026,12,27,03,00,AAXX 27031 38023 129// 01204 11120 21126 30190 40361 57007 60002 333 55075=="
+  },
+  {
+   "id": "38685",
+   "src": "SYNOP",
+   "place": "Karakul‘",
+   "time_local": "09:00",
+   "age_min": 95,
+   "vis": null,
+   "temp": -7.5,
+   "cls": [],
+   "raw": "38685,2026,12,27,04,00,AAXX 27041 38685 46/// /0400 11075 29082 39189 4//// 333 91001=="
+  },
+  {
+   "id": "38427",
+   "src": "SYNOP",
+   "place": "Mashikuduk",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": null,
+   "temp": -8.6,
+   "cls": [],
+   "raw": "38427,2026,12,27,03,00,AAXX 27031 38427 127// 80000 11086 21105 30094 40358 58001 60002 8807/=="
+  },
+  {
+   "id": "38816",
+   "src": "SYNOP",
+   "place": "Minchuqur",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 20000,
+   "temp": -10.3,
+   "cls": [],
+   "raw": "38816,2026,12,27,03,00,AAXX 27031 38816 12970 70000 11103 21131 37906 48559 58003 60002 87010=="
+  },
+  {
+   "id": "38146",
+   "src": "SYNOP",
+   "place": "Mujnak",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 10000,
+   "temp": -18.4,
+   "cls": [],
+   "raw": "38146,2026,12,27,03,00,AAXX 27031 38146 12960 00303 11184 21203 30278 40356 57008 60002 333 55060=="
+  },
+  {
+   "id": "38611",
+   "src": "SYNOP",
+   "place": "Namangan",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 2000,
+   "temp": -4.1,
+   "cls": [],
+   "raw": "38611,2026,12,27,03,00,AAXX 27031 38611 11920 83401 11041 21083 39758 40361 52004 60002 71022 8807/ 333 55000=="
+  },
+  {
+   "id": "38567",
+   "src": "SYNOP",
+   "place": "Navoiy",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 1000,
+   "temp": -7.2,
+   "cls": [],
+   "raw": "38567,2026,12,27,03,00,AAXX 27031 38567 11710 30000 11072 21072 39846 40285 58002 60002 71012 83070=="
+  },
+  {
+   "id": "38264",
+   "src": "SYNOP",
+   "place": "Nukus",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 20000,
+   "temp": -18.9,
+   "cls": [],
+   "raw": "38264,2026,12,27,03,00,AAXX 27031 38264 12970 03502 11189 21208 30255 40359 52001 60002 333 4/001=="
+  },
+  {
+   "id": "38565",
+   "src": "SYNOP",
+   "place": "Nurota",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 20000,
+   "temp": -8.6,
+   "cls": [],
+   "raw": "38565,2026,12,27,03,00,AAXX 27031 38565 12770 30000 11086 21105 39706 40298 57003 60002 83040 333 21093=="
+  },
+  {
+   "id": "38339",
+   "src": "SYNOP",
+   "place": "Olgaing",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 20000,
+   "temp": -14.7,
+   "cls": [],
+   "raw": "38339,2026,12,27,03,00,AAXX 27031 38339 12970 40503 11147 21224 37835 48508 57003 60002 80001=="
+  },
+  {
+   "id": "38149",
+   "src": "SYNOP",
+   "place": "Oltinko‘l",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 20000,
+   "temp": -17.6,
+   "cls": [],
+   "raw": "38149,2026,12,27,03,00,AAXX 27031 38149 12970 00301 11176 21182 30279 40364 57007 60002=="
+  },
+  {
+   "id": "38818",
+   "src": "SYNOP",
+   "place": "Oqrabot",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 20000,
+   "temp": -9.1,
+   "cls": [],
+   "raw": "38818,2026,12,27,03,00,AAXX 27031 38818 11370 81403 11091 21094 38421 48522 57005 60002 70242 886//=="
+  },
+  {
+   "id": "38462",
+   "src": "SYNOP",
+   "place": "Pskem",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 50000,
+   "temp": -13.1,
+   "cls": [],
+   "raw": "38462,2026,12,27,03,00,AAXX 27031 38462 12684 60000 11131 21183 38816 48540 53004 60002 83951 333 21134=="
+  },
+  {
+   "id": "38812",
+   "src": "SYNOP",
+   "place": "Qarshi",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 2000,
+   "temp": -3.4,
+   "cls": [],
+   "raw": "38812,2026,12,27,03,00,AAXX 27031 38812 11920 00000 11034 21051 39857 40335 53001 60002 71011=="
+  },
+  {
+   "id": "38606",
+   "src": "SYNOP",
+   "place": "Qo‘qon",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 10000,
+   "temp": -4.5,
+   "cls": [],
+   "raw": "38606,2026,12,27,03,00,AAXX 27031 38606 12760 81001 11045 21058 39850 40365 54000 60002 83953=="
+  },
+  {
+   "id": "38696",
+   "src": "SYNOP",
+   "place": "Samarqand",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 10000,
+   "temp": -2.5,
+   "cls": [],
+   "raw": "38696,2026,12,27,03,00,AAXX 27031 38696 12560 80000 11025 21059 39445 40340 53005 60002 889// 333 55000=="
+  },
+  {
+   "id": "38921",
+   "src": "SYNOP",
+   "place": "Sherobod",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 4000,
+   "temp": -2.9,
+   "cls": [],
+   "raw": "38921,2026,12,27,03,00,AAXX 27031 38921 12940 60101 11029 21046 39819 40340 57010 60002 86070=="
+  },
+  {
+   "id": "38583",
+   "src": "SYNOP",
+   "place": "Sirdaryo",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 10000,
+   "temp": -5.6,
+   "cls": [],
+   "raw": "38583,2026,12,27,03,00,AAXX 27031 38583 12660 80201 11056 21078 30014 40356 53003 60002 84541=="
+  },
+  {
+   "id": "38927",
+   "src": "SYNOP",
+   "place": "Termiz",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 3300,
+   "temp": -2.6,
+   "cls": [],
+   "raw": "38927,2026,12,27,03,00,AAXX 27031 38927 11933 70304 11026 21029 39942 40338 54000 60002 71022 87050 333 55000=="
+  },
+  {
+   "id": "38413",
+   "src": "SYNOP",
+   "place": "Tomdibuloq",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 20000,
+   "temp": -9.6,
+   "cls": [],
+   "raw": "38413,2026,12,27,03,00,AAXX 27031 38413 12970 00903 11096 21137 40335 57028 60002 333 55000=="
+  },
+  {
+   "id": "38457",
+   "src": "SYNOP",
+   "place": "Toshkent",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 2000,
+   "temp": -5.9,
+   "cls": [],
+   "raw": "38457,2026,12,27,03,00,AAXX 27031 38457 11920 30000 11059 21078 39730 40352 57003 60002 71012 83070 333 55024=="
+  },
+  {
+   "id": "38396",
+   "src": "SYNOP",
+   "place": "Urganch",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 10000,
+   "temp": -14.6,
+   "cls": [],
+   "raw": "38396,2026,12,27,03,00,AAXX 27031 38396 12960 30402 11146 21175 30209 40346 53002 60002 80001 333 21147=="
+  },
+  {
+   "id": "38589",
+   "src": "SYNOP",
+   "place": "Yangiyer",
+   "time_local": "08:00",
+   "age_min": 155,
+   "vis": 20000,
+   "temp": -7.1,
+   "cls": [],
+   "raw": "38589,2026,12,27,03,00,AAXX 27031 38589 12970 01101 11071 21092 39948 40360 53001 60002=="
+  }
+ ],
+ "stations_reporting": 11,
+ "stations_total": 46,
+ "errors": [],
+ "events": [
+  {
+   "id": "UZFA",
+   "src": "METAR",
+   "place": "Andijon",
+   "region": "Andijon viloyati",
+   "c": "fzfg",
+   "vis": 800,
+   "temp": -4,
+   "time_local": "27.12 10:00",
+   "raw": "METAR UZFA 270500Z 00000KT 0800 R04/0800 FZFG OVC009 M04/M06 Q1032"
+  }
+ ],
+ "caption": "🔴 OSMON LIVE · Joriy ob-havo\n⚠️ SINOV: bugungi haqiqiy kuzatuvlar asosida (kanalga emas)\n🕒 27.12.2026 10:00 holatiga\n\n• Andijon (Andijon viloyati): muzli tuman, ko‘rinish 800 m, −4° — Andijon aeroporti (METAR), 10:00\n\n☁️ Boshqa hududlarda (aeroportlar, 10:00):\nFarg‘ona −4° ochiq, g‘ubor · Termiz 0° ochiq, g‘ubor · Namangan +3° ochiq, g‘ubor · Toshkent −2° ochiq · Buxoro −2° qisman bulutli · Samarqand −1° bulutli · Nukus −17° ochiq · Qarshi −2° ochiq, g‘ubor · Urganch −11° ochiq · Navoiy −3° ochiq, g‘ubor\n\nFaqat haqiqiy kuzatuvlar: aeroportlar (METAR/SPECI) va O‘zgidromet stansiyalari (SYNOP).",
+ "caption_html": "#muhimhabar\n\n🔴 <b>OSMON LIVE · Joriy ob-havo</b>\n🕒 <b>27.12.2026, soat 10:00</b> holatiga\n\n🌫❄️ <b>Andijon</b> (Andijon viloyati) — <b>muzli tuman</b>\n      👁 ko‘rinish 800 m · 🌡 −4°\n      <i>📡 Andijon aeroporti (METAR), 10:00</i>\n\n☁️ <b>Boshqa hududlarda</b> (10:00):\nToshkent ☀️ −2° · Farg‘ona ☀️ −4° · Termiz ☀️ 0° · Namangan ☀️ +3° · Buxoro 🌤 −2° · Samarqand ☁️ −1° · Nukus ☀️ −17° · Qarshi ☀️ −2° · Urganch ☀️ −11° · Navoiy ☀️ −3°\n\n✅ <i>Faqat tasdiqlangan haqiqiy kuzatuvlar: aeroportlar (METAR) va O‘zgidromet stansiyalari (SYNOP).</i>\n\n📲 @osmon_obhavo",
+ "narration": [
+  {
+   "t": 0.3,
+   "text": "Bugun O‘zbekistonda soat o‘nda Andijonda muzli tuman kuzatilmoqda, ko‘rinish 800 metr, havo harorati 4 daraja sovuq."
+  },
+  {
+   "t": 8.0,
+   "text": "Boshqa hududlarda havo qisman bulutli, ayrim joylarda g‘ubor. Toshkentda 2 daraja sovuq, Nukusda 17 daraja sovuq, Namanganda 3 daraja iliq."
+  }
+ ],
+ "voice": {
+  "ok": true,
+  "s": 2.2
+ },
+ "times": {
+  "started_utc": "05:34:35",
+  "fetched_utc": "05:34:35",
+  "fetch_s": 0.9,
+  "film_s": 58.0,
+  "film_ready_utc": "05:35:33",
+  "voice_s": 2.2,
+  "ready_utc": "05:35:33",
+  "total_s": 59.0,
+  "latest_obs_local": "10:00",
+  "latest_obs_age_min_at_ready": 35.6
+ }
+}
