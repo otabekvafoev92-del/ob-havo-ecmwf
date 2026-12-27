@@ -360,13 +360,13 @@ def main():
     secs_open = min(4.0, max(2.6, d_(0) - 1.0))       # the headline may run on into the camera's move to the first group
     t0_ = secs_open; gsec = []
     for gi in range(len(G)):
-        st_ = max(t0_ + 2.0, NAR[-1]['t'] + NAR[-1]['d'] + 0.35)
+        st_ = max(t0_ + 2.6, NAR[-1]['t'] + NAR[-1]['d'] + 0.35)
         NAR.append(dict(t=round(st_, 2), text=LINES[1 + gi][1], d=d_(1 + gi)))
-        gsec.append(round(max(5.0, st_ + d_(1 + gi) + 0.8 - t0_), 2)); t0_ += gsec[-1]
+        gsec.append(round(max(6.8, st_ + d_(1 + gi) + 0.8 - t0_), 2)); t0_ += gsec[-1]
     oth_secs = 0.0
     if LINES[-1][0] == 'oth':
-        st_ = max(t0_ + 1.2, NAR[-1]['t'] + NAR[-1]['d'] + 0.3); NAR.append(dict(t=round(st_, 2), text=LINES[-1][1], d=d_(len(LINES) - 1)))
-        oth_secs = round(max(3.4, st_ + d_(len(LINES) - 1) + 0.6 - t0_), 2)
+        st_ = max(t0_ + 1.6, NAR[-1]['t'] + NAR[-1]['d'] + 0.3); NAR.append(dict(t=round(st_, 2), text=LINES[-1][1], d=d_(len(LINES) - 1)))
+        oth_secs = round(max(5.6, st_ + d_(len(LINES) - 1) + 0.6 - t0_), 2)
     SC['secs_open'] = round(secs_open, 2); SC['group_secs'] = gsec; SC['secs_others'] = oth_secs
     _w = {'fzfg': 'Muzlovchi tuman', 'fog': 'Tuman', 'fogd': 'Quyuq tuman', 'snow1': 'Kuchsiz qor', 'snow2': 'Qor', 'snow3': 'Kuchli qor', 'mix': 'Qor aralash yomg‘ir'}
     SC['headline'] = ' va '.join(dict.fromkeys(_w[e['c']] for e in events)) + ' · ' + (', '.join(e['place'] for e in shown) if len(shown) <= 3 else f"{len(events)} ta joy")

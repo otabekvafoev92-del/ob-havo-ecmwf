@@ -314,16 +314,24 @@ def marker(c, x, y, kind, s, a=1.0, pulse=0.0):
     c.set_source_rgba(*GOLD, a); c.fill_preserve(); c.set_source_rgba(0.08, 0.12, 0.18, 0.85 * a); c.set_line_width(1.8 * s); c.stroke()
 
 
+LBC = {}   # the side each label took in a shot: kept for the whole shot, so a label never jumps (the camera brief, 27.12.2026)
+
+
 class Labels:
-    """greedy placement: each label takes the first free side of its point (right, left, above, below) inside the safe area"""
-    def __init__(self, safe): self.box = []; self.safe = safe
-    def place(self, x, y, w, h, gap):
+    """greedy placement: each label takes the first free side of its point (right, left, above, below) inside the safe area — once per shot"""
+    def __init__(self, safe, shot=None): self.box = []; self.safe = safe; self.shot = shot
+    def place(self, x, y, w, h, gap, key=None):
+        k = (self.shot, key) if key else None
+        if k in LBC:
+            dx, dy = LBC[k]; self.box.append((x + dx, y + dy - h * 0.75, x + dx + w, y + dy + h * 0.35)); return x + dx, y + dy
         for dx, dy in ((gap, -h * 0.25), (-gap - w, -h * 0.25), (-w / 2, -gap - h * 0.9), (-w / 2, gap + h * 0.55)):
             b = (x + dx, y + dy - h * 0.75, x + dx + w, y + dy + h * 0.35)
             s = self.safe
             if b[0] < s[0] or b[2] > s[2] or b[1] < s[1] or b[3] > s[3]: continue
             if any(not (b[2] < q[0] or b[0] > q[2] or b[3] < q[1] or b[1] > q[3]) for q in self.box): continue
-            self.box.append(b); return x + dx, y + dy
+            self.box.append(b)
+            if k: LBC[k] = (dx, dy)
+            return x + dx, y + dy
         return None
     def block(self, b): self.box.append(b)
 
@@ -422,19 +430,21 @@ def main():
     TOP = 92 * sc                                                 # the top bar's height
     PANEL_H = (270 if not V else 600) * sc                         # the lower third's height (the map is framed above it)
     SAFE = (24 * sc, TOP + 18 * sc, FW - 24 * sc, FH - PANEL_H - 40 * sc)
-    TR = 2.2                                                      # seconds of every camera move
+    TR = 3.8                                                      # seconds of every camera move (the brief: 3–5 s, ease in-out quint)
     for fi, (si, k, n, prev, s) in frames:
         tt = fi / FPS; moving = s is not prev and (prev['t'] != s['t'] or prev['dist'] != s['dist'])
         q = ease2(k / (FPS * TR)) if moving else 1.0
         tx_ = prev['t'][0] + (s['t'][0] - prev['t'][0]) * q; ty_ = prev['t'][1] + (s['t'][1] - prev['t'][1]) * q
         dist = math.exp(math.log(prev['dist']) + (math.log(s['dist']) - math.log(prev['dist'])) * q)
-        if s['kind'] == 'group': dist *= 1 - 0.035 * max(0.0, (k / FPS - TR)) / max(1.0, s['secs'] - TR)   # a very slow push-in while the cards are read
+        hold_s = max(0.0, k / FPS - (TR if moving else 0.0)); span_s = max(1.0, s['secs'] - (TR if moving else 0.0))
+        # a continuous slow push-in in every hold (no frozen frames); it starts from rest, the move's quintic end has zero speed too
+        dist *= 1 - (0.035 if s['kind'] == 'group' else 0.018) * ease2(hold_s / span_s) * (hold_s / span_s)
         pitch = prev['pitch'] + (s['pitch'] - prev['pitch']) * q; fov = prev['fov'] + (s['fov'] - prev['fov']) * q
         cam = Cam(tx_, ty_, dist, pitch, 0.0, fov, OW, OH, hgt)       # north stays up (the brief: the geographic orientation is kept)
         drift = np.array([tt * 0.25, tt * 0.08], np.float32)
         ckey = (round(tx_, 3), round(ty_, 3), round(dist, 3), round(pitch, 4), round(fov, 4))
         weather = s['kind'] == 'group' or (moving and prev['kind'] == 'group')
-        if not (ckey == LASTKEY and not weather):
+        if ckey != LASTKEY:
             LASTKEY = ckey; _r = _T.time()
             LIB.render(GW, GH, DX, P(HZ), P(LIT), P(FT), P(FS), P(CB), P(CT), P(CS) if CS is not None else None, P(cam.arr()), P(sun), P(drift), 0.00006 if dist > 800 else 0.00035 if dist > 300 else 0.0008, OW, OH, P(rgb), P(dep))
             RT.append(_T.time() - _r)
@@ -443,7 +453,7 @@ def main():
         img = img * (1 - lay[..., None] * 0.95) + lay[..., None] * 0.97
         if rain.any(): img = img * (1 - rain[..., None] * 0.5) + rain[..., None] * np.array([0.75, 0.82, 0.95])
         camF = Cam(tx_, ty_, dist, pitch, 0.0, fov, FW, FH, hgt)
-        still = not weather and ckey == BASEKEY and BASEIM is not None
+        still = ckey == BASEKEY and BASEIM is not None
         if not still:
             im = cv2.resize(cv2.convertScaleAbs(img, alpha=255 * 0.97, beta=0), (FW, FH), interpolation=cv2.INTER_LINEAR)
             if VIG is None:
@@ -476,7 +486,7 @@ def main():
             if not weather: BASEKEY, BASEIM = ckey, bg.copy()
         else: bg = BASEIM.copy()
         SF = cairo.ImageSurface.create_for_data(memoryview(bg.reshape(-1)), cairo.FORMAT_ARGB32, FW, FH, FW * 4); c = cairo.Context(SF)
-        LB = Labels(SAFE)
+        LB = Labels(SAFE, si)
         def P2(lon, lat):
             X, Y = xy(lon, lat); sx, sy, zc = camF.project(X, Y, hgt(X, Y) * ZX / 1000 + 0.05); return sx, sy, zc
         hold = (k / FPS - (TR if moving else 0))                   # seconds since the camera stopped
@@ -488,7 +498,7 @@ def main():
                 if zc <= 0: continue
                 c.new_path(); c.arc(sx, sy, 4.6 * sc, 0, 6.283); c.set_source_rgb(*GOLD); c.fill_preserve(); c.set_source_rgba(0.1, 0.1, 0.1, 0.6); c.set_line_width(1.1 * sc); c.stroke()
                 if nm == 'Toshkent':
-                    w_ = tw(c, nm, 24 * sc); pos = LB.place(sx, sy, w_, 24 * sc, 10 * sc)
+                    w_ = tw(c, nm, 24 * sc); pos = LB.place(sx, sy, w_, 24 * sc, 10 * sc, nm)
                     if pos: halo(c, nm, pos[0], pos[1], 24 * sc)
             if s['kind'] == 'open':
                 pul = (tt * 0.8) % 1.0
@@ -499,7 +509,7 @@ def main():
                 for e_ in EV:
                     sx, sy, zc = P2(e_['lon'], e_['lat'])
                     if zc <= 0: continue
-                    w_ = tw(c, e_['place_uz'], 24 * sc); pos = LB.place(sx, sy, w_, 24 * sc, 14 * sc)
+                    w_ = tw(c, e_['place_uz'], 24 * sc); pos = LB.place(sx, sy, w_, 24 * sc, 14 * sc, 'e' + e_['place_uz'])
                     if pos: halo(c, e_['place_uz'], pos[0], pos[1], 24 * sc)
         elif s['kind'] == 'others':
             A_ = ease2((hold - 0.2) / 0.5)
@@ -509,7 +519,7 @@ def main():
                 lab = f"{cty['name_uz']}"; tl = tstr(cty['temp']) if cty.get('temp') is not None else '—'
                 w1 = tw(c, lab, 21 * sc); w2 = tw(c, tl, 23 * sc); W = 36 * sc + w1 + 8 * sc + w2 + 14 * sc; Hh = 36 * sc
                 c.new_path(); c.arc(sx, sy, 4 * sc, 0, 6.283); c.set_source_rgba(*GOLD, A_); c.fill()
-                pos = LB.place(sx, sy, W, Hh * 0.8, 10 * sc)
+                pos = LB.place(sx, sy, W, Hh * 0.8, 10 * sc, 'c' + cty['name_uz'])
                 if not pos: continue
                 x0, y0 = pos[0], pos[1] - Hh * 0.62
                 rr(c, x0, y0, W, Hh, Hh / 2); c.set_source_rgba(1, 1, 1, 0.92 * A_); c.fill()
@@ -526,7 +536,7 @@ def main():
                 sx, sy, zc = P2(e_['lon'], e_['lat'])
                 if zc <= 0: continue
                 nm = e_['place_uz'] + (' aeroporti' if e_.get('src_kind', 'metar') == 'metar' else ' meteostansiyasi')
-                w_ = tw(c, nm, 26 * sc); pos = LB.place(sx, sy, w_, 26 * sc, 16 * sc)
+                w_ = tw(c, nm, 26 * sc); pos = LB.place(sx, sy, w_, 26 * sc, 16 * sc, 'g' + nm)
                 if pos: halo(c, nm, pos[0], pos[1], 26 * sc, a=max(0.0, A_))
         # ----- the top bar: OSMON LIVE | Joriy ob-havo | the date and time (UTC+5) -----
         c.rectangle(0, 0, FW, TOP); c.set_source_rgba(1, 1, 1, 0.94); c.fill()
