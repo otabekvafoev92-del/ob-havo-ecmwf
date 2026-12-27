@@ -26,6 +26,7 @@ def to_tg(el):
     for e in el.select('mark'): e.replace_with(e.get_text())
     for e in el.select('span'): e.decompose()
     for a in el.select('a'): a.attrs = {'href': a.get('href')}
+    for d in el.select('div'): d.unwrap()
     for br in el.select('br'): br.replace_with('\n')
     s = el.decode_contents()
     s = re.sub(r'<(/?)(?:strong)>', r'<\1b>', s); s = re.sub(r'<(/?)(?:em)>', r'<\1i>', s)
