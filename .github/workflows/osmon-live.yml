@@ -69,6 +69,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: film, path: out/OSMON_LIVE_h.mp4, retention-days: 3, if-no-files-found: ignore }
+      - name: A test film (dry) → branch osmon-live-test-out (the state is not touched)
+        if: always() && inputs.dry == 'yes'
+        run: |
+          mkdir -p tst && cp out/live.json out/OSMON_LIVE_h.mp4 tst/ 2>/dev/null || true
+          cd tst && git init -q && git checkout -q -b osmon-live-test-out && git add -A
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "OSMON LIVE test $(date -u +%FT%H:%MZ)"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} osmon-live-test-out
       - name: Keep the state and the last film
         if: always() && inputs.dry != 'yes'
         run: |
