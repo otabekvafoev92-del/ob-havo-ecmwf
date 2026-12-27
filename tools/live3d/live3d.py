@@ -17,7 +17,7 @@ sys.path[:0] = [str(ROOT / 'tools' / 'radar'), str(ROOT / 'tools' / 'osmon')]
 os.environ.setdefault('OMP_NUM_THREADS', str(os.cpu_count() or 2))
 import cairocffi as cairo
 
-LON0, LON1, LAT0, LAT1 = 50.5, 79.5, 34.0, 48.5
+LON0, LON1, LAT0, LAT1 = 50.5, 79.5, 30.5, 51.0   # wider north–south: the vertical film's country view stays on the relief
 LATC = 41.0; KX = 111.32 * math.cos(math.radians(LATC)); KY = 110.57; DX = 0.5
 GW, GH = int((LON1 - LON0) * KX / DX), int((LAT1 - LAT0) * KY / DX)
 ZX = 1.9                                     # the vertical exaggeration (the relief reads in a film)
@@ -152,8 +152,8 @@ def fog_fields(h, events):
         if hst - floor > 400: floor = hst - 150; R = min(R, 18 / DX)     # a mountain station in fog = the cloud on the mountain, round the station
         else: floor = max(floor, hst - 60)                                  # the observing station is always inside its fog
         vis = e.get('vis') or 800; thick = 90 + 260 * float(np.clip((1000 - vis) / 900, 0, 1)) if e['kind'] != 'mist' else 70
-        d = np.hypot(gx[y0:y1, x0:x1] - i, gy[y0:y1, x0:x1] - j) / R; w = np.clip((1.35 - d) / 0.45, 0, 1); w = w * w * (3 - 2 * w)
         nz = NOISE[y0:y1, x0:x1]
+        d = np.hypot(gx[y0:y1, x0:x1] - i, gy[y0:y1, x0:x1] - j) / R * (0.75 + 0.5 * nz); w = np.clip((1.35 - d) / 0.55, 0, 1); w = w * w * (3 - 2 * w)   # a ragged natural edge, not a disc
         lvl = (floor + thick * (0.85 + 0.3 * nz)) * ZX / 1000 - (1 - w) * 0.6
         ftop[y0:y1, x0:x1] = np.maximum(ftop[y0:y1, x0:x1], np.where(w > 0, lvl, -9))
         sg = VIS_SIG(vis) * (0.55 if e['kind'] != 'mist' else 0.12)
@@ -397,7 +397,7 @@ def main():
     # ---------- the shots: the country (where) → each group (the cards) → the other regions → the end ----------
     G = groups(EV)
     ovX, ovY = xy(64.3, 40.9)
-    OV = dict(t=(float(ovX + (0 if not V else 40)), float(ovY + (60 if not V else 230))), dist=(3900 if V else 1700), pitch=(62 if not V else 74), yaw=0, fov=38)
+    OV = dict(t=(float(ovX + (0 if not V else 40)), float(ovY + (60 if not V else 260))), dist=(3300 if V else 1700), pitch=(62 if not V else 70), yaw=0, fov=38)
     shots = [dict(OV, secs=SC.get('secs_open', 3.0), kind='open', ev=None)]
     gsecs = SC.get('group_secs') or [6.0] * len(G)
     for gi, g in enumerate(G):

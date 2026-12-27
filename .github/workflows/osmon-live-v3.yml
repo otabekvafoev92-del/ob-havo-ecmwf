@@ -17,7 +17,7 @@ jobs:
         with: { path: ~/.cache/pip, key: live-pip-v1 }
       - uses: actions/cache@v4
         id: dem
-        with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v3 }
+        with: { path: /tmp/live_dem.npz, key: live3d-dem-z9-v4wide }
       - uses: actions/cache@v4
         id: st
         with: { path: tools/live3d/stations_uz.json, key: live-stations-v2 }

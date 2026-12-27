@@ -85,7 +85,7 @@ void render(int W, int H, float dx, const float *h, const uint8_t *alb, const fl
           float gx2 = bil(&S, S.ftop, x + drift[0] + 1.5f, y + drift[1]) - bil(&S, S.ftop, x + drift[0] - 1.5f, y + drift[1]);
           float gy2 = bil(&S, S.ftop, x + drift[0], y + drift[1] - 1.5f) - bil(&S, S.ftop, x + drift[0], y + drift[1] + 1.5f);
           float top = clampf(1.f - (ft - z) / 0.35f, 0, 1);              /* near the top: lit by the sun; deeper: greyer */
-          float lit = (0.74f + 0.26f * top) * (1.f + top * clampf(-(gx2 * sun[0] + gy2 * sun[1]) * 6.f, -0.12f, 0.12f));
+          float lit = (0.90f + 0.12f * top) * (1.f + top * clampf(-(gx2 * sun[0] + gy2 * sun[1]) * 6.f, -0.12f, 0.12f));
           for (int k = 0; k < 3; k++) acc[k] += T * a * fogc[k] * lit;
           T *= 1.f - a; if (T < 0.01f) { hit = t; break; }
         }
