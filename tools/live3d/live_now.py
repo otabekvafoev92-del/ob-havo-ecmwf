@@ -194,6 +194,7 @@ def main():
     TM = dict(started_utc=now_utc().strftime('%H:%M:%S'))
     rep, errors = [], []
     win = max(3.0, a.replay_hours + 1)
+    if a.at: win = max(win, (now_utc() - dt.datetime.fromisoformat(a.at.replace('Z', ''))).total_seconds() / 3600 + 2)   # an earlier time: fetch back far enough
     for name, f in (('METAR', metars), ('SYNOP', synops)):
         try: rep += f(win)
         except Exception as e: errors.append(f'{name}: {type(e).__name__}')
