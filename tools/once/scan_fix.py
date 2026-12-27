@@ -65,4 +65,8 @@ if sys.argv[1] == 'apply':
         args = ['--form-string', f'chat_id={CHAT}', '--form-string', f'message_id={pid}', '--form-string', ('caption=' if p['media'] else 'text=') + p['html'], '--form-string', 'parse_mode=HTML']
         if not p['media']: args += ['--form-string', 'disable_web_page_preview=true']
         r = subprocess.run(['curl', '-s', '--max-time', '60', *args, f"https://api.telegram.org/bot{os.environ['TGT']}/{m}"], capture_output=True, text=True)
-        j = json.loads(r.stdout or '{}'); print('EDIT', pid, j.get('ok'), j.get('description', '')); time.sleep(1.2)
+        j = json.loads(r.stdout or '{}')
+        if not j.get('ok') and 'no text in the message' in j.get('description', ''):   # a media post the page did not show as one
+            args[6] = 'caption=' + p['html']; args = args[:8]
+            r = subprocess.run(['curl', '-s', '--max-time', '60', *args, f"https://api.telegram.org/bot{os.environ['TGT']}/editMessageCaption"], capture_output=True, text=True); j = json.loads(r.stdout or '{}')
+        print('EDIT', pid, j.get('ok'), j.get('description', '')); time.sleep(1.2)
