@@ -142,10 +142,29 @@ def main():
         events = list(cand.values())
     else:
         events = [o for o in reporting if o['cls']]
-    # Tashkent's airport and city are one place
+    # careful checks (the owner, 27.12.2026: «данные проверяй тщательно»): a phenomenon is kept only when the report agrees with itself
+    def checked(o):
+        ok, why_ = [], []
+        for c_ in o['cls']:
+            if o['temp'] is not None and not -45 <= o['temp'] <= 45: why_.append('temperature out of range'); continue
+            if c_ in ('fog', 'fogd', 'fzfg'):
+                if o['vis'] is None: why_.append('fog without visibility'); continue
+                if o['vis'] >= 1000: why_.append('fog but visibility ≥ 1000 m'); continue
+                if c_ == 'fzfg' and o['temp'] is not None and o['temp'] > 0: why_.append('freezing fog above 0°'); continue
+            if c_.startswith('snow') or c_ == 'mix':
+                if o['temp'] is not None and o['temp'] >= 4: why_.append('snow at ≥ +4°'); continue
+            ok.append(c_)
+        if o['id'] in MOUNTAIN and any(c_ in ('fog', 'fogd', 'fzfg') for c_ in ok):
+            ok = [c_ for c_ in ok if c_ not in ('fog', 'fogd', 'fzfg')]; why_.append('mountain station: fog there is the cloud on the mountain')
+        return ok, why_
+    rejected = []
+    for e in events:
+        e['cls'], w_ = checked(e)
+        if w_: rejected.append(dict(id=e['id'], place=e['place'], why=w_, raw=e['raw'][:120]))
+    events = [e for e in events if e['cls']]
     allr = [dict(id=o['id'], src=o['src'], place=o['place'], time_local=LOC(o['time']).strftime('%H:%M'), age_min=round((utc - o['time']).total_seconds() / 60),
                  vis=o['vis'], temp=o['temp'], cls=o['cls'], raw=o['raw'][:140]) for o in sorted(last.values(), key=lambda o: (o['src'] == 'SYNOP', o['place']))]
-    st = dict(all_latest=allr, stations_reporting=len(reporting), stations_total=len(AIR) + len(json.load(open(HERE / 'stations_uz.json'))), errors=errors)
+    st = dict(rejected=rejected, all_latest=allr, stations_reporting=len(reporting), stations_total=len(AIR) + len(json.load(open(HERE / 'stations_uz.json'))), errors=errors)
     if not events:
         stt = 'none' if not errors else 'partial_data'   # a failed source is never «no phenomenon»
         json.dump(dict(status=stt, note='fresh reports have no fog or snow' + ('' if not errors else ' — but a source failed, so this is NOT a confirmed absence'), **st, times=TM), open(out / 'live.json', 'w'), ensure_ascii=False, indent=1)
@@ -238,6 +257,29 @@ def main():
         cap.append(' · '.join(f"{c['name_uz']} {('+' if round(c['temp']) > 0 else '−' if round(c['temp']) < 0 else '')}{abs(round(c['temp']))}° {sk(c)}".strip() for c in oth))
     cap += ['', 'Faqat haqiqiy kuzatuvlar: aeroportlar (METAR/SPECI) va O‘zgidromet stansiyalari (SYNOP).']
     if a.replay_hours: cap.insert(1, '⚠️ SINOV: bugungi haqiqiy kuzatuvlar asosida (kanalga emas)')
+    # the channel post (HTML, ≤ 1024 characters)
+    EMO = {'fog': '🌫', 'fogd': '🌫', 'fzfg': '🌫❄️', 'snow1': '🌨', 'snow2': '🌨', 'snow3': '❄️🌨', 'mix': '🌧❄️'}
+    sg = lambda t: ('+' if round(t) > 0 else '−' if round(t) < 0 else '') + f'{abs(round(t))}°'
+    H = ['#muhimhabar', '', '🔴 <b>OSMON LIVE · Joriy ob-havo</b>', f"🕒 <b>{LOC(tobs):%d.%m.%Y}, soat {LOC(tobs):%H:%M}</b> holatiga", '']
+    for e in events:
+        H.append(f"{EMO[e['c']]} <b>{e['place']}</b> ({e['region']}) — <b>{WORD[e['c']]}</b>")
+        bits = []
+        if e['vis'] is not None: bits.append('👁 ko‘rinish ' + (f"{e['vis']} m" if e['vis'] < 1000 else f"{e['vis'] / 1000:.1f} km".replace('.', ',')))
+        if e['temp'] is not None: bits.append(f"🌡 {sg(e['temp'])}")
+        if bits: H.append('      ' + ' · '.join(bits))
+        H.append(f"      <i>📡 {e['src_uz']}, {LOC(e['time']):%H:%M}</i>")
+    if oth:
+        H += ['', f"☁️ <b>Boshqa hududlarda</b> ({LOC(tobs):%H:%M}):"]
+        sk2 = lambda c: ('☀️' if not nightl else '🌙') if c['n8'] == 0 else '🌤' if (c['n8'] or 0) <= 2 else '⛅️' if (c['n8'] or 0) <= 5 else '☁️' if c['n8'] is not None else ''
+        H.append(' · '.join(f"{c['name_uz']} {sk2(c)} {sg(c['temp'])}".replace('  ', ' ') for c in sorted(oth, key=lambda c: c['name_uz'] != 'Toshkent')))
+    H += ['', '✅ <i>Faqat tasdiqlangan haqiqiy kuzatuvlar: aeroportlar (METAR) va O‘zgidromet stansiyalari (SYNOP).</i>', '', '📲 @osmon_obhavo']
+    cap_html = '\n'.join(H)
+    if len(cap_html) > 1024 and oth:          # too long: the other regions as names and temperatures only, then fewer of them
+        k = next(i for i, x in enumerate(H) if x.startswith('☁️ <b>Boshqa'))
+        for n in range(len(oth), 0, -1):
+            H[k + 1] = ' · '.join(f"{c['name_uz']} {sg(c['temp'])}" for c in sorted(oth, key=lambda c: c['name_uz'] != 'Toshkent')[:n]); cap_html = '\n'.join(H)
+            if len(cap_html) <= 1024: break
+    cap_html = cap_html[:1024]
     meta = dict(name='osmon_live', narration=NAR)
     json.dump(meta, open(out / 'osmon_live.json', 'w'), ensure_ascii=False, indent=1)
     # the voice while the film renders
@@ -264,7 +306,7 @@ def main():
     new_state = dict(S); [new_state.__setitem__(e['id'], dict(time=e['time'].strftime('%Y-%m-%dT%H:%MZ'), c=e['c'], vis=e['vis'])) for e in events]
     json.dump(new_state, open(out / 'state.json', 'w'), indent=1)
     json.dump(dict(status='film', replay=bool(a.replay_hours), why=why, **st, events=[dict(id=e['id'], src=e['src'], place=e['place'], region=e['region'], c=e['c'], vis=e['vis'], temp=e['temp'],
-              time_local=LOC(e['time']).strftime('%d.%m %H:%M'), raw=e['raw']) for e in events], caption='\n'.join(cap), narration=NAR, voice=vo, times=TM),
+              time_local=LOC(e['time']).strftime('%d.%m %H:%M'), raw=e['raw']) for e in events], caption='\n'.join(cap), caption_html=cap_html, narration=NAR, voice=vo, times=TM),
               open(out / 'live.json', 'w'), ensure_ascii=False, indent=1)
     print(json.dumps(TM, ensure_ascii=False))
 
