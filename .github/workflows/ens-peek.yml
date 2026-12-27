@@ -6,13 +6,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          D=$(date -u -d '-14 hours' +%Y%m%d); R=00
-          for typ in em es ep; do
-            for st in 120 240; do
-              u="https://data.ecmwf.int/forecasts/$D/${R}z/ifs/0p25/enfo/$D${R}0000-${st}h-enfo-$typ.index"
-              [ $typ = ep ] && u="https://data.ecmwf.int/forecasts/$D/${R}z/ifs/0p25/enfo/$D${R}0000-${st}h-enfo-ep.index"
-              echo "== $typ $st $u"; curl -s "$u" | python3 -c "import sys,json; [print(json.loads(l).get('param'), json.loads(l).get('type'), json.loads(l).get('levtype'), json.loads(l).get('number',''), json.loads(l).get('_length')) for l in sys.stdin][:60]" | sort | uniq -c | head -60
-            done
+          D=$(date -u -d '-14 hours' +%Y%m%d); R=00; B="https://data.ecmwf.int/forecasts/$D/${R}z/ifs/0p25/enfo"
+          for f in 240h-enfo-ep 240h-enfo-ef 360h-enfo-ef 237h-enfo-ef; do
+            echo "== $f"; curl -s "$B/$D${R}0000-$f.index" | python3 -c "
+          import sys,json,collections
+          C=collections.Counter(); S=collections.Counter(); N=set()
+          for l in sys.stdin:
+              try: j=json.loads(l)
+              except Exception: continue
+              k=(j.get('param'),j.get('type'),j.get('levtype'),j.get('levelist','')); C[k]+=1; S[k]+=int(j.get('_length',0)); N.add(j.get('number'))
+          for k,v in sorted(C.items()): print(k, v, round(S[k]/1e6,1),'MB')
+          print('members', len(N), 'total MB', round(sum(S.values())/1e6))"
           done
-          echo "== ef listing"; curl -s "https://data.ecmwf.int/forecasts/$D/${R}z/ifs/0p25/enfo/" | grep -o 'href="[^"]*"' | sed -n '1,12p;/240h/p' | head -30
-          u="https://data.ecmwf.int/forecasts/$D/${R}z/ifs/0p25/enfo/$D${R}0000-240h-enfo-ef.index"; echo "== ef 240"; curl -s "$u" | python3 -c "import sys,json; [print(json.loads(l).get('param'), json.loads(l).get('type'), json.loads(l).get('levtype'), json.loads(l).get('_length')) for l in sys.stdin]" | sort | uniq -c | head -60
+          curl -s "$B/" | grep -o 'enfo-[a-z]*\.[a-z0-9]*' | sort | uniq -c
+          curl -s "$B/" | grep -o '[0-9]*h-enfo-ef.grib2' | sed 's/h-.*//' | sort -n | tr '\n' ' '
