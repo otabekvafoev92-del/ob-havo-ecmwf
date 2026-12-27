@@ -11,8 +11,8 @@ jobs:
         run: |
           if [ -z "$K" ]; then echo "RESULT: no secret ELEVENLABS_API_KEY"; exit 0; fi
           echo "RESULT: secret present, length ${#K}"
-          for m in eleven_v3 eleven_flash_v2_5; do
+          for m in eleven_v4 eleven_v3 eleven_multilingual_v2; do
             c=$(curl -s -o /tmp/a.mp3 -w "%{http_code}" -X POST "https://api.elevenlabs.io/v1/text-to-speech/lfURk3CpW1Pit4p2rQoL?output_format=mp3_44100_128" \
-              -H "xi-api-key: $K" -H "Content-Type: application/json" -d "{\"text\":\"Salom, Osmon.\",\"model_id\":\"$m\",\"language_code\":\"uz\"}")
+              -H "xi-api-key: $K" -H "Content-Type: application/json" -d "{\"text\":\"Salom, Osmon.\",\"model_id\":\"$m\"}")
             echo "RESULT: $m http $c size $(stat -c %s /tmp/a.mp3)"; [ "$c" = 200 ] || head -c 300 /tmp/a.mp3; echo
           done
