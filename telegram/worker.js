@@ -882,6 +882,15 @@ export async function ghDispatch(env, wf, inputs) {
 // starts osmon-live.yml once. The run checks the fresh METAR/SYNOP carefully and, only when fog or snow is confirmed and new (a new place,
 // stronger snow, worse visibility), builds the 3D film with the Uzbek voice and posts it to the channel itself (#muhimhabar). Nothing
 // observed → nothing posted. Pause: /panel or meta key post_off_live = 1.
+// OSMON 3D mini app: the page lives in the repository (telegram/app.html) and is served here as HTML (cached 5 minutes)
+let APP = null;
+export async function appPage() {
+  if (!APP || Date.now() - APP.t > 300e3) {
+    const r = await fetch(`${RAW}/main/telegram/app.html?t=${Math.floor(Date.now() / 300e3)}`).catch(() => null);
+    if (r && r.ok) APP = { t: Date.now(), html: await r.text() };
+  }
+  return APP ? new Response(APP.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'max-age=300' } }) : new Response('Osmon 3D: try again in a minute', { status: 503 });
+}
 export function liveSlot(now = Date.now()) {
   const t = new Date(now), m = t.getUTCMinutes();
   const half = m >= 5 && m < 25 ? 'a' : m >= 35 && m < 55 ? 'b' : null;
@@ -1851,6 +1860,7 @@ export async function onMember(env, cm) {
 
 export default {
   async fetch(req, env, ctx) {
+    if (req.method === 'GET' && new URL(req.url).pathname.replace(/\/$/, '') === '/app') return appPage();   // OSMON 3D mini app (demo; no bot button yet)
     if (req.method !== 'POST') return new Response('Osmon bot');
     const sec = await whSecret(env).catch(() => '');
     if (sec && (req.headers && req.headers.get ? req.headers.get('x-telegram-bot-api-secret-token') : null) !== sec) return new Response('forbidden', { status: 403 });
