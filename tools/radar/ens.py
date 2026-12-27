@@ -1,6 +1,7 @@
 """The ECMWF ensemble (ENS) for the 14-day films (the owner, 27.12.2026: «запусти 52 модели в 14-дневные видео»).
 
-52 forecasts of one run: the high-resolution IFS run the films are drawn from + the 51 ENS members (50 perturbed + the control).
+51 forecasts of one run: the high-resolution IFS run the films are drawn from + the 50 ENS members ECMWF publishes openly
+(the control member is not in open data).
 From ECMWF open data (data.ecmwf.int, enfo/ef and enfo/cf, 0.25°): only the byte ranges of 2 m temperature and total precipitation, every
 6 hours to 360 h. Only the values the films and texts use are kept: Tashkent (the chart's point) and the 14 centres.
 
@@ -16,6 +17,7 @@ import requests
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 BASE = 'https://data.ecmwf.int/forecasts'
+FAST = 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com'   # the official mirror (same files): many parallel byte ranges
 UA = {'User-Agent': 'OsmonObHavo/1.0'}
 TASH = ('tashkent', 69.2401, 41.2995)
 
@@ -30,10 +32,13 @@ def points():
     return [TASH] + [c for c in C if c[0] != 'tashkent']
 
 
+import threading
+_TL = threading.local()
 def get(url, headers=None):
+    if not hasattr(_TL, 's'): _TL.s = requests.Session()
     for k in range(5):
         try:
-            r = requests.get(url, headers={**UA, **(headers or {})}, timeout=90)
+            r = _TL.s.get(url if k < 3 else url.replace(FAST, BASE), headers={**UA, **(headers or {})}, timeout=90)
             if r.status_code == 404: return None
             r.raise_for_status(); return r
         except Exception:
@@ -59,15 +64,16 @@ def main():
     if lst is not None:
         import re as _re; print('ens: file kinds at 360 h:', sorted(set(_re.findall(r'360h-enfo-([a-z]+)\.index', lst.text))), flush=True)
     jobs = []
+    IDX = dict(zip(steps, ThreadPoolExecutor(16).map(lambda s: get(f'{FAST}/{day}/{hh}z/ifs/0p25/enfo/{day}{hh}0000-{s}h-enfo-ef.index'), steps)))
     for s in steps:
-        for kind in ('ef', 'cf'):
-            idx = get(f'{BASE}/{day}/{hh}z/ifs/0p25/enfo/{day}{hh}0000-{s}h-enfo-{kind}.index')
+        for kind in ('ef',):   # open data: 50 perturbed members (the control is not published openly)
+            idx = IDX[s]
             if idx is None: continue
             for l in idx.text.splitlines():
                 try: j = json.loads(l)
                 except Exception: continue
                 if j.get('param') in ('2t', 'tp') and j.get('type') in ('pf', 'cf'):
-                    jobs.append((s, j['param'], f'{BASE}/{day}/{hh}z/ifs/0p25/enfo/{day}{hh}0000-{s}h-enfo-{kind}.grib2', int(j['_offset']), int(j['_length'])))
+                    jobs.append((s, j['param'], f'{FAST}/{day}/{hh}z/ifs/0p25/enfo/{day}{hh}0000-{s}h-enfo-{kind}.grib2', int(j['_offset']), int(j['_length'])))
     print('ens: fields to read', len(jobs), f'{sum(j[4] for j in jobs) / 1e6:.0f} MB', flush=True)
     # fast: the members of one field lie next to each other in the file — one request per run of neighbouring messages, not one per member
     blocks = {}
@@ -87,7 +93,7 @@ def main():
             num, vals = decode_points(data[o_ - b_['start']:o_ - b_['start'] + n_], P); out_.append((s_, p_, num, vals))
         return out_
     got = 0
-    for res in ThreadPoolExecutor(16).map(one, reqs):
+    for res in ThreadPoolExecutor(64).map(one, reqs):
         for s_, p_, num, vals in res:
             i = steps.index(s_)
             if not 0 <= num <= 50: continue
