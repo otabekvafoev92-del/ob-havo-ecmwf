@@ -15,7 +15,7 @@ permissions: {contents: write, actions: write}
 concurrency: {group: radar, cancel-in-progress: false}
 jobs:
   # FAST (the owner, 27.12.2026: «видео быстро собирались»): the check, then the IFS fields and the ECMWF ensemble downloaded at the same time,
-  # then the 10 films rendered in 7 parallel jobs, then the set checked and published as one (all 10 films of one run or nothing).
+  # then the 10 films rendered in 10 parallel jobs, then the set checked and published as one (all 10 films of one run or nothing).
   check:
     runs-on: ubuntu-24.04
     outputs: {new: '${{ steps.chk.outputs.new }}', run: '${{ steps.chk.outputs.run }}', res: '${{ steps.chk.outputs.res }}'}
@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        part: ['temp:72h,7d', 'temp:14d', 'precip:72h,7d', 'precip:14d', 'cloud:72h,7d', 'cloud:14d', 'fog:48h']
+        part: ['temp:72h', 'temp:7d', 'temp:14d', 'precip:72h', 'precip:7d', 'precip:14d', 'cloud:72h', 'cloud:7d', 'cloud:14d', 'fog:48h']   # one film per job
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

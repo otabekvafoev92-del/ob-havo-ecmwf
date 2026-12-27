@@ -55,6 +55,9 @@ def main():
     run = dt.datetime.fromisoformat(sys.argv[1].replace('Z', '')); out = sys.argv[2]
     P = points(); steps = list(range(6, 361, 6)); t0 = time.time()
     day = f'{run:%Y%m%d}'; hh = f'{run:%H}'
+    lst = get(f'{BASE}/{day}/{hh}z/ifs/0p25/enfo/')
+    if lst is not None:
+        import re as _re; print('ens: file kinds at 360 h:', sorted(set(_re.findall(r'360h-enfo-([a-z]+)\.index', lst.text))), flush=True)
     jobs = []
     for s in steps:
         for kind in ('ef', 'cf'):
@@ -66,18 +69,29 @@ def main():
                 if j.get('param') in ('2t', 'tp') and j.get('type') in ('pf', 'cf'):
                     jobs.append((s, j['param'], f'{BASE}/{day}/{hh}z/ifs/0p25/enfo/{day}{hh}0000-{s}h-enfo-{kind}.grib2', int(j['_offset']), int(j['_length'])))
     print('ens: fields to read', len(jobs), f'{sum(j[4] for j in jobs) / 1e6:.0f} MB', flush=True)
+    # fast: the members of one field lie next to each other in the file — one request per run of neighbouring messages, not one per member
+    blocks = {}
+    for s_, p_, u_, o_, n_ in sorted(jobs, key=lambda j: (j[2], j[3])):
+        B = blocks.setdefault(u_, [])
+        if B and o_ <= B[-1]['end'] + 4096 and B[-1]['end'] - B[-1]['start'] < 64e6: B[-1]['end'] = max(B[-1]['end'], o_ + n_); B[-1]['msgs'].append((s_, p_, o_, n_))
+        else: B.append(dict(start=o_, end=o_ + n_, msgs=[(s_, p_, o_, n_)]))
+    reqs = [(u_, b_) for u_, bl in blocks.items() for b_ in bl]
+    print('ens: requests', len(reqs), flush=True)
     T = np.full((51, len(steps), len(P)), np.nan, np.float32); R = np.full((51, len(steps), len(P)), np.nan, np.float32)
-    def one(j):
-        s, p, u, o, n = j
-        r = get(u, headers={'Range': f'bytes={o}-{o + n - 1}'})
-        if r is None: return None
-        num, vals = decode_points(r.content, P); return s, p, num, vals
+    def one(req):
+        u_, b_ = req
+        r = get(u_, headers={'Range': f'bytes={b_["start"]}-{b_["end"] - 1}'})
+        if r is None: return []
+        data = r.content; out_ = []
+        for s_, p_, o_, n_ in b_['msgs']:
+            num, vals = decode_points(data[o_ - b_['start']:o_ - b_['start'] + n_], P); out_.append((s_, p_, num, vals))
+        return out_
     got = 0
-    for res in ThreadPoolExecutor(24).map(one, jobs):
-        if res is None: continue
-        s, p, num, vals = res; i = steps.index(s)
-        if not 0 <= num <= 50: continue
-        (T if p == '2t' else R)[num, i] = np.array(vals, np.float32) - (273.15 if p == '2t' else 0); got += 1
+    for res in ThreadPoolExecutor(16).map(one, reqs):
+        for s_, p_, num, vals in res:
+            i = steps.index(s_)
+            if not 0 <= num <= 50: continue
+            (T if p_ == '2t' else R)[num, i] = np.array(vals, np.float32) - (273.15 if p_ == '2t' else 0); got += 1
     R *= 1000.0   # m → mm
     members = int(np.sum(np.isfinite(T[:, -1, 0])))
     np.savez_compressed(out, run=f'{run:%Y-%m-%dT%H:%MZ}', steps=np.array(steps), members=members, names=np.array([p[0] for p in P]), t2=T, tp=R,
