@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: bash tools/ci/pydeps.sh numpy eccodes requests
-      - run: mkdir -p /tmp/store && time python3 -u tools/radar/fetch.py /tmp/store/uz.npz --box 50,33,80,48 --maxstep 81 --every 3 --params 2t,tp,sf,ptype,tcc,10u,10v,10fg
+      - run: mkdir -p /tmp/store && time python3 -u tools/radar/fetch.py /tmp/store/uz.npz --box 42,29,90,53 --maxstep 81 --every 3 --params 2t,tp,sf,ptype,tcc,10u,10v,10fg
         shell: bash
         env: {PYTHONUNBUFFERED: '1'}
       - uses: actions/upload-artifact@v4

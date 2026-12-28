@@ -63,7 +63,7 @@ def main():
         A = F['tp'][SI[e]] - F['tp'][SI[e - 3]]; uz_p.append(float(np.mean([sample(A, [c[1]], [c[2]], *GR)[0] for c in CENTRES])))
     for fi in frames:
         t = fi / FPS; h = clock(t); lo0, la0, R_ = cam_at(t); C = Cam(lo0, la0, R_, cy=CY); ok, base, LON, LAT = G.ground(C); img = base.copy()
-        gx = ((LON - GR[2]) / GR[3]).astype(np.float32); gy = ((LAT - GR[0]) / GR[1]).astype(np.float32); inb = ok & (gx >= 0) & (gx <= len(lon) - 1) & (gy >= 0) & (gy <= len(lat) - 1)
+        gx = ((LON - GR[2]) / GR[3]).astype(np.float32); gy = ((LAT - GR[0]) / GR[1]).astype(np.float32); edge = np.minimum(np.minimum(gx, len(lon) - 1 - gx), np.minimum(gy, len(lat) - 1 - gy)) * abs(GR[3]); inb = ok * np.clip(edge / 1.5, 0, 1).astype(np.float32)   # the data edge fades out over 1.5° — no hard rectangle
         lay = lambda A: cv2.remap(np.ascontiguousarray(A, np.float32), gx, gy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         if kind == 'harorat':
             T2 = lay(at('2t', h)); col = LT[np.clip((T2 - tlo) / (thi - tlo) * 255, 0, 255).astype(np.uint8)].astype(np.float32); al = (0.72 * inb)[..., None]; img = img * (1 - al) + col * al
