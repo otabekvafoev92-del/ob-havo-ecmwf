@@ -7,7 +7,8 @@ One continuous camera (centre lon/lat, globe radius in px) eased between the sce
 blended only to make the motion smooth — the time label shows the model step itself. Isobars every 4 hPa, the tracked H / L with their real
 movement, 850 / 250 hPa wind particles moved by the model wind, the 2 °C temperature steps with the 0 °C isotherm."""
 import datetime as dt, json, math, pathlib, subprocess, sys
-import numpy as np, cv2, cairo
+import numpy as np, cv2
+import cairocffi as cairo
 
 FW, FH, FPS = 1920, 1080, 30
 INK = (0x14 / 255, 0x2D / 255, 0x43 / 255); GREY = (0x64 / 255, 0x74 / 255, 0x8B / 255); GOLD = (0xE8 / 255, 0xB8 / 255, 0x4B / 255)

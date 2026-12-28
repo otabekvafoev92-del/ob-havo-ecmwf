@@ -208,7 +208,8 @@ def main():
     F['change_tashkent'] = chg
     # ---- the week's verdicts (Uzbekistan) ----
     if 'ens' in F and F['ens']['centres'] and any(F['ens']['centres'].values()):
-        allc = F['ens']['centres']; dds = sorted(next(iter(allc.values())).keys())[:7]
+        allc = F['ens']['centres']; ifs_days = sorted(F['centres']['Toshkent']['IFS'])[:7]   # the 7 days of the deterministic run
+        dds = [dd for dd in ifs_days if all(dd in allc[c] for c in allc)]
         meanhi = {dd: float(np.mean([allc[c][dd]['hi'][1] for c in allc if dd in allc[c]])) for dd in dds}
         meanlo = {dd: float(np.mean([allc[c][dd]['lo'][1] for c in allc if dd in allc[c]])) for dd in dds}
         F['week'] = dict(days=dds, mean_hi=meanhi, mean_lo=meanlo, coldest=min(meanlo, key=meanlo.get), warmest=max(meanhi, key=meanhi.get),
