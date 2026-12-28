@@ -23,7 +23,7 @@ TX = {
                tot='Сумма за период', incl='в т. ч. снег', t2='температура', td='точка росы', ws='скорость', wg='порывы', barbs='Символы WMO: короткое перо — 2,5 м/с, длинное — 5 м/с, флажок — 25 м/с; ветер дует со стороны древка',
                hi='верхняя', mid='средняя', lo='нижняя', all='общая', nosnow='снежного покрова нет', steps='шаг модели: 3 ч до 144 ч, затем 6 ч',
                centre='Прогноз для центра', src='Источник: ECMWF Open Data · модель ECMWF IFS', run='прогон', upd='обновлено', res2='резервная сетка', m='м',
-               note='Материал подготовлен Osmon на основе численных метеорологических моделей и не является официальным прогнозом Узгидромета. За официальной информацией обращайтесь в Узгидромет.'),
+               note='Материал подготовлен Osmon на основе численных метеорологических моделей.'),
     'uz': dict(d14='14 kunlik prognoz', w1='Birinchi hafta', w2='Ikkinchi hafta', unc='noaniqlik yuqoriroq', unc_note='Ikkinchi hafta: prognoz kamroq ishonchli — qiymatlar taxminiy (deterministik model, ansamblsiz).',
                mm='mm', ms='m/s', rain='yomg‘ir', snow='qor', mix='qor aralash yomg‘ir', dry='yog‘insiz', gust='kuchayishi', mg='Meteogramma', period='7 sutka',
                p1='Ob-havo sharoiti', p2='Harorat, °C (2 m) va shudring nuqtasi', p3='Yog‘in, model oralig‘ida mm (suv ekvivalenti)', p4='10 m balandlikdagi shamol, m/s · kuchayishi',
@@ -31,7 +31,7 @@ TX = {
                tot='Davr uchun jami', incl='shu jumladan qor', t2='harorat', td='shudring nuqtasi', ws='tezlik', wg='kuchayishi', barbs='WMO belgilari: qisqa pat — 2,5 m/s, uzun — 5 m/s, bayroqcha — 25 m/s; shamol dasta tomonidan esadi',
                hi='yuqori', mid='o‘rta', lo='past', all='umumiy', nosnow='qor qoplami yo‘q', steps='model qadami: 144 soatgacha 3 soat, keyin 6 soat',
                centre='Prognoz markaz uchun', src='Manba: ECMWF Open Data · ECMWF IFS modeli', run='hisob', upd='yangilandi', res2='zaxira to‘ri', m='m',
-               note='Material Osmon tomonidan sonli meteorologik modellar asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy ma’lumot uchun O‘zgidrometga murojaat qiling.'),
+               note='Material Osmon tomonidan sonli meteorologik modellar asosida tayyorlangan.'),
 }
 
 

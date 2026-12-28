@@ -21,8 +21,8 @@ import fog_v3 as V3, fog_v4 as V4
 from fog_v3 import Geo, LON, LAT, NAVY, F, RISK, SHORT, ease, lerp_cam, log
 from fog_v4 import W, H, FPS, TOP, BOT, PANEL, MAPW, VALLEY, fit_bb, region_bb, detail_bb, rid_of
 
-NOTE = {'ru': 'Материал подготовлен Osmon на основе метеорологических моделей и доступных наблюдений. Не является официальным прогнозом Узгидромета.',
-        'uz': 'Material Osmon tomonidan meteorologik modellar va mavjud kuzatuvlar asosida tayyorlangan. O‘zgidrometning rasmiy prognozi hisoblanmaydi.'}
+NOTE = {'ru': 'Материал подготовлен Osmon на основе метеорологических моделей и доступных наблюдений.',
+        'uz': 'Material Osmon tomonidan meteorologik modellar va mavjud kuzatuvlar asosida tayyorlangan.'}
 X5 = {'ru': dict(vis_fc='Видимость по прогнозу GFS', gfs_clear='более 10 км (тумана нет)', ifs='IFS: риск', aifs='AIFS', aifs_no='AIFS: нет шага (6 ч)', gfs_no='GFS: нет данных', yes='туман', no='нет тумана',
                  upd='Обновление данных', fc_lbl='ПРОГНОЗ', sat_leg='Спутник Meteosat-9 «Туман»: светлые и жёлто-зелёные — туман или низкая облачность; розовые — ясно',
                  st='станция', ap='аэропорт', obs_only='Наблюдается, но модель туман не прогнозирует', lg_fog='Подтверждённый туман — наблюдение (FG)', lg_mist='Дымка — наблюдение (BR), не туман', lg_sat='Низкая облачность или туман — спутник', lg_risk='Риск тумана — прогноз ECMWF IFS', none_here='В этом интервале туман не ожидается'),

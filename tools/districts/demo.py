@@ -17,8 +17,8 @@ MON = {'ru': ['января', 'февраля', 'марта', 'апреля', '�
        'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr']}
 DIRS = {'ru': ['северный', 'северо-восточный', 'восточный', 'юго-восточный', 'южный', 'юго-западный', 'западный', 'северо-западный'],
         'uz': ['shimoliy', 'shimoli-sharqiy', 'sharqiy', 'janubi-sharqiy', 'janubiy', 'janubi-g‘arbiy', 'g‘arbiy', 'shimoli-g‘arbiy']}
-SRC = {'ru': 'Источник: ECMWF Open Data. Модель: ECMWF IFS. Прогноз подготовлен на основе численной метеорологической модели и не является официальным прогнозом Узгидромета. За официальной информацией следует обращаться к Узгидромету.',
-       'uz': 'Manba: ECMWF Open Data. Model: ECMWF IFS. Prognoz sonli meteorologik model asosida tayyorlangan va O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy ma’lumot uchun O‘zgidrometga murojaat qiling.'}
+SRC = {'ru': 'Источник: ECMWF Open Data. Модель: ECMWF IFS. Прогноз подготовлен на основе численной метеорологической модели.',
+       'uz': 'Manba: ECMWF Open Data. Model: ECMWF IFS. Prognoz sonli meteorologik model asosida tayyorlangan.'}
 
 
 def deg(t):

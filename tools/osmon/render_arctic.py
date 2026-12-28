@@ -17,10 +17,10 @@ MON = {'ru': ['января', 'февраля', 'марта', 'апреля', '�
 WDL = {'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'], 'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba']}
 TX = {'ru': dict(t='Прогноз на 14 дней', day='День', mm_='Мин. / макс., °C', night='Ночью', dayt='Днём', win='Ночью — с 21:00 до 09:00, днём — с 09:00 до 21:00 (UTC+5); прочерк — ночь уже прошла', pr='Осадки', wind='Ветер', unc='Повышенная неопределённость', mm='мм', ms='м/с',
                  below='Ниже 0 °C', above='Выше 0 °C', scale='Единая шкала', src='ECMWF IFS', run='прогон', upd='обновлено', res2='резервная сетка',
-                 note='Модельный прогноз для центра района. Не является официальным прогнозом Узгидромета.'),
+                 note='Модельный прогноз для центра района.'),
       'uz': dict(t='14 kunlik prognoz', day='Kun', mm_='Min. / maks., °C', night='Kechasi', dayt='Kunduzi', win='Kechasi — 21:00 dan 09:00 gacha, kunduzi — 09:00 dan 21:00 gacha (UTC+5); chiziqcha — tun o‘tib ketgan', pr='Yog‘in', wind='Shamol', unc='Noaniqlik yuqoriroq', mm='mm', ms='m/s',
                  below='0 °C dan past', above='0 °C dan yuqori', scale='Umumiy shkala', src='ECMWF IFS', run='hisob', upd='yangilandi', res2='zaxira to‘ri',
-                 note='Tuman markazi uchun model prognozi. O‘zgidrometning rasmiy prognozi hisoblanmaydi.')}
+                 note='Tuman markazi uchun model prognozi.')}
 
 
 def deg(t): r = int(round(t)); return '0°' if r == 0 else (f'+{r}°' if r > 0 else f'−{-r}°')

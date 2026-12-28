@@ -82,8 +82,8 @@ def footer(ctx, meta, L, y):
     ru = L == 'ru'; run = meta['run']
     s1 = (f"Источник: ECMWF Open Data · модель ECMWF IFS {meta['res']} · прогон {run.day} {MON['ru'][run.month - 1]} {run:%H} UTC" if ru else
           f"Manba: ECMWF Open Data · ECMWF IFS {meta['res']} modeli · {run.day}-{MON['uz'][run.month - 1]} {run:%H} UTC hisobi")
-    s2 = ('Модельный прогноз для центра района, не официальный прогноз Узгидромета. За официальной информацией — Узгидромет.' if ru else
-          'Tuman markazi uchun model prognozi, O‘zgidrometning rasmiy prognozi emas. Rasmiy ma’lumot — O‘zgidrometda.')
+    s2 = ('Модельный прогноз для центра района.' if ru else
+          'Tuman markazi uchun model prognozi.')
     ctx.set_source_rgba(*LINE); ctx.rectangle(56, y, W - 112, 1.5); ctx.fill()
     y = wrap(ctx, s1, 56, y + 40, 21, W - 112, MUTE); wrap(ctx, s2, 56, y + 2, 21, W - 112, MUTE)
 

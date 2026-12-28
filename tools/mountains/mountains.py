@@ -141,8 +141,8 @@ def ifs_days(locs, today):
     return P, f'{run:%Y-%m-%dT%H}:00Z', res
 
 
-INFO = {'uz': 'ℹ️ Manba: {src}. Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.',
-        'ru': 'ℹ️ Источник: {src}. Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.'}
+INFO = {'uz': 'ℹ️ Manba: {src}. Osmon ob havo — mustaqil axborot loyihasi. Ma’lumotlar sonli meteorologik modellar asosida tayyorlangan.',
+        'ru': 'ℹ️ Источник: {src}. Osmon ob havo — независимый информационный проект. Данные подготовлены на основе численных метеорологических моделей.'}
 FOOT = '📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot'
 CREDITS = 'https://github.com/otabekvafoev92-del/ob-havo-ecmwf/blob/mountains/credits.md'
 

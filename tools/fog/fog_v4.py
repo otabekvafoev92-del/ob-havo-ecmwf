@@ -343,8 +343,8 @@ class Painter(V3.Painter):
         c.save(); c.translate(W - 280, y0 + 50); c.scale(230 / self.seal.get_width(), 230 / self.seal.get_height()); c.set_source_surface(self.seal, 0, 0); c.paint_with_alpha(0.9); c.restore()
 
 
-SRC = {'ru': 'Факт: METAR аэропортов (aviationweather.gov), станции Узгидромета (SYNOP), Meteosat-9 (EUMETSAT) · Прогноз: ECMWF IFS 0,1°, риск тумана — расчётная оценка · Материал подготовлен Osmon и не является официальным прогнозом Узгидромета',
-       'uz': 'Haqiqat: aeroportlar METAR (aviationweather.gov), O‘zgidromet stansiyalari (SYNOP), Meteosat-9 (EUMETSAT) · Prognoz: ECMWF IFS 0,1°, tuman xavfi — hisoblangan baho · Material Osmon tomonidan tayyorlangan, O‘zgidrometning rasmiy prognozi emas'}
+SRC = {'ru': 'Факт: METAR аэропортов (aviationweather.gov), метеостанции (SYNOP), Meteosat-9 (EUMETSAT) · Прогноз: ECMWF IFS 0,1°, риск тумана — расчётная оценка · Материал подготовлен Osmon',
+       'uz': 'Haqiqat: aeroportlar METAR (aviationweather.gov), meteostansiyalar (SYNOP), Meteosat-9 (EUMETSAT) · Prognoz: ECMWF IFS 0,1°, tuman xavfi — hisoblangan baho · Material Osmon tomonidan tayyorlangan'}
 
 
 def render(args):

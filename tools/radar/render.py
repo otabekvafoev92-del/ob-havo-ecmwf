@@ -78,7 +78,7 @@ T = {'uz': dict(terr={'uz': 'O‘zbekiston'}, precip='Yog‘in', cloud='Umumiy b
                 snowNote='Qor va yomg‘ir ulushi — modelning qor yog‘ishi (sf) bo‘yicha', chart_p='Toshkent: yog‘in, mm (ko‘k — yomg‘ir, pushti — ho‘l qor, binafsha — qor)', chart_c='Toshkent: bulutlilik, %',
                 unc='Noaniqlik yuqoriroq', unc_note='Birinchi haftadan keyin noaniqlik oshadi',
                 src=lambda res, run: f"Manba: ECMWF IFS {res} · hisob {run.day}-{MON['uz'][run.month - 1]} {run:%H} UTC",
-                note='Sonli model prognozi, O‘zgidrometning rasmiy prognozi emas', at='holat', fog='Tuman va ko‘rinish', vv='ko‘rinishning diagnostik bahosi (T, Td, shamol bo‘yicha; kuzatuv emas)', fogL='Ko‘rinish', km='km', clear='>10 km — bo‘yalmaydi', chart_f='O‘zbekiston: ko‘rinish pasaygan hudud ulushi, %', vals_f='Markazlarda — ko‘rinish toifasi (baho)', ip='oraliq qiymat (modelning 6 soatlik qadamlari orasida)'),
+                note='Sonli model prognozi', at='holat', fog='Tuman va ko‘rinish', vv='ko‘rinishning diagnostik bahosi (T, Td, shamol bo‘yicha; kuzatuv emas)', fogL='Ko‘rinish', km='km', clear='>10 km — bo‘yalmaydi', chart_f='O‘zbekiston: ko‘rinish pasaygan hudud ulushi, %', vals_f='Markazlarda — ko‘rinish toifasi (baho)', ip='oraliq qiymat (modelning 6 soatlik qadamlari orasida)'),
      'ru': dict(terr={'uz': 'Узбекистан'}, precip='Осадки', cloud='Общая облачность', per={'48h': 'Прогноз на 48 часов', '72h': 'Прогноз на 72 часа', '7d': 'Прогноз на 7 дней', '14d': 'Прогноз на 14 дней'},
                 radar='Модельная радароподобная анимация — не наблюдения реального радара', model='Модельный прогноз',
                 unit_p=lambda h: f'мм / {h} ч', unit_c='%', tot=lambda h: f'количество осадков за {h} ч', cc='облачность, %',
@@ -87,7 +87,7 @@ T = {'uz': dict(terr={'uz': 'O‘zbekiston'}, precip='Yog‘in', cloud='Umumiy b
                 snowNote='Доля снега и дождя — по снегопаду модели (sf)', chart_p='Ташкент: осадки, мм (синий — дождь, розовый — мокрый снег, фиолетовый — снег)', chart_c='Ташкент: облачность, %',
                 unc='Повышенная неопределённость', unc_note='После первой недели неопределённость прогноза повышается',
                 src=lambda res, run: f"Источник: ECMWF IFS {res} · прогон {run.day} {MON['ru'][run.month - 1]} {run:%H} UTC",
-                note='Численный модельный прогноз, не официальный прогноз Узгидромета', at='на', fog='Туман и видимость', vv='диагностическая оценка видимости (по T, Td, ветру; не наблюдения)', fogL='Видимость', km='км', clear='>10 км — без заливки', chart_f='Узбекистан: доля территории с пониженной видимостью, %', vals_f='В центрах — класс видимости (оценка)', ip='промежуточное значение (между 6-часовыми шагами модели)')}
+                note='Численный модельный прогноз', at='на', fog='Туман и видимость', vv='диагностическая оценка видимости (по T, Td, ветру; не наблюдения)', fogL='Видимость', km='км', clear='>10 км — без заливки', chart_f='Узбекистан: доля территории с пониженной видимостью, %', vals_f='В центрах — класс видимости (оценка)', ip='промежуточное значение (между 6-часовыми шагами модели)')}
 
 
 ENSL = {'uz': dict(t='Ansambl ({n} a’zo): 10–90 % oralig‘i va o‘rtacha', p='Yog‘in ehtimoli ({n} a’zo), %',

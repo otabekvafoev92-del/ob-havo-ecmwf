@@ -34,17 +34,17 @@ TX = {
     'ru': dict(title='Туман и видимость', run='ECMWF IFS 0,1° · прогон {r}', risk='Риск тумана', lv=['высокий', 'повышенный', 'умеренный'],
                dist='Районы с риском тумана', form='Образование', peak='Максимум', diss='Рассеивание', none='В этом интервале туман не ожидается',
                nofog='Туман в ближайшие 24 часа не ожидается', poss='возможен в интервале', share='Доля территории Узбекистана с риском тумана, %', reg='в области',
-               src='Источник: ECMWF Open Data, IFS 0,1° · риск тумана — расчётная оценка по температуре, точке росы и ветру · наблюдения: станции Узгидромета (WMO SYNOP) · не официальный прогноз Узгидромета',
+               src='Источник: ECMWF Open Data, IFS 0,1° · риск тумана — расчётная оценка по температуре, точке росы и ветру · наблюдения: метеостанции (WMO SYNOP)',
                more='и ещё {n}', mon=['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
                zone='Зона тумана', until='сохраняется после {t}', intervals='интервалы', now='Наблюдения станций, {t}', fogw='туман', mist='дымка',
-               obs='👁 Станции Узгидромета, {t}: {s}.', src_obs='наблюдения — станции Узгидромета (WMO SYNOP)'),
+               obs='👁 Метеостанции, {t}: {s}.', src_obs='наблюдения — метеостанции (WMO SYNOP)'),
     'uz': dict(title='Tuman va ko‘rinish', run='ECMWF IFS 0,1° · {r} hisobi', risk='Tuman xavfi', lv=['yuqori', 'oshgan', 'o‘rtacha'],
                dist='Tuman xavfi bor tumanlar', form='Paydo bo‘lishi', peak='Eng kuchli', diss='Tarqalishi', none='Bu oraliqda tuman kutilmaydi',
                nofog='Yaqin 24 soatda tuman kutilmaydi', poss='oraliqda ehtimol', share='O‘zbekiston hududining tuman xavfi bor qismi, %', reg='viloyatda',
-               src='Manba: ECMWF Open Data, IFS 0,1° · tuman xavfi — harorat, shudring nuqtasi va shamol bo‘yicha hisoblangan baho · kuzatuvlar: O‘zgidromet stansiyalari (WMO SYNOP) · O‘zgidrometning rasmiy prognozi emas',
+               src='Manba: ECMWF Open Data, IFS 0,1° · tuman xavfi — harorat, shudring nuqtasi va shamol bo‘yicha hisoblangan baho · kuzatuvlar: meteostansiyalar (WMO SYNOP)',
                more='va yana {n}', mon=['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
                zone='Tuman hududi', until='{t} dan keyin ham saqlanadi', intervals='oraliqlar', now='Stansiyalar kuzatuvi, {t}', fogw='tuman', mist='yengil tuman',
-               obs='👁 O‘zgidromet stansiyalari, {t}: {s}.', src_obs='kuzatuvlar — O‘zgidromet stansiyalari (WMO SYNOP)'),
+               obs='👁 Meteostansiyalar, {t}: {s}.', src_obs='kuzatuvlar — meteostansiyalar (WMO SYNOP)'),
 }
 SHORT = re.compile(r' (viloyati|tumani|shahri|район|область|обл\.|Respublikasi|Республика)$')
 ease = lambda x: 0 if x <= 0 else 1 if x >= 1 else x * x * x * (x * (6 * x - 15) + 10)
@@ -462,8 +462,8 @@ def texts(G, I, life, start, run_local, obs=None):
             line = X['obs'].format(t=f"{tt:%H:%M}", s=', '.join(f"{o[L]} {vs(o['vis'])}" + (f" ({X['fogw'] if o['kind'] == 'fog' else X['mist']})" if o['kind'] else '') for o in ob))
             full = [line] + full; short = [line] + short
         rl = dt.datetime.fromisoformat(run_local) if run_local else None
-        src = (f"ECMWF Open Data, IFS 0,1° (прогон {rl.day} {X['mon'][rl.month - 1]} {rl:%H:%M} по Ташкенту); риск тумана — расчётная оценка по температуре, точке росы и ветру; наблюдения — станции Узгидромета (WMO SYNOP)" if L == 'ru'
-               else f"ECMWF Open Data, IFS 0,1° ({rl.day}-{X['mon'][rl.month - 1]} {rl:%H:%M}, Toshkent vaqti hisobi); tuman xavfi — harorat, shudring nuqtasi va shamol bo‘yicha hisoblangan baho; kuzatuvlar — O‘zgidromet stansiyalari (WMO SYNOP)") if rl else 'demo'
+        src = (f"ECMWF Open Data, IFS 0,1° (прогон {rl.day} {X['mon'][rl.month - 1]} {rl:%H:%M} по Ташкенту); риск тумана — расчётная оценка по температуре, точке росы и ветру; наблюдения — метеостанции (WMO SYNOP)" if L == 'ru'
+               else f"ECMWF Open Data, IFS 0,1° ({rl.day}-{X['mon'][rl.month - 1]} {rl:%H:%M}, Toshkent vaqti hisobi); tuman xavfi — harorat, shudring nuqtasi va shamol bo‘yicha hisoblangan baho; kuzatuvlar — meteostansiyalar (WMO SYNOP)") if rl else 'demo'
         srs = (f"ECMWF IFS 0,1°, прогон {rl.day} {X['mon'][rl.month - 1]} {rl:%H:%M}; риск тумана — расчётная оценка" if L == 'ru'
                else f"ECMWF IFS 0,1°, {rl.day}-{X['mon'][rl.month - 1]} {rl:%H:%M} hisobi; tuman xavfi — hisoblangan baho") if rl else 'demo'
         period = f"{t(0):%H:%M} {day(t(0).date())} – {t(24):%H:%M} {day(t(24).date())}"

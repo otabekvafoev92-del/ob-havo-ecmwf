@@ -215,8 +215,8 @@ def normals(mon):
 MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], 'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']}
 ZN = {'uz': dict(north='shimolda (Qoraqalpog‘iston)', west='g‘arbda (Xorazm, Buxoro)', centre='markazda', east='sharqda (Toshkent, Farg‘ona vodiysi)', south='janubda (Qashqadaryo, Surxondaryo)'),
       'ru': dict(north='на севере (Каракалпакстан)', west='на западе (Хорезм, Бухара)', centre='в центре', east='на востоке (Ташкент, Ферганская долина)', south='на юге (Кашкадарья, Сурхандарья)')}
-INFO = {'uz': 'ℹ️ Manba: {src}. Osmon ob havo — mustaqil axborot loyihasi. Ushbu ma’lumotlar O‘zgidrometning rasmiy prognozi hisoblanmaydi. Rasmiy prognoz va ogohlantirishlar uchun O‘zgidrometga murojaat qiling.',
-        'ru': 'ℹ️ Источник: {src}. Osmon ob havo — независимый информационный проект. Представленные данные не являются официальным прогнозом Узгидромета. За официальными прогнозами и предупреждениями обращайтесь в Узгидромет.'}
+INFO = {'uz': 'ℹ️ Manba: {src}. Osmon ob havo — mustaqil axborot loyihasi. Ma’lumotlar sonli meteorologik modellar asosida tayyorlangan.',
+        'ru': 'ℹ️ Источник: {src}. Osmon ob havo — независимый информационный проект. Данные подготовлены на основе численных метеорологических моделей.'}
 SRC = 'ECMWF Open Data (IFS HRES 0.25°)'   # the data are the open-data files, so this — not charts.ecmwf.int — is named (the brief: «указывай фактический источник»)
 FOOT = '📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot'
 

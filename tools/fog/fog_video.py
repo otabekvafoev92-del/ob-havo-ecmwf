@@ -25,11 +25,11 @@ CLS = [(50, (0.05, 0.20, 0.48)), (200, (0.13, 0.42, 0.78)), (500, (0.36, 0.66, 0
 TX = {
     'ru': dict(title='Туман и видимость', demo='ДЕМО · условные данные', zone='Зона тумана', dist='Районы', places='Населённые пункты', vis='Видимость',
                form='Образование', peak='Максимум', diss='Рассеивание', m='м', legend=['< 50 м', '50–199 м', '200–499 м', '500–999 м'], more='и ещё',
-               src='Источник: демонстрационные данные (не прогноз) · модель для продукта: ECMWF IFS', run='ECMWF IFS 0,1° · прогон {r}', src_est='Источник: ECMWF Open Data, IFS 0,1° · видимость — расчётная оценка риска тумана (температура, точка росы, ветер) · не официальный прогноз Узгидромета', src_vis='Источник: ECMWF Open Data, IFS 0,1° · видимость по модели · не официальный прогноз Узгидромета', none='Туман не прогнозируется', upd='Обновлено',
+               src='Источник: демонстрационные данные (не прогноз) · модель для продукта: ECMWF IFS', run='ECMWF IFS 0,1° · прогон {r}', src_est='Источник: ECMWF Open Data, IFS 0,1° · видимость — расчётная оценка риска тумана (температура, точка росы, ветер)', src_vis='Источник: ECMWF Open Data, IFS 0,1° · видимость по модели', none='Туман не прогнозируется', upd='Обновлено',
                mon=['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], night='ночь', tl='Площадь тумана, ближайшие 24 ч (UTC+5)'),
     'uz': dict(title='Tuman va ko‘rinish', demo='DEMO · shartli ma’lumotlar', zone='Tuman hududi', dist='Tumanlar', places='Aholi punktlari', vis='Ko‘rinish',
                form='Paydo bo‘lishi', peak='Eng kuchli', diss='Tarqalishi', m='m', legend=['< 50 m', '50–199 m', '200–499 m', '500–999 m'], more='va yana',
-               src='Manba: namoyish uchun ma’lumotlar (prognoz emas) · mahsulot modeli: ECMWF IFS', run='ECMWF IFS 0,1° · {r} hisobi', src_est='Manba: ECMWF Open Data, IFS 0,1° · ko‘rinish — tuman xavfining hisoblangan bahosi (harorat, shudring nuqtasi, shamol) · O‘zgidrometning rasmiy prognozi emas', src_vis='Manba: ECMWF Open Data, IFS 0,1° · ko‘rinish model bo‘yicha · O‘zgidrometning rasmiy prognozi emas', none='Tuman kutilmaydi', upd='Yangilandi',
+               src='Manba: namoyish uchun ma’lumotlar (prognoz emas) · mahsulot modeli: ECMWF IFS', run='ECMWF IFS 0,1° · {r} hisobi', src_est='Manba: ECMWF Open Data, IFS 0,1° · ko‘rinish — tuman xavfining hisoblangan bahosi (harorat, shudring nuqtasi, shamol)', src_vis='Manba: ECMWF Open Data, IFS 0,1° · ko‘rinish model bo‘yicha', none='Tuman kutilmaydi', upd='Yangilandi',
                mon=['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], night='tun', tl='Tuman maydoni, keyingi 24 soat (UTC+5)'),
 }
 
