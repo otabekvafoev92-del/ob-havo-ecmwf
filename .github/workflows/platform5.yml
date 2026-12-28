@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: bash tools/ci/pydeps.sh numpy eccodes requests && python3 -u tools/radar/fetch.py /tmp/g.npz --res 0p25 --box=-16,-20,180,85 --maxstep 78 --every 3
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests && python3 -u tools/radar/fetch.py /tmp/g.npz --res 0p25 --box=-16,-25,180,85 --maxstep 78 --every 3
       - uses: actions/upload-artifact@v4
         with: {name: asiafields, path: /tmp/g.npz, retention-days: 2, compression-level: 0}
   geo:
@@ -72,7 +72,7 @@ jobs:
         with: {name: geo, path: tools/world/geo}
       - run: |
           T=${{ matrix.terr }}; L=${{ matrix.layer }}
-          python3 -u tools/radar/render.py /tmp/g.npz out --terr $T --workers 4 --langs uz --layers $L --periods 72h 2>&1 | grep -vE "^frame" | tail -30
+          W=4; [ "$T" = eurasia ] && W=2; python3 -u tools/radar/render.py /tmp/g.npz out --terr $T --workers $W --langs uz --layers $L --periods 72h 2>&1 | grep -vE "^frame" | tail -30
           mkdir -p pub; for f in $(find out -name '*.mp4'); do cp $f pub/${T}_$(basename $f); done; cp out/$T/video.json pub/${T}_video_$L.json || true
           for f in pub/*.mp4; do ffmpeg -loglevel error -ss 12 -i "$f" -frames:v 1 -q:v 3 "${f%.mp4}_12.jpg"; done; ls -la pub
       - uses: actions/upload-artifact@v4
