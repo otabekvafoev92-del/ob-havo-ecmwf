@@ -15,7 +15,7 @@ PROFILES = {
                sea_rank=8, dem_z=6, ca_all=True, name={'uz': 'Markaziy Osiyo', 'ru': 'Центральная Азия'}, region={'uz': '', 'ru': ''}),
     # the data box is wider than the core so that the slanted (conic) map frame never shows an empty corner
     # Platform 5.0 · the Asian sections (the owner, 28.12.2026: the regions of ECMWF's chart menu), 72 h in 3-hour steps
-    'eurasia': dict(proj='+proj=lcc +lat_1=35 +lat_2=65 +lat_0=50 +lon_0=80 +datum=WGS84 +units=m', box=(-12, 8, 180, 84), core=(-10, 25, 175, 78), ne=50, tol=0.04, lake_rank=3, min_pop=4e6,
+    'eurasia': dict(proj='+proj=eqearth +lon_0=84 +datum=WGS84 +units=m', box=(-12, 8, 180, 84), core=(-10, 25, 175, 78), ne=50, tol=0.04, lake_rank=3, min_pop=4e6,
                     sea_rank=3, dem_z=4, name={'uz': 'Yevrosiyo', 'ru': 'Евразия'}, region={'uz': 'Yevrosiyo quruqligi', 'ru': 'суше Евразии'}),
     'south_asia': dict(proj='+proj=lcc +lat_1=12 +lat_2=32 +lat_0=22 +lon_0=78 +datum=WGS84 +units=m', box=(40, -10, 116, 50), core=(60, 5, 98, 38), cont='Asia', ne=10, tol=0.01, lake_rank=6, min_pop=1e6,
                        sea_rank=5, dem_z=5, name={'uz': 'Janubiy Osiyo', 'ru': 'Южная Азия'}, region={'uz': 'Janubiy Osiyo quruqligi', 'ru': 'суше Южной Азии'}),

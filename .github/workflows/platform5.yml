@@ -36,14 +36,14 @@ jobs:
       - run: |
           bash tools/ci/pydeps.sh $DEPS
           git fetch -q origin world-geo && mkdir -p /tmp/geo && git archive FETCH_HEAD | tar -x -C /tmp/geo
-          GEO_ONLY=eurasia,south_asia,west_asia,east_asia,sea_indo,me_india python3 -u tools/world/geo_build.py /tmp/geo
+          GEO_ONLY=eurasia python3 -u tools/world/geo_build.py /tmp/geo
           ls -la /tmp/geo
       - uses: actions/upload-artifact@v4
         with: {name: geo, path: /tmp/geo, retention-days: 2}
   uz:
     needs: uzfields
     runs-on: ubuntu-24.04
-    strategy: {fail-fast: false, matrix: {layer: [temp, precip, cloud]}}
+    strategy: {fail-fast: false, matrix: {layer: [temp]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -60,7 +60,7 @@ jobs:
   asia:
     needs: [asiafields, geo]
     runs-on: ubuntu-24.04
-    strategy: {fail-fast: false, max-parallel: 9, matrix: {terr: [eurasia, south_asia, west_asia, east_asia, sea_indo, me_india], layer: [temp, precip, cloud]}}
+    strategy: {fail-fast: false, max-parallel: 9, matrix: {terr: [eurasia], layer: [temp, precip, cloud]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -85,5 +85,5 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {pattern: 'film-*', path: /tmp/pub, merge-multiple: true}
       - run: |
-          cd /tmp/pub && ls -la && git init -q && git checkout -q -b platform5-out && git add -A
-          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "platform5 demos $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} platform5-out
+          cd /tmp/pub && ls -la && git init -q && git checkout -q -b platform5-out-eu && git add -A
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "platform5 demos $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} platform5-out-eu
