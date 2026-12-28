@@ -235,7 +235,7 @@ def main():
             dead = (Pp[:, 2] > 90) | (np.abs(Pp[:, 1]) > 85) | ~v1
             Pp[dead] = seed(int(dead.sum()), (20, 120, 15, 72) if k != 'globe' else (-20, 140, 0, 80))
             SF.flush(); al = tr_[..., 3:4]
-            bgra[:] = np.clip(bgra.astype(np.float32) * (1 - al) + tr_[..., :3] * 255 * 1.0, 0, 255).astype(np.uint8)
+            bgra[..., :3] = np.clip(bgra[..., :3].astype(np.float32) * (1 - al) + tr_[..., :3] * 255, 0, 255).astype(np.uint8)   # premultiplied BGRA trails over the frame
             SF.mark_dirty()
         # 0 °C isotherm and the cities (Uzbekistan)
         if k == 'uz':
@@ -272,7 +272,7 @@ def main():
             src = f"{T['model']}: ECMWF IFS · {T['run']} {run:%d.%m %H:%M} UTC" + (' · GFS 10 gPa' if k == 'vortex' else '')
             text(src, 34, FH - 24, 18, INK, False, a=.85); text(T['smooth'], FW - 34, FH - 24, 16, GREY, False, 'r', .9)
             if k in ('t850', 'uz'):
-                lx, ly = FW - 34 - 560, FH - 92; text(T['legend_t850' if k == 't850' else 'legend_t'], lx, ly - 10, 18, INK)
+                lx, ly = FW - 34 - 560, (FH - 92 if k == 't850' else 150); text(T['legend_t850' if k == 't850' else 'legend_t'], lx, ly - 10, 18, INK)   # Uzbekistan: the legend at the top (the 7-day strip is at the bottom)
                 for i, v in enumerate(range(-30, 32, 2)):
                     c.rectangle(lx + i * 18, ly, 18, 16); cc_ = LT[int((v + 1 - tlo) / (thi - tlo) * 255)]; c.set_source_rgb(*(cc_ / 255)); c.fill()
                     if v % 10 == 0: text(f"{v}", lx + i * 18 + 9, ly + 36, 15, INK, False, 'c')
