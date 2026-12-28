@@ -16,10 +16,10 @@ from render import FW, FH, FPS, INK, GREY, GOLD, BLUE, WARM, YEL, TZ, WD, MON, C
 
 RU = {'Toshkent': 'Ташкент', 'Nukus': 'Нукус', 'Urganch': 'Ургенч', 'Buxoro': 'Бухара', 'Navoiy': 'Навои', 'Qarshi': 'Карши', 'Termiz': 'Термез', 'Samarqand': 'Самарканд',
       'Jizzax': 'Джизак', 'Guliston': 'Гулистан', 'Nurafshon': 'Нурафшан', 'Namangan': 'Наманган', 'Andijon': 'Андижан', 'Farg‘ona': 'Фергана'}
-T = {'uz': dict(t0='Atmosfera tahlili', t1='Bosim tizimlari · dengiz sathida', t2='Markaziy Osiyo', t3='O‘zbekiston · havo harorati, 2 m', t4='O‘zbekiston · yog‘ingarchilik, 6 soatlik',
+T = {'uz': dict(t0='Atmosfera tahlili', t1='Bosim tizimlari · dengiz sathida', t2='Markaziy Osiyo', t3='O‘zbekiston · havo harorati, 2 m', t4='O‘zbekiston · yog‘ingarchilik, 72 soat',
                  lt='Harorat, °C · har 2 °C', lp='Yog‘ingarchilik, mm / 6 soat', rain='yomg‘ir', snow='qor', mix='aralash', iso='Izobarlar har 4 gPa', zero='0 °C izotermasi',
                  run='ECMWF IFS · hisob', note='oraliq kadrlar — faqat silliq animatsiya uchun; yog‘in turi 2 m haroratdan baholangan', show='Atmosfera tahlili'),
-     'ru': dict(t0='Анализ атмосферы', t1='Барические системы · давление на уровне моря', t2='Центральная Азия', t3='Узбекистан · температура воздуха, 2 м', t4='Узбекистан · осадки за 6 часов',
+     'ru': dict(t0='Анализ атмосферы', t1='Барические системы · давление на уровне моря', t2='Центральная Азия', t3='Узбекистан · температура воздуха, 2 м', t4='Узбекистан · осадки, 72 часа',
                  lt='Температура, °C · шаг 2 °C', lp='Осадки, мм / 6 ч', rain='дождь', snow='снег', mix='смешанные', iso='Изобары через 4 гПа', zero='Изотерма 0 °C',
                  run='ECMWF IFS · расчёт', note='промежуточные кадры — только для плавности; тип осадков оценён по температуре 2 м', show='Анализ атмосферы')}
 # the key views: time (s), centre lon, lat, globe radius (px); holds are slow push-ins, so the camera is always moving
@@ -57,11 +57,11 @@ def main():
     cam_at = path()
     def field(a, h):
         i = max(0, min(len(steps) - 2, int(h // 6))); f = min(1.0, max(0.0, (h - steps[i]) / 6.0)); return a[i] * (1 - f) + a[i + 1] * f
-    def interval(h):   # the 6-hour interval shown at hour h and the blend to the next one in its last 1.5 h
-        k = max(1, min(len(steps) - 1, int(h // 6) + 1)); f = min(1.0, max(0.0, (h - (steps[k] - 1.5)) / 1.5)); return k, min(k + 1, len(steps) - 1), f
+    def interval(h):   # the 6-hour totals at their intervals' middles (steps[k] − 3 h); between two middles a linear cross-fade (visual only)
+        m = h + 3.0; k = max(1, min(len(steps) - 2, int(m // 6))); f = min(1.0, max(0.0, (m - steps[k]) / 6.0)); return k, k + 1, f
     # the forecast clock: isobars run 0 → 24 h, temperature 0 → 168 h, precipitation 0 → 168 h
     def hours(t):
-        return dict(msl=24.0 * ramp(t, 5.0, 15.0), t2=168.0 * ramp(t, 21.6, 30.8), tp=6.0 + 162.0 * ramp(t, 31.6, 39.4))
+        return dict(msl=24.0 * ramp(t, 5.0, 15.0), t2=168.0 * ramp(t, 21.6, 30.8), tp=3.0 + 69.0 * ramp(t, 31.6, 39.4))   # precipitation: the first 72 hours, slow enough to follow
     alpha = lambda t: dict(msl=ramp(t, 3.0, 6.0) * (1 - ramp(t, 15.0, 17.4)), t2=ramp(t, 19.2, 20.8) * (1 - ramp(t, 30.8, 32.0)), tp=ramp(t, 30.8, 32.0),
                            cities=ramp(t, 18.6, 20.0))
     title = lambda t: [(X['t0'], 1 - ramp(t, 4.0, 5.2)), (X['t1'], ramp(t, 4.0, 5.2) * (1 - ramp(t, 13.8, 15.0))), (X['t2'], ramp(t, 13.8, 15.0) * (1 - ramp(t, 18.8, 20.0))),
@@ -87,15 +87,15 @@ def main():
         img = np.where(ok[..., None], g * shade, bg); img = img * (1 - ring * 0.6) + np.array([173, 206, 235], np.float32) * ring * 0.6
         fx = (np.mod(lon, 360) / 0.5).astype(np.float32); fy = ((90 - lat) / 0.5).astype(np.float32)
         lay = lambda a: cv2.remap(a, fx, fy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
-        T2 = None
-        if A['t2'] > 0 or A['tp'] > 0: T2 = lay(field(F['t2'], H['t2'] if A['tp'] == 0 else H['tp']))
+        T2 = lay(field(F['t2'], H['t2'])) if A['t2'] > 0 else None   # the temperature layer keeps its own clock through the cross-fade
         if A['t2'] > 0:   # the number first, then the 2 °C colour
             col = LT[np.clip((T2 - tlo) / (thi - tlo) * 255, 0, 255).astype(np.uint8)].astype(np.float32); a = 0.70 * A['t2'] * ok[..., None]
             img = img * (1 - a) + col * a
         if A['tp'] > 0:
             k1, k2, fb = interval(H['tp']); pr = lay(P6[k1]) * (1 - fb) + lay(P6[k2]) * fb
             ib = np.digitize(pr, PB) - 1; m = ib >= 0; ib = np.clip(ib, 0, 7)
-            kind = np.where(T2 <= -0.5, 2, np.where(T2 <= 1.5, 1, 0))
+            TP2 = lay(field(F['t2'], H['tp']))   # the precipitation type from the 2 m temperature at the precipitation's own time
+            kind = np.where(TP2 <= -0.5, 2, np.where(TP2 <= 1.5, 1, 0))
             pal = np.stack([np.array(RAIN, np.float32), np.array(MIX, np.float32), np.array(SNOW, np.float32)])
             col = pal[kind, ib]; a = (0.78 * A['tp'] * (m & ok))[..., None]
             img = img * (1 - a) + col * a
