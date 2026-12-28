@@ -177,6 +177,17 @@ def main():
                     k = str((run + dt.timedelta(hours=steps[i] - 3) + TZ).date()); daily[k] = daily.get(k, 0) + max(0.0, tp[i] - tp[i - 1])
                 for k in row[mod]:
                     if k in daily: row[mod][k]['mm'] = round(daily[k], 1)
+            if mod == 'IFS' and 'sf' in P[mod]:   # the model's own snowfall (water equivalent) per local day: the precipitation phase
+                sf = [x[ci] if x else None for x in P[mod]['sf']]; sd = {}
+                for i in range(1, len(steps)):
+                    if sf[i] is None or sf[i - 1] is None: continue
+                    k = str((run + dt.timedelta(hours=steps[i] - 3) + TZ).date()); sd[k] = sd.get(k, 0) + max(0.0, sf[i] - sf[i - 1])
+                for k in row[mod]:
+                    if k in sd: row[mod][k]['sn'] = round(sd[k], 1)
+            if mod == 'IFS' and 'tcc' in P[mod]:   # the mean total cloud cover of the day, %
+                cl = per_day([x[ci] if x else None for x in P[mod]['tcc']])
+                for k in row[mod]:
+                    if k in cl: row[mod][k]['cl'] = round(float(np.mean(cl[k])))
         cen[name] = row
     F['centres'] = cen
     # the ensemble
@@ -216,7 +227,9 @@ def main():
     F['change_tashkent'] = chg
     # ---- the week's verdicts (Uzbekistan) ----
     if 'ens' in F and F['ens']['centres'] and any(F['ens']['centres'].values()):
-        allc = F['ens']['centres']; ifs_days = sorted(F['centres']['Toshkent']['IFS'])[:7]   # the 7 days of the deterministic run
+        allc = F['ens']['centres']
+        # the 7 local days from today (Asia/Tashkent) that the deterministic run covers whole (its 6-hourly values: 4 a day)
+        ifs_days = [dd for dd in sorted(F['centres']['Toshkent']['IFS']) if F['centres']['Toshkent']['IFS'][dd]['n'] >= 4][:7]
         print('ensemble days', {c: sorted(v)[:3] + ['…', len(v)] for c, v in list(allc.items())[:2]}, 'IFS days', ifs_days, flush=True)
         def hi_(c, dd): return allc[c][dd]['hi'][1] if dd in allc.get(c, {}) else F['centres'][c]['IFS'].get(dd, {}).get('hi')
         def lo_(c, dd): return allc[c][dd]['lo'][1] if dd in allc.get(c, {}) else F['centres'][c]['IFS'].get(dd, {}).get('lo')
@@ -226,6 +239,13 @@ def main():
         F['week'] = dict(days=dds, mean_hi=meanhi, mean_lo=meanlo, coldest=min(meanlo, key=meanlo.get), warmest=max(meanhi, key=meanhi.get),
                          wet=[dict(day=dd, places=[c for c in allc if dd in allc[c] and allc[c][dd]['pc'] >= 50]) for dd in dds],
                          ens_days=[dd for dd in dds if all(dd in allc.get(c, {}) for c in C)])
+        # the extremes with their place, straight from the arrays (checked, never written by hand)
+        lows = [(lo_(c, dd), c, dd) for c in C for dd in dds if lo_(c, dd) is not None]; highs = [(hi_(c, dd), c, dd) for c in C for dd in dds if hi_(c, dd) is not None]
+        F['week']['coldest_place'] = dict(zip(('t', 'place', 'day'), min(lows))); F['week']['warmest_place'] = dict(zip(('t', 'place', 'day'), max(highs)))
+        F['week']['tk'] = [dict(day=dd, hi=hi_('Toshkent', dd), lo=lo_('Toshkent', dd)) for dd in dds]
+        IF = lambda c, dd, k: F['centres'][c]['IFS'].get(dd, {}).get(k)
+        F['week']['precip'] = [dict(day=dd, places=[dict(place=c, mm=IF(c, dd, 'mm'), sn=IF(c, dd, 'sn'), pc=allc.get(c, {}).get(dd, {}).get('pc')) for c in C if (IF(c, dd, 'mm') or 0) >= 1.0]) for dd in dds]
+        F['week']['cloud'] = [dict(day=dd, uz=round(float(np.mean([IF(c, dd, 'cl') for c in C if IF(c, dd, 'cl') is not None]))) if any(IF(c, dd, 'cl') is not None for c in C) else None) for dd in dds]
     json.dump(F, open(d / 'facts.json', 'w'), ensure_ascii=False, indent=1, default=float)
     print('systems', len(T), 'near UZ', len(rel), '· t850 UZ', F['t850_uz'][0], '→', F['t850_uz'][-1], '· vortex', F.get('vortex', {}).get('min'), '· week', F.get('week', {}).get('coldest'), F.get('week', {}).get('warmest'))
 

@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np, requests
 
 UA = {'User-Agent': 'OsmonObHavo/1.0 (https://t.me/osmon_obhavo)'}
-STEPS = list(range(0, 169, 6))
+STEPS = list(range(0, 181, 6))   # to 180 h: the 7th local day is complete (00 and 12 UTC runs)
 CENTRES = [('Toshkent', 69.24, 41.30), ('Nukus', 59.61, 42.46), ('Urganch', 60.63, 41.55), ('Buxoro', 64.42, 39.77), ('Navoiy', 65.38, 40.10),
            ('Qarshi', 65.79, 38.86), ('Termiz', 67.28, 37.22), ('Samarqand', 66.96, 39.65), ('Jizzax', 67.84, 40.12), ('Guliston', 68.78, 40.49),
            ('Nurafshon', 69.36, 41.04), ('Namangan', 71.67, 41.00), ('Andijon', 72.34, 40.78), ('Farg‘ona', 71.78, 40.39)]
@@ -19,7 +19,7 @@ ECM = ['https://data.ecmwf.int/forecasts', 'https://ecmwf-forecasts.s3.eu-centra
 # what we read from each model: name → (ECMWF param, levtype, level) / (GFS var, level)
 EC_WANT = {'msl': ('msl', 'sfc', None), 't2': ('2t', 'sfc', None), 'tp': ('tp', 'sfc', None), 'u10': ('10u', 'sfc', None), 'v10': ('10v', 'sfc', None),
            'z500': ('gh', 'pl', 500), 't850': ('t', 'pl', 850), 'u850': ('u', 'pl', 850), 'v850': ('v', 'pl', 850), 'u250': ('u', 'pl', 250), 'v250': ('v', 'pl', 250),
-           'r700': ('r', 'pl', 700)}
+           'r700': ('r', 'pl', 700), 'sf': ('sf', 'sfc', None), 'tcc': ('tcc', 'sfc', None)}
 GFS_WANT = {'msl': ('PRMSL', 'mean sea level'), 't2': ('TMP', '2 m above ground'), 'z500': ('HGT', '500 mb'), 't850': ('TMP', '850 mb'),
             'u250': ('UGRD', '250 mb'), 'v250': ('VGRD', '250 mb'), 'u10hpa': ('UGRD', '10 mb'), 'u850': ('UGRD', '850 mb'), 'v850': ('VGRD', '850 mb')}
 S = requests.Session(); S.headers.update(UA)
@@ -63,8 +63,8 @@ def ecmwf(model, path, run, only=None):
     base = None
     def iurl(b, s): return f"{b}/{run:%Y%m%d}/{run:%H}z/{path}/{run:%Y%m%d%H}0000-{s}h-oper-fc"
     for b in ECM:
-        if get(iurl(b, 168) + '.index', tries=2) is not None: base = b; break
-    if base is None: return None, 'no index at 168 h'
+        if get(iurl(b, 180) + '.index', tries=2) is not None: base = b; break
+    if base is None: return None, 'no index at 180 h'
     idx = {}
     def one_idx(s):
         r = get(iurl(base, s) + '.index'); E = {}
@@ -90,7 +90,7 @@ def ecmwf(model, path, run, only=None):
 
 def gfs(run):
     def u(s): return f"https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{run:%Y%m%d}/{run:%H}/atmos/gfs.t{run:%H}z.pgrb2.0p25.f{s:03d}"
-    if get(u(168) + '.idx', tries=2) is None: return None, 'no index at 168 h'
+    if get(u(180) + '.idx', tries=2) is None: return None, 'no index at 180 h'
     def one_idx(s):
         r = get(u(s) + '.idx'); E = {}
         if r is None: return s, E
@@ -123,7 +123,8 @@ def pack(model, run, F, src, lic):
                 if k in ('t2', 't850') and np.nanmean(v) > 150: v = v - 273.15
                 if k == 'msl': v = v / 100.0
                 if k == 'z500' and np.nanmean(v) > 2000: v = v / 10.0        # gh m → dam
-                if k == 'tp' and model != 'GFS': v = v * 1000.0
+                if k in ('tp', 'sf') and model != 'GFS': v = v * 1000.0
+                if k == 'tcc' and np.nanmax(v) <= 1.01: v = v * 100.0
                 a[i] = to05(v); P.setdefault(k, [None] * len(STEPS))[i] = pts(v)
         out[k] = a.astype(np.float16)
     return dict(model=model, run=run, arrays=out, points=P, src=src, lic=lic)
@@ -140,11 +141,11 @@ def latest(check, hours=(0, 12)):
 
 def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); M = []; t0 = time.time()
-    def ec_ok(path): return lambda run: any(get(f"{b}/{run:%Y%m%d}/{run:%H}z/{path}/{run:%Y%m%d%H}0000-168h-oper-fc.index", tries=1) is not None for b in ECM)
+    def ec_ok(path): return lambda run: any(get(f"{b}/{run:%Y%m%d}/{run:%H}z/{path}/{run:%Y%m%d%H}0000-180h-oper-fc.index", tries=1) is not None for b in ECM)
     jobs = []
     for model, path in (('IFS', 'ifs/0p25/oper'), ('AIFS', 'aifs-single/0p25/oper')):
         run = latest(ec_ok(path)); jobs.append((model, path, run))
-    gr = latest(lambda run: get(f"https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{run:%Y%m%d}/{run:%H}/atmos/gfs.t{run:%H}z.pgrb2.0p25.f168.idx", tries=1) is not None, (0, 6, 12, 18))
+    gr = latest(lambda run: get(f"https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{run:%Y%m%d}/{run:%H}/atmos/gfs.t{run:%H}z.pgrb2.0p25.f180.idx", tries=1) is not None, (0, 6, 12, 18))
     def run_job(j):
         t = time.time(); name = j[0]
         try:

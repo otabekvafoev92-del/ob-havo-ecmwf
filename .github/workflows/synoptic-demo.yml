@@ -73,7 +73,7 @@ jobs:
         with: {name: base, path: /tmp/base, retention-days: 2}
   motion:
     needs: [analysis, base]
-    if: always() && needs.analysis.result == 'success' && needs.base.result == 'success' && contains(github.event.head_commit.message, '[motion]')
+    if: always() && needs.analysis.result == 'success' && needs.base.result == 'success' && contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[episode]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy: {fail-fast: false, matrix: {lang: [uz, ru]}}
@@ -98,7 +98,7 @@ jobs:
         with: {name: 'film-motion-${{ matrix.lang }}', path: /tmp/film, retention-days: 3}
   film:
     needs: [analysis, base]
-    if: always() && needs.analysis.result == 'success' && needs.base.result == 'success' && !contains(github.event.head_commit.message, '[motion]')
+    if: always() && needs.analysis.result == 'success' && needs.base.result == 'success' && !contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[episode]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy: {fail-fast: false, matrix: {v: [uz, ru, uz-short]}}
@@ -122,8 +122,64 @@ jobs:
           mkdir -p /tmp/film && time python3 -u tools/synoptic/render.py /tmp/syn $lang /tmp/film/OSMON_tahlil_$v.mp4 $extra
       - uses: actions/upload-artifact@v4
         with: {name: 'film-${{ matrix.v }}', path: /tmp/film, retention-days: 3}
+  episode:
+    needs: [analysis, base]
+    if: always() && needs.analysis.result == 'success' && needs.base.result == 'success' && contains(github.event.head_commit.message, '[episode]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: {fail-fast: true, matrix: {lang: [uz, ru], part: [0, 1, 2, 3, 4, 5, 6, 7]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          bash tools/ci/deps.sh fonts-inter ffmpeg
+          bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi contourpy scipy
+      - uses: actions/download-artifact@v4
+        with: {name: models, path: /tmp/syn}
+      - uses: actions/download-artifact@v4
+        with: {name: text, path: /tmp/syn}
+      - uses: actions/download-artifact@v4
+        with: {name: voice, path: /tmp/syn/voice}
+      - uses: actions/download-artifact@v4
+        with: {name: base, path: /tmp/syn/base}
+      - run: mkdir -p /tmp/parts && time python3 -u tools/synoptic/film.py /tmp/syn ${{ matrix.lang }} /tmp/parts/part_${{ matrix.lang }}_${{ matrix.part }}.mp4 --part ${{ matrix.part }}/8
+      - uses: actions/upload-artifact@v4
+        with: {name: 'part-${{ matrix.lang }}-${{ matrix.part }}', path: /tmp/parts, retention-days: 1, compression-level: 0}
+  episode-join:
+    needs: [episode]
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {lang: [uz, ru]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          bash tools/ci/deps.sh fonts-inter ffmpeg
+          bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi contourpy scipy
+      - uses: actions/download-artifact@v4
+        with: {name: models, path: /tmp/syn}
+      - uses: actions/download-artifact@v4
+        with: {name: text, path: /tmp/syn}
+      - uses: actions/download-artifact@v4
+        with: {name: voice, path: /tmp/syn/voice}
+      - uses: actions/download-artifact@v4
+        with: {name: base, path: /tmp/syn/base}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'part-${{ matrix.lang }}-*', path: /tmp/parts, merge-multiple: true}
+      - run: |
+          l=${{ matrix.lang }}; mkdir -p /tmp/film; f=/tmp/film/OSMON_tahlil_$l.mp4
+          python3 tools/synoptic/film.py /tmp/syn $l $f --join /tmp/parts
+          python3 tools/synoptic/film.py /tmp/syn $l $f --plan
+          python3 tools/synoptic/qc_film.py /tmp/syn $l /tmp/film/OSMON_tahlil_$l.plan.json $f || true
+          T=$(python3 -c "import json;print(json.load(open('/tmp/film/OSMON_tahlil_$l.plan.json'))['total'])")
+          P=$(python3 -c "t=$T;print(','.join(str(round(t*x,1)) for x in (0.02,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.97)))")
+          python3 tools/synoptic/film.py /tmp/syn $l $f --peek $P
+          rm -f /tmp/film/*.plan.json
+      - uses: actions/upload-artifact@v4
+        with: {name: 'film-ep-${{ matrix.lang }}', path: /tmp/film, retention-days: 3}
   publish:
-    needs: [film, motion]
+    needs: [film, motion, episode-join]
     if: always()
     runs-on: ubuntu-latest
     steps:
