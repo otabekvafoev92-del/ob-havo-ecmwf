@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: bash tools/ci/pydeps.sh numpy eccodes requests netCDF4
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests netCDF4 opencv-python-headless cairocffi
       - run: python3 -u tools/jan/fetch.py /tmp/jan && python3 tools/jan/daily.py /tmp/jan
       - run: |
           python3 -c "import json,sys; sys.path.insert(0,'tools/synoptic'); import fetch; json.dump([[c[0],c[1],c[2]] for c in fetch.CENTRES], open('/tmp/pts.json','w'))"
