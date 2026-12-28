@@ -23,6 +23,9 @@ TASH = ('tashkent', 69.2401, 41.2995)
 
 
 def points():
+    import os
+    if os.environ.get('OSMON_ENS_POINTS'):   # the mini app (branch app2): its own list of places [[id, lon, lat], …]
+        return [tuple(x) for x in json.load(open(os.environ['OSMON_ENS_POINTS']))]
     sys.path.insert(0, str(ROOT / 'tools' / 'radar'))
     try:
         import render as RD
@@ -65,6 +68,10 @@ def decode_points(msg, P):
     return int(num), out, box
 
 
+import os
+WANTP = tuple(os.environ.get('OSMON_ENS_PARAMS', '2t,tp').split(','))   # the mini app adds mx2t6, mn2t6 (the 6-hour max / min) when the files have them
+
+
 def main():
     run = dt.datetime.fromisoformat(sys.argv[1].replace('Z', '')); out = sys.argv[2]
     P = points(); steps = list(range(6, 361, 6)); t0 = time.time()
@@ -81,7 +88,7 @@ def main():
             for l in idx.text.splitlines():
                 try: j = json.loads(l)
                 except Exception: continue
-                if j.get('param') in ('2t', 'tp') and j.get('type') in ('pf', 'cf'):
+                if j.get('param') in WANTP and j.get('type') in ('pf', 'cf'):
                     jobs.append((s, j['param'], f'{FAST}/{day}/{hh}z/ifs/0p25/enfo/{day}{hh}0000-{s}h-enfo-{kind}.grib2', int(j['_offset']), int(j['_length'])))
     print('ens: fields to read', len(jobs), f'{sum(j[4] for j in jobs) / 1e6:.0f} MB', flush=True)
     # fast: the members of one field lie next to each other in the file — one request per run of neighbouring messages, not one per member
@@ -93,6 +100,7 @@ def main():
     reqs = [(u_, b_) for u_, bl in blocks.items() for b_ in bl]
     print('ens: requests', len(reqs), flush=True)
     T = np.full((51, len(steps), len(P)), np.nan, np.float32); R = np.full((51, len(steps), len(P)), np.nan, np.float32)
+    X = {q: np.full((51, len(steps), len(P)), np.nan, np.float32) for q in WANTP if q not in ('2t', 'tp')}
     def one(req):
         u_, b_ = req
         r = get(u_, headers={'Range': f'bytes={b_["start"]}-{b_["end"] - 1}'})
@@ -109,11 +117,12 @@ def main():
             if p_ == 'tp':
                 if GB is None: GB = np.full((51, len(steps)) + box.shape, np.nan, np.float32)
                 GB[num, i] = box * 1000.0
+            if p_ in X: X[p_][num, i] = np.array(vals, np.float32) - 273.15; got += 1; continue
             (T if p_ == '2t' else R)[num, i] = np.array(vals, np.float32) - (273.15 if p_ == '2t' else 0); got += 1
     R *= 1000.0   # m → mm
     members = int(np.sum(np.isfinite(T[:, -1, 0])))
     np.savez_compressed(out, run=f'{run:%Y-%m-%dT%H:%MZ}', steps=np.array(steps), members=members, names=np.array([p[0] for p in P]), t2=T, tp=R, box=np.array(BOX), tp_box=GB if GB is not None else np.zeros((0,), np.float32),
-                        made=f'{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%MZ}')
+                        made=f'{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%MZ}', **{'x_' + q: v for q, v in X.items()})
     print(f'ens: {got} fields, {members} members complete to 360 h, {time.time() - t0:.0f} s → {out}', flush=True)
 
 

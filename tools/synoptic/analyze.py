@@ -151,11 +151,11 @@ def main():
         for mod in ('IFS', 'AIFS', 'GFS', 'IFS_prev'):
             if mod not in P or 't2' not in P[mod]: continue
             ser = [x[ci] if x else None for x in P[mod]['t2']]
-            if mod == 'IFS_prev': ser = [None] * 4 + ser[:-4]   # one day earlier: step + 24 h is the same moment
+            if mod == 'IFS_prev': ser = ser[4:] + [None] * 4   # the run one day earlier: its step + 24 h is today's step (the same moment)
             pd_ = per_day(ser); row[mod] = {k: dict(lo=round(min(v), 1), hi=round(max(v), 1), n=len(v)) for k, v in pd_.items() if len(v) >= 4}
             if 'tp' in P[mod]:
                 tp = [x[ci] if x else None for x in P[mod]['tp']]
-                if mod == 'IFS_prev': tp = [None] * 4 + tp[:-4]
+                if mod == 'IFS_prev': tp = tp[4:] + [None] * 4
                 daily = {}
                 for i in range(1, len(steps)):
                     if tp[i] is None or tp[i - 1] is None: continue
