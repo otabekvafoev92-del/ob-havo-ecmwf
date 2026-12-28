@@ -57,7 +57,7 @@ def main():
                   ru='Какой будет погода в январе? Ориентировочный прогноз по трём декадам января на основе моделей. Температура и осадки сравниваются с многолетней нормой. '
                      'Стрелки показывают, откуда приходит воздух: зелёная — влажный воздух, синяя — холодный воздух сибирского антициклона.'))
     for R in J['decades']:
-        k = R['k']; H = R['high']; uz, ru = [], []
+        k = R['k']; H = dict(R['high'], p=R.get('sh_daily_mean') or R['high']['p']); uz, ru = [], []
         uz.append(f"{NUM_UZ[k]} dekada, {DAYS_UZ[k]}."); ru.append(f"{NUM_RU[k].capitalize()} декада, {DAYS_RU[k]}.")
         uz.append(f"Sibir antisikloni markazida bosim ming {son(round(H['p']) - 1000)} gektopaskal atrofida.")
         ru.append(f"В центре сибирского антициклона давление около {round(H['p'])} {'гектопаскаля' if round(H['p']) % 10 == 1 and round(H['p']) % 100 != 11 else 'гектопаскалей'}.")
@@ -83,6 +83,14 @@ def main():
         if R.get('uz_d_t_ens') is not None and abs(R['uz_d_t_gefs'] - R['uz_d_t_ens']) >= 1.5:
             c = 'sovuqroq' if R['uz_d_t_ens'] < R['uz_d_t_gefs'] else 'iliqroq'; cr = 'холоднее' if R['uz_d_t_ens'] < R['uz_d_t_gefs'] else 'теплее'
             uz.append(f"ECMWF ansambli GEFSga qaraganda {c}, shuning uchun ikkalasining o‘rtachasi olindi."); ru.append(f"Ансамбль ECMWF {cr}, чем GEFS, поэтому взято среднее двух моделей.")
+        cf = R.get('cfs')
+        if cf:
+            if R.get('cfs_agrees'):
+                uz.append("Uchinchi model — Amerikaning CFS modeli — ham shunga yaqin natija bermoqda."); ru.append("Третья модель — американская CFS — даёт близкий результат.")
+            else:
+                tu2 = tcat(cf['uz_d_t'])[0]; tr2 = tcat(cf['uz_d_t'])[1]
+                uz.append(f"Amerikaning CFS modeli esa boshqacha: harorat {tu2}" + (f", yog‘in {pct_uz(cf['uz_pct'])}." if cf['uz_pct'] is not None else '.'))
+                ru.append(f"Американская модель CFS расходится: температура {tr2}" + (f", осадки {pct_ru(cf['uz_pct'])}." if cf['uz_pct'] is not None else '.'))
         uz.append(f"Prognoz ishonchliligi {CONF[R['conf']][0]}."); ru.append(f"Надёжность прогноза {CONF[R['conf']][1]}.")
         S.append(dict(id=f'd{k}_uz', kind='uz', k=k, title_uz=f"{k}-dekada · O‘zbekiston", title_ru=f"{k}-я декада · Узбекистан", uz=' '.join(uz), ru=' '.join(ru)))
     M = J.get('month')

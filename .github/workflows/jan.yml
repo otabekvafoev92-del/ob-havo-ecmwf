@@ -1,4 +1,4 @@
-name: OSMON Yanvar prognozi (demo, branch jan-outlook)
+name: OSMON Yanvar prognozi + El Niño (demo, branch jan-outlook)
 # TEST only: nothing is posted; the main branch, the bot, the channel and the schedule are not touched
 on: {push: {branches: [jan-outlook]}}
 permissions: {contents: write}
@@ -6,32 +6,31 @@ concurrency: {group: jan-outlook, cancel-in-progress: true}
 jobs:
   data:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: bash tools/ci/pydeps.sh numpy eccodes requests netCDF4 opencv-python-headless cairocffi
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests netCDF4 opencv-python-headless cairocffi scipy
       - run: python3 -u tools/jan/fetch.py /tmp/jan && python3 tools/jan/daily.py /tmp/jan
+      - run: python3 -u tools/jan/cfs.py /tmp/jan || echo "CFS failed"
       - run: |
           python3 -c "import json,sys; sys.path.insert(0,'tools/synoptic'); import fetch; json.dump([[c[0],c[1],c[2]] for c in fetch.CENTRES], open('/tmp/pts.json','w'))"
           RUN=$(python3 -c "import datetime as d; n=d.datetime.utcnow(); r=n.replace(minute=0,second=0,microsecond=0); r-=d.timedelta(hours=r.hour%12); r-=d.timedelta(hours=12 if (n-r).total_seconds()<9*3600 else 0); print(r.strftime('%Y-%m-%dT%H:00Z'))")
           OSMON_ENS_POINTS=/tmp/pts.json OSMON_ENS_PARAMS=2t,tp python3 -u tools/radar/ens.py $RUN /tmp/jan/ens.npz || echo "ENS failed"
-      - uses: actions/upload-artifact@v4
-        with: {name: jandata, path: /tmp/jan, retention-days: 2, compression-level: 0}
-      - run: |
-          pip install -q requests && python3 tools/jan/analyze.py /tmp/jan && python3 tools/jan/jtext.py /tmp/jan
+      - run: python3 tools/jan/analyze.py /tmp/jan && python3 tools/jan/jtext.py /tmp/jan
+      - run: python3 -u tools/enso/fetch.py /tmp/enso && python3 tools/enso/etext.py /tmp/enso /tmp/jan
       - uses: actions/cache@v4
         with: {path: ~/.cache/osmon-voice, key: 'osmon-voice-jan-${{ github.run_id }}', restore-keys: 'osmon-voice-'}
       - env: {ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}'}
-        run: python3 tools/synoptic/voice.py /tmp/jan ~/.cache/osmon-voice
+        run: python3 tools/synoptic/voice.py /tmp/jan ~/.cache/osmon-voice && python3 tools/synoptic/voice.py /tmp/enso ~/.cache/osmon-voice
       - uses: actions/upload-artifact@v4
-        with: {name: jantext, path: '/tmp/jan/*.json', retention-days: 2}
+        with: {name: jandata, path: /tmp/jan, retention-days: 2, compression-level: 0}
       - uses: actions/upload-artifact@v4
-        with: {name: janvoice, path: /tmp/jan/voice, retention-days: 2}
+        with: {name: ensodata, path: /tmp/enso, retention-days: 2, compression-level: 0}
       - run: |
-          mkdir -p /tmp/pub && cp /tmp/jan/jan.json /tmp/jan/script.json /tmp/jan/daily.npz /tmp/jan/normals.npz /tmp/jan/meta.json /tmp/pub/ && cp /tmp/jan/ens.npz /tmp/pub/ 2>/dev/null || true
-          ls -la /tmp/pub && cd /tmp/pub && git init -q && git checkout -q -b jan-data && git add -A
+          mkdir -p /tmp/pub && cp /tmp/jan/jan.json /tmp/jan/script.json /tmp/jan/daily.npz /tmp/jan/normals.npz /tmp/jan/meta.json /tmp/pub/ && cp /tmp/jan/ens.npz /tmp/jan/cfs.json /tmp/pub/ 2>/dev/null || true
+          cd /tmp/pub && git init -q && git checkout -q -b jan-data && git add -A
           git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "jan data $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} jan-data
   base:
     runs-on: ubuntu-latest
@@ -49,8 +48,8 @@ jobs:
   render:
     needs: [data, base]
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy: {fail-fast: true, matrix: {lang: [uz, ru], part: [0, 1, 2, 3]}}
+    timeout-minutes: 45
+    strategy: {fail-fast: false, matrix: {film: [jan, enso], lang: [uz], part: [0, 1, 2, 3, 4]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -61,18 +60,18 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: jandata, path: /tmp/jan}
       - uses: actions/download-artifact@v4
-        with: {name: jantext, path: /tmp/jan}
-      - uses: actions/download-artifact@v4
-        with: {name: janvoice, path: /tmp/jan/voice}
+        with: {name: ensodata, path: /tmp/enso}
       - uses: actions/download-artifact@v4
         with: {name: base, path: /tmp/jan/base}
-      - run: mkdir -p /tmp/parts && python3 -u tools/jan/film.py /tmp/jan ${{ matrix.lang }} /tmp/parts/part_${{ matrix.lang }}_${{ matrix.part }}.mp4 --part ${{ matrix.part }}/4
+      - run: |
+          cp -r /tmp/jan/base /tmp/enso/base; mkdir -p /tmp/parts; o=/tmp/parts/part_${{ matrix.lang }}_${{ matrix.part }}.mp4
+          if [ ${{ matrix.film }} = jan ]; then python3 -u tools/jan/film.py /tmp/jan ${{ matrix.lang }} $o --part ${{ matrix.part }}/5; else python3 -u tools/enso/film.py /tmp/enso /tmp/jan ${{ matrix.lang }} $o --part ${{ matrix.part }}/5; fi
       - uses: actions/upload-artifact@v4
-        with: {name: 'jpart-${{ matrix.lang }}-${{ matrix.part }}', path: /tmp/parts, retention-days: 1, compression-level: 0}
+        with: {name: 'p-${{ matrix.film }}-${{ matrix.lang }}-${{ matrix.part }}', path: /tmp/parts, retention-days: 1, compression-level: 0}
   join:
     needs: [render]
     runs-on: ubuntu-latest
-    strategy: {matrix: {lang: [uz, ru]}}
+    strategy: {fail-fast: false, matrix: {film: [jan, enso], lang: [uz]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -83,29 +82,31 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: jandata, path: /tmp/jan}
       - uses: actions/download-artifact@v4
-        with: {name: jantext, path: /tmp/jan}
-      - uses: actions/download-artifact@v4
-        with: {name: janvoice, path: /tmp/jan/voice}
+        with: {name: ensodata, path: /tmp/enso}
       - uses: actions/download-artifact@v4
         with: {name: base, path: /tmp/jan/base}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'jpart-${{ matrix.lang }}-*', path: /tmp/parts, merge-multiple: true}
+        with: {pattern: 'p-${{ matrix.film }}-${{ matrix.lang }}-*', path: /tmp/parts, merge-multiple: true}
       - run: |
-          l=${{ matrix.lang }}; mkdir -p /tmp/film; f=/tmp/film/OSMON_yanvar_$l.mp4
-          python3 tools/jan/film.py /tmp/jan $l $f --join /tmp/parts
-          python3 tools/synoptic/qc_motion.py $f || true
-          T=$(ffprobe -v error -show_entries format=duration -of csv=p=0 $f); P=$(python3 -c "t=$T;print(','.join(str(round(t*x,1)) for x in (0.05,0.2,0.3,0.45,0.6,0.75,0.95)))")
-          python3 tools/jan/film.py /tmp/jan $l $f --peek $P
+          cp -r /tmp/jan/base /tmp/enso/base; l=${{ matrix.lang }}; mkdir -p /tmp/film
+          if [ ${{ matrix.film }} = jan ]; then f=/tmp/film/OSMON_yanvar_$l.mp4; R="python3 tools/jan/film.py /tmp/jan $l $f"; else f=/tmp/film/OSMON_elnino_$l.mp4; R="python3 tools/enso/film.py /tmp/enso /tmp/jan $l $f"; fi
+          $R --join /tmp/parts && python3 tools/synoptic/qc_motion.py $f || true
+          T=$(ffprobe -v error -show_entries format=duration -of csv=p=0 $f); P=$(python3 -c "t=$T;print(','.join(str(round(t*x,1)) for x in (0.04,0.12,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.97)))")
+          $R --peek $P
       - uses: actions/upload-artifact@v4
-        with: {name: 'janfilm-${{ matrix.lang }}', path: /tmp/film, retention-days: 3}
+        with: {name: 'film-${{ matrix.film }}-${{ matrix.lang }}', path: /tmp/film, retention-days: 3}
   publish:
     needs: [join]
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
-        with: {pattern: 'janfilm-*', path: /tmp/pub, merge-multiple: true}
+        with: {pattern: 'film-*', path: /tmp/pub, merge-multiple: true}
       - uses: actions/download-artifact@v4
-        with: {name: jantext, path: /tmp/pub}
+        with: {name: jandata, path: /tmp/jd}
+      - uses: actions/download-artifact@v4
+        with: {name: ensodata, path: /tmp/ed}
       - run: |
+          cp /tmp/jd/jan.json /tmp/pub/ && cp /tmp/jd/script.json /tmp/pub/jan_script.json && cp /tmp/ed/script.json /tmp/pub/enso_script.json && cp /tmp/ed/facts.json /tmp/pub/enso_facts.json && cp /tmp/jd/cfs.json /tmp/pub/ 2>/dev/null || true
           cd /tmp/pub && ls -la && git init -q && git checkout -q -b jan-out && git add -A
-          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "jan film $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} jan-out
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "films $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} jan-out

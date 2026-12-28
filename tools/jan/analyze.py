@@ -11,13 +11,14 @@ Per decade (1–10, 11–20, 21–31 January):
 Nothing is invented: every number is computed here from the arrays."""
 import datetime as dt, json, math, pathlib, sys
 import numpy as np
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'synoptic'))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'synoptic')); sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from render import CENTRES
 
 d = pathlib.Path(sys.argv[1]); D = np.load(d / 'daily.npz'); N = np.load(d / 'normals.npz'); meta = json.load(open(d / 'meta.json'))
 days = [dt.date.fromisoformat(x) for x in D['days']]; la, lo = D['lat'].astype(float), D['lon'].astype(float)
 f = {k: D[k].astype(np.float32) for k in D.files if k not in ('run', 'days', 'lat', 'lon')}
 ENS = np.load(d / 'ens.npz') if (d / 'ens.npz').exists() else None
+CFS = json.load(open(d / 'cfs.json')) if (d / 'cfs.json').exists() else None
 UZBOX = (55.9, 73.2, 37.1, 45.6)
 
 
@@ -111,10 +112,23 @@ for k, (a, b) in enumerate([(1, 10), (11, 20), (21, 31)]):
     # the near-surface air over northern Uzbekistan traced back along the anticyclone's outflow (120 h), drawn from its origin to Uzbekistan
     bp = outflow(M, 64.5, 43.0, 120, sign=-1); R['cold_path'] = bp[::-1]
     R['cold_from_high'] = bool(math.hypot((bp[-1][0] - hx) * math.cos(math.radians(hy)), bp[-1][1] - hy) < 22 and bp[-1][1] > 44)
-    R['conf'] = 'high' if k == 0 and E and abs(R['uz_d_t_gefs'] - R['uz_d_t_ens']) < 1.5 else 'medium' if k <= 1 else 'low'
+    if CFS and CFS.get('members'):   # the third model (NOAA CFSv2, its 4 members): the same departure and share, against the same normals
+        dts, pcs = [], []
+        for ci, (nm, lon_, lat_) in enumerate(CENTRES):
+            dd_ = [f'2027-01-{q:02d}' for q in range(a, b + 1)]; tm, pm = [], []
+            for M_ in CFS['members']:
+                ok_ = [x for x in dd_ if x in M_ and M_[x]['t'] and M_[x]['n'] == 4]
+                if len(ok_) >= 0.8 * len(dd_): tm.append(np.mean([M_[x]['t'][ci] for x in ok_])); pm.append(np.sum([M_[x]['mm'][ci] for x in ok_]) * len(dd_) / len(ok_))
+            if tm:
+                Pn = R['places'][nm]; nmean = (Pn['n_hi'] + Pn['n_lo']) / 2; dts.append(float(np.mean(tm)) - nmean)
+                if Pn['n_mm'] > 0.5: pcs.append(100 * float(np.mean(pm)) / Pn['n_mm'])
+        if dts: R['cfs'] = dict(run=CFS['run'], members=len(CFS['members']), uz_d_t=round(float(np.mean(dts)), 1), uz_pct=round(float(np.median(pcs))) if pcs else None)
+    cf_ok = 'cfs' not in R or (abs(R['cfs']['uz_d_t'] - R['uz_d_t']) < 1.5 and (R['cfs']['uz_pct'] is None or (R['cfs']['uz_pct'] >= 100) == (R['uz_pct'] >= 100) or abs(R['cfs']['uz_pct'] - R['uz_pct']) < 30))
+    R['cfs_agrees'] = bool(cf_ok)
+    R['conf'] = 'high' if k == 0 and E and abs(R['uz_d_t_gefs'] - R['uz_d_t_ens']) < 1.5 else 'medium' if (k == 0 or (k == 1 and cf_ok)) else 'low'
     J['decades'].append(R)
     print(f"D{k + 1}: GEFS {len(ii)} d · UZ ΔT {R['uz_d_t']} (GEFS {R['uz_d_t_gefs']}, ENS {R.get('uz_d_t_ens')}) · precip {R['uz_pct']}% · H {R['high']} · SH {R.get('siberian_high')} "
-          f"· L-anom {R.get('low_anom')} · wet {R['wet_days']} · moist from {R.get('moist_path', [None])[-1]} · cold origin {R['cold_path'][0]} from H {R['cold_from_high']} · {R['conf']}")
+          f"· L-anom {R.get('low_anom')} · wet {R['wet_days']} · moist from {R.get('moist_path', [None])[-1]} · cold origin {R['cold_path'][0]} from H {R['cold_from_high']} · CFS {R.get('cfs')} agrees {R['cfs_agrees']} · {R['conf']}")
     print('    Toshkent', R['places']['Toshkent'])
 # ---- the month day by day (for the animation, the Tashkent chart and the accumulation map) ----
 jd = [i for i, x in enumerate(days) if x.year == 2027 and x.month == 1]
@@ -132,10 +146,15 @@ for i in jd:
     nhi = float(np.mean(at(N['tmax'][w7], latT, lonT, N['tmax_lat'], N['tmax_lon']))); nlo = float(np.mean(at(N['tmin'][w7], latT, lonT, N['tmin_lat'], N['tmin_lon'])))
     dg = float(at(f['t2'][i], latT, lonT, la, lo)) - (nhi + nlo) / 2; dts = [dg] + ([ensd[str(x)] - (nhi + nlo) / 2] if str(x) in ensd else []); dT = float(np.mean(dts))
     uzmm = float(np.mean([float(at(f['tp'][i], y, xx, la, lo)) for _, xx, y in CENTRES]))
-    sm = f['msl'][i][np.ix_((la <= 65) & (la >= 35), (lo >= 50) & (lo <= 125))]
+    from fx import centres   # the Siberian High's centre that day — the same detection the films draw (none over Tibet / Tarim, where SLP is extrapolated)
+    cs = [x for x in centres(f['msl'][i], float(la[0]), -0.5, float(lo[0]), 0.5, (45, 120, 38, 66), 'H', depth=3.0) if not (70 <= x[0] <= 106 and x[1] <= 41)]
     M.append(dict(day=str(x), n_hi=round(nhi, 1), n_lo=round(nlo, 1), hi=round(nhi + dT, 1), lo=round(nlo + dT, 1), d_t=round(dT, 1), mm=round(float(at(f['tp'][i], latT, lonT, la, lo)), 1),
-                  uz_mm=round(uzmm, 1), sh=round(float(sm.max()), 1)))
+                  uz_mm=round(uzmm, 1), sh=round(cs[0][2], 1) if cs else None))
+for q in range(len(M)):
+    if M[q]['sh'] is None: M[q]['sh'] = M[q - 1]['sh'] if q else next(r['sh'] for r in M if r['sh'] is not None)
 J['month'] = M
+for R in J['decades']:   # the decade's Siberian High: the mean of the daily centres (the same numbers as the films' daily chart)
+    v = [r['sh'] for r in M if int(R['first'][-2:]) <= int(r['day'][-2:]) <= int(R['last'][-2:])]; R['sh_daily_mean'] = round(float(np.mean(v)), 1) if v else None
 tot = {}
 for nm, x, y in CENTRES:
     mm = float(np.sum([float(at(f['tp'][i], y, x, la, lo)) for i in jd])); nn = float(np.nansum(at(N['pr'][[days[i].day - 1 for i in jd]], y, x, N['pr_lat'], N['pr_lon'])))
