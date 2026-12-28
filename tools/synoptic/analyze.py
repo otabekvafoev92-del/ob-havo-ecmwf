@@ -209,12 +209,15 @@ def main():
     # ---- the week's verdicts (Uzbekistan) ----
     if 'ens' in F and F['ens']['centres'] and any(F['ens']['centres'].values()):
         allc = F['ens']['centres']; ifs_days = sorted(F['centres']['Toshkent']['IFS'])[:7]   # the 7 days of the deterministic run
-        dds = [dd for dd in ifs_days if all(dd in allc[c] for c in allc)]
-        meanhi = {dd: float(np.mean([allc[c][dd]['hi'][1] for c in allc if dd in allc[c]])) for dd in dds}
-        meanlo = {dd: float(np.mean([allc[c][dd]['lo'][1] for c in allc if dd in allc[c]])) for dd in dds}
+        print('ensemble days', {c: sorted(v)[:3] + ['…', len(v)] for c, v in list(allc.items())[:2]}, 'IFS days', ifs_days, flush=True)
+        def hi_(c, dd): return allc[c][dd]['hi'][1] if dd in allc.get(c, {}) else F['centres'][c]['IFS'].get(dd, {}).get('hi')
+        def lo_(c, dd): return allc[c][dd]['lo'][1] if dd in allc.get(c, {}) else F['centres'][c]['IFS'].get(dd, {}).get('lo')
+        dds = ifs_days
+        meanhi = {dd: float(np.mean([v for v in (hi_(c, dd) for c in C) if v is not None])) for dd in dds}
+        meanlo = {dd: float(np.mean([v for v in (lo_(c, dd) for c in C) if v is not None])) for dd in dds}
         F['week'] = dict(days=dds, mean_hi=meanhi, mean_lo=meanlo, coldest=min(meanlo, key=meanlo.get), warmest=max(meanhi, key=meanhi.get),
                          wet=[dict(day=dd, places=[c for c in allc if dd in allc[c] and allc[c][dd]['pc'] >= 50]) for dd in dds],
-                         spread_tk=[dict(day=dd, hi=allc['Toshkent'][dd]['hi']) for dd in dds if dd in allc.get('Toshkent', {})])
+                         ens_days=[dd for dd in dds if all(dd in allc.get(c, {}) for c in C)])
     json.dump(F, open(d / 'facts.json', 'w'), ensure_ascii=False, indent=1, default=float)
     print('systems', len(T), 'near UZ', len(rel), '· t850 UZ', F['t850_uz'][0], '→', F['t850_uz'][-1], '· vortex', F.get('vortex', {}).get('min'), '· week', F.get('week', {}).get('coldest'), F.get('week', {}).get('warmest'))
 
