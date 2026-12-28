@@ -20,6 +20,92 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: jandata, path: /tmp/jan, retention-days: 2, compression-level: 0}
       - run: |
-          mkdir -p /tmp/pub && cp /tmp/jan/daily.npz /tmp/jan/normals.npz /tmp/jan/meta.json /tmp/pub/ && cp /tmp/jan/ens.npz /tmp/pub/ 2>/dev/null || true
+          pip install -q requests && python3 tools/jan/analyze.py /tmp/jan && python3 tools/jan/jtext.py /tmp/jan
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/osmon-voice, key: 'osmon-voice-jan-${{ github.run_id }}', restore-keys: 'osmon-voice-'}
+      - env: {ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}'}
+        run: python3 tools/synoptic/voice.py /tmp/jan ~/.cache/osmon-voice
+      - uses: actions/upload-artifact@v4
+        with: {name: jantext, path: '/tmp/jan/*.json', retention-days: 2}
+      - uses: actions/upload-artifact@v4
+        with: {name: janvoice, path: /tmp/jan/voice, retention-days: 2}
+      - run: |
+          mkdir -p /tmp/pub && cp /tmp/jan/jan.json /tmp/jan/script.json /tmp/jan/daily.npz /tmp/jan/normals.npz /tmp/jan/meta.json /tmp/pub/ && cp /tmp/jan/ens.npz /tmp/pub/ 2>/dev/null || true
           ls -la /tmp/pub && cd /tmp/pub && git init -q && git checkout -q -b jan-data && git add -A
           git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "jan data $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} jan-data
+  base:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: b
+        with: {path: /tmp/base, key: "synoptic-base-v1-${{ hashFiles('tools/synoptic/prep_base.py') }}"}
+      - if: steps.b.outputs.cache-hit != 'true'
+        run: |
+          pip install -q numpy opencv-python-headless requests
+          git fetch -q origin live-assets && git show FETCH_HEAD:osmon_lines.json > /tmp/lines.json && python3 tools/synoptic/prep_base.py /tmp/lines.json /tmp/base
+      - uses: actions/upload-artifact@v4
+        with: {name: base, path: /tmp/base, retention-days: 2}
+  render:
+    needs: [data, base]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: {fail-fast: true, matrix: {lang: [uz, ru], part: [0, 1, 2, 3]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          bash tools/ci/deps.sh fonts-inter ffmpeg
+          bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi contourpy scipy
+      - uses: actions/download-artifact@v4
+        with: {name: jandata, path: /tmp/jan}
+      - uses: actions/download-artifact@v4
+        with: {name: jantext, path: /tmp/jan}
+      - uses: actions/download-artifact@v4
+        with: {name: janvoice, path: /tmp/jan/voice}
+      - uses: actions/download-artifact@v4
+        with: {name: base, path: /tmp/jan/base}
+      - run: mkdir -p /tmp/parts && python3 -u tools/jan/film.py /tmp/jan ${{ matrix.lang }} /tmp/parts/part_${{ matrix.lang }}_${{ matrix.part }}.mp4 --part ${{ matrix.part }}/4
+      - uses: actions/upload-artifact@v4
+        with: {name: 'jpart-${{ matrix.lang }}-${{ matrix.part }}', path: /tmp/parts, retention-days: 1, compression-level: 0}
+  join:
+    needs: [render]
+    runs-on: ubuntu-latest
+    strategy: {matrix: {lang: [uz, ru]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          bash tools/ci/deps.sh fonts-inter ffmpeg
+          bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi contourpy scipy
+      - uses: actions/download-artifact@v4
+        with: {name: jandata, path: /tmp/jan}
+      - uses: actions/download-artifact@v4
+        with: {name: jantext, path: /tmp/jan}
+      - uses: actions/download-artifact@v4
+        with: {name: janvoice, path: /tmp/jan/voice}
+      - uses: actions/download-artifact@v4
+        with: {name: base, path: /tmp/jan/base}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'jpart-${{ matrix.lang }}-*', path: /tmp/parts, merge-multiple: true}
+      - run: |
+          l=${{ matrix.lang }}; mkdir -p /tmp/film; f=/tmp/film/OSMON_yanvar_$l.mp4
+          python3 tools/jan/film.py /tmp/jan $l $f --join /tmp/parts
+          python3 tools/synoptic/qc_motion.py $f || true
+          T=$(ffprobe -v error -show_entries format=duration -of csv=p=0 $f); P=$(python3 -c "t=$T;print(','.join(str(round(t*x,1)) for x in (0.05,0.2,0.3,0.45,0.6,0.75,0.95)))")
+          python3 tools/jan/film.py /tmp/jan $l $f --peek $P
+      - uses: actions/upload-artifact@v4
+        with: {name: 'janfilm-${{ matrix.lang }}', path: /tmp/film, retention-days: 3}
+  publish:
+    needs: [join]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'janfilm-*', path: /tmp/pub, merge-multiple: true}
+      - uses: actions/download-artifact@v4
+        with: {name: jantext, path: /tmp/pub}
+      - run: |
+          cd /tmp/pub && ls -la && git init -q && git checkout -q -b jan-out && git add -A
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "jan film $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} jan-out

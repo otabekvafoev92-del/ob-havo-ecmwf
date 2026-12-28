@@ -108,7 +108,8 @@ def normals():
     P = 'https://downloads.psl.noaa.gov/Datasets'; N = {}; src = {}
     def crop(p, var, lev=None):
         D = netCDF4.Dataset(p); la = D['lat'][:].astype(float); lo = D['lon'][:].astype(float); v = D[var]
-        a = v[:31, list(D['level'][:]).index(lev)] if lev is not None else v[:31]   # the long-term-mean year starts on 1 January
+        n = 31 if v.shape[0] >= 365 else 1   # a daily long-term mean (365 days from 1 January) or a monthly one (January first)
+        a = v[:n, list(D['level'][:]).index(lev)] if lev is not None else v[:n]
         a = np.ma.filled(a.astype(np.float32), np.nan); D.close()
         if la[0] < la[-1]: la = la[::-1]; a = a[:, ::-1]
         r = (la <= LATN + 1e-6) & (la >= LATS - 1e-6); c = (lo >= LONW - 1e-6) & (lo <= LONE + 1e-6)
@@ -118,7 +119,9 @@ def normals():
         p, u = nc([f'{P}/{sub}'])
         if p: N[k], N[k + '_lat'], N[k + '_lon'] = crop(p, var); src[k] = u; p.unlink()
     for k, var, sub, lev in (('slp', 'slp', 'surface/slp.day.ltm.1991-2020.nc', None), ('z500', 'hgt', 'pressure/hgt.day.ltm.1991-2020.nc', 500)):
-        p, u = nc([f'{P}/ncep.reanalysis/Dailies/{sub}', f'{P}/ncep.reanalysis.dailies/{sub}', f'{P}/ncep.reanalysis/Dailies/{sub.replace("1991-2020", "1981-2010")}'])
+        m = sub.replace('.day.', '.mon.')
+        p, u = nc([f'{P}/ncep.reanalysis/Dailies/{sub}', f'{P}/ncep.reanalysis.dailies/{sub}', f'{P}/ncep.reanalysis.derived/{m}', f'{P}/ncep.reanalysis/Monthlies/{m}',
+                   f'{P}/ncep.reanalysis.derived/{m.replace("1991-2020", "1981-2010")}', f'{P}/ncep.reanalysis/Monthlies/{m.replace("1991-2020", "1981-2010")}'])
         if p: a, la, lo = crop(p, var, lev); N[k] = a / (10.0 if k == 'z500' else 1.0); N[k + '_lat'], N[k + '_lon'] = la, lo; src[k] = u; p.unlink()
     np.savez_compressed(OUT / 'normals.npz', **N); return src
 
