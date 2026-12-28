@@ -1,23 +1,13 @@
-name: One-off post · Atmosfera tahlili (owner's request 28.12.2026)
+name: One-off caption edit · Atmosfera tahlili post 1098 (owner's request 28.12.2026)
 on: {push: {branches: [post-tahlil]}}
 concurrency: {group: post-tahlil, cancel-in-progress: false}
 jobs:
-  post:
+  edit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
-          git fetch -q --depth 1 origin synoptic-out && git show FETCH_HEAD:OSMON_tahlil_uz.mp4 > in.mp4
-          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 in.mp4); VB=$(python3 -c "print(int(46e6*8/$D - 130e3))")
-          echo "duration $D video bitrate $VB"
-          ffmpeg -y -loglevel error -i in.mp4 -c:v libx264 -preset slow -b:v $VB -pass 1 -an -f mp4 /dev/null
-          ffmpeg -y -loglevel error -i in.mp4 -c:v libx264 -preset slow -b:v $VB -pass 2 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart OSMON_tahlil_uz_tg.mp4
-          ls -la OSMON_tahlil_uz_tg.mp4; echo "DUR=${D%.*}" >> $GITHUB_ENV
       - env: {TGT: '${{ secrets.TELEGRAM_BOT_TOKEN }}'}
         run: |
-          curl -s --max-time 300 --form-string chat_id=-1005868797289 -F video=@OSMON_tahlil_uz_tg.mp4 --form-string "caption=$(cat caption.html)" \
-            --form-string parse_mode=HTML --form-string supports_streaming=true --form-string width=1920 --form-string height=1080 --form-string duration=$DUR \
-            "https://api.telegram.org/bot$TGT/sendVideo" > r.json
-          python3 -c "import json;j=json.load(open('r.json'));print('ok',j.get('ok'),'message_id',(j.get('result') or {}).get('message_id'),j.get('description'))"
-          python3 -c "import json,sys;sys.exit(0 if json.load(open('r.json')).get('ok') else 1)"
+          curl -s --max-time 60 --form-string chat_id=-1005868797289 --form-string message_id=1098 --form-string "caption=$(cat caption.html)" \
+            --form-string parse_mode=HTML "https://api.telegram.org/bot$TGT/editMessageCaption" > r.json
+          python3 -c "import json,sys;j=json.load(open('r.json'));print('ok',j.get('ok'),j.get('description'));sys.exit(0 if j.get('ok') else 1)"
