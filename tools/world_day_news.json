@@ -28,5 +28,25 @@
     "uz": "NWS 12 shtat va Vashingtonda 27–29-dekabrga toshqin ogohlantirishi berdi: 89 mm gacha yomg‘ir. 24-dekabr Nyuarkda 73,9 mm — kunlik rekord.",
     "ru_t": "США: угроза паводков в 12 штатах",
     "ru": "NWS ввела паводковое предупреждение в 12 штатах и Вашингтоне на 27–29 декабря: до 89 мм дождя. 24 декабря в Ньюарке 73,9 мм — рекорд дня."
+  },
+  {
+    "day": "2026-12-28",
+    "lat": 4.8,
+    "lon": 103.0,
+    "src": "Xinhua",
+    "uz_t": "Malayziya: suv toshqini",
+    "uz": "Musson yomg‘irlaridan keyin 6 shtatda toshqin: 8 mingga yaqin kishi evakuatsiya qilindi, eng ko‘p zarar Terengganuda. Yo‘l va temir yo‘l qatnovi buzildi.",
+    "ru_t": "Малайзия: наводнения",
+    "ru": "Муссонные ливни вызвали наводнения в 6 штатах: эвакуированы около 8 тыс. человек, сильнее всего пострадал Тренгану. Нарушено движение на дорогах и железной дороге."
+  },
+  {
+    "day": "2026-12-28",
+    "lat": 41.5,
+    "lon": -72.0,
+    "src": "NWS",
+    "uz_t": "AQSH: shimoli-sharq bo‘roni",
+    "uz": "Nor’ister: Yangi Angliyada 102 mm gacha yomg‘ir, Bostonda shamol 105 km/soat gacha, Adirondakda 41 sm qor. Passeyik daryosi katta toshqin darajasidan oshdi.",
+    "ru_t": "США: шторм-норд-истер",
+    "ru": "Норд-истер: в Новой Англии до 102 мм дождя, порывы в Бостоне до 105 км/ч, в Адирондаке до 41 см снега. Река Пассейик выше уровня сильного паводка."
   }
 ]
