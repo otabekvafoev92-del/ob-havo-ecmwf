@@ -311,8 +311,8 @@ export const FOOT = '📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot';
 // one message, never a second post. Telegram allows 1024 characters in a caption; if the comment would not fit, its last sentences go, never the block.
 export const SRC_SHORT = 'ECMWF IFS 0.25° (Open-Meteo)';
 export const INFO = {
-  uz: src => `ℹ️ Manba: ${src}. Osmon ob havo — mustaqil axborot loyihasi. Ma’lumotlar sonli meteorologik modellar asosida tayyorlangan.`,
-  ru: src => `ℹ️ Источник: ${src}. Osmon ob havo — независимый информационный проект. Данные подготовлены на основе численных метеорологических моделей.`,
+  uz: src => `ℹ️ Manba: ${src}. Osmon ob havo — mustaqil axborot loyihasi. Ma’lumotlar sonli meteorologik modellar asosida tayyorlangan. Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.`,
+  ru: src => `ℹ️ Источник: ${src}. Osmon ob havo — независимый информационный проект. Данные подготовлены на основе численных метеорологических моделей. За достоверной информацией обращайтесь в Узгидромет.`,
 };
 export const CAP = 1024;
 export const tgLen = h => h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').length;   // UTF-16 units, as Telegram counts
@@ -540,7 +540,7 @@ export function tempCaption(M) {
   return `🌡 <b>O‘zbekistonda havo harorati</b>\n📅 ${d.getUTCDate()}-${MU[d.getUTCMonth()]}, ${TC_WD[d.getUTCDay()]}\n🕗 Soat ${hh} holatiga\n` +
     `<blockquote>${TC_ORDER.map(k => `${TC_TERR[k]}: ${v[k] != null ? `<b>${tdec(v[k])}</b>` : 'Ma’lumot yo‘q'}`).join('\n')}</blockquote>\n` +
     (lo ? `❄️ Eng past harorat — ${TC_LOC[lo]}: <b>${tdec(v[lo])}</b>\n🌡 Eng yuqori harorat — ${TC_LOC[hi]}: <b>${tdec(v[hi])}</b>\n` : '') +
-    `\nManba: meteostansiyalar (xalqaro ochiq ma’lumotlar). Xarita: ECMWF IFS ${M.res === '0p25' ? '0,25°' : '0,1°'}.\n📣 @osmon_obhavo\n🤖 @ObHavo_ECMWF_bot`;
+    `\nManba: meteostansiyalar (xalqaro ochiq ma’lumotlar). Xarita: ECMWF IFS ${M.res === '0p25' ? '0,25°' : '0,1°'}.\n<i>Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.</i>\n📣 @osmon_obhavo\n🤖 @ObHavo_ECMWF_bot`;
 }
 // once: today's 08:00 post gets the new caption too (edited in place, the picture stays)
 export async function tempRecaption(env, day = '2026-12-24', slot = 8) {
@@ -1354,7 +1354,7 @@ const DT = {
     centre: 'Прогноз для центра', model: 'модельные значения, не наблюдения', at: 'На', feels: 'ощущается', dayTo: 'Днём до', nightTo: 'ночью до', tmrDay: 'Завтра днём до',
     wind: 'Ветер', gust: 'порывы до', hum: 'Влажность', pres: 'Давление на уровне моря', mmhg: 'мм рт. ст.', cloud: 'Облачность', low: 'нижняя', prDay: 'Осадки за сегодня', none: 'нет',
     snow: 'Снежный покров', cm: 'см', mm: 'мм', ms: 'м/с', hpa: 'гПа', src: 'Модель ECMWF IFS', run: 'прогон', upd: 'обновлено', old: '⚠️ Новые данные модели задерживаются — показан последний доступный прогноз.',
-    note: '<i>Материал подготовлен Osmon на основе численных метеорологических моделей.</i>',
+    note: '<i>Материал подготовлен Osmon на основе численных метеорологических моделей. За достоверной информацией обращайтесь в Узгидромет.</i>',
     favHead: '⭐ <b>Мои места</b>', favNone: 'Сохранённых мест пока нет. Откройте «📍 Погода по районам», выберите район и нажмите «⭐ Сохранить».', favMain: '✅ основное', makeMain: 'Сделать основным', del: '✖',
     favNote: 'Основное место используется для /today, /tomorrow и ежедневного прогноза.', dailyFor: n => `Ежедневный прогноз придёт для: <b>${esc(n)}</b> (основное место).`,
     tmr: 'Погода на завтра', periods: { night: 'Ночь', morning: 'Утро', day: 'День', evening: 'Вечер' }, chooseFirst: 'Сначала выберите место: «📍 Погода по районам» → район → «⭐ Сохранить».',
@@ -1368,7 +1368,7 @@ const DT = {
     centre: 'Prognoz markaz uchun', model: 'model qiymatlari, kuzatuv emas', at: 'Soat', feels: 'his qilinadi', dayTo: 'Kunduzi', nightTo: 'kechasi', tmrDay: 'Ertaga kunduzi',
     wind: 'Shamol', gust: 'kuchayishi', hum: 'Namlik', pres: 'Dengiz sathidagi bosim', mmhg: 'mm sim. ust.', cloud: 'Bulutlilik', low: 'past', prDay: 'Bugungi yog‘in', none: 'yo‘q',
     snow: 'Qor qoplami', cm: 'sm', mm: 'mm', ms: 'm/s', hpa: 'gPa', src: 'ECMWF IFS modeli', run: 'hisob', upd: 'yangilandi', old: '⚠️ Modelning yangi ma’lumotlari kechikmoqda — oxirgi mavjud prognoz ko‘rsatilgan.',
-    note: '<i>Material Osmon tomonidan sonli meteorologik modellar asosida tayyorlangan.</i>',
+    note: '<i>Material Osmon tomonidan sonli meteorologik modellar asosida tayyorlangan. Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.</i>',
     favHead: '⭐ <b>Mening joylarim</b>', favNone: 'Saqlangan joylar hozircha yo‘q. «📍 Tumanlar bo‘yicha ob-havo»ni oching, tumanni tanlang va «⭐ Saqlash»ni bosing.', favMain: '✅ asosiy', makeMain: 'Asosiy qilish', del: '✖',
     favNote: 'Asosiy joy /today, /tomorrow va kundalik prognoz uchun ishlatiladi.', dailyFor: n => `Kundalik prognoz quyidagi joy uchun keladi: <b>${esc(n)}</b> (asosiy joy).`,
     tmr: 'Ertangi ob-havo', periods: { night: 'Tun', morning: 'Ertalab', day: 'Kunduz', evening: 'Kechqurun' }, chooseFirst: 'Avval joyni tanlang: «📍 Tumanlar bo‘yicha ob-havo» → tuman → «⭐ Saqlash».',
@@ -1492,13 +1492,13 @@ const WORD = {
 };
 const S48 = {
   ru: { t: 'Прогноз на 48 часов', range: 'Температура', pr: 'Осадки', wind: 'Ветер', gust: 'порывы', ms: 'м/с', mm: 'мм', zero: 'без осадков', src: 'Источник: ECMWF Open Data · модель ECMWF IFS',
-    run: 'прогон', upd: 'обновлено', res2: '0,25° (резервная сетка)', note: 'Материал подготовлен Osmon на основе численных метеорологических моделей.',
+    run: 'прогон', upd: 'обновлено', res2: '0,25° (резервная сетка)', note: 'Материал подготовлен Osmon на основе численных метеорологических моделей. За достоверной информацией обращайтесь в Узгидромет.',
     c: { warm: d => `Потепление: дневной максимум растёт с ${d[0]} до ${d[1]}.`, cool: d => `Похолодание: дневной максимум снижается с ${d[0]} до ${d[1]}.`, steady: 'Температура без больших изменений.',
       frost: t => `Ночью мороз до ${t}.`, dry: 'Осадков не ожидается.', wet: (x, k) => `Осадки ${x} мм — ${k}.`, kinds: { rain: 'дождь', snow: 'снег', mix: 'дождь со снегом' },
       windS: (w, g) => `Сильный ветер до ${w} м/с${g ? `, порывы до ${g} м/с` : ''}.`, windL: 'Ветер слабый.', fog: n => `Возможен туман (расчётная оценка) — ${n}.`, ice: 'Возможен гололёд: осадки при отрицательной температуре.' },
     b7: '📅 Прогноз на 14 дней' },
   uz: { t: '48 soatlik prognoz', range: 'Harorat', pr: 'Yog‘in', wind: 'Shamol', gust: 'kuchayishi', ms: 'm/s', mm: 'mm', zero: 'yog‘insiz', src: 'Manba: ECMWF Open Data · ECMWF IFS modeli',
-    run: 'hisob', upd: 'yangilandi', res2: '0,25° (zaxira to‘ri)', note: 'Material Osmon tomonidan sonli meteorologik modellar asosida tayyorlangan.',
+    run: 'hisob', upd: 'yangilandi', res2: '0,25° (zaxira to‘ri)', note: 'Material Osmon tomonidan sonli meteorologik modellar asosida tayyorlangan. Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.',
     c: { warm: d => `Iliqlashish: kunduzgi maksimum ${d[0]} dan ${d[1]} gacha ko‘tariladi.`, cool: d => `Sovish: kunduzgi maksimum ${d[0]} dan ${d[1]} gacha pasayadi.`, steady: 'Harorat katta o‘zgarishsiz.',
       frost: t => `Kechasi ${t} gacha sovuq.`, dry: 'Yog‘in kutilmaydi.', wet: (x, k) => `Yog‘in ${x} mm — ${k}.`, kinds: { rain: 'yomg‘ir', snow: 'qor', mix: 'qor aralash yomg‘ir' },
       windS: (w, g) => `Kuchli shamol ${w} m/s gacha${g ? `, kuchayishi ${g} m/s gacha` : ''}.`, windL: 'Shamol kuchsiz.', fog: n => `Tuman ehtimoli bor (hisobiy baho) — ${n}.`, ice: 'Muzlash ehtimoli: manfiy haroratda yog‘in.' },

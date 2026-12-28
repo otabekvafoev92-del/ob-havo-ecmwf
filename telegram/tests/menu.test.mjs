@@ -100,7 +100,7 @@ test('the owner\'s update briefing: what data, which run, when built, where it w
 test('under every post: the information block as a quote, inside the caption (≤ 1024), the comment shortened if needed', () => {
   const long = { uz: { head: '🌙 Bugun tunda · 22-dekabrdan 23-dekabrga o‘tar kechasi, 18:00–09:00', text: 'Viloyatlarda harorat −17°…+3°. Toshkentda tunda −9° gacha, kechqurun −5°. Yog‘ingarchilik kutilmaydi. Eng sovuq — Qoraqalpog‘istonda (−17°), eng iliq — Surxondaryoda (+3°). Kechagiga nisbatan o‘rtacha 4° sovuqroq.' },
     ru: { head: '🌙 Сегодня ночью · ночь с 22 на 23 декабря, 18:00–09:00', text: 'По областям −17°…+3°. В Ташкенте ночью до −9°, вечером −5°. Без осадков. Холоднее всего в Каракалпакстане (−17°), теплее всего в Сурхандарье (+3°). По сравнению со вчера в среднем на 4° холоднее.' } };
-  const c = capBoth(long); assert.ok(tgLen(c) <= CAP, tgLen(c)); assert.ok(c.includes('<blockquote expandable>') && c.includes('независимый информационный проект') && c.includes('mustaqil axborot loyihasi') && !c.includes('Узгидромет') && !c.includes('O‘zgidromet'));
+  const c = capBoth(long); assert.ok(tgLen(c) <= CAP, tgLen(c)); assert.ok(c.includes('<blockquote expandable>') && c.includes('независимый информационный проект') && c.includes('mustaqil axborot loyihasi') && c.includes('обращайтесь в Узгидромет') && c.includes('O‘zgidrometga murojaat'));
   assert.ok(c.includes('По областям −17°…+3°.') && c.includes('Viloyatlarda harorat −17°…+3°.'));
   for (const L of LANGS) { const o = capOne(long[L], L); assert.ok(tgLen(o) <= CAP && o.includes(L === 'ru' ? 'независимый информационный проект' : 'mustaqil axborot loyihasi')); }
 });

@@ -350,7 +350,7 @@ def main():
         cap += ['', '☁️ Boshqa hududlarda (aeroportlar, ' + LOC(tobs).strftime('%H:%M') + '):']
         sk = lambda c: ('ochiq' if c['n8'] == 0 else 'qisman bulutli' if (c['n8'] or 0) <= 5 else 'bulutli' if c['n8'] is not None else '') + (', g‘ubor' if c['mist'] else '')
         cap.append(' · '.join(f"{c['name_uz']} {('+' if round(c['temp']) > 0 else '−' if round(c['temp']) < 0 else '')}{abs(round(c['temp']))}° {sk(c)}".strip() for c in oth))
-    cap += ['', 'Faqat tasdiqlangan haqiqiy kuzatuvlar: aeroportlar va meteostansiyalar (xalqaro ochiq ma’lumotlar).']
+    cap += ['', 'Faqat tasdiqlangan haqiqiy kuzatuvlar: aeroportlar va meteostansiyalar (xalqaro ochiq ma’lumotlar).', 'Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.']
     if a.replay_hours: cap.insert(1, '⚠️ SINOV: bugungi haqiqiy kuzatuvlar asosida (kanalga emas)')
     # the channel post (HTML, ≤ 1024 characters)
     EMO = {'fog': '🌫', 'fogd': '🌫', 'fzfg': '🌫❄️', 'snow1': '🌨', 'snow2': '🌨', 'snow3': '❄️🌨', 'mix': '🌧❄️'}
@@ -367,7 +367,7 @@ def main():
         H += ['', f"☁️ <b>Boshqa hududlarda</b> ({LOC(tobs):%H:%M}):"]
         sk2 = lambda c: ('☀️' if not nightl else '🌙') if c['n8'] == 0 else '🌤' if (c['n8'] or 0) <= 2 else '⛅️' if (c['n8'] or 0) <= 5 else '☁️' if c['n8'] is not None else ''
         H.append('\n'.join(f"{c['name_uz']} {sk2(c)} {sg(c['temp'])}".replace('  ', ' ') for c in sorted(oth, key=lambda c: c['name_uz'] != 'Toshkent')))   # each city on its own line (the owner, 27.12.2026)
-    H += ['', '✅ <i>Faqat tasdiqlangan haqiqiy kuzatuvlar: aeroportlar va meteostansiyalar (xalqaro ochiq ma’lumotlar).</i>', '', '📲 @osmon_obhavo']
+    H += ['', '✅ <i>Faqat tasdiqlangan haqiqiy kuzatuvlar: aeroportlar va meteostansiyalar (xalqaro ochiq ma’lumotlar).</i>', '<i>Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.</i>', '', '📲 @osmon_obhavo']
     cap_html = '\n'.join(H)
     if len(cap_html) > 1024 and oth:          # too long: the other regions as names and temperatures only, then fewer of them
         k = next(i for i, x in enumerate(H) if x.startswith('☁️ <b>Boshqa'))

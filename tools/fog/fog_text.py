@@ -9,8 +9,8 @@ import numpy as np
 
 CAP = 1024
 FOOT = '📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot'
-INFO = {'uz': 'ℹ️ Manba: {src}. Osmon ob havo — mustaqil axborot loyihasi. Ma’lumotlar sonli meteorologik modellar asosida tayyorlangan.',
-        'ru': 'ℹ️ Источник: {src}. Osmon ob havo — независимый информационный проект. Данные подготовлены на основе численных метеорологических моделей.'}
+INFO = {'uz': 'ℹ️ Manba: {src}. Osmon ob havo — mustaqil axborot loyihasi. Ma’lumotlar sonli meteorologik modellar asosida tayyorlangan. Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.',
+        'ru': 'ℹ️ Источник: {src}. Osmon ob havo — независимый информационный проект. Данные подготовлены на основе численных метеорологических моделей. За достоверной информацией обращайтесь в Узгидромет.'}
 MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
        'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']}
 VCLS = {'uz': ['50 m dan kam', '50–199 m', '200–499 m', '500–999 m'], 'ru': ['менее 50 м', '50–199 м', '200–499 м', '500–999 м']}
