@@ -941,6 +941,11 @@ def main():
         for k in D2:
             if isinstance(D2[k], np.ndarray) and D2[k].ndim == 3: D2[k] = D2[k][:, ys_[0]:ys_[-1] + 1, xs_[0]:xs_[-1] + 1]
         D2['lon'], D2['lat'] = lo_[xs_[0]:xs_[-1] + 1], la_[ys_[0]:ys_[-1] + 1]; Dz = D2
+        th = int(os.environ.get('OSMON_THIN', '1'))   # platform5: a very wide territory (Eurasia) on every th-th grid node, so the film fits a runner's memory
+        if th > 1:
+            for k in D2:
+                if isinstance(D2[k], np.ndarray) and D2[k].ndim == 3: D2[k] = D2[k][:, ::th, ::th]
+            D2['lon'], D2['lat'] = D2['lon'][::th], D2['lat'][::th]
     if a.terr == 'uz': Dz = to_3h(Dz)
     if a.terr == 'uz' and os.environ.get('OSMON_LOCAL3') == '1': Dz = to_local3(Dz)   # platform5 demo only
     ENS = np.load(os.environ['OSMON_ENS']) if os.environ.get('OSMON_ENS') and pathlib.Path(os.environ['OSMON_ENS']).exists() and a.terr == 'uz' else None
