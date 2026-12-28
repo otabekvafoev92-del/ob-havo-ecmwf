@@ -718,6 +718,27 @@ def to_3h(Dz):
     return D
 
 
+def to_local3(Dz):
+    """Platform 5.0 demo (the owner, 28.12.2026): the films step through Tashkent clock times 00:00, 03:00, 06:00 … (UTC+5). ECMWF's 3-hour
+    steps fall on 02, 05, 08 … Tashkent time, so every shown moment is a linear time interpolation between the two model steps around it
+    (cumulative precipitation too, so a 3-hour total is the matching share of the two model intervals); every step is marked on screen."""
+    run = dt.datetime.fromisoformat(str(Dz['run']).replace('Z', '')); steps = list(map(int, Dz['steps']))
+    off = (-(run.hour + 5)) % 3; new = [s for s in range(off, steps[-1] + 1, 3) if s >= steps[0]]
+    D = {k: Dz[k] for k in Dz.files} if hasattr(Dz, 'files') else dict(Dz)
+    for k, v in D.items():
+        if not (isinstance(v, np.ndarray) and v.ndim == 3 and v.shape[0] == len(steps)): continue
+        out = np.empty((len(new),) + v.shape[1:], np.float32)
+        for n_, s in enumerate(new):
+            if s in steps: out[n_] = v[steps.index(s)]; continue
+            i = max(j for j, x in enumerate(steps) if x < s); q = (s - steps[i]) / (steps[i + 1] - steps[i])
+            out[n_] = (v[i + 1] if q >= 0.5 else v[i]) if k == 'ptype' else v[i] * (1 - q) + v[i + 1] * q
+        D[k] = out
+    INTERP.update(s for s in new if s not in steps); D['steps'] = np.array(new)
+    for L_, t_ in (('uz', 'Toshkent vaqti bo‘yicha 3 soatlik: model qadamlari orasida interpolyatsiya'), ('ru', 'шаг 3 часа по ташкентскому времени: интерполяция между шагами модели')): T[L_]['ip'] = t_
+    print('Tashkent-clock steps:', len(new), '·', len(INTERP), 'interpolated', flush=True)
+    return D
+
+
 def build_steps(Dz, per, now, kind='precip'):
     run = dt.datetime.fromisoformat(str(Dz['run']).replace('Z', '')); steps = list(map(int, Dz['steps'])); P = PER[per]; h = P['dt']
     ends = [s for s in steps if s - h in steps and run + dt.timedelta(hours=s) > now and (h == 6 and s % 6 == 0 or h == 3)]
@@ -921,6 +942,7 @@ def main():
             if isinstance(D2[k], np.ndarray) and D2[k].ndim == 3: D2[k] = D2[k][:, ys_[0]:ys_[-1] + 1, xs_[0]:xs_[-1] + 1]
         D2['lon'], D2['lat'] = lo_[xs_[0]:xs_[-1] + 1], la_[ys_[0]:ys_[-1] + 1]; Dz = D2
     if a.terr == 'uz': Dz = to_3h(Dz)
+    if a.terr == 'uz' and os.environ.get('OSMON_LOCAL3') == '1': Dz = to_local3(Dz)   # platform5 demo only
     ENS = np.load(os.environ['OSMON_ENS']) if os.environ.get('OSMON_ENS') and pathlib.Path(os.environ['OSMON_ENS']).exists() and a.terr == 'uz' else None
     M = Map(); base = base_layer(M)
     try: relief = relief_layer(M)

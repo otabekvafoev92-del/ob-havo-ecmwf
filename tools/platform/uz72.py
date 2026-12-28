@@ -1,9 +1,9 @@
 """OSMON Platform 5.0 · Uzbekistan 72 hours — three films from ONE downloaded IFS run (UZ only; the texts UZ + RU are separate).
   python3 tools/platform/uz72.py RUN.npz BASEDIR KIND OUT.mp4 [--peek t,…]      KIND: harorat | yogin | shamol
 RUN.npz: tools/radar/fetch.py output (2t, tp, sf, ptype, tcc, 10u, 10v, 10fg if published; 3-hourly).
-The master timeline shows every hour, uniformly and strictly forward (Asia/Tashkent). The model steps are 3 h: the instantaneous fields
-(temperature, wind, cloud) between two steps are interpolated in time for the hours in between — marked on screen; the 3-hour
-precipitation totals are shown as totals of their own interval with its start and end, never blended with the next interval."""
+The forecast is shown in 3-hour model steps (the owner, 28.12.2026): every step is held on screen, the clock, the city values and the
+bottom dynamics chart show only the model's own 3-hourly times and values; between two steps the map changes by a short dissolve (no
+invented intermediate hours). The 3-hour precipitation totals are shown with their interval and never blended with the next one."""
 import datetime as dt, json, math, pathlib, sys
 import numpy as np, cv2
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'synoptic')); sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -12,7 +12,7 @@ from film import camera
 from fx import Globe, Particles, Draw, encoder, sample, ramp, seq, CY
 
 TZ = dt.timedelta(hours=5)
-UZV = (64.6, 41.2, 4300); CAV = (66.0, 42.0, 1500)
+UZV = (64.6, 41.0, 3750); CAV = (66.0, 42.0, 1500); CYM = 455   # the map centre sits higher: the dynamics chart takes the bottom
 # label offsets (px) so that all 14 centres stay readable (the Fergana valley and the Tashkent cluster are dense)
 OFF = {'Toshkent': (-12, -12, 'r'), 'Nurafshon': (12, 24, 'l'), 'Guliston': (0, 28, 'c'), 'Jizzax': (-14, 6, 'r'), 'Samarqand': (-12, 26, 'r'), 'Navoiy': (-12, -12, 'r'),
        'Buxoro': (-14, 22, 'r'), 'Qarshi': (14, 22, 'l'), 'Termiz': (14, 8, 'l'), 'Urganch': (-14, 20, 'r'), 'Nukus': (14, -10, 'l'), 'Namangan': (0, -16, 'c'),
@@ -42,8 +42,13 @@ def main():
     for k in ('tp', 'sf'):
         if k in F: F[k] *= 1000.0
     # the episode: 72 hours from the first full local hour after the run's first 3 hours
-    h0 = 6; H = list(range(h0, h0 + 73)); SEC_PER_H = 0.5; INTRO = 3.0; total = INTRO + len(H) * SEC_PER_H + 3.0; nf = int(total * FPS)
-    def clock(t): return h0 + min(72.0, max(0.0, (t - INTRO) / SEC_PER_H))
+    h0 = 6; K = list(range(h0, h0 + 73, 3)); NK = len(K); HOLD, TRS = 1.6, 0.5; INTRO = 3.0; total = INTRO + NK * HOLD + 2.0; nf = int(total * FPS)
+    def kw(t):   # (step index, dissolve weight 0..1 towards the next step)
+        u = max(0.0, (t - INTRO) / HOLD); k = int(u)
+        if k >= NK - 1: return NK - 1, 0.0
+        f = (u - k) * HOLD; w = min(1.0, max(0.0, (f - (HOLD - TRS)) / TRS)); return k, w * w * (3 - 2 * w)
+    def clock(t): k, w = kw(t); return K[k] + 3 * w
+    def kdisp(t): k, w = kw(t); return min(NK - 1, k + (1 if w >= 0.5 else 0))
     def at(name, h):
         i = max(0, min(len(steps) - 2, int(h // 3))); w = min(1.0, max(0.0, (h - steps[i]) / (steps[i + 1] - steps[i]))); return F[name][i] * (1 - w) + F[name][i + 1] * w
     SI = {s: i for i, s in enumerate(steps)}
@@ -56,13 +61,14 @@ def main():
     # the city series for the chart (hourly, from the same interpolation as the map)
     def city(name, h, nm='Toshkent'):
         lo_, la_ = next((c[1], c[2]) for c in CENTRES if c[0] == nm); return float(sample(at(name, h), [lo_], [la_], *GR)[0])
-    tk_t = [city('2t', h) for h in H]
-    tk_w = [math.hypot(city('10u', h), city('10v', h)) for h in H]; tk_g = [city('10fg', h) for h in H] if '10fg' in F else None
+    H = K
+    tk_t = [city('2t', h) for h in K]
+    tk_w = [math.hypot(city('10u', h), city('10v', h)) for h in K]; tk_g = [city('10fg', h) for h in K] if '10fg' in F else None
     uz_p = []
-    for e in range(h0 + 3, h0 + 73, 3):
+    for e in K:
         A = F['tp'][SI[e]] - F['tp'][SI[e - 3]]; uz_p.append(float(np.mean([sample(A, [c[1]], [c[2]], *GR)[0] for c in CENTRES])))
     for fi in frames:
-        t = fi / FPS; h = clock(t); lo0, la0, R_ = cam_at(t); C = Cam(lo0, la0, R_, cy=CY); ok, base, LON, LAT = G.ground(C); img = base.copy()
+        t = fi / FPS; h = clock(t); lo0, la0, R_ = cam_at(t); C = Cam(lo0, la0, R_, cy=CYM); ok, base, LON, LAT = G.ground(C); img = base.copy()
         gx = ((LON - GR[2]) / GR[3]).astype(np.float32); gy = ((LAT - GR[0]) / GR[1]).astype(np.float32); edge = np.minimum(np.minimum(gx, len(lon) - 1 - gx), np.minimum(gy, len(lat) - 1 - gy)) * abs(GR[3]); inb = ok * np.clip(edge / 1.5, 0, 1).astype(np.float32)   # the data edge fades out over 1.5° — no hard rectangle
         lay = lambda A: cv2.remap(np.ascontiguousarray(A, np.float32), gx, gy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         if kind == 'harorat':
@@ -71,7 +77,7 @@ def main():
             if 'tcc' in F:   # cloud: white and grey-blue translucent layers, under the precipitation
                 cl = np.clip(lay(at('tcc', h)) / 100, 0, 1)[..., None] * inb[..., None]; a1 = cl ** 1.2 * 0.62
                 img = img * (1 - a1) + (np.array([246, 248, 251], np.float32) * (1 - cl * 0.35) + np.array([176, 190, 208], np.float32) * cl * 0.35) * a1
-            s0, s1 = interval(h); v = (h - s0) / 3.0; da = (ramp(v, 0, 0.12) if s0 > h0 else 1) * (1 - ramp(v, 0.88, 1.0) if s1 < h0 + 72 else 1)
+            k_, w_ = kw(t); s1 = K[kdisp(t)]; s0 = s1 - 3; da = abs(1 - 2 * w_)
             P3 = lay(F['tp'][SI[s1]] - F['tp'][SI[s0]]); ib = np.digitize(P3, PB) - 1; m = (ib >= 0) * inb; ib = np.clip(ib, 0, 5)
             if 'sf' in F: fr = np.clip(lay(F['sf'][SI[s1]] - F['sf'][SI[s0]]) / np.maximum(P3, 1e-3), 0, 1)
             else: fr = np.clip((1.5 - lay(at('2t', s1))) / 2, 0, 1)
@@ -84,7 +90,7 @@ def main():
             if pf < 0 or pf > fi: PS.__init__(2400, (55, 74, 36, 46.5), 5); pf = max(0, fi - 40)
             while pf < fi:
                 pf += 1; hh = clock(pf / FPS); U_, V_ = at('10u', hh), at('10v', hh)
-                PS.step(Cam(*cam_at(pf / FPS), cy=CY), lambda x, y: sample(U_, x, y, *GR), lambda x, y: sample(V_, x, y, *GR), lambda x, y: [(0.10, 0.16, 0.24, 0.55)] * len(x), 1800.0 * 0.5, draw=fi - pf < 30, width=1.6, decay=0.88)
+                PS.step(Cam(*cam_at(pf / FPS), cy=CYM), lambda x, y: sample(U_, x, y, *GR), lambda x, y: sample(V_, x, y, *GR), lambda x, y: [(0.10, 0.16, 0.24, 0.55)] * len(x), 1800.0 * 0.5, draw=fi - pf < 30, width=1.6, decay=0.88)
             PS.over(bgra, 1.0)
         D = Draw(bgra, C); c = D.c; D.borders(G, min(1.0, max(0.0, (R_ - 700) / 1500)))
         if kind == 'harorat':   # isotherms every 2 °C, 0 °C bold
@@ -94,25 +100,25 @@ def main():
                 for seg in gen.lines(lev):
                     if len(seg) > 6: D.poly(np.stack([GR[2] + seg[:, 0] * GR[3], GR[0] + seg[:, 1] * GR[1]], 1), (0.05, 0.30, 0.65, 0.95) if lev == 0 else (0.25, 0.25, 0.25, 0.28), 2.8 if lev == 0 else 0.8)
         # the 14 centres with their value at this hour
-        ca_ = ramp(R_, 2800, 4000)
+        ca_ = ramp(R_, 2600, 3600); sd = K[kdisp(t)]; iv = SI[sd]
         for nm, lo_, la_ in CENTRES:
             xs, ys, vs = C.fwd([lo_], [la_])
             if not vs[0] or ca_ <= 0.01: continue
             c.new_path(); c.arc(xs[0], ys[0], 6.5, 0, 6.283); c.set_source_rgba(*YEL, ca_); c.fill_preserve(); c.set_source_rgba(*INK, 0.75 * ca_); c.set_line_width(1.4); c.stroke()
-            if kind == 'harorat': val = fmt_t(float(sample(at('2t', h), [lo_], [la_], *GR)[0]))
-            elif kind == 'shamol': val = f"{math.hypot(float(sample(at('10u', h), [lo_], [la_], *GR)[0]), float(sample(at('10v', h), [lo_], [la_], *GR)[0])):.0f} m/s"
+            if kind == 'harorat': val = fmt_t(float(sample(F['2t'][iv], [lo_], [la_], *GR)[0]))
+            elif kind == 'shamol': val = f"{math.hypot(float(sample(F['10u'][iv], [lo_], [la_], *GR)[0]), float(sample(F['10v'][iv], [lo_], [la_], *GR)[0])):.0f} m/s"
             else:
-                s0, s1 = interval(h); v_ = float(sample(F['tp'][SI[s1]] - F['tp'][SI[s0]], [lo_], [la_], *GR)[0]); val = f"{v_:.1f}".replace('.', ',') + ' mm' if v_ >= 0.1 else ''
+                s1 = sd; s0 = s1 - 3; v_ = float(sample(F['tp'][SI[s1]] - F['tp'][SI[s0]], [lo_], [la_], *GR)[0]); val = f"{v_:.1f}".replace('.', ',') + ' mm' if v_ >= 0.1 else ''
             dx, dy, al_ = OFF[nm]; lab = nm + (f"  {val}" if val else '')
             D.halo(lab, xs[0] + dx, ys[0] + dy, 20 if nm != 'Toshkent' else 24, INK, ca_, al=al_, hw=5)
         # ---- fixed graphics ----
         c.rectangle(0, 0, FW, 80); c.set_source_rgba(1, 1, 1, 0.95); c.fill(); c.rectangle(0, 77, FW, 3); c.set_source_rgb(*GOLD); c.fill()
         x = 34 + D.text('OSMON', 34, 52, 30, INK) + 16; c.rectangle(x, 24, 2, 32); c.set_source_rgba(*INK, .2); c.fill(); D.text(X['title'], x + 18, 52, 26, BLUE, False)
         D.text(f"ECMWF IFS {str(Z['res']).replace('0p1', '0,1°').replace('0p25', '0,25°')} · hisob {run:%d.%m %H:%M} UTC", FW - 34, 52, 20, GREY, False, 'r')
-        vt = run + dt.timedelta(hours=int(h)) + TZ
-        D.panel(34, 96, 700, 96, 1.0); D.text(f"{WD['uz'][vt.weekday()]}, {vt.day}-{MON['uz'][vt.month - 1]} {vt.year}", 62, 138, 32, INK); D.text(f"{vt:%H}:00 · Toshkent vaqti (UTC+5)", 62, 174, 22, GREY, False)
+        vt = run + dt.timedelta(hours=sd) + TZ
+        D.panel(34, 96, 760 if kind == "yogin" else 640, 96, 1.0); D.text(f"{WD['uz'][vt.weekday()]}, {vt.day}-{MON['uz'][vt.month - 1]} {vt.year}", 62, 138, 32, INK); l2 = f"{vt:%H}:00 · Toshkent vaqti (UTC+5) · har 3 soat"; D.text(l2, 62, 174, 22, GREY, False); l2w = D.width(l2, 22, False)
         if kind == 'yogin':
-            s0, s1 = interval(h); a0_, b0_ = run + dt.timedelta(hours=s0) + TZ, run + dt.timedelta(hours=s1) + TZ; D.text(f"{X['acc']}: {a0_:%H:%M}–{b0_:%H:%M}", 420, 174, 22, BLUE, True)
+            s1 = sd; s0 = s1 - 3; a0_, b0_ = run + dt.timedelta(hours=s0) + TZ, run + dt.timedelta(hours=s1) + TZ; D.text(f"· {X['acc']}: {a0_:%H:%M}–{b0_:%H:%M}", 70 + l2w, 174, 22, BLUE, True)
         lx, ly = FW - 34 - 640, 96
         if kind == 'harorat':
             D.panel(lx, ly, 640, 120, 1.0, accent=None); D.text(X['leg'], lx + 22, ly + 30, 19, INK)
@@ -135,45 +141,53 @@ def main():
             D.panel(lx, ly, 640, 120, 1.0, accent=None); D.text(X['leg'], lx + 22, ly + 30, 19, INK)
             for i, rgb in enumerate(WCOL): c.rectangle(lx + 22 + i * 66, ly + 42, 66, 24); c.set_source_rgb(*(np.array(rgb) / 255)); c.fill(); D.text(str(WB[i]), lx + 22 + i * 66, ly + 88, 16, INK, False, 'c')
             D.text(X['part'], lx + 618, ly + 112, 14, GREY, False, 'r')
-        # the chart (bottom right): the series drawn up to the current hour
-        x0, y0, w, hh = FW - 34 - 430, 590, 430, 300; D.panel(x0, y0, w, hh, 1.0, accent=None); D.text(X['chart'], x0 + 20, y0 + 32, 17, INK)
-        px0, px1, py0, py1 = x0 + 50, x0 + w - 20, y0 + 56, y0 + hh - 44; n = len(H); m_ = max(0, min(n - 1, int(round(h - h0))))
-        if kind in ('harorat', 'shamol'):
-            ser = tk_t if kind == 'harorat' else tk_w; ser2 = tk_g if kind == 'shamol' else None
-            lo_, hi_ = math.floor(min(ser + (ser2 or [])) - 1), math.ceil(max(ser + (ser2 or [])) + 1); lo_, hi_ = (lo_, hi_) if hi_ > lo_ else (lo_ - 1, hi_ + 1)
-            Xp = lambda i: px0 + (px1 - px0) * i / (n - 1); Yp = lambda v: py1 - (py1 - py0) * (v - lo_) / (hi_ - lo_)
-            for v in range(lo_, hi_ + 1, max(1, (hi_ - lo_) // 5)): c.move_to(px0, Yp(v)); c.line_to(px1, Yp(v)); c.set_source_rgba(*GREY, 0.18); c.set_line_width(1); c.stroke(); D.text(str(v), px0 - 8, Yp(v) + 5, 13, GREY, False, 'r')
-            for i in range(n):
-                if (run + dt.timedelta(hours=H[i]) + TZ).hour == 0: c.move_to(Xp(i), py0); c.line_to(Xp(i), py1); c.set_source_rgba(*GREY, 0.35); c.set_line_width(1); c.stroke(); D.text(WD['uz'][(run + dt.timedelta(hours=H[i]) + TZ).weekday()], Xp(i) + 3, py1 + 22, 13, GREY, False, 'l')
-            for s_, col in ((ser, WARM if kind == 'harorat' else BLUE), (ser2, (0.85, 0.25, 0.20))):
-                if not s_: continue
-                c.move_to(Xp(0), Yp(s_[0]))
-                for i in range(1, m_ + 1): c.line_to(Xp(i), Yp(s_[i]))
-                c.set_source_rgb(*col); c.set_line_width(3); c.stroke(); c.new_path(); c.arc(Xp(m_), Yp(s_[m_]), 6, 0, 6.283); c.fill()
-            if kind == 'harorat':   # the day's highs and lows marked once the day has passed
-                mids = [i for i in range(n) if (run + dt.timedelta(hours=H[i]) + TZ).hour == 0]; bounds = [0] + mids + [n]
-                for d_, e_ in zip(bounds, bounds[1:]):
-                    seg = ser[d_:e_]
-                    if e_ - d_ >= 12 and m_ >= e_ - 1 and seg: i1 = d_ + int(np.argmax(seg)); i2 = d_ + int(np.argmin(seg)); D.text(fmt_t(ser[i1]), Xp(i1), Yp(ser[i1]) - 8, 14, WARM, True, 'c'); D.text(fmt_t(ser[i2]), Xp(i2), Yp(ser[i2]) + 18, 14, BLUE, True, 'c')
-            if kind == 'shamol' and ser2: D.text(f"— {X['mean']}   — {X['gl']}", x0 + w - 20, y0 + 32, 14, GREY, False, 'r')
+        # ---- the bottom dynamics chart: one bar per 3-hour model step, lit up to the shown step, marker + value; days under it ----
+        bx0, bx1, by0, by1 = 34, FW - 34, FH - 262, FH - 22; D.panel(bx0, by0, bx1 - bx0, by1 - by0, 1.0, accent=None)
+        cx0, cx1, cy0, cy1 = bx0 + 70, bx1 - 24, by0 + 62, by1 - 62; kd = kdisp(t); bw = (cx1 - cx0) / NK
+        D.text(X['chart'] + ' · har 3 soat (model qadami)', bx0 + 22, by0 + 30, 18, INK)
+        if kind == 'harorat': ser, ser2 = tk_t, None
+        elif kind == 'shamol': ser, ser2 = tk_w, tk_g
+        else: ser, ser2 = uz_p, None
+        if kind == 'harorat':
+            rg = max(ser) - min(ser) + 4; st_ = 2 if rg <= 10 else 4 if rg <= 20 else 5 if rg <= 25 else 10
+            lo_ = min(0, st_ * math.floor((min(ser) - 1) / st_)); hi_ = max(0, st_ * math.ceil((max(ser) + 1) / st_))
         else:
-            mx = max(1.0, max(uz_p)); bw = (px1 - px0) / len(uz_p); cur = min(len(uz_p) - 1, int(max(0, h - h0 - 1e-6) // 3))
-            for i, v in enumerate(uz_p[:cur + 1]):
-                hb = (py1 - py0) * v / mx; c.rectangle(px0 + i * bw + 1, py1 - hb, bw - 2, hb); c.set_source_rgba(*((0.03, 0.57, 0.70) if i == cur else (0.55, 0.78, 0.85))); c.fill()
-            D.text(f"maks. {mx:.1f}".replace('.', ',') + ' mm', px1, py0 - 4, 13, GREY, False, 'r')
-            for i in range(len(uz_p)):
-                if (run + dt.timedelta(hours=h0 + 3 * i) + TZ).hour < 3: D.text(WD['uz'][(run + dt.timedelta(hours=h0 + 3 * i) + TZ).weekday()], px0 + i * bw, py1 + 22, 13, GREY, False, 'l')
-        # the 72-hour timeline (bottom): full weekday names, a marker moving every hour
-        ty, th = FH - 92, 54; tw = FW - 68 - 470; t0l = run + dt.timedelta(hours=h0) + TZ; d0 = dt.datetime(t0l.year, t0l.month, t0l.day)
-        for d_ in range(4):   # calendar days (local), each cell as wide as its hours inside the 72-hour window
-            a_ = max(0.0, (d0 + dt.timedelta(days=d_) - t0l).total_seconds() / 3600); b_ = min(72.0, (d0 + dt.timedelta(days=d_ + 1) - t0l).total_seconds() / 3600)
-            if b_ <= a_: continue
-            xa, xb = 34 + tw * a_ / 72, 34 + tw * b_ / 72; vd = d0 + dt.timedelta(days=d_); D.rr(xa + 2, ty, xb - xa - 4, th, 10); c.set_source_rgba(1, 1, 1, 0.92); c.fill()
-            lab = f"{WD['uz'][vd.weekday()]}, {vd.day}-{MON['uz'][vd.month - 1]}"
-            if D.width(lab, 20) > xb - xa - 16: lab = WD['uz'][vd.weekday()] if D.width(WD['uz'][vd.weekday()], 20) < xb - xa - 12 else ''
-            D.text(lab, (xa + xb) / 2, ty + 35, 20, INK, True, 'c')
-        xm = 34 + tw * (h - h0) / 72; c.rectangle(xm - 2.5, ty - 8, 5, th + 8); c.set_source_rgb(*GOLD); c.fill(); c.move_to(xm - 9, ty - 18); c.line_to(xm + 9, ty - 18); c.line_to(xm, ty - 6); c.close_path(); c.fill()
-        D.text('Soatlar orasidagi kadrlar — interpolyatsiya; yog‘in — 3 soatlik model yig‘indilari', 34, FH - 14, 14, GREY, False)
+            top = max(ser + (ser2 or [])) if kind == 'shamol' else max(ser); lo_ = 0
+            st_ = 2 if kind == 'shamol' and top <= 10 else 5 if kind == 'shamol' else (0.2 if top <= 1 else 0.5 if top <= 3 else 1 if top <= 6 else 2)
+            hi_ = max(st_ * 2, st_ * math.ceil(top * 1.15 / st_))
+        Yb = lambda v: cy1 - (cy1 - cy0) * (v - lo_) / (hi_ - lo_)
+        v_ = lo_
+        while v_ <= hi_ + 1e-9:
+            c.move_to(cx0, Yb(v_)); c.line_to(cx1, Yb(v_)); c.set_source_rgba(*GREY, 0.6 if abs(v_) < 1e-9 else 0.18); c.set_line_width(1); c.stroke()
+            D.text((fmt_t(v_).replace('°', '') if kind == 'harorat' else f"{v_:g}".replace('.', ',')), cx0 - 10, Yb(v_) + 5, 14, GREY, False, 'r'); v_ += st_
+        for i, v in enumerate(ser):
+            xa = cx0 + i * bw + bw * 0.16; ww_ = bw * 0.68; yv, yz = Yb(v), Yb(max(lo_, 0))
+            if kind == 'harorat': col = LT[int(np.clip((v - tlo) / (thi - tlo) * 255, 0, 255))] / 255.0
+            elif kind == 'shamol': col = np.array(WCOL[int(np.clip(np.digitize(v, WB) - 1, 0, 8))]) / 255.0 * 0.8
+            else: col = np.array([0.03, 0.57, 0.70])
+            al_ = 1.0 if i <= kd else 0.22
+            D.rr(xa, min(yv, yz), ww_, max(2.0, abs(yz - yv)), 3); c.set_source_rgba(*col, al_); c.fill()
+            if i <= kd: c.set_source_rgba(*INK, 0.35); c.set_line_width(0.8); D.rr(xa, min(yv, yz), ww_, max(2.0, abs(yz - yv)), 3); c.stroke()
+            if ser2:
+                c.new_path(); c.arc(xa + ww_ / 2, Yb(ser2[i]), 4.5, 0, 6.283); c.set_source_rgba(0.85, 0.20, 0.18, al_); c.fill()
+            vti = run + dt.timedelta(hours=K[i]) + TZ
+            D.text(f"{vti:%H}", xa + ww_ / 2, cy1 + 20, 14, INK if i == kd else GREY, i == kd, 'c')
+        # day separators and full day names under the hours
+        for i in range(NK):
+            vti = run + dt.timedelta(hours=K[i]) + TZ
+            if i == 0 or vti.hour < 3:
+                xs_ = cx0 + i * bw
+                if i: c.move_to(xs_, cy0 - 6); c.line_to(xs_, cy1 + 44); c.set_source_rgba(*INK, 0.35); c.set_line_width(1.2); c.stroke()
+                j = i + 1
+                while j < NK and (run + dt.timedelta(hours=K[j]) + TZ).hour >= 3: j += 1
+                lab = f"{WD['uz'][vti.weekday()]}, {vti.day}-{MON['uz'][vti.month - 1]}"; span = (j - i) * bw
+                if D.width(lab, 16) > span - 10: lab = WD['uz'][vti.weekday()] if D.width(WD['uz'][vti.weekday()], 16) < span - 6 else ''
+                D.text(lab, xs_ + span / 2, cy1 + 44, 16, INK, True, 'c')
+        # the marker and the value of the shown step
+        xm = cx0 + (kd + 0.5) * bw; c.rectangle(xm - 1.5, cy0 - 4, 3, cy1 - cy0 + 8); c.set_source_rgb(*GOLD); c.fill()
+        vv = ser[kd]; pl = fmt_t(vv) if kind == 'harorat' else (f"{vv:.0f} m/s" + (f" · zarba {ser2[kd]:.0f}" if ser2 else '')) if kind == 'shamol' else f"{vv:.1f} mm".replace('.', ',')
+        pw = D.width(pl, 17) + 24; px_ = min(cx1 - pw, max(cx0, xm - pw / 2)); py_ = max(cy0 - 30, min(Yb(vv), Yb(max(lo_, 0)), Yb(ser2[kd]) if ser2 else 1e9) - 36); D.rr(px_, py_, pw, 28, 8); c.set_source_rgb(*GOLD); c.fill(); D.text(pl, px_ + pw / 2, py_ + 20, 17, INK, True, 'c')
+        if kind == 'shamol' and ser2: D.text('ustun — o‘rtacha shamol · nuqta — shamol zarbi', bx1 - 24, by0 + 30, 15, GREY, False, 'r')
         D.done(); im = cv2.cvtColor(bgra, cv2.COLOR_BGRA2RGB)
         if peek: cv2.imwrite(str(out.parent / f"{out.stem}_{t:05.1f}.jpg"), im[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90]); continue
         ff.stdin.write(im.tobytes())
