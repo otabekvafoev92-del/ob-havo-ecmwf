@@ -1,0 +1,82 @@
+{
+ "scenes": [
+  {
+   "id": "intro",
+   "kind": "intro",
+   "title_uz": "Yanvar · dekadalar bo‘yicha prognoz",
+   "title_ru": "Январь · прогноз по декадам",
+   "uz": "Yanvar oyida ob-havo qanday bo‘ladi? Modellar asosida yanvarning uch dekadasi bo‘yicha taxminiy prognoz. Harorat va yog‘ingarchilik ko‘p yillik me’yor bilan solishtiriladi. Strelkalar havo qayerdan kelishini ko‘rsatadi: yashil — nam havo, ko‘k — Sibir antisiklonidan keladigan sovuq havo.",
+   "ru": "Какой будет погода в январе? Ориентировочный прогноз по трём декадам января на основе моделей. Температура и осадки сравниваются с многолетней нормой. Стрелки показывают, откуда приходит воздух: зелёная — влажный воздух, синяя — холодный воздух сибирского антициклона."
+  },
+  {
+   "id": "d1_circ",
+   "kind": "anim",
+   "k": 1,
+   "title_uz": "1-dekada · havo qayerdan keladi",
+   "title_ru": "1-я декада · откуда приходит воздух",
+   "uz": "Birinchi dekada, birinchidan o‘ninchi yanvargacha. Sibir antisikloni markazida bosim ming qirq yetti gektopaskal atrofida. Bu odatdagidan kuchliroq. Uning chekkasi bo‘ylab O‘zbekistonga shimoli-sharqdan sovuq va quruq havo oqib keladi. Nam havo janubi-g‘arbdan, Eron tomonidan keladi — yog‘ingarchilik shu oqim bilan bog‘liq.",
+   "ru": "Первая декада, с первого по десятое января. В центре сибирского антициклона давление около 1047 гектопаскалей. Это сильнее обычного. По его периферии в Узбекистан с северо-востока затекает холодный сухой воздух. Влажный воздух приходит с юго-запада, со стороны Ирана; с этим потоком связаны осадки."
+  },
+  {
+   "id": "d1_uz",
+   "kind": "uz",
+   "k": 1,
+   "title_uz": "1-dekada · O‘zbekiston",
+   "title_ru": "1-я декада · Узбекистан",
+   "uz": "Harorat O‘zbekiston bo‘yicha me’yorga yaqin. Toshkentda kunduzi taxminan olti daraja iliq, kechasi ikki daraja sovuq. Yog‘ingarchilik me’yorga yaqin: me’yorning sakson foizi atrofida. ECMWF ansambli GEFSga qaraganda sovuqroq, shuning uchun ikkalasining o‘rtachasi olindi. Amerikaning CFS modeli esa boshqacha: harorat me’yordan sovuqroq, yog‘in me’yorning oltmish foizi atrofida. Prognoz ishonchliligi o‘rtacha.",
+   "ru": "Температура по Узбекистану около нормы. В Ташкенте днём около плюс 6 градусов, ночью минус 2 градуса. Осадки около нормы: примерно 80 процентов нормы. Ансамбль ECMWF холоднее, чем GEFS, поэтому взято среднее двух моделей. Американская модель CFS расходится: температура холоднее нормы, осадки примерно 60 процентов нормы. Надёжность прогноза средняя."
+  },
+  {
+   "id": "d2_circ",
+   "kind": "anim",
+   "k": 2,
+   "title_uz": "2-dekada · havo qayerdan keladi",
+   "title_ru": "2-я декада · откуда приходит воздух",
+   "uz": "Ikkinchi dekada, o‘n birinchidan yigirmanchi yanvargacha. Sibir antisikloni markazida bosim ming o‘ttiz sakkiz gektopaskal atrofida. Uning chekkasi bo‘ylab O‘zbekistonga sharqdan sovuq va quruq havo oqib keladi. Nam havo janubi-g‘arbdan, Iroq va Fors ko‘rfazi tomonidan keladi — yog‘ingarchilik shu oqim bilan bog‘liq.",
+   "ru": "Вторая декада, с одиннадцатого по двадцатое января. В центре сибирского антициклона давление около 1038 гектопаскалей. По его периферии в Узбекистан с востока затекает холодный сухой воздух. Влажный воздух приходит с юго-запада, со стороны Ирака и Персидского залива; с этим потоком связаны осадки."
+  },
+  {
+   "id": "d2_uz",
+   "kind": "uz",
+   "k": 2,
+   "title_uz": "2-dekada · O‘zbekiston",
+   "title_ru": "2-я декада · Узбекистан",
+   "uz": "Harorat O‘zbekiston bo‘yicha me’yordan iliqroq. Toshkentda kunduzi taxminan yetti daraja iliq, kechasi nol daraja. Yog‘ingarchilik me’yordan ancha ko‘p: me’yorning yuz sakson foizi atrofida. Eng ko‘p yog‘in Samarqandda kutiladi — taxminan yigirma olti millimetr. Amerikaning CFS modeli esa boshqacha: harorat me’yorga yaqin, yog‘in me’yorning yuz foizi atrofida. Prognoz ishonchliligi past.",
+   "ru": "Температура по Узбекистану теплее нормы. В Ташкенте днём около плюс 7 градусов, ночью 0 градусов. Осадки значительно больше нормы: примерно 180 процентов нормы. Больше всего осадков ожидается в Самарканде — около 26 миллиметров. Американская модель CFS расходится: температура около нормы, осадки примерно 100 процентов нормы. Надёжность прогноза низкая."
+  },
+  {
+   "id": "d3_circ",
+   "kind": "anim",
+   "k": 3,
+   "title_uz": "3-dekada · havo qayerdan keladi",
+   "title_ru": "3-я декада · откуда приходит воздух",
+   "uz": "Uchinchi dekada, yigirma birinchidan o‘ttiz birinchi yanvargacha. Sibir antisikloni markazida bosim ming qirq gektopaskal atrofida. Bu odatdagidan kuchliroq. Uning chekkasi bo‘ylab O‘zbekistonga sharqdan sovuq va quruq havo oqib keladi. Nam havo janubi-g‘arbdan, Eron tomonidan keladi — yog‘ingarchilik shu oqim bilan bog‘liq.",
+   "ru": "Третья декада, с двадцать первого по тридцать первое января. В центре сибирского антициклона давление около 1040 гектопаскалей. Это сильнее обычного. По его периферии в Узбекистан с востока затекает холодный сухой воздух. Влажный воздух приходит с юго-запада, со стороны Ирана; с этим потоком связаны осадки."
+  },
+  {
+   "id": "d3_uz",
+   "kind": "uz",
+   "k": 3,
+   "title_uz": "3-dekada · O‘zbekiston",
+   "title_ru": "3-я декада · Узбекистан",
+   "uz": "Harorat O‘zbekiston bo‘yicha me’yordan iliqroq. Toshkentda kunduzi taxminan sakkiz daraja iliq, kechasi nol daraja. Yog‘ingarchilik me’yorga yaqin: me’yorning yuz foizi atrofida. Eng ko‘p yog‘in Samarqandda kutiladi — taxminan yigirma bir millimetr. Amerikaning CFS modeli esa boshqacha: harorat me’yordan ancha iliq, yog‘in me’yorning yuz qirq foizi atrofida. Prognoz ishonchliligi past.",
+   "ru": "Температура по Узбекистану теплее нормы. В Ташкенте днём около плюс 8 градусов, ночью 0 градусов. Осадки около нормы: примерно 100 процентов нормы. Больше всего осадков ожидается в Самарканде — около 21 миллиметра. Американская модель CFS расходится: температура значительно теплее нормы, осадки примерно 140 процентов нормы. Надёжность прогноза низкая."
+  },
+  {
+   "id": "acc",
+   "kind": "acc",
+   "title_uz": "Yanvar · jami yog‘ingarchilik",
+   "title_ru": "Январь · сумма осадков",
+   "uz": "Butun oy bo‘yicha eng ko‘p yog‘in Samarqandda — taxminan ellik bir millimetr, bu me’yordan ko‘p. Eng kam yog‘in Nukus va Urganchda — olti–yetti millimetr. Tog‘ oldi hududlarida yog‘in ko‘proq: nam havo tog‘larga urilib yuqoriga ko‘tariladi, soviydi va yog‘in beradi.",
+   "ru": "За весь месяц больше всего осадков в Самарканде — около 51 миллиметра, это больше нормы. Меньше всего — в Нукусе и Ургенче: 6–7 миллиметров. В предгорьях осадков больше: влажный воздух натыкается на горы, поднимается, охлаждается и отдаёт влагу."
+  },
+  {
+   "id": "end",
+   "kind": "end",
+   "title_uz": "Yanvar · xulosa",
+   "title_ru": "Январь · итог",
+   "uz": "Xulosa. Yanvarning eng iliq davri — ikkinchi dekada, eng ko‘p yog‘in ikkinchi dekadada kutiladi. Uzoq muddatli prognoz taxminiy: ikkinchi va uchinchi dekada uchun ishonchlilik pastroq. Prognoz yangilanib boriladi.",
+   "ru": "Итог. Самый тёплый период января — вторая декада, больше всего осадков ожидается в второй декаде. Долгосрочный прогноз ориентировочный: для второй и третьей декады надёжность ниже. Прогноз будет обновляться."
+  }
+ ]
+}

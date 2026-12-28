@@ -1,0 +1,76 @@
+{
+ "scenes": [
+  {
+   "id": "intro",
+   "kind": "intro",
+   "title_uz": "El Niño va La Niña",
+   "title_ru": "Эль-Ниньо и Ла-Нинья",
+   "uz": "El Niño va La Niña — Tinch okeanining ekvator qismidagi suv haroratining tabiiy tebranishi. U bir necha yilda bir takrorlanadi va butun dunyo ob-havosiga ta’sir qiladi. Xaritada okean yuzasidagi suv haroratining me’yordan farqi: qizil — iliqroq, ko‘k — sovuqroq.",
+   "ru": "Эль-Ниньо и Ла-Нинья — естественные колебания температуры воды в экваториальной части Тихого океана. Они повторяются раз в несколько лет и влияют на погоду всей планеты. На карте — отклонение температуры поверхности океана от нормы: красное — теплее, синее — холоднее."
+  },
+  {
+   "id": "walker",
+   "kind": "walker",
+   "title_uz": "El Niño qanday paydo bo‘ladi",
+   "title_ru": "Как возникает Эль-Ниньо",
+   "uz": "Odatda passat shamollari sharqdan g‘arbga esadi va iliq suvni Indoneziya tomonga haydaydi. Shu yerda qalin bulutlar paydo bo‘lib, kuchli yomg‘ir yog‘adi. El Niño paytida passatlar susayadi, iliq suv sharqqa, Janubiy Amerika qirg‘oqlari tomon tarqaladi. Yomg‘irli bulutlar ham okeanning markaziy va sharqiy qismiga ko‘chadi.",
+   "ru": "Обычно пассаты дуют с востока на запад и сгоняют тёплую воду к Индонезии. Там образуются мощные облака и ливни. Во время Эль-Ниньо пассаты ослабевают, тёплая вода растекается на восток, к берегам Южной Америки. Дождевые облака тоже смещаются в центральную и восточную часть океана."
+  },
+  {
+   "id": "now",
+   "kind": "now",
+   "title_uz": "Hozirgi holat · kuchli El Niño",
+   "title_ru": "Сейчас · сильное Эль-Ниньо",
+   "uz": "Hozir kuchli El Niño davom etmoqda. AQSh Iqlim prognozi markazi ma’lumotiga ko‘ra, noyabrda Niño uch butun o‘ndan to‘rt hududining nisbiy indeksi plyus ikki butun o‘ndan uch darajaga yetdi. Okeanning sharqiy qismida suv me’yordan besh darajadan ham ko‘proq iliq. Kuchli yoki juda kuchli El Niño yanvar–mart oylarida saqlanishi ehtimoli sakson bir foizdan yuqori.",
+   "ru": "Сейчас продолжается сильное Эль-Ниньо. По данным Центра климатических прогнозов США, в ноябре относительный индекс района Ниньо-3.4 достиг плюс 2,3 градуса. В восточной части океана вода теплее нормы более чем на 5 градусов. Вероятность того, что сильное или очень сильное Эль-Ниньо сохранится в январе–марте, — более 81 процента."
+  },
+  {
+   "id": "chart",
+   "kind": "chart",
+   "title_uz": "Niño-3.4 · 1981-yildan buyon",
+   "title_ru": "Ниньо-3.4 · с 1981 года",
+   "uz": "Grafikda — Niño uch butun o‘ndan to‘rt hududida suv haroratining me’yordan farqi, har hafta, ming to‘qqiz yuz sakson birinchi yildan buyon. Avvalgi eng kuchli hodisa — ikki ming o‘n beshinchi–ikki ming o‘n oltinchi yillardagi El Niño. Haftalik ko‘rsatkich bo‘yicha hozirgi qiymat butun kuzatuv davridagi eng yuqori.",
+   "ru": "На графике — отклонение температуры воды от нормы в районе Ниньо-3.4, по неделям, с 1981 года. Самое сильное прежнее событие — Эль-Ниньо 2015–2016 годов. По недельному индексу нынешнее значение — самое высокое за весь период наблюдений."
+  },
+  {
+   "id": "nina",
+   "kind": "nina",
+   "title_uz": "La Niña · teskari holat",
+   "title_ru": "Ла-Нинья · обратная фаза",
+   "uz": "La Niña — buning aksi. Passatlar kuchayadi, okeanning sharqida chuqurdan sovuq suv ko‘tariladi. Xaritada ikki ming o‘ninchi yil dekabridagi kuchli La Niña. Prognozga ko‘ra, El Niño bahorda susayadi, yozda neytral holat kutiladi, kelasi yil kuziga kelib esa La Niña ehtimoli biroz yuqoriroq.",
+   "ru": "Ла-Нинья — обратная фаза. Пассаты усиливаются, на востоке океана к поверхности поднимается холодная вода из глубины. На карте — сильная Ла-Нинья в декабре 2010 года. По прогнозу, Эль-Ниньо ослабнет весной, летом ожидается нейтральная фаза, а к осени следующего года Ла-Нинья немного более вероятна."
+  },
+  {
+   "id": "asia",
+   "kind": "asia",
+   "title_uz": "O‘zbekistonga ta’siri",
+   "title_ru": "Влияние на Узбекистан",
+   "uz": "O‘zbekistonga ta’siri qanday? Ilmiy tadqiqotlarga ko‘ra, El Niño yillarida Markaziy va Janubi-g‘arbiy Osiyoda sovuq mavsum o‘rtacha namroq kechadi: janubi-g‘arbdan nam havo oqimlari kuchayadi. Ammo bu kafolat emas — har bir qish o‘ziga xos. Yanvar uchun modellar ham ikkinchi dekadada janubi-g‘arbdan nam havo va me’yordan ko‘p yog‘in ko‘rsatmoqda.",
+   "ru": "Как это влияет на Узбекистан? По научным исследованиям, в годы Эль-Ниньо холодный сезон в Центральной и Юго-Западной Азии в среднем более влажный: усиливаются влажные потоки с юго-запада. Но это не гарантия — каждая зима своя. Модели на январь тоже показывают во второй декаде влажный воздух с юго-запада и осадки больше нормы."
+  },
+  {
+   "id": "sh",
+   "kind": "sh",
+   "title_uz": "Sibir antisikloni",
+   "title_ru": "Сибирский антициклон",
+   "uz": "Endi Sibir antisikloni. Qishda uzun tunlar va qor bilan qoplangan yer havoni kuchli sovutadi. Sovuq havo og‘ir, u yer yuzasiga cho‘kadi va yuqori bosim markazi — antisiklon hosil bo‘ladi. Bu Shimoliy yarimshardagi eng kuchli bosim tizimi, u yanvarda avjiga chiqadi. Uning chekkasidan sovuq havo Qozog‘iston orqali O‘zbekistonga oqib keladi: osmon ochiq, kechalari qattiq sovuq, vodiylarda tuman.",
+   "ru": "Теперь сибирский антициклон. Зимой длинные ночи и заснеженная земля сильно выхолаживают воздух. Холодный воздух тяжёлый, он оседает у земли, и образуется область высокого давления — антициклон. Это самая мощная барическая система Северного полушария, пика она достигает в январе. С его периферии холодный воздух через Казахстан стекает в Узбекистан: небо ясное, ночью сильные морозы, в долинах туманы."
+  },
+  {
+   "id": "shjan",
+   "kind": "shjan",
+   "title_uz": "Sibir antisikloni · yanvarda",
+   "title_ru": "Сибирский антициклон · в январе",
+   "uz": "Modellarga ko‘ra, yanvarning birinchi dekadasida antisiklon markazida bosim ming qirq yetti gektopaskal atrofida bo‘ladi. Bu me’yordan besh gektopaskal yuqori. Ikkinchi dekadada u ming o‘ttiz sakkizgacha susayadi va janubi-g‘arbdan nam havo kirishiga yo‘l ochiladi. Uchinchi dekadada yana biroz kuchayib, ming qirqqa yetadi.",
+   "ru": "По моделям, в первой декаде января давление в центре антициклона будет около 1047 гектопаскалей. Это на 5 гектопаскалей выше нормы. Во второй декаде он ослабнет до 1038 и откроет путь влажному воздуху с юго-запада. В третьей декаде он снова немного усилится — до 1040."
+  },
+  {
+   "id": "end",
+   "kind": "end",
+   "title_uz": "Xulosa",
+   "title_ru": "Итог",
+   "uz": "Xulosa: Tinch okeanida kuchli El Niño, u bahorda susayishi kutiladi. Sibir antisikloni yanvar boshida kuchli, keyin susayadi. Prognozlarni Osmon kanalida kuzatib boring.",
+   "ru": "Итог: в Тихом океане сильное Эль-Ниньо, весной оно, по прогнозу, ослабнет. Сибирский антициклон в начале января сильный, затем ослабевает. Следите за прогнозами на канале Osmon."
+  }
+ ]
+}
