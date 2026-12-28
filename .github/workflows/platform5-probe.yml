@@ -5,4 +5,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q requests && python3 tools/platform/probe.py
+      - run: pip install -q requests && python3 tools/platform/probe2.py
