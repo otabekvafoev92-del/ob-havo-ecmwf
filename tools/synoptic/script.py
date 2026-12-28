@@ -20,6 +20,7 @@ def gacha(w): return w + ('qacha' if w.endswith('q') else 'kacha' if w.endswith(
 
 def deg_uz(t): r = round(t); return 'nol daraja' if r == 0 else f"{son(r)} daraja {'sovuq' if r < 0 else 'iliq'}"
 def to_uz(t): r = round(t); return 'nol darajagacha' if r == 0 else f"{'minus ' if r < 0 else ''}{son(r)} darajagacha"
+def deg_ru_g(t): r = round(t); return '0 градусов' if r == 0 else f"{'минус ' if r < 0 else 'плюс '}{abs(r)} {'градуса' if abs(r) % 10 == 1 and abs(r) % 100 != 11 else 'градусов'}"   # after «до», «от»
 def deg_ru(t): r = round(t); return '0 градусов' if r == 0 else f"{'минус ' if r < 0 else 'плюс '}{abs(r)} {'градус' if abs(r) % 10 == 1 and abs(r) % 100 != 11 else 'градуса' if 2 <= abs(r) % 10 <= 4 and not 12 <= abs(r) % 100 <= 14 else 'градусов'}"
 WD_UZ = ['dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba', 'yakshanba']
 WD_RU = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье']
@@ -94,17 +95,25 @@ def main():
     if hi_near: lu.append('Antisiklon ichida havo pastga tushadi va bulutlar tarqaladi: kunduzi quyoshli, kechalari esa sovuq bo‘ladi.'); lr.append('Внутри антициклона воздух опускается и облака рассеиваются: днём солнечно, а ночи холодные.')
     elif lo_near: lu.append('Siklon atrofida havo ko‘tariladi: bulutlar quyuqlashadi, yog‘ingarchilik ehtimoli ortadi.'); lr.append('Вокруг циклона воздух поднимается: облачность уплотняется, растёт вероятность осадков.')
     if lu: S.append(dict(id='eurasia', kind='msl', uz=' '.join(lu), ru=' '.join(lr), title_uz='Bosim tizimlari · dengiz sathida', title_ru='Барические системы · у поверхности'))
-    # 3 · the air masses at 850 hPa and why the temperature changes
-    t8 = F['t850_uz']; st = F['steps']; kmin = t8.index(min(t8)); kmax = t8.index(max(t8)); adv = F.get('adv_uz', [])
-    cd, wd = D(st[kmin]), D(st[kmax]); fo = octant(F['cold850']['from_deg'])
-    a3 = sum(adv[:12]) / max(1, len(adv[:12])) if adv else 0
-    why_uz = 'Janubi-g‘arbdan iliqroq havo kirib kelmoqda — bu iliq adveksiya.' if a3 > 0.5 else 'Shimoldan sovuq havo oqimi kuchaymoqda — bu sovuq adveksiya.' if a3 < -0.5 else 'Havo massasi deyarli almashmaydi.'
-    why_ru = 'С юго-запада поступает более тёплый воздух — это тёплая адвекция.' if a3 > 0.5 else 'С севера усиливается приток холода — это холодная адвекция.' if a3 < -0.5 else 'Воздушная масса почти не меняется.'
-    uz3 = f"Bir yarim kilometr balandlikda, sakkiz yuz ellik gektopaskal sathida, O‘zbekiston ustidagi havo {WD_UZ[wd.weekday()]} kuni {to_uz(t8[kmax])} isiydi. {why_uz}"
-    ru3 = f"На высоте около полутора километров, на уровне 850 гектопаскалей, воздух над Узбекистаном прогреется {WD_RU_ACC[wd.weekday()]} до {deg_ru(t8[kmax])}. {why_ru}"
-    if abs(t8[kmax] - t8[kmin]) >= 3 and kmin > kmax:
-        uz3 += f" {WD_UZ[cd.weekday()].capitalize()} kuni esa {FROM_UZ[fo]} sovuqroq havo keladi, harorat {to_uz(t8[kmin])} pasayadi."
-        ru3 += f" {WD_RU_ACC[cd.weekday()].capitalize()} {FROM_RU[fo]} придёт более холодный воздух — до {deg_ru(t8[kmin])}."
+    # 3 · the air masses at 850 hPa over the 7 days, and why the temperature changes (the direction from the analysed advection)
+    t8 = F['t850_uz']; st = F['steps']
+    hB = (dt.datetime.combine(d0, dt.time()) + dt.timedelta(days=7) - (run + TZ)).total_seconds() / 3600
+    ix = [i for i, x in enumerate(st) if x <= hB]; kmax = max(ix, key=lambda i: t8[i]); kmin = min(ix, key=lambda i: t8[i])
+    dU = lambda i: 'bugun' if D(st[i]).date() == d0 else f"{WD_UZ[D(st[i]).weekday()]} kuni"; dR = lambda i: 'сегодня' if D(st[i]).date() == d0 else WD_RU_ACC[D(st[i]).weekday()]
+    WF = F.get('wind850_from') or []; wf = octant(WF[kmax]) if len(WF) > kmax and WF[kmax] is not None else None; cf = octant(WF[kmin]) if len(WF) > kmin and WF[kmin] is not None else None
+    pre_uz = 'Bir yarim kilometr balandlikda, sakkiz yuz ellik gektopaskal sathida, O‘zbekiston ustidagi havo'; pre_ru = 'На высоте около полутора километров, на уровне 850 гектопаскалей, воздух над Узбекистаном'
+    if t8[kmax] - t8[0] >= 1.5:
+        uz3 = f"{pre_uz} {dU(kmax)} {to_uz(t8[kmax])} isiydi: {FROM_UZ[wf] + ' ' if wf is not None else ''}iliqroq havo kirib keladi — bu iliq adveksiya."
+        ru3 = f"{pre_ru} {dR(kmax)} прогреется до {deg_ru_g(t8[kmax])}: {FROM_RU[wf] + ' ' if wf is not None else ''}поступает более тёплый воздух — это тёплая адвекция."
+        if kmin > kmax and t8[kmax] - t8[kmin] >= 3:
+            uz3 += f" Keyin, {dU(kmin)}, {FROM_UZ[cf] + ' ' if cf is not None else ''}sovuqroq havo keladi va harorat {to_uz(t8[kmin])} pasayadi — sovuq adveksiya."
+            ru3 += f" Затем, {dR(kmin)}, {FROM_RU[cf] + ' ' if cf is not None else ''}придёт более холодный воздух — до {deg_ru_g(t8[kmin])}: холодная адвекция."
+    elif t8[0] - t8[kmin] >= 1.5:
+        uz3 = f"{pre_uz} {dU(kmin)} {to_uz(t8[kmin])} soviydi: {FROM_UZ[cf] + ' ' if cf is not None else ''}sovuq havo oqimi kuchayadi — bu sovuq adveksiya."
+        ru3 = f"{pre_ru} {dR(kmin)} охладится до {deg_ru_g(t8[kmin])}: {FROM_RU[cf] + ' ' if cf is not None else ''}усиливается приток холода — это холодная адвекция."
+    else:
+        uz3 = f"{pre_uz} hafta davomida deyarli o‘zgarmaydi: harorat {deg_uz(t8[0])} atrofida. Yangi havo massasi kirib kelmaydi."
+        ru3 = f"{pre_ru} в течение недели почти не меняется: около {deg_ru(t8[0])}. Новая воздушная масса не поступает."
     S.append(dict(id='air', kind='t850', uz=uz3, ru=ru3, title_uz='Havo massalari · 850 gPa', title_ru='Воздушные массы · 850 гПа'))
     # 4 · the upper air: 500 hPa and the jet
     wv = F['z500_wave_ca']; mean_w = sum(wv) / len(wv)
@@ -143,7 +152,7 @@ def main():
             r6.append(f"{WD_RU_ACC[dd.weekday()].capitalize()} {'снег' if snow else 'дождь'} возможен в {', '.join(RU_LOC[p['place']] for p in pl)}, до {round(max(p['mm'] for p in pl))} миллиметров")
         uz6 = 'Yog‘ingarchilik: ' + '. '.join(u6) + '.'; ru6 = 'Осадки: ' + '. '.join(r6) + '.'
         pcs = [p['pc'] for x in pr for p in x['places'] if p['pc'] is not None]
-        if pcs: uz6 += f" Ansambl bo‘yicha ehtimol {son(max(pcs))} foizgacha."; ru6 += f" Вероятность по ансамблю — до {max(pcs)} процентов."
+        if pcs: uz6 += f" Ansambl bo‘yicha ehtimol {son(max(pcs))} foizgacha."; ru6 += f" Вероятность по ансамблю — до {max(pcs)} %."
     else:
         uz6 = 'Hafta davomida O‘zbekistonda sezilarli yog‘ingarchilik kutilmaydi: antisiklon havoni quruq ushlab turadi.' if hi_near else 'Hafta davomida O‘zbekistonda sezilarli yog‘ingarchilik kutilmaydi.'
         ru6 = 'Существенных осадков в Узбекистане на неделе не ожидается: антициклон держит воздух сухим.' if hi_near else 'Существенных осадков в Узбекистане на неделе не ожидается.'
@@ -152,9 +161,10 @@ def main():
     cl = [x for x in W.get('cloud', []) if x['uz'] is not None]
     if cl:
         clear = [day(x['day']) for x in cl if x['uz'] < 30]; over = [day(x['day']) for x in cl if x['uz'] >= 70]
-        uz7 = 'Bulutlilik: ' + (f"{', '.join(WD_UZ[c_.weekday()] for c_ in clear[:3])} kunlari osmon asosan ochiq" if clear else 'ochiq kunlar kam')
+        kn = lambda L_: 'kuni' if len(L_) == 1 else 'kunlari'
+        uz7 = 'Bulutlilik: ' + (f"{', '.join(WD_UZ[c_.weekday()] for c_ in clear[:3])} {kn(clear[:3])} osmon asosan ochiq" if clear else 'ochiq kunlar kam')
         ru7 = 'Облачность: ' + (f"{', '.join(WD_RU[c_.weekday()] for c_ in clear[:3])} — в основном ясно" if clear else 'ясных дней мало')
-        if over: uz7 += f", {', '.join(WD_UZ[c_.weekday()] for c_ in over[:3])} kunlari esa bulutli."; ru7 += f"; {', '.join(WD_RU[c_.weekday()] for c_ in over[:3])} — облачно."
+        if over: uz7 += f", {', '.join(WD_UZ[c_.weekday()] for c_ in over[:3])} {kn(over[:3])} esa bulutli."; ru7 += f"; {', '.join(WD_RU[c_.weekday()] for c_ in over[:3])} — облачно."
         else: uz7 += '.'; ru7 += '.'
         S.append(dict(id='uz_c', kind='uz_c', uz=uz7, ru=ru7, title_uz='O‘zbekiston · bulutlilik', title_ru='Узбекистан · облачность'))
     # 8 · the models: agreement (not a probability), the ensemble range, the change since yesterday
@@ -162,11 +172,11 @@ def main():
     ag = F.get('agreement_tashkent', []); good = [a_ for a_ in ag if a_['spread'] <= 2]; bad = [a_ for a_ in ag if a_['spread'] > 3]
     uz8 = 'ECMWF IFS, AIFS va GFS modellari Toshkent uchun kunduzgi haroratda ' + ('hafta boshida bir-biriga yaqin.' if len(good) >= 3 else 'sezilarli farq qiladi.')
     ru8 = 'Модели ECMWF IFS, AIFS и GFS по дневной температуре в Ташкенте ' + ('в начале недели близки друг к другу.' if len(good) >= 3 else 'заметно расходятся.')
-    if bad: bd = day(bad[0]['day']); uz8 += f" {WD_UZ[bd.weekday()].capitalize()} kunidan farq {son(bad[0]['spread'])} darajagacha ortadi."; ru8 += f" С {bd.day} {MON_RU[bd.month - 1]} расхождение растёт до {round(bad[0]['spread'])} {GR(round(bad[0]['spread']))}."
+    if bad: bd = day(bad[0]['day']); uz8 += f" {WD_UZ[bd.weekday()].capitalize()} kunidan farq {son(bad[0]['spread'])} darajagacha ortadi."; ru8 += f" С {bd.day} {MON_RU[bd.month - 1]} расхождение растёт до {round(bad[0]['spread'])} {'градуса' if round(bad[0]['spread']) % 10 == 1 and round(bad[0]['spread']) % 100 != 11 else 'градусов'}."
     if tke and days[-1] in tke:
         q = tke[days[-1]]['hi']; ld = day(days[-1])
         uz8 += f" Ellik variantli ansambl bo‘yicha {WD_UZ[ld.weekday()]} kuni Toshkentda kunduzgi harorat {deg_uz(q[0])}dan {gacha(deg_uz(q[2]))} bo‘lishi mumkin: noaniqlik ortib boradi."
-        ru8 += f" По ансамблю из 50 вариантов {WD_RU_ACC[ld.weekday()]} днём в Ташкенте от {deg_ru(q[0])} до {deg_ru(q[2])}: неопределённость растёт."
+        ru8 += f" По ансамблю из 50 вариантов {WD_RU_ACC[ld.weekday()]} днём в Ташкенте от {deg_ru_g(q[0])} до {deg_ru_g(q[2])}: неопределённость растёт."
     ch = [c for c in F.get('change_tashkent', []) if abs(c['d']) >= 2]
     if ch:
         c = max(ch, key=lambda c: abs(c['d'])); cdd = day(c['day'])

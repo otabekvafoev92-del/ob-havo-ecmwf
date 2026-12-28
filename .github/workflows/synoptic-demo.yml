@@ -191,5 +191,5 @@ jobs:
         continue-on-error: true
         with: {name: voice, path: /tmp/pub/voice}
       - run: |
-          cd /tmp/pub && rm -f voice/*.mp3 && ls -la && git init -q && git checkout -q -b synoptic-out && git add -A
+          cd /tmp/pub && rm -f voice/*.mp3 && for f in *.mp4; do [ $(stat -c%s "$f") -gt 95000000 ] && (sudo apt-get -qq install -y ffmpeg >/dev/null; ffmpeg -y -loglevel error -i "$f" -c:v libx264 -preset veryfast -crf 27 -c:a copy -movflags +faststart "s_$f" && mv "s_$f" "$f"); done; ls -la && git init -q && git checkout -q -b synoptic-out && git add -A
           git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "synoptic film $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} synoptic-out

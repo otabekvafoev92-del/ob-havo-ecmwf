@@ -9,5 +9,5 @@ while True:
     if prev is not None: d.append(float(np.mean(np.abs(g - prev))))
     prev = g
 d = np.array(d); J = [(round((i + 1) / fps, 2), round(v, 2)) for i, v in enumerate(d) if v > max(3.0 * np.median(d[max(0, i - 8):i + 9]), 1.5)]
-print(f'frames {len(d) + 1} · median change {np.median(d):.2f} · max {d.max():.2f} · jumps {len(J)} {J[:20]}')
+print(f'frames {len(d) + 1} · median change {np.median(d):.2f} · max {d.max():.2f} · jumps {len(J)} {[(a, float(b)) for a, b in J[:60]]}')
 sys.exit(1 if J else 0)

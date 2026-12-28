@@ -221,7 +221,7 @@ def render(d, lang, out, frames, P, peek=False):
     ff = None
     if not peek:
         ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{FW}x{FH}', '-r', str(FPS), '-i', '-',
-            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-g', '60', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-g', '60', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
             '-movflags', '+faststart', str(out.with_suffix('.tmp.mp4'))], stdin=subprocess.PIPE)
     import contourpy, time as _t; T0 = _t.time(); MAPK = None; MAPV = None
     for fi in frames:
@@ -255,7 +255,8 @@ def render(d, lang, out, frames, P, peek=False):
         ivi, iva = None, 0.0
         if 'tp' in L and IVF:   # one 24-h interval at a time; between two intervals the layer dips to the ground (no blending of totals)
             j = L['tp'][1]; u = min(0.99999, max(0.0, (t - sc[j]['t0']) / sc[j]['secs'])) * len(IVF); ivi = int(u); v = u - ivi
-            iva = (ramp(v, 0.0, 0.07) if ivi > 0 else 1.0) * (1 - ramp(v, 0.93, 1.0) if ivi < len(IVF) - 1 else 1.0)
+            dp = min(0.17, 0.55 / max(0.1, sc[j]['secs'] / len(IVF)))   # ≈0.55 s out, 0.55 s in
+            iva = (ramp(v, 0.0, dp) if ivi > 0 else 1.0) * (1 - ramp(v, 1 - dp, 1.0) if ivi < len(IVF) - 1 else 1.0)
             tp, fr = IVF[ivi]; pr = lay(tp); ph = lay(fr); ib = np.digitize(pr, PB) - 1; m = ib >= 0; ib = np.clip(ib, 0, 7)
             kind = np.where(ph >= 0.7, 2, np.where(ph >= 0.3, 1, 0)); pal = np.stack([np.array(RAIN, np.float32), np.array(MIX, np.float32), np.array(SNOW, np.float32)])
             a = (0.80 * L['tp'][0] * iva * (m & ok))[..., None]; img = img * (1 - a) + pal[kind, ib] * a
@@ -412,7 +413,7 @@ def render(d, lang, out, frames, P, peek=False):
             lbox(L['tcc'][0], f_)
         # ---- the models chart and the summary card (they read the same days as the timeline) ----
         if s['kind'] == 'models':
-            a2 = ramp(t, s['t0'] + 0.3, s['t0'] + 1.0) * (1 - ramp(t, s['t1'] - 0.6, s['t1']))
+            a2 = ramp(t, s['t0'] + 0.2, s['t0'] + 1.6) * (1 - ramp(t, s['t1'] - 1.4, s['t1']))
             if a2 > 0.01:
                 c.push_group(); x0, y0, w, hh = 120, 220, FW - 240, 700; rr(x0, y0, w, hh, 20); c.set_source_rgba(1, 1, 1, .97); c.fill()
                 text(X['tk'], x0 + 40, y0 + 54, 28, INK)
@@ -447,7 +448,7 @@ def render(d, lang, out, frames, P, peek=False):
                 text(f"ECMWF IFS / AIFS {run:%d.%m %H} UTC · GFS {F['runs'].get('GFS', '')[5:16].replace('T', ' ')} UTC · ENS {F.get('ens', {}).get('members', 0)}", x0 + 40, y0 + hh - 26, 17, GREY, False)
                 c.pop_group_to_source(); c.paint_with_alpha(a2)
         if s['kind'] == 'end':
-            a2 = ramp(t, s['t0'] + 0.3, s['t0'] + 1.0)
+            a2 = ramp(t, s['t0'] + 0.2, s['t0'] + 1.6)
             c.push_group(); x0, y0, w, hh = 240, 240, FW - 480, 600; rr(x0, y0, w, hh, 22); c.set_source_rgba(1, 1, 1, .97); c.fill(); rr(x0, y0, 10, hh, 5); c.set_source_rgb(*GOLD); c.fill()
             words = s['text'].split(' '); line = ''; yy = y0 + 80
             for wd_ in words:
