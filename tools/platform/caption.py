@@ -57,7 +57,7 @@ def main():
         U.append('<blockquote>Eng kuchli o‘rtacha shamol: ' + ', '.join(f"{nm} — {x:.0f} m/s" for nm, x in top) + '</blockquote>'); R.append('<blockquote>Самый сильный средний ветер: ' + ', '.join(f"{RUN_RU[nm]} — {x:.0f} м/с" for nm, x in top) + '</blockquote>')
         if g is not None:
             gm = {nm: max(pt(g[SI[s]], lo_, la_) for s in win) for nm, lo_, la_ in CENTRES}; gt = max(gm.items(), key=lambda kv: kv[1])
-            U.append(f"Shamol zarbi {gt[0]}da {gt[1]:.0f} m/s gacha."); R.append(f"Порывы в {RUN_RU[gt[0]]} до {gt[1]:.0f} м/с.")
+            U.append(f"Shamol zarbi {gt[1]:.0f} m/s gacha ({gt[0]})."); R.append(f"Порывы до {gt[1]:.0f} м/с ({RUN_RU[gt[0]]}).")
     U += ['', src_uz, f"<i>{NOTE_UZ}</i>", '', '📣 @osmon_obhavo']; R += ['', src_ru, f"<i>{NOTE_RU}</i>", '', '📣 @osmon_obhavo']
     out = dict(uz='\n'.join(U), ru='\n'.join(R)); L = {k: len(re.sub('<[^>]+>', '', v)) for k, v in out.items()}; out['length'] = L
     json.dump(out, open(pathlib.Path(sys.argv[2]).with_suffix('.caption.json'), 'w'), ensure_ascii=False, indent=1); print(out['uz']); print(out['ru']); print(L)
