@@ -1,0 +1,23 @@
+{
+ "gefs_run": "2026-12-27T00:00:00",
+ "missing": {
+  "t2": 0,
+  "msl": 0,
+  "z500": 0,
+  "u850": 0,
+  "v850": 0,
+  "u700": 0,
+  "v700": 0,
+  "t700": 0,
+  "r700": 0,
+  "t850": 0,
+  "tp": 0
+ },
+ "normals": {
+  "tmax": "https://downloads.psl.noaa.gov/Datasets/cpc_global_temp/tmax.day.ltm.1991-2020.nc",
+  "tmin": "https://downloads.psl.noaa.gov/Datasets/cpc_global_temp/tmin.day.ltm.1991-2020.nc",
+  "pr": "https://downloads.psl.noaa.gov/Datasets/cpc_global_precip/precip.day.ltm.1991-2020.nc",
+  "slp": "https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis.derived/surface/slp.mon.ltm.1991-2020.nc",
+  "z500": "https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis.derived/pressure/hgt.mon.ltm.1991-2020.nc"
+ }
+}
