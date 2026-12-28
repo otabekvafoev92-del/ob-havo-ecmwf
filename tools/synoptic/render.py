@@ -283,8 +283,8 @@ def main():
                     if v % 10 == 0: text(f"{v}", lx + i * 30 + 15, ly + 36, 15, INK, False, 'c')
             elif k in ('msl', 'globe'):
                 text(T['legend_msl'], FW - 34, FH - 64, 18, INK, True, 'r')
-                text('H', FW - 34 - 300, FH - 64, 22, (0.10, 0.36, 0.80)); text(T['hi'], FW - 34 - 276, FH - 64, 16, GREY, False)
-                text('L', FW - 34 - 160, FH - 64, 22, (0.84, 0.16, 0.16)); text(T['lo'], FW - 34 - 138, FH - 64, 16, GREY, False)
+                text(T['lo'], FW - 34, FH - 92, 16, GREY, False, 'r'); text('L', FW - 34 - 150, FH - 92, 22, (0.84, 0.16, 0.16), True, 'r')   # one row each: no overlap
+                text(T['hi'], FW - 34 - 190, FH - 92, 16, GREY, False, 'r'); text('H', FW - 34 - 340, FH - 92, 22, (0.10, 0.36, 0.80), True, 'r')
         if k == 'vortex' and A_ > 0 and 'vortex' in F:
             u60 = F['vortex']['u60_10hpa']; x0, y0, w, hh = FW - 34 - 700, FH - 420, 700, 300
             c.push_group(); rr(x0, y0, w, hh, 16); c.set_source_rgba(1, 1, 1, .95); c.fill(); text(T['vortex'], x0 + 24, y0 + 38, 18, INK)

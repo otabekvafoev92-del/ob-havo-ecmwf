@@ -124,7 +124,12 @@ def main():
     T = keep
     T.sort(key=lambda t: (t['near_uz'], -abs(t['p0'] - 1013)))
     F['systems'] = T
-    rel = [t for t in T if t['near_uz'] < 1800]
+    rel = []
+    for t in T:   # the same system split in two tracks is described once
+        if t['near_uz'] >= 1800: continue
+        mlat = np.mean([p['lat'] for p in t['pts']]); mlon = np.mean([p['lon'] for p in t['pts']])
+        if any(r['kind'] == t['kind'] and km(mlat, mlon, np.mean([p['lat'] for p in r['pts']]), np.mean([p['lon'] for p in r['pts']])) < 900 for r in rel): continue
+        rel.append(t)
     F['systems_uz'] = rel[:4]
     # ---- air masses over Uzbekistan ----
     t850 = uz_box(I['t850']); adv = advection(I['t850'], I['u850'], I['v850']); u8, v8 = uz_box(I['u850']), uz_box(I['v850'])

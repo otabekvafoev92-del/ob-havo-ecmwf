@@ -15,6 +15,9 @@ def son(n):
     t, o = divmod(n, 10)
     if t or o or not out: out.append(((TENS2[t] + ' ') if t else '') + (ONES[o] if o or not t else ''))
     return ' '.join(x.strip() for x in out if x.strip())
+def gacha(w): return w + ('qacha' if w.endswith('q') else 'kacha' if w.endswith('k') else 'gacha')   # sovuq → sovuqqacha, daraja → darajagacha
+
+
 def deg_uz(t): r = round(t); return 'nol daraja' if r == 0 else f"{son(r)} daraja {'sovuq' if r < 0 else 'iliq'}"
 def to_uz(t): r = round(t); return 'nol darajagacha' if r == 0 else f"{'minus ' if r < 0 else ''}{son(r)} darajagacha"
 def deg_ru(t): r = round(t); return '0 градусов' if r == 0 else f"{'минус ' if r < 0 else 'плюс '}{abs(r)} {'градус' if abs(r) % 10 == 1 and abs(r) % 100 != 11 else 'градуса' if 2 <= abs(r) % 10 <= 4 and not 12 <= abs(r) % 100 <= 14 else 'градусов'}"
@@ -99,7 +102,7 @@ def main():
     uz4 = ('Besh kilometr balandlikda Markaziy Osiyo ustida ' + ('balandlik tizmasi ustunlik qiladi: bu havoning nisbatan quruq va barqaror bo‘lishini anglatadi.' if mean_w > 3 else 'chuqurlik — sovuq havo botig‘i ustunlik qiladi.' if mean_w < -3 else 'havo oqimi asosan g‘arbdan sharqqa yo‘nalgan.'))
     ru4 = ('На высоте пяти километров над Центральной Азией ' + ('преобладает высотный гребень: это более сухая и устойчивая погода.' if mean_w > 3 else 'преобладает высотная ложбина с холодным воздухом.' if mean_w < -3 else 'поток в основном направлен с запада на восток.'))
     if jm:
-        jd = D(jm['step']); uz4 += f" Struyali oqim {WD_UZ[jd.weekday()]} kuni sekundiga {son(jm['max'])} metrgacha kuchayadi."; ru4 += f" Струйное течение {WD_RU_ACC[jd.weekday()]} усилится до {round(jm['max'])} метров в секунду."
+        jd = D(jm['step']); uz4 += f" Reaktiv oqim {WD_UZ[jd.weekday()]} kuni sekundiga {son(jm['max'])} metrgacha kuchayadi."; ru4 += f" Струйное течение {WD_RU_ACC[jd.weekday()]} усилится до {round(jm['max'])} метров в секунду."
     if blk >= 0.3: uz4 += ' Ural va G‘arbiy Sibir sektorida atmosfera blokirovkasi belgilari bor.'; ru4 += ' В секторе Урала и Западной Сибири есть признаки атмосферного блокирования.'
     S.append(dict(id='upper', kind='jet', uz=uz4, ru=ru4, title_uz='Yuqori qatlamlar · 500 va 250 gPa', title_ru='Верхние слои · 500 и 250 гПа'))
     # 5 · the polar vortex — only when it changes much
@@ -132,7 +135,21 @@ def main():
             w0 = wet[0]; wdd = day(w0['day']); pl = w0['places'][:3]
             uz6 += f" Yog‘ingarchilik ehtimoli {WD_UZ[wdd.weekday()]} kuni {', '.join(p + 'da' for p in pl)} yuqori."; ru6 += f" {WD_RU_ACC[wdd.weekday()].capitalize()} высока вероятность осадков: {', '.join(pl)}."
         else: uz6 += ' Hafta davomida sezilarli yog‘ingarchilik kutilmaydi.'; ru6 += ' Существенных осадков в течение недели не ожидается.'
-    S.append(dict(id='uz', kind='uz', uz=uz6, ru=ru6, title_uz='O‘zbekiston · 7 kun', title_ru='Узбекистан · 7 дней'))
+    # the days in Tashkent, then the west and the south (every number from the ensemble median or, where it has no day, the IFS run)
+    def hl_c(c, dd):
+        e = E.get(c, {}); i = F['centres'].get(c, {}).get('IFS', {})
+        if dd in e and ok(e[dd]['hi'][1]) and ok(e[dd]['lo'][1]): return e[dd]['hi'][1], e[dd]['lo'][1]
+        return (i[dd]['hi'], i[dd]['lo']) if dd in i else (None, None)
+    seq = [(day(dd), hl_c('Toshkent', dd)[0]) for dd in days[1:]]
+    seq = [(d_, h) for d_, h in seq if h is not None]
+    if seq:
+        uz6 += ' Toshkentda kunduzgi harorat: ' + ', '.join(f"{WD_UZ[d_.weekday()]} {deg_uz(h)}" for d_, h in seq) + '.'
+        ru6 += ' Днём в Ташкенте: ' + ', '.join(f"{WD_RU_ACC[d_.weekday()]} {deg_ru(h)}" for d_, h in seq) + '.'
+    west = [hl_c(c, dd)[1] for c in ('Nukus', 'Urganch') for dd in days if hl_c(c, dd)[1] is not None]
+    south = [hl_c(c, dd)[0] for c in ('Termiz', 'Qarshi') for dd in days if hl_c(c, dd)[0] is not None]
+    if west: uz6 += f" G‘arbda, Nukus va Urganchda, kechalari harorat {gacha(deg_uz(min(west)))} pasayadi."; ru6 += f" На западе, в Нукусе и Ургенче, ночью до {deg_ru(min(west))}."
+    if south: uz6 += f" Janubda, Termiz va Qarshida, kunduzi {gacha(deg_uz(max(south)))} isiydi."; ru6 += f" На юге, в Термезе и Карши, днём до {deg_ru(max(south))}."
+    S.append(dict(id='uz', kind='uz', uz=uz6, ru=ru6, title_uz='O‘zbekiston · hafta', title_ru='Узбекистан · неделя'))
     # 7 · the models: agreement (not a probability), the ensemble range, the change since yesterday
     ag = F.get('agreement_tashkent', []); good = [a for a in ag if a['spread'] <= 2]; bad = [a for a in ag if a['spread'] > 3]
     uz7 = 'ECMWF IFS, AIFS va GFS modellari Toshkent uchun kunduzgi haroratda ' + ('hafta boshida bir-biriga yaqin.' if len(good) >= 3 else 'sezilarli farq qiladi.')

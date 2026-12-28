@@ -41,6 +41,7 @@ def to_equi(M, z, x0, y0, lon0, lon1, lat0, lat1, W, H):
 def colour(H, water, dpx_m):
     """a light TV palette: lowlands sand-green, uplands warm grey-brown, high mountains pale with snow; the water light blue"""
     st = [(-500, (214, 222, 196)), (0, (226, 228, 204)), (300, (232, 226, 196)), (800, (222, 208, 172)), (1600, (200, 182, 150)), (2800, (180, 166, 148)), (4000, (232, 232, 234)), (6000, (250, 250, 252))]
+    H = np.where(np.isfinite(H) & (H > -450), H, 0.0)   # no-data cells (e.g. the dried Aral bed in old tiles) → sea level, never black
     out = np.zeros(H.shape + (3,), np.float32)
     for (a, ca), (b, cb) in zip(st, st[1:]):
         m = (H >= a) & (H < b); f = ((H - a) / (b - a))[m][:, None]; out[m] = np.array(ca) * (1 - f) + np.array(cb) * f
