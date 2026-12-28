@@ -1,0 +1,6 @@
+{
+ "sst_now.npz": "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr/202612/oisst-avhrr-v02r01.20261226_preliminary.nc",
+ "sst_nina.npz": "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr/201012/oisst-avhrr-v02r01.20101215.nc",
+ "oni.json": "https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt",
+ "weekly.json": "https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for"
+}
