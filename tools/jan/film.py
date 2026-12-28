@@ -18,14 +18,14 @@ TEAL = (0.05, 0.62, 0.52)
 V = dict(globe=(40.0, 30.0, 380), ca=(66.0, 43.0, 1250), ca2=(67.0, 43.0, 1290), uz=(70.6, 41.2, 3300), acc=(66.2, 41.2, 3000))
 X_ = {'uz': dict(show='Yanvar prognozi', dec=['1–10-yanvar', '11–20-yanvar', '21–31-yanvar'], date=lambda d: f"{d.day}-yanvar", tk='Toshkent', day='kunduzi', night='kechasi',
                  pr='Yog‘in', temp='Harorat', conf='Ishonchlilik', norm='me’yorning', vs='me’yordan', models='Modellar', rain='Yomg‘ir', snow='Qor',
-                 lp='Yog‘ingarchilik, mm/kun (qor — taxminan, 2 m harorat bo‘yicha)', iso='Izobarlar har 4 gPa', moist='Nam havo (700 gPa)', cold='Sovuq havo', wind='Boshqa oqimlar',
+                 lp='Yog‘ingarchilik, mm/kun (qor — taxminan, 2 m harorat bo‘yicha)', iso='Izobarlar har 4 gPa', moist='Nam havo oqimi', cold='Sovuq havo (Sibir antisikloni)', wind='Boshqa oqimlar', dsum='Dekada davomidagi yog‘in, mm', part='zarrachalar — 700 gPa shamoli',
                  ta='Harorat me’yordan farqi, °C', daily='O‘zbekiston bo‘yicha kunlik yog‘in, mm', chart='Toshkent · kunduzgi va tungi harorat, °C · yog‘in, mm',
                  nhi='me’yor (kunduzi)', nlo='me’yor (kechasi)', ehi='prognoz (kunduzi)', elo='prognoz (kechasi)', epr='yog‘in, mm', acc='Jami yog‘in, mm', upto='1-yanvardan',
                  src='Ma’lumotlar: NOAA GEFS (35 kun), ECMWF ansambli, NOAA CFSv2 · me’yor 1991–2020: NOAA CPC', note='Taxminiy uzoq muddatli prognoz — modellar asosida.',
                  smooth='kunlar orasidagi kadrlar — faqat silliq animatsiya uchun', tab=['Dekada', 'Harorat', 'Toshkent', 'Yog‘in', 'Ishonchlilik']),
       'ru': dict(show='Прогноз на январь', dec=['1–10 января', '11–20 января', '21–31 января'], date=lambda d: f"{d.day} января", tk='Ташкент', day='днём', night='ночью',
                  pr='Осадки', temp='Температура', conf='Надёжность', norm='от нормы', vs='от нормы', models='Модели', rain='Дождь', snow='Снег',
-                 lp='Осадки, мм/сут (снег — оценочно, по температуре 2 м)', iso='Изобары через 4 гПа', moist='Влажный воздух (700 гПа)', cold='Холодный воздух', wind='Другие потоки',
+                 lp='Осадки, мм/сут (снег — оценочно, по температуре 2 м)', iso='Изобары через 4 гПа', moist='Влажный поток', cold='Холодный воздух (сибирский антициклон)', wind='Другие потоки', dsum='Осадки за декаду, мм', part='частицы — ветер 700 гПа',
                  ta='Отклонение от нормы, °C', daily='Суточные осадки по Узбекистану, мм', chart='Ташкент · температура днём и ночью, °C · осадки, мм',
                  nhi='норма (днём)', nlo='норма (ночью)', ehi='прогноз (днём)', elo='прогноз (ночью)', epr='осадки, мм', acc='Сумма осадков, мм', upto='с 1 января',
                  src='Данные: NOAA GEFS (35 дней), ансамбль ECMWF, NOAA CFSv2 · норма 1991–2020: NOAA CPC', note='Ориентировочный долгосрочный прогноз на основе моделей.',
@@ -48,8 +48,7 @@ def plan(d, lang):
     for s in S:
         mp3 = d / 'voice' / f"{lang}_{s['id']}.mp3"; dur = mp3len(mp3); k = s['kind']
         secs = max(6.0, dur + (3.0 if k in ('anim', 'intro', 'tk', 'acc') else 2.2))
-        if k == 'anim': secs = max(secs, 2.4 * DEC[s['k']]['n_gefs'])
-        if k == 'acc': secs = max(secs, 16.0)
+        if k == 'acc': secs = max(secs, 12.0)
         sc.append(dict(s, title=s['title_' + lang], text=s[lang], dur=dur, secs=secs, t0=t0, t1=t0 + secs, mp3=str(mp3) if mp3.exists() else None)); t0 += secs
     keys = [(0.0, V['globe'])]
     for i, s in enumerate(sc):
@@ -69,6 +68,11 @@ def render(d, lang, out, frames, P, peek=False):
     def at_day(name, p):   # p: days since 1 January 00:00; daily means blended between two days (visual only)
         q = p - 0.5; i0 = int(math.floor(q)); w = q - i0; a = jan_i[0] + max(0, min(len(jan_i) - 1, i0)); b = jan_i[0] + max(0, min(len(jan_i) - 1, i0 + 1))
         return f[name][a] * (1 - w) + f[name][b] * w
+    DM = {}
+    for k_, R in DEC.items():
+        ii = [i for i, x in enumerate(days) if x.year == 2027 and x.month == 1 and int(R['first'][-2:]) <= x.day <= int(R['last'][-2:])]
+        DM[k_] = {n: f[n][ii].mean(0) for n in ('msl', 'u700', 'v700', 'r700', 't850')}; DM[k_]['tp'] = f['tp'][ii].sum(0); DM[k_]['cum'] = np.cumsum(f['tp'][ii], 0)
+    def grow(sj, tt): return min(1.0, max(0.0, (tt - sj['t0'] - 0.8) / (0.6 * sj['secs'])))   # the decade's precipitation accumulating on the map
     def dayclock(sj, tt):
         R = DEC[sj['k']]; a = int(R['first'][-2:]) - 1; n = R['n_gefs']; u = min(0.99999, max(0.0, (tt - sj['t0']) / sj['secs'])); return a + u * n, a, n
     def accu(sj, tt): return min(1.0, max(0.0, (tt - sj['t0'] - 1.5) / (sj['secs'] * 0.7)))
@@ -83,11 +87,10 @@ def render(d, lang, out, frames, P, peek=False):
         if si + 1 < len(sc) and t > s['t1'] - 0.6: r = ramp(t, s['t1'] - 0.6, s['t1'] + 0.6); Wt = {si: 1 - r, si + 1: r}
         elif si > 0 and t < s['t0'] + 0.6: r = ramp(t, s['t0'] - 0.6, s['t0'] + 0.6); Wt = {si - 1: 1 - r, si: r}
         anim = [(j, a) for j, a in Wt.items() if sc[j]['kind'] == 'anim']
-        for j, a in anim:
-            p, a0, n = dayclock(sc[j], t)
-            di = int(p); v = p - di; da = (ramp(v, 0, 0.12) if di > a0 else 1.0) * (1 - ramp(v, 0.88, 1.0) if di < a0 + n - 1 else 1.0)
-            i = jan_i[0] + min(di, len(jan_i) - 1); pr = lay(f['tp'][i]); tt2 = lay(f['t2'][i]); ib = np.digitize(pr, PB) - 1; m = (ib >= 0) & inb; ib = np.clip(ib, 0, 5)
-            pal = np.where((tt2 <= 0.0)[..., None], np.array(SNOW, np.float32)[ib], np.array(RAIN, np.float32)[ib]); al = (0.82 * a * da * m)[..., None]; img = img * (1 - al) + pal * al
+        for j, a in anim:   # the decade's total precipitation, growing day by day within the decade (cumulative: no false intensities)
+            Dk = DM[sc[j]['k']]; q = grow(sc[j], t) * (len(Dk['cum']) - 1e-6); i0 = int(q); w = q - i0
+            A = lay((Dk['cum'][i0 - 1] if i0 > 0 else 0 * Dk['cum'][0]) + (Dk['cum'][i0] - (Dk['cum'][i0 - 1] if i0 > 0 else 0)) * w)
+            ib = np.digitize(A, AB) - 1; m = (ib >= 0) & inb; al = (0.72 * a * m)[..., None]; img = img * (1 - al) + np.array(ACOL, np.float32)[np.clip(ib, 0, 6)] * al
         for j, a in Wt.items():
             if sc[j]['kind'] == 'acc':
                 q = accu(sc[j], t) * (len(jan_i) - 1e-6); i0 = int(q); w = q - i0
@@ -98,16 +101,21 @@ def render(d, lang, out, frames, P, peek=False):
         for j, a in anim:   # 700 hPa wind particles: moist air teal, cold air blue, other flows white
             sj = sc[j]; f0 = int(round(sj['t0'] * FPS))
             if PS.get('j') != j or PS['f'] > fi: PS.clear(); PS.update(j=j, p=Particles(5200, (25, 105, 22, 62), 31 + j), f=f0 - 30)
+            Dk = DM[sj['k']]
             while PS['f'] < fi:
-                PS['f'] += 1; tt = PS['f'] / FPS; p, a0, n = dayclock(sj, tt); U_, V_, RH, T8 = at_day('u700', p), at_day('v700', p), at_day('r700', p), at_day('t850', p)
+                PS['f'] += 1; tt = PS['f'] / FPS; U_, V_, RH, T8 = Dk['u700'], Dk['v700'], Dk['r700'], Dk['t850']
                 def colf(x, y, RH=RH, T8=T8):
                     rh = sample(RH, x, y, *GR); t8 = sample(T8, x, y, *GR)
                     return [(0.04, 0.75, 0.62, 0.95) if r_ >= 70 else (0.35, 0.45, 1.0, 0.9) if t_ <= -12 else (1, 1, 1, 0.75) for r_, t_ in zip(rh, t8)]
-                PS['p'].step(Cam(*cam_at(tt), cy=CY), lambda x, y: sample(U_, x, y, *GR), lambda x, y: sample(V_, x, y, *GR), colf, n * 86400 / (sj['secs'] * FPS) * 0.4, draw=fi - PS['f'] < 36)
+                PS['p'].step(Cam(*cam_at(tt), cy=CY), lambda x, y: sample(U_, x, y, *GR), lambda x, y: sample(V_, x, y, *GR), colf, 1500.0, draw=fi - PS['f'] < 36)
             PS['p'].over(bgra, a)
         D = Draw(bgra, C); c = D.c; D.borders(G, min(1.0, max(0.0, (R_ - 700) / 1500)))
         for j, a in anim:
-            p, a0, n = dayclock(sc[j], t); M = at_day('msl', p); D.isobars(M, *GR, a)
+            sj = sc[j]; ts = t - sj['t0']; R = DEC[sj['k']]; M = DM[sj['k']]['msl']; D.isobars(M, *GR, a)
+            for n_, (pts, col, lab) in enumerate(((R.get('moist_path', [])[::-1], (0.04, 0.62, 0.52), X['moist']), (R['cold_path'] if R.get('cold_from_high') else [], (0.27, 0.32, 0.86), X['cold']))):
+                if len(pts) < 10: continue
+                Q = D.arrow(pts, col, a, w=14, grow=ramp(ts, 1.5 + 1.5 * n_, 3.5 + 1.5 * n_))
+                if Q and ramp(ts, 3.0 + 1.5 * n_, 3.8 + 1.5 * n_) > 0: q0 = Q[len(Q) // 3]; D.halo(lab, q0[0], q0[1] - 26, 28, col, a * ramp(ts, 3.0 + 1.5 * n_, 3.8 + 1.5 * n_), hw=7)
             for kind, box, col in (('H', (40, 112, 33, 66), (0.10, 0.36, 0.80)), ('L', (22, 105, 25, 56), (0.84, 0.16, 0.16))):
                 cc_ = [x for x in centres(M, *GR, box, kind, depth=3.0) if not (70 <= x[0] <= 106 and 26 <= x[1] <= 41) and not (66 <= x[0] <= 80 and 35 <= x[1] <= 41)]   # no centres over Tibet, Tarim, Pamir (sea-level pressure there is extrapolated)
                 for lon_, lat_, pv, dep in cc_[:2 if kind == 'H' else 3]:
@@ -149,14 +157,11 @@ def render(d, lang, out, frames, P, peek=False):
             sj = sc[j]; a = seq(a); k = sj['kind']
             if a <= 0.01: continue
             if k == 'anim':
-                c.push_group(); D.panel(lx, ly, 660, 182, 1.0, accent=None); D.text(X['lp'], lx + 20, ly + 28, 16, INK)
-                for row, (pal, nm) in enumerate(((RAIN, X['rain']), (SNOW, X['snow']))):
-                    D.text(nm, lx + 20, ly + 58 + row * 26, 17, INK, False)
-                    for i, rgb in enumerate(pal): c.rectangle(lx + 120 + i * 60, ly + 42 + row * 26, 60, 22); c.set_source_rgb(*(np.array(rgb) / 255)); c.fill()
-                for i, v in enumerate(PB): D.text(f"{v:g}", lx + 120 + i * 60, ly + 112, 15, INK, False, 'c')
-                for n_, (cc, lab) in enumerate((((0.04, 0.75, 0.62), X['moist']), ((0.35, 0.45, 1.0), X['cold']), ((0.6, 0.6, 0.6), X['wind']))):
-                    xx = lx + 20 + n_ * 215; c.move_to(xx, ly + 150); c.line_to(xx + 30, ly + 150); c.set_source_rgb(*cc); c.set_line_width(4); c.stroke(); D.text(lab, xx + 38, ly + 156, 14, INK, False)
-                D.text(X['iso'] + ' · H / L', lx + 640, ly + 176, 13, GREY, False, 'r'); c.pop_group_to_source(); c.paint_with_alpha(a)
+                c.push_group(); D.panel(lx, ly, 660, 170, 1.0, accent=None); D.text(X['dsum'], lx + 22, ly + 30, 18, INK)
+                for i, rgb in enumerate(ACOL): c.rectangle(lx + 22 + i * 87, ly + 42, 87, 22); c.set_source_rgb(*(np.array(rgb) / 255)); c.fill(); D.text(f"{AB[i]}", lx + 22 + i * 87, ly + 86, 16, INK, False, 'c')
+                for n_, (cc, lab) in enumerate((((0.04, 0.62, 0.52), X['moist']), ((0.27, 0.32, 0.86), X['cold']))):
+                    xx = lx + 22 + n_ * 320; c.move_to(xx, ly + 130); c.line_to(xx + 40, ly + 130); c.set_source_rgb(*cc); c.set_line_width(8); c.stroke(); D.text(lab, xx + 50, ly + 136, 17, INK, False)
+                D.text(X['iso'] + ' · H / L · ' + X['part'], lx + 640, ly + 162, 13, GREY, False, 'r'); c.pop_group_to_source(); c.paint_with_alpha(a)
             if k == 'uz':
                 c.push_group(); D.panel(lx, ly, 660, 106, 1.0, accent=None); D.text(X['ta'], lx + 22, ly + 30, 19, INK)
                 for i, (v, rgb) in enumerate(STEPS): c.rectangle(lx + 22 + i * 61, ly + 42, 61, 24); c.set_source_rgb(*(np.array(rgb) / 255)); c.fill(); D.text(f"{v:+d}".replace('+0', '0').replace('-', '−'), lx + 22 + i * 61 + 30, ly + 90, 17, INK, False, 'c')
@@ -165,12 +170,12 @@ def render(d, lang, out, frames, P, peek=False):
                 c.push_group(); D.panel(lx, ly, 660, 106, 1.0, accent=None); D.text(X['acc'] + ' · ' + X['upto'], lx + 22, ly + 30, 19, INK)
                 for i, rgb in enumerate(ACOL): c.rectangle(lx + 22 + i * 87, ly + 42, 87, 24); c.set_source_rgb(*(np.array(rgb) / 255)); c.fill(); D.text(f"{AB[i]}", lx + 22 + i * 87, ly + 90, 17, INK, False, 'c')
                 c.pop_group_to_source(); c.paint_with_alpha(a)
-        for j, a in anim:   # the date badge: the date, the full weekday, Tashkent and Uzbekistan that day
-            p, a0, n = dayclock(sc[j], t); dd = dt.date(2027, 1, 1) + dt.timedelta(days=int(p)); r = MO.get(str(dd)); aa = seq(a)
+        for j, a in anim:   # the decade badge: its key numbers
+            R = DEC[sc[j]['k']]; tk = R['places']['Toshkent']; aa = seq(a); tu, tr, tc_ = tcat(R['uz_d_t']); ccol = BLUE if tc_.startswith('cold') else WARM if tc_.startswith('warm') else GREY
             if aa <= 0.01: continue
-            c.push_group(); D.panel(34, FH - 300, 600, 170, 1.0)
-            D.text(X['date'](dd), 62, FH - 246, 44, INK); D.text(WD[lang][dd.weekday()], 62, FH - 206, 28, BLUE, False)
-            if r: D.text(f"{X['tk']}: {X['day']} {sg(r['hi'])} · {X['night']} {sg(r['lo'])}", 62, FH - 162, 21, INK, False); D.text(f"{X['pr']} (UZ): {mm1(r['uz_mm'])} mm", 380, FH - 206, 21, INK, False)
+            c.push_group(); D.panel(34, FH - 300, 720, 176, 1.0)
+            D.text(X['dec'][R['k'] - 1], 62, FH - 246, 42, INK); D.text(f"{X['temp']}: {sg1(R['uz_d_t'])} {X['vs']}", 62, FH - 204, 24, ccol)
+            D.text(f"{X['tk']}: {X['day']} {sg(tk['hi'])} · {X['night']} {sg(tk['lo'])}", 62, FH - 168, 22, INK, False); D.text(f"{X['pr']}: {X['norm']} {R['uz_pct']} %", 62, FH - 136, 22, TEAL if R['uz_pct'] >= 120 else INK)
             c.pop_group_to_source(); c.paint_with_alpha(aa)
         for j, a in Wt.items():   # the decade card
             sj = sc[j]; a = seq(a); ts = t - sj['t0']
@@ -241,16 +246,10 @@ def render(d, lang, out, frames, P, peek=False):
                 for i in range(3): c.new_path(); c.arc(cols[4] + 12 + i * 30, yy - 10, 10, 0, 6.283); c.set_source_rgba(*(GOLD if i < n_on else (0.85, 0.87, 0.9)), ra); c.fill()
                 D.text(CONF[R['conf']][0 if lang == 'uz' else 1], cols[4], yy + 34, 19, INK, False, a=ra)
             D.text(X['note'], x0 + 50, y0 + hh - 36, 19, GREY, False); c.pop_group_to_source(); c.paint_with_alpha(a2)
-        ty, th = FH - 106, 60; cw = (FW - 68) / 31; cur = None; cdec = s.get('k')   # the month timeline: 31 days, three decades
-        if s['kind'] == 'anim': cur = dayclock(s, t)[0]
-        elif s['kind'] == 'acc': cur = accu(s, t) * len(jan_i)
-        elif s['kind'] == 'tk': cur = min(1.0, max(0.0, (t - s['t0'] - 0.8) / (0.6 * s['secs']))) * (len(J['month']) - 1) + 0.5
-        for i in range(31):
-            x0 = 34 + i * cw; lit = cdec == 1 + min(2, i // 10)
-            D.rr(x0 + 1.5, ty, cw - 3, th, 8); c.set_source_rgba(*(GOLD if lit else (1, 1, 1)), 0.9 if lit else 0.85); c.fill(); D.text(str(i + 1), x0 + cw / 2, ty + 38, 20, INK, i + 1 in (1, 11, 21), 'c')
-        if cur is not None:
-            xm = 34 + cur * cw; c.rectangle(xm - 2.5, ty - 8, 5, th + 8); c.set_source_rgb(*INK); c.fill(); c.move_to(xm - 10, ty - 18); c.line_to(xm + 10, ty - 18); c.line_to(xm, ty - 6); c.close_path(); c.fill()
-        D.text(X['src'], 34, FH - 16, 16, GREY, False); D.text(X['smooth'] if s['kind'] == 'anim' else X['note'] if s['kind'] != 'end' else '', FW - 34, FH - 16, 16, GREY, False, 'r')
+        ty, th = FH - 100, 58; cw = (FW - 68 - 20) / 3; cdec = s.get('k')   # the three decades; the current one lit
+        for i in range(3):
+            x0 = 34 + i * (cw + 10); lit = cdec == i + 1; D.rr(x0, ty, cw, th, 12); c.set_source_rgba(*(GOLD if lit else (1, 1, 1)), 0.92); c.fill(); D.text(X['dec'][i], x0 + cw / 2, ty + 39, 26, INK, True, 'c')
+        D.text(X['src'], 34, FH - 16, 16, GREY, False); D.text(X['note'] if s['kind'] != 'end' else '', FW - 34, FH - 16, 16, GREY, False, 'r')
         D.done(); im = cv2.cvtColor(bgra, cv2.COLOR_BGRA2RGB)
         if peek: cv2.imwrite(str(out.parent / f"{out.stem}_{t:05.1f}.jpg"), im[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90]); continue
         ff.stdin.write(im.tobytes())

@@ -12,7 +12,7 @@ LIMIT = int(os.environ.get('ELEVENLABS_MONTHLY_CHARS') or 0)   # an optional mon
 def main():
     d = pathlib.Path(sys.argv[1]); cache = pathlib.Path(sys.argv[2]); cache.mkdir(parents=True, exist_ok=True); (d / 'voice').mkdir(exist_ok=True)
     S = json.load(open(d / 'script.json'))['scenes']; key = os.environ.get('ELEVENLABS_API_KEY', ''); used = 0; cached = 0; fails = []
-    for lang in ('uz', 'ru'):
+    for lang in (os.environ.get('OSMON_LANGS') or 'uz,ru').split(','):
         for s in S:
             text = s[lang].replace('‘', 'ʻ').replace('’', 'ʼ') if lang == 'uz' else s[lang]
             h = hashlib.sha1(f'{VOICE[lang]}|{MODEL}|{text}'.encode()).hexdigest()[:16]; c = cache / f'{h}.mp3'; o = d / 'voice' / f"{lang}_{s['id']}.mp3"

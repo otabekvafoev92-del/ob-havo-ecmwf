@@ -22,7 +22,7 @@ jobs:
       - run: python3 -u tools/enso/fetch.py /tmp/enso && python3 tools/enso/etext.py /tmp/enso /tmp/jan
       - uses: actions/cache@v4
         with: {path: ~/.cache/osmon-voice, key: 'osmon-voice-jan-${{ github.run_id }}', restore-keys: 'osmon-voice-'}
-      - env: {ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}'}
+      - env: {ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}', OSMON_LANGS: uz}
         run: python3 tools/synoptic/voice.py /tmp/jan ~/.cache/osmon-voice && python3 tools/synoptic/voice.py /tmp/enso ~/.cache/osmon-voice
       - uses: actions/upload-artifact@v4
         with: {name: jandata, path: /tmp/jan, retention-days: 2, compression-level: 0}

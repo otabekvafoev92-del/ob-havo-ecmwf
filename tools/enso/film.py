@@ -46,7 +46,7 @@ def plan(d, lang):
     S = json.load(open(d / 'script.json'))['scenes']; sc = []; t0 = 0.0
     for s in S:
         mp3 = d / 'voice' / f"{lang}_{s['id']}.mp3"; dur = mp3len(mp3); secs = max(7.0, dur + 2.6)
-        if s['kind'] == 'sh': secs = max(secs, 24.0)
+        if s['kind'] == 'sh': secs = max(secs, 16.0)
         sc.append(dict(s, title=s['title_' + lang], text=s[lang], dur=dur, secs=secs, t0=t0, t1=t0 + secs, mp3=str(mp3) if mp3.exists() else None)); t0 += secs
     keys = [(0.0, V['intro'][0])]
     for i, s in enumerate(sc):

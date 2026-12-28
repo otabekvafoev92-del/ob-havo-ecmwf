@@ -102,7 +102,7 @@ def main():
         ru = [f"Ташкент по дням января. Самый тёплый день — {wd.day} января, {WD_RU[wd.weekday()]}: днём около {deg_ru(w['hi'])}.",
               f"Самая холодная ночь — {cd.day} января, {WD_RU[cd.weekday()]}: {deg_ru(c['lo'])}."]
         if T['pct']: uz.append(f"Oy davomida jami taxminan {son(round(T['mm']))} millimetr yog‘in — {pct_uz(T['pct'])}."); ru.append(f"За месяц около {round(T['mm'])} {'миллиметра' if round(T['mm']) % 10 == 1 and round(T['mm']) % 100 != 11 else 'миллиметров'} — {pct_ru(T['pct'])}.")
-        S.append(dict(id='tk', kind='tk', title_uz='Toshkent · yanvar kunma-kun', title_ru='Ташкент · январь по дням', uz=' '.join(uz), ru=' '.join(ru)))
+        if False: S.append(dict(id='tk', kind='tk', title_uz='Toshkent · yanvar kunma-kun', title_ru='Ташкент · январь по дням', uz=' '.join(uz), ru=' '.join(ru)))
         tt = sorted(J['month_totals'].items(), key=lambda kv: -kv[1]['mm']); a1, z1, z2 = tt[0], tt[-1], tt[-2]
         uz = [f"Butun oy bo‘yicha eng ko‘p yog‘in {a1[0]}da — taxminan {son(round(a1[1]['mm']))} millimetr" + (", bu me’yordan ko‘p." if (a1[1]['pct'] or 0) > 120 else '.'),
               f"Eng kam yog‘in {z1[0]} va {z2[0]}da — {son(round(min(z1[1]['mm'], z2[1]['mm'])))}–{son(round(max(z1[1]['mm'], z2[1]['mm'])))} millimetr.",
