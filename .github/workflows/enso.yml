@@ -1,0 +1,17 @@
+name: OSMON El Niño / Sibir antisikloni (demo, branch enso-demo)
+# TEST only: nothing is posted; the main branch, the bot, the channel and the schedule are not touched
+on: {push: {branches: [enso-demo]}}
+permissions: {contents: write}
+concurrency: {group: enso-demo, cancel-in-progress: true}
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy requests netCDF4
+      - run: python3 -u tools/enso/fetch.py /tmp/enso
+      - run: |
+          cd /tmp/enso && ls -la && git init -q && git checkout -q -b enso-data && git add -A
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "enso data $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} enso-data
