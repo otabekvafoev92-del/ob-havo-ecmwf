@@ -31,9 +31,14 @@ DUR = 40.0
 
 
 def path():
-    t = np.array([k[0] for k in KEYS]); lon = np.array([k[1] for k in KEYS]); lat = np.array([k[2] for k in KEYS]); lr = np.log([k[3] for k in KEYS])
-    f = [PchipInterpolator(t, v) for v in (lon, lat, lr)]
-    return lambda s: (float(f[0](s)), float(f[1](s)), float(math.exp(f[2](s))))
+    """each segment between two key views eased with a quintic in-out (smootherstep): the speed and the acceleration are zero at every key,
+    so the camera glides out of one view and settles into the next — continuous position, speed and acceleration (no jolt)"""
+    def at(s):
+        s = min(max(s, KEYS[0][0]), KEYS[-1][0])
+        i = max(j for j in range(len(KEYS) - 1) if KEYS[j][0] <= s) if s < KEYS[-1][0] else len(KEYS) - 2
+        a, b = KEYS[i], KEYS[i + 1]; u = (s - a[0]) / (b[0] - a[0]); q = u * u * u * (u * (6 * u - 15) + 10)
+        return (a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q, math.exp(math.log(a[3]) + (math.log(b[3]) - math.log(a[3])) * q))
+    return at
 
 
 def ramp(t, a, b):   # 0 → 1 between a and b (quintic)
@@ -49,6 +54,17 @@ def main():
     WORLD = cv2.imread(str(d / 'base' / 'world.jpg'))[..., ::-1].copy(); CA = cv2.imread(str(d / 'base' / 'ca.jpg'))[..., ::-1].copy(); CAB = json.load(open(d / 'base' / 'ca.json'))
     LN = json.load(open(d / 'base' / 'lines.json')); CO = json.load(open(d / 'base' / 'coast.json')); facts = json.load(open(d / 'facts.json'))
     LT, tlo, thi = lut_temp()
+    def pyr(img, n):
+        L = [img.astype(np.float32)]
+        for _ in range(n): L.append(cv2.pyrDown(L[-1]))
+        return L
+    WP, CP = pyr(WORLD, 3), pyr(CA, 4)
+    def sample_tex(Lv, u, v, texels_per_px):   # u, v in level-0 pixels; trilinear between the two levels around the minification
+        lev = max(0.0, min(len(Lv) - 1.001, math.log2(max(texels_per_px, 1.0)))); k = int(lev); f = lev - k
+        a = cv2.remap(Lv[k], u / 2 ** k, v / 2 ** k, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        if f < 0.02: return a
+        b = cv2.remap(Lv[k + 1], u / 2 ** (k + 1), v / 2 ** (k + 1), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        return a * (1 - f) + b * f
     # precipitation colours (mm / 6 h): rain blue → green → yellow → orange → red; snow violet; mixed pink
     PB = [0.1, 0.5, 1, 2, 4, 7, 10, 15]
     RAIN = [(186, 230, 253), (125, 211, 252), (56, 189, 248), (34, 197, 94), (250, 204, 21), (249, 115, 22), (220, 38, 38), (153, 27, 27)]
@@ -70,17 +86,23 @@ def main():
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-movflags', '+faststart', str(out)], stdin=subprocess.PIPE)
     frames = [int(p * FPS) for p in peek] if peek else range(int(DUR * FPS))
     import contourpy, time as _t; T0 = _t.time()
+    def mpos(tr): return np.mean([p['lat'] for p in tr['pts']]), np.mean([p['lon'] for p in tr['pts']])
+    SYS = []
+    for tr in sorted(facts['systems'][:30], key=lambda t_: -len(t_['pts'])):
+        la, lo = mpos(tr)
+        if any(o['kind'] == tr['kind'] and abs(la - mpos(o)[0]) < 8 and abs(((lo - mpos(o)[1] + 180) % 360) - 180) < 11 and not (tr['end'] < o['start'] or tr['start'] > o['end']) for o in SYS): continue
+        SYS.append(tr)
     for fi in frames:
         t = fi / FPS; lo0, la0, R = cam_at(t); C = Cam(lo0, la0, R); A = alpha(t); H = hours(t)
         lon, lat, ok, rho = C.inverse(FW, FH)
         wx = (np.mod(lon + 180, 360) / 360 * WORLD.shape[1]).astype(np.float32); wy = ((90 - lat) / 180 * WORLD.shape[0]).astype(np.float32)
-        g = cv2.remap(WORLD, wx, wy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP).astype(np.float32)
+        g = sample_tex(WP, wx, wy, WORLD.shape[1] / (2 * math.pi * R))
         # the Central Asian close-up texture fades in with the zoom (no switch in one frame)
         wca = min(1.0, max(0.0, (R - 1500) / 900))
         if wca > 0:
             cx_ = ((lon - CAB[0]) / (CAB[1] - CAB[0]) * CA.shape[1]).astype(np.float32); cy_ = ((CAB[3] - lat) / (CAB[3] - CAB[2]) * CA.shape[0]).astype(np.float32)
             inside = ((cx_ >= 0) & (cx_ < CA.shape[1] - 1) & (cy_ >= 0) & (cy_ < CA.shape[0] - 1))[..., None]
-            gc = cv2.remap(CA, cx_, cy_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+            gc = sample_tex(CP, cx_, cy_, CA.shape[1] / ((CAB[1] - CAB[0]) / 360 * 2 * math.pi * R * math.cos(math.radians(42))))
             g = np.where(inside, g * (1 - wca) + gc * wca, g)
         shade = np.clip(1.08 - 0.18 * rho ** 4, 0.75, 1.05)[..., None]
         bg = np.array([231, 237, 243], np.float32); ring = (np.clip(1 - np.abs(rho - 1.0) / 0.035, 0, 1) * (~ok))[..., None]
@@ -129,12 +151,11 @@ def main():
                     if len(seg) < 6: continue
                     poly(np.stack([seg[:, 0] * 0.5, 90 - (seg[:, 1] * 0.5 + 10)], 1), (0.20, 0.27, 0.36, (0.55 if lev % 8 == 0 else 0.33) * A['msl']), 1.4 if lev % 8 == 0 else 0.9)
             seen = []
-            for tr in facts['systems'][:16]:
+            for tr in SYS:
                 pts = tr['pts']; ss = [p['step'] for p in pts]; h = H['msl']
                 if not (ss[0] <= h <= ss[-1]): continue
                 j = max(i for i, x in enumerate(ss) if x <= h); j2 = min(j + 1, len(pts) - 1); f = 0 if j2 == j else (h - ss[j]) / max(1, ss[j2] - ss[j])
                 la_ = pts[j]['lat'] * (1 - f) + pts[j2]['lat'] * f; lo_ = pts[j]['lon'] * (1 - f) + pts[j2]['lon'] * f; p_ = pts[j]['p'] * (1 - f) + pts[j2]['p'] * f
-                if any(abs(la_ - s_[0]) < 6 and abs(((lo_ - s_[1] + 180) % 360) - 180) < 8 and s_[2] == tr['kind'] for s_ in seen): continue   # one letter per centre
                 seen.append((la_, lo_, tr['kind']))
                 fa = min(1.0, 1.0 if ss[0] == 0 else (h - ss[0]) / 3.0, 1.0 if ss[-1] >= 24 else (ss[-1] - h) / 3.0)   # a centre that forms or fades does so gently
                 if fa <= 0.01: continue
