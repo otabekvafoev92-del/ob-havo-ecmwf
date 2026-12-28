@@ -40,7 +40,7 @@ jobs:
     needs: [data, base]
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: {fail-fast: true, matrix: {lang: [uz, ru], part: [0, 1, 2, 3]}}
+    strategy: {fail-fast: true, matrix: {lang: [uz], part: [0, 1, 2, 3]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -60,7 +60,7 @@ jobs:
   join:
     needs: [render]
     runs-on: ubuntu-latest
-    strategy: {matrix: {lang: [uz, ru]}}
+    strategy: {matrix: {lang: [uz]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

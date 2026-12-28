@@ -35,7 +35,7 @@ S.append(dict(id='intro', kind='intro', title_uz='El Niño va La Niña', title_r
               ru='Эль-Ниньо и Ла-Нинья — естественные колебания температуры воды в экваториальной части Тихого океана. Они повторяются раз в несколько лет и влияют на погоду всей планеты. '
                  'На карте — отклонение температуры поверхности океана от нормы: красное — теплее, синее — холоднее.'))
 S.append(dict(id='walker', kind='walker', title_uz='El Niño qanday paydo bo‘ladi', title_ru='Как возникает Эль-Ниньо',
-              uz='Odatda passat shamollari sharqdan g‘arbga esadi va iliq suvni Indoneziya tomonga haydaydi. Shu yerda kuchli bulutlar va jalalar hosil bo‘ladi. '
+              uz='Odatda passat shamollari sharqdan g‘arbga esadi va iliq suvni Indoneziya tomonga haydaydi. Shu yerda qalin bulutlar paydo bo‘lib, kuchli yomg‘ir yog‘adi. '
                  'El Niño paytida passatlar susayadi, iliq suv sharqqa, Janubiy Amerika qirg‘oqlari tomon tarqaladi. Yomg‘irli bulutlar ham okeanning markaziy va sharqiy qismiga ko‘chadi.',
               ru='Обычно пассаты дуют с востока на запад и сгоняют тёплую воду к Индонезии. Там образуются мощные облака и ливни. '
                  'Во время Эль-Ниньо пассаты ослабевают, тёплая вода растекается на восток, к берегам Южной Америки. Дождевые облака тоже смещаются в центральную и восточную часть океана.'))

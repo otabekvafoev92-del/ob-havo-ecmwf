@@ -12,7 +12,7 @@ from film import camera, mp3len
 CY = FH / 2 + 20; TEAL = (0.05, 0.62, 0.52); VIOL = (0.27, 0.32, 0.86)
 V = dict(intro=((200, 8, 390), (206, 6, 410)), walker=((195, 0, 640), (197, 0, 660)), now=((232, -2, 820), (234, -2, 850)), chart=((234, -2, 850), (235, -2, 860)),
          nina=((200, 0, 640), (202, 0, 660)), asia=((64, 38, 950), (65, 38, 980)), sh=((86, 46, 860), (88, 46, 890)), shjan=((88, 46, 890), (89, 46, 900)), end=((89, 46, 900), (89, 46, 905)))
-X_ = {'uz': dict(show='El Niño va Sibir antisikloni', sst='Okean yuzasi harorati me’yordan farqi, °C', norm='Odatdagi holat', nino='El Niño', trade='passat shamollari', cloud='bulutlar, jala',
+X_ = {'uz': dict(show='El Niño va Sibir antisikloni', sst='Okean yuzasi harorati me’yordan farqi, °C', norm='Odatdagi holat', nino='El Niño', trade='passat shamollari', cloud='bulutlar, kuchli yomg‘ir',
                  warm='iliq suv', scheme='sxema', box='Niño-3.4 hududi', strong='Kuchli El Niño', idx='Niño-3.4 nisbiy indeksi (noyabr)', prob='Kuchli yoki juda kuchli El Niño (yanvar–mart)',
                  src='Manba: NOAA CPC, 10.12.2026', chart='Niño-3.4 · haftalik, °C (NOAA OISST, 1991–2020 me’yori)', fc=['Yanvar–mart: El Niño saqlanadi', 'Aprel–avgust: neytral holat', 'Iyul–sentabr: La Niña ehtimoli biroz yuqori'],
                  fct='Prognoz (NOAA CPC)', moist='Nam havo', cold='Sovuq havo', iso='Izobarlar: 1–10-yanvar o‘rtachasi (GEFS), har 4 gPa', gpa='gPa', dec=['1–10-yanvar', '11–20-yanvar', '21–31-yanvar'],
