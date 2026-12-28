@@ -190,6 +190,7 @@ def main():
                 row = {}
                 for dd, ks in byd.items():
                     if len(ks) < 4: continue
+                    if not (np.isfinite(mx[:, ks]).all(axis=0).all() and np.isfinite(mn[:, ks]).all(axis=0).all()): continue   # an incomplete day: not shown
                     hi = np.nanmax(mx[:, ks], axis=1); lo = np.nanmin(mn[:, ks], axis=1); k0 = ks[0]
                     pr = tp[:, ks[-1]] - (tp[:, k0 - 1] if k0 > 0 else 0)
                     q = lambda a: [round(float(np.nanpercentile(a, x)), 1) for x in (10, 50, 90)]

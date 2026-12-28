@@ -115,7 +115,10 @@ def main():
         S.append(dict(id='vortex', kind='vortex', uz=uz5, ru=ru5, title_uz='Qutb girdobi · 10 gPa', title_ru='Полярный вихрь · 10 гПа'))
     # 6 · Uzbekistan
     E = (F.get('ens') or {}).get('centres', {}); tk = E.get('Toshkent', {}); I = F['centres']['Toshkent']['IFS']
-    def hl(dd): return (tk[dd]['hi'][1], tk[dd]['lo'][1]) if dd in tk else (I[dd]['hi'], I[dd]['lo']) if dd in I else (None, None)
+    ok = lambda v: v is not None and v == v
+    def hl(dd):   # the ensemble median when it is there and complete, else the IFS run's own values
+        if dd in tk and ok(tk[dd]['hi'][1]) and ok(tk[dd]['lo'][1]): return tk[dd]['hi'][1], tk[dd]['lo'][1]
+        return (I[dd]['hi'], I[dd]['lo']) if dd in I else (None, None)
     h0, l0 = hl(days[0])
     feel_uz = lambda t: 'sovuq' if t <= 5 else 'salqin' if t <= 15 else 'iliq'; feel_ru = lambda t: 'холодно' if t <= 5 else 'прохладно' if t <= 15 else 'тепло'
     uz6 = f"Bugun O‘zbekistonda havo {feel_uz(h0)}: Toshkentda kunduzi {deg_uz(h0)}, kechasi {deg_uz(l0)}." if h0 is not None else 'Bugun O‘zbekistonda:'

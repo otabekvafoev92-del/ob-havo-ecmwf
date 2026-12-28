@@ -59,7 +59,7 @@ def raster(geo, W, H, lon0, lon1, lat0, lat1, min_area=0):
         g = f['geometry']; polys = g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]
         for P in polys:
             ring = np.asarray(P[0])
-            if min_area and abs(np.cross(ring[:-1], ring[1:]).sum() / 2) < min_area: continue
+            if min_area and abs((ring[:-1, 0] * ring[1:, 1] - ring[1:, 0] * ring[:-1, 1]).sum() / 2) < min_area: continue
             pts = np.stack([(ring[:, 0] - lon0) / (lon1 - lon0) * W, (lat1 - ring[:, 1]) / (lat1 - lat0) * H], 1).astype(np.int32)
             cv2.fillPoly(m, [pts], 1)
     return m.astype(bool)
