@@ -1,0 +1,88 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "period_uz": "28-dekabr — 3-yanvar",
+ "period_ru": "28 декабря — 3 января",
+ "days": [
+  "2026-12-28",
+  "2026-12-29",
+  "2026-12-30",
+  "2026-12-31",
+  "2027-01-01",
+  "2027-01-02",
+  "2027-01-03"
+ ],
+ "scenes": [
+  {
+   "id": "globe",
+   "kind": "globe",
+   "uz": "Bugun O‘zbekistonda ob-havo sharoitini belgilovchi asosiy atmosfera jarayoni — Qozog‘iston ustidagi kuchli antisiklon. U sovuq va quruq havoni ushlab turadi.",
+   "ru": "Главный процесс, определяющий погоду в Узбекистане, — мощный антициклон над Казахстаном. Он удерживает холодный и сухой воздух.",
+   "title_uz": "Atmosfera tahlili · 7 kun",
+   "title_ru": "Анализ атмосферы · 7 дней"
+  },
+  {
+   "id": "eurasia",
+   "kind": "msl",
+   "uz": "Afg‘oniston ustida markazida bosim ming o‘ttiz olti gektopaskal bo‘lgan antisiklon sharqqa siljiydi va deyarli o‘zgarmaydi. Qozog‘iston ustida markazida bosim ming qirq gektopaskal bo‘lgan antisiklon joyida turadi va deyarli o‘zgarmaydi. Qozog‘iston ustida markazida bosim ming o‘n bir gektopaskal bo‘lgan siklon deyarli siljimaydi va deyarli o‘zgarmaydi. Antisiklon ichida havo pastga tushadi va bulutlar tarqaladi: kunduzi quyoshli, kechalari esa sovuq bo‘ladi.",
+   "ru": "Над Афганистаном — антициклон с давлением в центре 1036 гектопаскалей; он смещается на восток и почти не изменится. Над Казахстаном — антициклон с давлением в центре 1040 гектопаскалей; он стоит на месте и почти не изменится. Над Казахстаном — циклон с давлением в центре 1011 гектопаскалей; он почти не смещается и почти не изменится. Внутри антициклона воздух опускается и облака рассеиваются: днём солнечно, а ночи холодные.",
+   "title_uz": "Bosim tizimlari · dengiz sathida",
+   "title_ru": "Барические системы · у поверхности"
+  },
+  {
+   "id": "air",
+   "kind": "t850",
+   "uz": "Bir yarim kilometr balandlikda, sakkiz yuz ellik gektopaskal sathida, O‘zbekiston ustidagi havo seshanba kuni uch darajagacha isiydi: janubi-sharqdan iliqroq havo kirib keladi — bu iliq adveksiya. Keyin, yakshanba kuni, shimoli-g‘arbdan sovuqroq havo keladi va harorat minus ikki darajagacha pasayadi — sovuq adveksiya.",
+   "ru": "На высоте около полутора километров, на уровне 850 гектопаскалей, воздух над Узбекистаном во вторник прогреется до плюс 3 градусов: с юго-востока поступает более тёплый воздух — это тёплая адвекция. Затем, в воскресенье, с северо-запада придёт более холодный воздух — до минус 2 градусов: холодная адвекция.",
+   "title_uz": "Havo massalari · 850 gPa",
+   "title_ru": "Воздушные массы · 850 гПа"
+  },
+  {
+   "id": "upper",
+   "kind": "upper",
+   "uz": "Besh kilometr balandlikda, besh yuz gektopaskal sathida, Markaziy Osiyo ustida balandlik tizmasi ustunlik qiladi: bu quruq va barqaror ob-havoni qo‘llab-quvvatlaydi. Reaktiv oqim payshanba kuni sekundiga yetmish besh metrgacha kuchayadi va atmosfera tizimlarini sharqqa olib o‘tadi. Ural va G‘arbiy Sibir sektorida atmosfera blokirovkasi belgilari bor: tizimlar sekin harakatlanadi.",
+   "ru": "На высоте пяти километров, на уровне 500 гектопаскалей, над Центральной Азией преобладает высотный гребень: он поддерживает сухую и устойчивую погоду. Струйное течение в четверг усилится до 75 метров в секунду и будет переносить атмосферные системы на восток. В секторе Урала и Западной Сибири есть признаки блокирования: системы смещаются медленно.",
+   "title_uz": "Yuqori qatlamlar · 500 va 250 gPa",
+   "title_ru": "Верхние слои · 500 и 250 гПа"
+  },
+  {
+   "id": "uz_t",
+   "kind": "uz_t",
+   "uz": "Bugun O‘zbekistonda havo sovuq: Toshkentda kunduzi bir daraja sovuq, kechasi olti daraja sovuq. Keyingi kunlarda Toshkentda kunduzgi harorat: seshanba to‘rt daraja iliq, chorshanba besh daraja iliq, payshanba yetti daraja iliq, juma yetti daraja iliq, shanba olti daraja iliq, yakshanba besh daraja iliq. Eng sovuq kecha dushanba kuni Nukusda — o‘n besh daraja sovuq. Eng iliq kunduz payshanba kuni Termizda — o‘n bir daraja iliq. Ochiq osmon tufayli kechalari issiqlik tez yo‘qoladi, shuning uchun tun va kun harorati orasidagi farq katta.",
+   "ru": "Сегодня в Узбекистане холодно: в Ташкенте днём минус 1 градус, ночью минус 6 градусов. Дальше днём в Ташкенте: во вторник плюс 4 градуса, в среду плюс 5 градусов, в четверг плюс 7 градусов, в пятницу плюс 7 градусов, в субботу плюс 6 градусов, в воскресенье плюс 5 градусов. Самая холодная ночь — в понедельник в Нукусе: минус 15 градусов. Самый тёплый день — в четверг в Термезе: плюс 11 градусов. Из-за ясного неба ночью тепло быстро уходит, поэтому разница между дневной и ночной температурой большая.",
+   "title_uz": "O‘zbekiston · havo harorati",
+   "title_ru": "Узбекистан · температура воздуха"
+  },
+  {
+   "id": "uz_p",
+   "kind": "uz_p",
+   "uz": "Yog‘ingarchilik: Juma kuni Navoiyda, Samarqandda, Buxoroda yomg‘ir yog‘ishi mumkin, ikki millimetrgacha. Shanba kuni Qarshida, Samarqandda, Termizda yomg‘ir yog‘ishi mumkin, ikki millimetrgacha. Yakshanba kuni Termizda, Jizzaxda, Samarqandda qor yog‘ishi mumkin, o‘n millimetrgacha. Ansambl bo‘yicha ehtimol to‘qson to‘rt foizgacha.",
+   "ru": "Осадки: В пятницу дождь возможен в Навои, Самарканде, Бухаре, до 2 миллиметров. В субботу дождь возможен в Карши, Самарканде, Термезе, до 2 миллиметров. В воскресенье снег возможен в Термезе, Джизаке, Самарканде, до 10 миллиметров. Вероятность по ансамблю — до 94 %.",
+   "title_uz": "O‘zbekiston · yog‘ingarchilik",
+   "title_ru": "Узбекистан · осадки"
+  },
+  {
+   "id": "uz_c",
+   "kind": "uz_c",
+   "uz": "Bulutlilik: ochiq kunlar kam, juma, shanba, yakshanba kunlari esa bulutli.",
+   "ru": "Облачность: ясных дней мало; пятница, суббота, воскресенье — облачно.",
+   "title_uz": "O‘zbekiston · bulutlilik",
+   "title_ru": "Узбекистан · облачность"
+  },
+  {
+   "id": "models",
+   "kind": "models",
+   "uz": "ECMWF IFS, AIFS va GFS modellari Toshkent uchun kunduzgi haroratda hafta boshida bir-biriga yaqin. Yakshanba kunidan farq to‘rt darajagacha ortadi. Ellik variantli ansambl bo‘yicha yakshanba kuni Toshkentda kunduzgi harorat uch daraja iliqdan olti daraja iliqqacha bo‘lishi mumkin: noaniqlik ortib boradi. Kechagi hisobga nisbatan shanba kuni uchun prognoz uch darajaga iliqroq.",
+   "ru": "Модели ECMWF IFS, AIFS и GFS по дневной температуре в Ташкенте в начале недели близки друг к другу. С 3 января расхождение растёт до 4 градусов. По ансамблю из 50 вариантов в воскресенье днём в Ташкенте от плюс 3 градусов до плюс 6 градусов: неопределённость растёт. По сравнению со вчерашним расчётом прогноз на субботу стал теплее на 3 градуса.",
+   "title_uz": "Modellar taqqoslash",
+   "title_ru": "Сравнение моделей"
+  },
+  {
+   "id": "end",
+   "kind": "end",
+   "uz": "Xulosa: eng sovuq kecha — dushanba, Nukusda o‘n besh daraja sovuq; eng iliq kunduz — payshanba, Termizda o‘n bir daraja iliq. Hafta boshidagi prognoz ishonchli, oxiriga borib noaniqlik ortadi.",
+   "ru": "Итог: самая холодная ночь — понедельник, Нукус, минус 15 градусов; самый тёплый день — четверг, Термез, плюс 11 градусов. Прогноз на начало недели надёжен, к её концу неопределённость растёт.",
+   "title_uz": "Hafta xulosasi",
+   "title_ru": "Итоги недели"
+  }
+ ]
+}

@@ -1,0 +1,150 @@
+{
+ "clock": [
+  {
+   "scene": "globe",
+   "start_h": 0.0,
+   "end_h": 23.95,
+   "per_s": 1.63,
+   "uniform": true,
+   "reset_marked": false
+  },
+  {
+   "scene": "eurasia",
+   "start_h": 24.0,
+   "end_h": 162.97,
+   "per_s": 4.07,
+   "uniform": true,
+   "reset_marked": false
+  },
+  {
+   "scene": "air",
+   "start_h": 0.17,
+   "end_h": 162.87,
+   "per_s": 6.37,
+   "uniform": true,
+   "reset_marked": true
+  },
+  {
+   "scene": "upper",
+   "start_h": 0.07,
+   "end_h": 162.81,
+   "per_s": 5.59,
+   "uniform": true,
+   "reset_marked": true
+  },
+  {
+   "scene": "uz_t",
+   "start_h": 0.0,
+   "end_h": 162.97,
+   "per_s": 3.76,
+   "uniform": true,
+   "reset_marked": true
+  },
+  {
+   "scene": "uz_p",
+   "start_h": 0.17,
+   "end_h": 167.96,
+   "per_s": 6.2,
+   "uniform": true,
+   "reset_marked": true
+  },
+  {
+   "scene": "uz_c",
+   "start_h": 0.44,
+   "end_h": 162.56,
+   "per_s": 16.6,
+   "uniform": true,
+   "reset_marked": true
+  }
+ ],
+ "title_overlap_frames": 0,
+ "uz_bbox_px": [
+  477,
+  220,
+  1443,
+  859
+ ],
+ "uz_inside_safe_area": true,
+ "uz_border_under_title": 0,
+ "uz_border_under_legend": 0,
+ "uz_border_under_timeline": 0,
+ "camera": {
+  "max_deg_s": 6.33,
+  "max_screen_px_s": 83,
+  "max_zoom_rate_per_s": 0.422,
+  "accel_max": 114,
+  "uz_hold_zoom_change": 0.0
+ },
+ "duration_s": 231.1,
+ "voice": [
+  {
+   "scene": "globe",
+   "voice_s": 11.2,
+   "scene_s": 14.7
+  },
+  {
+   "scene": "eurasia",
+   "voice_s": 30.6,
+   "scene_s": 34.1
+  },
+  {
+   "scene": "air",
+   "voice_s": 22.1,
+   "scene_s": 25.6
+  },
+  {
+   "scene": "upper",
+   "voice_s": 25.7,
+   "scene_s": 29.2
+  },
+  {
+   "scene": "uz_t",
+   "voice_s": 39.8,
+   "scene_s": 43.3
+  },
+  {
+   "scene": "uz_p",
+   "voice_s": 23.6,
+   "scene_s": 27.1
+  },
+  {
+   "scene": "uz_c",
+   "voice_s": 6.3,
+   "scene_s": 9.8
+  },
+  {
+   "scene": "models",
+   "voice_s": 27.9,
+   "scene_s": 30.1
+  },
+  {
+   "scene": "end",
+   "voice_s": 15.0,
+   "scene_s": 17.2
+  }
+ ],
+ "numbers_not_in_facts": [],
+ "motion": "frames 6934 · median change 0.29 · max 4.29 · jumps 12 [(158.83, 1.82), (158.87, 1.87), (162.13, 1.51), (162.17, 2.0), (162.2, 1.68), (162.7, 1.71), (162.73, 1.81), (166.0, 1.58), (166.03, 1.74), (166.07, 1.63), (170.43, 2.25), (170.47, 2.27)]",
+ "file": {
+  "programs": [],
+  "stream_groups": [],
+  "streams": [
+   {
+    "codec_name": "h264",
+    "width": 1920,
+    "height": 1080,
+    "r_frame_rate": "30/1"
+   },
+   {
+    "codec_name": "aac",
+    "r_frame_rate": "0/0"
+   }
+  ],
+  "format": {
+   "duration": "231.133333"
+  }
+ },
+ "fails": [
+  "frame jumps"
+ ]
+}
