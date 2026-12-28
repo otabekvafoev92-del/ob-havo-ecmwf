@@ -1,41 +1,84 @@
 name: Platform 5.0 · demos (branch platform5; nothing is posted)
-# TEST only: the channel template (tools/radar/render.py), 72 h, steps on the Tashkent clock 00/03/06… — main, the bot, the channel and the schedule are not touched
+# TEST only, the channel template (tools/radar/render.py), 72 h in ECMWF's own 3-hour steps:
+#  · Uzbekistan: temperature, precipitation, cloud (IFS 0.1°)
+#  · the Asian sections (Eurasia, Southern / Western / Eastern Asia, South-East Asia & Indonesia, Middle East & India): the same 3 layers (IFS 0.25°)
+# main, the bot, the channel and the schedule are not touched.
 on: {push: {branches: [platform5]}}
 permissions: {contents: write}
 concurrency: {group: platform5, cancel-in-progress: true}
+env:
+  DEPS: numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
 jobs:
-  fields:
+  uzfields:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: bash tools/ci/pydeps.sh numpy eccodes requests
-      - run: python3 -u tools/radar/fetch.py /tmp/f.npz --maxstep 90
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests && python3 -u tools/radar/fetch.py /tmp/f.npz --maxstep 90
       - uses: actions/upload-artifact@v4
-        with: {name: fields, path: /tmp/f.npz, retention-days: 2, compression-level: 0}
-  film:
-    needs: fields
+        with: {name: uzfields, path: /tmp/f.npz, retention-days: 2, compression-level: 0}
+  asiafields:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests && python3 -u tools/radar/fetch.py /tmp/g.npz --res 0p25 --box=-16,-20,180,85 --maxstep 78 --every 3
+      - uses: actions/upload-artifact@v4
+        with: {name: asiafields, path: /tmp/g.npz, retention-days: 2, compression-level: 0}
+  geo:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          bash tools/ci/pydeps.sh $DEPS
+          git fetch -q origin world-geo && mkdir -p /tmp/geo && git archive FETCH_HEAD | tar -x -C /tmp/geo
+          GEO_ONLY=eurasia,south_asia,west_asia,east_asia,sea_indo,me_india python3 -u tools/world/geo_build.py /tmp/geo
+          ls -la /tmp/geo
+      - uses: actions/upload-artifact@v4
+        with: {name: geo, path: /tmp/geo, retention-days: 2}
+  uz:
+    needs: uzfields
     runs-on: ubuntu-24.04
     strategy: {fail-fast: false, matrix: {layer: [temp, precip, cloud]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: |
-          bash tools/ci/deps.sh fonts-inter ffmpeg
-          bash tools/ci/pydeps.sh numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
+      - run: bash tools/ci/deps.sh fonts-inter ffmpeg && bash tools/ci/pydeps.sh $DEPS
       - uses: actions/download-artifact@v4
-        with: {name: fields, path: /tmp}
+        with: {name: uzfields, path: /tmp}
       - run: |
-          export OSMON_LOCAL3=1; L=${{ matrix.layer }}
-          python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz --layers $L --periods 72h 2>&1 | tee out_log.txt | grep -vE "^frame" | tail -40
-          mkdir -p pub; find out -name '*.mp4' -exec cp {} pub/ \; ; cp out/uz/video.json pub/video_$L.json; cp out_log.txt pub/log_$L.txt
-          for f in pub/*.mp4; do for s in 3 12 24; do ffmpeg -loglevel error -ss $s -i "$f" -frames:v 1 -q:v 3 "${f%.mp4}_$s.jpg"; done; done; ls -la pub
+          L=${{ matrix.layer }}; python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz --layers $L --periods 72h 2>&1 | grep -vE "^frame" | tail -30
+          mkdir -p pub; for f in $(find out -name '*.mp4'); do cp $f pub/uz_$(basename $f); done; cp out/uz/video.json pub/uz_video_$L.json
+          for f in pub/*.mp4; do ffmpeg -loglevel error -ss 12 -i "$f" -frames:v 1 -q:v 3 "${f%.mp4}_12.jpg"; done
       - uses: actions/upload-artifact@v4
-        with: {name: 'film-${{ matrix.layer }}', path: pub, retention-days: 3}
+        with: {name: 'film-uz-${{ matrix.layer }}', path: pub, retention-days: 3}
+  asia:
+    needs: [asiafields, geo]
+    runs-on: ubuntu-24.04
+    strategy: {fail-fast: false, max-parallel: 18, matrix: {terr: [eurasia, south_asia, west_asia, east_asia, sea_indo, me_india], layer: [temp, precip, cloud]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/deps.sh fonts-inter ffmpeg && bash tools/ci/pydeps.sh $DEPS
+      - uses: actions/download-artifact@v4
+        with: {name: asiafields, path: /tmp}
+      - uses: actions/download-artifact@v4
+        with: {name: geo, path: tools/world/geo}
+      - run: |
+          T=${{ matrix.terr }}; L=${{ matrix.layer }}
+          python3 -u tools/radar/render.py /tmp/g.npz out --terr $T --workers 4 --langs uz --layers $L --periods 72h 2>&1 | grep -vE "^frame" | tail -30
+          mkdir -p pub; for f in $(find out -name '*.mp4'); do cp $f pub/${T}_$(basename $f); done; cp out/$T/video.json pub/${T}_video_$L.json || true
+          for f in pub/*.mp4; do ffmpeg -loglevel error -ss 12 -i "$f" -frames:v 1 -q:v 3 "${f%.mp4}_12.jpg"; done; ls -la pub
+      - uses: actions/upload-artifact@v4
+        with: {name: 'film-${{ matrix.terr }}-${{ matrix.layer }}', path: pub, retention-days: 3}
   publish:
-    needs: film
+    needs: [uz, asia]
     if: always()
     runs-on: ubuntu-latest
     steps:
