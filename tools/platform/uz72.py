@@ -72,7 +72,7 @@ def main():
                 cl = np.clip(lay(at('tcc', h)) / 100, 0, 1)[..., None] * inb[..., None]; a1 = cl ** 1.2 * 0.62
                 img = img * (1 - a1) + (np.array([246, 248, 251], np.float32) * (1 - cl * 0.35) + np.array([176, 190, 208], np.float32) * cl * 0.35) * a1
             s0, s1 = interval(h); v = (h - s0) / 3.0; da = (ramp(v, 0, 0.12) if s0 > h0 else 1) * (1 - ramp(v, 0.88, 1.0) if s1 < h0 + 72 else 1)
-            P3 = lay(F['tp'][SI[s1]] - F['tp'][SI[s0]]); ib = np.digitize(P3, PB) - 1; m = (ib >= 0) & inb; ib = np.clip(ib, 0, 5)
+            P3 = lay(F['tp'][SI[s1]] - F['tp'][SI[s0]]); ib = np.digitize(P3, PB) - 1; m = (ib >= 0) * inb; ib = np.clip(ib, 0, 5)
             if 'sf' in F: fr = np.clip(lay(F['sf'][SI[s1]] - F['sf'][SI[s0]]) / np.maximum(P3, 1e-3), 0, 1)
             else: fr = np.clip((1.5 - lay(at('2t', s1))) / 2, 0, 1)
             k3 = np.where(fr >= 0.7, 2, np.where(fr >= 0.3, 1, 0)); pal = np.stack([np.array(RAIN, np.float32), np.array(MIX, np.float32), np.array(SNOW, np.float32)])
