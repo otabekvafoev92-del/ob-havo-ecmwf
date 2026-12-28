@@ -1,0 +1,160 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:16Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "cities": {
+     "clear": "Kolkata",
+     "dull": "Surabaya"
+    },
+    "names": {
+     "Kolkata": [
+      "Kalkutta",
+      "Калькутта"
+     ],
+     "Surabaya": [
+      "Surabaya",
+      "Сурабая"
+     ]
+    },
+    "days": {
+     "2026-12-28": 68,
+     "2026-12-29": 69,
+     "2026-12-30": 65,
+     "2026-12-31": 68
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "72h",
+    "terr": "sea_indo",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "n": 21,
+    "names": {
+     "Manila": [
+      "Manila",
+      "Манила"
+     ],
+     "Jakarta": [
+      "Jakarta",
+      "Джакарта"
+     ],
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Singapore": [
+      "Singapur",
+      "Сингапур"
+     ],
+     "Hanoi": [
+      "Xanoy",
+      "Ханой"
+     ],
+     "Yangon": [
+      "Yangon",
+      "Янгон"
+     ],
+     "Phnom Penh": [
+      "Pnompen",
+      "Пномпень"
+     ],
+     "Kuala Lumpur": [
+      "Kuala Lumpur",
+      "Куала-Лумпур"
+     ],
+     "Vientiane": [
+      "Ventyan",
+      "Вьентьян"
+     ],
+     "Bandar Seri Begawan": [
+      "Bandar-Seri-Begavan",
+      "Бандар-Сери-Бегаван"
+     ],
+     "Dili": [
+      "Dili",
+      "Дили"
+     ],
+     "Kolkata": [
+      "Kalkutta",
+      "Калькутта"
+     ],
+     "Hong Kong": [
+      "Gonkong",
+      "Гонконг"
+     ],
+     "Ho Chi Minh City": [
+      "Xoshimin",
+      "Хошимин"
+     ],
+     "Surabaya": [
+      "Surabaya",
+      "Сурабая"
+     ],
+     "Medan": [
+      "Medan",
+      "Медан"
+     ],
+     "Davao": [
+      "Davao shahri",
+      "Давао"
+     ],
+     "Makassar": [
+      "Makasar",
+      "Макасар"
+     ]
+    },
+    "cities": {
+     "clear": [
+      "Kolkata",
+      15.550349858962607
+     ],
+     "dull": [
+      "Surabaya",
+      96.76356146160634
+     ]
+    },
+    "regions": {}
+   },
+   "caption": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng ochiq havo — Kalkutta (o‘rtacha <b>16%</b>), eng bulutli — Surabaya (<b>97%</b>).</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n☁️ <b>Во многих регионах переменная облачность</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Яснее всего — Калькутта (в среднем <b>16%</b>), облачнее всего — Сурабая (<b>97%</b>).</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng ochiq havo — Kalkutta (o‘rtacha <b>16%</b>), eng bulutli — Surabaya (<b>97%</b>).</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Во многих регионах переменная облачность</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Яснее всего — Калькутта (в среднем <b>16%</b>), облачнее всего — Сурабая (<b>97%</b>).</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "72h",
+   "steps": 21,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T06:00Z",
+   "hours": 60,
+   "seconds": 22.0,
+   "frames": 660,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 14.6
+   }
+  }
+ ]
+}

@@ -1,0 +1,188 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:18Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "cities": {
+     "hot": [
+      "Colombo",
+      29.4
+     ],
+     "cold": [
+      "Kabul",
+      -12.7
+     ]
+    },
+    "names": {
+     "Kabul": [
+      "Qobul",
+      "Кабул"
+     ],
+     "Colombo": [
+      "Kolombo",
+      "Коломбо"
+     ]
+    },
+    "days": {
+     "2026-12-28": [
+      4.9,
+      4.9
+     ],
+     "2026-12-29": [
+      3.3,
+      12.4
+     ],
+     "2026-12-30": [
+      2.8,
+      11.8
+     ],
+     "2026-12-31": [
+      2.5,
+      10.8
+     ]
+    },
+    "change": {
+     "day": "2026-12-29",
+     "dmax": 7.5
+    },
+    "frost_first": null
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "72h",
+    "terr": "south_asia",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "n": 21,
+    "names": {
+     "Dhaka": [
+      "Dakka",
+      "Дакка"
+     ],
+     "Kabul": [
+      "Qobul",
+      "Кабул"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Dushanbe": [
+      "Dushanbe",
+      "Душанбе"
+     ],
+     "Kathmandu": [
+      "Katmandu",
+      "Катманду"
+     ],
+     "Islamabad": [
+      "Islomobod",
+      "Исламабад"
+     ],
+     "Colombo": [
+      "Kolombo",
+      "Коломбо"
+     ],
+     "Thimphu": [
+      "Tximpxu",
+      "Тхимпху"
+     ],
+     "Mumbai": [
+      "Mumbay",
+      "Мумбаи"
+     ],
+     "Delhi": [
+      "Dehli",
+      "Дели"
+     ],
+     "Kolkata": [
+      "Kalkutta",
+      "Калькутта"
+     ],
+     "Karachi": [
+      "Karochi",
+      "Карачи"
+     ],
+     "Chennai": [
+      "Chennay",
+      "Ченнаи"
+     ],
+     "Bengaluru": [
+      "Bangalor",
+      "Бангалор"
+     ],
+     "Lahore": [
+      "Lohur",
+      "Лахор"
+     ],
+     "Hyderabad": [
+      "Haydarobod",
+      "Хайдарабад"
+     ],
+     "Ahmedabad": [
+      "Ahmadobod",
+      "Ахмадабад"
+     ]
+    },
+    "cities": {
+     "hot": [
+      "Colombo",
+      29.413891382751192
+     ],
+     "cold": [
+      "Kabul",
+      -12.699895119118153
+     ]
+    },
+    "uzc": {
+     "n": 1,
+     "min": -4.774319237754345,
+     "max": 7.440184329717145,
+     "tash": [
+      -4.774319237754345,
+      7.440184329717145
+     ]
+    },
+    "regions": {}
+   },
+   "caption": "🌡 <b></b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng issiq joy — Kolombo: <b>+29°C</b> gacha; eng sovuq joy — Qobul: <b>−13°C</b> gacha.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> Toshkentda harorat −5°C dan +7°C gacha.\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌡 <b></b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Самое тёплое место — Коломбо: до <b>+29°C</b>; самое холодное — Кабул: до <b>−13°C</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в Ташкенте от −5 до +7 °C.\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b></b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng issiq joy — Kolombo: <b>+29°C</b> gacha; eng sovuq joy — Qobul: <b>−13°C</b> gacha.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> Toshkentda harorat −5°C dan +7°C gacha.\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b></b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Самое тёплое место — Коломбо: до <b>+29°C</b>; самое холодное — Кабул: до <b>−13°C</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в Ташкенте от −5 до +7 °C.\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "72h",
+   "steps": 21,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T06:00Z",
+   "hours": 60,
+   "seconds": 22.0,
+   "frames": 660,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 13.4
+   }
+  }
+ ]
+}

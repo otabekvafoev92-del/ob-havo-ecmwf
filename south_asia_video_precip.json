@@ -1,0 +1,189 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:12Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "cities": {
+     "wet": [
+      [
+       "Colombo",
+       13.5
+      ],
+      [
+       "Chennai",
+       12.8
+      ],
+      [
+       "Thimphu",
+       2.4
+      ]
+     ]
+    },
+    "names": {
+     "Colombo": [
+      "Kolombo",
+      "Коломбо"
+     ],
+     "Thimphu": [
+      "Tximpxu",
+      "Тхимпху"
+     ],
+     "Chennai": [
+      "Chennay",
+      "Ченнаи"
+     ]
+    },
+    "days": {
+     "2026-12-28": 0.1,
+     "2026-12-29": 1.2,
+     "2026-12-30": 0.4,
+     "2026-12-31": 0.1
+    },
+    "snow_share": 0.44,
+    "wettest": [
+     "2026-12-29",
+     1.2
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "72h",
+    "terr": "south_asia",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T15:00Z",
+    "last": "2026-12-31T06:00Z",
+    "n": 21,
+    "names": {
+     "Dhaka": [
+      "Dakka",
+      "Дакка"
+     ],
+     "Kabul": [
+      "Qobul",
+      "Кабул"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Dushanbe": [
+      "Dushanbe",
+      "Душанбе"
+     ],
+     "Kathmandu": [
+      "Katmandu",
+      "Катманду"
+     ],
+     "Islamabad": [
+      "Islomobod",
+      "Исламабад"
+     ],
+     "Colombo": [
+      "Kolombo",
+      "Коломбо"
+     ],
+     "Thimphu": [
+      "Tximpxu",
+      "Тхимпху"
+     ],
+     "Mumbai": [
+      "Mumbay",
+      "Мумбаи"
+     ],
+     "Delhi": [
+      "Dehli",
+      "Дели"
+     ],
+     "Kolkata": [
+      "Kalkutta",
+      "Калькутта"
+     ],
+     "Karachi": [
+      "Karochi",
+      "Карачи"
+     ],
+     "Chennai": [
+      "Chennay",
+      "Ченнаи"
+     ],
+     "Bengaluru": [
+      "Bangalor",
+      "Бангалор"
+     ],
+     "Lahore": [
+      "Lohur",
+      "Лахор"
+     ],
+     "Hyderabad": [
+      "Haydarobod",
+      "Хайдарабад"
+     ],
+     "Ahmedabad": [
+      "Ahmadobod",
+      "Ахмадабад"
+     ]
+    },
+    "cities": {
+     "wet": [
+      [
+       "Colombo",
+       13.453336830105272
+      ],
+      [
+       "Chennai",
+       12.77898513335388
+      ],
+      [
+       "Thimphu",
+       2.38598850265934
+      ]
+     ]
+    },
+    "uzc": {
+     "n": 1,
+     "max": 0.005481864261506941,
+     "where": "Tashkent",
+     "wet": 0
+    },
+    "regions": {}
+   },
+   "caption": "🌧 <b>Yog‘ingarchilik hududlar bo‘yicha notekis taqsimlanadi</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Kolombo — <b>13 mm</b>, Chennay — <b>13 mm</b>, Tximpxu — <b>2,4 mm</b>.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida sezilarli yog‘in kutilmaydi.\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌧 <b>Осадки распределятся неравномерно</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Больше всего осадков за неделю: Коломбо — <b>13 мм</b>, Ченнаи — <b>13 мм</b>, Тхимпху — <b>2,4 мм</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> заметных осадков за неделю не ожидается.\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Yog‘ingarchilik hududlar bo‘yicha notekis taqsimlanadi</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Kolombo — <b>13 mm</b>, Chennay — <b>13 mm</b>, Tximpxu — <b>2,4 mm</b>.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida sezilarli yog‘in kutilmaydi.\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Осадки распределятся неравномерно</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Больше всего осадков за неделю: Коломбо — <b>13 мм</b>, Ченнаи — <b>13 мм</b>, Тхимпху — <b>2,4 мм</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> заметных осадков за неделю не ожидается.\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "72h",
+   "steps": 21,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T06:00Z",
+   "hours": 63,
+   "seconds": 22.0,
+   "frames": 660,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 10.5
+   }
+  }
+ ]
+}

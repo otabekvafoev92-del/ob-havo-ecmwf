@@ -1,0 +1,127 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:07Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T15:00Z",
+    "groups": {
+     "north": {
+      "mean": 43
+     },
+     "centre": {
+      "mean": 50
+     },
+     "south": {
+      "mean": 68
+     },
+     "east": {
+      "mean": 47
+     },
+     "tash": {
+      "mean": 37
+     }
+    },
+    "days": {
+     "2026-12-28": 2,
+     "2026-12-29": 0,
+     "2026-12-30": 58,
+     "2026-12-31": 51
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "72h",
+    "terr": "uz",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T15:00Z",
+    "n": 24,
+    "areas": {
+     "tash": {
+      "mean": 35.689652200431276,
+      "min": 0.0,
+      "max": 100.0
+     },
+     "east": {
+      "mean": 47.03744268021652,
+      "min": 0.0,
+      "max": 99.50783875036105
+     },
+     "centre": {
+      "mean": 47.31566690305656,
+      "min": 0.0,
+      "max": 98.4500711992239
+     },
+     "desert": {
+      "mean": 47.600962571844974,
+      "min": 0.0,
+      "max": 100.0
+     },
+     "qx": {
+      "mean": 42.579244392073285,
+      "min": 0.0,
+      "max": 99.99999958272554
+     },
+     "south": {
+      "mean": 67.55021122037543,
+      "min": 0.4257949640864894,
+      "max": 99.99841325466919
+     },
+     "mount": {
+      "mean": 47.041163999344825,
+      "min": 0.49066512094356485,
+      "max": 96.17901451110838
+     }
+    },
+    "days": {
+     "2026-12-28": 8.644608267547428,
+     "2026-12-29": 27.266029440810424,
+     "2026-12-30": 68.29124290908398,
+     "2026-12-31": 53.61375764825126
+    },
+    "tash": {
+     "2026-12-28": 1.5734078770911226,
+     "2026-12-29": 0.24807412895270595,
+     "2026-12-30": 58.27403868805504,
+     "2026-12-31": 51.52202445266526
+    }
+   },
+   "caption": "☁️ <b>Bulutlilik asta-sekin ortadi</b>\n28–31-dekabr | 72 soatlik prognoz\n\nKelgusi uch sutka davomida eng bulutli havo janubiy hududlarda, eng ochiq havo Toshkent shahri va viloyatida kutilmoqda.\n\n<blockquote>Eng ochiq kun — 29-dekabr (bulutlilik o‘rtacha <b>27%</b>), eng bulutli kun — 30-dekabr (<b>68%</b>).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent — 36%\n• Farg‘ona vodiysi — 47%\n• Markaz — 47%\n• Cho‘l hududlari — 48%\n• Qoraqalpog‘iston, Xorazm — 43%\n• Janub — 68%\n• Tog‘lar — 47%\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n☁️ <b>Облачность постепенно увеличится</b>\n28–31 декабря | прогноз на 72 часа\n\nВ ближайшие трое суток облачнее всего будет на юге, яснее всего — в Ташкенте и области.\n\n<blockquote>Самый ясный день — 29 декабря (облачность в среднем <b>27%</b>), самый облачный — 30 декабря (<b>68%</b>).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент — 36%\n• Ферганская долина — 47%\n• Центр — 47%\n• Пустынные районы — 48%\n• Каракалпакстан, Хорезм — 43%\n• Юг — 68%\n• Горы — 47%\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Bulutlilik asta-sekin ortadi</b>\n28–31-dekabr | 72 soatlik prognoz\n\nKelgusi uch sutka davomida eng bulutli havo janubiy hududlarda, eng ochiq havo Toshkent shahri va viloyatida kutilmoqda.\n\n<blockquote>Eng ochiq kun — 29-dekabr (bulutlilik o‘rtacha <b>27%</b>), eng bulutli kun — 30-dekabr (<b>68%</b>).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — 36%\n• Farg‘ona vodiysi — 47%\n• Markaziy hududlar — 47%\n• Shimoliy va cho‘l hududlari — 48%\n• Qoraqalpog‘iston va Xorazm — 43%\n• Janubiy hududlar — 68%\n• Tog‘li hududlar — 47%\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Облачность постепенно увеличится</b>\n28–31 декабря | прогноз на 72 часа\n\nВ ближайшие трое суток облачнее всего будет на юге, яснее всего — в Ташкенте и области.\n\n<blockquote>Самый ясный день — 29 декабря (облачность в среднем <b>27%</b>), самый облачный — 30 декабря (<b>68%</b>).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — 36%\n• Ферганская долина — 47%\n• Центральные районы — 47%\n• Северные и пустынные районы — 48%\n• Каракалпакстан и Хорезм — 43%\n• Южные районы — 68%\n• Горные районы — 47%\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "72h",
+   "steps": 24,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T15:00Z",
+   "hours": 69,
+   "seconds": 25.0,
+   "frames": 750,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 10.0
+   }
+  }
+ ]
+}

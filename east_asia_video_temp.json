@@ -1,0 +1,183 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:26Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "cities": {
+     "hot": [
+      "Taipei",
+      24.5
+     ],
+     "cold": [
+      "Ulaanbaatar",
+      -32.6
+     ]
+    },
+    "names": {
+     "Taipei": [
+      "Taypey",
+      "Тайбэй"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ]
+    },
+    "days": {
+     "2026-12-28": [
+      -6.2,
+      -6.2
+     ],
+     "2026-12-29": [
+      -6.7,
+      2.9
+     ],
+     "2026-12-30": [
+      -5.2,
+      2.8
+     ],
+     "2026-12-31": [
+      -6.7,
+      -0.9
+     ]
+    },
+    "change": {
+     "day": "2026-12-29",
+     "dmax": 9.1
+    },
+    "frost_first": "2026-12-28T18:00Z"
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "72h",
+    "terr": "east_asia",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "n": 21,
+    "names": {
+     "Tokyo": [
+      "Tokio",
+      "Токио"
+     ],
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "Seoul": [
+      "Seul",
+      "Сеул"
+     ],
+     "Taipei": [
+      "Taypey",
+      "Тайбэй"
+     ],
+     "Hanoi": [
+      "Xanoy",
+      "Ханой"
+     ],
+     "Pyongyang": [
+      "Pxenyan",
+      "Пхеньян"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ],
+     "Shanghai": [
+      "Shanxay",
+      "Шанхай"
+     ],
+     "Guangzhou": [
+      "Guanchjou",
+      "Гуанчжоу"
+     ],
+     "Wuhan": [
+      "Uxan",
+      "Ухань"
+     ],
+     "Hong Kong": [
+      "Gonkong",
+      "Гонконг"
+     ],
+     "Chengdu": [
+      "Chendu",
+      "Чэнду"
+     ],
+     "Xian": [
+      "Sian",
+      "Сиань"
+     ],
+     "Harbin": [
+      "Xarbin",
+      "Харбин"
+     ],
+     "Busan": [
+      "Pusan",
+      "Пусан"
+     ],
+     "Kunming": [
+      "Kunming",
+      "Куньмин"
+     ],
+     "Lanzhou": [
+      "Lanchjou",
+      "Ланьчжоу"
+     ],
+     "Sapporo": [
+      "Sapporo",
+      "Саппоро"
+     ]
+    },
+    "cities": {
+     "hot": [
+      "Taipei",
+      24.54503805593106
+     ],
+     "cold": [
+      "Ulaanbaatar",
+      -32.599097631393896
+     ]
+    },
+    "regions": {}
+   },
+   "caption": "🌡 <b></b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng issiq joy — Taypey: <b>+25°C</b> gacha; eng sovuq joy — Ulan-Bator: <b>−33°C</b> gacha.</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌡 <b></b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Самое тёплое место — Тайбэй: до <b>+25°C</b>; самое холодное — Улан-Батор: до <b>−33°C</b>.</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b></b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng issiq joy — Taypey: <b>+25°C</b> gacha; eng sovuq joy — Ulan-Bator: <b>−33°C</b> gacha.</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b></b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Самое тёплое место — Тайбэй: до <b>+25°C</b>; самое холодное — Улан-Батор: до <b>−33°C</b>.</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "72h",
+   "steps": 21,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T06:00Z",
+   "hours": 60,
+   "seconds": 22.0,
+   "frames": 660,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 12.9
+   }
+  }
+ ]
+}

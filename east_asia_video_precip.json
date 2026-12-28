@@ -1,0 +1,187 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:18Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "cities": {
+     "wet": [
+      [
+       "Taipei",
+       9.4
+      ],
+      [
+       "Busan",
+       7.4
+      ],
+      [
+       "Sapporo",
+       7.3
+      ]
+     ]
+    },
+    "names": {
+     "Taipei": [
+      "Taypey",
+      "Тайбэй"
+     ],
+     "Busan": [
+      "Pusan",
+      "Пусан"
+     ],
+     "Sapporo": [
+      "Sapporo",
+      "Саппоро"
+     ]
+    },
+    "days": {
+     "2026-12-28": 0.0,
+     "2026-12-29": 0.3,
+     "2026-12-30": 0.3,
+     "2026-12-31": 0.4
+    },
+    "snow_share": 0.58,
+    "wettest": [
+     "2026-12-31",
+     0.4
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "72h",
+    "terr": "east_asia",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T15:00Z",
+    "last": "2026-12-31T06:00Z",
+    "n": 21,
+    "names": {
+     "Tokyo": [
+      "Tokio",
+      "Токио"
+     ],
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "Seoul": [
+      "Seul",
+      "Сеул"
+     ],
+     "Taipei": [
+      "Taypey",
+      "Тайбэй"
+     ],
+     "Hanoi": [
+      "Xanoy",
+      "Ханой"
+     ],
+     "Pyongyang": [
+      "Pxenyan",
+      "Пхеньян"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ],
+     "Shanghai": [
+      "Shanxay",
+      "Шанхай"
+     ],
+     "Guangzhou": [
+      "Guanchjou",
+      "Гуанчжоу"
+     ],
+     "Wuhan": [
+      "Uxan",
+      "Ухань"
+     ],
+     "Hong Kong": [
+      "Gonkong",
+      "Гонконг"
+     ],
+     "Chengdu": [
+      "Chendu",
+      "Чэнду"
+     ],
+     "Xian": [
+      "Sian",
+      "Сиань"
+     ],
+     "Harbin": [
+      "Xarbin",
+      "Харбин"
+     ],
+     "Busan": [
+      "Pusan",
+      "Пусан"
+     ],
+     "Kunming": [
+      "Kunming",
+      "Куньмин"
+     ],
+     "Lanzhou": [
+      "Lanchjou",
+      "Ланьчжоу"
+     ],
+     "Sapporo": [
+      "Sapporo",
+      "Саппоро"
+     ]
+    },
+    "cities": {
+     "wet": [
+      [
+       "Taipei",
+       9.385231969856221
+      ],
+      [
+       "Busan",
+       7.383880786842026
+      ],
+      [
+       "Sapporo",
+       7.312858823290709
+      ]
+     ]
+    },
+    "regions": {}
+   },
+   "caption": "🌧 <b>Yog‘ingarchilik hududlar bo‘yicha notekis taqsimlanadi</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Taypey — <b>9,4 mm</b>, Pusan — <b>7,4 mm</b>, Sapporo — <b>7,3 mm</b>.</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌧 <b>Осадки распределятся неравномерно</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Больше всего осадков за неделю: Тайбэй — <b>9,4 мм</b>, Пусан — <b>7,4 мм</b>, Саппоро — <b>7,3 мм</b>.</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Yog‘ingarchilik hududlar bo‘yicha notekis taqsimlanadi</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Taypey — <b>9,4 mm</b>, Pusan — <b>7,4 mm</b>, Sapporo — <b>7,3 mm</b>.</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Осадки распределятся неравномерно</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Больше всего осадков за неделю: Тайбэй — <b>9,4 мм</b>, Пусан — <b>7,4 мм</b>, Саппоро — <b>7,3 мм</b>.</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "72h",
+   "steps": 21,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T06:00Z",
+   "hours": 63,
+   "seconds": 22.0,
+   "frames": 660,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 11.6
+   }
+  }
+ ]
+}

@@ -1,0 +1,160 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:10Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "cities": {
+     "clear": "Mumbai",
+     "dull": "Dushanbe"
+    },
+    "names": {
+     "Dushanbe": [
+      "Dushanbe",
+      "Душанбе"
+     ],
+     "Mumbai": [
+      "Mumbay",
+      "Мумбаи"
+     ]
+    },
+    "days": {
+     "2026-12-28": 34,
+     "2026-12-29": 35,
+     "2026-12-30": 38,
+     "2026-12-31": 40
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "72h",
+    "terr": "south_asia",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "n": 21,
+    "names": {
+     "Dhaka": [
+      "Dakka",
+      "Дакка"
+     ],
+     "Kabul": [
+      "Qobul",
+      "Кабул"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Dushanbe": [
+      "Dushanbe",
+      "Душанбе"
+     ],
+     "Kathmandu": [
+      "Katmandu",
+      "Катманду"
+     ],
+     "Islamabad": [
+      "Islomobod",
+      "Исламабад"
+     ],
+     "Colombo": [
+      "Kolombo",
+      "Коломбо"
+     ],
+     "Thimphu": [
+      "Tximpxu",
+      "Тхимпху"
+     ],
+     "Mumbai": [
+      "Mumbay",
+      "Мумбаи"
+     ],
+     "Delhi": [
+      "Dehli",
+      "Дели"
+     ],
+     "Kolkata": [
+      "Kalkutta",
+      "Калькутта"
+     ],
+     "Karachi": [
+      "Karochi",
+      "Карачи"
+     ],
+     "Chennai": [
+      "Chennay",
+      "Ченнаи"
+     ],
+     "Bengaluru": [
+      "Bangalor",
+      "Бангалор"
+     ],
+     "Lahore": [
+      "Lohur",
+      "Лахор"
+     ],
+     "Hyderabad": [
+      "Haydarobod",
+      "Хайдарабад"
+     ],
+     "Ahmedabad": [
+      "Ahmadobod",
+      "Ахмадабад"
+     ]
+    },
+    "cities": {
+     "clear": [
+      "Mumbai",
+      0.9101409591881578
+     ],
+     "dull": [
+      "Dushanbe",
+      65.89174925218103
+     ]
+    },
+    "uzc": {
+     "n": 1,
+     "mean": 36.39263134489612
+    },
+    "regions": {}
+   },
+   "caption": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng ochiq havo — Mumbay (o‘rtacha <b>1%</b>), eng bulutli — Dushanbe (<b>66%</b>).</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida o‘zgaruvchan bulutli (o‘rtacha 36 %).\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n☁️ <b>Во многих регионах переменная облачность</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Яснее всего — Мумбаи (в среднем <b>1%</b>), облачнее всего — Душанбе (<b>66%</b>).</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в течение недели переменная облачность (в среднем 36 %).\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng ochiq havo — Mumbay (o‘rtacha <b>1%</b>), eng bulutli — Dushanbe (<b>66%</b>).</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida o‘zgaruvchan bulutli (o‘rtacha 36 %).\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Во многих регионах переменная облачность</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Яснее всего — Мумбаи (в среднем <b>1%</b>), облачнее всего — Душанбе (<b>66%</b>).</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в течение недели переменная облачность (в среднем 36 %).\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "72h",
+   "steps": 21,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T06:00Z",
+   "hours": 60,
+   "seconds": 22.0,
+   "frames": 660,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 14.4
+   }
+  }
+ ]
+}

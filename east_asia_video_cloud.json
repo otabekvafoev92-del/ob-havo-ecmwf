@@ -1,0 +1,160 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:16Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "cities": {
+     "clear": "Lanzhou",
+     "dull": "Taipei"
+    },
+    "names": {
+     "Taipei": [
+      "Taypey",
+      "Тайбэй"
+     ],
+     "Lanzhou": [
+      "Lanchjou",
+      "Ланьчжоу"
+     ]
+    },
+    "days": {
+     "2026-12-28": 34,
+     "2026-12-29": 40,
+     "2026-12-30": 52,
+     "2026-12-31": 49
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "72h",
+    "terr": "east_asia",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "n": 21,
+    "names": {
+     "Tokyo": [
+      "Tokio",
+      "Токио"
+     ],
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "Seoul": [
+      "Seul",
+      "Сеул"
+     ],
+     "Taipei": [
+      "Taypey",
+      "Тайбэй"
+     ],
+     "Hanoi": [
+      "Xanoy",
+      "Ханой"
+     ],
+     "Pyongyang": [
+      "Pxenyan",
+      "Пхеньян"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ],
+     "Shanghai": [
+      "Shanxay",
+      "Шанхай"
+     ],
+     "Guangzhou": [
+      "Guanchjou",
+      "Гуанчжоу"
+     ],
+     "Wuhan": [
+      "Uxan",
+      "Ухань"
+     ],
+     "Hong Kong": [
+      "Gonkong",
+      "Гонконг"
+     ],
+     "Chengdu": [
+      "Chendu",
+      "Чэнду"
+     ],
+     "Xian": [
+      "Sian",
+      "Сиань"
+     ],
+     "Harbin": [
+      "Xarbin",
+      "Харбин"
+     ],
+     "Busan": [
+      "Pusan",
+      "Пусан"
+     ],
+     "Kunming": [
+      "Kunming",
+      "Куньмин"
+     ],
+     "Lanzhou": [
+      "Lanchjou",
+      "Ланьчжоу"
+     ],
+     "Sapporo": [
+      "Sapporo",
+      "Саппоро"
+     ]
+    },
+    "cities": {
+     "clear": [
+      "Lanzhou",
+      30.618017480922475
+     ],
+     "dull": [
+      "Taipei",
+      84.36827021216504
+     ]
+    },
+    "regions": {}
+   },
+   "caption": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng ochiq havo — Lanchjou (o‘rtacha <b>31%</b>), eng bulutli — Taypey (<b>84%</b>).</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n☁️ <b>Во многих регионах переменная облачность</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Яснее всего — Ланьчжоу (в среднем <b>31%</b>), облачнее всего — Тайбэй (<b>84%</b>).</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng ochiq havo — Lanchjou (o‘rtacha <b>31%</b>), eng bulutli — Taypey (<b>84%</b>).</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Во многих регионах переменная облачность</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Яснее всего — Ланьчжоу (в среднем <b>31%</b>), облачнее всего — Тайбэй (<b>84%</b>).</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "72h",
+   "steps": 21,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T06:00Z",
+   "hours": 60,
+   "seconds": 22.0,
+   "frames": 660,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 14.5
+   }
+  }
+ ]
+}

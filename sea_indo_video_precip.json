@@ -1,0 +1,187 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:19Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "cities": {
+     "wet": [
+      [
+       "Surabaya",
+       47.7
+      ],
+      [
+       "Kuala Lumpur",
+       34.1
+      ],
+      [
+       "Makassar",
+       27.5
+      ]
+     ]
+    },
+    "names": {
+     "Kuala Lumpur": [
+      "Kuala Lumpur",
+      "Куала-Лумпур"
+     ],
+     "Surabaya": [
+      "Surabaya",
+      "Сурабая"
+     ],
+     "Makassar": [
+      "Makasar",
+      "Макасар"
+     ]
+    },
+    "days": {
+     "2026-12-28": 0.6,
+     "2026-12-29": 6.2,
+     "2026-12-30": 6.2,
+     "2026-12-31": 2.4
+    },
+    "snow_share": 0.0,
+    "wettest": [
+     "2026-12-29",
+     6.2
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "72h",
+    "terr": "sea_indo",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T15:00Z",
+    "last": "2026-12-31T06:00Z",
+    "n": 21,
+    "names": {
+     "Manila": [
+      "Manila",
+      "Манила"
+     ],
+     "Jakarta": [
+      "Jakarta",
+      "Джакарта"
+     ],
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Singapore": [
+      "Singapur",
+      "Сингапур"
+     ],
+     "Hanoi": [
+      "Xanoy",
+      "Ханой"
+     ],
+     "Yangon": [
+      "Yangon",
+      "Янгон"
+     ],
+     "Phnom Penh": [
+      "Pnompen",
+      "Пномпень"
+     ],
+     "Kuala Lumpur": [
+      "Kuala Lumpur",
+      "Куала-Лумпур"
+     ],
+     "Vientiane": [
+      "Ventyan",
+      "Вьентьян"
+     ],
+     "Bandar Seri Begawan": [
+      "Bandar-Seri-Begavan",
+      "Бандар-Сери-Бегаван"
+     ],
+     "Dili": [
+      "Dili",
+      "Дили"
+     ],
+     "Kolkata": [
+      "Kalkutta",
+      "Калькутта"
+     ],
+     "Hong Kong": [
+      "Gonkong",
+      "Гонконг"
+     ],
+     "Ho Chi Minh City": [
+      "Xoshimin",
+      "Хошимин"
+     ],
+     "Surabaya": [
+      "Surabaya",
+      "Сурабая"
+     ],
+     "Medan": [
+      "Medan",
+      "Медан"
+     ],
+     "Davao": [
+      "Davao shahri",
+      "Давао"
+     ],
+     "Makassar": [
+      "Makasar",
+      "Макасар"
+     ]
+    },
+    "cities": {
+     "wet": [
+      [
+       "Surabaya",
+       47.708685172674535
+      ],
+      [
+       "Kuala Lumpur",
+       34.104104237681554
+      ],
+      [
+       "Makassar",
+       27.477171820183713
+      ]
+     ]
+    },
+    "regions": {}
+   },
+   "caption": "🌧 <b>Yog‘ingarchilik hududlar bo‘yicha notekis taqsimlanadi</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Surabaya — <b>48 mm</b>, Kuala Lumpur — <b>34 mm</b>, Makasar — <b>27 mm</b>.</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌧 <b>Осадки распределятся неравномерно</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Больше всего осадков за неделю: Сурабая — <b>48 мм</b>, Куала-Лумпур — <b>34 мм</b>, Макасар — <b>27 мм</b>.</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Yog‘ingarchilik hududlar bo‘yicha notekis taqsimlanadi</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Surabaya — <b>48 mm</b>, Kuala Lumpur — <b>34 mm</b>, Makasar — <b>27 mm</b>.</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Осадки распределятся неравномерно</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Больше всего осадков за неделю: Сурабая — <b>48 мм</b>, Куала-Лумпур — <b>34 мм</b>, Макасар — <b>27 мм</b>.</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "72h",
+   "steps": 21,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T06:00Z",
+   "hours": 63,
+   "seconds": 22.0,
+   "frames": 660,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 16.7
+   }
+  }
+ ]
+}

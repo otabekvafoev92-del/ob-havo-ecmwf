@@ -1,0 +1,180 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:10Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "cities": {
+     "clear": "Sanaa",
+     "dull": "Yerevan"
+    },
+    "names": {
+     "Sanaa": [
+      "Sanʼo",
+      "Сана"
+     ],
+     "Yerevan": [
+      "Yerevan",
+      "Ереван"
+     ]
+    },
+    "days": {
+     "2026-12-28": 48,
+     "2026-12-29": 55,
+     "2026-12-30": 51,
+     "2026-12-31": 50
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "72h",
+    "terr": "west_asia",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "n": 21,
+    "names": {
+     "Cairo": [
+      "Qohira",
+      "Каир"
+     ],
+     "Tehran": [
+      "Tehron",
+      "Тегеран"
+     ],
+     "Baghdad": [
+      "Bagʻdod",
+      "Багдад"
+     ],
+     "Riyadh": [
+      "Ar-Riyod",
+      "Эр-Рияд"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Kabul": [
+      "Qobul",
+      "Кабул"
+     ],
+     "Damascus": [
+      "Damashq",
+      "Дамаск"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Baku": [
+      "Boku",
+      "Баку"
+     ],
+     "Sanaa": [
+      "Sanʼo",
+      "Сана"
+     ],
+     "Beirut": [
+      "Bayrut",
+      "Бейрут"
+     ],
+     "Doha": [
+      "Doha",
+      "Доха"
+     ],
+     "Yerevan": [
+      "Yerevan",
+      "Ереван"
+     ],
+     "Tbilisi": [
+      "Tbilisi",
+      "Тбилиси"
+     ],
+     "Amman": [
+      "Amman",
+      "Амман"
+     ],
+     "Jerusalem": [
+      "Quddus",
+      "Иерусалим"
+     ],
+     "Muscat": [
+      "Maskat",
+      "Маскат"
+     ],
+     "Ashgabat": [
+      "Ashxobod",
+      "Ашхабад"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ],
+     "Jeddah": [
+      "Jeddah",
+      "Джидда"
+     ],
+     "Mashhad": [
+      "Mashhad",
+      "Мешхед"
+     ],
+     "Dubai": [
+      "Dubay",
+      "Дубай"
+     ]
+    },
+    "cities": {
+     "clear": [
+      "Sanaa",
+      21.120405215972067
+     ],
+     "dull": [
+      "Yerevan",
+      90.54320262738398
+     ]
+    },
+    "uzc": {
+     "n": 1,
+     "mean": 36.39263134489602
+    },
+    "regions": {}
+   },
+   "caption": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng ochiq havo — Sanʼo (o‘rtacha <b>21%</b>), eng bulutli — Yerevan (<b>91%</b>).</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida o‘zgaruvchan bulutli (o‘rtacha 36 %).\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n☁️ <b>Во многих регионах переменная облачность</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Яснее всего — Сана (в среднем <b>21%</b>), облачнее всего — Ереван (<b>91%</b>).</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в течение недели переменная облачность (в среднем 36 %).\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng ochiq havo — Sanʼo (o‘rtacha <b>21%</b>), eng bulutli — Yerevan (<b>91%</b>).</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida o‘zgaruvchan bulutli (o‘rtacha 36 %).\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Во многих регионах переменная облачность</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Яснее всего — Сана (в среднем <b>21%</b>), облачнее всего — Ереван (<b>91%</b>).</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в течение недели переменная облачность (в среднем 36 %).\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "72h",
+   "steps": 21,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T06:00Z",
+   "hours": 60,
+   "seconds": 22.0,
+   "frames": 660,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 13.1
+   }
+  }
+ ]
+}

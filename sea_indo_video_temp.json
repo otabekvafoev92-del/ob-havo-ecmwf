@@ -1,0 +1,183 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:20Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "cities": {
+     "hot": [
+      "Ho Chi Minh City",
+      33.4
+     ],
+     "cold": [
+      "Hanoi",
+      10.9
+     ]
+    },
+    "names": {
+     "Hanoi": [
+      "Xanoy",
+      "Ханой"
+     ],
+     "Ho Chi Minh City": [
+      "Xoshimin",
+      "Хошимин"
+     ]
+    },
+    "days": {
+     "2026-12-28": [
+      19.6,
+      19.6
+     ],
+     "2026-12-29": [
+      19.1,
+      26.2
+     ],
+     "2026-12-30": [
+      19.6,
+      26.9
+     ],
+     "2026-12-31": [
+      20.0,
+      27.3
+     ]
+    },
+    "change": {
+     "day": "2026-12-29",
+     "dmax": 6.6
+    },
+    "frost_first": null
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "72h",
+    "terr": "sea_indo",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "n": 21,
+    "names": {
+     "Manila": [
+      "Manila",
+      "Манила"
+     ],
+     "Jakarta": [
+      "Jakarta",
+      "Джакарта"
+     ],
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Singapore": [
+      "Singapur",
+      "Сингапур"
+     ],
+     "Hanoi": [
+      "Xanoy",
+      "Ханой"
+     ],
+     "Yangon": [
+      "Yangon",
+      "Янгон"
+     ],
+     "Phnom Penh": [
+      "Pnompen",
+      "Пномпень"
+     ],
+     "Kuala Lumpur": [
+      "Kuala Lumpur",
+      "Куала-Лумпур"
+     ],
+     "Vientiane": [
+      "Ventyan",
+      "Вьентьян"
+     ],
+     "Bandar Seri Begawan": [
+      "Bandar-Seri-Begavan",
+      "Бандар-Сери-Бегаван"
+     ],
+     "Dili": [
+      "Dili",
+      "Дили"
+     ],
+     "Kolkata": [
+      "Kalkutta",
+      "Калькутта"
+     ],
+     "Hong Kong": [
+      "Gonkong",
+      "Гонконг"
+     ],
+     "Ho Chi Minh City": [
+      "Xoshimin",
+      "Хошимин"
+     ],
+     "Surabaya": [
+      "Surabaya",
+      "Сурабая"
+     ],
+     "Medan": [
+      "Medan",
+      "Медан"
+     ],
+     "Davao": [
+      "Davao shahri",
+      "Давао"
+     ],
+     "Makassar": [
+      "Makasar",
+      "Макасар"
+     ]
+    },
+    "cities": {
+     "hot": [
+      "Ho Chi Minh City",
+      33.44153886184711
+     ],
+     "cold": [
+      "Hanoi",
+      10.890448337913524
+     ]
+    },
+    "regions": {}
+   },
+   "caption": "🌡 <b></b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng issiq joy — Xoshimin: <b>+33°C</b> gacha; eng sovuq joy — Xanoy: <b>+11°C</b> gacha.</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌡 <b></b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Самое тёплое место — Хошимин: до <b>+33°C</b>; самое холодное — Ханой: до <b>+11°C</b>.</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b></b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Eng issiq joy — Xoshimin: <b>+33°C</b> gacha; eng sovuq joy — Xanoy: <b>+11°C</b> gacha.</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b></b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Самое тёплое место — Хошимин: до <b>+33°C</b>; самое холодное — Ханой: до <b>+11°C</b>.</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "72h",
+   "steps": 21,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T06:00Z",
+   "hours": 60,
+   "seconds": 22.0,
+   "frames": 660,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 7.6
+   }
+  }
+ ]
+}

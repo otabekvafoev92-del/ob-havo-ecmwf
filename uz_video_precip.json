@@ -1,0 +1,158 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:07Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T15:00Z",
+    "groups": {
+     "north": {
+      "sum": 0.0,
+      "max3": 0.0
+     },
+     "centre": {
+      "sum": 0.5,
+      "max3": 1.1
+     },
+     "south": {
+      "sum": 0.1,
+      "max3": 0.1
+     },
+     "east": {
+      "sum": 0.2,
+      "max3": 0.2
+     },
+     "tash": {
+      "sum": 0.1,
+      "max3": 0.2
+     }
+    },
+    "days": {
+     "2026-12-28": 0.0,
+     "2026-12-29": 0.0,
+     "2026-12-30": 0.0,
+     "2026-12-31": 0.0
+    },
+    "snow_share": 0.0,
+    "wettest": [
+     "2026-12-28",
+     0.0
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "72h",
+    "terr": "uz",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T15:00Z",
+    "last": "2026-12-31T15:00Z",
+    "n": 24,
+    "areas": {
+     "tash": {
+      "sum": 0.27481966789397333,
+      "snow": 0.00014690862632089997,
+      "peak": 0.15824956549330935,
+      "tpeak": "2026-12-30T18:00Z",
+      "start": "2026-12-30T18:00Z",
+      "end": "2026-12-30T18:00Z"
+     },
+     "east": {
+      "sum": 0.5603820196470517,
+      "snow": 0.4774535260446316,
+      "peak": 0.19780571068524594,
+      "tpeak": "2026-12-30T21:00Z",
+      "start": "2026-12-30T21:00Z",
+      "end": "2026-12-31T03:00Z"
+     },
+     "centre": {
+      "sum": 0.43606770013784896,
+      "snow": 0.05859059339724833,
+      "peak": 0.14703006614793612,
+      "tpeak": "2026-12-30T09:00Z",
+      "start": "2026-12-30T09:00Z",
+      "end": "2026-12-30T15:00Z"
+     },
+     "desert": {
+      "sum": 1.3552402312180842,
+      "snow": 0.01981775922538998,
+      "peak": 1.1065082755463633,
+      "tpeak": "2026-12-31T06:00Z",
+      "start": "2026-12-31T03:00Z",
+      "end": "2026-12-31T09:00Z"
+     },
+     "qx": {
+      "sum": 5.721590549037836e-06,
+      "snow": 3.2570602738293633e-06,
+      "peak": 5.721590549037836e-06,
+      "tpeak": "2026-12-30T06:00Z",
+      "start": null,
+      "end": null
+     },
+     "south": {
+      "sum": 0.18840509012380552,
+      "snow": 0.0,
+      "peak": 0.10149808214644185,
+      "tpeak": "2026-12-31T03:00Z",
+      "start": "2026-12-31T03:00Z",
+      "end": "2026-12-31T03:00Z"
+     },
+     "mount": {
+      "sum": 5.056356855889487,
+      "snow": 4.857849225912684,
+      "peak": 2.1863727569579954,
+      "tpeak": "2026-12-31T03:00Z",
+      "start": "2026-12-30T03:00Z",
+      "end": "2026-12-31T06:00Z"
+     }
+    },
+    "days": {
+     "2026-12-28": 0.06455450082612366,
+     "2026-12-29": 0.0010734675788197751,
+     "2026-12-30": 0.4187330583455144,
+     "2026-12-31": 1.2771999264461251
+    },
+    "tash": {
+     "2026-12-28": 0.0,
+     "2026-12-29": 0.0,
+     "2026-12-30": 0.0001811433371625001,
+     "2026-12-31": 0.005300720924344267
+    }
+   },
+   "caption": "🌧 <b>Tog‘li hududlarda qor yog‘ishi kutilmoqda</b>\n28–31-dekabr | 72 soatlik prognoz\n\nKelgusi uch sutka davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor.\n\n<blockquote>Yog‘ingarchilik asosan 30-dekabr ertalabdan 31-dekabr kunduzigacha kutilmoqda. Tog‘li hududlarda yog‘inning umumiy miqdori <b>5,1 mm</b> gacha yetishi mumkin. Shundan <b>4,9 mm</b> — qor (suv ekvivalenti).</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌧 <b>В горах ожидается снег</b>\n28–31 декабря | прогноз на 72 часа\n\nВ ближайшие трое суток осадки ожидаются в большинстве районов, преимущественно снег.\n\n<blockquote>Осадки ожидаются в основном с утра 30 декабря до полудня 31 декабря. В горах их сумма может достичь <b>5,1 мм</b>. Из них <b>4,9 мм</b> — снег (в пересчёте на воду).</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Tog‘li hududlarda qor yog‘ishi kutilmoqda</b>\n28–31-dekabr | 72 soatlik prognoz\n\nKelgusi uch sutka davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor. Eng ko‘p yog‘in tog‘li hududlarda bo‘ladi.\n\n<blockquote>Yog‘ingarchilik asosan 30-dekabr ertalabdan 31-dekabr kunduzigacha kutilmoqda. Tog‘li hududlarda yog‘inning umumiy miqdori <b>5,1 mm</b> gacha yetishi mumkin. Shundan <b>4,9 mm</b> — qor (suv ekvivalenti).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — 0,3 mm gacha\n• Farg‘ona vodiysi — 0,6 mm gacha (qor)\n• Markaziy hududlar — 0,4 mm gacha (yomg‘ir)\n• Shimoliy va cho‘l hududlari — 1,4 mm gacha (yomg‘ir)\n• Janubiy hududlar — 0,2 mm gacha\n• Tog‘li hududlar — 5,1 mm gacha (qor)\n• Qoraqalpog‘iston va Xorazm — yog‘ingarchiliksiz\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>В горах ожидается снег</b>\n28–31 декабря | прогноз на 72 часа\n\nВ ближайшие трое суток осадки ожидаются в большинстве районов, преимущественно снег. Больше всего осадков — в горах.\n\n<blockquote>Осадки ожидаются в основном с утра 30 декабря до полудня 31 декабря. В горах их сумма может достичь <b>5,1 мм</b>. Из них <b>4,9 мм</b> — снег (в пересчёте на воду).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — до 0,3 мм\n• Ферганская долина — до 0,6 мм (снег)\n• Центральные районы — до 0,4 мм (дождь)\n• Северные и пустынные районы — до 1,4 мм (дождь)\n• Южные районы — до 0,2 мм\n• Горные районы — до 5,1 мм (снег)\n• Каракалпакстан и Хорезм — без осадков\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "72h",
+   "steps": 24,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T15:00Z",
+   "hours": 72,
+   "seconds": 25.0,
+   "frames": 750,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 6.5
+   }
+  }
+ ]
+}

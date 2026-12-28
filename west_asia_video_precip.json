@@ -1,0 +1,209 @@
+{
+ "run": "2026-12-28T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-28T15:11Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-28T18:00Z",
+    "last": "2026-12-31T06:00Z",
+    "cities": {
+     "wet": [
+      [
+       "Beirut",
+       54.8
+      ],
+      [
+       "Jerusalem",
+       23.4
+      ],
+      [
+       "Amman",
+       10.6
+      ]
+     ]
+    },
+    "names": {
+     "Beirut": [
+      "Bayrut",
+      "Бейрут"
+     ],
+     "Amman": [
+      "Amman",
+      "Амман"
+     ],
+     "Jerusalem": [
+      "Quddus",
+      "Иерусалим"
+     ]
+    },
+    "days": {
+     "2026-12-28": 0.2,
+     "2026-12-29": 1.0,
+     "2026-12-30": 1.4,
+     "2026-12-31": 0.7
+    },
+    "snow_share": 0.34,
+    "wettest": [
+     "2026-12-30",
+     1.4
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "72h",
+    "terr": "west_asia",
+    "run": "2026-12-28T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-28T15:00Z",
+    "last": "2026-12-31T06:00Z",
+    "n": 21,
+    "names": {
+     "Cairo": [
+      "Qohira",
+      "Каир"
+     ],
+     "Tehran": [
+      "Tehron",
+      "Тегеран"
+     ],
+     "Baghdad": [
+      "Bagʻdod",
+      "Багдад"
+     ],
+     "Riyadh": [
+      "Ar-Riyod",
+      "Эр-Рияд"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Kabul": [
+      "Qobul",
+      "Кабул"
+     ],
+     "Damascus": [
+      "Damashq",
+      "Дамаск"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Baku": [
+      "Boku",
+      "Баку"
+     ],
+     "Sanaa": [
+      "Sanʼo",
+      "Сана"
+     ],
+     "Beirut": [
+      "Bayrut",
+      "Бейрут"
+     ],
+     "Doha": [
+      "Doha",
+      "Доха"
+     ],
+     "Yerevan": [
+      "Yerevan",
+      "Ереван"
+     ],
+     "Tbilisi": [
+      "Tbilisi",
+      "Тбилиси"
+     ],
+     "Amman": [
+      "Amman",
+      "Амман"
+     ],
+     "Jerusalem": [
+      "Quddus",
+      "Иерусалим"
+     ],
+     "Muscat": [
+      "Maskat",
+      "Маскат"
+     ],
+     "Ashgabat": [
+      "Ashxobod",
+      "Ашхабад"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ],
+     "Jeddah": [
+      "Jeddah",
+      "Джидда"
+     ],
+     "Mashhad": [
+      "Mashhad",
+      "Мешхед"
+     ],
+     "Dubai": [
+      "Dubay",
+      "Дубай"
+     ]
+    },
+    "cities": {
+     "wet": [
+      [
+       "Beirut",
+       54.788680684429394
+      ],
+      [
+       "Jerusalem",
+       23.39569316028796
+      ],
+      [
+       "Amman",
+       10.572326990632932
+      ]
+     ]
+    },
+    "uzc": {
+     "n": 1,
+     "max": 0.005481864261506157,
+     "where": "Tashkent",
+     "wet": 0
+    },
+    "regions": {}
+   },
+   "caption": "🌧 <b>Yog‘ingarchilik hududlar bo‘yicha notekis taqsimlanadi</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Bayrut — <b>55 mm</b>, Quddus — <b>23 mm</b>, Amman — <b>11 mm</b>.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida sezilarli yog‘in kutilmaydi.\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌧 <b>Осадки распределятся неравномерно</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Больше всего осадков за неделю: Бейрут — <b>55 мм</b>, Иерусалим — <b>23 мм</b>, Амман — <b>11 мм</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> заметных осадков за неделю не ожидается.\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Yog‘ingarchilik hududlar bo‘yicha notekis taqsimlanadi</b>\n28–31-dekabr | 72 soatlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Bayrut — <b>55 mm</b>, Quddus — <b>23 mm</b>, Amman — <b>11 mm</b>.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida sezilarli yog‘in kutilmaydi.\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Осадки распределятся неравномерно</b>\n28–31 декабря | прогноз на 72 часа\n\n<blockquote>Больше всего осадков за неделю: Бейрут — <b>55 мм</b>, Иерусалим — <b>23 мм</b>, Амман — <b>11 мм</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> заметных осадков за неделю не ожидается.\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "72h",
+   "steps": 21,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-28T18:00Z",
+   "last": "2026-12-31T06:00Z",
+   "hours": 63,
+   "seconds": 22.0,
+   "frames": 660,
+   "run": "2026-12-28T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 8.5
+   }
+  }
+ ]
+}
