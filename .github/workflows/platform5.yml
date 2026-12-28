@@ -60,7 +60,7 @@ jobs:
   asia:
     needs: [asiafields, geo]
     runs-on: ubuntu-24.04
-    strategy: {fail-fast: false, max-parallel: 18, matrix: {terr: [eurasia, south_asia, west_asia, east_asia, sea_indo, me_india], layer: [temp, precip, cloud]}}
+    strategy: {fail-fast: false, max-parallel: 9, matrix: {terr: [eurasia, south_asia, west_asia, east_asia, sea_indo, me_india], layer: [temp, precip, cloud]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -72,7 +72,7 @@ jobs:
         with: {name: geo, path: tools/world/geo}
       - run: |
           T=${{ matrix.terr }}; L=${{ matrix.layer }}
-          W=4; [ "$T" = eurasia ] && W=2; python3 -u tools/radar/render.py /tmp/g.npz out --terr $T --workers $W --langs uz --layers $L --periods 72h 2>&1 | grep -vE "^frame" | tail -30
+          W=2; python3 -u tools/radar/render.py /tmp/g.npz out --terr $T --workers $W --langs uz --layers $L --periods 72h 2>&1 | grep -vE "^frame" | tail -30; free -m
           mkdir -p pub; for f in $(find out -name '*.mp4'); do cp $f pub/${T}_$(basename $f); done; cp out/$T/video.json pub/${T}_video_$L.json || true
           for f in pub/*.mp4; do ffmpeg -loglevel error -ss 12 -i "$f" -frames:v 1 -q:v 3 "${f%.mp4}_12.jpg"; done; ls -la pub
       - uses: actions/upload-artifact@v4
