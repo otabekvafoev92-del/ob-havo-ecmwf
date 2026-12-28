@@ -1,0 +1,64 @@
+name: Platform 5.0 · demos (branch platform5; nothing is posted)
+# TEST only: the main branch, the bot, the channel and the schedule are not touched
+on: {push: {branches: [platform5]}}
+permissions: {contents: write}
+concurrency: {group: platform5, cancel-in-progress: true}
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests
+      - run: time python3 -u tools/radar/fetch.py /tmp/store/uz.npz --box 50,33,80,48 --maxstep 81 --every 3 --params 2t,tp,sf,ptype,tcc,10u,10v,10fg
+        shell: bash
+        env: {PYTHONUNBUFFERED: '1'}
+      - uses: actions/upload-artifact@v4
+        with: {name: store, path: /tmp/store, retention-days: 2, compression-level: 0}
+  base:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: b
+        with: {path: /tmp/base, key: "synoptic-base-v1-${{ hashFiles('tools/synoptic/prep_base.py') }}"}
+      - if: steps.b.outputs.cache-hit != 'true'
+        run: |
+          pip install -q numpy opencv-python-headless requests
+          git fetch -q origin live-assets && git show FETCH_HEAD:osmon_lines.json > /tmp/lines.json && python3 tools/synoptic/prep_base.py /tmp/lines.json /tmp/base
+      - uses: actions/upload-artifact@v4
+        with: {name: base, path: /tmp/base, retention-days: 2}
+  film:
+    needs: [store, base]
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {kind: [harorat, yogin, shamol]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          bash tools/ci/deps.sh fonts-inter ffmpeg
+          bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi contourpy scipy
+      - uses: actions/download-artifact@v4
+        with: {name: store, path: /tmp/store}
+      - uses: actions/download-artifact@v4
+        with: {name: base, path: /tmp/base}
+      - run: |
+          mkdir -p /tmp/out; k=${{ matrix.kind }}; f=/tmp/out/OSMON_UZ72_$k.mp4
+          start=$(date +%s); python3 -u tools/platform/uz72.py /tmp/store/uz.npz /tmp/base $k $f; echo "render $k $(( $(date +%s) - start )) s" | tee /tmp/out/time_$k.txt
+          python3 tools/platform/caption.py /tmp/store/uz.npz ${f%.mp4}.json
+          python3 tools/platform/uz72.py /tmp/store/uz.npz /tmp/base $k $f --peek 2,10,22,34
+          python3 tools/synoptic/qc_motion.py $f | tee /tmp/out/qc_$k.txt || true
+      - uses: actions/upload-artifact@v4
+        with: {name: 'film-${{ matrix.kind }}', path: /tmp/out, retention-days: 3}
+  publish:
+    needs: [film]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'film-*', path: /tmp/pub, merge-multiple: true}
+      - run: |
+          cd /tmp/pub && ls -la && git init -q && git checkout -q -b platform5-out && git add -A
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "platform5 demos $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} platform5-out

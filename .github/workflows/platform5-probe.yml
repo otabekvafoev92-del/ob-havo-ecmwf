@@ -1,8 +1,0 @@
-name: Platform 5.0 · model sources probe (read-only, branch platform5)
-on: {push: {branches: [platform5]}}
-jobs:
-  probe:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: pip install -q requests && python3 tools/platform/probe2.py
