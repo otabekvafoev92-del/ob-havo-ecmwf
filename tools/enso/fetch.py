@@ -39,14 +39,15 @@ for name, urls in (('oni.json', ['https://www.cpc.ncep.noaa.gov/data/indices/RON
         if name == 'oni.json':
             for l in r.text.splitlines()[1:]:
                 p = l.split()
-                if len(p) >= 4:
-                    try: rows.append(dict(season=p[0], year=int(p[1]), total=float(p[2]) if len(p) > 4 else None, anom=float(p[-1])))
+                if len(p) >= 3:
+                    try: rows.append(dict(season=p[0], year=int(p[1]), anom=float(p[-1])))
                     except ValueError: pass
         else:
+            import re
             for l in r.text.splitlines():
-                p = l.split()
-                if len(p) >= 9 and p[0][:2].isdigit() and len(p[0]) == 9:
-                    try: rows.append(dict(week=p[0], nino12=float(p[2]), nino3=float(p[4]), nino34=float(p[6]), nino4=float(p[8])))
-                    except ValueError: pass
+                l = l.strip()
+                if len(l) < 20 or not l[:2].isdigit() or not l[2:5].isalpha(): continue
+                v = [float(x) for x in re.findall(r'-?\d+\.\d+', l[9:])]   # SST and anomaly pairs (a negative anomaly is written straight after the SST)
+                if len(v) == 8: rows.append(dict(week=l[:9], nino12=v[1], nino3=v[3], nino34=v[5], nino4=v[7]))
         json.dump(rows, open(OUT / name, 'w')); meta[name] = u; print(name, u, len(rows), rows[-2:] if rows else None, flush=True); break
 json.dump(meta, open(OUT / 'meta.json', 'w'), indent=1)
