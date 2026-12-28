@@ -190,11 +190,12 @@ def main():
                 row = {}
                 for dd, ks in byd.items():
                     if len(ks) < 4: continue
-                    if not (np.isfinite(mx[:, ks]).all(axis=0).all() and np.isfinite(mn[:, ks]).all(axis=0).all()): continue   # an incomplete day: not shown
-                    hi = np.nanmax(mx[:, ks], axis=1); lo = np.nanmin(mn[:, ks], axis=1); k0 = ks[0]
-                    pr = tp[:, ks[-1]] - (tp[:, k0 - 1] if k0 > 0 else 0)
+                    good = np.isfinite(mx[:, ks]).all(axis=1) & np.isfinite(mn[:, ks]).all(axis=1)   # members with all four 6-h windows of the day
+                    if good.sum() < 40: continue                                                     # an incomplete day: not shown
+                    hi = np.max(mx[good][:, ks], axis=1); lo = np.min(mn[good][:, ks], axis=1); k0 = ks[0]
+                    pr = (tp[:, ks[-1]] - (tp[:, k0 - 1] if k0 > 0 else 0))[good]
                     q = lambda a: [round(float(np.nanpercentile(a, x)), 1) for x in (10, 50, 90)]
-                    row[dd] = dict(hi=q(hi), lo=q(lo), mm=q(pr), pc=round(100 * float(np.nanmean(pr >= 1.0))), n=int(np.isfinite(hi).sum()))
+                    row[dd] = dict(hi=q(hi), lo=q(lo), mm=q(pr), pc=round(100 * float(np.nanmean(pr >= 1.0))), n=int(good.sum()))
                 ens[name] = row
             F['ens'] = dict(members=int(E['members']), run=str(E['run']), centres=ens)
     # ---- agreement and change (Tashkent) ----
@@ -206,7 +207,7 @@ def main():
     chg = [dict(day=dd, d=round(tk['IFS'][dd]['hi'] - tk['IFS_prev'][dd]['hi'], 1)) for dd in sorted(tk.get('IFS', {})) if 'IFS_prev' in tk and dd in tk['IFS_prev']]
     F['change_tashkent'] = chg
     # ---- the week's verdicts (Uzbekistan) ----
-    if 'ens' in F and F['ens']['centres']:
+    if 'ens' in F and F['ens']['centres'] and any(F['ens']['centres'].values()):
         allc = F['ens']['centres']; dds = sorted(next(iter(allc.values())).keys())[:7]
         meanhi = {dd: float(np.mean([allc[c][dd]['hi'][1] for c in allc if dd in allc[c]])) for dd in dds}
         meanlo = {dd: float(np.mean([allc[c][dd]['lo'][1] for c in allc if dd in allc[c]])) for dd in dds}

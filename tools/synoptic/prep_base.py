@@ -9,7 +9,7 @@ import io, json, math, pathlib, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, cv2, requests
 UA = {'User-Agent': 'OsmonObHavo/1.0'}
-NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
+NE = 'https://raw.githubusercontent.com/martynafford/natural-earth-geojson/master/50m/physical/'   # Natural Earth 1:50m (public domain) as GeoJSON
 
 
 def tile(z, x, y):
@@ -67,8 +67,8 @@ def raster(geo, W, H, lon0, lon1, lat0, lat1, min_area=0):
 
 def main():
     lines, out = sys.argv[1], pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
-    land = requests.get(NE + 'ne_50m_land.geojson', headers=UA, timeout=120).json(); lakes = requests.get(NE + 'ne_50m_lakes.geojson', headers=UA, timeout=120).json()
-    coast = requests.get(NE + 'ne_50m_coastline.geojson', headers=UA, timeout=120).json()
+    land = requests.get(NE + 'ne_50m_land.json', headers=UA, timeout=120).json(); lakes = requests.get(NE + 'ne_50m_lakes.json', headers=UA, timeout=120).json()
+    coast = requests.get(NE + 'ne_50m_coastline.json', headers=UA, timeout=120).json()
     # the world
     M = merc(3, 0, 8, 0, 8); W, H = 4096, 2048
     E = to_equi(M, 3, 0, 0, -180, 180, -90, 90, W, H)
