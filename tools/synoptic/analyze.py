@@ -183,7 +183,10 @@ def main():
             ens = {}
             for ci, name in enumerate(C):
                 if name not in names: continue
-                pi = names.index(name); mx = E['x_mx2t6'][:, :, pi] if 'x_mx2t6' in E.files else E['t2'][:, :, pi]; mn = E['x_mn2t6'][:, :, pi] if 'x_mn2t6' in E.files else E['t2'][:, :, pi]; tp = E['tp'][:, :, pi]
+                pi = names.index(name); t2m = E['t2'][:, :, pi]; tp = E['tp'][:, :, pi]
+                # the 6-h max/min where the open files have them (from 150 h); before that the 6-hourly 2 m temperature itself (a day's range then is approximate)
+                mx = np.where(np.isfinite(E['x_mx2t6'][:, :, pi]), E['x_mx2t6'][:, :, pi], t2m) if 'x_mx2t6' in E.files else t2m
+                mn = np.where(np.isfinite(E['x_mn2t6'][:, :, pi]), E['x_mn2t6'][:, :, pi], t2m) if 'x_mn2t6' in E.files else t2m
                 byd = {}
                 for k, s in enumerate(es):
                     dd = str((run + dt.timedelta(hours=s - 3) + TZ).date()); byd.setdefault(dd, []).append(k)
