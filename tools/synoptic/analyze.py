@@ -112,6 +112,16 @@ def main():
              missing=[dict(model=m['model'], why=m.get('why')) for m in M['models'] if not m['ok']], runs={m['model']: m['run'] for m in M['models'] if m['ok']})
     # ---- pressure systems ----
     T = systems(I['msl'], steps)
+    # one system, one track: a track that runs within 500 km of a longer one of the same kind at the same steps is the same centre
+    T.sort(key=lambda t: -len(t['pts'])); keep = []
+    for t in T:
+        dup = False
+        for u in keep:
+            if u['kind'] != t['kind']: continue
+            us = {p['step']: p for p in u['pts']}; common = [p for p in t['pts'] if p['step'] in us]
+            if common and sum(km(p['lat'], p['lon'], us[p['step']]['lat'], us[p['step']]['lon']) < 500 for p in common) >= 0.6 * len(common): dup = True; break
+        if not dup: keep.append(t)
+    T = keep
     T.sort(key=lambda t: (t['near_uz'], -abs(t['p0'] - 1013)))
     F['systems'] = T
     rel = [t for t in T if t['near_uz'] < 1800]

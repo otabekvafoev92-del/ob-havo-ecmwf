@@ -14,9 +14,6 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: bash tools/ci/pydeps.sh numpy eccodes requests scipy
-      - run: |
-          for d in 20261227/12z 20261227/00z; do curl -s https://data.ecmwf.int/forecasts/$d/ | grep -oE 'href="[^"]+"' | head -20; done
-          curl -s https://data.ecmwf.int/forecasts/20261227/00z/aifs-single/0p25/oper/ | grep -oE 'href="[^"]*168h[^"]*"' | head
       - run: python3 -u tools/synoptic/fetch.py /tmp/syn
       - uses: actions/upload-artifact@v4
         with: {name: models, path: /tmp/syn, retention-days: 2, compression-level: 0}
@@ -43,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: bash tools/ci/pydeps.sh numpy scipy
+      - run: bash tools/ci/pydeps.sh numpy scipy requests
       - uses: actions/download-artifact@v4
         with: {name: models, path: /tmp/syn}
       - uses: actions/download-artifact@v4
@@ -52,6 +49,66 @@ jobs:
       - run: python3 -u tools/synoptic/analyze.py /tmp/syn
       - uses: actions/upload-artifact@v4
         with: {name: facts, path: /tmp/syn/facts.json, retention-days: 2}
+      - run: python3 tools/synoptic/script.py /tmp/syn
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/osmon-voice, key: 'osmon-voice-${{ github.run_id }}', restore-keys: 'osmon-voice-'}
+      - env: {ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}'}
+        run: pip install -q requests && python3 tools/synoptic/voice.py /tmp/syn ~/.cache/osmon-voice
+      - uses: actions/upload-artifact@v4
+        with: {name: text, path: '/tmp/syn/*.json', retention-days: 2}
+      - uses: actions/upload-artifact@v4
+        with: {name: voice, path: /tmp/syn/voice, retention-days: 2}
+  base:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: b
+        with: {path: /tmp/base, key: "synoptic-base-v1-${{ hashFiles('tools/synoptic/prep_base.py') }}"}
+      - if: steps.b.outputs.cache-hit != 'true'
+        run: |
+          pip install -q numpy opencv-python-headless requests
+          git fetch -q origin live-assets && git show FETCH_HEAD:osmon_lines.json > /tmp/lines.json && python3 tools/synoptic/prep_base.py /tmp/lines.json /tmp/base
+      - uses: actions/upload-artifact@v4
+        with: {name: base, path: /tmp/base, retention-days: 2}
+  film:
+    needs: [analysis, base]
+    if: always() && needs.analysis.result == 'success' && needs.base.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, matrix: {v: [uz, ru, uz-short]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - run: |
-          mkdir -p pub && cp /tmp/syn/facts.json /tmp/syn/models.json pub/ && cd pub && git init -q && git checkout -q -b synoptic-out && git add -A
-          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "synoptic facts $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} synoptic-out
+          bash tools/ci/deps.sh fonts-inter ffmpeg
+          bash tools/ci/pydeps.sh numpy opencv-python-headless cairocffi contourpy
+      - uses: actions/download-artifact@v4
+        with: {name: models, path: /tmp/syn}
+      - uses: actions/download-artifact@v4
+        with: {name: text, path: /tmp/syn}
+      - uses: actions/download-artifact@v4
+        with: {name: voice, path: /tmp/syn/voice}
+      - uses: actions/download-artifact@v4
+        with: {name: base, path: /tmp/syn/base}
+      - run: |
+          v=${{ matrix.v }}; lang=${v%%-*}; extra=""; [ "$v" = uz-short ] && extra="--short"
+          mkdir -p /tmp/film && time python3 -u tools/synoptic/render.py /tmp/syn $lang /tmp/film/OSMON_tahlil_$v.mp4 $extra
+      - uses: actions/upload-artifact@v4
+        with: {name: 'film-${{ matrix.v }}', path: /tmp/film, retention-days: 3}
+  publish:
+    needs: [film]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'film-*', path: /tmp/pub, merge-multiple: true}
+      - uses: actions/download-artifact@v4
+        with: {name: text, path: /tmp/pub}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: {name: voice, path: /tmp/pub/voice}
+      - run: |
+          cd /tmp/pub && rm -f voice/*.mp3 && ls -la && git init -q && git checkout -q -b synoptic-out && git add -A
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "synoptic film $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} synoptic-out
