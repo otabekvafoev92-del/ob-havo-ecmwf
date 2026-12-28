@@ -2,7 +2,10 @@
   python3 tools/jan/jtext.py DIR → DIR/script.json (scenes in the order of the film)"""
 import json, math, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'synoptic'))
-from script import son, deg_uz, deg_ru, FROM_UZ, FROM_RU, RU_LOC
+from script import son, deg_uz, deg_ru, FROM_UZ, FROM_RU, RU_LOC, RU_PL, WD_UZ, WD_RU
+import datetime as dt
+def ordz(n):
+    w = son(n); return w + ('nchi' if w[-1] in 'aeiou' else 'inchi')
 
 ORIG = [((44, 63.3, 33.5, 39.8), 'Eron', 'Ирана'), ((52.5, 66.7, 35.1, 42.8), 'Turkmaniston', 'Туркменистана'), ((46.5, 54.5, 37, 47), 'Kaspiy dengizi', 'Каспийского моря'),
         ((38, 52, 25, 37), 'Iroq va Fors ko‘rfazi', 'Ирака и Персидского залива'), ((20, 38, 30, 42), 'O‘rta yer dengizi', 'Средиземного моря'),
@@ -69,7 +72,7 @@ def main():
             ou, orr = origin(mp[-1]); o = octant_from(mp[-1])
             uz.append(f"Nam havo {FROM_UZ[o]}" + (f", {ou} tomonidan" if ou else '') + " keladi" + (" — yog‘ingarchilik shu oqim bilan bog‘liq." if R['uz_pct'] >= 80 else ', ammo bu oqim sust.'))
             ru.append(f"Влажный воздух приходит {FROM_RU[o]}" + (f", со стороны {orr}" if orr else '') + ("; с этим потоком связаны осадки." if R['uz_pct'] >= 80 else ', но этот поток слабый.'))
-        S.append(dict(id=f'd{k}_circ', kind='circ', k=k, title_uz=f"{k}-dekada · havo qayerdan keladi", title_ru=f"{k}-я декада · откуда приходит воздух", uz=' '.join(uz), ru=' '.join(ru)))
+        S.append(dict(id=f'd{k}_circ', kind='anim', k=k, title_uz=f"{k}-dekada · havo qayerdan keladi", title_ru=f"{k}-я декада · откуда приходит воздух", uz=' '.join(uz), ru=' '.join(ru)))
         tk = R['places']['Toshkent']; tu, tr, _ = tcat(R['uz_d_t']); pu, pr = pcat(R['uz_pct'])
         uz = [f"Harorat O‘zbekiston bo‘yicha {tu}.", f"Toshkentda kunduzi taxminan {deg_uz(tk['hi'])}, kechasi {deg_uz(tk['lo'])}.",
               f"Yog‘ingarchilik {pu}: {pct_uz(R['uz_pct'])}."]
@@ -82,6 +85,25 @@ def main():
             uz.append(f"ECMWF ansambli GEFSga qaraganda {c}, shuning uchun ikkalasining o‘rtachasi olindi."); ru.append(f"Ансамбль ECMWF {cr}, чем GEFS, поэтому взято среднее двух моделей.")
         uz.append(f"Prognoz ishonchliligi {CONF[R['conf']][0]}."); ru.append(f"Надёжность прогноза {CONF[R['conf']][1]}.")
         S.append(dict(id=f'd{k}_uz', kind='uz', k=k, title_uz=f"{k}-dekada · O‘zbekiston", title_ru=f"{k}-я декада · Узбекистан", uz=' '.join(uz), ru=' '.join(ru)))
+    M = J.get('month')
+    if M:
+        w = max(M, key=lambda r: r['hi']); c = min(M, key=lambda r: r['lo']); wd = dt.date.fromisoformat(w['day']); cd = dt.date.fromisoformat(c['day'])
+        n1 = sum(1 for r in M if r['mm'] >= 1.0); T = J['month_totals']['Toshkent']
+        uz = [f"Toshkentda yanvar kunma-kun. Eng iliq kun — {ordz(wd.day)} yanvar, {WD_UZ[wd.weekday()]}: kunduzi taxminan {deg_uz(w['hi'])}.",
+              f"Eng sovuq tun — {ordz(cd.day)} yanvar, {WD_UZ[cd.weekday()]}: {deg_uz(c['lo'])}."]
+        ru = [f"Ташкент по дням января. Самый тёплый день — {wd.day} января, {WD_RU[wd.weekday()]}: днём около {deg_ru(w['hi'])}.",
+              f"Самая холодная ночь — {cd.day} января, {WD_RU[cd.weekday()]}: {deg_ru(c['lo'])}."]
+        if T['pct']: uz.append(f"Oy davomida jami taxminan {son(round(T['mm']))} millimetr yog‘in — {pct_uz(T['pct'])}."); ru.append(f"За месяц около {round(T['mm'])} {'миллиметра' if round(T['mm']) % 10 == 1 and round(T['mm']) % 100 != 11 else 'миллиметров'} — {pct_ru(T['pct'])}.")
+        S.append(dict(id='tk', kind='tk', title_uz='Toshkent · yanvar kunma-kun', title_ru='Ташкент · январь по дням', uz=' '.join(uz), ru=' '.join(ru)))
+        tt = sorted(J['month_totals'].items(), key=lambda kv: -kv[1]['mm']); a1, z1, z2 = tt[0], tt[-1], tt[-2]
+        uz = [f"Butun oy bo‘yicha eng ko‘p yog‘in {a1[0]}da — taxminan {son(round(a1[1]['mm']))} millimetr" + (", bu me’yordan ko‘p." if (a1[1]['pct'] or 0) > 120 else '.'),
+              f"Eng kam yog‘in {z1[0]} va {z2[0]}da — {son(round(min(z1[1]['mm'], z2[1]['mm'])))}–{son(round(max(z1[1]['mm'], z2[1]['mm'])))} millimetr.",
+              'Tog‘ oldi hududlarida yog‘in ko‘proq: nam havo tog‘larga urilib yuqoriga ko‘tariladi, soviydi va yog‘in beradi.']
+        mmg = lambda v: 'миллиметра' if round(v) % 10 == 1 and round(v) % 100 != 11 else 'миллиметров'
+        ru = [f"За весь месяц больше всего осадков в {RU_LOC[a1[0]]} — около {round(a1[1]['mm'])} {mmg(a1[1]['mm'])}" + (", это больше нормы." if (a1[1]['pct'] or 0) > 120 else '.'),
+              f"Меньше всего — в {RU_LOC[z1[0]]} и {RU_LOC[z2[0]]}: {round(min(z1[1]['mm'], z2[1]['mm']))}–{round(max(z1[1]['mm'], z2[1]['mm']))} миллиметров.",
+              'В предгорьях осадков больше: влажный воздух натыкается на горы, поднимается, охлаждается и отдаёт влагу.']
+        S.append(dict(id='acc', kind='acc', title_uz='Yanvar · jami yog‘ingarchilik', title_ru='Январь · сумма осадков', uz=' '.join(uz), ru=' '.join(ru)))
     D = J['decades']; warmest = max(D, key=lambda r: r['uz_d_t']); wettest = max(D, key=lambda r: r['uz_pct'])
     ORD_UZ = {1: 'birinchi', 2: 'ikkinchi', 3: 'uchinchi'}; ORD_RU = {1: 'первая', 2: 'вторая', 3: 'третья'}; ORD_RU_P = {1: 'первой', 2: 'второй', 3: 'третьей'}
     uz = [f"Xulosa. Yanvarning eng iliq davri — {ORD_UZ[warmest['k']]} dekada, eng ko‘p yog‘in {ORD_UZ[wettest['k']]} dekadada kutiladi.",

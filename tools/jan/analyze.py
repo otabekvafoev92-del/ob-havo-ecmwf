@@ -116,4 +116,30 @@ for k, (a, b) in enumerate([(1, 10), (11, 20), (21, 31)]):
     print(f"D{k + 1}: GEFS {len(ii)} d · UZ ΔT {R['uz_d_t']} (GEFS {R['uz_d_t_gefs']}, ENS {R.get('uz_d_t_ens')}) · precip {R['uz_pct']}% · H {R['high']} · SH {R.get('siberian_high')} "
           f"· L-anom {R.get('low_anom')} · wet {R['wet_days']} · moist from {R.get('moist_path', [None])[-1]} · cold origin {R['cold_path'][0]} from H {R['cold_from_high']} · {R['conf']}")
     print('    Toshkent', R['places']['Toshkent'])
+# ---- the month day by day (for the animation, the Tashkent chart and the accumulation map) ----
+jd = [i for i, x in enumerate(days) if x.year == 2027 and x.month == 1]
+ensd = {}
+if ENS is not None:
+    run = dt.datetime.fromisoformat(str(ENS['run']).replace('Z', '')); st = [int(s) for s in ENS['steps']]; names = [str(x) for x in ENS['names']]
+    dayl = [(run + dt.timedelta(hours=s + 5) - dt.timedelta(hours=1)).date() for s in st]
+    for x in sorted(set(dayl)):
+        ii_ = [i for i, y in enumerate(dayl) if y == x]
+        if len(ii_) == 4 and 'Toshkent' in names: ensd[str(x)] = float(np.nanmedian(np.nanmean(ENS['t2'][:, ii_, names.index('Toshkent')], 1)))
+lonT, latT = next((x, y) for n, x, y in CENTRES if n == 'Toshkent'); M = []
+for i in jd:
+    x = days[i]; n = x.day - 1
+    w7 = list(range(max(0, n - 3), min(31, n + 4)))   # the daily normal smoothed over 7 days (the 30-year mean of single days is noisy)
+    nhi = float(np.mean(at(N['tmax'][w7], latT, lonT, N['tmax_lat'], N['tmax_lon']))); nlo = float(np.mean(at(N['tmin'][w7], latT, lonT, N['tmin_lat'], N['tmin_lon'])))
+    dg = float(at(f['t2'][i], latT, lonT, la, lo)) - (nhi + nlo) / 2; dts = [dg] + ([ensd[str(x)] - (nhi + nlo) / 2] if str(x) in ensd else []); dT = float(np.mean(dts))
+    uzmm = float(np.mean([float(at(f['tp'][i], y, xx, la, lo)) for _, xx, y in CENTRES]))
+    sm = f['msl'][i][np.ix_((la <= 65) & (la >= 35), (lo >= 50) & (lo <= 125))]
+    M.append(dict(day=str(x), n_hi=round(nhi, 1), n_lo=round(nlo, 1), hi=round(nhi + dT, 1), lo=round(nlo + dT, 1), d_t=round(dT, 1), mm=round(float(at(f['tp'][i], latT, lonT, la, lo)), 1),
+                  uz_mm=round(uzmm, 1), sh=round(float(sm.max()), 1)))
+J['month'] = M
+tot = {}
+for nm, x, y in CENTRES:
+    mm = float(np.sum([float(at(f['tp'][i], y, x, la, lo)) for i in jd])); nn = float(np.nansum(at(N['pr'][[days[i].day - 1 for i in jd]], y, x, N['pr_lat'], N['pr_lon'])))
+    tot[nm] = dict(mm=round(mm, 1), n_mm=round(nn, 1), pct=round(100 * mm / nn) if nn > 0.5 else None)
+J['month_totals'] = tot; J['month_days'] = [str(days[jd[0]]), str(days[jd[-1]])]
+print('month', J['month_days'], 'Tashkent warmest', max(M, key=lambda r: r['hi']), 'coldest', min(M, key=lambda r: r['lo']))
 json.dump(J, open(d / 'jan.json', 'w'), ensure_ascii=False, indent=1, default=float)
