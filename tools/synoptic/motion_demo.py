@@ -31,13 +31,20 @@ DUR = 40.0
 
 
 def path():
-    """each segment between two key views eased with a quintic in-out (smootherstep): the speed and the acceleration are zero at every key,
-    so the camera glides out of one view and settles into the next — continuous position, speed and acceleration (no jolt)"""
+    """one continuous flight: a cubic Hermite spline through the key views with Catmull-Rom tangents (lon, lat, log-zoom against time) —
+    the camera never stops between the first and the last view (no stop-and-go), its speed changes smoothly; at rest only at the very
+    start and the very end"""
+    T_ = [k[0] for k in KEYS]; V = [(k[1], k[2], math.log(k[3])) for k in KEYS]; n = len(KEYS)
+    tan = []
+    for i in range(n):
+        if i == 0 or i == n - 1: tan.append((0.0, 0.0, 0.0)); continue
+        tan.append(tuple((V[i + 1][c] - V[i - 1][c]) / (T_[i + 1] - T_[i - 1]) for c in range(3)))
     def at(s):
-        s = min(max(s, KEYS[0][0]), KEYS[-1][0])
-        i = max(j for j in range(len(KEYS) - 1) if KEYS[j][0] <= s) if s < KEYS[-1][0] else len(KEYS) - 2
-        a, b = KEYS[i], KEYS[i + 1]; u = (s - a[0]) / (b[0] - a[0]); q = u * u * u * (u * (6 * u - 15) + 10)
-        return (a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q, math.exp(math.log(a[3]) + (math.log(b[3]) - math.log(a[3])) * q))
+        s = min(max(s, T_[0]), T_[-1]); i = max(j for j in range(n - 1) if T_[j] <= s) if s < T_[-1] else n - 2
+        h = T_[i + 1] - T_[i]; u = (s - T_[i]) / h
+        h00, h10, h01, h11 = 2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u, -2 * u ** 3 + 3 * u ** 2, u ** 3 - u ** 2
+        r = [h00 * V[i][c] + h10 * h * tan[i][c] + h01 * V[i + 1][c] + h11 * h * tan[i + 1][c] for c in range(3)]
+        return r[0], r[1], math.exp(r[2])
     return at
 
 
