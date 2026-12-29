@@ -75,7 +75,11 @@ def _index(run, step, res):
                 r = requests.get(url(run, step, res, base) + '.index', timeout=60)
                 if r.ok and r.text.strip():
                     if (run, res) not in SOURCE: SOURCE[(run, res)] = base; base != BASE and log('ECMWF mirror in use:', base)
-                    return {(e['param']): e for e in map(json.loads, filter(str.strip, r.text.splitlines())) if e.get('levtype') == 'sfc'}
+                    out = {}
+                    for e in map(json.loads, filter(str.strip, r.text.splitlines())):   # surface fields by name; pressure levels as «u@850» (Wind Engine 7.0)
+                        if e.get('levtype') == 'sfc': out[e['param']] = e
+                        elif e.get('levtype') == 'pl' and e.get('levelist'): out[f"{e['param']}@{e['levelist']}"] = e
+                    return out
                 last = RuntimeError(f'{base}: HTTP {r.status_code}')
                 if r.status_code == 404: break   # not on this server (yet): the next one
             except requests.RequestException as ex: last = ex

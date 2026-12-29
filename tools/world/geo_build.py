@@ -9,7 +9,7 @@ Sources (all open):
     list of cities of Uzbekistan's neighbours (Kazakhstan, Kyrgyzstan, Tajikistan, Turkmenistan, Afghanistan)
   · AWS Terrain Tiles (Mapzen terrarium, open): the relief, one mosaic per territory
 Nothing is drawn by hand: every line and point comes from these files."""
-import io, json, math, pathlib, sys, time
+import os, io, json, math, pathlib, sys, time
 import numpy as np
 import requests
 from shapely.geometry import shape, mapping, box
@@ -110,8 +110,9 @@ def main():
     L50, L10 = ne('ne_50m_lakes'), ne('ne_10m_lakes')
     PP = ne('ne_10m_populated_places'); MAR = ne('ne_10m_geography_marine_polys')
     # the full list of cities of Uzbekistan's neighbours (Wikidata: instances of «city» and its subclasses, with coordinates)
+    ONLY = [x for x in os.environ.get('GEO_ONLY', '').split(',') if x]   # build only these profiles (platform5: the Asian sections)
     ca = []
-    for a3, q in NEIGH.items():
+    for a3, q in ([] if ONLY else NEIGH.items()):
         rows = sparql(f'''SELECT DISTINCT ?x ?uz ?ru ?en ?c ?pop WHERE {{ ?x wdt:P17 wd:{q}; wdt:P31/wdt:P279* wd:Q515; wdt:P625 ?c.
           OPTIONAL {{ ?x rdfs:label ?uz FILTER(lang(?uz)="uz") }} OPTIONAL {{ ?x rdfs:label ?ru FILTER(lang(?ru)="ru") }}
           OPTIONAL {{ ?x rdfs:label ?en FILTER(lang(?en)="en") }} OPTIONAL {{ ?x wdt:P1082 ?pop }} }}''')
@@ -124,11 +125,12 @@ def main():
             if o and o['pop'] >= pop: continue
             seen[qid] = dict(q=qid, a3=a3, lon=round(lo, 4), lat=round(la, 4), pop=int(pop), ru=b.get('ru', {}).get('value'), uz=b.get('uz', {}).get('value'), en=b.get('en', {}).get('value'))
         ca += sorted(seen.values(), key=lambda r: -r['pop']); print('cities', a3, len(seen), flush=True); time.sleep(2)
-    json.dump(dict(source='Wikidata (CC0), instances of city (Q515) and its subclasses', cities=ca), open(out / 'ca_cities.json', 'w'), ensure_ascii=False, indent=0)
+    if not ONLY: json.dump(dict(source='Wikidata (CC0), instances of city (Q515) and its subclasses', cities=ca), open(out / 'ca_cities.json', 'w'), ensure_ascii=False, indent=0)
     # names: countries, cities, seas
     qs = [f['properties'].get('WIKIDATAID') for f in C10 + C50 + PP + MAR]
     LB = labels(qs)
     for name, pr in P.PROFILES.items():
+        if ONLY and name not in ONLY: continue
         bx = pr['box']; clip = box(bx[0] - 2, bx[1] - 2, bx[2] + 2, bx[3] + 2); tol = pr['tol']
         C, B, L = (C50, B50, L50) if pr['ne'] == 50 else (C10, B10, L10)
         land, countries = [], []

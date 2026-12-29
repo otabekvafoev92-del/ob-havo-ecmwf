@@ -9,9 +9,9 @@ The published set lives on the branch «radar-live» (uz/<layer>_<period>_<lang>
 import datetime as dt, json, os, pathlib, subprocess, sys, time, urllib.request
 
 R = pathlib.Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R / 'ecmwf'), str(R / 'osmon')]
-LAYERS, PERIODS, LANGS = ['temp', 'precip', 'cloud'], ['72h', '7d', '14d'], ['uz']   # Uzbek films only (the owner, 24.12.2026)
+LAYERS, PERIODS, LANGS = ['temp', 'precip', 'cloud', 'wind'], ['72h', '7d', '14d'], ['uz']   # + the 10 m wind (the owner, 29.12.2026)   # Uzbek films only (the owner, 24.12.2026)
 SECONDS = {'48h': 25.0, '72h': 25.0, '7d': 31.7, '14d': 46.0}
-FILMS = [(k, p) for k in LAYERS for p in PERIODS] + [('fog', '48h')]   # 10 Uzbek films: 3 layers × 3 periods + fog 48 h
+FILMS = [(k, p) for k in LAYERS for p in PERIODS] + [('fog', '48h')]   # 13 Uzbek films: 4 layers × 3 periods + fog 48 h
 LIVE = 'https://raw.githubusercontent.com/{}/radar-live/uz/video.json'
 
 
@@ -95,7 +95,7 @@ def validate(d):
     print(f'all {len(FILMS) * len(LANGS)} films correct', flush=True)
 
 
-WORLD = ['world', 'europe', 'asia']
+WORLD = ['world', 'europe', 'asia', 'eurasia']   # + Eurasia (the owner, 29.12.2026)
 WLIVE = 'https://raw.githubusercontent.com/{}/world-live/world/video.json'
 
 
@@ -130,10 +130,10 @@ def validate_world(d):
                 mb = p.stat().st_size / 1e6; s_, sec = probe(p)
                 if not 0.2 < mb < 19.5: bad.append(f'{p.name}: {mb:.1f} MB')
                 if (s_['codec_name'], s_['width'], s_['height'], s_['r_frame_rate']) != ('h264', 1920, 1080, '30/1'): bad.append(f'{p.name}: {s_}')
-                if abs(sec - 32.0) > 0.6: bad.append(f'{t}/{p.name}: {sec:.1f} s')
+                if abs(sec - (f.get('seconds') or 32.0)) > 0.6: bad.append(f'{t}/{p.name}: {sec:.1f} s')
     for b in bad: print('FAIL', b, flush=True)
     if bad: sys.exit(1)
-    print('all 18 world films correct', flush=True)
+    print(f'all {len(WORLD) * len(LAYERS)} world films correct', flush=True)
 
 
 NOMINAL = {'48h': 48, '72h': 72, '7d': 168, '14d': 336}
@@ -157,7 +157,7 @@ def film_ok(d, f, langs, seconds, hours=None, run=None, terr='uz'):
         try:
             s_, sec = probe(p)
             if (s_['codec_name'], s_['width'], s_['height'], s_['r_frame_rate']) != ('h264', 1920, 1080, '30/1'): bad.append(f'{p.name}: {s_}')
-            if abs(sec - seconds) > 0.6: bad.append(f'{p.name}: {sec:.1f} s')
+            if abs(sec - (f.get('seconds') or seconds)) > 0.6: bad.append(f'{p.name}: {sec:.1f} s of {f.get("seconds") or seconds}')
             au = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', str(p)], capture_output=True, text=True).stdout.strip()
             if au != 'aac': bad.append(f'{p.name}: no sound')
             nfr = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', str(p)], capture_output=True, text=True).stdout.strip()
@@ -190,6 +190,6 @@ if __name__ == '__main__':
         if assemble(a[2], FILMS, LANGS, lambda per: SECONDS[per]): print('::error::the new Uzbekistan set failed its checks — the published set stays', flush=True); sys.exit(1)
     elif a[1] == 'assemble_world':   # live.py assemble_world NEW   (all 18 films of the three territories, one run, or nothing)
         runs = {json.load(open(pathlib.Path(a[2]) / t / 'video.json')).get('run') for t in WORLD}
-        n = sum(assemble(pathlib.Path(a[2]) / t, [(k, '7d') for k in LAYERS], ['uz'], lambda per: 32.0, 168, t) for t in WORLD)   # Uzbek films only (25.12.2026)
+        n = sum(assemble(pathlib.Path(a[2]) / t, [(k, '7d') for k in LAYERS], ['uz'], lambda per: 32.0, 168, t) for t in WORLD)   # Uzbek films only (25.12.2026); length from each film's record
         if n or len(runs) != 1: print(f'::error::the new world set failed its checks ({n} films, runs {runs}) — the published set stays', flush=True); sys.exit(1)
     else: {'check': check, 'validate': validate, 'check_world': check_world, 'validate_world': validate_world}[a[1]](a[2])

@@ -13,4 +13,9 @@ PROFILES = {
     # (the owner, 25.12.2026); the neighbours' cities outside it (northern Kazakhstan, southern Afghanistan) stay on the Asia map
     'ca': dict(proj='+proj=lcc +lat_1=37 +lat_2=45 +lat_0=41 +lon_0=66 +datum=WGS84 +units=m', box=(38, 25, 94, 58), core=(55.0, 34.6, 74.0, 46.0), ne=10, tol=0.006, lake_rank=8, min_pop=1e5,
                sea_rank=8, dem_z=6, ca_all=True, name={'uz': 'Markaziy Osiyo', 'ru': 'Центральная Азия'}, region={'uz': '', 'ru': ''}),
+    # the data box is wider than the core so that the slanted (conic) map frame never shows an empty corner
+    # Eurasia (the owner, 29.12.2026: Asia is not split into parts, Eurasia is added)
+    'eurasia': dict(proj='+proj=eqearth +lon_0=84 +datum=WGS84 +units=m', box=(-16, 4, 180, 88), core=(-10, 25, 175, 78), ne=50, tol=0.04, lake_rank=3, min_pop=4e6,
+                    sea_rank=3, dem_z=4, name={'uz': 'Yevrosiyo', 'ru': 'Евразия'}, region={'uz': 'Yevrosiyo quruqligi', 'ru': 'суше Евразии'}),
 }
+

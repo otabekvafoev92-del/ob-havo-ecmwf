@@ -20,7 +20,7 @@ function d1() {
       (222, 'uz', 'Old uz user', '2026-12-10T10:00:00Z', NULL, NULL, 'Namangan'), (333, 'ru', 'Member', '2026-12-22T10:00:00Z', '2026-12-22T09:00:00Z', 1, NULL);
     INSERT INTO osmon_lang VALUES (333, 'ru'), (111, 'ru');
     INSERT INTO subs VALUES (-100500, 'A group', 'group', 'UZ', 'uz', '', '2026-11-01', 7, NULL);
-    INSERT INTO daily VALUES ('2026-12-22', 333), ('2026-12-22', 111); INSERT INTO uses VALUES ('2026-12-22', 'f', 4); INSERT INTO searches VALUES ('2026-12-21', 'Наманган', 1, 3);`);
+    INSERT INTO daily VALUES ('2026-12-22', 333), ('2026-12-22', 111); INSERT INTO uses VALUES ('${new Date(Date.now() - 864e5).toISOString().slice(0, 10)}', 'f', 4); INSERT INTO searches VALUES ('${new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10)}', 'Наманган', 1, 3);`);
   const stmt = (sql, a = []) => ({
     bind: (...x) => stmt(sql, x),
     first: async () => db.prepare(sql).get(...a) ?? null,
@@ -68,8 +68,8 @@ test('new user: logo + greeting by name + language; then the channel; no «later
   calls = []; await onCallback(env, cb(444, 'c:ru')); assert.match(lastText(), /Подписка пока не найдена/);
   status[444] = 'member'; calls = []; await onCallback(env, cb(444, 'c:ru'));
   assert.match(lastText(), /Спасибо за подписку/); assert.match(lastText(), /Ali, выберите раздел/);
-  assert.deepEqual(lastKb().map(r => r.length), [2, 2, 2, 2, 2], 'five pairs, no admin row for a user');
-  calls = []; await onMessage(env, msg(444, '/start')); assert.ok(!JSON.stringify(sent('sendPhoto')).includes('L:ru'), 'the language is never asked again'); assert.match(sent('sendPhoto')[0].body.caption, /^Здравствуйте, Ali! 👋\nДобро пожаловать в Osmon/); assert.deepEqual(sent('sendPhoto')[0].body.reply_markup.inline_keyboard.map(r => r.length), [2, 2, 2, 2, 2], 'the menu under the banner');
+  assert.deepEqual(lastKb().map(r => r.length), [2, 2, 2, 1, 2, 2], 'the main menu (+ Eurasia 29.12.2026), no admin row for a user');
+  calls = []; await onMessage(env, msg(444, '/start')); assert.ok(!JSON.stringify(sent('sendPhoto')).includes('L:ru'), 'the language is never asked again'); assert.match(sent('sendPhoto')[0].body.caption, /^Здравствуйте, Ali! 👋\nДобро пожаловать в Osmon/); assert.deepEqual(sent('sendPhoto')[0].body.reply_markup.inline_keyboard.map(r => r.length), [2, 2, 2, 1, 2, 2], 'the menu under the banner');
 
 });
 
@@ -207,7 +207,7 @@ test('broadcast: draft → preview → confirmation → queue → copyMessage; d
 
 test('old buttons of the earlier bot: a clear note and the current menu; errors are logged and answered', async () => {
   const { db, env } = fresh();
-  await onCallback(env, cb(333, 'MA:ru:countries')); assert.match(lastText(), /Меню обновилось/); assert.equal(lastKb().length, 5);
+  await onCallback(env, cb(333, 'MA:ru:countries')); assert.match(lastText(), /Меню обновилось/); assert.equal(lastKb().length, 6);
   const bad = { ...env, DB: { prepare: sql => (/FROM users WHERE chat_id/.test(sql) && /sub_ok, sub_chk/.test(sql) ? (() => { throw new Error('boom'); })() : env.DB.prepare(sql)) } };
   calls = []; await onCallback(bad, cb(333, 'f:ru')); assert.ok(lastText());
 });

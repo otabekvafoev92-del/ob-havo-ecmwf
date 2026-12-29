@@ -16,11 +16,11 @@ export const VERSION = '2026-12-23 · panel 1';
 export const REPO = 'otabekvafoev92-del/ob-havo-ecmwf';
 const RAW = `https://raw.githubusercontent.com/${REPO}`;
 export const LANGS = ['uz', 'ru'];
-export const TERR = ['uz', 'world', 'europe', 'asia'];
+export const TERR = ['uz', 'world', 'europe', 'asia', 'eurasia'];   // + Eurasia (the owner, 29.12.2026)
 export const LAYERS = ['temp', 'precip', 'wind'];
 export const PERIODS = ['72h', '7d', '14d'];
-export const WLAYERS = ['temp', 'precip', 'cloud'];
-export const ULAYERS = ['temp', 'precip', 'cloud'];   // the Uzbekistan films
+export const WLAYERS = ['temp', 'precip', 'cloud', 'wind'];   // + the 10 m wind film (29.12.2026)
+export const ULAYERS = ['temp', 'precip', 'cloud', 'wind'];   // the Uzbekistan films
 export const CHAN = -1005868797289;
 export const CHAN_USER = 'osmon_obhavo';
 export const BOT_USER = 'ObHavo_ECMWF_bot';
@@ -49,8 +49,8 @@ export const FILES = {
 
 export const T = {
   uz: {
-    hello: n => `🌤 <b>Osmon ob-havo</b> · bosh menyu\n${n ? esc(n) + ', b' : 'B'}o‘limni tanlang:`, terr: { uz: '🇺🇿 O‘zbekiston', world: '🌍 Butun dunyo', europe: '🌍 Yevropa', asia: '🌏 Osiyo' }, tnow: '🌡 Hozirgi havo harorati',
-    layer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in va bulutlilik', wind: '💨 Shamol' }, weekly: '📅 Haftalik xaritalar', wk: '📅 Haftalik prognoz', wlayer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in', cloud: '☁️ Bulutlilik' },
+    hello: n => `🌤 <b>Osmon ob-havo</b> · bosh menyu\n${n ? esc(n) + ', b' : 'B'}o‘limni tanlang:`, terr: { uz: '🇺🇿 O‘zbekiston', world: '🌍 Butun dunyo', europe: '🌍 Yevropa', asia: '🌏 Osiyo', eurasia: '🌐 Yevrosiyo' }, tnow: '🌡 Hozirgi havo harorati',
+    layer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in va bulutlilik', wind: '💨 Shamol' }, weekly: '📅 Haftalik xaritalar', wk: '📅 Haftalik prognoz', wlayer: { temp: '🌡 Harorat', precip: '🌧 Yog‘in', cloud: '☁️ Bulutlilik', wind: '💨 Shamol' },
     per: { '72h': '🎬 72 soatlik prognoz', '7d': '🎬 7 kunlik prognoz', '14d': '🎬 14 kunlik prognoz' }, back: '⬅️ Orqaga', home: '🏠 Bosh menyu', today: '🌤 Bugungi ob-havo', lang: '🌐 Til · Язык',
     pickLayer: 'Nimani ko‘rsatay?', pickPer: 'Davrni tanlang:', pickW: 'Kalendar hafta (dushanba–yakshanba):', pickLang: 'Tilni tanlang:', langSet: '✅ Til: O‘zbekcha',
     none: '⏳ Bu prognoz hozircha tayyor emas. Birozdan keyin urinib ko‘ring.', week: 'Hafta', vcap: 'Video', src: 'ECMWF IFS · @osmon_obhavo',
@@ -70,8 +70,8 @@ export const T = {
     oops: '⚠️ Nimadir xato ketdi. Menyuni qayta oching: /start', stale: '🔄 Menyu yangilandi — yangi menyu quyida.',
   },
   ru: {
-    hello: n => `🌤 <b>Osmon ob-havo</b> · главное меню\n${n ? esc(n) + ', в' : 'В'}ыберите раздел:`, terr: { uz: '🇺🇿 Узбекистан', world: '🌍 Весь мир', europe: '🌍 Европа', asia: '🌏 Азия' }, tnow: '🌡 Текущая температура',
-    layer: { temp: '🌡 Температура', precip: '🌧 Осадки и облачность', wind: '💨 Ветер' }, weekly: '📅 Недельные карты', wk: '📅 Прогноз на неделю', wlayer: { temp: '🌡 Температура', precip: '🌧 Осадки', cloud: '☁️ Облачность' },
+    hello: n => `🌤 <b>Osmon ob-havo</b> · главное меню\n${n ? esc(n) + ', в' : 'В'}ыберите раздел:`, terr: { uz: '🇺🇿 Узбекистан', world: '🌍 Весь мир', europe: '🌍 Европа', asia: '🌏 Азия', eurasia: '🌐 Евразия' }, tnow: '🌡 Текущая температура',
+    layer: { temp: '🌡 Температура', precip: '🌧 Осадки и облачность', wind: '💨 Ветер' }, weekly: '📅 Недельные карты', wk: '📅 Прогноз на неделю', wlayer: { temp: '🌡 Температура', precip: '🌧 Осадки', cloud: '☁️ Облачность', wind: '💨 Ветер' },
     per: { '72h': '🎬 Прогноз на 72 часа', '7d': '🎬 Прогноз на 7 дней', '14d': '🎬 Прогноз на 14 дней' }, back: '⬅️ Назад', home: '🏠 Главное меню', today: '🌤 Погода сегодня', lang: '🌐 Til · Язык',
     pickLayer: 'Что показать?', pickPer: 'Выберите период:', pickW: 'Календарная неделя (понедельник–воскресенье):', pickLang: 'Выберите язык:', langSet: '✅ Язык: русский',
     none: '⏳ Этот прогноз пока не готов. Попробуйте чуть позже.', week: 'Неделя', vcap: 'Видео', src: 'ECMWF IFS · @osmon_obhavo',
@@ -110,7 +110,7 @@ export const REGIONS = [   // the 14 territories of the first level (ids as in t
   ['r8', 'Ташкентская обл.', 'Toshkent viloyati'], ['r9', 'Сырдарьинская обл.', 'Sirdaryo viloyati'], ['r10', 'Джизакская обл.', 'Jizzax viloyati'], ['r11', 'Бухарская обл.', 'Buxoro viloyati'],
   ['r12', 'Кашкадарьинская обл.', 'Qashqadaryo viloyati'], ['r13', 'г. Ташкент', 'Toshkent shahri']];
 export const TERRS = ['uz', 'world', 'europe', 'asia', 'mtn', ...REGIONS.map(r => r[0])];
-const TL = { ru: { uz: '🇺🇿 Узбекистан', world: '🌍 Весь мир', europe: '🌍 Европа', asia: '🌏 Азия', mtn: '⛰️ Горы' }, uz: { uz: '🇺🇿 O‘zbekiston', world: '🌍 Butun dunyo', europe: '🌍 Yevropa', asia: '🌏 Osiyo', mtn: '⛰️ Tog‘lar' } };
+const TL = { ru: { uz: '🇺🇿 Узбекистан', world: '🌍 Весь мир', europe: '🌍 Европа', asia: '🌏 Азия', eurasia: '🌐 Евразия', mtn: '⛰️ Горы' }, uz: { uz: '🇺🇿 O‘zbekiston', world: '🌍 Butun dunyo', europe: '🌍 Yevropa', asia: '🌏 Osiyo', eurasia: '🌐 Yevrosiyo', mtn: '⛰️ Tog‘lar' } };
 const terrName = (t, L) => TL[L][t] || ((REGIONS.find(r => r[0] === t) || [])[L === 'ru' ? 1 : 2]) || t;
 const NT = {
   ru: { head: '🔔 <b>Уведомления</b>\nВыберите материалы канала, о которых сообщать вам в бот. Отметки сохраняются сразу.\n<i>Уведомления приходят, пока вы подписаны на @osmon_obhavo.</i>',
@@ -145,14 +145,14 @@ export function menu(L, kind, terr, layer, o = {}) {
   const X = T[L];
   if (kind === 'main') return { text: X.hello(o.name), kb: [
     [b(X.terr.uz, `t:${L}:uz`), b(X.m.districts, `D:${L}`)], [b(X.terr.world, `t:${L}:world`), b(X.m.mtn, `m:${L}`)],
-    [b(X.terr.europe, `t:${L}:europe`), b(X.terr.asia, `t:${L}:asia`)], [b(X.m.favs, `F:${L}`), b(X.m.notif, `N:${L}`)],
+    [b(X.terr.europe, `t:${L}:europe`), b(X.terr.asia, `t:${L}:asia`)], [b(X.terr.eurasia, `t:${L}:eurasia`)], [b(X.m.favs, `F:${L}`), b(X.m.notif, `N:${L}`)],
     [b(X.m.settings, `S:${L}`), b(X.m.about, `I:${L}`)], ...(o.admin ? [[b(X.m.admin, 'A:home')]] : [])] };
   if (kind === 'terr') return terr === 'uz'
     ? { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [[b(X.today, `n:${L}`)], [b(X.wk, `k:${L}`)], [b(X.fog, `f:${L}`), b(X.mtn, `m:${L}`)],
-      [b(X.wlayer.temp, `l:${L}:${terr}:temp`), b(X.wlayer.precip, `l:${L}:${terr}:precip`)], [b(X.wlayer.cloud, `l:${L}:${terr}:cloud`), b(X.layer.wind, `l:${L}:${terr}:wind`)], nav(L, `h:${L}`)] }
+      [b(X.wlayer.temp, `l:${L}:${terr}:temp`), b(X.wlayer.precip, `l:${L}:${terr}:precip`)], [b(X.wlayer.cloud, `l:${L}:${terr}:cloud`), b(X.wlayer.wind, `l:${L}:${terr}:wind`)], nav(L, `h:${L}`)] }
     : { text: `<b>${X.terr[terr]}</b>\n${X.pickLayer}`, kb: [   // the 7-day film at once (the owner, 24.12.2026)
       [b(X.wlayer.temp, `W:${L}:${terr}:temp`), b(X.wlayer.precip, `W:${L}:${terr}:precip`)],
-      [b(X.wlayer.cloud, `W:${L}:${terr}:cloud`), b(X.weekly, `w:${L}:${terr}`)], nav(L, `h:${L}`)] };
+      [b(X.wlayer.cloud, `W:${L}:${terr}:cloud`), b(X.wlayer.wind, `W:${L}:${terr}:wind`)], [b(X.weekly, `w:${L}:${terr}`)], nav(L, `h:${L}`)] };
   if (kind === 'layer') return { text: `<b>${X.terr[terr]} · ${(terr === 'uz' && ULAYERS.includes(layer) ? X.wlayer : X.layer)[layer]}</b>\n${X.pickPer}`, kb: [[b(X.per['72h'], `v:${L}:${terr}:${layer}:72h`)],
     [b(X.per['7d'], `v:${L}:${terr}:${layer}:7d`), b(X.per['14d'], `v:${L}:${terr}:${layer}:14d`)], nav(L, `t:${L}:${terr}`)] };
   if (kind === 'week') { const w = calWeek(); return { text: `<b>${X.terr[terr]} · ${X.weekly}</b>\n${X.pickW}\n📅 ${w.label}`,
@@ -590,10 +590,10 @@ export const FILM_PLAN = [
   { id: 'asia_temp', terr: 'asia', layer: 'temp', per: '7d', h: 12, m: 20 }, { id: 'asia_precip', terr: 'asia', layer: 'precip', per: '7d', h: 12, m: 40 }];
 export const FILM_POSTS = FILM_PLAN;   // (kept name)
 export const FILM_CRON = '2,55 6,7 * * *';   // wrangler.toml: 11:55 / 12:02 Tashkent (and 11:02 / 12:55, harmless) — the posts off the :00/:20/:40 grid
-const FILM_ICON = { cloud: '☁️', temp: '🌡', precip: '🌧', fog: '🌫' };
-const FILM_NAME = { uz: { cloud: 'bulutlilik', temp: 'havo harorati', precip: 'yog‘in', fog: 'tuman va ko‘rinish' }, ru: { cloud: 'облачности', temp: 'температуры воздуха', precip: 'осадков', fog: 'тумана и видимости' } };
+const FILM_ICON = { cloud: '☁️', temp: '🌡', precip: '🌧', fog: '🌫', wind: '💨' };
+const FILM_NAME = { uz: { cloud: 'bulutlilik', temp: 'havo harorati', precip: 'yog‘in', fog: 'tuman va ko‘rinish', wind: 'yer sathidagi shamol' }, ru: { cloud: 'облачности', temp: 'температуры воздуха', precip: 'осадков', fog: 'тумана и видимости', wind: 'приземного ветра' } };
 const PER_UZ = { '48h': '48 soatlik', '72h': '72 soatlik', '7d': '7 kunlik', '14d': '14 kunlik' }, PER_RU = { '48h': 'на 48 часов', '72h': 'на 72 часа', '7d': 'на 7 дней', '14d': 'на 14 дней' };
-const TERR_N = { uz: { uz: 'O‘zbekiston', world: 'Butun dunyo', europe: 'Yevropa', asia: 'Osiyo' }, ru: { uz: 'Узбекистан', world: 'Весь мир', europe: 'Европа', asia: 'Азия' } };
+const TERR_N = { uz: { uz: 'O‘zbekiston', world: 'Butun dunyo', europe: 'Yevropa', asia: 'Osiyo', eurasia: 'Yevrosiyo' }, ru: { uz: 'Узбекистан', world: 'Весь мир', europe: 'Европа', asia: 'Азия', eurasia: 'Евразия' } };
 const GRP = { uz: { north: 'Shimol (Qoraqalpog‘iston, Xorazm)', centre: 'Markaz', south: 'Janub', east: 'Farg‘ona vodiysi', tash: 'Toshkent va atrofi' },
   ru: { north: 'Север (Каракалпакстан, Хорезм)', centre: 'Центр', south: 'Юг', east: 'Ферганская долина', tash: 'Ташкент и окрестности' } };
 const GORDER = ['tash', 'east', 'centre', 'south', 'north'];
@@ -658,7 +658,7 @@ export function postCaption(terr, layer, per, M) {
   return [capLang('uz', terr, layer, per, S, M, false), FOOT].join('\n\n');
 }
 export const filmPostCaption = (layer, M) => postCaption('uz', layer, '72h', M);
-const SUBCAT = { temp: 'temp', precip: 'precip', cloud: 'precip', fog: 'fog' };
+const SUBCAT = { temp: 'temp', precip: 'precip', cloud: 'precip', fog: 'fog', wind: 'wind' };
 export function postButtons(P) {
   const deep = x => `https://t.me/${BOT_USER}?start=${x}`;
   if (P.terr === 'uz' && P.per === '72h') return [[u('📅 7 kunlik prognoz', deep(`f_uz_${P.layer}_7d`)), u('📅 14 kunlik prognoz', deep(`f_uz_${P.layer}_14d`))], [u('🔔 Bildirishnomalarni olish', deep(`sub_${SUBCAT[P.layer]}`))]];
@@ -1681,7 +1681,7 @@ export function answerFor(cb) {
 const FREE = ['L', 'g', 'c', 'I', 'S', 'AC', 'A', 'X'];   // screens that do not need the channel check
 async function mainFor(env, chat, L, from) { return menu(L, 'main', null, null, { name: from && from.first_name, admin: await isAdmin(env, from) }); }
 async function pending(env, chat) { const r = await q1(env, 'SELECT mode FROM users WHERE chat_id = ?1', chat); return r && /^pend:sub_/.test(r.mode || '') ? r.mode.slice(9) : r && /^pend:f_/.test(r.mode || '') ? r.mode.slice(5) : null; }
-const DEEP_FILM = /^f_(uz|world|europe|asia)_(temp|precip|cloud|fog)_(48h|72h|7d|14d)$/;
+const DEEP_FILM = /^f_(uz|world|europe|asia|eurasia)_(temp|precip|cloud|wind|fog)_(48h|72h|7d|14d)$/;
 async function afterAccess(env, chat, L, from, edit, note) {   // the channel is confirmed: the category from a channel link (kept through the language and the check), or the main menu
   const c = await pending(env, chat);
   if (c && ALLCATS.includes(c)) { await qr(env, 'UPDATE users SET mode = NULL WHERE chat_id = ?1', chat); return deepAsk(env, chat, L, c, edit, note); }
@@ -1735,7 +1735,7 @@ export async function onCallback(env, cb, answered = false) {
       return media(env, chat, L, 'photo', FILES.tempNow(L), '', `t:${L}:uz`, M ? `${M.run}_${M.valid}` : undefined);
     }
     if (k === 'w') return go(menu(L, 'week', terr));
-    if (k === 'W' && ['world', 'europe', 'asia'].includes(terr) && WLAYERS.includes(p[3])) return sendFilm(env, chat, L, terr, p[3], '7d');
+    if (k === 'W' && ['world', 'europe', 'asia', 'eurasia'].includes(terr) && WLAYERS.includes(p[3])) return sendFilm(env, chat, L, terr, p[3], '7d');
     if (k === 'v' && terr === 'uz' && ULAYERS.includes(p[3]) && PERIODS.includes(p[4])) {   // the Osmon films: the last correct set and its run
       return sendFilm(env, chat, L, 'uz', p[3], p[4]);
     }

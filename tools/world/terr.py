@@ -32,6 +32,9 @@ VALUES = {
     'ca': ['Nur-Sultan', 'Almaty', 'Shymkent', 'Aqtobe', 'Qaraghandy', 'Oral', 'Atyrau', 'Mangyshlak', 'Pavlodar', 'Semey', 'Qyzylorda', 'Oostanay',
            'Bishkek', 'Dushanbe', 'Ashgabat', 'Türkmenabat', 'Mary', 'Balkanabat', 'Kabul', 'Herat', 'Mazar-i-Sharif', 'Kandahar',
            'Osh', 'Khujand', 'Taraz', 'Turkistan', 'Jalal-Abad', 'Kunduz', 'Dashoguz'],   # the owner, 25.12.2026: the big neighbours' cities with values
+    # Eurasia (the owner, 29.12.2026): the main cities carry the value
+    'eurasia': ['Tashkent', 'London', 'Paris', 'Berlin', 'Madrid', 'Rome', 'Moscow', 'Istanbul', 'Tehran', 'Riyadh', 'Delhi', 'Beijing', 'Shanghai', 'Tokyo', 'Seoul',
+                'Bangkok', 'Novosibirsk', 'Yakutsk', 'Vladivostok', 'Irkutsk', 'Norilsk', 'Ulaanbaatar', 'Yekaterinburg', 'Nur-Sultan', 'Lhasa', 'Urumqi', 'Kyiv', 'Cairo'],
 }
 OCEANS = [((-150, 8), 'TINCH OKEANI', 'ТИХИЙ ОКЕАН'), ((-38, 22), 'ATLANTIKA OKEANI', 'АТЛАНТИЧЕСКИЙ ОКЕАН'), ((80, -22), 'HIND OKEANI', 'ИНДИЙСКИЙ ОКЕАН'),
           ((140, 86), 'SHIMOLIY MUZ OKEANI', 'СЕВЕРНЫЙ ЛЕДОВИТЫЙ ОКЕАН'), ((-60, -58), 'JANUBIY OKEAN', 'ЮЖНЫЙ ОКЕАН'), ((170, 30), 'TINCH OKEANI', 'ТИХИЙ ОКЕАН')]
@@ -92,8 +95,8 @@ CA_CNAME = {'KAZ': [(70.6, 45.3)], 'KGZ': [(74.35, 41.74), (74.6, 41.2), (73.9, 
 
 def in_panel(c):
     x0, y0, x1, y1 = prof('ca')['core']; return x0 <= c['lon'] <= x1 and y0 <= c['lat'] <= y1
-MINPOP_PLAIN = {'world': 2e6, 'europe': 3e5, 'asia': 1.5e6, 'ca': 6e4}     # plain city labels: capitals above this, other cities above 3×
-MAX_PLAIN = {'world': 36, 'europe': 70, 'asia': 55, 'ca': 70}
+MINPOP_PLAIN = {'world': 2e6, 'europe': 3e5, 'asia': 1.5e6, 'ca': 6e4, 'eurasia': 3e6}     # plain city labels: capitals above this, other cities above 3×
+MAX_PLAIN = {'world': 36, 'europe': 70, 'asia': 55, 'ca': 70, 'eurasia': 50}
 SHORT = {'China': ('Xitoy', 'Китай'), 'United States of America': ('AQSH', 'США'), 'Russia': ('Rossiya', 'Россия'), 'United Kingdom': ('Buyuk Britaniya', 'Великобритания'),
          'Democratic Republic of the Congo': ('KDR', 'ДР Конго'), 'Central African Republic': ('MAR', 'ЦАР'), 'South Korea': ('Janubiy Koreya', 'Южная Корея'),
          'North Korea': ('KXDR', 'КНДР'), 'Bosnia and Herz.': ('Bosniya va Gersegovina', 'Босния и Герцеговина'), 'United Arab Emirates': ('BAA', 'ОАЭ')}
@@ -343,7 +346,7 @@ def overlay(G, M, name, L, want_values=False):
         if not lim_ok(px, py): continue
         if name == 'ca' and c['a3'] not in CA6: continue                                        # the panel: Uzbekistan and its five neighbours only
         if name == 'asia' and c['a3'] in CA6 and c['a3'] != 'UZB' and not isv(c) and in_panel(c): continue   # their cities inside the panel's area are in the panel
-        must_cap = c['cap'] and name in ('europe', 'asia', 'ca') and not (name == 'asia' and CAREA.get(c['a3'], 99) < 3)   # every capital is named (a leader line when crowded);
+        must_cap = c['cap'] and name not in ('world',) and not (name in ('asia', 'me_india', 'eurasia') and CAREA.get(c['a3'], 99) < 3)   # every capital is named (a leader line when crowded);
         # in Asia not the capitals of the smallest countries (the Levant, the Gulf: the owner, 25.12.2026 — «оптимизировать подписи на Ближнем Востоке»)
         if not isv(c) and not must_cap and not (c['cap'] and c['pop'] >= MINPOP_PLAIN[name]) and c['pop'] < 3 * MINPOP_PLAIN[name]: continue
         if not isv(c) and not must_cap:
@@ -360,10 +363,10 @@ def overlay(G, M, name, L, want_values=False):
     for _, _, _, px, py, kind, _, _ in pts: boxes.append((px - dr, py - dr, px + dr, py + dr))
     # country names: the big ones (by area), large and quiet; then the seas
     for c in sorted(g['countries'], key=lambda c: -c['area']):
-        if (c['lx'] is None and not (name == 'ca' and c['a3'] in CA_CNAME)) or c['area'] < pr.get('min_area', {'world': 60, 'europe': 4, 'asia': 25, 'ca': 2}[name]): continue
+        if (c['lx'] is None and not (name == 'ca' and c['a3'] in CA_CNAME)) or c['area'] < pr.get('min_area', {'world': 60, 'europe': 4, 'asia': 25, 'ca': 2}.get(name, 3 if name != 'eurasia' else 20)): continue
         if name == 'ca' and c['a3'] == 'UZB': continue
         if not inside(c['a3']): continue
-        nm = (SHORT[c['en']][0 if li == 'uz' else 1] if c['en'] in SHORT else (c[li] or c['en'])).upper(); fs = {'world': 10.5, 'europe': 12, 'asia': 12, 'ca': 13}[name]
+        nm = (SHORT[c['en']][0 if li == 'uz' else 1] if c['en'] in SHORT else (c[li] or c['en'])).upper(); fs = {'world': 10.5, 'europe': 12, 'asia': 12, 'ca': 13}.get(name, 12)
         fp = FontProperties(family='Inter', weight='bold', size=fs); w_ = TextPath((0, 0), nm, prop=fp).get_extents().width * 100 / 72 / 2 + 3; h_ = fs * 0.75
         ok = None
         for lx, ly in (CA_CNAME.get(c['a3'], [(c['lx'], c['ly'])]) if name == 'ca' else [(c['lx'], c['ly'])]):   # the panel: a few places to try
@@ -412,7 +415,7 @@ def install(G, name):
         X['chart_c'] = (f"O‘rtacha bulutlilik — {pr['region']['uz']} bo‘yicha, %" if L == 'uz' else f"Средняя облачность по {pr['region']['ru']}, %")
         X['vals'] = 'Raqamlar — shaharlardagi model qiymatlari' if L == 'uz' else 'Цифры — модельные значения в городах'
         X['note'] = 'Sonli model prognozi' if L == 'uz' else 'Численный модельный прогноз'
-    G['PER']['7d'] = dict(dt=6, n=28, hold=30 / 27, full=True)   # 168 h, 32 s
+    G['PER']['7d'] = dict(dt=3, n=56, hold=30 / 56, full=True)   # 168 h in ECMWF's 3-hour steps (the owner, 29.12.2026), ≈ 32 s
     G['TEMP_RANGE'] = (-60, 50)                               # the world's extremes stay readable (open ends beyond)
     G['CLASS_LINES'] = name != 'world'
     G['ZOOM'] = 1 if name == 'world' else 2

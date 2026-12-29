@@ -22,16 +22,16 @@ const C = { uz: { head: '☀️ Bugun kunduzi · 22-dekabr', text: 'Toshkentda �
 
 test('only Uzbek and Russian', () => { assert.deepEqual(LANGS, ['uz', 'ru']); assert.equal(T.en, undefined); assert.ok(!JSON.stringify(menu('ru', 'lang').kb).includes('English')); });
 
-test('main menu (23.12.2026): five pairs — Uzbekistan | Districts, World | Mountains, Europe | Asia, My places | Notifications, Settings | About', () => {
-  for (const L of LANGS) { const m = menu(L, 'main'); assert.deepEqual(m.kb.map(r => r.length), [2, 2, 2, 2, 2]);
-    assert.deepEqual(allData(m.kb), [`t:${L}:uz`, `D:${L}`, `t:${L}:world`, `m:${L}`, `t:${L}:europe`, `t:${L}:asia`, `F:${L}`, `N:${L}`, `S:${L}`, `I:${L}`]);
+test('main menu (23.12.2026; + Eurasia 29.12.2026): Uzbekistan | Districts, World | Mountains, Europe | Asia, Eurasia (full width), My places | Notifications, Settings | About', () => {
+  for (const L of LANGS) { const m = menu(L, 'main'); assert.deepEqual(m.kb.map(r => r.length), [2, 2, 2, 1, 2, 2]);
+    assert.deepEqual(allData(m.kb), [`t:${L}:uz`, `D:${L}`, `t:${L}:world`, `m:${L}`, `t:${L}:europe`, `t:${L}:asia`, `t:${L}:eurasia`, `F:${L}`, `N:${L}`, `S:${L}`, `I:${L}`]);
     assert.deepEqual(menu(L, 'main', null, null, { admin: true }).kb.at(-1).map(x => x.callback_data), ['A:home']); }
 });
 
 test('Uzbekistan: «today\'s weather» first, the full width; not in the other territories', () => {
   assert.deepEqual(menu('uz', 'terr', 'uz').kb[0].map(x => x.text), ['🌤 Bugungi ob-havo']); assert.deepEqual(menu('ru', 'terr', 'uz').kb[0].map(x => x.text), ['🌤 Погода сегодня']);
   for (const L of ['uz', 'ru']) assert.ok(!menu(L, 'terr', 'uz').kb.flat().some(x => String(x.callback_data).startsWith('Tn:')), 'no current-temperature button (the owner, 25.12)');
-  for (const t of ['world', 'europe', 'asia']) assert.deepEqual(menu('ru', 'terr', t).kb.map(r => r.length), [2, 2, 2]);
+  for (const t of ['world', 'europe', 'asia', 'eurasia']) assert.deepEqual(menu('ru', 'terr', t).kb.map(r => r.length), [2, 2, 1, 2]);   // + the wind film (29.12.2026)
 });
 
 test('every territory → layer → period → its video or the note; Back one level up', async () => {

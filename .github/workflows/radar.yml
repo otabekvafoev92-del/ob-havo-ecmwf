@@ -1,6 +1,6 @@
 name: Video forecasts (temperature · precipitation · cloud)
 run-name: "${{ github.workflow }} · ${{ github.event_name }} · attempt ${{ inputs.attempt || '1' }}"
-# 9 films in Uzbek (3 layers × 72 h / 7 / 14 days; the owner, 24.12.2026) from ONE ECMWF IFS run → branch «radar-live» (read by the bot's buttons).
+# 12 films in Uzbek (4 layers incl. the 10 m wind × 72 h / 7 / 14 days; the owner, 24 and 29.12.2026) + fog 48 h, on the true ECMWF 3-hour step, from ONE ECMWF IFS run → branch «radar-live» (read by the bot's buttons).
 # Built only when a newer complete 00/12 UTC run exists; published only when all 10 films pass tools/radar/live.py assemble
 # (the whole set of one run or nothing), so a failed build keeps the last correct set; a failure is retried after 10, 20, 30 min.
 on:
@@ -83,7 +83,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        part: ['temp:72h', 'temp:7d', 'precip:72h', 'precip:7d', 'cloud:72h', 'cloud:7d', 'cloud:14d', 'fog:48h']   # one film per job
+        part: ['temp:72h', 'temp:7d', 'precip:72h', 'precip:7d', 'cloud:72h', 'cloud:7d', 'cloud:14d', 'wind:72h', 'wind:7d', 'fog:48h']   # one film per job
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -111,7 +111,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        part: ['temp:14d', 'precip:14d']
+        part: ['temp:14d', 'precip:14d', 'wind:14d']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -148,7 +148,7 @@ jobs:
           python3 - <<'P'
           import json, glob
           parts = [json.load(open(f)) for f in sorted(glob.glob('out/uz/video_*.json'))]
-          order = {(k, p): i for i, (k, p) in enumerate([(k, p) for k in ('temp', 'precip', 'cloud') for p in ('72h', '7d', '14d')] + [('fog', '48h')])}
+          order = {(k, p): i for i, (k, p) in enumerate([(k, p) for k in ('temp', 'precip', 'cloud', 'wind') for p in ('72h', '7d', '14d')] + [('fog', '48h')])}
           films = sorted([f for J in parts for f in J['films']], key=lambda f: order.get((f['kind'], f['per']), 99))
           runs = {J['run'] for J in parts}; assert len(runs) == 1, runs
           J = dict(parts[0]); J['films'] = films; J['made'] = max(P['made'] for P in parts)
@@ -156,7 +156,7 @@ jobs:
           print(len(films), 'films of run', J['run'])
           P
           rm -f out/uz/video_*.json
-          python3 -u tools/radar/live.py assemble out/uz   # all 10 films of one run checked (MP4, frames, period, run, language): any failure → nothing replaced, retried
+          python3 -u tools/radar/live.py assemble out/uz   # all 13 films of one run checked (MP4, frames, period, run, language): any failure → nothing replaced, retried
           ls -la out/uz
       - run: |
           rm -rf out/uz/check
