@@ -1070,8 +1070,8 @@ def compass_img(L, north, flow):
     if key in _COMP: return _COMP[key]
     import cairocffi as cairo
     import render_arctic as A
-    w_, h_ = 250, 300 if flow is not None else 250; S = cairo.ImageSurface(cairo.FORMAT_ARGB32, w_, h_); c = cairo.Context(S); text = _ctx_text(c); cx, cy, R = 125, 125, 92
-    A.rrect(c, 4, 4, w_ - 8, h_ - 8, 22); c.set_source_rgba(1, 1, 1, 0.90); c.fill_preserve(); c.set_source_rgba(0.08, 0.14, 0.23, 0.18); c.set_line_width(1); c.stroke()
+    # the owner, 29.12.2026: in the header card (nothing covers the map): the rose 104 px, the flow written to its right
+    w_, h_ = 360, 106; S = cairo.ImageSurface(cairo.FORMAT_ARGB32, w_, h_); c = cairo.Context(S); text = _ctx_text(c); cx, cy, R = 53, 53, 40
     nx, ny = north; ex, ey = -ny, nx                                                    # east: north turned 90° clockwise on the screen
     ink = (0.07, 0.09, 0.12)
     def point(dx_, dy_, length, half):
@@ -1082,23 +1082,22 @@ def compass_img(L, north, flow):
         c.move_to(cx, cy); c.line_to(*tip); c.line_to(*r_); c.close_path(); c.set_source_rgb(1, 1, 1); c.fill_preserve(); c.set_source_rgb(*ink); c.set_line_width(0.8); c.stroke()
     r2 = 1 / math.sqrt(2)
     for dx_, dy_ in [((nx + ex) * r2, (ny + ey) * r2), ((ex - nx) * r2, (ey - ny) * r2), ((-nx - ex) * r2, (-ny - ey) * r2), ((nx - ex) * r2, (ny - ey) * r2)]:
-        point(dx_, dy_, R * 0.58, 9)                                                    # NE, SE, SW, NW
-    for dx_, dy_ in [(nx, ny), (ex, ey), (-nx, -ny), (-ex, -ey)]: point(dx_, dy_, R * 0.86, 13)   # N, E, S, W
-    lab = {'uz': ['Shimol', 'Sharq', 'Janub', 'G‘arb'], 'ru': ['С', 'В', 'Ю', 'З']}[L]
+        point(dx_, dy_, R * 0.55, 4.5)                                                  # NE, SE, SW, NW
+    for dx_, dy_ in [(nx, ny), (ex, ey), (-nx, -ny), (-ex, -ey)]: point(dx_, dy_, R * 0.80, 6.5)   # N, E, S, W
+    lab = {'uz': ['Sh', 'Shq', 'J', 'G‘'], 'ru': ['С', 'В', 'Ю', 'З']}[L]
     sub = {'uz': ['ShSh', 'JSh', 'JG‘', 'ShG‘'], 'ru': ['СВ', 'ЮВ', 'ЮЗ', 'СЗ']}[L]
     for i_, (dx_, dy_) in enumerate([(nx, ny), (ex, ey), (-nx, -ny), (-ex, -ey)]):
-        rr = R + 4 if i_ % 2 == 0 else R - 2
-        text(lab[i_], cx + dx_ * rr, cy + dy_ * rr + 5, 13, (0.72, 0.12, 0.10) if i_ == 0 else ink, True, 'c')
-    for i_, (dx_, dy_) in enumerate([((nx + ex) * r2, (ny + ey) * r2), ((ex - nx) * r2, (ey - ny) * r2), ((-nx - ex) * r2, (-ny - ey) * r2), ((nx - ex) * r2, (ny - ey) * r2)]):
-        text(sub[i_], cx + dx_ * (R * 0.74), cy + dy_ * (R * 0.74) + 4, 11, ink, True, 'c')
+        rr = R + 4 if i_ % 2 == 0 else R + 2
+        text(lab[i_], cx + dx_ * rr, cy + dy_ * rr + 4, 11, (0.72, 0.12, 0.10) if i_ == 0 else ink, True, 'c')
+    void_ = sub
     if flow is not None:
         fx, fy, fdeg, sp = flow; n_ = math.hypot(fx, fy) or 1; fx, fy = fx / n_, fy / n_; L0 = R * 0.62
         x0, y0, x1, y1 = cx - fx * L0, cy - fy * L0, cx + fx * L0, cy + fy * L0
-        c.move_to(x0, y0); c.line_to(x1 - fx * 14, y1 - fy * 14); c.set_source_rgba(*hexrgb('#1F5FA8'), 0.85); c.set_line_width(5); c.set_line_cap(cairo_round()); c.stroke()
-        px_, py_ = -fy, fx; c.move_to(x1, y1); c.line_to(x1 - fx * 22 + px_ * 11, y1 - fy * 22 + py_ * 11); c.line_to(x1 - fx * 22 - px_ * 11, y1 - fy * 22 - py_ * 11); c.close_path(); c.fill()
+        c.move_to(x0, y0); c.line_to(x1 - fx * 8, y1 - fy * 8); c.set_source_rgba(*hexrgb('#1F5FA8'), 0.85); c.set_line_width(3.2); c.set_line_cap(cairo_round()); c.stroke()
+        px_, py_ = -fy, fx; c.move_to(x1, y1); c.line_to(x1 - fx * 13 + px_ * 6.5, y1 - fy * 13 + py_ * 6.5); c.line_to(x1 - fx * 13 - px_ * 6.5, y1 - fy * 13 - py_ * 6.5); c.close_path(); c.fill()
         ttl = 'Havo oqimi · 700 gPa' if L == 'uz' else 'Поток воздуха · 700 гПа'
         d_ = FROM8[L][int(((fdeg + 22.5) % 360) // 45)]
-        text(ttl, cx, 256, 13, (0.30, 0.38, 0.48), True, 'c'); text(f"{d_} · {sp:.0f} {'m/s' if L == 'uz' else 'м/с'}", cx, 280, 16, ink, True, 'c')
+        text(ttl, 124, 44, 13, (0.30, 0.38, 0.48), True); text(f"{d_} · {sp:.0f} {'m/s' if L == 'uz' else 'м/с'}", 124, 68, 17, ink, True)
     S.flush(); a = np.frombuffer(S.get_data(), np.uint8).reshape(h_, S.get_stride() // 4, 4)[:, :w_]
     _COMP[key] = np.dstack([a[..., 2], a[..., 1], a[..., 0], a[..., 3]]).copy(); return _COMP[key]
 
@@ -1117,14 +1116,14 @@ def render_frame(job):
     out = []
     for L in C['langs']:
         im = over(m, C['static'][L], True)
-        fl = C['flow'][k] if C.get('flow') else None
-        paste(im, compass_img(L, C['north'], fl), (34 if INSET is not None else W - 290), HDR_H + 14)
         a_, b_ = C['frames'][kk if C['kind'] == 'precip' else near]
         acc = T[L]['acc']((a_ + dt.timedelta(hours=5)).strftime('%H:%M'), (b_ + dt.timedelta(hours=5)).strftime('%H:%M'), C['h']) if C['kind'] == 'precip' else ''
         ipf = C['ip'][kk if C['kind'] == 'precip' else near]
         key = (L, when, acc, C['unc_t'] is not None and tt >= C['unc_t'], ipf)
         if key not in HCACHE: HCACHE[key] = header_img(L, C['kind'], C['per'], C['h'], C['t0'], C['t1'], when, acc, key[3], key[4], C['run'])
         paste(im, HCACHE[key], 0, 0)
+        fl = C['flow'][k] if C.get('flow') else None
+        paste(im, compass_img(L, C['north'], fl), 1080, 12)   # in the header card, between the time and the period (the owner, 29.12.2026)
         if C['kind'] in ('temp', 'fog', 'wind'):   # the centres' model values (the nearest real step), next to their names
             for ck, (px, py) in C['vpos'][L].items():
                 vv = C['cvals'][si].get(ck)
