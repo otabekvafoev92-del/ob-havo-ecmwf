@@ -1,12 +1,19 @@
 name: Platform 5.0 · Wind Engine 7.0 demos (branch platform5; nothing is posted)
 # TEST only (29.12.2026): main, the bot, the channel and the schedule are not touched. One download per dataset, then the films:
-#  1 UZ 10 m wind 72 h · 2 UZ 10 m wind 7 days · 3 UZ upper levels (850 / 500 / 250 hPa) 7 days · 4 Central Asia 10 m wind 7 days
+#  0 control: UZ temperature and precipitation 72 h on the ECMWF 3-hour UTC timeline · 1 UZ 10 m wind 72 h · 2 UZ 10 m wind 7 days · 3 UZ upper levels (850 / 500 / 250 hPa) 7 days · 4 Central Asia 10 m wind 7 days
 on: {push: {branches: [platform5]}}
 permissions: {contents: write}
 concurrency: {group: platform5, cancel-in-progress: true}
 env:
   DEPS: numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely
 jobs:
+  timeline:   # the ECMWF 3-hour UTC grid test (fails the demo set on any intermediate hour or a skipped 3-hour mark)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely pytest && python3 -m pytest -q tools/radar/tests/test_timeline.py
   uzfields:
     runs-on: ubuntu-24.04
     steps:
@@ -26,12 +33,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: cafields, path: /tmp/c.npz, retention-days: 2, compression-level: 0}
   film:
-    needs: [uzfields, cafields]
+    needs: [timeline, uzfields, cafields]
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
+          - {name: uz_temp_72h, npz: f, terr: uz, layer: temp, per: 72h}
+          - {name: uz_precip_72h, npz: f, terr: uz, layer: precip, per: 72h}
           - {name: uz_wind_72h, npz: f, terr: uz, layer: wind, per: 72h}
           - {name: uz_wind_7d, npz: f, terr: uz, layer: wind, per: 7d}
           - {name: uz_wind850_7d, npz: c, terr: uz, layer: wind850, per: 7d}

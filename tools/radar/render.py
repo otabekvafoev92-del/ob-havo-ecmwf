@@ -375,8 +375,8 @@ def _card(c, x, y, w, hh, r=20, a=0.96):
 def fdate(d, L): return f"{WD[L][d.weekday()]}, {dname(d, L)}"
 
 
-def header_img(L, kind, per, h, t0, t1, when, acc, unc, ip=False):
-    """the header for one moment: `when` = the marker's time (local, to the hour) — the same moment as the chart's marker and the map"""
+def header_img(L, kind, per, h, t0, t1, when, acc, unc, ip=False, run=None):
+    """the header for one model step (ECMWF style): «Seshanba, 29-dekabr 2026 · 03:00 UTC (T+3)», Tashkent time smaller beside it"""
     import cairocffi as cairo
     import render_arctic as A
     X = T[L]; S = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, HDR_H + 10); c = cairo.Context(S); text = _ctx_text(c)
@@ -385,11 +385,13 @@ def header_img(L, kind, per, h, t0, t1, when, acc, unc, ip=False):
     A.logo(c, 96, 18, 0.6)
     lay = X['precip'] if kind == 'precip' else X['temp'] if kind == 'temp' else X['fog'] if kind == 'fog' else ((X['uwind'] + f' · {WLEVEL} gPa' if L == 'uz' else X['uwind'] + f' · {WLEVEL} гПа') if WLEVEL else X['wind']) if kind == 'wind' else X['cloud']
     text(f"{X['terr'][TERR].upper()} · {lay.upper()} · {X['per'][per].upper()}", 182, 46, 17, BLUE, True)
-    w_ = text(f"{fdate(when.date(), L)} · {when:%H:%M}", 182, 88, 34, INK, True); text('UTC+5', 182 + w_ + 12, 88, 20, SUB, True)
+    w_ = text(f"{fdate(when.date(), L)} {when.year} · {when:%H}:00 UTC", 182, 88, 32, INK, True)
+    w2 = text(f"(T+{tplus(run, when)})" if run is not None else '', 182 + w_ + 10, 88, 22, (0.78, 0.55, 0.05), True)
+    lt_ = when + dt.timedelta(hours=5)
+    text((f"Toshkent vaqti: {lt_:%H:%M} (UTC+5)" if L == 'uz' else f"Ташкентское время: {lt_:%H:%M} (UTC+5)"), 182 + w_ + 10 + w2 + 18, 88, 18, SUB, True)
     sub = (X['radar'] if (per == '72h' and kind == 'precip') else X['model']) + ' · ' + (acc if kind == 'precip' else X['tt'] if kind == 'temp' else X['vv'] if kind == 'fog' else (X['uww'](WLEVEL) if WLEVEL else X['ww']) if kind == 'wind' else X['cc']) + (' · ' + (X['ipw'] if kind == 'wind' else X['ip']) if ip else '')
     text(sub, 182, 112, 16, SUB)
-    a0, b0 = t0 + dt.timedelta(hours=5), t1 + dt.timedelta(hours=5)
-    text(f"{dname(a0.date(), L)} {a0:%H:%M} — {dname(b0.date(), L)} {b0:%H:%M}", W - 50, 48, 19, SUB, True, 'r')
+    text(f"{dname(t0.date(), L)} {t0:%H:%M} — {dname(t1.date(), L)} {t1:%H:%M} UTC", W - 50, 48, 19, SUB, True, 'r')
     if unc:
         s_ = X['unc']; c.select_font_face('Inter', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(18); ww = c.text_extents(s_)[4] + 32
         A.rrect(c, W - 50 - ww, 62, ww, 34, 17); c.set_source_rgb(1.0, 0.93, 0.80); c.fill(); text(s_, W - 50 - ww / 2, 85, 18, (0.62, 0.38, 0.02), True, 'c')
@@ -470,9 +472,9 @@ class Chart:
         text = _ctx_text(c); X = T[L]; INK, SUB = A.INK, A.SUB
         if TERR != 'uz':   # world / Europe / Asia (the owner, 25.12.2026 18:49): no chart — only the time moving and the dates under it
             yc = TL_Y; c.set_source_rgba(0.55, 0.62, 0.70, 0.35); c.set_line_width(6); c.set_line_cap(cairo_round()); c.move_to(TX0, yc); c.line_to(TX1, yc); c.stroke()
-            d = (self.t0 + dt.timedelta(hours=5)).date() + dt.timedelta(days=1)
+            d = self.t0.date() + dt.timedelta(days=1)
             while True:
-                tt = dt.datetime.combine(d, dt.time(0)) - dt.timedelta(hours=5)
+                tt = dt.datetime.combine(d, dt.time(0))
                 if tt >= self.t1: break
                 xx = self.x(tt); c.set_source_rgba(0.08, 0.14, 0.23, 0.75); c.rectangle(xx - 1, yc - 9, 2, 18); c.fill()
                 text(dname(d, L), xx, yc + 30, 15, SUB, True, 'c'); d += dt.timedelta(days=1)
@@ -492,13 +494,13 @@ class Chart:
         if self.kind in ('temp', 'fog'): CH_TEND[L] = 56 + self.tw0 + 10 + text('· ' + (X['vals'] if self.kind == 'temp' else X['vals_f']), 56 + self.tw0 + 10, CH_Y0 - 12, 14, SUB, False)
         if self.kind == 'temp' and self.lo < 0 < self.hi:
             c.set_source_rgb(0.08, 0.14, 0.23); c.set_line_width(1.4); c.set_dash([5, 4]); c.move_to(TX0, self.y(0)); c.line_to(TX1, self.y(0)); c.stroke(); c.set_dash([])
-        d = (self.t0 + dt.timedelta(hours=5)).date() + dt.timedelta(days=1)   # the day lines and full dates
+        d = self.t0.date() + dt.timedelta(days=1)   # the day lines (00 UTC, the ECMWF day) and full dates
         n_days = math.ceil(self.span / 86400); short = n_days > 8
         while True:
-            tt = dt.datetime.combine(d, dt.time(0)) - dt.timedelta(hours=5)
+            tt = dt.datetime.combine(d, dt.time(0))
             if tt >= self.t1: break
             xx = self.x(tt); c.set_source_rgba(0.40, 0.48, 0.58, 0.6); c.rectangle(xx - 0.6, CH_Y0, 1.2, CH_Y1 - CH_Y0 + 8); c.fill()
-            text(f"{d.day}" if (short and d.day != 1 and d != (self.t0 + dt.timedelta(hours=5)).date() + dt.timedelta(days=1)) else dname(d, L), xx + 4, CH_Y1 + 20, 15, SUB, True)
+            text(f"{d.day}" if (short and d.day != 1 and d != self.t0.date() + dt.timedelta(days=1)) else dname(d, L), xx + 4, CH_Y1 + 20, 15, SUB, True)
             d += dt.timedelta(days=1)
         F = self.frames
         if self.kind == 'precip':   # bars: rain, wet snow, snow, stacked
@@ -1011,6 +1013,16 @@ def streaks(m, C, k, q):
     m[...] = (m.astype(np.float32) * (1 - a3) + ink * a3).astype(np.uint8)
 
 
+def shown_step(A, k, q, precip_k=None):
+    """ECMWF 3-hour timeline (the owner, 29.12.2026): the header, the chart's tag and the centres' values show ONE model step — the one the
+    picture is closest to (precipitation: the interval holding the moment) — never an intermediate hour; the picture still moves smoothly"""
+    if precip_k is not None: return precip_k
+    return min(len(A) - 1, k + (1 if q >= 0.5 else 0))
+
+
+def tplus(run, t): return int(round((t - run).total_seconds() / 3600))
+
+
 def render_frame(job):
     """one frame, every language: the field moved between the two real steps, the relief, borders and centres, the footer; the header and
     the chart marker for the SAME moment (the marker's time, to the hour); the centres' model values of the nearest real step (temperature)"""
@@ -1038,25 +1050,22 @@ def render_frame(job):
         else: li = field_layer(INSET, C['lon'][xs], C['lat'][ys], v[ys, xs], C['kind'], C['h'])
         m[y0:y0 + h0, x0:x0 + w0] = over(C['base'][y0:y0 + h0, x0:x0 + w0], li[y0:y0 + h0, x0:x0 + w0], False)
     A = C['anchors']; tt = A[k] + (A[k + 1] - A[k]) * q if k + 1 < n else A[k]
-    lt = tt + dt.timedelta(hours=5); when = lt.replace(minute=0, second=0, microsecond=0) + dt.timedelta(hours=1 if lt.minute >= 30 else 0)
     ch = C['chart']; val, kk = ch.value(tt); x = int(round(ch.x(tt))); yv = int(round(ch.y(val)))
+    si = shown_step(A, k, q, kk if C['kind'] == 'precip' else None); when = A[si]   # UTC, on the model's 3-hour grid
+    if C['kind'] != 'precip': val = float(ch.ser[si])                                  # the tag carries the shown step's own value
     out = []
     for L in C['langs']:
         im = over(m, C['static'][L], True)
         a_, b_ = C['frames'][kk if C['kind'] == 'precip' else near]
-        acc = T[L]['acc']((a_ + dt.timedelta(hours=5)).strftime('%H:%M'), (b_ + dt.timedelta(hours=5)).strftime('%H:%M'), C['h']) if C['kind'] == 'precip' else ''
+        acc = T[L]['acc'](a_.strftime('%H:%M'), b_.strftime('%H:%M') + ' UTC', C['h']) if C['kind'] == 'precip' else ''
         ipf = C['ip'][kk if C['kind'] == 'precip' else near]
-        if C['kind'] == 'wind': ipf = min(abs(((when - dt.timedelta(hours=5)) - a_t).total_seconds()) for a_t in A) > 60
         key = (L, when, acc, C['unc_t'] is not None and tt >= C['unc_t'], ipf)
-        if key not in HCACHE: HCACHE[key] = header_img(L, C['kind'], C['per'], C['h'], C['t0'], C['t1'], when, acc, key[3], key[4])
+        if key not in HCACHE: HCACHE[key] = header_img(L, C['kind'], C['per'], C['h'], C['t0'], C['t1'], when, acc, key[3], key[4], C['run'])
         paste(im, HCACHE[key], 0, 0)
         if C['kind'] in ('temp', 'fog', 'wind'):   # the centres' model values (the nearest real step), next to their names
             for ck, (px, py) in C['vpos'][L].items():
-                vv = C['cvals'][near].get(ck)
-                if C['kind'] == 'wind' and C.get('cuv'):   # the shown hour: U and V of the two steps interpolated, then the speed
-                    wu = when - dt.timedelta(hours=5); kq = max(0, min(n - 1, int(np.searchsorted(A, wu, side='right') - 1))); k2 = min(n - 1, kq + 1)
-                    qh = 0.0 if k2 == kq else max(0.0, min(1.0, (wu - A[kq]) / (A[k2] - A[kq])))
-                    u1, v1 = C['cuv'][kq].get(ck, (np.nan, np.nan)); u2, v2 = C['cuv'][k2].get(ck, (np.nan, np.nan)); vv = math.hypot(u1 * (1 - qh) + u2 * qh, v1 * (1 - qh) + v2 * qh)
+                vv = C['cvals'][si].get(ck)
+                if C['kind'] == 'wind' and C.get('cuv'): u1, v1 = C['cuv'][si].get(ck, (np.nan, np.nan)); vv = math.hypot(u1, v1)
                 if vv is not None: tg = pill(cval(vv) if C['kind'] == 'temp' else f"{vv:.0f} {T[L]['ms']}" if C['kind'] == 'wind' else vclass(vv, L), dark=False, size=14 if ck.startswith('ca:') else 17 if TERR == 'uz' else 15, signed=TERR != 'uz' and C['kind'] == 'temp'); paste(im, tg, px, py - tg.shape[0] // 2)
         if C['kind'] == 'precip' and C.get('pvals') is not None:   # the panel's Uzbek centres: the interval's precipitation, mm (0 when dry) — 25.12.2026
             for ck, (px, py) in C['vpos'][L].items():
@@ -1065,14 +1074,14 @@ def render_frame(job):
         if TERR != 'uz':   # the world films: the time moving along the line, the time in a tag above it (no chart, no value)
             cv2.line(im, (TX0, TL_Y), (x, TL_Y), (31, 95, 168), 6, cv2.LINE_AA)
             cv2.circle(im, (x, TL_Y), 10, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(im, (x, TL_Y), 7, (20, 35, 58), -1, cv2.LINE_AA)
-            tg = pill(f"{when:%H:%M}", dark=True, size=16); px_ = min(max(x - tg.shape[1] // 2, TX0 - 20), TX1 + 20 - tg.shape[1]); paste(im, tg, px_, TL_Y - 16 - tg.shape[0])
+            tg = pill(f"{when:%H}:00 UTC", dark=True, size=16); px_ = min(max(x - tg.shape[1] // 2, TX0 - 20), TX1 + 20 - tg.shape[1]); paste(im, tg, px_, TL_Y - 16 - tg.shape[0])
             out.append(im); continue
         cv2.line(im, (x, CH_Y0), (x, CH_Y1), (20, 35, 58), 2, cv2.LINE_AA)   # the marker: the same moment as the header and the map
         cv2.circle(im, (x, yv), 7, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(im, (x, yv), 5, (20, 35, 58), -1, cv2.LINE_AA)
         vs = (('+' if round(val, 1) > 0 else '−' if round(val, 1) < 0 else '') + f'{abs(val):.1f}'.replace('.', ',') + ' °C') if C['kind'] == 'temp' else \
              (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['mm']) if C['kind'] == 'precip' else \
-             (f'{val:.0f} %') if C['kind'] == 'fog' else (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['ms'] + (f" · {T[L]['gustL']} {ch.parts[min(range(len(A)), key=lambda i: abs((A[i] - tt).total_seconds()))]:.0f}" if ch.parts else '')) if C['kind'] == 'wind' else f'{val:.0f} %'
-        tg = pill(f"{when:%H:%M} · {vs}", dark=True, size=16); px_ = min(max(x - tg.shape[1] // 2, TX0), TX1 - tg.shape[1])
+             (f'{val:.0f} %') if C['kind'] == 'fog' else (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['ms'] + (f" · {T[L]['gustL']} {ch.parts[si]:.0f}" if ch.parts else '')) if C['kind'] == 'wind' else f'{val:.0f} %'
+        tg = pill(f"{when:%H}:00 UTC · {vs}", dark=True, size=16); px_ = min(max(x - tg.shape[1] // 2, TX0), TX1 - tg.shape[1])
         # the world films (the owner, 25.12.2026): the marker's tag never covers the chart's title — over the title it goes just inside the plot
         py_ = CH_Y0 + 4 if (TERR != 'uz' and px_ < CH_TEND.get(L, 0) + 8) else CH_Y0 - tg.shape[0] - 4
         paste(im, tg, px_, py_)
@@ -1154,7 +1163,7 @@ def main():
                 elif kind == 'wind':
                     if WLEVEL:   # a pressure level: its own u, v; below the ground (surface pressure under the level) left empty
                         u_, v_ = Dz[f'u@{WLEVEL}'][i].astype(np.float32), Dz[f'v@{WLEVEL}'][i].astype(np.float32)
-                        if 'sp' in Dz.files: bg = np.nan_to_num(Dz['sp'][i], nan=1e6) < WLEVEL * 100; u_, v_ = np.where(bg, np.nan, u_), np.where(bg, np.nan, v_)
+                        if 'sp' in (Dz.files if hasattr(Dz, 'files') else Dz): bg = np.nan_to_num(Dz['sp'][i], nan=1e6) < WLEVEL * 100; u_, v_ = np.where(bg, np.nan, u_), np.where(bg, np.nan, v_)
                     else: u_, v_ = Dz['10u'][i].astype(np.float32), Dz['10v'][i].astype(np.float32)
                     F.append(smooth(np.hypot(u_, v_))); UV.append((u_, v_))
                 else: F.append(smooth(Dz['tcc'][i]))
@@ -1239,7 +1248,7 @@ def main():
                 static[L] = merge([(relief, False), (ov, False), (footer_img(L, kind, per, h, run, res, chart, TRANGE if kind == 'temp' else None), True)])
             cvals = [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F] if kind in ('temp', 'fog', 'wind') else None
             cuv = [{ck: (at(u_, lo, la), at(v_, lo, la)) for ck, lo, la, *_ in CENTRES} for u_, v_ in UV] if kind == 'wind' else None
-            CTX = dict(cuv=cuv, UV=UV or None, hold=PER[per]['hold'] if not PER[per].get('full') else 30.0 / max(1, n - 1), SF=SF if SF else None, F=F, FL=FL, types=TY, kind=kind, h=h, M=M, lon=lon, lat=lat, base=base, static=static, langs=langs, per=per,
+            CTX = dict(run=run, cuv=cuv, UV=UV or None, hold=PER[per]['hold'] if not PER[per].get('full') else 30.0 / max(1, n - 1), SF=SF if SF else None, F=F, FL=FL, types=TY, kind=kind, h=h, M=M, lon=lon, lat=lat, base=base, static=static, langs=langs, per=per,
                        frames=frames, t0=t0, t1=t1, unc_t=unc_t, chart=chart, anchors=[b for _, b in frames],
                        vpos={L: (ovl_p[L][1] if (kind == 'precip' and ovl_p) else ovl_t[L][1]) for L in langs}, cvals=cvals,
                        pvals=[{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES if ck.startswith('ca:') and ck[3:] in UZK} for f in F] if (kind == 'precip' and ovl_p) else None, inset=inset_ctx, ip=[s_ in INTERP for s_ in ends])
