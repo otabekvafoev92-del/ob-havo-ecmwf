@@ -58,8 +58,28 @@ def main():
     for i, p, (la, lo, v) in ThreadPoolExecutor(8).map(one, jobs):
         if p not in F: F[p] = np.full((len(steps),) + v.shape, np.nan, np.float32); lat, lon = la, lo
         F[p][i] = v
+    pl_from = None
+    miss = [p for p in want if '@' in p and p not in F]
+    if miss and res == '0p1':   # the 0.1° files carry no pressure levels: the same run's 0.25° levels, bilinear onto this grid (recorded)
+        try:
+            idx2 = dict(zip(steps, ThreadPoolExecutor(4).map(lambda s_: ifs._index(run, s_, '0p25'), steps)))
+            jobs2 = [(i, s_, p, idx2[s_][p]) for i, s_ in enumerate(steps) for p in miss if p in idx2[s_]]
+            def one2(j):
+                i, s_, p, e = j
+                for k in range(4):
+                    try: return i, p, decode(ifs._field(run, s_, '0p25', e), box)
+                    except Exception as ex: last = ex; time.sleep(10 * (k + 1))
+                raise last
+            for i, p, (la2, lo2, v2) in ThreadPoolExecutor(8).map(one2, jobs2):
+                if p not in F: F[p] = np.full((len(steps), len(lat), len(lon)), np.nan, np.float32)
+                ia = np.interp(lat, la2, np.arange(len(la2))) if la2[0] < la2[-1] else len(la2) - 1 - np.interp(lat, la2[::-1], np.arange(len(la2)))
+                ja = np.interp(lon, lo2, np.arange(len(lo2))); i0 = np.clip(ia.astype(int), 0, len(la2) - 2); j0 = np.clip(ja.astype(int), 0, len(lo2) - 2)
+                di, dj = (ia - i0)[:, None], (ja - j0)[None, :]
+                F[p][i] = v2[i0][:, j0] * (1 - di) * (1 - dj) + v2[i0][:, j0 + 1] * (1 - di) * dj + v2[i0 + 1][:, j0] * di * (1 - dj) + v2[i0 + 1][:, j0 + 1] * di * dj
+            pl_from = '0p25'; have = sorted(set(have) | set(p for p in miss if p in F)); print('pressure levels from 0.25°:', ' '.join(p for p in miss if p in F), flush=True)
+        except Exception as ex: print('pressure levels not available:', repr(ex)[:160], flush=True)
     if 'tcc' in F and np.nanmax(F['tcc']) <= 1.01: F['tcc'] *= 100   # a fraction in some files: always % here
-    np.savez_compressed(a.out, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res, source=ifs.SOURCE.get((run, res), ifs.BASE), steps=np.array(steps), lat=lat, lon=lon, params=np.array(have), made=f'{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%MZ}',
+    np.savez_compressed(a.out, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res, source=ifs.SOURCE.get((run, res), ifs.BASE), steps=np.array(steps), lat=lat, lon=lon, params=np.array(have), pl_res=str(pl_from or res), made=f'{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%MZ}',
                         **{p: F.get(p, np.full((len(steps), len(lat), len(lon)), np.nan, np.float32)) for p in want})
     print(f'saved {a.out}: {len(steps)} steps, grid {len(lat)}×{len(lon)}, {time.time() - t0:.0f} s', flush=True)
 
