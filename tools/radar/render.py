@@ -418,7 +418,7 @@ class Chart:
             top = max(10.0, float(np.nanmax(ser)) * 1.15); st = 5 if top <= 25 else 10 if top <= 50 else 25
             self.lo, self.hi = 0.0, min(100.0, st * math.ceil(top / st)); self.ticks = list(np.arange(0, self.hi + 1e-9, st))
         elif kind == 'wind':
-            top = max(4.0, float(np.nanmax(list(ser) + list(parts or []))) * 1.15); st = 1 if top <= 5 else 2 if top <= 10 else 5
+            top = max(4.0, float(np.nanmax(list(ser) + list(parts or []))) * 1.15); st = 1 if top <= 5 else 2 if top <= 10 else 5 if top <= 30 else 10 if top <= 60 else 20
             self.lo, self.hi = 0.0, st * math.ceil(top / st); self.ticks = list(np.arange(0, self.hi + 1e-9, st))
         else:
             self.lo, self.hi, self.ticks = 0.0, 100.0, [0, 25, 50, 75, 100]
@@ -543,7 +543,7 @@ class Chart:
             for p in pts[1:]: c.line_to(*p)
             c.set_source_rgb(*(hexrgb('#1F5FA8') if self.kind == 'temp' else hexrgb('#1F6E78') if self.kind == 'wind' else hexrgb(CHEX[9]))); c.set_line_width(2.6); c.stroke()
             if self.kind == 'wind' and self.parts:   # the gusts: the model's 10fg at each real step
-                gp = [(self.x(b), self.y(float(g))) for (_, b), g in zip(F, self.parts)]
+                gp = [(self.x(b), self.y(float(g))) for (_, b), g in zip(F, self.parts) if np.isfinite(g)]   # only the steps where the model gives a gust
                 c.move_to(*gp[0])
                 for p in gp[1:]: c.line_to(*p)
                 c.set_source_rgb(*hexrgb('#D73038')); c.set_line_width(1.6); c.set_dash([4, 3]); c.stroke(); c.set_dash([])
@@ -1065,7 +1065,7 @@ def render_frame(job):
         if C['kind'] in ('temp', 'fog', 'wind'):   # the centres' model values (the nearest real step), next to their names
             for ck, (px, py) in C['vpos'][L].items():
                 vv = C['cvals'][si].get(ck)
-                if C['kind'] == 'wind' and C.get('cuv'): u1, v1 = C['cuv'][si].get(ck, (np.nan, np.nan)); vv = math.hypot(u1, v1)
+                if vv is not None and not np.isfinite(vv): vv = None   # no value there (outside the data, below the level): no tag
                 if vv is not None: tg = pill(cval(vv) if C['kind'] == 'temp' else f"{vv:.0f} {T[L]['ms']}" if C['kind'] == 'wind' else vclass(vv, L), dark=False, size=14 if ck.startswith('ca:') else 17 if TERR == 'uz' else 15, signed=TERR != 'uz' and C['kind'] == 'temp'); paste(im, tg, px, py - tg.shape[0] // 2)
         if C['kind'] == 'precip' and C.get('pvals') is not None:   # the panel's Uzbek centres: the interval's precipitation, mm (0 when dry) — 25.12.2026
             for ck, (px, py) in C['vpos'][L].items():
@@ -1080,7 +1080,7 @@ def render_frame(job):
         cv2.circle(im, (x, yv), 7, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(im, (x, yv), 5, (20, 35, 58), -1, cv2.LINE_AA)
         vs = (('+' if round(val, 1) > 0 else '−' if round(val, 1) < 0 else '') + f'{abs(val):.1f}'.replace('.', ',') + ' °C') if C['kind'] == 'temp' else \
              (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['mm']) if C['kind'] == 'precip' else \
-             (f'{val:.0f} %') if C['kind'] == 'fog' else (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['ms'] + (f" · {T[L]['gustL']} {ch.parts[si]:.0f}" if ch.parts else '')) if C['kind'] == 'wind' else f'{val:.0f} %'
+             (f'{val:.0f} %') if C['kind'] == 'fog' else (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['ms'] + (f" · {T[L]['gustL']} {ch.parts[si]:.0f}" if (ch.parts and np.isfinite(ch.parts[si])) else '')) if C['kind'] == 'wind' else f'{val:.0f} %'
         tg = pill(f"{when:%H}:00 UTC · {vs}", dark=True, size=16); px_ = min(max(x - tg.shape[1] // 2, TX0), TX1 - tg.shape[1])
         # the world films (the owner, 25.12.2026): the marker's tag never covers the chart's title — over the title it goes just inside the plot
         py_ = CH_Y0 + 4 if (TERR != 'uz' and px_ < CH_TEND.get(L, 0) + 8) else CH_Y0 - tg.shape[0] - 4
@@ -1193,7 +1193,8 @@ def main():
             if per == '14d': print('ensemble', kind, 'used' if ens else 'not used (no file, another run or < 40 members)', ens['n'] if ens else '', flush=True)
             if kind == 'wind':   # Tashkent: the mean wind (from U/V) and the model's own gust field (10fg), never a multiple of the mean
                 ser = [math.hypot(wm(u_[UZm]), wm(v_[UZm])) if False else wm(np.hypot(u_, v_)[UZm]) for u_, v_ in UV]
-                parts = [wm(Dz['10fg'][steps.index(s_)][UZm]) for s_ in ends] if ('10fg' in have and not WLEVEL) else None
+                parts = [(wm(Dz['10fg'][steps.index(s_)][UZm]) if np.isfinite(Dz['10fg'][steps.index(s_)][UZm]).any() else float('nan')) for s_ in ends] if ('10fg' in have and not WLEVEL) else None
+                if parts is not None and not np.isfinite(parts).any(): parts = None
                 print('gusts', 'from 10fg' if parts else 'not in the data — not shown', flush=True)
             chart = Chart(kind, frames, t0, t1, ser, parts, unc_t, ens)
             # the text under the film, from the same data (tools/radar/texts.py): the facts, the caption, its check
