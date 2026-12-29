@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: bash tools/ci/pydeps.sh numpy eccodes requests && python3 -u tools/radar/fetch.py /tmp/f.npz --maxstep 192
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests && python3 -u tools/radar/fetch.py /tmp/f.npz --maxstep 360
       - uses: actions/upload-artifact@v4
         with: {name: uzfields, path: /tmp/f.npz, retention-days: 2, compression-level: 0}
   cafields:
@@ -43,6 +43,12 @@ jobs:
           - {name: uz_temp_72h, npz: f, terr: uz, layer: temp, per: 72h}
           - {name: uz_precip_72h, npz: f, terr: uz, layer: precip, per: 72h}
           - {name: uz_wind_72h, npz: f, terr: uz, layer: wind, per: 72h}
+          - {name: uz_temp_7d, npz: f, terr: uz, layer: temp, per: 7d}
+          - {name: uz_precip_7d, npz: f, terr: uz, layer: precip, per: 7d}
+          - {name: uz_wind_7d, npz: f, terr: uz, layer: wind, per: 7d}
+          - {name: uz_temp_14d, npz: f, terr: uz, layer: temp, per: 14d}
+          - {name: uz_precip_14d, npz: f, terr: uz, layer: precip, per: 14d}
+          - {name: uz_wind_14d, npz: f, terr: uz, layer: wind, per: 14d}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

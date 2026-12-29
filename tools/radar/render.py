@@ -928,7 +928,7 @@ def particles(C, jobs):
     its own age; a particle that ends its life or leaves the map is reborn at the next point of a fixed low-discrepancy sequence (no
     random re-seeding, no reset at a model step). Returns for every frame the trails (pixels) and their opacities."""
     M = C['M']; lon, lat = C['lon'], C['lat']; nst = len(C['UV'])
-    N = 2600 if TERR == 'uz' else 4200; LIFE, TAIL = 90, 20
+    N = 2200 if TERR == 'uz' else 3600; LIFE, TAIL = 110, 30
     x0, x1, y0, y1 = M.ext; inv = __import__('pyproj').Transformer.from_crs(M.tr.target_crs, 'EPSG:4326', always_xy=True)
     yb0, yb1 = y1 - (HDR_H / H) * (y1 - y0), y1 - (FOOT_Y / H) * (y1 - y0)
     g1, g2 = 0.7548776662466927, 0.5698402909980532; seq = [0]
@@ -963,19 +963,21 @@ def particles(C, jobs):
 
 
 def draw_particles(m, PT, fi):
-    """the trails of frame fi: dark, thin, antialiased, each fading towards its tail"""
+    """the trails of frame fi, soft (the owner, 29.12.2026: no arrow look): long hair-thin lines, no heavy head, the opacity fading
+    smoothly along the trail and with the particle's age, slightly softened; a calm slate tone that sits on the colour classes"""
     import cv2
     hist, fade = PT[fi]; TAIL = hist.shape[0]; a = np.zeros(m.shape[:2], np.float32)
     ok = np.isfinite(hist[:2]).all(axis=(0, 2)) & (fade > 0.02)
     for seg in range(TAIL - 1):
         P0, P1 = hist[seg], hist[seg + 1]; good = ok & np.isfinite(P1).all(1)
         if not good.any(): break
-        w = (1 - seg / (TAIL - 1)) * 0.9
+        w = (1 - seg / (TAIL - 1)) ** 1.6 * 0.42                           # head 0.42 → tail 0, no thick head
         lines = np.stack([P0[good], P1[good]], 1).astype(np.int32)
-        for val in (0.25, 0.5, 0.75, 1.0):   # four opacity groups (vectorised drawing)
+        for val in (0.25, 0.5, 0.75, 1.0):
             sel = (fade[good] > val - 0.25) & (fade[good] <= val)
-            if sel.any(): cv2.polylines(a, list(lines[sel]), False, float(w * val), 2 if seg < 3 else 1, cv2.LINE_AA)
-    a3 = np.clip(a, 0, 0.85)[..., None]; ink = np.array([20, 30, 48], np.float32)
+            if sel.any(): cv2.polylines(a, list(lines[sel]), False, float(w * val), 1, cv2.LINE_AA)
+    a = cv2.GaussianBlur(a, (0, 0), 0.6) * 1.15                             # a touch of softness
+    a3 = np.clip(a, 0, 0.5)[..., None]; ink = np.array([46, 62, 86], np.float32)
     m[...] = (m.astype(np.float32) * (1 - a3) + ink * a3).astype(np.uint8)
 
 
