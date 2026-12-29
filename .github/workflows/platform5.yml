@@ -16,6 +16,7 @@ jobs:
       - run: bash tools/ci/pydeps.sh numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely pytest && python3 -m pytest -q tools/radar/tests/test_timeline.py
   uzfields:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,8 +33,8 @@ jobs:
       - run: bash tools/ci/pydeps.sh numpy eccodes requests && python3 -u tools/radar/fetch.py /tmp/c.npz --res 0p25 --box=36,22,100,60 --maxstep 192 --params 10u,10v,10fg,2t,sp,u@850,v@850,u@500,v@500,u@250,v@250
       - uses: actions/upload-artifact@v4
         with: {name: cafields, path: /tmp/c.npz, retention-days: 2, compression-level: 0}
-  film:
-    needs: [timeline, uzfields, cafields]
+  filmuz:
+    needs: [timeline, uzfields]
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -42,6 +43,33 @@ jobs:
           - {name: uz_temp_72h, npz: f, terr: uz, layer: temp, per: 72h}
           - {name: uz_precip_72h, npz: f, terr: uz, layer: precip, per: 72h}
           - {name: uz_wind_72h, npz: f, terr: uz, layer: wind, per: 72h}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: bash tools/ci/deps.sh fonts-inter ffmpeg && bash tools/ci/pydeps.sh $DEPS
+      - uses: actions/download-artifact@v4
+        with: {name: uzfields, path: /tmp}
+      - run: |
+          git fetch -q origin world-geo && mkdir -p tools/world/geo && git archive FETCH_HEAD | tar -x -C tools/world/geo
+          m='${{ matrix.name }}'; mkdir -p pub; t0=$(date +%s)
+          python3 -u tools/radar/render.py /tmp/${{ matrix.npz }}.npz out --terr ${{ matrix.terr }} --workers 4 --langs uz --layers ${{ matrix.layer }} --periods ${{ matrix.per }} 2>&1 | grep -vE "^frame" | tail -25
+          echo "render ${m}: $(( $(date +%s) - t0 )) s" | tee pub/time_${m}.txt
+          f=$(find out -name '*.mp4' | head -1); cp "$f" pub/${m}.mp4; cp out/${{ matrix.terr }}/video.json pub/${m}.json
+          cp $(find out -name '*_frames.csv' | head -1) pub/${m}_frames.csv
+          L='${{ matrix.layer }}'; K=${L%%[0-9]*}
+          python3 tools/radar/qc_steps.py pub/${m}.mp4 pub/${m}_frames.csv $K ${{ matrix.per }} | tee pub/qc_${m}.json || echo "QC FAILED ${m}" | tee -a pub/qc_${m}.json
+          ffprobe -v error -show_entries format=bit_rate,duration:stream=r_frame_rate,width,height -of compact pub/${m}.mp4 | tee -a pub/qc_${m}.txt
+          for s in 4 12 20; do ffmpeg -loglevel error -ss $s -i pub/${m}.mp4 -frames:v 1 -q:v 3 pub/${m}_${s}.jpg; done
+      - uses: actions/upload-artifact@v4
+        with: {name: 'film-${{ matrix.name }}', path: pub, retention-days: 3}
+  filmca:
+    needs: [timeline, cafields]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           - {name: uz_wind850_7d, npz: c, terr: uz, layer: wind850, per: 7d}
           - {name: uz_wind500_7d, npz: c, terr: uz, layer: wind500, per: 7d}
           - {name: uz_wind250_7d, npz: c, terr: uz, layer: wind250, per: 7d}
@@ -50,8 +78,6 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: bash tools/ci/deps.sh fonts-inter ffmpeg && bash tools/ci/pydeps.sh $DEPS
-      - uses: actions/download-artifact@v4
-        with: {name: uzfields, path: /tmp}
       - uses: actions/download-artifact@v4
         with: {name: cafields, path: /tmp}
       - run: |
@@ -68,7 +94,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: 'film-${{ matrix.name }}', path: pub, retention-days: 3}
   publish:
-    needs: film
+    needs: [filmuz, filmca]
     if: always()
     runs-on: ubuntu-latest
     steps:
