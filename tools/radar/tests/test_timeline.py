@@ -6,14 +6,13 @@ import render as RD
 
 
 def shown_sequence(run, per, first_step=3):
-    """the frames exactly as main() schedules them, and the model step each frame shows (header, chart tag, centre values)"""
+    """the frames exactly as main() schedules them (a true 3-hour step: every frame belongs to one model step) and the step each shows"""
     P = RD.PER[per]; n = P['n'] + 1
     A = [run + dt.timedelta(hours=first_step + 3 * i) for i in range(n)]
-    hold = P['hold'] if not P.get('full') else 30.0 / max(1, n - 1); nf = int(round(((n - 1) * hold + 2.0) * RD.FPS)); out = []
-    for f in range(nf):
-        pos = min(n - 1, f / RD.FPS / hold); k = min(n - 1, int(pos)); q = pos - k if k < n - 1 else 0.0
-        out.append(A[RD.shown_step(A, k, q)])
-    return A, out
+    hold = P['hold'] if not P.get('full') else 30.0 / max(1, n - 1); fps_s = max(8, int(round(hold * RD.FPS))); nf = n * fps_s + RD.FPS
+    ks = [min(n - 1, f // fps_s) for f in range(nf)]
+    for k in range(n - 1): assert ks.count(k) == fps_s, f'{per}: step {k} has {ks.count(k)} frames, not {fps_s}'
+    return A, [A[k] for k in ks]
 
 
 def check(per, count):
@@ -32,10 +31,5 @@ def test_7d(): check('7d', 56)
 def test_14d(): check('14d', 112)
 
 
-def test_precip_interval_index():
-    A = [dt.datetime(2026, 12, 29, 3 * i) for i in range(1, 6)]
-    assert RD.shown_step(A, 1, 0.9, precip_k=2) == 2   # precipitation: the interval holding the moment, as the chart says
-
-
 if __name__ == '__main__':
-    for f in (test_72h, test_7d, test_14d, test_precip_interval_index): f(); print('ok', f.__name__)
+    for f in (test_72h, test_7d, test_14d): f(); print('ok', f.__name__)
