@@ -1223,6 +1223,10 @@ def main():
             for s in ends:
                 i, j = steps.index(s), steps.index(s - h)
                 if kind == 'precip' and (s - h) in INTERP and (s - 2 * h) in steps: j = steps.index(s - 2 * h)   # the real 6-hour total, shown as such
+                if kind == 'precip' and s in INTERP and F:   # a slot without a model step: the previous REAL interval held (no empty map → no blink, 29.12.2026)
+                    F.append(F[-1]); TY.append(TY[-1])
+                    if 'sf' in have: SF.append(SF[-1])
+                    continue
                 if kind == 'precip':
                     v = (Dz['tp'][i] - Dz['tp'][j]) * 1000.0; v[v < 0] = 0
                     conv = np.zeros(v.shape, bool)

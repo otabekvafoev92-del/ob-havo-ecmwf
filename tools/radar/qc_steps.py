@@ -19,7 +19,7 @@ bad2 = [r['frame'] for r in R if not (r['valid_utc'] == r['header_utc'] == r['ch
 fid = {}
 for r in R: fid.setdefault(r['step_index'], set()).add(r['field_id'])
 out['3_field_ids_per_step'] = max(len(v) for v in fid.values()); out['3_field_ids_per_step'] == 1 or fail.append('3: field changes inside a step')
-need = {'72h': 24, '7d': 56, '14d': 112}[per] + (0 if kind == 'precip' else 1)
+need = {'48h': 16, '72h': 24, '7d': 56, '14d': 112}[per] + (0 if kind == 'precip' else 1)
 out['4_states'] = f'{len(steps)} of {need}'; len(steps) == need or fail.append(f'4: {len(steps)} states, {need} needed')
 hr = [s[1] for s in steps if T(s[1]).hour % 3 or T(s[1]).minute]; out['5_off_grid_times'] = hr; hr and fail.append('5: time off the 3-hour grid')
 cap = cv2.VideoCapture(film); W, H, fps = int(cap.get(3)), int(cap.get(4)), cap.get(5); out['7_video'] = f'{W}x{H} {fps:g} fps'

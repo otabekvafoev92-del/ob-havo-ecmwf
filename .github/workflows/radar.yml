@@ -100,6 +100,7 @@ jobs:
           P="${{ matrix.part }}"; L=${P%%:*}; PER=${P#*:}
           [ -f /tmp/ens.npz ] && export OSMON_ENS=/tmp/ens.npz
           python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz --layers $L --periods $PER
+          python3 tools/radar/qc_steps.py out/uz/${L}_${PER}_uz.mp4 out/uz/${L}_${PER}_frames.csv $L $PER && python3 tools/radar/qc_flash.py out/uz/${L}_${PER}_uz.mp4   # the 3-hour step and no blink, or the set fails
           mv out/uz/video.json "out/uz/video_${L}_${PER//,/_}.json"
       - uses: actions/upload-artifact@v4
         with: {name: 'films-${{ strategy.job-index }}', path: out/uz, retention-days: 1}
@@ -128,6 +129,7 @@ jobs:
           P="${{ matrix.part }}"; L=${P%%:*}; PER=${P#*:}
           [ -f /tmp/ens.npz ] && export OSMON_ENS=/tmp/ens.npz
           python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz --layers $L --periods $PER
+          python3 tools/radar/qc_steps.py out/uz/${L}_${PER}_uz.mp4 out/uz/${L}_${PER}_frames.csv $L $PER && python3 tools/radar/qc_flash.py out/uz/${L}_${PER}_uz.mp4   # the 3-hour step and no blink, or the set fails
           mv out/uz/video.json "out/uz/video_${L}_${PER//,/_}.json"
       - uses: actions/upload-artifact@v4
         with: {name: 'films14-${{ strategy.job-index }}', path: out/uz, retention-days: 1}
