@@ -1,0 +1,177 @@
+{
+ "run": "2026-12-29T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-29T09:52Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-29T12:00Z",
+    "last": "2027-01-05T09:00Z",
+    "groups": {
+     "north": {
+      "sum": NaN,
+      "max3": 0.0
+     },
+     "centre": {
+      "sum": NaN,
+      "max3": 1.7
+     },
+     "south": {
+      "sum": NaN,
+      "max3": 2.5
+     },
+     "east": {
+      "sum": NaN,
+      "max3": 1.7
+     },
+     "tash": {
+      "sum": NaN,
+      "max3": 1.7
+     }
+    },
+    "days": {
+     "2026-12-29": 0.0,
+     "2026-12-30": 0.0,
+     "2026-12-31": 0.1,
+     "2027-01-01": 0.1,
+     "2027-01-02": 0.4,
+     "2027-01-03": 1.4,
+     "2027-01-04": 0.1,
+     "2027-01-05": 0.0
+    },
+    "snow_share": 0.01,
+    "wettest": [
+     "2027-01-03",
+     1.4
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "7d",
+    "terr": "uz",
+    "run": "2026-12-29T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-29T09:00Z",
+    "last": "2027-01-05T09:00Z",
+    "n": 56,
+    "areas": {
+     "tash": {
+      "sum": 2.689055286009396,
+      "snow": 0.7366723754491957,
+      "peak": 0.5273686856031344,
+      "tpeak": "2027-01-03T18:00Z",
+      "start": "2026-12-30T21:00Z",
+      "end": "2027-01-03T18:00Z"
+     },
+     "east": {
+      "sum": 5.351777021137508,
+      "snow": 2.274259711604644,
+      "peak": 1.6741100330131304,
+      "tpeak": "2027-01-04T06:00Z",
+      "start": "2027-01-03T15:00Z",
+      "end": "2027-01-04T12:00Z"
+     },
+     "centre": {
+      "sum": 17.64005072287424,
+      "snow": 8.870260724071436,
+      "peak": 1.7078916347494466,
+      "tpeak": "2027-01-03T18:00Z",
+      "start": "2026-12-30T12:00Z",
+      "end": "2027-01-04T06:00Z"
+     },
+     "desert": {
+      "sum": 5.708263280250171,
+      "snow": 0.1794766131231891,
+      "peak": 1.2687510952716015,
+      "tpeak": "2027-01-03T12:00Z",
+      "start": "2026-12-30T00:00Z",
+      "end": "2027-01-03T18:00Z"
+     },
+     "qx": {
+      "sum": 0.001188993560770962,
+      "snow": 0.0003711086336235527,
+      "peak": 0.001188990966929938,
+      "tpeak": "2027-01-04T06:00Z",
+      "start": null,
+      "end": null
+     },
+     "south": {
+      "sum": 20.530883514399,
+      "snow": 4.804536056665912,
+      "peak": 2.4864588778971966,
+      "tpeak": "2027-01-03T00:00Z",
+      "start": "2026-12-30T15:00Z",
+      "end": "2027-01-04T00:00Z"
+     },
+     "mount": {
+      "sum": 23.330383880414338,
+      "snow": 21.51630918488726,
+      "peak": 3.15049058198929,
+      "tpeak": "2027-01-02T12:00Z",
+      "start": "2026-12-30T06:00Z",
+      "end": "2027-01-04T06:00Z"
+     }
+    },
+    "days": {
+     "2026-12-29": 1.0941118694650135e-05,
+     "2026-12-30": 1.15487662256701,
+     "2026-12-31": 0.7501737752627354,
+     "2027-01-01": 2.1929792025560086,
+     "2027-01-02": 4.768849437894972,
+     "2027-01-03": 13.910252411090786,
+     "2027-01-04": 4.2840558059489044,
+     "2027-01-05": 0.05593489051292808
+    },
+    "tash": {
+     "2026-12-29": 0.0,
+     "2026-12-30": 6.791740886371679e-05,
+     "2026-12-31": 0.12457451693848241,
+     "2027-01-01": 0.08322070848228605,
+     "2027-01-02": 0.43340460877794845,
+     "2027-01-03": 1.4296438902099582,
+     "2027-01-04": 0.17128651772661518,
+     "2027-01-05": 0.008075949141602833
+    }
+   },
+   "caption": "🌧 <b>Respublikaning ko‘p hududlarida qor yog‘ishi kutilmoqda</b>\n29-dekabr – 5-yanvar | 7 kunlik prognoz\n\nKelgusi bir hafta davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor.\n\n<blockquote>Yog‘ingarchilik asosan 30-dekabr kechasidan 4-yanvar kunduzigacha kutilmoqda. Tog‘li hududlarda yog‘inning umumiy miqdori <b>23 mm</b> gacha yetishi mumkin. Shundan <b>22 mm</b> — qor (suv ekvivalenti).</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌧 <b>Снег ожидается в большинстве районов</b>\n29 декабря – 5 января | прогноз на 7 дней\n\nВ ближайшую неделю осадки ожидаются в большинстве районов, преимущественно снег.\n\n<blockquote>Осадки ожидаются в основном с ночи 30 декабря до полудня 4 января. В горах их сумма может достичь <b>23 мм</b>. Из них <b>22 мм</b> — снег (в пересчёте на воду).</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Respublikaning ko‘p hududlarida qor yog‘ishi kutilmoqda</b>\n29-dekabr – 5-yanvar | 7 kunlik prognoz\n\nKelgusi bir hafta davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor. Eng ko‘p yog‘in tog‘li hududlarda bo‘ladi.\n\n<blockquote>Yog‘ingarchilik asosan 30-dekabr kechasidan 4-yanvar kunduzigacha kutilmoqda. Tog‘li hududlarda yog‘inning umumiy miqdori <b>23 mm</b> gacha yetishi mumkin. Shundan <b>22 mm</b> — qor (suv ekvivalenti).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — 2,7 mm gacha (qor aralash yomg‘ir)\n• Farg‘ona vodiysi — 5,4 mm gacha (qor aralash yomg‘ir)\n• Markaziy hududlar — 18 mm gacha (qor aralash yomg‘ir)\n• Shimoliy va cho‘l hududlari — 5,7 mm gacha (yomg‘ir)\n• Janubiy hududlar — 21 mm gacha (yomg‘ir)\n• Tog‘li hududlar — 23 mm gacha (qor)\n• Qoraqalpog‘iston va Xorazm — yog‘ingarchiliksiz\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Снег ожидается в большинстве районов</b>\n29 декабря – 5 января | прогноз на 7 дней\n\nВ ближайшую неделю осадки ожидаются в большинстве районов, преимущественно снег. Больше всего осадков — в горах.\n\n<blockquote>Осадки ожидаются в основном с ночи 30 декабря до полудня 4 января. В горах их сумма может достичь <b>23 мм</b>. Из них <b>22 мм</b> — снег (в пересчёте на воду).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — до 2,7 мм (дождь со снегом)\n• Ферганская долина — до 5,4 мм (дождь со снегом)\n• Центральные районы — до 18 мм (дождь со снегом)\n• Северные и пустынные районы — до 5,7 мм (дождь)\n• Южные районы — до 21 мм (дождь)\n• Горные районы — до 23 мм (снег)\n• Каракалпакстан и Хорезм — без осадков\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "7d",
+   "steps": 56,
+   "interpolated": 6,
+   "want": 56,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": false,
+   "first": "2026-12-29T12:00Z",
+   "last": "2027-01-05T09:00Z",
+   "hours": 168,
+   "seconds": 30.9,
+   "frames": 926,
+   "run": "2026-12-29T00:00Z",
+   "res": "0p1",
+   "missing_steps": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 7.3
+   }
+  }
+ ]
+}

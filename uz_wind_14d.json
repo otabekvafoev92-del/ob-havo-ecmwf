@@ -1,0 +1,93 @@
+{
+ "run": "2026-12-29T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-29T09:53Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "wind",
+    "first": "2026-12-29T12:00Z",
+    "last": "2027-01-12T12:00Z",
+    "groups": {
+     "north": {
+      "low": 0.41,
+      "hours": 36
+     },
+     "centre": {
+      "low": 0.3,
+      "hours": 273
+     },
+     "south": {
+      "low": 0.32,
+      "hours": 63
+     },
+     "east": {
+      "low": 0.16,
+      "hours": 309
+     },
+     "tash": {
+      "low": 0.25,
+      "hours": 171
+     }
+    },
+    "days": {
+     "2026-12-29": 1,
+     "2026-12-30": 3,
+     "2026-12-31": 2,
+     "2027-01-01": 3,
+     "2027-01-02": 1,
+     "2027-01-03": 1,
+     "2027-01-04": 1,
+     "2027-01-05": 2,
+     "2027-01-06": 2,
+     "2027-01-07": 3,
+     "2027-01-08": 2,
+     "2027-01-09": 3,
+     "2027-01-10": 6,
+     "2027-01-11": 6,
+     "2027-01-12": 1
+    },
+    "peak": [
+     "2027-01-10T18:00Z",
+     6
+    ]
+   },
+   "facts": {
+    "kind": "wind",
+    "per": "14d",
+    "terr": "uz"
+   },
+   "caption": "💨 <b>O‘zbekiston · Yer sathidagi shamol · 14 kunlik prognoz</b>\nSeshanba, 29-dekabr 17:00 — Seshanba, 12-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Qarshi — 8 m/s (Yakshanba, 10-yanvar, 17:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Qarshi: 8 / 2 m/s\n• Guliston: 7 / 2 m/s\n• Termiz: 6 / 2 m/s\n• Nukus: 6 / 3 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 5 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot\n\n💨 <b>Узбекистан · Приземный ветер · Прогноз на 14 дней</b>\nВторник, 29 декабря 17:00 — Вторник, 12 января 17:00\n\n<blockquote>Самый сильный ветер: Карши — 8 м/с (Воскресенье, 10 января, 17:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Карши: 8 / 2 м/с\n• Гулистан: 7 / 2 м/с\n• Термез: 6 / 2 м/с\n• Нукус: 6 / 3 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 5 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "💨 <b>O‘zbekiston · Yer sathidagi shamol · 14 kunlik prognoz</b>\nSeshanba, 29-dekabr 17:00 — Seshanba, 12-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Qarshi — 8 m/s (Yakshanba, 10-yanvar, 17:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Qarshi: 8 / 2 m/s\n• Guliston: 7 / 2 m/s\n• Termiz: 6 / 2 m/s\n• Nukus: 6 / 3 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 5 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "💨 <b>Узбекистан · Приземный ветер · Прогноз на 14 дней</b>\nВторник, 29 декабря 17:00 — Вторник, 12 января 17:00\n\n<blockquote>Самый сильный ветер: Карши — 8 м/с (Воскресенье, 10 января, 17:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Карши: 8 / 2 м/с\n• Гулистан: 7 / 2 м/с\n• Термез: 6 / 2 м/с\n• Нукус: 6 / 3 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 5 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "wind",
+   "per": "14d",
+   "steps": 113,
+   "interpolated": 34,
+   "want": 112,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-29T12:00Z",
+   "last": "2027-01-12T12:00Z",
+   "hours": 336,
+   "seconds": 46.2,
+   "frames": 1386,
+   "run": "2026-12-29T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 16.8
+   }
+  }
+ ]
+}

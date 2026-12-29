@@ -1,0 +1,231 @@
+{
+ "run": "2026-12-29T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-29T09:53Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-29T12:00Z",
+    "last": "2027-01-12T09:00Z",
+    "groups": {
+     "north": {
+      "sum": NaN,
+      "max3": 1.7
+     },
+     "centre": {
+      "sum": NaN,
+      "max3": 9.3
+     },
+     "south": {
+      "sum": NaN,
+      "max3": 7.2
+     },
+     "east": {
+      "sum": NaN,
+      "max3": 2.5
+     },
+     "tash": {
+      "sum": NaN,
+      "max3": 7.0
+     }
+    },
+    "days": {
+     "2026-12-29": 0.0,
+     "2026-12-30": 0.0,
+     "2026-12-31": 0.1,
+     "2027-01-01": 0.1,
+     "2027-01-02": 0.4,
+     "2027-01-03": 1.4,
+     "2027-01-04": 0.1,
+     "2027-01-05": 0.0,
+     "2027-01-06": 0.0,
+     "2027-01-07": 1.9,
+     "2027-01-08": 5.4,
+     "2027-01-09": 0.7,
+     "2027-01-10": 9.1,
+     "2027-01-11": 0.8,
+     "2027-01-12": 0.1
+    },
+    "snow_share": 0.0,
+    "wettest": [
+     "2027-01-10",
+     9.1
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "14d",
+    "terr": "uz",
+    "run": "2026-12-29T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-29T09:00Z",
+    "last": "2027-01-12T09:00Z",
+    "n": 112,
+    "areas": {
+     "tash": {
+      "sum": 23.967297761085852,
+      "snow": 0.7511493685001952,
+      "peak": 7.00290769099481,
+      "tpeak": "2027-01-10T18:00Z",
+      "start": "2026-12-30T21:00Z",
+      "end": "2027-01-12T06:00Z"
+     },
+     "east": {
+      "sum": 8.8945687563175,
+      "snow": 2.303290062131366,
+      "peak": 2.4563342799870167,
+      "tpeak": "2027-01-08T06:00Z",
+      "start": "2027-01-03T15:00Z",
+      "end": "2027-01-12T06:00Z"
+     },
+     "centre": {
+      "sum": 53.36507767615738,
+      "snow": 9.0619564288846,
+      "peak": 9.346193166171226,
+      "tpeak": "2027-01-08T12:00Z",
+      "start": "2026-12-30T12:00Z",
+      "end": "2027-01-12T06:00Z"
+     },
+     "desert": {
+      "sum": 14.123687625995561,
+      "snow": 0.22846488847341834,
+      "peak": 4.308997619470545,
+      "tpeak": "2027-01-10T12:00Z",
+      "start": "2026-12-30T00:00Z",
+      "end": "2027-01-12T06:00Z"
+     },
+     "qx": {
+      "sum": 3.0914044258691584,
+      "snow": 2.717511005325224,
+      "peak": 1.7194084434509025,
+      "tpeak": "2027-01-08T12:00Z",
+      "start": "2027-01-06T00:00Z",
+      "end": "2027-01-11T12:00Z"
+     },
+     "south": {
+      "sum": 38.19493076348857,
+      "snow": 4.805433841780641,
+      "peak": 7.2114802875814075,
+      "tpeak": "2027-01-12T06:00Z",
+      "start": "2026-12-30T15:00Z",
+      "end": "2027-01-12T06:00Z"
+     },
+     "mount": {
+      "sum": 103.1100907514894,
+      "snow": 101.41598624427222,
+      "peak": 14.218742609023721,
+      "tpeak": "2027-01-11T00:00Z",
+      "start": "2026-12-30T06:00Z",
+      "end": "2027-01-12T06:00Z"
+     }
+    },
+    "days": {
+     "2026-12-29": 1.0941118694650135e-05,
+     "2026-12-30": 1.15487662256701,
+     "2026-12-31": 0.7501737752627354,
+     "2027-01-01": 2.1929792025560086,
+     "2027-01-02": 4.768849437894972,
+     "2027-01-03": 13.910252411090786,
+     "2027-01-04": 4.2840558059489044,
+     "2027-01-05": 0.09211315763030908,
+     "2027-01-06": 0.23361828854099212,
+     "2027-01-07": 5.668528146231367,
+     "2027-01-08": 16.08708803190781,
+     "2027-01-09": 1.3931013069898226,
+     "2027-01-10": 9.897227667514507,
+     "2027-01-11": 14.260865953037495,
+     "2027-01-12": 10.068613629164156
+    },
+    "tash": {
+     "2026-12-29": 0.0,
+     "2026-12-30": 6.791740886371679e-05,
+     "2026-12-31": 0.12457451693848241,
+     "2027-01-01": 0.08322070848228605,
+     "2027-01-02": 0.43340460877794845,
+     "2027-01-03": 1.4296438902099582,
+     "2027-01-04": 0.17128651772661518,
+     "2027-01-05": 0.008075949141602833,
+     "2027-01-06": 9.948059140125548e-07,
+     "2027-01-07": 2.022388046809576,
+     "2027-01-08": 5.443258704968146,
+     "2027-01-09": 0.6486310870662341,
+     "2027-01-10": 9.897227667514507,
+     "2027-01-11": 0.7781927095765994,
+     "2027-01-12": 0.08911483427438002
+    },
+    "weeks": [
+     2.199209495798639,
+     18.123091064887866
+    ],
+    "unc": "2027-01-05T09:00Z"
+   },
+   "caption": "🌧 <b>Respublikaning ko‘p hududlarida qor yog‘ishi kutilmoqda</b>\n29-dekabr – 12-yanvar | 14 kunlik prognoz · 7-kundan keyin noaniqlik yuqori\n\nKelgusi ikki hafta davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor.\n\n<blockquote>Yog‘ingarchilik asosan 30-dekabr kechasidan 12-yanvar ertalabgacha kutilmoqda. Tog‘li hududlarda yog‘inning umumiy miqdori <b>103 mm</b> gacha yetishi mumkin. Shundan <b>101 mm</b> — qor (suv ekvivalenti). Toshkentda: 1-haftada <b>2,2 mm</b>, 2-haftada <b>18 mm</b>.</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌧 <b>Снег ожидается в большинстве районов</b>\n29 декабря – 12 января | прогноз на 14 дней · после 7-го дня неопределённость выше\n\nВ ближайшие две недели осадки ожидаются в большинстве районов, преимущественно снег.\n\n<blockquote>Осадки ожидаются в основном с ночи 30 декабря до утра 12 января. В горах их сумма может достичь <b>103 мм</b>. Из них <b>101 мм</b> — снег (в пересчёте на воду). В Ташкенте: 1-я неделя <b>2,2 мм</b>, 2-я неделя <b>18 мм</b>.</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Respublikaning ko‘p hududlarida qor yog‘ishi kutilmoqda</b>\n29-dekabr – 12-yanvar | 14 kunlik prognoz · 7-kundan keyin noaniqlik yuqori\n\nKelgusi ikki hafta davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor. Eng ko‘p yog‘in tog‘li hududlarda bo‘ladi.\n\n<blockquote>Yog‘ingarchilik asosan 30-dekabr kechasidan 12-yanvar ertalabgacha kutilmoqda. Tog‘li hududlarda yog‘inning umumiy miqdori <b>103 mm</b> gacha yetishi mumkin. Shundan <b>101 mm</b> — qor (suv ekvivalenti). Toshkentda: 1-haftada <b>2,2 mm</b>, 2-haftada <b>18 mm</b>.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — 24 mm gacha (yomg‘ir)\n• Farg‘ona vodiysi — 8,9 mm gacha (qor aralash yomg‘ir)\n• Markaziy hududlar — 53 mm gacha (yomg‘ir)\n• Shimoliy va cho‘l hududlari — 14 mm gacha (yomg‘ir)\n• Qoraqalpog‘iston va Xorazm — 3,1 mm gacha (qor)\n• Janubiy hududlar — 38 mm gacha (yomg‘ir)\n• Tog‘li hududlar — 103 mm gacha (qor)\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Снег ожидается в большинстве районов</b>\n29 декабря – 12 января | прогноз на 14 дней · после 7-го дня неопределённость выше\n\nВ ближайшие две недели осадки ожидаются в большинстве районов, преимущественно снег. Больше всего осадков — в горах.\n\n<blockquote>Осадки ожидаются в основном с ночи 30 декабря до утра 12 января. В горах их сумма может достичь <b>103 мм</b>. Из них <b>101 мм</b> — снег (в пересчёте на воду). В Ташкенте: 1-я неделя <b>2,2 мм</b>, 2-я неделя <b>18 мм</b>.</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — до 24 мм (дождь)\n• Ферганская долина — до 8,9 мм (дождь со снегом)\n• Центральные районы — до 53 мм (дождь)\n• Северные и пустынные районы — до 14 мм (дождь)\n• Каракалпакстан и Хорезм — до 3,1 мм (снег)\n• Южные районы — до 38 мм (дождь)\n• Горные районы — до 103 мм (снег)\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "14d",
+   "steps": 112,
+   "interpolated": 34,
+   "want": 112,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": false,
+   "first": "2026-12-29T12:00Z",
+   "last": "2027-01-12T09:00Z",
+   "hours": 336,
+   "seconds": 45.8,
+   "frames": 1374,
+   "run": "2026-12-29T00:00Z",
+   "res": "0p1",
+   "missing_steps": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177,
+    183,
+    189,
+    195,
+    201,
+    207,
+    213,
+    219,
+    225,
+    231,
+    237,
+    243,
+    249,
+    255,
+    261,
+    267,
+    273,
+    279,
+    285,
+    291,
+    297,
+    303,
+    309,
+    315,
+    321,
+    327,
+    333,
+    339,
+    345
+   ],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 10.7
+   }
+  }
+ ]
+}

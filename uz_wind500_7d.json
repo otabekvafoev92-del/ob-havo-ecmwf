@@ -1,0 +1,86 @@
+{
+ "run": "2026-12-29T00:00Z",
+ "res": "0p25",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-29T09:47Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "wind",
+    "first": "2026-12-29T12:00Z",
+    "last": "2027-01-05T12:00Z",
+    "groups": {
+     "north": {
+      "low": 0.44,
+      "hours": 3
+     },
+     "centre": {
+      "low": 1.59,
+      "hours": 0
+     },
+     "south": {
+      "low": 1.94,
+      "hours": 0
+     },
+     "east": {
+      "low": 1.51,
+      "hours": 0
+     },
+     "tash": {
+      "low": 1.06,
+      "hours": 0
+     }
+    },
+    "days": {
+     "2026-12-29": 15,
+     "2026-12-30": 17,
+     "2026-12-31": 11,
+     "2027-01-01": 19,
+     "2027-01-02": 17,
+     "2027-01-03": 10,
+     "2027-01-04": 4,
+     "2027-01-05": 11
+    },
+    "peak": [
+     "2027-01-01T18:00Z",
+     19
+    ]
+   },
+   "facts": {
+    "kind": "wind",
+    "per": "7d",
+    "terr": "uz"
+   },
+   "caption": "💨 <b>O‘zbekiston · Yuqori qatlam shamoli · 500 gPa · 7 kunlik prognoz</b>\nSeshanba, 29-dekabr 17:00 — Seshanba, 5-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Andijon — 21 m/s (Chorshanba, 30-dekabr, 05:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Andijon: 21 / 12 m/s\n• Farg‘ona: 21 / 12 m/s\n• Termiz: 21 / 11 m/s\n• Namangan: 20 / 11 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 10 m/s, eng kuchli 19 m/s.\n\n<i>Shamol tezligi — 500 gPa sathida, model qadamlaridagi qiymatlar.</i>\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot\n\n💨 <b>Узбекистан · Ветер на высоте · 500 гПа · Прогноз на 7 дней</b>\nВторник, 29 декабря 17:00 — Вторник, 5 января 17:00\n\n<blockquote>Самый сильный ветер: Андижан — 21 м/с (Среда, 30 декабря, 05:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Андижан: 21 / 12 м/с\n• Фергана: 21 / 12 м/с\n• Термез: 21 / 11 м/с\n• Наманган: 20 / 11 м/с\n\n🇺🇿 В Ташкенте: в среднем 10 м/с, максимум 19 м/с.\n\n<i>Скорость ветра на уровне 500 гПа, значения на шагах модели.</i>\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "💨 <b>O‘zbekiston · Yuqori qatlam shamoli · 500 gPa · 7 kunlik prognoz</b>\nSeshanba, 29-dekabr 17:00 — Seshanba, 5-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Andijon — 21 m/s (Chorshanba, 30-dekabr, 05:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Andijon: 21 / 12 m/s\n• Farg‘ona: 21 / 12 m/s\n• Termiz: 21 / 11 m/s\n• Namangan: 20 / 11 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 10 m/s, eng kuchli 19 m/s.\n\n<i>Shamol tezligi — 500 gPa sathida, model qadamlaridagi qiymatlar.</i>\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "💨 <b>Узбекистан · Ветер на высоте · 500 гПа · Прогноз на 7 дней</b>\nВторник, 29 декабря 17:00 — Вторник, 5 января 17:00\n\n<blockquote>Самый сильный ветер: Андижан — 21 м/с (Среда, 30 декабря, 05:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Андижан: 21 / 12 м/с\n• Фергана: 21 / 12 м/с\n• Термез: 21 / 11 м/с\n• Наманган: 20 / 11 м/с\n\n🇺🇿 В Ташкенте: в среднем 10 м/с, максимум 19 м/с.\n\n<i>Скорость ветра на уровне 500 гПа, значения на шагах модели.</i>\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "wind500",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 56,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-29T12:00Z",
+   "last": "2027-01-05T12:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2026-12-29T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 13.4
+   }
+  }
+ ]
+}

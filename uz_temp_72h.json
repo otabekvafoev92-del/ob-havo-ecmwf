@@ -1,0 +1,194 @@
+{
+ "run": "2026-12-29T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-29T09:52Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2026-12-29T12:00Z",
+    "last": "2027-01-01T12:00Z",
+    "groups": {
+     "north": {
+      "min": -10.5,
+      "max": 5.5
+     },
+     "centre": {
+      "min": -1.7,
+      "max": 12.3
+     },
+     "south": {
+      "min": 1.0,
+      "max": 14.7
+     },
+     "east": {
+      "min": -5.3,
+      "max": 8.3
+     },
+     "tash": {
+      "min": -3.5,
+      "max": 12.1
+     }
+    },
+    "days": {
+     "2026-12-29": [
+      -2.8,
+      0.8
+     ],
+     "2026-12-30": [
+      -3.6,
+      8.5
+     ],
+     "2026-12-31": [
+      1.7,
+      10.3
+     ],
+     "2027-01-01": [
+      1.2,
+      11.3
+     ]
+    },
+    "change": {
+     "day": "2026-12-30",
+     "dmax": 7.7
+    },
+    "frost_first": null
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "72h",
+    "terr": "uz",
+    "run": "2026-12-29T00:00Z",
+    "res": "0p1",
+    "first": "2026-12-29T12:00Z",
+    "last": "2027-01-01T12:00Z",
+    "n": 25,
+    "areas": {
+     "tash": {
+      "min": -3.4787452782368837,
+      "max": 11.427373099327147,
+      "tmin": "2026-12-30T00:00Z",
+      "tmax": "2026-12-31T09:00Z",
+      "nmin": -3.4787452782368837,
+      "dmax": 11.427373099327147
+     },
+     "east": {
+      "min": -5.260004351047659,
+      "max": 8.287785766012206,
+      "tmin": "2026-12-30T03:00Z",
+      "tmax": "2027-01-01T09:00Z",
+      "nmin": -4.912051683249622,
+      "dmax": 8.287785766012206
+     },
+     "centre": {
+      "min": -2.579436425946125,
+      "max": 12.340239341041697,
+      "tmin": "2026-12-30T00:00Z",
+      "tmax": "2026-12-31T09:00Z",
+      "nmin": -2.579436425946125,
+      "dmax": 12.340239341041697
+     },
+     "desert": {
+      "min": 0.0927315437070978,
+      "max": 11.97530105932136,
+      "tmin": "2026-12-29T21:00Z",
+      "tmax": "2026-12-31T09:00Z",
+      "nmin": 0.0927315437070978,
+      "dmax": 11.97530105932136
+     },
+     "qx": {
+      "min": -10.457899719439462,
+      "max": 5.539198904752778,
+      "tmin": "2026-12-31T03:00Z",
+      "tmax": "2026-12-31T09:00Z",
+      "nmin": -9.902020276096287,
+      "dmax": 5.539198904752778
+     },
+     "south": {
+      "min": 1.0450855465413798,
+      "max": 14.73087007236497,
+      "tmin": "2026-12-31T00:00Z",
+      "tmax": "2026-12-31T09:00Z",
+      "nmin": 1.0450855465413798,
+      "dmax": 14.73087007236497
+     },
+     "mount": {
+      "min": -17.74460649490374,
+      "max": 2.3182073300703245,
+      "tmin": "2026-12-30T03:00Z",
+      "tmax": "2027-01-01T09:00Z",
+      "nmin": -17.57556581497211,
+      "dmax": 2.3182073300703245
+     }
+    },
+    "days": {
+     "2026-12-29": [
+      -3.9623635842382443,
+      5.706847472000259
+     ],
+     "2026-12-30": [
+      -8.57132820765967,
+      10.531431018852288
+     ],
+     "2026-12-31": [
+      -10.457899719439462,
+      14.73087007236497
+     ],
+     "2027-01-01": [
+      -10.364212879937131,
+      14.412313907730244
+     ]
+    },
+    "tash": {
+     "2026-12-29": [
+      -2.688163710544098,
+      0.8688841336661586
+     ],
+     "2026-12-30": [
+      -3.4787452782368837,
+      8.368130211176878
+     ],
+     "2026-12-31": [
+      1.9333224556547675,
+      10.186208309922195
+     ],
+     "2027-01-01": [
+      1.4129741657737254,
+      11.35044097306726
+     ]
+    }
+   },
+   "caption": "🌡 <b>Kunduzi iliq, tunlari sovuq bo‘ladi</b>\n29-dekabr – 1-yanvar | 72 soatlik prognoz\n\nKelgusi uch sutka davomida tungi harorat −10…+1°C, kunduzgi harorat +6…+15°C atrofida bo‘ladi.\n\n<blockquote>Eng sovuq havo Qoraqalpog‘iston va Xorazmda — 31-dekabr ertalab <b>−10°C</b> gacha. Eng iliq havo janubiy hududlarda kutiladi: <b>+15°C</b> gacha. Tog‘larda tunda <b>−18°C</b> gacha sovuq bo‘ladi.</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌡 <b>Днём тепло, ночью морозно</b>\n29 декабря – 1 января | прогноз на 72 часа\n\nВ ближайшие трое суток ночью ожидается −10…+1°C, днём — +6…+15°C.\n\n<blockquote>Холоднее всего будет в Каракалпакстане и Хорезме — 31 декабря утром до <b>−10°C</b>. Теплее всего — на юге: до <b>+15°C</b>. В горах ночью до <b>−18°C</b>.</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b>Kunduzi iliq, tunlari sovuq bo‘ladi</b>\n29-dekabr – 1-yanvar | 72 soatlik prognoz\n\nKelgusi uch sutka davomida tungi harorat −10…+1°C, kunduzgi harorat +6…+15°C atrofida bo‘ladi. 31-dekabr kuni kunduzgi harorat taxminan 4 darajaga ko‘tariladi.\n\n<blockquote>Eng sovuq havo Qoraqalpog‘iston va Xorazmda — 31-dekabr ertalab <b>−10°C</b> gacha. Eng iliq havo janubiy hududlarda kutiladi: <b>+15°C</b> gacha. Tog‘larda tunda <b>−18°C</b> gacha sovuq bo‘ladi.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — −3…+11°C\n• Farg‘ona vodiysi — −5…+8°C\n• Markaziy hududlar — −3…+12°C\n• Shimoliy va cho‘l hududlari — 0…+12°C\n• Qoraqalpog‘iston va Xorazm — −10…+6°C\n• Janubiy hududlar — +1…+15°C\n• Tog‘li hududlar — −18…+2°C\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b>Днём тепло, ночью морозно</b>\n29 декабря – 1 января | прогноз на 72 часа\n\nВ ближайшие трое суток ночью ожидается −10…+1°C, днём — +6…+15°C. 31 декабря дневная температура повысится примерно на 4°.\n\n<blockquote>Холоднее всего будет в Каракалпакстане и Хорезме — 31 декабря утром до <b>−10°C</b>. Теплее всего — на юге: до <b>+15°C</b>. В горах ночью до <b>−18°C</b>.</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — −3…+11°C\n• Ферганская долина — −5…+8°C\n• Центральные районы — −3…+12°C\n• Северные и пустынные районы — 0…+12°C\n• Каракалпакстан и Хорезм — −10…+6°C\n• Южные районы — +1…+15°C\n• Горные районы — −18…+2°C\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "72h",
+   "steps": 25,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-29T12:00Z",
+   "last": "2027-01-01T12:00Z",
+   "hours": 72,
+   "seconds": 26.0,
+   "frames": 780,
+   "run": "2026-12-29T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 7.2
+   }
+  }
+ ]
+}

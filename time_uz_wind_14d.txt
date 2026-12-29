@@ -1,0 +1,1 @@
+render uz_wind_14d: 132 s

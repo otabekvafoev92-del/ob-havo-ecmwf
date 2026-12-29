@@ -1,0 +1,1 @@
+render uz_wind850_7d: 111 s

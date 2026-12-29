@@ -1,0 +1,1 @@
+render uz_precip_72h: 50 s

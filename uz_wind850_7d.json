@@ -1,0 +1,86 @@
+{
+ "run": "2026-12-29T00:00Z",
+ "res": "0p25",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-29T09:48Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "wind",
+    "first": "2026-12-29T12:00Z",
+    "last": "2027-01-05T12:00Z",
+    "groups": {
+     "north": {
+      "low": 1.12,
+      "hours": 0
+     },
+     "centre": {
+      "low": 0.58,
+      "hours": 24
+     },
+     "south": {
+      "low": 0.96,
+      "hours": 6
+     },
+     "east": {
+      "low": 0.86,
+      "hours": 12
+     },
+     "tash": {
+      "low": 0.74,
+      "hours": 12
+     }
+    },
+    "days": {
+     "2026-12-29": 3,
+     "2026-12-30": 6,
+     "2026-12-31": 4,
+     "2027-01-01": 3,
+     "2027-01-02": 8,
+     "2027-01-03": 7,
+     "2027-01-04": 4,
+     "2027-01-05": 2
+    },
+    "peak": [
+     "2027-01-02T09:00Z",
+     8
+    ]
+   },
+   "facts": {
+    "kind": "wind",
+    "per": "7d",
+    "terr": "uz"
+   },
+   "caption": "💨 <b>O‘zbekiston · Yuqori qatlam shamoli · 850 gPa · 7 kunlik prognoz</b>\nSeshanba, 29-dekabr 17:00 — Seshanba, 5-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Navoiy — 15 m/s (Chorshanba, 30-dekabr, 14:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Navoiy: 15 / 5 m/s\n• Qarshi: 15 / 4 m/s\n• Buxoro: 14 / 6 m/s\n• Nukus: 14 / 4 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 3 m/s, eng kuchli 6 m/s.\n\n<i>Shamol tezligi — 850 gPa sathida, model qadamlaridagi qiymatlar.</i>\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot\n\n💨 <b>Узбекистан · Ветер на высоте · 850 гПа · Прогноз на 7 дней</b>\nВторник, 29 декабря 17:00 — Вторник, 5 января 17:00\n\n<blockquote>Самый сильный ветер: Навои — 15 м/с (Среда, 30 декабря, 14:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Навои: 15 / 5 м/с\n• Карши: 15 / 4 м/с\n• Бухара: 14 / 6 м/с\n• Нукус: 14 / 4 м/с\n\n🇺🇿 В Ташкенте: в среднем 3 м/с, максимум 6 м/с.\n\n<i>Скорость ветра на уровне 850 гПа, значения на шагах модели.</i>\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "💨 <b>O‘zbekiston · Yuqori qatlam shamoli · 850 gPa · 7 kunlik prognoz</b>\nSeshanba, 29-dekabr 17:00 — Seshanba, 5-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Navoiy — 15 m/s (Chorshanba, 30-dekabr, 14:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Navoiy: 15 / 5 m/s\n• Qarshi: 15 / 4 m/s\n• Buxoro: 14 / 6 m/s\n• Nukus: 14 / 4 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 3 m/s, eng kuchli 6 m/s.\n\n<i>Shamol tezligi — 850 gPa sathida, model qadamlaridagi qiymatlar.</i>\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "💨 <b>Узбекистан · Ветер на высоте · 850 гПа · Прогноз на 7 дней</b>\nВторник, 29 декабря 17:00 — Вторник, 5 января 17:00\n\n<blockquote>Самый сильный ветер: Навои — 15 м/с (Среда, 30 декабря, 14:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Навои: 15 / 5 м/с\n• Карши: 15 / 4 м/с\n• Бухара: 14 / 6 м/с\n• Нукус: 14 / 4 м/с\n\n🇺🇿 В Ташкенте: в среднем 3 м/с, максимум 6 м/с.\n\n<i>Скорость ветра на уровне 850 гПа, значения на шагах модели.</i>\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "wind850",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 56,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-29T12:00Z",
+   "last": "2027-01-05T12:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2026-12-29T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 8.7
+   }
+  }
+ ]
+}

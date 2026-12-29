@@ -1,0 +1,1 @@
+render uz_wind250_7d: 76 s

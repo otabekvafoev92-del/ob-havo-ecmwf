@@ -1,0 +1,1 @@
+render uz_precip_7d: 89 s
