@@ -1182,7 +1182,7 @@ def main():
             for k in D2:
                 if isinstance(D2[k], np.ndarray) and D2[k].ndim == 3: D2[k] = D2[k][:, ::th, ::th]
             D2['lon'], D2['lat'] = D2['lon'][::th], D2['lat'][::th]
-    if a.terr == 'uz': Dz = to_3h(Dz)
+    Dz = to_3h(Dz)   # every territory (29.12.2026): the 3-hour slots after 144 h held from the real 6-hourly steps and marked, never interpolated
     if a.terr == 'uz' and os.environ.get('OSMON_LOCAL3') == '1': Dz = to_local3(Dz)   # platform5 demo only
     ENS = np.load(os.environ['OSMON_ENS']) if os.environ.get('OSMON_ENS') and pathlib.Path(os.environ['OSMON_ENS']).exists() and a.terr == 'uz' else None
     M = Map(); base = base_layer(M)
@@ -1257,7 +1257,7 @@ def main():
             if per == '14d': print('ensemble', kind, 'used' if ens else 'not used (no file, another run or < 40 members)', ens['n'] if ens else '', flush=True)
             if kind == 'wind':   # Tashkent: the mean wind (from U/V) and the model's own gust field (10fg), never a multiple of the mean
                 ser = [math.hypot(wm(u_[UZm]), wm(v_[UZm])) if False else wm(np.hypot(u_, v_)[UZm]) for u_, v_ in UV]
-                parts = [(wm(Dz['10fg'][steps.index(s_)][UZm]) if np.isfinite(Dz['10fg'][steps.index(s_)][UZm]).any() else float('nan')) for s_ in ends] if ('10fg' in have and not WLEVEL) else None
+                parts = [(wm(Dz['10fg'][steps.index(s_)][UZm]) if np.isfinite(Dz['10fg'][steps.index(s_)][UZm]).any() else float('nan')) for s_ in ends] if ('10fg' in have and '10fg' in (Dz.files if hasattr(Dz, 'files') else Dz) and not WLEVEL) else None
                 if parts is not None and not np.isfinite(parts).any(): parts = None
                 print('gusts', 'from 10fg' if parts else 'not in the data — not shown', flush=True)
             chart = Chart(kind, frames, t0, t1, ser, parts, unc_t, ens)

@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: bash tools/ci/pydeps.sh numpy eccodes requests
-      - run: python3 -u tools/radar/fetch.py /tmp/g.npz --run ${{ needs.check.outputs.run }} --res 0p25 --box=-180,-90,180,90 --maxstep 192 --every 3 --params tp,sf,tcc,ptype,cp,mucape,2t,10u,10v,u@700,v@700
+      - run: python3 -u tools/radar/fetch.py /tmp/g.npz --run ${{ needs.check.outputs.run }} --res 0p25 --box=-180,-90,180,90 --maxstep 192 --every 3 --params tp,sf,tcc,ptype,cp,mucape,2t,10u,10v,10fg,u@700,v@700
       - uses: actions/upload-artifact@v4
         with: {name: gfields, path: /tmp/g.npz, retention-days: 1, compression-level: 0}
   render:   # one film per job: 4 territories × temperature / precipitation / cloud / 10 m wind (the owner, 29.12.2026: + Eurasia, + wind)
