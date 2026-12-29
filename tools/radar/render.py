@@ -46,8 +46,14 @@ def _tpal():
 CHEX = ['#F7FAFC', '#ECF1F6', '#E0E7EF', '#D3DDE7', '#C6D2DE', '#B8C6D4', '#AABACA', '#9CAEC0', '#8FA3B6', '#8398AD']   # 0–10 … 90–100 %
 CLEV = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
 # 10 m wind speed (the owner, 29.12.2026: a wind film for every territory, the bot's «Shamol» button): m/s classes, calm pale → storm dark red
-WLEV = [0, 2, 4, 6, 8, 10, 12, 15, 20, 25]
-WHEX = ['#F4F7FB', '#DCEAF4', '#BCDDEB', '#99D0D3', '#A6D79A', '#E4DE84', '#F4BE62', '#EC8E45', '#D9563B', '#A62A4C']
+# OSMON Wind Engine 7.0 (the owner, 29.12.2026): the fixed stepped OSMON scale (not an ECMWF / Uzhydromet warning scale), one legend per film
+WLEV = [0, 2, 4, 6, 8, 10, 12, 15, 20, 25, 30, 40]
+WHEX = ['#E8EDF2', '#B8DFF4', '#64C8CB', '#49B675', '#9DCE47', '#F5DE48', '#F5A623', '#EF6337', '#D73038', '#C62828', '#8E24AA', '#4A148C']
+# the upper levels: their own fixed scale (jet streams reach 60–100 m/s)
+ULEV = [0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 85]
+UHEX = ['#EEF2F6', '#CFE6F3', '#9FD2E6', '#64C8CB', '#49B675', '#9DCE47', '#F5DE48', '#F5A623', '#EF6337', '#D73038', '#8E24AA', '#4A148C']
+WLEVEL = None   # None: the 10 m wind; 850 / 500 / 250 …: that pressure level (hPa)
+def wpal(): return (ULEV, UHEX) if WLEVEL else (WLEV, WHEX)
 # visibility (fog film, km): < 0.2, 0.2–0.5, 0.5–1, 1–2, 2–5, 5–10; 10 km and more stays clear (no fill)
 VLEV = [0, 0.05, 0.2, 0.5, 1, 5, 10]                                                   # km: the Osmon visibility palette (the owner, 24.12.2026)
 VHEX = ['#5A0F1E', '#D7263D', '#F28C28', '#F6D44A', '#9FB4C8', '#DADDE1']              # <50 m, 50–200 m, 200–500 m, 500–1000 m, 1–5 km, 5–10 km; >10 km no fill
@@ -76,7 +82,7 @@ WD = {'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'
       'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']}
 MON = {'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
        'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']}
-T = {'uz': dict(terr={'uz': 'O‘zbekiston'}, precip='Yog‘in', cloud='Umumiy bulutlilik', wind='Shamol', ww='yer sathidan 10 m balandlikdagi shamol tezligi, m/s', windL='Shamol', wnote='chiziqlar — shamol yo‘nalishi (model oqimi)', chart_w='Toshkent: shamol tezligi, m/s', ms='m/s', per={'48h': '48 soatlik prognoz', '72h': '72 soatlik prognoz', '7d': '7 kunlik prognoz', '14d': '14 kunlik prognoz'},
+T = {'uz': dict(terr={'uz': 'O‘zbekiston'}, precip='Yog‘in', cloud='Umumiy bulutlilik', wind='Yer sathidagi shamol', ww='yer sathidagi shamol (10 m), m/s', uwind='Yuqori qatlam shamoli', uww=lambda l: f'{l} gPa sathidagi shamol, m/s', chart_uw=lambda l: f'Toshkent: {l} gPa sathida shamol, m/s', windL='Shamol', ipw='oraliq soat — model qadamlari orasida interpolyatsiya', gustL='zarba', wnote='chiziqlar — shamol yo‘nalishi va tezligi (model U/V)', chart_w='Toshkent: o‘rtacha shamol va zarbalar, m/s', ms='m/s', per={'48h': '48 soatlik prognoz', '72h': '72 soatlik prognoz', '7d': '7 kunlik prognoz', '14d': '14 kunlik prognoz'},
                 radar='Modelning radarga o‘xshash animatsiyasi — haqiqiy radar kuzatuvi emas', model='Model prognozi',
                 unit_p=lambda h: f'mm / {h} soat', unit_c='%', tot=lambda h: f'{h} soatlik yog‘in miqdori', cc='bulutlilik, %',
                 kinds={'mix': 'qor aralash yomg‘ir', 'frz': 'muzli yomg‘ir', 'tstm': 'momaqaldiroq'}, rainL='Yomg‘ir', snowL='Qor', mixL='Ho‘l qor', cloudL='Bulut', vals='Raqamlar — markazlardagi model qiymatlari', mm='mm', acc=lambda a, b, h: f'{a}–{b} oralig‘idagi {h} soatlik yog‘in', inst='model holati', temp='Havo harorati', tt='2 m balandlikda havo harorati, °C', chart_t='Toshkent: havo harorati, °C',
@@ -85,7 +91,7 @@ T = {'uz': dict(terr={'uz': 'O‘zbekiston'}, precip='Yog‘in', cloud='Umumiy b
                 unc='Noaniqlik yuqoriroq', unc_note='Birinchi haftadan keyin noaniqlik oshadi',
                 src=lambda res, run: f"Manba: ECMWF IFS {res} · hisob {run.day}-{MON['uz'][run.month - 1]} {run:%H} UTC",
                 note='Sonli model prognozi', at='holat', fog='Tuman va ko‘rinish', vv='ko‘rinishning diagnostik bahosi (T, Td, shamol bo‘yicha; kuzatuv emas)', fogL='Ko‘rinish', km='km', clear='>10 km — bo‘yalmaydi', chart_f='O‘zbekiston: ko‘rinish pasaygan hudud ulushi, %', vals_f='Markazlarda — ko‘rinish toifasi (baho)', ip='oraliq qiymat (modelning 6 soatlik qadamlari orasida)'),
-     'ru': dict(terr={'uz': 'Узбекистан'}, precip='Осадки', cloud='Общая облачность', wind='Ветер', ww='скорость ветра на высоте 10 м, м/с', windL='Ветер', wnote='линии — направление ветра (поток модели)', chart_w='Ташкент: скорость ветра, м/с', ms='м/с', per={'48h': 'Прогноз на 48 часов', '72h': 'Прогноз на 72 часа', '7d': 'Прогноз на 7 дней', '14d': 'Прогноз на 14 дней'},
+     'ru': dict(terr={'uz': 'Узбекистан'}, precip='Осадки', cloud='Общая облачность', wind='Приземный ветер', ww='приземный ветер (10 м), м/с', uwind='Ветер на высоте', uww=lambda l: f'ветер на уровне {l} гПа, м/с', chart_uw=lambda l: f'Ташкент: ветер на {l} гПа, м/с', windL='Ветер', ipw='промежуточный час — интерполяция между шагами модели', gustL='порывы', wnote='линии — направление и скорость ветра (U/V модели)', chart_w='Ташкент: средний ветер и порывы, м/с', ms='м/с', per={'48h': 'Прогноз на 48 часов', '72h': 'Прогноз на 72 часа', '7d': 'Прогноз на 7 дней', '14d': 'Прогноз на 14 дней'},
                 radar='Модельная радароподобная анимация — не наблюдения реального радара', model='Модельный прогноз',
                 unit_p=lambda h: f'мм / {h} ч', unit_c='%', tot=lambda h: f'количество осадков за {h} ч', cc='облачность, %',
                 kinds={'mix': 'снег с дождём', 'frz': 'ледяной дождь', 'tstm': 'гроза'}, rainL='Дождь', snowL='Снег', mixL='Мокрый снег', cloudL='Облака', vals='Цифры — модельные значения в центрах', mm='мм', acc=lambda a, b, h: f'осадки за {h} ч, {a}–{b}', inst='состояние модели', temp='Температура воздуха', tt='температура воздуха на высоте 2 м, °C', chart_t='Ташкент: температура воздуха, °C',
@@ -297,9 +303,9 @@ def field_layer(M, lon, lat, v, kind, h, types=None, snow=None):
         if CLASS_LINES: ax.contour(Xz, Yz, Z, levels=[x for x in TLEV[1:-1] if x != 0], colors='#22374B', linewidths=0.35, alpha=0.45, zorder=2.2)
         ax.contour(Xz, Yz, Z, levels=[0], colors='#14233A', linewidths=1.3, linestyles='--', zorder=2.3)   # 0 °C
     elif kind == 'wind':
-        cm = ListedColormap(WHEX); nm = BoundaryNorm(WLEV + [TOP], cm.N)
-        ax.contourf(Xz, Yz, np.clip(Z, 0, 60), levels=WLEV + [TOP], cmap=cm, norm=nm, antialiased=True, zorder=2)
-        if CLASS_LINES: ax.contour(Xz, Yz, Z, levels=WLEV[1:], colors='#22374B', linewidths=0.3, alpha=0.35, zorder=2.2)
+        lv_, hx_ = wpal(); cm = ListedColormap(hx_); nm = BoundaryNorm(lv_ + [TOP], cm.N)
+        ax.contourf(Xz, Yz, np.clip(Z, 0, 150), levels=lv_ + [TOP], cmap=cm, norm=nm, antialiased=True, zorder=2)   # filled contours, hard class edges
+        ax.contour(Xz, Yz, Z, levels=lv_[1:], colors='#22374B', linewidths=0.35, alpha=0.40, zorder=2.2)
     elif kind == 'fog':   # visibility classes; 10 km and more transparent
         Zc = np.where(np.isfinite(Z), np.clip(Z, 0, 20), np.nan); Zc = np.where(Zc >= 10, np.nan, Zc)
         cm = ListedColormap(VHEX); nm = BoundaryNorm(VLEV, cm.N)
@@ -377,10 +383,10 @@ def header_img(L, kind, per, h, t0, t1, when, acc, unc, ip=False):
     INK, SUB, BLUE = A.INK, A.SUB, A.BLUE_T
     _card(c, 20, 12, W - 40, HDR_H - 12)
     A.logo(c, 96, 18, 0.6)
-    lay = X['precip'] if kind == 'precip' else X['temp'] if kind == 'temp' else X['fog'] if kind == 'fog' else X['wind'] if kind == 'wind' else X['cloud']
+    lay = X['precip'] if kind == 'precip' else X['temp'] if kind == 'temp' else X['fog'] if kind == 'fog' else ((X['uwind'] + f' · {WLEVEL} gPa' if L == 'uz' else X['uwind'] + f' · {WLEVEL} гПа') if WLEVEL else X['wind']) if kind == 'wind' else X['cloud']
     text(f"{X['terr'][TERR].upper()} · {lay.upper()} · {X['per'][per].upper()}", 182, 46, 17, BLUE, True)
     w_ = text(f"{fdate(when.date(), L)} · {when:%H:%M}", 182, 88, 34, INK, True); text('UTC+5', 182 + w_ + 12, 88, 20, SUB, True)
-    sub = (X['radar'] if (per == '72h' and kind == 'precip') else X['model']) + ' · ' + (acc if kind == 'precip' else X['tt'] if kind == 'temp' else X['vv'] if kind == 'fog' else X['ww'] if kind == 'wind' else X['cc']) + (' · ' + X['ip'] if ip else '')
+    sub = (X['radar'] if (per == '72h' and kind == 'precip') else X['model']) + ' · ' + (acc if kind == 'precip' else X['tt'] if kind == 'temp' else X['vv'] if kind == 'fog' else (X['uww'](WLEVEL) if WLEVEL else X['ww']) if kind == 'wind' else X['cc']) + (' · ' + (X['ipw'] if kind == 'wind' else X['ip']) if ip else '')
     text(sub, 182, 112, 16, SUB)
     a0, b0 = t0 + dt.timedelta(hours=5), t1 + dt.timedelta(hours=5)
     text(f"{dname(a0.date(), L)} {a0:%H:%M} — {dname(b0.date(), L)} {b0:%H:%M}", W - 50, 48, 19, SUB, True, 'r')
@@ -410,7 +416,7 @@ class Chart:
             top = max(10.0, float(np.nanmax(ser)) * 1.15); st = 5 if top <= 25 else 10 if top <= 50 else 25
             self.lo, self.hi = 0.0, min(100.0, st * math.ceil(top / st)); self.ticks = list(np.arange(0, self.hi + 1e-9, st))
         elif kind == 'wind':
-            top = max(4.0, float(np.nanmax(ser)) * 1.15); st = 1 if top <= 5 else 2 if top <= 10 else 5
+            top = max(4.0, float(np.nanmax(list(ser) + list(parts or []))) * 1.15); st = 1 if top <= 5 else 2 if top <= 10 else 5
             self.lo, self.hi = 0.0, st * math.ceil(top / st); self.ticks = list(np.arange(0, self.hi + 1e-9, st))
         else:
             self.lo, self.hi, self.ticks = 0.0, 100.0, [0, 25, 50, 75, 100]
@@ -471,7 +477,7 @@ class Chart:
                 xx = self.x(tt); c.set_source_rgba(0.08, 0.14, 0.23, 0.75); c.rectangle(xx - 1, yc - 9, 2, 18); c.fill()
                 text(dname(d, L), xx, yc + 30, 15, SUB, True, 'c'); d += dt.timedelta(days=1)
             return
-        title = X['chart_t'] if self.kind == 'temp' else X['chart_p'] if self.kind == 'precip' else X['chart_f'] if self.kind == 'fog' else X['chart_w'] if self.kind == 'wind' else X['chart_c']
+        title = X['chart_t'] if self.kind == 'temp' else X['chart_p'] if self.kind == 'precip' else X['chart_f'] if self.kind == 'fog' else (X['chart_uw'](WLEVEL) if WLEVEL else X['chart_w']) if self.kind == 'wind' else X['chart_c']
         self.tw0 = text(title, 56, CH_Y0 - 12, 16, INK, True)
         c.set_source_rgb(1, 1, 1); c.rectangle(TX0, CH_Y0, TX1 - TX0, CH_Y1 - CH_Y0); c.fill()
         if self.unc_t is not None:   # the uncertainty zone after day 7
@@ -534,6 +540,13 @@ class Chart:
             c.move_to(*pts[0])
             for p in pts[1:]: c.line_to(*p)
             c.set_source_rgb(*(hexrgb('#1F5FA8') if self.kind == 'temp' else hexrgb('#1F6E78') if self.kind == 'wind' else hexrgb(CHEX[9]))); c.set_line_width(2.6); c.stroke()
+            if self.kind == 'wind' and self.parts:   # the gusts: the model's 10fg at each real step
+                gp = [(self.x(b), self.y(float(g))) for (_, b), g in zip(F, self.parts)]
+                c.move_to(*gp[0])
+                for p in gp[1:]: c.line_to(*p)
+                c.set_source_rgb(*hexrgb('#D73038')); c.set_line_width(1.6); c.set_dash([4, 3]); c.stroke(); c.set_dash([])
+                for p in gp: c.arc(p[0], p[1], 3.2, 0, 6.2832); c.set_source_rgb(*hexrgb('#D73038')); c.fill()
+                text('— ' + X['windL'].lower() + '   ', TX1 - 180, CH_Y0 - 12, 14, hexrgb('#1F6E78'), True, 'r'); text('● ' + X['gustL'] + ' (10fg)', TX1, CH_Y0 - 12, 14, hexrgb('#D73038'), True, 'r')
 
 
 def footer_img(L, kind, per, h, run, res, chart, temp_range=None):
@@ -585,8 +598,8 @@ def footer_img(L, kind, per, h, run, res, chart, temp_range=None):
             for lab, xe in zip(VLAB if L == 'uz' else [x.replace('km', 'км').replace(' m', ' м') for x in VLAB], edges): text(lab, xe, y + 50, 15, INK, True, 'c')
             text(X['clear'], 186 + 1080 + 18, y + 22, 15, SUB, True)
         elif kind == 'wind':
-            edges = cbar(186, y + 4, 1100, 24, WHEX, False, True); text(X['windL'], 176, y + 22, 14, INK, True, 'r')
-            for v, xe in zip(WLEV, edges): text(f'{v}', xe, y + 50, 16, INK, True, 'c')
+            lv_, hx_ = wpal(); edges = cbar(186, y + 4, 1100, 24, hx_, False, True); text(X['windL'], 176, y + 22, 14, INK, True, 'r')
+            for v, xe in zip(lv_, edges): text(f'{v}', xe, y + 50, 16, INK, True, 'c')
             text(X['ms'], 186 + 1100 + 14, y + 22, 17, INK, True); text(X['wnote'], 186 + 1100 + 80, y + 22, 14, SUB)
         else:
             edges = cbar(186, y + 4, 1100, 24, CHEX, False, False); text(X['cloudL'], 176, y + 22, 14, INK, True, 'r')
@@ -884,7 +897,8 @@ def wind_caption(L, terr, per, cen, times, names, res):
     a, b = loc_(times[0]), loc_(times[-1]); X = T[L]
     per_ = f"{fdate(a.date(), L)} {a:%H:%M} — {fdate(b.date(), L)} {b:%H:%M}"
     terr_ = (X['terr'].get(terr) if isinstance(X.get('terr'), dict) else None) or terr
-    head = f"💨 <b>{terr_} · {X['wind']} · {X['per'][per]}</b>\n{per_}"
+    lay_ = (X['uwind'] + (f' · {WLEVEL} gPa' if L == 'uz' else f' · {WLEVEL} гПа')) if WLEVEL else X['wind']
+    head = f"💨 <b>{terr_} · {lay_} · {X['per'][per]}</b>\n{per_}"
     out = [head]
     if top:
         k0 = top[0]; i0 = int(np.argmax([c[k0] for c in cen])); t0 = loc_(times[i0])
@@ -894,10 +908,67 @@ def wind_caption(L, terr, per, cen, times, names, res):
                    '\n'.join(f"• {nm(k_)}: {mx[k_]:.0f} / {mean[k_]:.0f} {X['ms']}" for k_ in top))
     tk = 'tc' if 'tc' in keys else 'ca:tc' if 'ca:tc' in keys else 'Tashkent' if 'Tashkent' in keys else None
     if tk and tk not in top: out.append((f"🇺🇿 Toshkentda: o‘rtacha {mean[tk]:.0f} m/s, eng kuchli {mx[tk]:.0f} m/s." if L == 'uz' else f"🇺🇿 В Ташкенте: в среднем {mean[tk]:.0f} м/с, максимум {mx[tk]:.0f} м/с."))
-    out.append(('<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>' if L == 'uz' else '<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>'))
+    if WLEVEL: out.append(f'<i>Shamol tezligi — {WLEVEL} gPa sathida, model qadamlaridagi qiymatlar.</i>' if L == 'uz' else f'<i>Скорость ветра на уровне {WLEVEL} гПа, значения на шагах модели.</i>')
+    else: out.append(('<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>' if L == 'uz' else '<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>'))
     out.append(f"<i>{'Manba' if L == 'uz' else 'Источник'}: ECMWF IFS {'0,1°' if res == '0p1' else '0,25°'}</i>")
     c = '\n\n'.join(out) + '\n\n' + ED.FOOT
     return c
+
+
+def particles(C, jobs):
+    """Wind Engine 7.0: the particles live through the whole film — RK2 (midpoint) steps in the time-interpolated 10 m wind, each with
+    its own age; a particle that ends its life or leaves the map is reborn at the next point of a fixed low-discrepancy sequence (no
+    random re-seeding, no reset at a model step). Returns for every frame the trails (pixels) and their opacities."""
+    M = C['M']; lon, lat = C['lon'], C['lat']; nst = len(C['UV'])
+    N = 2600 if TERR == 'uz' else 4200; LIFE, TAIL = 90, 20
+    x0, x1, y0, y1 = M.ext; inv = __import__('pyproj').Transformer.from_crs(M.tr.target_crs, 'EPSG:4326', always_xy=True)
+    yb0, yb1 = y1 - (HDR_H / H) * (y1 - y0), y1 - (FOOT_Y / H) * (y1 - y0)
+    g1, g2 = 0.7548776662466927, 0.5698402909980532; seq = [0]
+    def seed(nn):   # the R2 sequence: even cover, deterministic
+        i = np.arange(seq[0], seq[0] + nn) + 1; seq[0] += nn
+        X = x0 + ((0.5 + g1 * i) % 1) * (x1 - x0); Y = yb1 + ((0.5 + g2 * i) % 1) * (yb0 - yb1); a_, b_ = inv.transform(X, Y); return np.asarray(a_, float), np.asarray(b_, float)
+    jl = (lambda a: np.interp(a, lat, np.arange(len(lat)))) if lat[0] < lat[-1] else (lambda a: len(lat) - 1 - np.interp(a, lat[::-1], np.arange(len(lat))))
+    def sample(A, lo_, la_):
+        x = np.interp(lo_, lon, np.arange(len(lon))); y = jl(la_); i0 = np.clip(x.astype(int), 0, len(lon) - 2); j0 = np.clip(y.astype(int), 0, len(lat) - 2); dx, dy = x - i0, y - j0
+        return np.nan_to_num(A[j0, i0] * (1 - dx) * (1 - dy) + A[j0, i0 + 1] * dx * (1 - dy) + A[j0 + 1, i0] * (1 - dx) * dy + A[j0 + 1, i0 + 1] * dx * dy)
+    def wind(k, q, lo_, la_):
+        U0, V0 = C['UV'][k]; U1, V1 = C['UV'][min(k + 1, nst - 1)]
+        return sample(U0, lo_, la_) * (1 - q) + sample(U1, lo_, la_) * q, sample(V0, lo_, la_) * (1 - q) + sample(V1, lo_, la_) * q
+    dts = (1.1 if WLEVEL else 3.2) * M.s / 10.0                       # 10 m/s ≈ 3.2 px per frame at 10 m (aloft 1.1 px: the jets stay readable), speed proportional
+    def step(k, q, lo_, la_, h):   # RK2 midpoint in lon / lat
+        u, v = wind(k, q, lo_, la_); c_ = np.maximum(0.15, np.cos(np.radians(la_)))
+        lm, am = lo_ + 0.5 * h * u / (111e3 * c_), la_ + 0.5 * h * v / 111e3
+        u2, v2 = wind(k, q, lm, am); c2 = np.maximum(0.15, np.cos(np.radians(am)))
+        return lo_ + h * u2 / (111e3 * c2), la_ + h * v2 / 111e3, np.hypot(u2, v2)
+    lo_, la_ = seed(N); age = (np.arange(N) * 37) % LIFE; hist = np.full((TAIL, N, 2), np.nan, np.float32); out = []
+    for k, q, f in jobs:
+        lo_, la_, sp = step(k, q, lo_, la_, dts)
+        px, py = M.px(lo_, la_); px, py = np.asarray(px, float), np.asarray(py, float)
+        gone = (age >= LIFE) | ~np.isfinite(px) | (px < -20) | (px > W + 20) | (py < HDR_H - 10) | (py > FOOT_Y + 10) | (lo_ < lon.min()) | (lo_ > lon.max()) | (la_ < lat.min()) | (la_ > lat.max()) | (sp < 0.15)
+        if gone.any():
+            a_, b_ = seed(int(gone.sum())); lo_[gone], la_[gone] = a_, b_; age[gone] = 0; hist[:, gone] = np.nan
+            p2 = M.px(a_, b_); px[gone], py[gone] = np.asarray(p2[0]), np.asarray(p2[1])
+        hist = np.roll(hist, 1, 0); hist[0, :, 0], hist[0, :, 1] = px, py; age += 1
+        fade = np.clip(np.minimum(age / 12.0, (LIFE - age) / 12.0), 0, 1) * np.clip(0.35 + sp / 12.0, 0.35, 1.0)
+        out.append((hist.copy(), fade.astype(np.float32)))
+    return out
+
+
+def draw_particles(m, PT, fi):
+    """the trails of frame fi: dark, thin, antialiased, each fading towards its tail"""
+    import cv2
+    hist, fade = PT[fi]; TAIL = hist.shape[0]; a = np.zeros(m.shape[:2], np.float32)
+    ok = np.isfinite(hist[:2]).all(axis=(0, 2)) & (fade > 0.02)
+    for seg in range(TAIL - 1):
+        P0, P1 = hist[seg], hist[seg + 1]; good = ok & np.isfinite(P1).all(1)
+        if not good.any(): break
+        w = (1 - seg / (TAIL - 1)) * 0.9
+        lines = np.stack([P0[good], P1[good]], 1).astype(np.int32)
+        for val in (0.25, 0.5, 0.75, 1.0):   # four opacity groups (vectorised drawing)
+            sel = (fade[good] > val - 0.25) & (fade[good] <= val)
+            if sel.any(): cv2.polylines(a, list(lines[sel]), False, float(w * val), 2 if seg < 3 else 1, cv2.LINE_AA)
+    a3 = np.clip(a, 0, 0.85)[..., None]; ink = np.array([20, 30, 48], np.float32)
+    m[...] = (m.astype(np.float32) * (1 - a3) + ink * a3).astype(np.uint8)
 
 
 def streaks(m, C, k, q):
@@ -944,9 +1015,11 @@ def render_frame(job):
     """one frame, every language: the field moved between the two real steps, the relief, borders and centres, the footer; the header and
     the chart marker for the SAME moment (the marker's time, to the hour); the centres' model values of the nearest real step (temperature)"""
     import cv2
-    k, q = job; C = CTX; n = len(C['F'])
+    k, q, fi = job; C = CTX; n = len(C['F'])
     B = C['F'][k + 1] if k + 1 < n else None
-    v = between(C['F'][k], B, C['FL'][k] if B is not None else None, q)
+    if C['kind'] == 'wind':   # Wind Engine 7.0: U and V interpolated in time, the speed from them, the classes drawn after (no optical flow)
+        U0, V0 = C['UV'][k]; U1, V1 = C['UV'][min(k + 1, n - 1)]; v = smooth(np.hypot(U0 * (1 - q) + U1 * q, V0 * (1 - q) + V1 * q))
+    else: v = between(C['F'][k], B, C['FL'][k] if B is not None else None, q)
     near = k + 1 if (q >= 0.5 and B is not None) else k
     sh = None
     if C['kind'] == 'precip':
@@ -957,7 +1030,7 @@ def render_frame(job):
     else:
         lay = field_layer(C['M'], C['lon'], C['lat'], v, C['kind'], C['h'])
     m = over(C['base'], lay, False)
-    if C['kind'] == 'wind' and C.get('UV'): streaks(m, C, k, q)
+    if C['kind'] == 'wind' and C.get('PT') is not None: draw_particles(m, C['PT'], fi)
     if INSET is not None:   # Asia: the enlarged Central Asia — the same moment on its own (cropped) grid
         I = C['inset']; ys, xs = I['sl']; x0, y0, w0, h0 = INSET.rect
         if C['kind'] == 'precip':
@@ -972,12 +1045,18 @@ def render_frame(job):
         im = over(m, C['static'][L], True)
         a_, b_ = C['frames'][kk if C['kind'] == 'precip' else near]
         acc = T[L]['acc']((a_ + dt.timedelta(hours=5)).strftime('%H:%M'), (b_ + dt.timedelta(hours=5)).strftime('%H:%M'), C['h']) if C['kind'] == 'precip' else ''
-        key = (L, when, acc, C['unc_t'] is not None and tt >= C['unc_t'], C['ip'][kk if C['kind'] == 'precip' else near])
+        ipf = C['ip'][kk if C['kind'] == 'precip' else near]
+        if C['kind'] == 'wind': ipf = min(abs(((when - dt.timedelta(hours=5)) - a_t).total_seconds()) for a_t in A) > 60
+        key = (L, when, acc, C['unc_t'] is not None and tt >= C['unc_t'], ipf)
         if key not in HCACHE: HCACHE[key] = header_img(L, C['kind'], C['per'], C['h'], C['t0'], C['t1'], when, acc, key[3], key[4])
         paste(im, HCACHE[key], 0, 0)
         if C['kind'] in ('temp', 'fog', 'wind'):   # the centres' model values (the nearest real step), next to their names
             for ck, (px, py) in C['vpos'][L].items():
                 vv = C['cvals'][near].get(ck)
+                if C['kind'] == 'wind' and C.get('cuv'):   # the shown hour: U and V of the two steps interpolated, then the speed
+                    wu = when - dt.timedelta(hours=5); kq = max(0, min(n - 1, int(np.searchsorted(A, wu, side='right') - 1))); k2 = min(n - 1, kq + 1)
+                    qh = 0.0 if k2 == kq else max(0.0, min(1.0, (wu - A[kq]) / (A[k2] - A[kq])))
+                    u1, v1 = C['cuv'][kq].get(ck, (np.nan, np.nan)); u2, v2 = C['cuv'][k2].get(ck, (np.nan, np.nan)); vv = math.hypot(u1 * (1 - qh) + u2 * qh, v1 * (1 - qh) + v2 * qh)
                 if vv is not None: tg = pill(cval(vv) if C['kind'] == 'temp' else f"{vv:.0f} {T[L]['ms']}" if C['kind'] == 'wind' else vclass(vv, L), dark=False, size=14 if ck.startswith('ca:') else 17 if TERR == 'uz' else 15, signed=TERR != 'uz' and C['kind'] == 'temp'); paste(im, tg, px, py - tg.shape[0] // 2)
         if C['kind'] == 'precip' and C.get('pvals') is not None:   # the panel's Uzbek centres: the interval's precipitation, mm (0 when dry) — 25.12.2026
             for ck, (px, py) in C['vpos'][L].items():
@@ -992,7 +1071,7 @@ def render_frame(job):
         cv2.circle(im, (x, yv), 7, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(im, (x, yv), 5, (20, 35, 58), -1, cv2.LINE_AA)
         vs = (('+' if round(val, 1) > 0 else '−' if round(val, 1) < 0 else '') + f'{abs(val):.1f}'.replace('.', ',') + ' °C') if C['kind'] == 'temp' else \
              (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['mm']) if C['kind'] == 'precip' else \
-             (f'{val:.0f} %') if C['kind'] == 'fog' else (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['ms']) if C['kind'] == 'wind' else f'{val:.0f} %'
+             (f'{val:.0f} %') if C['kind'] == 'fog' else (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['ms'] + (f" · {T[L]['gustL']} {ch.parts[min(range(len(A)), key=lambda i: abs((A[i] - tt).total_seconds()))]:.0f}" if ch.parts else '')) if C['kind'] == 'wind' else f'{val:.0f} %'
         tg = pill(f"{when:%H:%M} · {vs}", dark=True, size=16); px_ = min(max(x - tg.shape[1] // 2, TX0), TX1 - tg.shape[1])
         # the world films (the owner, 25.12.2026): the marker's tag never covers the chart's title — over the title it goes just inside the plot
         py_ = CH_Y0 + 4 if (TERR != 'uz' and px_ < CH_TEND.get(L, 0) + 8) else CH_Y0 - tg.shape[0] - 4
@@ -1054,6 +1133,9 @@ def main():
         b_ = PRF.PROFILES['ca']['box']; xs_ = np.where((lon >= b_[0]) & (lon <= b_[2]))[0]; ys_ = np.where((lat >= b_[1]) & (lat <= b_[3]))[0]
         inset_ctx = dict(sl=(slice(ys_[0], ys_[-1] + 1), slice(xs_[0], xs_[-1] + 1)))
     for kind in a.layers.split(','):
+        global WLEVEL
+        fk = kind; WLEVEL = None
+        if kind.startswith('wind') and kind != 'wind': WLEVEL = int(kind[4:]); kind = 'wind'   # wind850, wind500, wind250: the upper levels
         for per in (['48h'] if kind == 'fog' else a.periods.split(',')):   # fog and visibility: 48 hours (the owner, 24.12.2026), 3-hourly
             run, h, ends = build_steps(Dz, per, NOW, kind); n = len(ends)
             if n < PER[per]['n'] + (1 if (kind != 'precip' and PER[per].get('full')) else 0): print('WARNING', kind, per, 'only', n, 'steps', flush=True)
@@ -1069,7 +1151,12 @@ def main():
                     if 'sf' in have: sw = (Dz['sf'][i] - Dz['sf'][j]) * 1000.0; sw[sw < 0] = 0; SF.append(smooth(np.minimum(sw, v)))
                 elif kind == 'temp': F.append(smooth(Dz['2t'][i] - 273.15))
                 elif kind == 'fog': F.append(fsl_vis(Dz, i))
-                elif kind == 'wind': F.append(smooth(np.hypot(Dz['10u'][i], Dz['10v'][i]))); UV.append((Dz['10u'][i].astype(np.float32), Dz['10v'][i].astype(np.float32)))
+                elif kind == 'wind':
+                    if WLEVEL:   # a pressure level: its own u, v; below the ground (surface pressure under the level) left empty
+                        u_, v_ = Dz[f'u@{WLEVEL}'][i].astype(np.float32), Dz[f'v@{WLEVEL}'][i].astype(np.float32)
+                        if 'sp' in Dz.files: bg = np.nan_to_num(Dz['sp'][i], nan=1e6) < WLEVEL * 100; u_, v_ = np.where(bg, np.nan, u_), np.where(bg, np.nan, v_)
+                    else: u_, v_ = Dz['10u'][i].astype(np.float32), Dz['10v'][i].astype(np.float32)
+                    F.append(smooth(np.hypot(u_, v_))); UV.append((u_, v_))
                 else: F.append(smooth(Dz['tcc'][i]))
             FL = [flow(F[k], F[k + 1]) for k in range(n - 1)]
             frames = [(run + dt.timedelta(hours=s - h), run + dt.timedelta(hours=s)) for s in ends] if kind == 'precip' else \
@@ -1095,6 +1182,10 @@ def main():
                 TRANGE = TEMP_RANGE   # one fixed scale per product (the owner, 24.12.2026)
             ens = ens_series(ENS, run, kind, frames) if per == '14d' else None
             if per == '14d': print('ensemble', kind, 'used' if ens else 'not used (no file, another run or < 40 members)', ens['n'] if ens else '', flush=True)
+            if kind == 'wind':   # Tashkent: the mean wind (from U/V) and the model's own gust field (10fg), never a multiple of the mean
+                ser = [math.hypot(wm(u_[UZm]), wm(v_[UZm])) if False else wm(np.hypot(u_, v_)[UZm]) for u_, v_ in UV]
+                parts = [wm(Dz['10fg'][steps.index(s_)][UZm]) for s_ in ends] if ('10fg' in have and not WLEVEL) else None
+                print('gusts', 'from 10fg' if parts else 'not in the data — not shown', flush=True)
             chart = Chart(kind, frames, t0, t1, ser, parts, unc_t, ens)
             # the text under the film, from the same data (tools/radar/texts.py): the facts, the caption, its check
             try:
@@ -1147,7 +1238,8 @@ def main():
                 ov = ovl_t[L][0] if kind in ('temp', 'fog', 'wind') else ovl_p[L][0] if (kind == 'precip' and ovl_p) else ovl[L]
                 static[L] = merge([(relief, False), (ov, False), (footer_img(L, kind, per, h, run, res, chart, TRANGE if kind == 'temp' else None), True)])
             cvals = [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F] if kind in ('temp', 'fog', 'wind') else None
-            CTX = dict(UV=UV or None, hold=PER[per]['hold'] if not PER[per].get('full') else 30.0 / max(1, n - 1), SF=SF if SF else None, F=F, FL=FL, types=TY, kind=kind, h=h, M=M, lon=lon, lat=lat, base=base, static=static, langs=langs, per=per,
+            cuv = [{ck: (at(u_, lo, la), at(v_, lo, la)) for ck, lo, la, *_ in CENTRES} for u_, v_ in UV] if kind == 'wind' else None
+            CTX = dict(cuv=cuv, UV=UV or None, hold=PER[per]['hold'] if not PER[per].get('full') else 30.0 / max(1, n - 1), SF=SF if SF else None, F=F, FL=FL, types=TY, kind=kind, h=h, M=M, lon=lon, lat=lat, base=base, static=static, langs=langs, per=per,
                        frames=frames, t0=t0, t1=t1, unc_t=unc_t, chart=chart, anchors=[b for _, b in frames],
                        vpos={L: (ovl_p[L][1] if (kind == 'precip' and ovl_p) else ovl_t[L][1]) for L in langs}, cvals=cvals,
                        pvals=[{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES if ck.startswith('ca:') and ck[3:] in UZK} for f in F] if (kind == 'precip' and ovl_p) else None, inset=inset_ctx, ip=[s_ in INTERP for s_ in ends])
@@ -1155,7 +1247,8 @@ def main():
             hold = PER[per]['hold'] if not PER[per].get('full') else 30.0 / max(1, n - 1); total = (n - 1) * hold + 2.0; nf = int(round(total * FPS))   # world: always 32 s
             jobs = []
             for f in range(nf):
-                pos = min(n - 1, f / FPS / hold); k = min(n - 1, int(pos)); jobs.append((k, pos - k if k < n - 1 else 0.0))
+                pos = min(n - 1, f / FPS / hold); k = min(n - 1, int(pos)); jobs.append((k, pos - k if k < n - 1 else 0.0, f))
+            if kind == 'wind': CTX['PT'] = particles(CTX, jobs)   # Wind Engine 7.0: one continuous particle system along the master timeline
             # the weather sound (the owner, 24.12.2026): rain, wet snow / snow, thunder and wind in Tashkent (Uzbekistan films) at each real step, the same
             # for both languages; between the steps the levels glide like the picture
             # each film its own sound (the owner, 24.12.2026): precipitation — rain / snow / thunder / wind; temperature — frost at −5 °C and below,
@@ -1166,26 +1259,26 @@ def main():
             elif kind == 'wind': snd, smode = [dict(cloud=0.1, wind=float(np.clip(v / 12.0, 0.1, 1))) for v in ser], 'cloudfx'   # wind: the air louder as the wind grows
             else: snd, smode = [dict(cloud=float(np.clip(v / 100.0, 0, 1)), wind=0.15) for v in ser], 'cloudfx'
             levels = [{key: (snd[k][key] * (1 - q) + snd[min(k + 1, n - 1)][key] * q) if key != 'snow' else snd[k if q < 0.5 else min(k + 1, n - 1)][key]
-                       for key in snd[k]} for k, q in jobs]
-            wav = out / f'{kind}_{per}.wav'; SOUND.track(levels, 1 / FPS, wav, seed=hash((kind, per)) % 1000, mode=smode)
+                       for key in snd[k]} for k, q, _ in jobs]
+            wav = out / f'{fk}_{per}.wav'; SOUND.track(levels, 1 / FPS, wav, seed=hash((kind, per)) % 1000, mode=smode)
             procs = {L: subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                                           '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', '25', '-g', '60', '-maxrate', f'{int(16.5e6 * 8 / total)}', '-bufsize', f'{int(16.5e6 * 8 / total * 2)}',
-                                          '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out / f'{kind}_{per}_{L}.part.mp4')], stdin=subprocess.PIPE) for L in langs}
+                                          '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out / f'{fk}_{per}_{L}.part.mp4')], stdin=subprocess.PIPE) for L in langs}
             checks = {0, nf // 4, nf // 2, (3 * nf) // 4, nf - 1}
             with mp.get_context('fork').Pool(a.workers) as pool:
                 for f, imgs in enumerate(pool.imap(render_frame, jobs, chunksize=4)):
                     for L, im in zip(langs, imgs):
                         procs[L].stdin.write(im.tobytes())
                         if f in checks:
-                            import PIL.Image as I; I.fromarray(im).save(out / 'check' / f'{kind}_{per}_{L}_{f:04d}.png')
+                            import PIL.Image as I; I.fromarray(im).save(out / 'check' / f'{fk}_{per}_{L}_{f:04d}.png')
             for L in langs:
                 procs[L].stdin.close()
                 if procs[L].wait() != 0: raise RuntimeError('ffmpeg failed')
-                os.replace(out / f'{kind}_{per}_{L}.part.mp4', out / f'{kind}_{per}_{L}.mp4')
-                SOUND.mux(out / f'{kind}_{per}_{L}.mp4', wav, keep=True, tag=f'osmon;terr={TERR};kind={kind};per={per};lang={L};run={run:%Y-%m-%dT%H:%MZ}')
+                os.replace(out / f'{fk}_{per}_{L}.part.mp4', out / f'{fk}_{per}_{L}.mp4')
+                SOUND.mux(out / f'{fk}_{per}_{L}.mp4', wav, keep=True, tag=f'osmon;terr={TERR};kind={kind};per={per};lang={L};run={run:%Y-%m-%dT%H:%MZ}')
             wav.unlink()
             for L in langs:   # Telegram takes a video by URL only under 20 MB: a heavier film is encoded once more, a little stronger
-                f_ = out / f'{kind}_{per}_{L}.mp4'; crf = 25
+                f_ = out / f'{fk}_{per}_{L}.mp4'; crf = 25
                 while f_.stat().st_size > 19.0e6 and crf < 33:
                     crf += 2; tmp = f_.with_name(f_.stem + '.tmp.mp4')
                     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(f_), '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', str(crf), '-g', '60', '-c:a', 'copy',
@@ -1194,12 +1287,12 @@ def main():
             gaps = [(frames[i + 1][1] - frames[i][1]).total_seconds() / 3600 for i in range(n - 1)]
             try: SUM = summary(kind, frames, F, [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F], ser, parts)
             except Exception as ex: SUM = dict(error=repr(ex)[:200]); print('summary failed:', SUM, flush=True)
-            CHECK.append(dict(sum=SUM, facts=FACTS, caption=CAP, text_problems=PROB, captions=CAPS, captions_problems=PROBS, kind=kind, per=per, steps=n, interpolated=sum(1 for e in ends if e in INTERP), want=PER[per]['n'] + (1 if (kind != 'precip' and PER[per].get('full')) else 0), step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
+            CHECK.append(dict(sum=SUM, facts=FACTS, caption=CAP, text_problems=PROB, captions=CAPS, captions_problems=PROBS, kind=fk, per=per, steps=n, interpolated=sum(1 for e in ends if e in INTERP), want=PER[per]['n'] + (1 if (kind != 'precip' and PER[per].get('full')) else 0), step_h=h, gaps_ok=all(abs(g - h) < 1e-6 for g in gaps),
                               acc_ok=kind != 'precip' or all((b_ - a_).total_seconds() == h * 3600 for a_, b_ in frames),
                               first=f'{frames[0][1]:%Y-%m-%dT%H:%MZ}', last=f'{frames[-1][1]:%Y-%m-%dT%H:%MZ}', hours=round((t1 - t0).total_seconds() / 3600),
                               seconds=round(total, 1), frames=nf, run=f'{run:%Y-%m-%dT%H:%MZ}', res=res,
                               missing_steps=[x for x in sorted(set(ends) | (set(e - h for e in ends) if kind == 'precip' else set())) if not np.isfinite(Dz[{'precip': 'tp', 'temp': '2t', 'wind': '10u', 'cloud': 'tcc', 'fog': '2d'}[kind]][steps.index(x)]).any() and x > 0],
-                              grid_deg=round(float(abs(lat[1] - lat[0])), 3), mb={L: round(os.path.getsize(out / f'{kind}_{per}_{L}.mp4') / 1e6, 1) for L in langs}))
+                              grid_deg=round(float(abs(lat[1] - lat[0])), 3), mb={L: round(os.path.getsize(out / f'{fk}_{per}_{L}.mp4') / 1e6, 1) for L in langs}))
             print('video', kind, per, n, 'real steps,', nf, 'frames,', f'{total:.1f} s', CHECK[-1]['mb'], flush=True)
     import json as _j
     _j.dump(dict(run=CHECK[0]['run'] if CHECK else None, res=res, source=str(Dz['source']) if 'source' in Dz else 'https://data.ecmwf.int/forecasts', made=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), films=CHECK),

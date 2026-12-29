@@ -1,9 +1,6 @@
-name: Platform 5.0 · demos (branch platform5; nothing is posted)
-# TEST only · 29.12.2026: the wind film for every territory (the bot's «Shamol» button) and the ECMWF precipitation legend
-# TEST only, the channel template (tools/radar/render.py), 72 h in ECMWF's own 3-hour steps:
-#  · Uzbekistan: temperature, precipitation, cloud (IFS 0.1°)
-#  · the Asian sections (Eurasia, Southern / Western / Eastern Asia, South-East Asia & Indonesia, Middle East & India): the same 3 layers (IFS 0.25°)
-# main, the bot, the channel and the schedule are not touched.
+name: Platform 5.0 · Wind Engine 7.0 demos (branch platform5; nothing is posted)
+# TEST only (29.12.2026): main, the bot, the channel and the schedule are not touched. One download per dataset, then the films:
+#  1 UZ 10 m wind 72 h · 2 UZ 10 m wind 7 days · 3 UZ upper levels (850 / 500 / 250 hPa) 7 days · 4 Central Asia 10 m wind 7 days
 on: {push: {branches: [platform5]}}
 permissions: {contents: write}
 concurrency: {group: platform5, cancel-in-progress: true}
@@ -16,35 +13,31 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: bash tools/ci/pydeps.sh numpy eccodes requests && python3 -u tools/radar/fetch.py /tmp/f.npz --maxstep 90
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests && python3 -u tools/radar/fetch.py /tmp/f.npz --maxstep 192
       - uses: actions/upload-artifact@v4
         with: {name: uzfields, path: /tmp/f.npz, retention-days: 2, compression-level: 0}
-  asiafields:
+  cafields:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: bash tools/ci/pydeps.sh numpy eccodes requests && python3 -u tools/radar/fetch.py /tmp/g.npz --res 0p25 --box=-180,-90,180,90 --maxstep 192 --every 6
+      - run: bash tools/ci/pydeps.sh numpy eccodes requests && python3 -u tools/radar/fetch.py /tmp/c.npz --res 0p25 --box=36,22,100,60 --maxstep 192 --params 10u,10v,10fg,2t,sp,u@850,v@850,u@500,v@500,u@250,v@250
       - uses: actions/upload-artifact@v4
-        with: {name: asiafields, path: /tmp/g.npz, retention-days: 2, compression-level: 0}
-  geo:
+        with: {name: cafields, path: /tmp/c.npz, retention-days: 2, compression-level: 0}
+  film:
+    needs: [uzfields, cafields]
     runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
-      - run: |
-          bash tools/ci/pydeps.sh $DEPS
-          git fetch -q origin world-geo && mkdir -p /tmp/geo && git archive FETCH_HEAD | tar -x -C /tmp/geo
-          GEO_ONLY=eurasia python3 -u tools/world/geo_build.py /tmp/geo
-          ls -la /tmp/geo
-      - uses: actions/upload-artifact@v4
-        with: {name: geo, path: /tmp/geo, retention-days: 2}
-  uz:
-    needs: uzfields
-    runs-on: ubuntu-24.04
-    strategy: {fail-fast: false, matrix: {layer: [wind, precip]}}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: uz_wind_72h, npz: f, terr: uz, layer: wind, per: 72h}
+          - {name: uz_wind_7d, npz: f, terr: uz, layer: wind, per: 7d}
+          - {name: uz_wind850_7d, npz: c, terr: uz, layer: wind850, per: 7d}
+          - {name: uz_wind500_7d, npz: c, terr: uz, layer: wind500, per: 7d}
+          - {name: uz_wind250_7d, npz: c, terr: uz, layer: wind250, per: 7d}
+          - {name: ca_wind_7d, npz: c, terr: ca, layer: wind, per: 7d}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -52,39 +45,26 @@ jobs:
       - run: bash tools/ci/deps.sh fonts-inter ffmpeg && bash tools/ci/pydeps.sh $DEPS
       - uses: actions/download-artifact@v4
         with: {name: uzfields, path: /tmp}
-      - run: |
-          L=${{ matrix.layer }}; python3 -u tools/radar/render.py /tmp/f.npz out --workers 4 --langs uz --layers $L --periods 72h 2>&1 | grep -vE "^frame" | tail -30
-          mkdir -p pub; for f in $(find out -name '*.mp4'); do cp $f pub/uz_$(basename $f); done; cp out/uz/video.json pub/uz_video_$L.json
-          for f in pub/*.mp4; do ffmpeg -loglevel error -ss 12 -i "$f" -frames:v 1 -q:v 3 "${f%.mp4}_12.jpg"; done
-      - uses: actions/upload-artifact@v4
-        with: {name: 'film-uz-${{ matrix.layer }}', path: pub, retention-days: 3}
-  asia:
-    needs: [asiafields, geo]
-    runs-on: ubuntu-24.04
-    strategy: {fail-fast: false, max-parallel: 9, matrix: {terr: [world, europe, asia, eurasia], layer: [wind]}}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
-      - run: bash tools/ci/deps.sh fonts-inter ffmpeg && bash tools/ci/pydeps.sh $DEPS
       - uses: actions/download-artifact@v4
-        with: {name: asiafields, path: /tmp}
-      - uses: actions/download-artifact@v4
-        with: {name: geo, path: tools/world/geo}
+        with: {name: cafields, path: /tmp}
       - run: |
-          T=${{ matrix.terr }}; L=${{ matrix.layer }}
-          W=3; python3 -u tools/radar/render.py /tmp/g.npz out --terr $T --workers $W --langs uz --layers $L --periods 7d 2>&1 | grep -vE "^frame" | tail -30; free -m
-          mkdir -p pub; for f in $(find out -name '*.mp4'); do cp $f pub/${T}_$(basename $f); done; cp out/$T/video.json pub/${T}_video_$L.json || true
-          for f in pub/*.mp4; do ffmpeg -loglevel error -ss 12 -i "$f" -frames:v 1 -q:v 3 "${f%.mp4}_12.jpg"; done; ls -la pub
+          git fetch -q origin world-geo && mkdir -p tools/world/geo && git archive FETCH_HEAD | tar -x -C tools/world/geo
+          m='${{ matrix.name }}'; mkdir -p pub; t0=$(date +%s)
+          python3 -u tools/radar/render.py /tmp/${{ matrix.npz }}.npz out --terr ${{ matrix.terr }} --workers 4 --langs uz --layers ${{ matrix.layer }} --periods ${{ matrix.per }} 2>&1 | grep -vE "^frame" | tail -25
+          echo "render ${m}: $(( $(date +%s) - t0 )) s" | tee pub/time_${m}.txt
+          f=$(find out -name '*.mp4' | head -1); cp "$f" pub/${m}.mp4; cp out/${{ matrix.terr }}/video.json pub/${m}.json
+          python3 tools/synoptic/qc_motion.py pub/${m}.mp4 | tee pub/qc_${m}.txt || true
+          ffprobe -v error -show_entries format=bit_rate,duration:stream=r_frame_rate,width,height -of compact pub/${m}.mp4 | tee -a pub/qc_${m}.txt
+          for s in 4 12 20; do ffmpeg -loglevel error -ss $s -i pub/${m}.mp4 -frames:v 1 -q:v 3 pub/${m}_${s}.jpg; done
       - uses: actions/upload-artifact@v4
-        with: {name: 'film-${{ matrix.terr }}-${{ matrix.layer }}', path: pub, retention-days: 3}
+        with: {name: 'film-${{ matrix.name }}', path: pub, retention-days: 3}
   publish:
-    needs: [uz, asia]
+    needs: film
     if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with: {pattern: 'film-*', path: /tmp/pub, merge-multiple: true}
       - run: |
-          cd /tmp/pub && ls -la && git init -q && git checkout -q -b platform5-out-eu && git add -A
-          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "platform5 demos $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} platform5-out-eu
+          cd /tmp/pub && ls -la && git init -q && git checkout -q -b platform5-wind && git add -A
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "wind engine 7.0 demos $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} platform5-wind
