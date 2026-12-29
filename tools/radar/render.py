@@ -388,13 +388,15 @@ def header_img(L, kind, per, h, t0, t1, when, acc, unc, ip=False, run=None):
     A.logo(c, 96, 18, 0.6)
     lay = X['precip'] if kind == 'precip' else X['temp'] if kind == 'temp' else X['fog'] if kind == 'fog' else ((X['uwind'] + f' · {WLEVEL} gPa' if L == 'uz' else X['uwind'] + f' · {WLEVEL} гПа') if WLEVEL else X['wind']) if kind == 'wind' else X['cloud']
     text(f"{X['terr'][TERR].upper()} · {lay.upper()} · {X['per'][per].upper()}", 182, 46, 17, BLUE, True)
-    w_ = text(f"{fdate(when.date(), L)} {when.year} · {when:%H}:00 UTC", 182, 88, 32, INK, True)
-    w2 = text(f"(T+{tplus(run, when)})" if run is not None else '', 182 + w_ + 10, 88, 22, (0.78, 0.55, 0.05), True)
-    lt_ = when + dt.timedelta(hours=5)
-    text((f"Toshkent vaqti: {lt_:%H:%M} (UTC+5)" if L == 'uz' else f"Ташкентское время: {lt_:%H:%M} (UTC+5)"), 182 + w_ + 10 + w2 + 18, 88, 18, SUB, True)
+    lt_ = when + dt.timedelta(hours=5)   # the owner, 29.12.2026: Tashkent time (UTC+5) first; the model step's UTC and T+ beside it
+    w_ = text(f"{fdate(lt_.date(), L)} {lt_.year} · {lt_:%H}:00", 182, 88, 32, INK, True)
+    w1 = text('UTC+5', 182 + w_ + 10, 88, 20, SUB, True)
+    w2 = text(f"(T+{tplus(run, when)})" if run is not None else '', 182 + w_ + 10 + w1 + 12, 88, 22, (0.78, 0.55, 0.05), True)
+    text(f"{when:%H}:00 UTC", 182 + w_ + 10 + w1 + 12 + w2 + 16, 88, 18, SUB, True)
     sub = (X['radar'] if (per == '72h' and kind == 'precip') else X['model']) + ' · ' + (acc if kind == 'precip' else X['tt'] if kind == 'temp' else X['vv'] if kind == 'fog' else (X['uww'](WLEVEL) if WLEVEL else X['ww']) if kind == 'wind' else X['cc']) + (' · ' + X['ip'] if ip else '')
     text(sub, 182, 112, 16, SUB)
-    text(f"{dname(t0.date(), L)} {t0:%H:%M} — {dname(t1.date(), L)} {t1:%H:%M} UTC", W - 50, 48, 19, SUB, True, 'r')
+    a0, b0 = t0 + dt.timedelta(hours=5), t1 + dt.timedelta(hours=5)
+    text(f"{dname(a0.date(), L)} {a0:%H:%M} — {dname(b0.date(), L)} {b0:%H:%M} (UTC+5)", W - 50, 48, 19, SUB, True, 'r')
     if unc:
         s_ = X['unc']; c.select_font_face('Inter', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(18); ww = c.text_extents(s_)[4] + 32
         A.rrect(c, W - 50 - ww, 62, ww, 34, 17); c.set_source_rgb(1.0, 0.93, 0.80); c.fill(); text(s_, W - 50 - ww / 2, 85, 18, (0.62, 0.38, 0.02), True, 'c')
@@ -475,9 +477,9 @@ class Chart:
         text = _ctx_text(c); X = T[L]; INK, SUB = A.INK, A.SUB
         if TERR != 'uz':   # world / Europe / Asia (the owner, 25.12.2026 18:49): no chart — only the time moving and the dates under it
             yc = TL_Y; c.set_source_rgba(0.55, 0.62, 0.70, 0.35); c.set_line_width(6); c.set_line_cap(cairo_round()); c.move_to(TX0, yc); c.line_to(TX1, yc); c.stroke()
-            d = self.t0.date() + dt.timedelta(days=1)
+            d = (self.t0 + dt.timedelta(hours=5)).date() + dt.timedelta(days=1)
             while True:
-                tt = dt.datetime.combine(d, dt.time(0))
+                tt = dt.datetime.combine(d, dt.time(0)) - dt.timedelta(hours=5)
                 if tt >= self.t1: break
                 xx = self.x(tt); c.set_source_rgba(0.08, 0.14, 0.23, 0.75); c.rectangle(xx - 1, yc - 9, 2, 18); c.fill()
                 text(dname(d, L), xx, yc + 30, 15, SUB, True, 'c'); d += dt.timedelta(days=1)
@@ -497,13 +499,13 @@ class Chart:
         if self.kind in ('temp', 'fog'): CH_TEND[L] = 56 + self.tw0 + 10 + text('· ' + (X['vals'] if self.kind == 'temp' else X['vals_f']), 56 + self.tw0 + 10, CH_Y0 - 12, 14, SUB, False)
         if self.kind == 'temp' and self.lo < 0 < self.hi:
             c.set_source_rgb(0.08, 0.14, 0.23); c.set_line_width(1.4); c.set_dash([5, 4]); c.move_to(TX0, self.y(0)); c.line_to(TX1, self.y(0)); c.stroke(); c.set_dash([])
-        d = self.t0.date() + dt.timedelta(days=1)   # the day lines (00 UTC, the ECMWF day) and full dates
+        d = (self.t0 + dt.timedelta(hours=5)).date() + dt.timedelta(days=1)   # the day lines (Tashkent midnight) and full dates
         n_days = math.ceil(self.span / 86400); short = n_days > 8
         while True:
-            tt = dt.datetime.combine(d, dt.time(0))
+            tt = dt.datetime.combine(d, dt.time(0)) - dt.timedelta(hours=5)
             if tt >= self.t1: break
             xx = self.x(tt); c.set_source_rgba(0.40, 0.48, 0.58, 0.6); c.rectangle(xx - 0.6, CH_Y0, 1.2, CH_Y1 - CH_Y0 + 8); c.fill()
-            text(f"{d.day}" if (short and d.day != 1 and d != self.t0.date() + dt.timedelta(days=1)) else dname(d, L), xx + 4, CH_Y1 + 20, 15, SUB, True)
+            text(f"{d.day}" if (short and d.day != 1 and d != (self.t0 + dt.timedelta(hours=5)).date() + dt.timedelta(days=1)) else dname(d, L), xx + 4, CH_Y1 + 20, 15, SUB, True)
             d += dt.timedelta(days=1)
         F = self.frames
         if self.kind == 'precip':   # bars: rain, wet snow, snow, stacked
@@ -1067,7 +1069,7 @@ def render_frame(job):
     for L in C['langs']:
         im = over(m, C['static'][L], True)
         a_, b_ = C['frames'][kk if C['kind'] == 'precip' else near]
-        acc = T[L]['acc'](a_.strftime('%H:%M'), b_.strftime('%H:%M') + ' UTC', C['h']) if C['kind'] == 'precip' else ''
+        acc = T[L]['acc']((a_ + dt.timedelta(hours=5)).strftime('%H:%M'), (b_ + dt.timedelta(hours=5)).strftime('%H:%M'), C['h']) if C['kind'] == 'precip' else ''
         ipf = C['ip'][kk if C['kind'] == 'precip' else near]
         key = (L, when, acc, C['unc_t'] is not None and tt >= C['unc_t'], ipf)
         if key not in HCACHE: HCACHE[key] = header_img(L, C['kind'], C['per'], C['h'], C['t0'], C['t1'], when, acc, key[3], key[4], C['run'])
@@ -1084,14 +1086,14 @@ def render_frame(job):
         if TERR != 'uz':   # the world films: the time moving along the line, the time in a tag above it (no chart, no value)
             cv2.line(im, (TX0, TL_Y), (x, TL_Y), (31, 95, 168), 6, cv2.LINE_AA)
             cv2.circle(im, (x, TL_Y), 10, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(im, (x, TL_Y), 7, (20, 35, 58), -1, cv2.LINE_AA)
-            tg = pill(f"{when:%H}:00 UTC", dark=True, size=16); px_ = min(max(x - tg.shape[1] // 2, TX0 - 20), TX1 + 20 - tg.shape[1]); paste(im, tg, px_, TL_Y - 16 - tg.shape[0])
+            tg = pill(f"{when + dt.timedelta(hours=5):%H}:00", dark=True, size=16); px_ = min(max(x - tg.shape[1] // 2, TX0 - 20), TX1 + 20 - tg.shape[1]); paste(im, tg, px_, TL_Y - 16 - tg.shape[0])
             out.append(im); continue
         cv2.line(im, (x, CH_Y0), (x, CH_Y1), (20, 35, 58), 2, cv2.LINE_AA)   # the marker: the same moment as the header and the map
         cv2.circle(im, (x, yv), 7, (255, 255, 255), -1, cv2.LINE_AA); cv2.circle(im, (x, yv), 5, (20, 35, 58), -1, cv2.LINE_AA)
         vs = (('+' if round(val, 1) > 0 else '−' if round(val, 1) < 0 else '') + f'{abs(val):.1f}'.replace('.', ',') + ' °C') if C['kind'] == 'temp' else \
              (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['mm']) if C['kind'] == 'precip' else \
              (f'{val:.0f} %') if C['kind'] == 'fog' else (f'{val:.1f}'.replace('.', ',') + ' ' + T[L]['ms'] + (f" · {T[L]['gustL']} {ch.parts[si]:.0f}" if (ch.parts and np.isfinite(ch.parts[si])) else '')) if C['kind'] == 'wind' else f'{val:.0f} %'
-        tg = pill(f"{when:%H}:00 UTC · {vs}", dark=True, size=16); px_ = min(max(x - tg.shape[1] // 2, TX0), TX1 - tg.shape[1])
+        tg = pill(f"{when + dt.timedelta(hours=5):%H}:00 · {vs}", dark=True, size=16); px_ = min(max(x - tg.shape[1] // 2, TX0), TX1 - tg.shape[1])
         # the world films (the owner, 25.12.2026): the marker's tag never covers the chart's title — over the title it goes just inside the plot
         py_ = CH_Y0 + 4 if (TERR != 'uz' and px_ < CH_TEND.get(L, 0) + 8) else CH_Y0 - tg.shape[0] - 4
         paste(im, tg, px_, py_)
@@ -1311,10 +1313,10 @@ def main():
             import hashlib, csv as _csv
             fids = [hashlib.sha1(np.nan_to_num(F[k_]).astype(np.float32).tobytes()).hexdigest()[:12] for k_ in range(n)]
             with open(out / f'{fk}_{per}_frames.csv', 'w', newline='') as fh:
-                wr = _csv.writer(fh); wr.writerow(['frame', 'step_index', 'valid_utc', 'header_utc', 'chart_utc', 'T_plus', 'slot', 'interval_utc', 'model', 'run_utc', 'field_id'])
+                wr = _csv.writer(fh); wr.writerow(['frame', 'step_index', 'tashkent_utc5', 'valid_utc', 'header_utc', 'chart_utc', 'T_plus', 'slot', 'interval_utc', 'model', 'run_utc', 'field_id'])
                 for k_, _q, f_ in jobs:
                     a_, b_ = frames[k_]; s_ = ends[k_]
-                    wr.writerow([f_, k_, f'{b_:%Y-%m-%dT%H:%MZ}', f'{b_:%Y-%m-%dT%H:%MZ}', f'{chart.frames[k_][1]:%Y-%m-%dT%H:%MZ}', s_, 'held (no model step)' if s_ in INTERP else 'model',
+                    wr.writerow([f_, k_, f'{b_ + dt.timedelta(hours=5):%Y-%m-%d %H:%M}', f'{b_:%Y-%m-%dT%H:%MZ}', f'{b_:%Y-%m-%dT%H:%MZ}', f'{chart.frames[k_][1]:%Y-%m-%dT%H:%MZ}', s_, 'held (no model step)' if s_ in INTERP else 'model',
                                  f'{a_:%H:%M}-{b_:%H:%M}' if kind == 'precip' else '', f"ECMWF IFS {'0.1' if res == '0p1' else '0.25'}" + (f' {WLEVEL} hPa' if WLEVEL else ''), f'{run:%Y-%m-%dT%H:%MZ}', fids[k_]])
             try: SUM = summary(kind, frames, F, [{ck: at(f, lo, la) for ck, lo, la, *_ in CENTRES} for f in F], ser, parts)
             except Exception as ex: SUM = dict(error=repr(ex)[:200]); print('summary failed:', SUM, flush=True)

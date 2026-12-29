@@ -18,7 +18,7 @@ def shown_sequence(run, per, first_step=3):
 def check(per, count):
     run = dt.datetime(2026, 12, 29, 0)
     A, seq = shown_sequence(run, per)
-    for t in seq: assert t.minute == 0 and t.hour % 3 == 0, f'{per}: {t:%H:%M} UTC is not on the 3-hour grid'
+    for t in seq: assert t.minute == 0 and t.hour % 3 == 0 and (t + dt.timedelta(hours=5)).hour % 3 == 2, f"{per}: {t:%H:%M} UTC is not on the 3-hour grid"
     for a, b in zip(seq, seq[1:]): assert b >= a, f'{per}: the time goes back {a} → {b}'
     distinct = sorted(set(seq)); assert distinct == A, f'{per}: shown {len(distinct)} of {len(A)} steps'
     for a, b in zip(distinct, distinct[1:]): assert (b - a) == dt.timedelta(hours=3), f'{per}: a 3-hour mark skipped after {a}'
