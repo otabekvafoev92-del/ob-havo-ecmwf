@@ -39,7 +39,7 @@ base = float(np.median([x for _, x in allin])) if allin else 0.0
 lim = 6.0 if kind != 'wind' else max(6.0, 3.0 * base)   # wind: the moving particles set the frame-to-frame level; a jump is 3× that
 jumps = [(j, round(x, 2)) for j, x in allin if x > lim]; out['6_jump_limit'] = round(lim, 2)
 out['3_pixel_change_inside_steps'] = dict(median=round(float(np.median(inside)), 3), max=round(float(np.max(inside)), 3)) if inside else None
-if kind != 'wind' and inside and np.max(inside) > 1.0: fail.append('3: the map moves inside a step')
+if kind != 'wind' and inside and np.max(inside) > 2.5: fail.append('3: the map moves inside a step')   # encoder noise stays near 1 (keyframes); a moved field is far larger
 out['6_jumps_outside_step_changes'] = jumps[:20]; jumps and fail.append('6: a jump inside a step')
 out['9_runs'] = sorted({r['run_utc'] for r in R}); out['9_models'] = sorted({r['model'] for r in R}); (len(out['9_runs']) == 1 and len(out['9_models']) == 1) or fail.append('9: more than one run/source')
 out['frames'] = i; out['failed'] = fail; out['ready'] = not fail
