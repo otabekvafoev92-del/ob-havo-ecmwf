@@ -32,19 +32,9 @@ VALUES = {
     'ca': ['Nur-Sultan', 'Almaty', 'Shymkent', 'Aqtobe', 'Qaraghandy', 'Oral', 'Atyrau', 'Mangyshlak', 'Pavlodar', 'Semey', 'Qyzylorda', 'Oostanay',
            'Bishkek', 'Dushanbe', 'Ashgabat', 'Türkmenabat', 'Mary', 'Balkanabat', 'Kabul', 'Herat', 'Mazar-i-Sharif', 'Kandahar',
            'Osh', 'Khujand', 'Taraz', 'Turkistan', 'Jalal-Abad', 'Kunduz', 'Dashoguz'],   # the owner, 25.12.2026: the big neighbours' cities with values
-    # Platform 5.0 · the Asian sections (the owner, 28.12.2026): each region's main cities carry the value
+    # Eurasia (the owner, 29.12.2026): the main cities carry the value
     'eurasia': ['Tashkent', 'London', 'Paris', 'Berlin', 'Madrid', 'Rome', 'Moscow', 'Istanbul', 'Tehran', 'Riyadh', 'Delhi', 'Beijing', 'Shanghai', 'Tokyo', 'Seoul',
                 'Bangkok', 'Novosibirsk', 'Yakutsk', 'Vladivostok', 'Irkutsk', 'Norilsk', 'Ulaanbaatar', 'Yekaterinburg', 'Nur-Sultan', 'Lhasa', 'Urumqi', 'Kyiv', 'Cairo'],
-    'south_asia': ['Delhi', 'Mumbai', 'Kolkata', 'Chennai', 'Bengaluru', 'Hyderabad', 'Ahmedabad', 'Karachi', 'Lahore', 'Islamabad', 'Kabul', 'Kandahar', 'Kathmandu',
-                   'Thimphu', 'Dhaka', 'Colombo', 'Lhasa', 'Tashkent', 'Dushanbe', 'Male'],
-    'west_asia': ['Ankara', 'Istanbul', 'Tehran', 'Mashhad', 'Baghdad', 'Damascus', 'Beirut', 'Amman', 'Jerusalem', 'Riyadh', 'Jeddah', 'Sanaa', 'Muscat', 'Dubai',
-                  'Doha', 'Kuwait', 'Tbilisi', 'Baku', 'Yerevan', 'Cairo', 'Ashgabat', 'Tashkent', 'Kabul'],
-    'east_asia': ['Beijing', 'Shanghai', 'Guangzhou', 'Chengdu', 'Wuhan', 'Xian', 'Harbin', 'Shenyang', 'Kunming', 'Hong Kong', 'Taipei', 'Seoul', 'Busan',
-                  'Pyongyang', 'Tokyo', 'Osaka', 'Sapporo', 'Ulaanbaatar', 'Vladivostok', 'Lhasa', 'Lanzhou', 'Hanoi'],
-    'sea_indo': ['Bangkok', 'Hanoi', 'Ho Chi Minh City', 'Phnom Penh', 'Vientiane', 'Yangon', 'Kuala Lumpur', 'Singapore', 'Jakarta', 'Surabaya', 'Medan', 'Makassar',
-                 'Manila', 'Davao', 'Bandar Seri Begawan', 'Dili', 'Jayapura', 'Darwin|AUS', 'Kolkata', 'Hong Kong'],
-    'me_india': ['Tashkent', 'Tehran', 'Baghdad', 'Riyadh', 'Ankara', 'Cairo', 'Dubai', 'Muscat', 'Karachi', 'Kabul', 'Delhi', 'Mumbai', 'Kolkata', 'Chennai',
-                 'Dhaka', 'Colombo', 'Kathmandu', 'Sanaa', 'Damascus', 'Mashhad', 'Ashgabat', 'Lahore'],
 }
 OCEANS = [((-150, 8), 'TINCH OKEANI', 'ТИХИЙ ОКЕАН'), ((-38, 22), 'ATLANTIKA OKEANI', 'АТЛАНТИЧЕСКИЙ ОКЕАН'), ((80, -22), 'HIND OKEANI', 'ИНДИЙСКИЙ ОКЕАН'),
           ((140, 86), 'SHIMOLIY MUZ OKEANI', 'СЕВЕРНЫЙ ЛЕДОВИТЫЙ ОКЕАН'), ((-60, -58), 'JANUBIY OKEAN', 'ЮЖНЫЙ ОКЕАН'), ((170, 30), 'TINCH OKEANI', 'ТИХИЙ ОКЕАН')]
@@ -105,8 +95,8 @@ CA_CNAME = {'KAZ': [(70.6, 45.3)], 'KGZ': [(74.35, 41.74), (74.6, 41.2), (73.9, 
 
 def in_panel(c):
     x0, y0, x1, y1 = prof('ca')['core']; return x0 <= c['lon'] <= x1 and y0 <= c['lat'] <= y1
-MINPOP_PLAIN = {'world': 2e6, 'europe': 3e5, 'asia': 1.5e6, 'ca': 6e4, 'eurasia': 3e6, 'south_asia': 1e6, 'west_asia': 5e5, 'east_asia': 1.5e6, 'sea_indo': 5e5, 'me_india': 1.5e6}     # plain city labels: capitals above this, other cities above 3×
-MAX_PLAIN = {'world': 36, 'europe': 70, 'asia': 55, 'ca': 70, 'eurasia': 50, 'south_asia': 50, 'west_asia': 50, 'east_asia': 50, 'sea_indo': 50, 'me_india': 50}
+MINPOP_PLAIN = {'world': 2e6, 'europe': 3e5, 'asia': 1.5e6, 'ca': 6e4, 'eurasia': 3e6}     # plain city labels: capitals above this, other cities above 3×
+MAX_PLAIN = {'world': 36, 'europe': 70, 'asia': 55, 'ca': 70, 'eurasia': 50}
 SHORT = {'China': ('Xitoy', 'Китай'), 'United States of America': ('AQSH', 'США'), 'Russia': ('Rossiya', 'Россия'), 'United Kingdom': ('Buyuk Britaniya', 'Великобритания'),
          'Democratic Republic of the Congo': ('KDR', 'ДР Конго'), 'Central African Republic': ('MAR', 'ЦАР'), 'South Korea': ('Janubiy Koreya', 'Южная Корея'),
          'North Korea': ('KXDR', 'КНДР'), 'Bosnia and Herz.': ('Bosniya va Gersegovina', 'Босния и Герцеговина'), 'United Arab Emirates': ('BAA', 'ОАЭ')}
