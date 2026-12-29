@@ -25,7 +25,7 @@ hr = [s[1] for s in steps if T(s[1]).hour % 3 or T(s[1]).minute]; out['5_off_gri
 cap = cv2.VideoCapture(film); W, H, fps = int(cap.get(3)), int(cap.get(4)), cap.get(5); out['7_video'] = f'{W}x{H} {fps:g} fps'
 (W, H, round(fps)) == (1920, 1080, 30) or fail.append('7: not 1920x1080 30 fps')
 bound = {int(r['frame']) for a, r in zip(R, R[1:]) if a['step_index'] != r['step_index']}
-prev = None; i = 0; jumps = []; inside = []
+prev = None; i = 0; allin = []; inside = []
 while True:
     ok, f = cap.read()
     if not ok: break
@@ -33,8 +33,11 @@ while True:
     if prev is not None:
         dd = float(np.mean(np.abs(g - prev)))
         if i not in bound: inside.append(dd)
-        if dd > 6.0 and i not in bound: jumps.append((i, round(dd, 2)))
+        if i not in bound: allin.append((i, dd))
     prev = g; i += 1
+base = float(np.median([x for _, x in allin])) if allin else 0.0
+lim = 6.0 if kind != 'wind' else max(6.0, 3.0 * base)   # wind: the moving particles set the frame-to-frame level; a jump is 3× that
+jumps = [(j, round(x, 2)) for j, x in allin if x > lim]; out['6_jump_limit'] = round(lim, 2)
 out['3_pixel_change_inside_steps'] = dict(median=round(float(np.median(inside)), 3), max=round(float(np.max(inside)), 3)) if inside else None
 if kind != 'wind' and inside and np.max(inside) > 1.0: fail.append('3: the map moves inside a step')
 out['6_jumps_outside_step_changes'] = jumps[:20]; jumps and fail.append('6: a jump inside a step')
