@@ -48,5 +48,25 @@
     "uz": "Nor’ister: Yangi Angliyada 102 mm gacha yomg‘ir, Bostonda shamol 105 km/soat gacha, Adirondakda 41 sm qor. Passeyik daryosi katta toshqin darajasidan oshdi.",
     "ru_t": "США: шторм-норд-истер",
     "ru": "Норд-истер: в Новой Англии до 102 мм дождя, порывы в Бостоне до 105 км/ч, в Адирондаке до 41 см снега. Река Пассейик выше уровня сильного паводка."
+  },
+  {
+    "day": "2026-12-29",
+    "lat": -25.3,
+    "lon": -57.6,
+    "src": "TASS",
+    "uz_t": "Paragvay: daryo rekord darajada",
+    "uz": "27-dekabr Asunsonda Paragvay daryosi 9,11 m ga yetib, 1983-yil rekordidan oshdi. El Niño toshqinlarida 28 kishi halok bo‘ldi, 50 mingdan ortiq odam evakuatsiya qilindi.",
+    "ru_t": "Парагвай: рекордный паводок",
+    "ru": "27 декабря у Асунсьона река Парагвай достигла 9,11 м — выше рекорда 1983 года. Паводки Эль-Ниньо унесли 28 жизней, эвакуированы более 50 тыс. человек."
+  },
+  {
+    "day": "2026-12-29",
+    "lat": 0.9,
+    "lon": -79.7,
+    "src": "SNGR",
+    "uz_t": "Ekvador: ko‘chkilar va toshqin",
+    "uz": "25-dekabr Esmeraldasda jala 5 ta ko‘chki keltirib, 18 kishi halok bo‘ldi. Avgustdan beri El Niño yomg‘irlari qurbonlari 108 taga, zarar ko‘rganlar 380 mingga yetdi.",
+    "ru_t": "Эквадор: оползни и наводнения",
+    "ru": "25 декабря ливни вызвали в Эсмеральдасе 5 оползней, погибли 18 человек. С августа дожди Эль-Ниньо унесли 108 жизней, пострадали 380 тыс. человек."
   }
 ]
