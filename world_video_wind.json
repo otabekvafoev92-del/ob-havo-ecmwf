@@ -1,0 +1,65 @@
+{
+ "run": "2026-12-28T12:00Z",
+ "res": "0p25",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-29T06:26Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "wind",
+    "first": "2026-12-29T12:00Z",
+    "last": "2027-01-05T12:00Z",
+    "names": {},
+    "days": {
+     "2026-12-29": 3,
+     "2026-12-30": 3,
+     "2026-12-31": 3,
+     "2027-01-01": 3,
+     "2027-01-02": 3,
+     "2027-01-03": 3,
+     "2027-01-04": 3,
+     "2027-01-05": 3
+    },
+    "peak": [
+     "2026-12-30T12:00Z",
+     3
+    ]
+   },
+   "facts": {
+    "kind": "wind",
+    "per": "7d",
+    "terr": "world"
+   },
+   "caption": "💨 <b>Butun dunyo · Shamol · 7 kunlik prognoz</b>\nSeshanba, 29-dekabr 17:00 — Seshanba, 5-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Vellington — 12 m/s (Shanba, 2-yanvar, 11:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Vellington: 12 / 7 m/s\n• Gonolulu: 11 / 8 m/s\n• Jazoir: 10 / 5 m/s\n• Keyptaun: 10 / 6 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 3 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot\n\n💨 <b>Весь мир · Ветер · Прогноз на 7 дней</b>\nВторник, 29 декабря 17:00 — Вторник, 5 января 17:00\n\n<blockquote>Самый сильный ветер: Веллингтон — 12 м/с (Суббота, 2 января, 11:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Веллингтон: 12 / 7 м/с\n• Гонолулу: 11 / 8 м/с\n• Алжир: 10 / 5 м/с\n• Кейптаун: 10 / 6 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 3 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "💨 <b>Butun dunyo · Shamol · 7 kunlik prognoz</b>\nSeshanba, 29-dekabr 17:00 — Seshanba, 5-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Vellington — 12 m/s (Shanba, 2-yanvar, 11:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Vellington: 12 / 7 m/s\n• Gonolulu: 11 / 8 m/s\n• Jazoir: 10 / 5 m/s\n• Keyptaun: 10 / 6 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 3 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "💨 <b>Весь мир · Ветер · Прогноз на 7 дней</b>\nВторник, 29 декабря 17:00 — Вторник, 5 января 17:00\n\n<blockquote>Самый сильный ветер: Веллингтон — 12 м/с (Суббота, 2 января, 11:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Веллингтон: 12 / 7 м/с\n• Гонолулу: 11 / 8 м/с\n• Алжир: 10 / 5 м/с\n• Кейптаун: 10 / 6 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 3 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "wind",
+   "per": "7d",
+   "steps": 29,
+   "interpolated": 0,
+   "want": 29,
+   "step_h": 6,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-29T12:00Z",
+   "last": "2027-01-05T12:00Z",
+   "hours": 168,
+   "seconds": 32.0,
+   "frames": 960,
+   "run": "2026-12-28T12:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 16.7
+   }
+  }
+ ]
+}

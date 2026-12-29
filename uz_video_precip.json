@@ -1,0 +1,158 @@
+{
+ "run": "2026-12-28T12:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2026-12-29T06:25Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2026-12-29T09:00Z",
+    "last": "2027-01-01T06:00Z",
+    "groups": {
+     "north": {
+      "sum": 0.0,
+      "max3": 0.0
+     },
+     "centre": {
+      "sum": 0.4,
+      "max3": 0.9
+     },
+     "south": {
+      "sum": 0.8,
+      "max3": 1.2
+     },
+     "east": {
+      "sum": 0.2,
+      "max3": 0.4
+     },
+     "tash": {
+      "sum": 0.5,
+      "max3": 0.5
+     }
+    },
+    "days": {
+     "2026-12-29": 0.0,
+     "2026-12-30": 0.2,
+     "2026-12-31": 0.1,
+     "2027-01-01": 0.0
+    },
+    "snow_share": 0.0,
+    "wettest": [
+     "2026-12-30",
+     0.2
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "72h",
+    "terr": "uz",
+    "run": "2026-12-28T12:00Z",
+    "res": "0p1",
+    "first": "2026-12-29T06:00Z",
+    "last": "2027-01-01T06:00Z",
+    "n": 24,
+    "areas": {
+     "tash": {
+      "sum": 0.5536474984410362,
+      "snow": 2.223538407337753e-05,
+      "peak": 0.44855228886006215,
+      "tpeak": "2026-12-30T18:00Z",
+      "start": "2026-12-30T18:00Z",
+      "end": "2026-12-30T18:00Z"
+     },
+     "east": {
+      "sum": 0.5748287984779067,
+      "snow": 0.10789536594777326,
+      "peak": 0.3611642583064613,
+      "tpeak": "2027-01-01T03:00Z",
+      "start": "2027-01-01T00:00Z",
+      "end": "2027-01-01T03:00Z"
+     },
+     "centre": {
+      "sum": 0.6677234383637652,
+      "snow": 0.0006881561984925035,
+      "peak": 0.4803809502141694,
+      "tpeak": "2026-12-30T12:00Z",
+      "start": "2026-12-30T12:00Z",
+      "end": "2026-12-31T03:00Z"
+     },
+     "desert": {
+      "sum": 1.298042050866978,
+      "snow": 0.00907997220340564,
+      "peak": 0.9356933518517114,
+      "tpeak": "2027-01-01T06:00Z",
+      "start": "2026-12-30T06:00Z",
+      "end": "2027-01-01T06:00Z"
+     },
+     "qx": {
+      "sum": 0.0,
+      "snow": 0.0,
+      "peak": 0.0,
+      "tpeak": "2026-12-29T09:00Z",
+      "start": null,
+      "end": null
+     },
+     "south": {
+      "sum": 1.2643652538916035,
+      "snow": 0.0,
+      "peak": 1.194652823305188,
+      "tpeak": "2027-01-01T06:00Z",
+      "start": "2026-12-30T15:00Z",
+      "end": "2027-01-01T06:00Z"
+     },
+     "mount": {
+      "sum": 5.6184952066033365,
+      "snow": 5.143228005941721,
+      "peak": 1.2305270433425513,
+      "tpeak": "2026-12-31T00:00Z",
+      "start": "2026-12-30T03:00Z",
+      "end": "2027-01-01T06:00Z"
+     }
+    },
+    "days": {
+     "2026-12-29": 0.0,
+     "2026-12-30": 0.6254416396492508,
+     "2026-12-31": 0.18375920306742036,
+     "2027-01-01": 1.1977927623025675
+    },
+    "tash": {
+     "2026-12-29": 0.0,
+     "2026-12-30": 0.21203296128420984,
+     "2026-12-31": 0.15606872088246865,
+     "2027-01-01": 0.0
+    }
+   },
+   "caption": "🌧 <b>Respublikaning ko‘p hududlarida qor yog‘ishi kutilmoqda</b>\n29-dekabr – 1-yanvar | 72 soatlik prognoz\n\nKelgusi uch sutka davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor.\n\n<blockquote>Yog‘ingarchilik asosan 30-dekabr ertalabdan 1-yanvar ertalabgacha kutilmoqda. Tog‘li hududlarda yog‘inning umumiy miqdori <b>5,6 mm</b> gacha yetishi mumkin. Shundan <b>5,1 mm</b> — qor (suv ekvivalenti).</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌧 <b>Снег ожидается в большинстве районов</b>\n29 декабря – 1 января | прогноз на 72 часа\n\nВ ближайшие трое суток осадки ожидаются в большинстве районов, преимущественно снег.\n\n<blockquote>Осадки ожидаются в основном с утра 30 декабря до утра 1 января. В горах их сумма может достичь <b>5,6 мм</b>. Из них <b>5,1 мм</b> — снег (в пересчёте на воду).</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Respublikaning ko‘p hududlarida qor yog‘ishi kutilmoqda</b>\n29-dekabr – 1-yanvar | 72 soatlik prognoz\n\nKelgusi uch sutka davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor. Eng ko‘p yog‘in tog‘li hududlarda bo‘ladi.\n\n<blockquote>Yog‘ingarchilik asosan 30-dekabr ertalabdan 1-yanvar ertalabgacha kutilmoqda. Tog‘li hududlarda yog‘inning umumiy miqdori <b>5,6 mm</b> gacha yetishi mumkin. Shundan <b>5,1 mm</b> — qor (suv ekvivalenti).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — 0,6 mm gacha (yomg‘ir)\n• Farg‘ona vodiysi — 0,6 mm gacha (yomg‘ir)\n• Markaziy hududlar — 0,7 mm gacha (yomg‘ir)\n• Shimoliy va cho‘l hududlari — 1,3 mm gacha (yomg‘ir)\n• Janubiy hududlar — 1,3 mm gacha (yomg‘ir)\n• Tog‘li hududlar — 5,6 mm gacha (qor)\n• Qoraqalpog‘iston va Xorazm — yog‘ingarchiliksiz\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Снег ожидается в большинстве районов</b>\n29 декабря – 1 января | прогноз на 72 часа\n\nВ ближайшие трое суток осадки ожидаются в большинстве районов, преимущественно снег. Больше всего осадков — в горах.\n\n<blockquote>Осадки ожидаются в основном с утра 30 декабря до утра 1 января. В горах их сумма может достичь <b>5,6 мм</b>. Из них <b>5,1 мм</b> — снег (в пересчёте на воду).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — до 0,6 мм (дождь)\n• Ферганская долина — до 0,6 мм (дождь)\n• Центральные районы — до 0,7 мм (дождь)\n• Северные и пустынные районы — до 1,3 мм (дождь)\n• Южные районы — до 1,3 мм (дождь)\n• Горные районы — до 5,6 мм (снег)\n• Каракалпакстан и Хорезм — без осадков\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "72h",
+   "steps": 24,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "acc_ok": true,
+   "first": "2026-12-29T09:00Z",
+   "last": "2027-01-01T06:00Z",
+   "hours": 72,
+   "seconds": 25.0,
+   "frames": 750,
+   "run": "2026-12-28T12:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 5.2
+   }
+  }
+ ]
+}
