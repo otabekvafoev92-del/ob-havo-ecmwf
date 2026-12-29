@@ -474,7 +474,8 @@ export async function postWeek(env) {
 // fog 08:00–10:00 (the morning period) and 20:00–22:00 (the night); the mountains 09:00–11:00. One post each: the Uzbek and the Russian film
 // as one album with the analysis in both languages under it; no fog → a short text, no empty film. A build that is not this period's is never
 // posted as new (fog.json's key = date_am|pm; mountains.json's today). If nothing is ready by the window's end, the owner is told once.
-async function getJson(url) { const r = await fetch(`${url}?t=${Math.floor(Date.now() / 300e3)}`).catch(() => null); return r && r.ok ? r.json().catch(() => null) : null; }
+// a stray NaN / Infinity (not JSON) must not hide the whole file — the film texts were lost that way on 29.12.2026
+async function getJson(url) { const r = await fetch(`${url}?t=${Math.floor(Date.now() / 300e3)}`).catch(() => null); if (!r || !r.ok) return null; if (typeof r.text !== 'function') return r.json().catch(() => null); const t = await r.text().catch(() => null); if (t == null) return null; try { return JSON.parse(t); } catch { try { return JSON.parse(t.replace(/:\s*-?(NaN|Infinity)\b/g, ': null')); } catch { return null; } } }
 export function fogSlot(now = Date.now()) { const h = new Date(now + 5 * 3600e3).getUTCHours(); return h >= 8 && h < 10 ? 'am' : h >= 20 && h < 22 ? 'pm' : null; }
 export function mtnWindow(now = Date.now()) { const h = new Date(now + 5 * 3600e3).getUTCHours(); return h >= 9 && h < 11; }
 // Telegram takes a file by URL only up to 20 MB: a larger film is downloaded here and uploaded (multipart, up to 50 MB)

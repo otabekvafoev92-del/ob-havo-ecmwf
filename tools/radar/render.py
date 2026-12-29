@@ -706,7 +706,7 @@ def summary(kind, frames, F, cent, ser, parts):
         for g, ks in GROUPS.items():
             vals = [[c[k] for k in ks if k in c and np.isfinite(c[k])] for c in cent]
             if kind == 'temp': out['groups'][g] = dict(min=round(min(min(v) for v in vals if v), 1), max=round(max(max(v) for v in vals if v), 1))
-            elif kind == 'precip': out['groups'][g] = dict(sum=round(float(np.mean([sum(c[k] for c in cent) for k in ks])), 1), max3=round(max(max(v) for v in vals if v), 1))
+            elif kind == 'precip': out['groups'][g] = dict(sum=round(float(np.mean([float(np.nansum([c[k] for c in cent])) for k in ks])), 1), max3=round(float(np.nanmax([np.nanmax(v) for v in vals if v] or [0])), 1))   # held 3-hour slots are NaN: skipped
             elif kind == 'cloud': out['groups'][g] = dict(mean=int(round(np.mean([np.mean(v) for v in vals if v]))))
             else: out['groups'][g] = dict(low=round(min(min(v) for v in vals if v), 2), hours=3 * sum(1 for v in vals if v and min(v) < 1))
     else:
@@ -1019,6 +1019,15 @@ def streaks(m, C, k, q):
         cv2.polylines(alpha[..., None].repeat(1, 2) if False else alpha, [seg.astype(np.int32)], False, float(0.85 * fade), 1, cv2.LINE_AA)
     a3 = (alpha * 0.9)[..., None]; ink = np.array([22, 34, 52], np.float32)
     m[...] = (m.astype(np.float32) * (1 - a3) + ink * a3).astype(np.uint8)
+
+
+def nonan(o):
+    """JSON for the bot: NaN / inf are not JSON (the bot could not read the whole file, 29.12.2026) — they become null"""
+    if isinstance(o, float): return o if math.isfinite(o) else None
+    if isinstance(o, dict): return {k: nonan(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)): return [nonan(v) for v in o]
+    if isinstance(o, np.floating): return nonan(float(o))
+    return o
 
 
 def shown_step(A, k, q, precip_k=None):
@@ -1390,8 +1399,8 @@ def main():
                               grid_deg=round(float(abs(lat[1] - lat[0])), 3), mb={L: round(os.path.getsize(out / f'{fk}_{per}_{L}.mp4') / 1e6, 1) for L in langs}))
             print('video', kind, per, n, 'real steps,', nf, 'frames,', f'{total:.1f} s', CHECK[-1]['mb'], flush=True)
     import json as _j
-    _j.dump(dict(run=CHECK[0]['run'] if CHECK else None, res=res, source=str(Dz['source']) if 'source' in Dz else 'https://data.ecmwf.int/forecasts', made=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), films=CHECK),
-            open(out / 'video.json', 'w'), ensure_ascii=False, indent=1)
+    _j.dump(nonan(dict(run=CHECK[0]['run'] if CHECK else None, res=res, source=str(Dz['source']) if 'source' in Dz else 'https://data.ecmwf.int/forecasts', made=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), films=CHECK)),
+            open(out / 'video.json', 'w'), ensure_ascii=False, indent=1, allow_nan=False)
 
 
 NOW = None

@@ -180,7 +180,12 @@ def assemble(d, want, langs, seconds, hours=None, terr='uz'):
         f = new.get(key); bad = ['not built'] if f is None else film_ok(d, f, langs, seconds(key[1]), hours, run, terr)
         report.append(f'{terr} {key[0]} {key[1]}: ' + ('✓' if not bad else 'FAILED ' + '; '.join(bad))); failed += bool(bad)
     for r in report: print(r, flush=True)
-    J['report'] = report; json.dump(J, open(d / 'video.json', 'w'), ensure_ascii=False, indent=1)
+    def nonan(o):   # NaN is not JSON: the bot must always be able to read video.json
+        if isinstance(o, float): return o if o == o and abs(o) != float('inf') else None
+        if isinstance(o, dict): return {k: nonan(v) for k, v in o.items()}
+        if isinstance(o, list): return [nonan(v) for v in o]
+        return o
+    J['report'] = report; json.dump(nonan(J), open(d / 'video.json', 'w'), ensure_ascii=False, indent=1, allow_nan=False)
     return failed
 
 
