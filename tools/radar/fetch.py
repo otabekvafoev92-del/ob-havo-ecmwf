@@ -37,6 +37,7 @@ def main():
     ap.add_argument('--every', type=int, default=3); ap.add_argument('--params', default=','.join(WANT)); a = ap.parse_args(); want = a.params.split(',')
     box = [float(x) for x in a.box.split(',')]; now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     run, res = (dt.datetime.fromisoformat(a.run.replace('Z', '')), a.res) if a.run else data.choose(now)   # live.py check decides the run
+    if a.res and not a.run: res = a.res   # an explicit --res is kept also when the run is chosen here (platform5: Eurasia on 0.25°)
     steps = [s for s in ifs.all_steps(run) if s <= a.maxstep and s % a.every == 0]; t0 = time.time()   # the world films: 6-hourly to 7 days
     def index(s):   # the open-data server sometimes drops a connection: retry, never skip a step silently
         for k in range(6):

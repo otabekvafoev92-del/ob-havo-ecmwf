@@ -15,7 +15,7 @@ PROFILES = {
                sea_rank=8, dem_z=6, ca_all=True, name={'uz': 'Markaziy Osiyo', 'ru': 'Центральная Азия'}, region={'uz': '', 'ru': ''}),
     # the data box is wider than the core so that the slanted (conic) map frame never shows an empty corner
     # Eurasia (the owner, 29.12.2026: Asia is not split into parts, Eurasia is added)
-    'eurasia': dict(proj='+proj=eqearth +lon_0=84 +datum=WGS84 +units=m', box=(-12, 8, 180, 84), core=(-10, 25, 175, 78), ne=50, tol=0.04, lake_rank=3, min_pop=4e6,
+    'eurasia': dict(proj='+proj=eqearth +lon_0=84 +datum=WGS84 +units=m', box=(-16, 4, 180, 88), core=(-10, 25, 175, 78), ne=50, tol=0.04, lake_rank=3, min_pop=4e6,
                     sea_rank=3, dem_z=4, name={'uz': 'Yevrosiyo', 'ru': 'Евразия'}, region={'uz': 'Yevrosiyo quruqligi', 'ru': 'суше Евразии'}),
 }
 
