@@ -68,5 +68,35 @@
     "uz": "25-dekabr Esmeraldasda jala 5 ta ko‘chki keltirib, 18 kishi halok bo‘ldi. Avgustdan beri El Niño yomg‘irlari qurbonlari 108 taga, zarar ko‘rganlar 380 mingga yetdi.",
     "ru_t": "Эквадор: оползни и наводнения",
     "ru": "25 декабря ливни вызвали в Эсмеральдасе 5 оползней, погибли 18 человек. С августа дожди Эль-Ниньо унесли 108 жизней, пострадали 380 тыс. человек."
+  },
+  {
+    "day": "2026-12-30",
+    "lat": 38.5,
+    "lon": -78.5,
+    "src": "ABC News",
+    "uz_t": "AQSH: sharqda kuchli bo‘ron",
+    "uz": "Bo‘ronda 6 kishi halok bo‘ldi, Virjiniyadan Meyngacha 350 mingdan ortiq xonadon elektrsiz. Tog‘larda 60 sm dan ortiq qor, Vashington tog‘ida shamol 187 km/soat.",
+    "ru_t": "США: мощный шторм на востоке",
+    "ru": "Шторм унёс 6 жизней, более 350 тыс. абонентов от Вирджинии до Мэна без света. В горах свыше 60 см снега, на горе Вашингтон порывы до 187 км/ч."
+  },
+  {
+    "day": "2026-12-30",
+    "lat": 37.9,
+    "lon": -122.5,
+    "src": "NWS",
+    "uz_t": "Kaliforniya: toshqin",
+    "uz": "Atmosfera daryosi: San-Anselmoda ko‘chalarda suv 30–60 sm, Marin va Santa-Krusda evakuatsiya. 29 mingdan ortiq xonadon elektrsiz, 1-yanvarga yana kuchli jala kutilmoqda.",
+    "ru_t": "Калифорния: наводнение",
+    "ru": "Атмосферная река: в Сан-Ансельмо на улицах 30–60 см воды, эвакуация в Марине и Санта-Крусе. Без света более 29 тыс. абонентов, к 1 января ждут новых ливней."
+  },
+  {
+    "day": "2026-12-30",
+    "lat": -36.0,
+    "lon": 143.0,
+    "src": "ABC Australia",
+    "uz_t": "Avstraliya: jazirama va yong‘inlar",
+    "uz": "Viktoriyada Milduroda +45°C, Melburnda +40°C. 50 dan ortiq yong‘in, shamol 120 km/soat dan ortiq, 40 mingdan ortiq uy vaqtincha elektrsiz qoldi.",
+    "ru_t": "Австралия: жара и пожары",
+    "ru": "В Виктории в Милдьюре +45°C, в Мельбурне +40°C. Более 50 пожаров, порывы ветра свыше 120 км/ч, более 40 тыс. домов временно остались без света."
   }
 ]
