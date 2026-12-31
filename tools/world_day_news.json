@@ -98,5 +98,25 @@
     "uz": "Viktoriyada Milduroda +45°C, Melburnda +40°C. 50 dan ortiq yong‘in, shamol 120 km/soat dan ortiq, 40 mingdan ortiq uy vaqtincha elektrsiz qoldi.",
     "ru_t": "Австралия: жара и пожары",
     "ru": "В Виктории в Милдьюре +45°C, в Мельбурне +40°C. Более 50 пожаров, порывы ветра свыше 120 км/ч, более 40 тыс. домов временно остались без света."
+  },
+  {
+    "day": "2026-12-31",
+    "lat": 34.2,
+    "lon": -118.6,
+    "src": "LAist",
+    "uz_t": "Kaliforniya janubi: jala va sel",
+    "uz": "Los-Anjeles hududiga 100–200 mm, Oxay tog‘larida ~350 mm gacha yomg‘ir kutilmoqda, shamol 113 km/soat gacha. Yong‘in izlari yonida evakuatsiya ogohlantirishi.",
+    "ru_t": "Южная Калифорния: ливни и сели",
+    "ru": "В районе Лос-Анджелеса ждут 100–200 мм дождя, в горах у Охай до ~350 мм, порывы до 113 км/ч. У гарей объявлены предупреждения об эвакуации."
+  },
+  {
+    "day": "2026-12-31",
+    "lat": 40.0,
+    "lon": 140.5,
+    "src": "JMA",
+    "uz_t": "Yaponiya: 10 yilda bir qor xavfi",
+    "uz": "JMA: 3-yanvardan Xokkaydodan San-ingacha 10 yilda bir bo‘ladigan kuchli qor ehtimoli yuqori. 1-yanvarda tez kuchayuvchi siklon bo‘ron keltiradi.",
+    "ru_t": "Япония: снегопад раз в 10 лет",
+    "ru": "JMA: с 3 января от Хоккайдо до Сан-ина вероятны сильнейшие снегопады, какие бывают раз в 10 лет. 1 января быстро растущий циклон принесёт шторм."
   }
 ]
