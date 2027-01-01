@@ -118,5 +118,25 @@
     "uz": "JMA: 3-yanvardan Xokkaydodan San-ingacha 10 yilda bir bo‘ladigan kuchli qor ehtimoli yuqori. 1-yanvarda tez kuchayuvchi siklon bo‘ron keltiradi.",
     "ru_t": "Япония: снегопад раз в 10 лет",
     "ru": "JMA: с 3 января от Хоккайдо до Сан-ина вероятны сильнейшие снегопады, какие бывают раз в 10 лет. 1 января быстро растущий циклон принесёт шторм."
+  },
+  {
+    "day": "2027-01-01",
+    "lat": 34.1,
+    "lon": -118.3,
+    "src": "AP",
+    "uz_t": "Kaliforniya: tornado va jala",
+    "uz": "Altadenada 120 km/soat shamolli tornado. Los-Anjelesda 250 mm gacha yomg‘ir kutilmoqda, 200 dan ortiq uyga evakuatsiya. Atirgullar paradi ko‘chirildi.",
+    "ru_t": "Калифорния: торнадо и ливни",
+    "ru": "В Альтадине торнадо с ветром 120 км/ч. В Лос-Анджелесе ждут до 250 мм дождя, эвакуация более 200 домов. Парад роз перенесён."
+  },
+  {
+    "day": "2027-01-01",
+    "lat": -6.4,
+    "lon": 34.9,
+    "src": "Xinhua",
+    "uz_t": "Tanzaniya: suv toshqinlari",
+    "uz": "Kuchli yomg‘ir va toshqinlar 5 viloyatda 26 kishining hayotiga zomin bo‘ldi. Katavida daryo toshib 13 kishi halok bo‘ldi, 49 oila boshpanasiz qoldi.",
+    "ru_t": "Танзания: наводнения",
+    "ru": "Ливни и наводнения унесли жизни 26 человек в 5 регионах. В Катави река вышла из берегов: 13 погибших, 49 семей остались без крова."
   }
 ]
