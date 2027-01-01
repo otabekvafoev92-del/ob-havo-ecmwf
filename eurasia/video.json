@@ -1,0 +1,675 @@
+{
+ "run": "2027-01-01T00:00Z",
+ "res": "0p25",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2027-01-01T08:32Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2027-01-01T09:00Z",
+    "last": "2027-01-08T09:00Z",
+    "cities": {
+     "hot": [
+      "Bangkok",
+      31.8
+     ],
+     "cold": [
+      "Ulaanbaatar",
+      -24.0
+     ]
+    },
+    "names": {
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ]
+    },
+    "days": {
+     "2027-01-01": [
+      -7.9,
+      -5.5
+     ],
+     "2027-01-02": [
+      -8.9,
+      -5.3
+     ],
+     "2027-01-03": [
+      -9.0,
+      -5.1
+     ],
+     "2027-01-04": [
+      -8.9,
+      -5.1
+     ],
+     "2027-01-05": [
+      -8.6,
+      -4.8
+     ],
+     "2027-01-06": [
+      -8.4,
+      -4.8
+     ],
+     "2027-01-07": [
+      -8.5,
+      -5.5
+     ],
+     "2027-01-08": [
+      -8.5,
+      -5.4
+     ]
+    },
+    "change": {
+     "day": "2027-01-07",
+     "dmax": -0.7
+    },
+    "frost_first": "2027-01-01T09:00Z"
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "7d",
+    "terr": "eurasia",
+    "run": "2027-01-01T00:00Z",
+    "res": "0p25",
+    "first": "2027-01-01T09:00Z",
+    "last": "2027-01-08T09:00Z",
+    "n": 57,
+    "names": {
+     "Tokyo": [
+      "Tokio",
+      "Токио"
+     ],
+     "Cairo": [
+      "Qohira",
+      "Каир"
+     ],
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Paris": [
+      "Parij",
+      "Париж"
+     ],
+     "Seoul": [
+      "Seul",
+      "Сеул"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Tehran": [
+      "Tehron",
+      "Тегеран"
+     ],
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Riyadh": [
+      "Ar-Riyod",
+      "Эр-Рияд"
+     ],
+     "Berlin": [
+      "Berlin",
+      "Берлин"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Kyiv": [
+      "Kiyev",
+      "Киев"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ],
+     "Nur-Sultan": [
+      "Ostona",
+      "Астана"
+     ],
+     "Delhi": [
+      "Dehli",
+      "Дели"
+     ],
+     "Shanghai": [
+      "Shanxay",
+      "Шанхай"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ]
+    },
+    "cities": {
+     "hot": [
+      "Bangkok",
+      31.760978595541992
+     ],
+     "cold": [
+      "Ulaanbaatar",
+      -24.048161178715823
+     ]
+    },
+    "uzc": {
+     "n": 1,
+     "min": -2.1341607827409756,
+     "max": 11.783891586270137,
+     "tash": [
+      -2.1341607827409756,
+      11.783891586270137
+     ]
+    },
+    "regions": {}
+   },
+   "caption": "🌡 <b></b>\n1–8-yanvar | 7 kunlik prognoz\n\n<blockquote>Eng issiq joy — Bangkok: <b>+32°C</b> gacha; eng sovuq joy — Ulan-Bator: <b>−24°C</b> gacha.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> Toshkentda harorat −2°C dan +12°C gacha.\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n🌡 <b></b>\n1–8 января | прогноз на 7 дней\n\n<blockquote>Самое тёплое место — Бангкок: до <b>+32°C</b>; самое холодное — Улан-Батор: до <b>−24°C</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в Ташкенте от −2 до +12 °C.\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b></b>\n1–8-yanvar | 7 kunlik prognoz\n\n<blockquote>Eng issiq joy — Bangkok: <b>+32°C</b> gacha; eng sovuq joy — Ulan-Bator: <b>−24°C</b> gacha.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> Toshkentda harorat −2°C dan +12°C gacha.\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b></b>\n1–8 января | прогноз на 7 дней\n\n<blockquote>Самое тёплое место — Бангкок: до <b>+32°C</b>; самое холодное — Улан-Батор: до <b>−24°C</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в Ташкенте от −2 до +12 °C.\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 57,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-01T09:00Z",
+   "last": "2027-01-08T09:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2027-01-01T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 13.3
+   }
+  },
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2027-01-01T09:00Z",
+    "last": "2027-01-08T06:00Z",
+    "cities": {
+     "wet": [
+      [
+       "Rome",
+       39.6
+      ],
+      [
+       "Tehran",
+       33.7
+      ],
+      [
+       "Istanbul",
+       28.6
+      ]
+     ]
+    },
+    "names": {
+     "Tehran": [
+      "Tehron",
+      "Тегеран"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ]
+    },
+    "days": {
+     "2027-01-01": 0.8,
+     "2027-01-02": 1.5,
+     "2027-01-03": 1.0,
+     "2027-01-04": 1.0,
+     "2027-01-05": 0.8,
+     "2027-01-06": 0.9,
+     "2027-01-07": 1.7,
+     "2027-01-08": 1.0
+    },
+    "snow_share": 0.48,
+    "wettest": [
+     "2027-01-07",
+     1.7
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "7d",
+    "terr": "eurasia",
+    "run": "2027-01-01T00:00Z",
+    "res": "0p25",
+    "first": "2027-01-01T06:00Z",
+    "last": "2027-01-08T06:00Z",
+    "n": 56,
+    "names": {
+     "Tokyo": [
+      "Tokio",
+      "Токио"
+     ],
+     "Cairo": [
+      "Qohira",
+      "Каир"
+     ],
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Paris": [
+      "Parij",
+      "Париж"
+     ],
+     "Seoul": [
+      "Seul",
+      "Сеул"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Tehran": [
+      "Tehron",
+      "Тегеран"
+     ],
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Riyadh": [
+      "Ar-Riyod",
+      "Эр-Рияд"
+     ],
+     "Berlin": [
+      "Berlin",
+      "Берлин"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Kyiv": [
+      "Kiyev",
+      "Киев"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ],
+     "Nur-Sultan": [
+      "Ostona",
+      "Астана"
+     ],
+     "Delhi": [
+      "Dehli",
+      "Дели"
+     ],
+     "Shanghai": [
+      "Shanxay",
+      "Шанхай"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ]
+    },
+    "cities": {
+     "wet": [
+      [
+       "Rome",
+       39.550089715451236
+      ],
+      [
+       "Tehran",
+       33.672632183941516
+      ],
+      [
+       "Istanbul",
+       28.648897371495305
+      ]
+     ]
+    },
+    "uzc": {
+     "n": 1,
+     "max": 14.212943370265823,
+     "where": "Tashkent",
+     "wet": 1
+    },
+    "regions": {}
+   },
+   "caption": "🌧 <b>Yog‘ingarchilik hududlar bo‘yicha notekis taqsimlanadi</b>\n1–8-yanvar | 7 kunlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Rim — <b>40 mm</b>, Tehron — <b>34 mm</b>, Istanbul — <b>29 mm</b>.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> eng ko‘p yog‘in — Toshkent, <b>14 mm</b>.\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n🌧 <b>Осадки распределятся неравномерно</b>\n1–8 января | прогноз на 7 дней\n\n<blockquote>Больше всего осадков за неделю: Рим — <b>40 мм</b>, Тегеран — <b>34 мм</b>, Стамбул — <b>29 мм</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> больше всего осадков — Ташкент, <b>14 мм</b>.\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Yog‘ingarchilik hududlar bo‘yicha notekis taqsimlanadi</b>\n1–8-yanvar | 7 kunlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Rim — <b>40 mm</b>, Tehron — <b>34 mm</b>, Istanbul — <b>29 mm</b>.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> eng ko‘p yog‘in — Toshkent, <b>14 mm</b>.\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Осадки распределятся неравномерно</b>\n1–8 января | прогноз на 7 дней\n\n<blockquote>Больше всего осадков за неделю: Рим — <b>40 мм</b>, Тегеран — <b>34 мм</b>, Стамбул — <b>29 мм</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> больше всего осадков — Ташкент, <b>14 мм</b>.\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "7d",
+   "steps": 56,
+   "interpolated": 5,
+   "want": 56,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171
+   ],
+   "acc_ok": true,
+   "first": "2027-01-01T09:00Z",
+   "last": "2027-01-08T06:00Z",
+   "hours": 168,
+   "seconds": 30.9,
+   "frames": 926,
+   "run": "2027-01-01T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 9.5
+   }
+  },
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2027-01-01T09:00Z",
+    "last": "2027-01-08T09:00Z",
+    "cities": {
+     "clear": "Cairo",
+     "dull": "Moscow"
+    },
+    "names": {
+     "Cairo": [
+      "Qohira",
+      "Каир"
+     ],
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ]
+    },
+    "days": {
+     "2027-01-01": 55,
+     "2027-01-02": 53,
+     "2027-01-03": 52,
+     "2027-01-04": 54,
+     "2027-01-05": 59,
+     "2027-01-06": 58,
+     "2027-01-07": 59,
+     "2027-01-08": 59
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "7d",
+    "terr": "eurasia",
+    "run": "2027-01-01T00:00Z",
+    "res": "0p25",
+    "first": "2027-01-01T09:00Z",
+    "last": "2027-01-08T09:00Z",
+    "n": 57,
+    "names": {
+     "Tokyo": [
+      "Tokio",
+      "Токио"
+     ],
+     "Cairo": [
+      "Qohira",
+      "Каир"
+     ],
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Paris": [
+      "Parij",
+      "Париж"
+     ],
+     "Seoul": [
+      "Seul",
+      "Сеул"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Tehran": [
+      "Tehron",
+      "Тегеран"
+     ],
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Riyadh": [
+      "Ar-Riyod",
+      "Эр-Рияд"
+     ],
+     "Berlin": [
+      "Berlin",
+      "Берлин"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Kyiv": [
+      "Kiyev",
+      "Киев"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ],
+     "Nur-Sultan": [
+      "Ostona",
+      "Астана"
+     ],
+     "Delhi": [
+      "Dehli",
+      "Дели"
+     ],
+     "Shanghai": [
+      "Shanxay",
+      "Шанхай"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ]
+    },
+    "cities": {
+     "clear": [
+      "Cairo",
+      9.154777047156092
+     ],
+     "dull": [
+      "Moscow",
+      99.69925907575683
+     ]
+    },
+    "uzc": {
+     "n": 1,
+     "mean": 82.18325236512607
+    },
+    "regions": {}
+   },
+   "caption": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n1–8-yanvar | 7 kunlik prognoz\n\n<blockquote>Eng ochiq havo — Qohira (o‘rtacha <b>9%</b>), eng bulutli — Moskva (<b>100%</b>).</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida asosan bulutli (o‘rtacha 82 %).\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n☁️ <b>Во многих регионах переменная облачность</b>\n1–8 января | прогноз на 7 дней\n\n<blockquote>Яснее всего — Каир (в среднем <b>9%</b>), облачнее всего — Москва (<b>100%</b>).</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в течение недели преимущественно облачно (в среднем 82 %).\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n1–8-yanvar | 7 kunlik prognoz\n\n<blockquote>Eng ochiq havo — Qohira (o‘rtacha <b>9%</b>), eng bulutli — Moskva (<b>100%</b>).</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida asosan bulutli (o‘rtacha 82 %).\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Во многих регионах переменная облачность</b>\n1–8 января | прогноз на 7 дней\n\n<blockquote>Яснее всего — Каир (в среднем <b>9%</b>), облачнее всего — Москва (<b>100%</b>).</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в течение недели преимущественно облачно (в среднем 82 %).\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 57,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-01T09:00Z",
+   "last": "2027-01-08T09:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2027-01-01T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 10.5
+   }
+  },
+  {
+   "sum": {
+    "kind": "wind",
+    "first": "2027-01-01T09:00Z",
+    "last": "2027-01-08T09:00Z",
+    "names": {},
+    "days": {
+     "2027-01-01": 3,
+     "2027-01-02": 3,
+     "2027-01-03": 3,
+     "2027-01-04": 3,
+     "2027-01-05": 3,
+     "2027-01-06": 3,
+     "2027-01-07": 3,
+     "2027-01-08": 3
+    },
+    "peak": [
+     "2027-01-01T09:00Z",
+     3
+    ]
+   },
+   "facts": {
+    "kind": "wind",
+    "per": "7d",
+    "terr": "eurasia"
+   },
+   "caption": "💨 <b>Yevrosiyo · Yer sathidagi shamol · 7 kunlik prognoz</b>\nJuma, 1-yanvar 14:00 — Juma, 8-yanvar 14:00\n\n<blockquote>Eng kuchli shamol: Parij — 11 m/s (Juma, 1-yanvar, 20:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Parij: 11 / 4 m/s\n• Istanbul: 10 / 6 m/s\n• Qohira: 8 / 4 m/s\n• Tokio: 8 / 3 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 2 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot\n\n💨 <b>Евразия · Приземный ветер · Прогноз на 7 дней</b>\nПятница, 1 января 14:00 — Пятница, 8 января 14:00\n\n<blockquote>Самый сильный ветер: Париж — 11 м/с (Пятница, 1 января, 20:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Париж: 11 / 4 м/с\n• Стамбул: 10 / 6 м/с\n• Каир: 8 / 4 м/с\n• Токио: 8 / 3 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 2 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "💨 <b>Yevrosiyo · Yer sathidagi shamol · 7 kunlik prognoz</b>\nJuma, 1-yanvar 14:00 — Juma, 8-yanvar 14:00\n\n<blockquote>Eng kuchli shamol: Parij — 11 m/s (Juma, 1-yanvar, 20:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Parij: 11 / 4 m/s\n• Istanbul: 10 / 6 m/s\n• Qohira: 8 / 4 m/s\n• Tokio: 8 / 3 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 2 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "💨 <b>Евразия · Приземный ветер · Прогноз на 7 дней</b>\nПятница, 1 января 14:00 — Пятница, 8 января 14:00\n\n<blockquote>Самый сильный ветер: Париж — 11 м/с (Пятница, 1 января, 20:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Париж: 11 / 4 м/с\n• Стамбул: 10 / 6 м/с\n• Каир: 8 / 4 м/с\n• Токио: 8 / 3 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 2 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "wind",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 57,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-01T09:00Z",
+   "last": "2027-01-08T09:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2027-01-01T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 16.6
+   }
+  }
+ ],
+ "report": [
+  "eurasia temp 7d: ✓",
+  "eurasia precip 7d: ✓",
+  "eurasia cloud 7d: ✓",
+  "eurasia wind 7d: ✓"
+ ]
+}
