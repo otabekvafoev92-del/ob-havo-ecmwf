@@ -239,6 +239,7 @@ def b64(p, mime='image/jpeg'): return f'data:{mime};base64,' + base64.b64encode(
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--ids', default='chimgan,shymbulak,ala_archa'); ap.add_argument('--photos', default='photos')
     ap.add_argument('--data'); ap.add_argument('--chrome'); ap.add_argument('--crf', type=int, default=22); ap.add_argument('--frames', help='test: only these frames, as PNG stills'); ap.add_argument('--langs', default='uz,ru')
+    ap.add_argument('--dump', help='fetch the model data once, write it to this file and stop (the languages are then built in parallel from it)')
     ap.add_argument('--groups', default='all', help='all,UZ,KZ,KG: one film per group (the bot lets the user pick a country)'); a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True); ph = pathlib.Path(a.photos)
     now = dt.datetime.utcnow() + dt.timedelta(hours=TZ); today = now.date()
@@ -248,6 +249,7 @@ def main():
     else:
         ids = [x['id'] for x in LOC.values()] if a.ids == 'ALL' else a.ids.split(',')
         P, run, res = ifs_days([LOC[i] for i in ids], today)
+        if a.dump: json.dump(dict(today=str(today), places=P, run=run, res=res, live=True), open(a.dump, 'w'), ensure_ascii=False); log('data →', a.dump); return
     sea = season(today)
     order = {'UZ': 0, 'KZ': 1, 'KG': 2}; P.sort(key=lambda p: order.get(p['country'], 9))   # Uzbekistan → Kazakhstan → Kyrgyzstan
     for p in P:   # the photo of this season (or the nearest one we have), with its credit
@@ -290,7 +292,7 @@ def main():
           # 4K frames → Full HD 9:16, H.264 High, 30 fps, yuv420p, Rec.709, no audio, faststart. Quality first: CRF 22; if the film is over 19.5 MB
           # (Telegram takes a file by URL only up to 20 MB), it is encoded again in two passes to just under 19.5 MB — the best quality that size allows.
           base = ['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'), '-vf', 'scale=1080:1920:flags=lanczos:out_color_matrix=bt709,format=yuv420p',
-                  '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slower', '-g', '60', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+                  '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'medium', '-g', '60', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
                   '-color_range', 'tv', '-an']
           tail = ['-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709', '-movflags', '+faststart']
           subprocess.run(base + ['-crf', str(a.crf)] + tail + [str(f)], check=True)
@@ -305,7 +307,7 @@ def main():
     caps = captions(P, today, res, run)
     (out / 'credits.md').write_text('# Osmon · Погода в горах — фото / Tog‘larda ob-havo — foto\n\nWikimedia Commons:\n\n' +
                                     '\n'.join(f"- {p['name']['ru']} / {p['name']['uz']}: {p['credit']}" for p in P if p.get('photo')) + '\n')
-    json.dump(dict(caps, made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), today=str(today), run=run, res=res, sample=bool(a.data), places=P,
+    json.dump(dict(caps, made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), today=str(today), run=run, res=res, sample=bool(a.data) and not S.get('live'), places=P,
                    comment={L: comment(P, L, today) for L in a.langs.split(',')},
                    credits=sorted({p['credit'] for p in P if p.get('photo')}), groups=a.groups.split(','), voice=voice_used), open(out / 'mountains.json', 'w'), ensure_ascii=False, indent=1)
 

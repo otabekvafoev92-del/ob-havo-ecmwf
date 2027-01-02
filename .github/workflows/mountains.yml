@@ -27,12 +27,19 @@ jobs:
           if [ "$B" = mountains ] && git fetch -q origin mountains 2>/dev/null && [ "$(git show origin/mountains:mountains.json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("today",""))' 2>/dev/null)" = "$D" ]; then echo "skip=1" >> $GITHUB_OUTPUT; echo "already built today"; fi
       - name: Build
         if: steps.g.outputs.skip != '1'
+        # voiced (the owner, 02.01.2027: «да используй и внедри»): UZ Akmal, RU Sergei, quiet music under the voice; faster (the same day):
+        # the model data fetched once, then the two languages drawn and encoded side by side, x264 preset medium
+        env: {ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}', OSMON_VOICE: eleven, OSMON_VOICED: '1'}
         run: |
           bash tools/ci/deps.sh ffmpeg fonts-inter fonts-noto-color-emoji
-          bash tools/ci/pydeps.sh requests pillow numpy eccodes playwright && python -m playwright install --with-deps chromium >/dev/null
+          bash tools/ci/pydeps.sh requests pillow numpy eccodes playwright edge-tts && python -m playwright install --with-deps chromium >/dev/null
           git clone -q --depth 1 -b mtn-photos "https://github.com/${{ github.repository }}" ph
           cp ph/photos.json ph/photos/photos.json
-          python -u tools/mountains/mountains.py out --photos ph/photos --ids ALL --groups all --langs uz,ru
+          python -u tools/mountains/mountains.py out --photos ph/photos --ids ALL --groups all --langs uz,ru --dump data.json
+          python -u tools/mountains/mountains.py out_uz --photos ph/photos --data data.json --groups all --langs uz > uz.log 2>&1 & P1=$!
+          python -u tools/mountains/mountains.py out_ru --photos ph/photos --data data.json --groups all --langs ru > ru.log 2>&1 & P2=$!
+          S=0; wait $P1 || S=1; wait $P2 || S=1; cat uz.log ru.log; [ $S = 0 ]
+          python3 tools/mountains/merge_out.py out out_uz out_ru
           for f in out/*.mp4; do ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,pix_fmt -show_entries format=duration,size -of compact "$f"; done
           python3 tools/ci/check_mp4.py out/*.mp4   # every film checked before it replaces the published one
           cd out && git init -q && git checkout -q -b "${{ steps.g.outputs.branch }}" && git add -A

@@ -57,10 +57,12 @@ jobs:
         if: steps.guard.outputs.go == 'yes'
         run: |
           bash tools/ci/deps.sh ffmpeg fonts-inter
-          bash tools/ci/pydeps.sh numpy requests qrcode pillow playwright && python -m playwright install --with-deps chromium >/dev/null
+          bash tools/ci/pydeps.sh numpy requests qrcode pillow playwright edge-tts && python -m playwright install --with-deps chromium >/dev/null
       - name: the films (fresh data, Uzbek and Russian)
         id: films
         if: steps.guard.outputs.go == 'yes'
+        # voiced (the owner, 02.01.2027: «да используй и внедри»): each city read while its card is lit — UZ Akmal, RU Sergei, quiet music under it
+        env: {ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}', OSMON_VOICE: eleven, OSMON_VOICED: '1'}
         run: |
           W="${{ github.event.inputs.when }}"; python -u tools/short/short_video.py out --langs uz,ru ${W:+--when $W}
           python3 tools/ci/check_mp4.py out/*.mp4   # every film checked before the channel or the bot get it
