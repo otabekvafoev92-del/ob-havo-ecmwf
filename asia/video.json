@@ -1,0 +1,1321 @@
+{
+ "run": "2027-01-02T00:00Z",
+ "res": "0p25",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2027-01-02T08:33Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T09:00Z",
+    "cities": {
+     "hot": [
+      "Bangkok",
+      31.3
+     ],
+     "cold": [
+      "Ulaanbaatar",
+      -24.0
+     ]
+    },
+    "names": {
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ]
+    },
+    "days": {
+     "2027-01-02": [
+      1.3,
+      6.3
+     ],
+     "2027-01-03": [
+      0.3,
+      7.0
+     ],
+     "2027-01-04": [
+      0.3,
+      7.0
+     ],
+     "2027-01-05": [
+      0.4,
+      6.9
+     ],
+     "2027-01-06": [
+      0.2,
+      6.7
+     ],
+     "2027-01-07": [
+      0.4,
+      7.1
+     ],
+     "2027-01-08": [
+      0.6,
+      6.8
+     ],
+     "2027-01-09": [
+      1.1,
+      6.9
+     ]
+    },
+    "change": {
+     "day": "2027-01-03",
+     "dmax": 0.7
+    },
+    "frost_first": null
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "7d",
+    "terr": "asia",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p25",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T09:00Z",
+    "n": 57,
+    "names": {
+     "Tokyo": [
+      "Tokio",
+      "Токио"
+     ],
+     "Dhaka": [
+      "Dakka",
+      "Дакка"
+     ],
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "Manila": [
+      "Manila",
+      "Манила"
+     ],
+     "Seoul": [
+      "Seul",
+      "Сеул"
+     ],
+     "Jakarta": [
+      "Jakarta",
+      "Джакарта"
+     ],
+     "Tehran": [
+      "Tehron",
+      "Тегеран"
+     ],
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Singapore": [
+      "Singapur",
+      "Сингапур"
+     ],
+     "Baghdad": [
+      "Bagʻdod",
+      "Багдад"
+     ],
+     "Riyadh": [
+      "Ar-Riyod",
+      "Эр-Рияд"
+     ],
+     "Hanoi": [
+      "Xanoy",
+      "Ханой"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Kathmandu": [
+      "Katmandu",
+      "Катманду"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ],
+     "Muscat": [
+      "Maskat",
+      "Маскат"
+     ],
+     "Nur-Sultan": [
+      "Ostona",
+      "Астана"
+     ],
+     "Colombo": [
+      "Kolombo",
+      "Коломбо"
+     ],
+     "Mumbai": [
+      "Mumbay",
+      "Мумбаи"
+     ],
+     "Delhi": [
+      "Dehli",
+      "Дели"
+     ],
+     "Shanghai": [
+      "Shanxay",
+      "Шанхай"
+     ],
+     "Kolkata": [
+      "Kalkutta",
+      "Калькутта"
+     ],
+     "Karachi": [
+      "Karochi",
+      "Карачи"
+     ],
+     "Guangzhou": [
+      "Guanchjou",
+      "Гуанчжоу"
+     ],
+     "Chengdu": [
+      "Chendu",
+      "Чэнду"
+     ],
+     "Almaty": [
+      "Almati",
+      "Алма-Ата"
+     ],
+     "ca:tc": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "ca:to": [
+      "Nurafshon",
+      "Нурафшан"
+     ],
+     "ca:si": [
+      "Guliston",
+      "Гулистан"
+     ],
+     "ca:ji": [
+      "Jizzax",
+      "Джизак"
+     ],
+     "ca:sa": [
+      "Samarqand",
+      "Самарканд"
+     ],
+     "ca:fe": [
+      "Farg‘ona",
+      "Фергана"
+     ],
+     "ca:na": [
+      "Namangan",
+      "Наманган"
+     ],
+     "ca:an": [
+      "Andijon",
+      "Андижан"
+     ],
+     "ca:qa": [
+      "Qarshi",
+      "Карши"
+     ],
+     "ca:su": [
+      "Termiz",
+      "Термез"
+     ],
+     "ca:bu": [
+      "Buxoro",
+      "Бухара"
+     ],
+     "ca:nv": [
+      "Navoiy",
+      "Навои"
+     ],
+     "ca:xo": [
+      "Urganch",
+      "Ургенч"
+     ],
+     "ca:qq": [
+      "Nukus",
+      "Нукус"
+     ],
+     "ca:Kabul": [
+      "Qobul",
+      "Кабул"
+     ],
+     "ca:Dushanbe": [
+      "Dushanbe",
+      "Душанбе"
+     ],
+     "ca:Bishkek": [
+      "Bishkek",
+      "Бишкек"
+     ],
+     "ca:Ashgabat": [
+      "Ashxobod",
+      "Ашхабад"
+     ],
+     "ca:Nur-Sultan": [
+      "Ostona",
+      "Астана"
+     ],
+     "ca:Almaty": [
+      "Almati",
+      "Алма-Ата"
+     ],
+     "ca:Kandahar": [
+      "Qandahor",
+      "Кандагар"
+     ],
+     "ca:Herat": [
+      "Hirot",
+      "Герат"
+     ],
+     "ca:Shymkent": [
+      "Chimkent",
+      "Шымкент"
+     ],
+     "ca:Mazar-i-Sharif": [
+      "Mozori sharif",
+      "Мазари-Шариф"
+     ],
+     "ca:Qaraghandy": [
+      "Qaragʻandi",
+      "Караганда"
+     ],
+     "ca:Khujand": [
+      "Xoʻjand",
+      "Худжанд"
+     ],
+     "ca:Osh": [
+      "Oʻsh",
+      "Ош"
+     ],
+     "ca:Taraz": [
+      "Taraz",
+      "Тараз"
+     ],
+     "ca:Pavlodar": [
+      "Pavlodar",
+      "Павлодар"
+     ],
+     "ca:Semey": [
+      "Semey",
+      "Семей"
+     ],
+     "ca:Qyzylorda": [
+      "Qiziloʻrda",
+      "Кызылорда"
+     ],
+     "ca:Aqtobe": [
+      "Aqtoʻbe",
+      "Актобе"
+     ],
+     "ca:Oostanay": [
+      "Qoʻstanoy",
+      "Костанай"
+     ],
+     "ca:Türkmenabat": [
+      "Turkmanobod",
+      "Туркменабад"
+     ],
+     "ca:Oral": [
+      "Oʻral",
+      "Уральск"
+     ],
+     "ca:Atyrau": [
+      "Atirau",
+      "Атырау"
+     ],
+     "ca:Mary": [
+      "Mari",
+      "Мары"
+     ],
+     "ca:Mangyshlak": [
+      "Aqtov",
+      "Актау"
+     ],
+     "ca:Balkanabat": [
+      "Bolqonobod",
+      "Балканабад"
+     ]
+    },
+    "cities": {
+     "hot": [
+      "Bangkok",
+      31.271207563858944
+     ],
+     "cold": [
+      "Ulaanbaatar",
+      -24.014684382750907
+     ]
+    },
+    "uzc": {
+     "n": 14,
+     "min": -8.869941975025494,
+     "max": 12.830115058654775,
+     "tash": [
+      -2.103403208058546,
+      7.298283688142751
+     ]
+    },
+    "ca": {
+     "tash": [
+      -2.103403208058546,
+      7.298283688142751
+     ]
+    },
+    "regions": {
+     "ac": {
+      "first": -8.017856070495654,
+      "last": -7.110516425031577,
+      "min": -10.22555435548075,
+      "max": -4.074109022042532,
+      "mean": -7.696189614631917
+     },
+     "ae": {
+      "first": -5.280751924581912,
+      "last": -3.629046407519086,
+      "min": -9.372410474861088,
+      "max": 1.6124276800283301,
+      "mean": -5.298132951017829
+     },
+     "aso": {
+      "first": 10.01841569222069,
+      "last": 9.745970806848376,
+      "min": 4.871008915330354,
+      "max": 15.802171999815432,
+      "mean": 9.730507773978019
+     },
+     "am": {
+      "first": 9.830978120687462,
+      "last": 11.81395415390799,
+      "min": 5.7112724396982335,
+      "max": 17.518358694210605,
+      "mean": 11.696305681159552
+     },
+     "asb": {
+      "first": -18.924058767171033,
+      "last": -16.299394521777877,
+      "min": -20.783330963494453,
+      "max": -13.266818476038054,
+      "mean": -17.444284499739204
+     }
+    }
+   },
+   "caption": "🌡 <b>Osiyoda harorat katta o‘zgarmaydi</b>\n2–9-yanvar | 7 kunlik prognoz\n\nO‘rtacha eng sovuq hudud — Sibir (−17°C), eng issiq hudud — Yaqin Sharq (+12°C).\n\n<blockquote>Eng issiq joy — Bangkok: <b>+31°C</b> gacha; eng sovuq joy — Ulan-Bator: <b>−24°C</b> gacha. Toshkentda harorat <b>−2°C</b> dan <b>+7°C</b> gacha.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> markazlarda harorat −9°C dan +13°C gacha, Toshkentda −2…+7°C.\n\n<b>Hududlar:</b> Sibir — −21…−13°C · Yaqin Sharq — +6…+18°C · Sharqiy Osiyo — −9…+2°C · Markaziy Osiyo — −10…−4°C.\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n🌡 <b>В Азии температура существенно не изменится</b>\n2–9 января | прогноз на 7 дней\n\nХолоднее всего в среднем — Сибирь (−17°C), теплее всего — Ближний Восток (+12°C).\n\n<blockquote>Самое тёплое место — Бангкок: до <b>+31°C</b>; самое холодное — Улан-Батор: до <b>−24°C</b>. В Ташкенте — от <b>−2°C</b> до <b>+7°C</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в центрах областей от −9 до +13 °C, в Ташкенте −2…+7 °C.\n\n<b>Регионы:</b> Сибирь — −21…−13°C · Ближний Восток — +6…+18°C · Восточная Азия — −9…+2°C · Центральная Азия — −10…−4°C.\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b>Osiyoda harorat katta o‘zgarmaydi</b>\n2–9-yanvar | 7 kunlik prognoz\n\nO‘rtacha eng sovuq hudud — Sibir (−17°C), eng issiq hudud — Yaqin Sharq (+12°C).\n\n<blockquote>Eng issiq joy — Bangkok: <b>+31°C</b> gacha; eng sovuq joy — Ulan-Bator: <b>−24°C</b> gacha. Toshkentda harorat <b>−2°C</b> dan <b>+7°C</b> gacha.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> markazlarda harorat −9°C dan +13°C gacha, Toshkentda −2…+7°C.\n\n<b>Hududlar bo‘yicha:</b>\n• Sibir — −21…−13°C\n• Yaqin Sharq — +6…+18°C\n• Sharqiy Osiyo — −9…+2°C\n• Markaziy Osiyo — −10…−4°C\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b>В Азии температура существенно не изменится</b>\n2–9 января | прогноз на 7 дней\n\nХолоднее всего в среднем — Сибирь (−17°C), теплее всего — Ближний Восток (+12°C).\n\n<blockquote>Самое тёплое место — Бангкок: до <b>+31°C</b>; самое холодное — Улан-Батор: до <b>−24°C</b>. В Ташкенте — от <b>−2°C</b> до <b>+7°C</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в центрах областей от −9 до +13 °C, в Ташкенте −2…+7 °C.\n\n<b>По регионам:</b>\n• Сибирь — −21…−13°C\n• Ближний Восток — +6…+18°C\n• Восточная Азия — −9…+2°C\n• Центральная Азия — −10…−4°C\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 57,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T09:00Z",
+   "last": "2027-01-09T09:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 13.3
+   }
+  },
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T06:00Z",
+    "cities": {
+     "wet": [
+      [
+       "Singapore",
+       96.5
+      ],
+      [
+       "Jakarta",
+       78.6
+      ],
+      [
+       "Colombo",
+       58.0
+      ]
+     ]
+    },
+    "names": {
+     "Jakarta": [
+      "Jakarta",
+      "Джакарта"
+     ],
+     "Singapore": [
+      "Singapur",
+      "Сингапур"
+     ],
+     "Colombo": [
+      "Kolombo",
+      "Коломбо"
+     ]
+    },
+    "days": {
+     "2027-01-02": 0.8,
+     "2027-01-03": 1.4,
+     "2027-01-04": 1.4,
+     "2027-01-05": 1.0,
+     "2027-01-06": 1.3,
+     "2027-01-07": 1.9,
+     "2027-01-08": 3.1,
+     "2027-01-09": 1.7
+    },
+    "snow_share": 0.13,
+    "wettest": [
+     "2027-01-08",
+     3.1
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "7d",
+    "terr": "asia",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p25",
+    "first": "2027-01-02T06:00Z",
+    "last": "2027-01-09T06:00Z",
+    "n": 56,
+    "names": {
+     "Tokyo": [
+      "Tokio",
+      "Токио"
+     ],
+     "Dhaka": [
+      "Dakka",
+      "Дакка"
+     ],
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "Manila": [
+      "Manila",
+      "Манила"
+     ],
+     "Seoul": [
+      "Seul",
+      "Сеул"
+     ],
+     "Jakarta": [
+      "Jakarta",
+      "Джакарта"
+     ],
+     "Tehran": [
+      "Tehron",
+      "Тегеран"
+     ],
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Singapore": [
+      "Singapur",
+      "Сингапур"
+     ],
+     "Baghdad": [
+      "Bagʻdod",
+      "Багдад"
+     ],
+     "Riyadh": [
+      "Ar-Riyod",
+      "Эр-Рияд"
+     ],
+     "Hanoi": [
+      "Xanoy",
+      "Ханой"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Kathmandu": [
+      "Katmandu",
+      "Катманду"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ],
+     "Muscat": [
+      "Maskat",
+      "Маскат"
+     ],
+     "Nur-Sultan": [
+      "Ostona",
+      "Астана"
+     ],
+     "Colombo": [
+      "Kolombo",
+      "Коломбо"
+     ],
+     "Mumbai": [
+      "Mumbay",
+      "Мумбаи"
+     ],
+     "Delhi": [
+      "Dehli",
+      "Дели"
+     ],
+     "Shanghai": [
+      "Shanxay",
+      "Шанхай"
+     ],
+     "Kolkata": [
+      "Kalkutta",
+      "Калькутта"
+     ],
+     "Karachi": [
+      "Karochi",
+      "Карачи"
+     ],
+     "Guangzhou": [
+      "Guanchjou",
+      "Гуанчжоу"
+     ],
+     "Chengdu": [
+      "Chendu",
+      "Чэнду"
+     ],
+     "Almaty": [
+      "Almati",
+      "Алма-Ата"
+     ],
+     "ca:tc": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "ca:to": [
+      "Nurafshon",
+      "Нурафшан"
+     ],
+     "ca:si": [
+      "Guliston",
+      "Гулистан"
+     ],
+     "ca:ji": [
+      "Jizzax",
+      "Джизак"
+     ],
+     "ca:sa": [
+      "Samarqand",
+      "Самарканд"
+     ],
+     "ca:fe": [
+      "Farg‘ona",
+      "Фергана"
+     ],
+     "ca:na": [
+      "Namangan",
+      "Наманган"
+     ],
+     "ca:an": [
+      "Andijon",
+      "Андижан"
+     ],
+     "ca:qa": [
+      "Qarshi",
+      "Карши"
+     ],
+     "ca:su": [
+      "Termiz",
+      "Термез"
+     ],
+     "ca:bu": [
+      "Buxoro",
+      "Бухара"
+     ],
+     "ca:nv": [
+      "Navoiy",
+      "Навои"
+     ],
+     "ca:xo": [
+      "Urganch",
+      "Ургенч"
+     ],
+     "ca:qq": [
+      "Nukus",
+      "Нукус"
+     ],
+     "ca:Kabul": [
+      "Qobul",
+      "Кабул"
+     ],
+     "ca:Dushanbe": [
+      "Dushanbe",
+      "Душанбе"
+     ],
+     "ca:Bishkek": [
+      "Bishkek",
+      "Бишкек"
+     ],
+     "ca:Ashgabat": [
+      "Ashxobod",
+      "Ашхабад"
+     ],
+     "ca:Nur-Sultan": [
+      "Ostona",
+      "Астана"
+     ],
+     "ca:Almaty": [
+      "Almati",
+      "Алма-Ата"
+     ],
+     "ca:Kandahar": [
+      "Qandahor",
+      "Кандагар"
+     ],
+     "ca:Herat": [
+      "Hirot",
+      "Герат"
+     ],
+     "ca:Shymkent": [
+      "Chimkent",
+      "Шымкент"
+     ],
+     "ca:Mazar-i-Sharif": [
+      "Mozori sharif",
+      "Мазари-Шариф"
+     ],
+     "ca:Qaraghandy": [
+      "Qaragʻandi",
+      "Караганда"
+     ],
+     "ca:Khujand": [
+      "Xoʻjand",
+      "Худжанд"
+     ],
+     "ca:Osh": [
+      "Oʻsh",
+      "Ош"
+     ],
+     "ca:Taraz": [
+      "Taraz",
+      "Тараз"
+     ],
+     "ca:Pavlodar": [
+      "Pavlodar",
+      "Павлодар"
+     ],
+     "ca:Semey": [
+      "Semey",
+      "Семей"
+     ],
+     "ca:Qyzylorda": [
+      "Qiziloʻrda",
+      "Кызылорда"
+     ],
+     "ca:Aqtobe": [
+      "Aqtoʻbe",
+      "Актобе"
+     ],
+     "ca:Oostanay": [
+      "Qoʻstanoy",
+      "Костанай"
+     ],
+     "ca:Türkmenabat": [
+      "Turkmanobod",
+      "Туркменабад"
+     ],
+     "ca:Oral": [
+      "Oʻral",
+      "Уральск"
+     ],
+     "ca:Atyrau": [
+      "Atirau",
+      "Атырау"
+     ],
+     "ca:Mary": [
+      "Mari",
+      "Мары"
+     ],
+     "ca:Mangyshlak": [
+      "Aqtov",
+      "Актау"
+     ],
+     "ca:Balkanabat": [
+      "Bolqonobod",
+      "Балканабад"
+     ]
+    },
+    "cities": {
+     "wet": [
+      [
+       "Singapore",
+       96.46380360642749
+      ],
+      [
+       "Jakarta",
+       78.64782373674527
+      ],
+      [
+       "Colombo",
+       57.9834791392324
+      ]
+     ]
+    },
+    "uzc": {
+     "n": 14,
+     "max": 21.05525840959013,
+     "where": "ca:to",
+     "wet": 12
+    },
+    "regions": {
+     "ac": {
+      "sum": 4.9065590063403555
+     },
+     "ae": {
+      "sum": 2.8321442638915273
+     },
+     "aso": {
+      "sum": 6.891246372766698
+     },
+     "am": {
+      "sum": 16.981584539748226
+     },
+     "asb": {
+      "sum": 0.6733769570348171
+     }
+    }
+   },
+   "caption": "🌧 <b>Eng ko‘p yog‘ingarchilik Yaqin Sharqda kutilmoqda</b>\n2–9-yanvar | 7 kunlik prognoz\n\nSibirda hafta davomida deyarli yog‘ingarchilik bo‘lmaydi.\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Singapur — <b>96 mm</b>, Jakarta — <b>79 mm</b>, Kolombo — <b>58 mm</b>.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> eng ko‘p yog‘in — Nurafshon, <b>21 mm</b>; 1 mm dan ortiq yog‘in 12 ta markazda.\n\n<b>Hududlar bo‘yicha:</b>\n• Yaqin Sharq — 17 mm\n• Janubiy Osiyo — 6,9 mm\n• Markaziy Osiyo — 4,9 mm\n• Sharqiy Osiyo — 2,8 mm\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n🌧 <b>Больше всего осадков ожидается на Ближнем Востоке</b>\n2–9 января | прогноз на 7 дней\n\nВ Сибири осадков почти не будет.\n\n<blockquote>Больше всего осадков за неделю: Сингапур — <b>96 мм</b>, Джакарта — <b>79 мм</b>, Коломбо — <b>58 мм</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> больше всего осадков — Нурафшан, <b>21 мм</b>; больше 1 мм — в 12 центрах из 14.\n\n<b>По регионам:</b>\n• Ближний Восток — 17 мм\n• Южная Азия — 6,9 мм\n• Центральная Азия — 4,9 мм\n• Восточная Азия — 2,8 мм\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Eng ko‘p yog‘ingarchilik Yaqin Sharqda kutilmoqda</b>\n2–9-yanvar | 7 kunlik prognoz\n\nSibirda hafta davomida deyarli yog‘ingarchilik bo‘lmaydi.\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Singapur — <b>96 mm</b>, Jakarta — <b>79 mm</b>, Kolombo — <b>58 mm</b>.</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> eng ko‘p yog‘in — Nurafshon, <b>21 mm</b>; 1 mm dan ortiq yog‘in 12 ta markazda.\n\n<b>Hududlar bo‘yicha:</b>\n• Yaqin Sharq — 17 mm\n• Janubiy Osiyo — 6,9 mm\n• Markaziy Osiyo — 4,9 mm\n• Sharqiy Osiyo — 2,8 mm\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Больше всего осадков ожидается на Ближнем Востоке</b>\n2–9 января | прогноз на 7 дней\n\nВ Сибири осадков почти не будет.\n\n<blockquote>Больше всего осадков за неделю: Сингапур — <b>96 мм</b>, Джакарта — <b>79 мм</b>, Коломбо — <b>58 мм</b>.</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> больше всего осадков — Нурафшан, <b>21 мм</b>; больше 1 мм — в 12 центрах из 14.\n\n<b>По регионам:</b>\n• Ближний Восток — 17 мм\n• Южная Азия — 6,9 мм\n• Центральная Азия — 4,9 мм\n• Восточная Азия — 2,8 мм\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "7d",
+   "steps": 56,
+   "interpolated": 5,
+   "want": 56,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T09:00Z",
+   "last": "2027-01-09T06:00Z",
+   "hours": 168,
+   "seconds": 30.9,
+   "frames": 926,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 11.8
+   }
+  },
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T09:00Z",
+    "cities": {
+     "clear": "Beijing",
+     "dull": "ca:Qyzylorda"
+    },
+    "names": {
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "ca:Qyzylorda": [
+      "Qizilo‘rda",
+      "Кызылорда"
+     ]
+    },
+    "days": {
+     "2027-01-02": 44,
+     "2027-01-03": 45,
+     "2027-01-04": 45,
+     "2027-01-05": 47,
+     "2027-01-06": 45,
+     "2027-01-07": 44,
+     "2027-01-08": 46,
+     "2027-01-09": 53
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "7d",
+    "terr": "asia",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p25",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T09:00Z",
+    "n": 57,
+    "names": {
+     "Tokyo": [
+      "Tokio",
+      "Токио"
+     ],
+     "Dhaka": [
+      "Dakka",
+      "Дакка"
+     ],
+     "Beijing": [
+      "Pekin",
+      "Пекин"
+     ],
+     "Manila": [
+      "Manila",
+      "Манила"
+     ],
+     "Seoul": [
+      "Seul",
+      "Сеул"
+     ],
+     "Jakarta": [
+      "Jakarta",
+      "Джакарта"
+     ],
+     "Tehran": [
+      "Tehron",
+      "Тегеран"
+     ],
+     "Bangkok": [
+      "Bangkok",
+      "Бангкок"
+     ],
+     "Singapore": [
+      "Singapur",
+      "Сингапур"
+     ],
+     "Baghdad": [
+      "Bagʻdod",
+      "Багдад"
+     ],
+     "Riyadh": [
+      "Ar-Riyod",
+      "Эр-Рияд"
+     ],
+     "Hanoi": [
+      "Xanoy",
+      "Ханой"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Tashkent": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "Kathmandu": [
+      "Katmandu",
+      "Катманду"
+     ],
+     "Ulaanbaatar": [
+      "Ulan-Bator",
+      "Улан-Батор"
+     ],
+     "Muscat": [
+      "Maskat",
+      "Маскат"
+     ],
+     "Nur-Sultan": [
+      "Ostona",
+      "Астана"
+     ],
+     "Colombo": [
+      "Kolombo",
+      "Коломбо"
+     ],
+     "Mumbai": [
+      "Mumbay",
+      "Мумбаи"
+     ],
+     "Delhi": [
+      "Dehli",
+      "Дели"
+     ],
+     "Shanghai": [
+      "Shanxay",
+      "Шанхай"
+     ],
+     "Kolkata": [
+      "Kalkutta",
+      "Калькутта"
+     ],
+     "Karachi": [
+      "Karochi",
+      "Карачи"
+     ],
+     "Guangzhou": [
+      "Guanchjou",
+      "Гуанчжоу"
+     ],
+     "Chengdu": [
+      "Chendu",
+      "Чэнду"
+     ],
+     "Almaty": [
+      "Almati",
+      "Алма-Ата"
+     ],
+     "ca:tc": [
+      "Toshkent",
+      "Ташкент"
+     ],
+     "ca:to": [
+      "Nurafshon",
+      "Нурафшан"
+     ],
+     "ca:si": [
+      "Guliston",
+      "Гулистан"
+     ],
+     "ca:ji": [
+      "Jizzax",
+      "Джизак"
+     ],
+     "ca:sa": [
+      "Samarqand",
+      "Самарканд"
+     ],
+     "ca:fe": [
+      "Farg‘ona",
+      "Фергана"
+     ],
+     "ca:na": [
+      "Namangan",
+      "Наманган"
+     ],
+     "ca:an": [
+      "Andijon",
+      "Андижан"
+     ],
+     "ca:qa": [
+      "Qarshi",
+      "Карши"
+     ],
+     "ca:su": [
+      "Termiz",
+      "Термез"
+     ],
+     "ca:bu": [
+      "Buxoro",
+      "Бухара"
+     ],
+     "ca:nv": [
+      "Navoiy",
+      "Навои"
+     ],
+     "ca:xo": [
+      "Urganch",
+      "Ургенч"
+     ],
+     "ca:qq": [
+      "Nukus",
+      "Нукус"
+     ],
+     "ca:Kabul": [
+      "Qobul",
+      "Кабул"
+     ],
+     "ca:Dushanbe": [
+      "Dushanbe",
+      "Душанбе"
+     ],
+     "ca:Bishkek": [
+      "Bishkek",
+      "Бишкек"
+     ],
+     "ca:Ashgabat": [
+      "Ashxobod",
+      "Ашхабад"
+     ],
+     "ca:Nur-Sultan": [
+      "Ostona",
+      "Астана"
+     ],
+     "ca:Almaty": [
+      "Almati",
+      "Алма-Ата"
+     ],
+     "ca:Kandahar": [
+      "Qandahor",
+      "Кандагар"
+     ],
+     "ca:Herat": [
+      "Hirot",
+      "Герат"
+     ],
+     "ca:Shymkent": [
+      "Chimkent",
+      "Шымкент"
+     ],
+     "ca:Mazar-i-Sharif": [
+      "Mozori sharif",
+      "Мазари-Шариф"
+     ],
+     "ca:Qaraghandy": [
+      "Qaragʻandi",
+      "Караганда"
+     ],
+     "ca:Khujand": [
+      "Xoʻjand",
+      "Худжанд"
+     ],
+     "ca:Osh": [
+      "Oʻsh",
+      "Ош"
+     ],
+     "ca:Taraz": [
+      "Taraz",
+      "Тараз"
+     ],
+     "ca:Pavlodar": [
+      "Pavlodar",
+      "Павлодар"
+     ],
+     "ca:Semey": [
+      "Semey",
+      "Семей"
+     ],
+     "ca:Qyzylorda": [
+      "Qiziloʻrda",
+      "Кызылорда"
+     ],
+     "ca:Aqtobe": [
+      "Aqtoʻbe",
+      "Актобе"
+     ],
+     "ca:Oostanay": [
+      "Qoʻstanoy",
+      "Костанай"
+     ],
+     "ca:Türkmenabat": [
+      "Turkmanobod",
+      "Туркменабад"
+     ],
+     "ca:Oral": [
+      "Oʻral",
+      "Уральск"
+     ],
+     "ca:Atyrau": [
+      "Atirau",
+      "Атырау"
+     ],
+     "ca:Mary": [
+      "Mari",
+      "Мары"
+     ],
+     "ca:Mangyshlak": [
+      "Aqtov",
+      "Актау"
+     ],
+     "ca:Balkanabat": [
+      "Bolqonobod",
+      "Балканабад"
+     ]
+    },
+    "cities": {
+     "clear": [
+      "Beijing",
+      6.252389622650083
+     ],
+     "dull": [
+      "Hanoi",
+      89.11800102106605
+     ]
+    },
+    "uzc": {
+     "n": 14,
+     "mean": 80.37160657387227
+    },
+    "regions": {
+     "ac": {
+      "first": 66.43888635280479,
+      "last": 65.06861840715534,
+      "min": 57.61782647524164,
+      "max": 80.83587520251547,
+      "mean": 68.72063877417189
+     },
+     "ae": {
+      "first": 37.85446780321142,
+      "last": 48.11960497267785,
+      "min": 18.77785573882422,
+      "max": 54.29114144188745,
+      "mean": 38.280667718101874
+     },
+     "aso": {
+      "first": 40.579490956594555,
+      "last": 29.538427753992174,
+      "min": 18.718448652274166,
+      "max": 47.729942315063916,
+      "mean": 33.557044267356694
+     },
+     "am": {
+      "first": 24.088148035384922,
+      "last": 51.614127368388054,
+      "min": 16.0467248387718,
+      "max": 55.6750503261872,
+      "mean": 35.54130667595064
+     },
+     "asb": {
+      "first": 37.48101289256391,
+      "last": 54.41740530617082,
+      "min": 17.460631280307755,
+      "max": 77.0869534645539,
+      "mean": 53.34975516553857
+     }
+    }
+   },
+   "caption": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n2–9-yanvar | 7 kunlik prognoz\n\n<blockquote>Eng ochiq havo — Pekin (o‘rtacha <b>6%</b>), eng bulutli — Xanoy (<b>89%</b>).</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida asosan bulutli (o‘rtacha 80 %).\n\n<b>Hududlar bo‘yicha:</b>\n• Janubiy Osiyo — 34%\n• Yaqin Sharq — 36%\n• Sharqiy Osiyo — 38%\n• Sibir — 53%\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n☁️ <b>Во многих регионах переменная облачность</b>\n2–9 января | прогноз на 7 дней\n\n<blockquote>Яснее всего — Пекин (в среднем <b>6%</b>), облачнее всего — Ханой (<b>89%</b>).</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в течение недели преимущественно облачно (в среднем 80 %).\n\n<b>По регионам:</b>\n• Южная Азия — 34%\n• Ближний Восток — 36%\n• Восточная Азия — 38%\n• Сибирь — 53%\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Ko‘p hududlarda o‘zgaruvchan bulutlilik</b>\n2–9-yanvar | 7 kunlik prognoz\n\n<blockquote>Eng ochiq havo — Pekin (o‘rtacha <b>6%</b>), eng bulutli — Xanoy (<b>89%</b>).</blockquote>\n\n🇺🇿 <b>O‘zbekistonda:</b> hafta davomida asosan bulutli (o‘rtacha 80 %).\n\n<b>Hududlar bo‘yicha:</b>\n• Janubiy Osiyo — 34%\n• Yaqin Sharq — 36%\n• Sharqiy Osiyo — 38%\n• Sibir — 53%\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Во многих регионах переменная облачность</b>\n2–9 января | прогноз на 7 дней\n\n<blockquote>Яснее всего — Пекин (в среднем <b>6%</b>), облачнее всего — Ханой (<b>89%</b>).</blockquote>\n\n🇺🇿 <b>В Узбекистане:</b> в течение недели преимущественно облачно (в среднем 80 %).\n\n<b>По регионам:</b>\n• Южная Азия — 34%\n• Ближний Восток — 36%\n• Восточная Азия — 38%\n• Сибирь — 53%\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 57,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T09:00Z",
+   "last": "2027-01-09T09:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 11.9
+   }
+  },
+  {
+   "sum": {
+    "kind": "wind",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T09:00Z",
+    "names": {},
+    "days": {
+     "2027-01-02": 3,
+     "2027-01-03": 3,
+     "2027-01-04": 3,
+     "2027-01-05": 3,
+     "2027-01-06": 3,
+     "2027-01-07": 3,
+     "2027-01-08": 3,
+     "2027-01-09": 3
+    },
+    "peak": [
+     "2027-01-02T09:00Z",
+     3
+    ]
+   },
+   "facts": {
+    "kind": "wind",
+    "per": "7d",
+    "terr": "asia"
+   },
+   "caption": "💨 <b>Osiyo · Yer sathidagi shamol · 7 kunlik prognoz</b>\nShanba, 2-yanvar 14:00 — Shanba, 9-yanvar 14:00\n\n<blockquote>Eng kuchli shamol: Aqtov — 11 m/s (Juma, 8-yanvar, 02:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Aqtov: 11 / 7 m/s\n• Bagʻdod: 8 / 2 m/s\n• Atirau: 8 / 5 m/s\n• Bolqonobod: 8 / 4 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 2 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot\n\n💨 <b>Азия · Приземный ветер · Прогноз на 7 дней</b>\nСуббота, 2 января 14:00 — Суббота, 9 января 14:00\n\n<blockquote>Самый сильный ветер: Актау — 11 м/с (Пятница, 8 января, 02:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Актау: 11 / 7 м/с\n• Багдад: 8 / 2 м/с\n• Атырау: 8 / 5 м/с\n• Балканабад: 8 / 4 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 2 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "💨 <b>Osiyo · Yer sathidagi shamol · 7 kunlik prognoz</b>\nShanba, 2-yanvar 14:00 — Shanba, 9-yanvar 14:00\n\n<blockquote>Eng kuchli shamol: Aqtov — 11 m/s (Juma, 8-yanvar, 02:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Aqtov: 11 / 7 m/s\n• Bagʻdod: 8 / 2 m/s\n• Atirau: 8 / 5 m/s\n• Bolqonobod: 8 / 4 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 2 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "💨 <b>Азия · Приземный ветер · Прогноз на 7 дней</b>\nСуббота, 2 января 14:00 — Суббота, 9 января 14:00\n\n<blockquote>Самый сильный ветер: Актау — 11 м/с (Пятница, 8 января, 02:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Актау: 11 / 7 м/с\n• Багдад: 8 / 2 м/с\n• Атырау: 8 / 5 м/с\n• Балканабад: 8 / 4 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 2 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "wind",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 57,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T09:00Z",
+   "last": "2027-01-09T09:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 16.2
+   }
+  }
+ ],
+ "report": [
+  "asia temp 7d: ✓",
+  "asia precip 7d: ✓",
+  "asia cloud 7d: ✓",
+  "asia wind 7d: ✓"
+ ]
+}

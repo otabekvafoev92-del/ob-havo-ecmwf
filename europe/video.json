@@ -1,0 +1,960 @@
+{
+ "run": "2027-01-02T00:00Z",
+ "res": "0p25",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2027-01-02T08:30Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T09:00Z",
+    "cities": {
+     "hot": [
+      "Athens",
+      16.1
+     ],
+     "cold": [
+      "Kazan",
+      -18.3
+     ]
+    },
+    "names": {
+     "Athens": [
+      "Afina",
+      "Афины"
+     ],
+     "Kazan": [
+      "Qozon",
+      "Казань"
+     ]
+    },
+    "days": {
+     "2027-01-02": [
+      2.0,
+      3.6
+     ],
+     "2027-01-03": [
+      1.0,
+      3.0
+     ],
+     "2027-01-04": [
+      0.3,
+      2.3
+     ],
+     "2027-01-05": [
+      -1.0,
+      1.3
+     ],
+     "2027-01-06": [
+      -0.3,
+      2.3
+     ],
+     "2027-01-07": [
+      0.5,
+      3.2
+     ],
+     "2027-01-08": [
+      0.6,
+      2.8
+     ],
+     "2027-01-09": [
+      -0.4,
+      1.1
+     ]
+    },
+    "change": {
+     "day": "2027-01-09",
+     "dmax": -1.7
+    },
+    "frost_first": null
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "7d",
+    "terr": "europe",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p25",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T09:00Z",
+    "n": 57,
+    "names": {
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Paris": [
+      "Parij",
+      "Париж"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Berlin": [
+      "Berlin",
+      "Берлин"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Athens": [
+      "Afina",
+      "Афины"
+     ],
+     "Lisbon": [
+      "Lissabon",
+      "Лиссабон"
+     ],
+     "Kyiv": [
+      "Kiyev",
+      "Киев"
+     ],
+     "Vienna": [
+      "Vena",
+      "Вена"
+     ],
+     "Baku": [
+      "Boku",
+      "Баку"
+     ],
+     "Bucharest": [
+      "Buharest",
+      "Бухарест"
+     ],
+     "Minsk": [
+      "Minsk",
+      "Минск"
+     ],
+     "Brussels": [
+      "Bryussel",
+      "Брюссель"
+     ],
+     "Warsaw": [
+      "Varshava",
+      "Варшава"
+     ],
+     "Budapest": [
+      "Budapesht",
+      "Будапешт"
+     ],
+     "Stockholm": [
+      "Stokgolm",
+      "Стокгольм"
+     ],
+     "Sofia": [
+      "Sofiya",
+      "София"
+     ],
+     "Prague": [
+      "Praga",
+      "Прага"
+     ],
+     "Helsinki": [
+      "Helsinki",
+      "Хельсинки"
+     ],
+     "Yerevan": [
+      "Yerevan",
+      "Ереван"
+     ],
+     "Tbilisi": [
+      "Tbilisi",
+      "Тбилиси"
+     ],
+     "Belgrade": [
+      "Belgrad",
+      "Белград"
+     ],
+     "København": [
+      "Kopengagen",
+      "Копенгаген"
+     ],
+     "Dublin": [
+      "Dublin",
+      "Дублин"
+     ],
+     "Amsterdam": [
+      "Amsterdam",
+      "Амстердам"
+     ],
+     "Oslo": [
+      "Oslo",
+      "Осло"
+     ],
+     "Riga": [
+      "Riga",
+      "Рига"
+     ],
+     "Zagreb": [
+      "Zagreb",
+      "Загреб"
+     ],
+     "Chișinău": [
+      "Kishinyov",
+      "Кишинёв"
+     ],
+     "Vilnius": [
+      "Vilnyus",
+      "Вильнюс"
+     ],
+     "Tallinn": [
+      "Tallinn",
+      "Таллин"
+     ],
+     "Bern": [
+      "Bern",
+      "Берн"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ],
+     "St.  Petersburg": [
+      "Sankt-Peterburg",
+      "Санкт-Петербург"
+     ],
+     "Kazan": [
+      "Qozon",
+      "Казань"
+     ]
+    },
+    "cities": {
+     "hot": [
+      "Athens",
+      16.094245091241458
+     ],
+     "cold": [
+      "Kazan",
+      -18.290995596033955
+     ]
+    },
+    "regions": {
+     "en": {
+      "first": -2.8993185836038795,
+      "last": -3.4177882283508905,
+      "min": -5.931107817143203,
+      "max": -1.6570288337373567,
+      "mean": -3.5284052665815167
+     },
+     "ew": {
+      "first": 1.7631158951022545,
+      "last": 3.5521002906802552,
+      "min": -0.7200945677354212,
+      "max": 8.389710001506751,
+      "mean": 3.676053228289938
+     },
+     "ec": {
+      "first": 1.938208169107423,
+      "last": 1.3104869226090299,
+      "min": -2.309952847703952,
+      "max": 4.212436565878188,
+      "mean": 0.5885518390749421
+     },
+     "es": {
+      "first": 7.628508850465767,
+      "last": 7.109154358326423,
+      "min": 0.7836059597870201,
+      "max": 10.761112452535558,
+      "mean": 5.406253841298222
+     },
+     "ee": {
+      "first": 2.5447652244736627,
+      "last": -0.5585411372232737,
+      "min": -1.7575997869798254,
+      "max": 6.024064438857977,
+      "mean": 1.232556264234588
+     }
+    }
+   },
+   "caption": "🌡 <b>Sharqiy Yevropada havo soviydi</b>\n2–9-yanvar | 7 kunlik prognoz\n\nO‘rtacha eng sovuq hudud — Shimoliy Yevropa (−4°C), eng issiq hudud — Janubiy Yevropa (+5°C).\n\n<blockquote>Eng issiq joy — Afina: <b>+16°C</b> gacha; eng sovuq joy — Qozon: <b>−18°C</b> gacha.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Sharqiy Yevropa — −2…+6°C (sovish)\n• G‘arbiy Yevropa — −1…+8°C\n• Markaziy Yevropa — −2…+4°C\n• Janubiy Yevropa — +1…+11°C\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n🌡 <b>На востоке Европы похолодает</b>\n2–9 января | прогноз на 7 дней\n\nХолоднее всего в среднем — Северная Европа (−4°C), теплее всего — Южная Европа (+5°C).\n\n<blockquote>Самое тёплое место — Афины: до <b>+16°C</b>; самое холодное — Казань: до <b>−18°C</b>.</blockquote>\n\n<b>По регионам:</b>\n• Восточная Европа — −2…+6°C (похолодание)\n• Западная Европа — −1…+8°C\n• Центральная Европа — −2…+4°C\n• Южная Европа — +1…+11°C\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b>Sharqiy Yevropada havo soviydi</b>\n2–9-yanvar | 7 kunlik prognoz\n\nO‘rtacha eng sovuq hudud — Shimoliy Yevropa (−4°C), eng issiq hudud — Janubiy Yevropa (+5°C).\n\n<blockquote>Eng issiq joy — Afina: <b>+16°C</b> gacha; eng sovuq joy — Qozon: <b>−18°C</b> gacha.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Sharqiy Yevropa — −2…+6°C (sovish)\n• G‘arbiy Yevropa — −1…+8°C\n• Markaziy Yevropa — −2…+4°C\n• Janubiy Yevropa — +1…+11°C\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b>На востоке Европы похолодает</b>\n2–9 января | прогноз на 7 дней\n\nХолоднее всего в среднем — Северная Европа (−4°C), теплее всего — Южная Европа (+5°C).\n\n<blockquote>Самое тёплое место — Афины: до <b>+16°C</b>; самое холодное — Казань: до <b>−18°C</b>.</blockquote>\n\n<b>По регионам:</b>\n• Восточная Европа — −2…+6°C (похолодание)\n• Западная Европа — −1…+8°C\n• Центральная Европа — −2…+4°C\n• Южная Европа — +1…+11°C\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 57,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T09:00Z",
+   "last": "2027-01-09T09:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 12.5
+   }
+  },
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T06:00Z",
+    "cities": {
+     "wet": [
+      [
+       "Athens",
+       70.3
+      ],
+      [
+       "Bern",
+       70.2
+      ],
+      [
+       "Budapest",
+       45.4
+      ]
+     ]
+    },
+    "names": {
+     "Athens": [
+      "Afina",
+      "Афины"
+     ],
+     "Budapest": [
+      "Budapesht",
+      "Будапешт"
+     ],
+     "Bern": [
+      "Bern",
+      "Берн"
+     ]
+    },
+    "days": {
+     "2027-01-02": 2.5,
+     "2027-01-03": 3.9,
+     "2027-01-04": 3.6,
+     "2027-01-05": 2.6,
+     "2027-01-06": 2.7,
+     "2027-01-07": 2.5,
+     "2027-01-08": 6.1,
+     "2027-01-09": 2.6
+    },
+    "snow_share": 0.4,
+    "wettest": [
+     "2027-01-08",
+     6.1
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "7d",
+    "terr": "europe",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p25",
+    "first": "2027-01-02T06:00Z",
+    "last": "2027-01-09T06:00Z",
+    "n": 56,
+    "names": {
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Paris": [
+      "Parij",
+      "Париж"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Berlin": [
+      "Berlin",
+      "Берлин"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Athens": [
+      "Afina",
+      "Афины"
+     ],
+     "Lisbon": [
+      "Lissabon",
+      "Лиссабон"
+     ],
+     "Kyiv": [
+      "Kiyev",
+      "Киев"
+     ],
+     "Vienna": [
+      "Vena",
+      "Вена"
+     ],
+     "Baku": [
+      "Boku",
+      "Баку"
+     ],
+     "Bucharest": [
+      "Buharest",
+      "Бухарест"
+     ],
+     "Minsk": [
+      "Minsk",
+      "Минск"
+     ],
+     "Brussels": [
+      "Bryussel",
+      "Брюссель"
+     ],
+     "Warsaw": [
+      "Varshava",
+      "Варшава"
+     ],
+     "Budapest": [
+      "Budapesht",
+      "Будапешт"
+     ],
+     "Stockholm": [
+      "Stokgolm",
+      "Стокгольм"
+     ],
+     "Sofia": [
+      "Sofiya",
+      "София"
+     ],
+     "Prague": [
+      "Praga",
+      "Прага"
+     ],
+     "Helsinki": [
+      "Helsinki",
+      "Хельсинки"
+     ],
+     "Yerevan": [
+      "Yerevan",
+      "Ереван"
+     ],
+     "Tbilisi": [
+      "Tbilisi",
+      "Тбилиси"
+     ],
+     "Belgrade": [
+      "Belgrad",
+      "Белград"
+     ],
+     "København": [
+      "Kopengagen",
+      "Копенгаген"
+     ],
+     "Dublin": [
+      "Dublin",
+      "Дублин"
+     ],
+     "Amsterdam": [
+      "Amsterdam",
+      "Амстердам"
+     ],
+     "Oslo": [
+      "Oslo",
+      "Осло"
+     ],
+     "Riga": [
+      "Riga",
+      "Рига"
+     ],
+     "Zagreb": [
+      "Zagreb",
+      "Загреб"
+     ],
+     "Chișinău": [
+      "Kishinyov",
+      "Кишинёв"
+     ],
+     "Vilnius": [
+      "Vilnyus",
+      "Вильнюс"
+     ],
+     "Tallinn": [
+      "Tallinn",
+      "Таллин"
+     ],
+     "Bern": [
+      "Bern",
+      "Берн"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ],
+     "St.  Petersburg": [
+      "Sankt-Peterburg",
+      "Санкт-Петербург"
+     ],
+     "Kazan": [
+      "Qozon",
+      "Казань"
+     ]
+    },
+    "cities": {
+     "wet": [
+      [
+       "Athens",
+       70.31488051984539
+      ],
+      [
+       "Bern",
+       70.24016945090963
+      ],
+      [
+       "Budapest",
+       45.394557997033736
+      ]
+     ]
+    },
+    "regions": {
+     "en": {
+      "sum": 16.854316128344195
+     },
+     "ew": {
+      "sum": 33.46862313176824
+     },
+     "ec": {
+      "sum": 41.378268950408014
+     },
+     "es": {
+      "sum": 30.301321753945892
+     },
+     "ee": {
+      "sum": 19.874955508563914
+     }
+    }
+   },
+   "caption": "🌧 <b>Eng ko‘p yog‘ingarchilik Markaziy Yevropada kutilmoqda</b>\n2–9-yanvar | 7 kunlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Afina — <b>70 mm</b>, Bern — <b>70 mm</b>, Budapesht — <b>45 mm</b>.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Markaziy Yevropa — 41 mm\n• G‘arbiy Yevropa — 33 mm\n• Janubiy Yevropa — 30 mm\n• Sharqiy Yevropa — 20 mm\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n🌧 <b>Больше всего осадков ожидается в Центральной Европе</b>\n2–9 января | прогноз на 7 дней\n\n<blockquote>Больше всего осадков за неделю: Афины — <b>70 мм</b>, Берн — <b>70 мм</b>, Будапешт — <b>45 мм</b>.</blockquote>\n\n<b>По регионам:</b>\n• Центральная Европа — 41 мм\n• Западная Европа — 33 мм\n• Южная Европа — 30 мм\n• Восточная Европа — 20 мм\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Eng ko‘p yog‘ingarchilik Markaziy Yevropada kutilmoqda</b>\n2–9-yanvar | 7 kunlik prognoz\n\n<blockquote>Hafta davomida eng ko‘p yog‘in: Afina — <b>70 mm</b>, Bern — <b>70 mm</b>, Budapesht — <b>45 mm</b>.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Markaziy Yevropa — 41 mm\n• G‘arbiy Yevropa — 33 mm\n• Janubiy Yevropa — 30 mm\n• Sharqiy Yevropa — 20 mm\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Больше всего осадков ожидается в Центральной Европе</b>\n2–9 января | прогноз на 7 дней\n\n<blockquote>Больше всего осадков за неделю: Афины — <b>70 мм</b>, Берн — <b>70 мм</b>, Будапешт — <b>45 мм</b>.</blockquote>\n\n<b>По регионам:</b>\n• Центральная Европа — 41 мм\n• Западная Европа — 33 мм\n• Южная Европа — 30 мм\n• Восточная Европа — 20 мм\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "7d",
+   "steps": 56,
+   "interpolated": 5,
+   "want": 56,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T09:00Z",
+   "last": "2027-01-09T06:00Z",
+   "hours": 168,
+   "seconds": 30.9,
+   "frames": 926,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 10.1
+   }
+  },
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T09:00Z",
+    "cities": {
+     "clear": "Rome",
+     "dull": "Vilnius"
+    },
+    "names": {
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Vilnius": [
+      "Vilnyus",
+      "Вильнюс"
+     ]
+    },
+    "days": {
+     "2027-01-02": 84,
+     "2027-01-03": 85,
+     "2027-01-04": 79,
+     "2027-01-05": 79,
+     "2027-01-06": 83,
+     "2027-01-07": 87,
+     "2027-01-08": 83,
+     "2027-01-09": 76
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "7d",
+    "terr": "europe",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p25",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T09:00Z",
+    "n": 57,
+    "names": {
+     "Moscow": [
+      "Moskva",
+      "Москва"
+     ],
+     "Paris": [
+      "Parij",
+      "Париж"
+     ],
+     "London": [
+      "London",
+      "Лондон"
+     ],
+     "Madrid": [
+      "Madrid",
+      "Мадрид"
+     ],
+     "Ankara": [
+      "Anqara",
+      "Анкара"
+     ],
+     "Berlin": [
+      "Berlin",
+      "Берлин"
+     ],
+     "Rome": [
+      "Rim",
+      "Рим"
+     ],
+     "Athens": [
+      "Afina",
+      "Афины"
+     ],
+     "Lisbon": [
+      "Lissabon",
+      "Лиссабон"
+     ],
+     "Kyiv": [
+      "Kiyev",
+      "Киев"
+     ],
+     "Vienna": [
+      "Vena",
+      "Вена"
+     ],
+     "Baku": [
+      "Boku",
+      "Баку"
+     ],
+     "Bucharest": [
+      "Buharest",
+      "Бухарест"
+     ],
+     "Minsk": [
+      "Minsk",
+      "Минск"
+     ],
+     "Brussels": [
+      "Bryussel",
+      "Брюссель"
+     ],
+     "Warsaw": [
+      "Varshava",
+      "Варшава"
+     ],
+     "Budapest": [
+      "Budapesht",
+      "Будапешт"
+     ],
+     "Stockholm": [
+      "Stokgolm",
+      "Стокгольм"
+     ],
+     "Sofia": [
+      "Sofiya",
+      "София"
+     ],
+     "Prague": [
+      "Praga",
+      "Прага"
+     ],
+     "Helsinki": [
+      "Helsinki",
+      "Хельсинки"
+     ],
+     "Yerevan": [
+      "Yerevan",
+      "Ереван"
+     ],
+     "Tbilisi": [
+      "Tbilisi",
+      "Тбилиси"
+     ],
+     "Belgrade": [
+      "Belgrad",
+      "Белград"
+     ],
+     "København": [
+      "Kopengagen",
+      "Копенгаген"
+     ],
+     "Dublin": [
+      "Dublin",
+      "Дублин"
+     ],
+     "Amsterdam": [
+      "Amsterdam",
+      "Амстердам"
+     ],
+     "Oslo": [
+      "Oslo",
+      "Осло"
+     ],
+     "Riga": [
+      "Riga",
+      "Рига"
+     ],
+     "Zagreb": [
+      "Zagreb",
+      "Загреб"
+     ],
+     "Chișinău": [
+      "Kishinyov",
+      "Кишинёв"
+     ],
+     "Vilnius": [
+      "Vilnyus",
+      "Вильнюс"
+     ],
+     "Tallinn": [
+      "Tallinn",
+      "Таллин"
+     ],
+     "Bern": [
+      "Bern",
+      "Берн"
+     ],
+     "Reykjavík": [
+      "Reykyavik",
+      "Рейкьявик"
+     ],
+     "Istanbul": [
+      "Istanbul",
+      "Стамбул"
+     ],
+     "St.  Petersburg": [
+      "Sankt-Peterburg",
+      "Санкт-Петербург"
+     ],
+     "Kazan": [
+      "Qozon",
+      "Казань"
+     ]
+    },
+    "cities": {
+     "clear": [
+      "Rome",
+      37.899946335921484
+     ],
+     "dull": [
+      "Vilnius",
+      99.7657515683199
+     ]
+    },
+    "regions": {
+     "en": {
+      "first": 95.99394012390003,
+      "last": 86.93556407334358,
+      "min": 70.13307756162055,
+      "max": 98.10745726886535,
+      "mean": 90.467057850475
+     },
+     "ew": {
+      "first": 56.90735119248029,
+      "last": 51.68454837108321,
+      "min": 41.79671194104973,
+      "max": 89.77494085060093,
+      "mean": 71.74390414338876
+     },
+     "ec": {
+      "first": 91.45726903041873,
+      "last": 81.04466996985673,
+      "min": 70.66173220422013,
+      "max": 98.49889726465581,
+      "mean": 86.6398080370521
+     },
+     "es": {
+      "first": 76.36077159911736,
+      "last": 56.20542045504709,
+      "min": 36.879479536060245,
+      "max": 87.35596290567959,
+      "mean": 59.056554305929325
+     },
+     "ee": {
+      "first": 90.27167730717159,
+      "last": 96.18286579645694,
+      "min": 82.68950602661573,
+      "max": 99.89509765431312,
+      "mean": 93.48583034516896
+     }
+    }
+   },
+   "caption": "☁️ <b>Bulutli havo ustunlik qiladi</b>\n2–9-yanvar | 7 kunlik prognoz\n\n<blockquote>Eng ochiq havo — Rim (o‘rtacha <b>38%</b>), eng bulutli — Vilnyus (<b>100%</b>).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Janubiy Yevropa — 59%\n• G‘arbiy Yevropa — 72%\n• Markaziy Yevropa — 87%\n• Shimoliy Yevropa — 90%\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n☁️ <b>Будет преобладать облачность</b>\n2–9 января | прогноз на 7 дней\n\n<blockquote>Яснее всего — Рим (в среднем <b>38%</b>), облачнее всего — Вильнюс (<b>100%</b>).</blockquote>\n\n<b>По регионам:</b>\n• Южная Европа — 59%\n• Западная Европа — 72%\n• Центральная Европа — 87%\n• Северная Европа — 90%\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Bulutli havo ustunlik qiladi</b>\n2–9-yanvar | 7 kunlik prognoz\n\n<blockquote>Eng ochiq havo — Rim (o‘rtacha <b>38%</b>), eng bulutli — Vilnyus (<b>100%</b>).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Janubiy Yevropa — 59%\n• G‘arbiy Yevropa — 72%\n• Markaziy Yevropa — 87%\n• Shimoliy Yevropa — 90%\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Будет преобладать облачность</b>\n2–9 января | прогноз на 7 дней\n\n<blockquote>Яснее всего — Рим (в среднем <b>38%</b>), облачнее всего — Вильнюс (<b>100%</b>).</blockquote>\n\n<b>По регионам:</b>\n• Южная Европа — 59%\n• Западная Европа — 72%\n• Центральная Европа — 87%\n• Северная Европа — 90%\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 57,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T09:00Z",
+   "last": "2027-01-09T09:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 10.1
+   }
+  },
+  {
+   "sum": {
+    "kind": "wind",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T09:00Z",
+    "names": {},
+    "days": {
+     "2027-01-02": 4,
+     "2027-01-03": 4,
+     "2027-01-04": 4,
+     "2027-01-05": 4,
+     "2027-01-06": 4,
+     "2027-01-07": 4,
+     "2027-01-08": 4,
+     "2027-01-09": 3
+    },
+    "peak": [
+     "2027-01-02T12:00Z",
+     4
+    ]
+   },
+   "facts": {
+    "kind": "wind",
+    "per": "7d",
+    "terr": "europe"
+   },
+   "caption": "💨 <b>Yevropa · Yer sathidagi shamol · 7 kunlik prognoz</b>\nShanba, 2-yanvar 14:00 — Shanba, 9-yanvar 14:00\n\n<blockquote>Eng kuchli shamol: Reykyavik — 11 m/s (Dushanba, 4-yanvar, 20:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Reykyavik: 11 / 5 m/s\n• Afina: 11 / 4 m/s\n• Vena: 10 / 5 m/s\n• Dublin: 10 / 6 m/s\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot\n\n💨 <b>Европа · Приземный ветер · Прогноз на 7 дней</b>\nСуббота, 2 января 14:00 — Суббота, 9 января 14:00\n\n<blockquote>Самый сильный ветер: Рейкьявик — 11 м/с (Понедельник, 4 января, 20:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Рейкьявик: 11 / 5 м/с\n• Афины: 11 / 4 м/с\n• Вена: 10 / 5 м/с\n• Дублин: 10 / 6 м/с\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "💨 <b>Yevropa · Yer sathidagi shamol · 7 kunlik prognoz</b>\nShanba, 2-yanvar 14:00 — Shanba, 9-yanvar 14:00\n\n<blockquote>Eng kuchli shamol: Reykyavik — 11 m/s (Dushanba, 4-yanvar, 20:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Reykyavik: 11 / 5 m/s\n• Afina: 11 / 4 m/s\n• Vena: 10 / 5 m/s\n• Dublin: 10 / 6 m/s\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "💨 <b>Европа · Приземный ветер · Прогноз на 7 дней</b>\nСуббота, 2 января 14:00 — Суббота, 9 января 14:00\n\n<blockquote>Самый сильный ветер: Рейкьявик — 11 м/с (Понедельник, 4 января, 20:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Рейкьявик: 11 / 5 м/с\n• Афины: 11 / 4 м/с\n• Вена: 10 / 5 м/с\n• Дублин: 10 / 6 м/с\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,25°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "wind",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 57,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T09:00Z",
+   "last": "2027-01-09T09:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p25",
+   "missing_steps": [],
+   "grid_deg": 0.25,
+   "mb": {
+    "uz": 17.0
+   }
+  }
+ ],
+ "report": [
+  "europe temp 7d: ✓",
+  "europe precip 7d: ✓",
+  "europe cloud 7d: ✓",
+  "europe wind 7d: ✓"
+ ]
+}
