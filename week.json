@@ -1,0 +1,255 @@
+{
+ "week": [
+  "2027-01-04",
+  "2027-01-10"
+ ],
+ "run": "2027-01-02T00Z",
+ "complete": true,
+ "missing": [],
+ "made": "2027-01-02T12:34Z",
+ "centres_t": {
+  "Andijon": 1.848631500389105,
+  "Namangan": 1.644087605323786,
+  "Farg‘ona": 2.105761213180543,
+  "Qoraqalpog‘iston": -2.4885010119209254,
+  "Xorazm": -0.6585873213291137,
+  "Navoiy": 3.8845898821640166,
+  "Surxondaryo": 6.022232710235581,
+  "Samarqand": 3.5615005656433136,
+  "Toshkent viloyati": 2.6301105022430393,
+  "Sirdaryo": 3.3736590721130257,
+  "Jizzax": 3.175664858497613,
+  "Buxoro": 3.4536070650100745,
+  "Qashqadaryo": 5.45015840003968,
+  "Toshkent shahri": 3.1679677024269064
+ },
+ "centres_p": {
+  "Andijon": 4.548277317565923,
+  "Namangan": 6.680042748474104,
+  "Farg‘ona": 3.4967679380493,
+  "Qoraqalpog‘iston": 9.79718359374996,
+  "Xorazm": 14.520117187500002,
+  "Navoiy": 9.666749867980856,
+  "Surxondaryo": 2.598226309570368,
+  "Samarqand": 28.947252167358307,
+  "Toshkent viloyati": 21.870116271972655,
+  "Sirdaryo": 6.394661102294939,
+  "Jizzax": 11.654744666259809,
+  "Buxoro": 2.620363275825519,
+  "Qashqadaryo": 15.428417968750079,
+  "Toshkent shahri": 12.489272207992485
+ },
+ "regions_t": {
+  "Andijon": 1.8140518980532634,
+  "Namangan": -0.3641839690884914,
+  "Farg‘ona": 1.8079843951064403,
+  "Qoraqalpog‘iston": -3.688389842022725,
+  "Xorazm": -0.2021192313404766,
+  "Navoiy": 0.2196544065276677,
+  "Surxondaryo": 2.60120510794918,
+  "Samarqand": 3.65018738235883,
+  "Toshkent viloyati": -1.3623023422276803,
+  "Sirdaryo": 3.5200140637196218,
+  "Jizzax": 2.43832255085659,
+  "Buxoro": 2.2497036541620195,
+  "Qashqadaryo": 3.12555631357337,
+  "Toshkent shahri": 3.1679677024269064
+ },
+ "regions_p": {
+  "Andijon": 4.501846765536832,
+  "Namangan": 11.933620590885038,
+  "Farg‘ona": 6.244544737038099,
+  "Qoraqalpog‘iston": 5.993177253944789,
+  "Xorazm": 11.613850182375717,
+  "Navoiy": 7.824971617403356,
+  "Surxondaryo": 19.97735201957153,
+  "Samarqand": 21.973042184576737,
+  "Toshkent viloyati": 23.79882585548153,
+  "Sirdaryo": 9.086736274797898,
+  "Jizzax": 11.067831085370472,
+  "Buxoro": 6.764064499175561,
+  "Qashqadaryo": 22.38410638425884,
+  "Toshkent shahri": 12.489272207992485
+ },
+ "regions_cloud": {
+  "Andijon": 78.78990812126334,
+  "Namangan": 81.19425961467306,
+  "Farg‘ona": 80.83348471607441,
+  "Qoraqalpog‘iston": 87.63094033671919,
+  "Xorazm": 85.28458332462702,
+  "Navoiy": 89.74067677194377,
+  "Surxondaryo": 71.48626786093747,
+  "Samarqand": 80.8475224553586,
+  "Toshkent viloyati": 84.61402530075692,
+  "Sirdaryo": 85.77958947825564,
+  "Jizzax": 86.2053619664308,
+  "Buxoro": 80.67714735299197,
+  "Qashqadaryo": 71.34740505161216,
+  "Toshkent shahri": 87.29691162597655
+ },
+ "sunny_days": {
+  "Andijon": 0,
+  "Namangan": 0,
+  "Farg‘ona": 0,
+  "Qoraqalpog‘iston": 0,
+  "Xorazm": 0,
+  "Navoiy": 0,
+  "Surxondaryo": 0,
+  "Samarqand": 1,
+  "Toshkent viloyati": 1,
+  "Sirdaryo": 0,
+  "Jizzax": 0,
+  "Buxoro": 0,
+  "Qashqadaryo": 1,
+  "Toshkent shahri": 1
+ },
+ "uz_daytime_cloud": [
+  82.54896672671399,
+  57.22582464152914,
+  97.51663078805475,
+  90.07605724374372,
+  88.2068701274108,
+  99.69252478062434,
+  79.01524532741335
+ ],
+ "normals": {
+  "Andijon": {
+   "t": 0.16761904761904758,
+   "p": 5.093333333333334,
+   "years": 30
+  },
+  "Namangan": {
+   "t": 0.35666666666666663,
+   "p": 4.636666666666667,
+   "years": 30
+  },
+  "Farg‘ona": {
+   "t": 1.2090476190476191,
+   "p": 3.7466666666666666,
+   "years": 30
+  },
+  "Qoraqalpog‘iston": {
+   "t": -3.1028571428571436,
+   "p": 2.7633333333333336,
+   "years": 30
+  },
+  "Xorazm": {
+   "t": -1.7357142857142855,
+   "p": 2.686666666666667,
+   "years": 30
+  },
+  "Navoiy": {
+   "t": 2.5752380952380958,
+   "p": 6.906666666666666,
+   "years": 30
+  },
+  "Surxondaryo": {
+   "t": 4.39,
+   "p": 6.236666666666667,
+   "years": 30
+  },
+  "Samarqand": {
+   "t": 0.6161904761904763,
+   "p": 11.886666666666665,
+   "years": 30
+  },
+  "Toshkent viloyati": {
+   "t": 0.4795238095238094,
+   "p": 9.29,
+   "years": 30
+  },
+  "Sirdaryo": {
+   "t": 2.1138095238095236,
+   "p": 7.27,
+   "years": 30
+  },
+  "Jizzax": {
+   "t": 1.5076190476190476,
+   "p": 10.633333333333331,
+   "years": 30
+  },
+  "Buxoro": {
+   "t": 2.3771428571428572,
+   "p": 4.776666666666667,
+   "years": 30
+  },
+  "Qashqadaryo": {
+   "t": 3.227142857142857,
+   "p": 8.213333333333333,
+   "years": 30
+  },
+  "Toshkent shahri": {
+   "t": -0.22857142857142845,
+   "p": 10.553333333333333,
+   "years": 30
+  }
+ },
+ "analysis": {
+  "zones": {
+   "north": -3.688389842022725,
+   "west": 1.0237922114107714,
+   "centre": 2.4570446008656774,
+   "east": 1.0127035368540878,
+   "south": 2.863380710761275
+  },
+  "cold": "Qoraqalpog‘iston",
+  "warm": "Samarqand",
+  "wet": [
+   "Toshkent viloyati",
+   "Qashqadaryo",
+   "Samarqand"
+  ],
+  "dry": [],
+  "mean_p": 12.546660118457778,
+  "dev": {
+   "t": 1.6584304000828216,
+   "p": 1.5915818708463563
+  },
+  "risks": [
+   [
+    "wet",
+    "Toshkent viloyati",
+    23.79882585548153
+   ]
+  ],
+  "kinds": {
+   "snow": 10.003238281249956,
+   "sleet": 41.74384970302502,
+   "rain": 98.31195637689507
+  }
+ },
+ "comment": {
+  "uz": {
+   "t": "Haftalik o‘rtacha harorat −3,7° (Qoraqalpog‘iston) dan +3,7° (Samarqand) gacha. Iqlim me’yoriga (1991–2020) nisbatan o‘rtacha 1,7° iliqroq.",
+   "p": "Eng ko‘p yog‘in — Toshkent vil. (24 mm), Qashqadaryo (22 mm), Samarqand (22 mm); asosan yomg‘ir ko‘rinishida. Bu iqlim me’yorining taxminan 159 %. Toshkent vil.da ko‘p yog‘in: haftada 24 mm.",
+   "c": "Haftalik o‘rtacha bulutlilik 71 % (Qashqadaryo) dan 90 % (Navoiy) gacha. Butun mamlakat bo‘yicha aniq quyoshli kun kutilmaydi. Qovog‘i soliq: dushanba 4, chorshanba 6, payshanba 7, juma 8, shanba 9, yakshanba 10."
+  },
+  "ru": {
+   "t": "Средняя температура за неделю — от −3,7° (Каракалпакстан) до +3,7° (Самарканд). Относительно климатической нормы 1991–2020 в среднем на 1,7° теплее.",
+   "p": "Больше всего осадков — Ташкентская обл. (24 мм), Кашкадарья (22 мм), Самарканд (22 мм); преимущественно дождь. Это около 159 % климатической нормы. Обильные осадки: Ташкентская обл. — 24 мм за неделю.",
+   "c": "Средняя облачность за неделю — от 71 % (Кашкадарья) до 90 % (Навои). Явно солнечных дней по всей стране не ожидается. Пасмурно: понедельник 4, среда 6, четверг 7, пятница 8, суббота 9, воскресенье 10."
+  }
+ },
+ "post": "<b>Haftalik ob-havo tahlili</b>\n📅 4–10-yanvar 2027\n<blockquote>🌡 Haftalik o‘rtacha harorat −3,7° (Qoraqalpog‘iston) dan +3,7° (Samarqand) gacha. Iqlim me’yoriga (1991–2020) nisbatan o‘rtacha 1,7° iliqroq.</blockquote>\n<blockquote>🌧 Eng ko‘p yog‘in — Toshkent vil. (24 mm), Qashqadaryo (22 mm), Samarqand (22 mm); asosan yomg‘ir ko‘rinishida. Bu iqlim me’yorining taxminan 159 %. Toshkent vil.da ko‘p yog‘in: haftada 24 mm.</blockquote>\n<blockquote>☀️ Haftalik o‘rtacha bulutlilik 71 % (Qashqadaryo) dan 90 % (Navoiy) gacha. Butun mamlakat bo‘yicha aniq quyoshli kun kutilmaydi. Qovog‘i soliq: dushanba 4, chorshanba 6, payshanba 7, juma 8, shanba 9, yakshanba 10.</blockquote>\n\n<b>Анализ погоды на неделю</b>\n📅 4–10 января 2027\n<blockquote>🌡 Средняя температура за неделю — от −3,7° (Каракалпакстан) до +3,7° (Самарканд). Относительно климатической нормы 1991–2020 в среднем на 1,7° теплее.</blockquote>\n<blockquote>🌧 Больше всего осадков — Ташкентская обл. (24 мм), Кашкадарья (22 мм), Самарканд (22 мм); преимущественно дождь. Это около 159 % климатической нормы. Обильные осадки: Ташкентская обл. — 24 мм за неделю.</blockquote>\n<blockquote>☀️ Средняя облачность за неделю — от 71 % (Кашкадарья) до 90 % (Навои). Явно солнечных дней по всей стране не ожидается. Пасмурно: понедельник 4, среда 6, четверг 7, пятница 8, суббота 9, воскресенье 10.</blockquote>\n\n<i>ℹ️ Manba: ECMWF Open Data (IFS HRES 0.25°). Osmon ob havo — mustaqil axborot loyihasi. Ma’lumotlar sonli meteorologik modellar asosida tayyorlangan. Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.</i>\n<i>ℹ️ Источник: ECMWF Open Data (IFS HRES 0.25°). Osmon ob havo — независимый информационный проект. Данные подготовлены на основе численных метеорологических моделей. За достоверной информацией обращайтесь в Узгидромет.</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+ "post_len": 1837,
+ "caption": "<b>Haftalik prognoz · 4–10-yanvar 2027</b>\n<blockquote>🌡 −3,7° (Qoraqalpog‘iston) … +3,7° (Samarqand), me’yordan 1,7° yuqori.\n🌧 Eng ko‘p — Toshkent vil., 24 mm; yomg‘ir.\n☀️ Quyoshli kunlar kam; bulutli: dushanba 4, chorshanba 6, payshanba 7, juma 8, shanba 9, yakshanba 10.</blockquote>\n\n<b>Прогноз на неделю · 4–10 января 2027</b>\n<blockquote>🌡 −3,7° (Каракалпакстан) … +3,7° (Самарканд), на 1,7° выше нормы.\n🌧 Больше всего — Ташкентская обл., 24 мм; дождь.\n☀️ Солнечных дней мало; пасмурно: понедельник 4, среда 6, четверг 7, пятница 8, суббота 9, воскресенье 10.</blockquote>\n\n<blockquote expandable>ℹ️ Manba: ECMWF Open Data (IFS HRES 0.25°). Osmon ob havo — mustaqil axborot loyihasi. Ma’lumotlar sonli meteorologik modellar asosida tayyorlangan. Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.\n\nℹ️ Источник: ECMWF Open Data (IFS HRES 0.25°). Osmon ob havo — независимый информационный проект. Данные подготовлены на основе численных метеорологических моделей. За достоверной информацией обращайтесь в Узгидромет.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+ "caption_len": 983,
+ "caption_one": {
+  "uz": "<b>Haftalik prognoz · 4–10-yanvar 2027</b>\n<blockquote>🌡 −3,7° (Qoraqalpog‘iston) … +3,7° (Samarqand), me’yordan 1,7° yuqori.\n🌧 Eng ko‘p — Toshkent vil., 24 mm; yomg‘ir.\n☀️ Quyoshli kunlar kam; bulutli: dushanba 4, chorshanba 6, payshanba 7, juma 8, shanba 9, yakshanba 10.</blockquote>\n\n<blockquote expandable>ℹ️ Manba: ECMWF Open Data (IFS HRES 0.25°). Osmon ob havo — mustaqil axborot loyihasi. Ma’lumotlar sonli meteorologik modellar asosida tayyorlangan. Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+  "ru": "<b>Прогноз на неделю · 4–10 января 2027</b>\n<blockquote>🌡 −3,7° (Каракалпакстан) … +3,7° (Самарканд), на 1,7° выше нормы.\n🌧 Больше всего — Ташкентская обл., 24 мм; дождь.\n☀️ Солнечных дней мало; пасмурно: понедельник 4, среда 6, четверг 7, пятница 8, суббота 9, воскресенье 10.</blockquote>\n\n<blockquote expandable>ℹ️ Источник: ECMWF Open Data (IFS HRES 0.25°). Osmon ob havo — независимый информационный проект. Данные подготовлены на основе численных метеорологических моделей. За достоверной информацией обращайтесь в Узгидромет.</blockquote>\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+ },
+ "monday": "2027-01-04",
+ "files": {
+  "uz": [
+   "week_temp_uz.png",
+   "week_precip_uz.png",
+   "week_cloud_uz.png"
+  ],
+  "ru": [
+   "week_temp_ru.png",
+   "week_precip_ru.png",
+   "week_cloud_ru.png"
+  ]
+ },
+ "publish": true
+}
