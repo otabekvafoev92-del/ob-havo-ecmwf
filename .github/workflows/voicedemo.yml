@@ -28,6 +28,7 @@ jobs:
           git clone -q --depth 1 -b mtn-photos "https://github.com/${{ github.repository }}" ph && cp ph/photos.json ph/photos/photos.json
           python -u tools/mountains/mountains.py out --photos ph/photos --ids ALL --groups all --langs uz,ru
       - name: Publish to voice-demo, then check
+        if: always()
         run: |
           for f in out/*.mp4; do ffprobe -v error -show_entries stream=codec_type,width,height -show_entries format=duration,size -of compact "$f"; done
           (cd out && git init -q && git checkout -q -b voice-demo && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "voice demo $(date -u +%F' '%H:%M)" && git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" voice-demo)
