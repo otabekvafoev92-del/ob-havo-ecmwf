@@ -333,9 +333,15 @@ def main():
         ev_secs = [max(EVS, d_(0) + 0.3 + 0.8 - secs_open)]; NAR.append(dict(t=0.3, text=LINES[0][1], d=d_(0))); t0_ = secs_open + ev_secs[0]; i_ = 1
     oth_secs = 4.2
     if i_ < len(LINES) and LINES[i_][0] == 'rest':
-        ev_secs[-1] += d_(i_) + 0.4; NAR.append(dict(t=round(t0_ - d_(i_) - 0.3, 2), text=LINES[i_][1], d=d_(i_))); i_ += 1
+        # «Shuningdek, …»: AFTER the last event's line has ended (it was started inside that line — two voices at once, 02.01.2027)
+        st_ = round(NAR[-1]['t'] + NAR[-1]['d'] + 0.35, 2); NAR.append(dict(t=st_, text=LINES[i_][1], d=d_(i_)))
+        end_ = st_ + d_(i_) + 0.5
+        if end_ > t0_: ev_secs[-1] += end_ - t0_; t0_ = end_
+        i_ += 1
     if i_ < len(LINES) and LINES[i_][0] == 'oth':
         oth_secs = max(4.2, d_(i_) + 1.2); NAR.append(dict(t=round(t0_ + 0.5, 2), text=LINES[i_][1], d=d_(i_)))
+    for a_, b_ in zip(NAR, NAR[1:]):   # never two voices at once: a later line starts only after the earlier one has finished
+        assert b_['t'] >= a_['t'] + a_['d'] + 0.2 - 1e-6, f"voice overlap: «{a_['text'][:40]}» and «{b_['text'][:40]}»"
     for k_, e_ in enumerate(EV): e_['secs'] = round(ev_secs[k_], 2)
     SC['secs_open'] = round(secs_open, 2); SC['secs_others'] = round(oth_secs, 2)
     json.dump(SC, open(out / 'scenario.json', 'w'), ensure_ascii=False, indent=1)
@@ -367,14 +373,21 @@ def main():
         H += ['', f"☁️ <b>Boshqa hududlarda</b> ({LOC(tobs):%H:%M}):"]
         sk2 = lambda c: ('☀️' if not nightl else '🌙') if c['n8'] == 0 else '🌤' if (c['n8'] or 0) <= 2 else '⛅️' if (c['n8'] or 0) <= 5 else '☁️' if c['n8'] is not None else ''
         H.append('\n'.join(f"{c['name_uz']} {sk2(c)} {sg(c['temp'])}".replace('  ', ' ') for c in sorted(oth, key=lambda c: c['name_uz'] != 'Toshkent')))   # each city on its own line (the owner, 27.12.2026)
-    H += ['', '✅ <i>Faqat tasdiqlangan haqiqiy kuzatuvlar: aeroportlar va meteostansiyalar (xalqaro ochiq ma’lumotlar).</i>', '<i>Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.</i>', '', '📲 @osmon_obhavo']
+    H += ['', '✅ <i>Faqat tasdiqlangan haqiqiy kuzatuvlar: aeroportlar va meteostansiyalar (xalqaro ochiq ma’lumotlar).</i>', '<i>Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.</i>', '', '📲 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot']
+    vis = lambda h_: len(re.sub(r'<[^>]+>', '', h_).replace('&lt;', '<').replace('&gt;', '>').replace('&amp;', '&'))   # Telegram's 1024 counts the visible text
     cap_html = '\n'.join(H)
-    if len(cap_html) > 1024 and oth:          # too long: the other regions as names and temperatures only, then fewer of them
+    if vis(cap_html) > 1024 and oth:          # too long: the other regions as names and temperatures only, then fewer of them
         k = next(i for i, x in enumerate(H) if x.startswith('☁️ <b>Boshqa'))
         for n in range(len(oth), 0, -1):
             H[k + 1] = '\n'.join(f"{c['name_uz']} {sg(c['temp'])}" for c in sorted(oth, key=lambda c: c['name_uz'] != 'Toshkent')[:n]); cap_html = '\n'.join(H)
-            if len(cap_html) <= 1024: break
-    cap_html = cap_html[:1024]
+            if vis(cap_html) <= 1024: break
+    # still too long (many places): drop the other regions, then the source lines — the ending (channel, bot, note) is never cut
+    # (02.01.2027: a blunt cut at 1024 left «📲 @osmon» — another channel's name)
+    if vis(cap_html) > 1024 and oth:
+        k = next(i for i, x in enumerate(H) if x.startswith('☁️ <b>Boshqa')); del H[k - 1:k + 2]; cap_html = '\n'.join(H)
+    while vis(cap_html) > 1024 and any(x.startswith('      <i>📡') for x in H):
+        j = max(i for i, x in enumerate(H) if x.startswith('      <i>📡')); del H[j]; cap_html = '\n'.join(H)
+    assert vis(cap_html) <= 1024 and cap_html.endswith('@ObHavo_ECMWF_bot'), 'the caption does not fit'
     meta = dict(name='osmon_live', narration=NAR)
     json.dump(meta, open(out / 'osmon_live.json', 'w'), ensure_ascii=False, indent=1)
     vo = dict(ok=False)
