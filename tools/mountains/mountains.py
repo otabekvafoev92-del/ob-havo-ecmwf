@@ -208,19 +208,13 @@ def narration(PG, L):
     every number from the same model values the film shows"""
     import narrate as NR
     ru = L == 'ru'; out = ['Погода в горах на три дня.' if ru else 'Tog‘larda uch kunlik ob-havo.']
-    for p in PG:
-        d = p['days'][0]; e = int(round(p['elev'] / 10) * 10); nm = p['name'][L]
-        if ru:
-            s = f"{nm}, высота {NR.ru_num(e)} {NR.ru_plural(e, 'метр', 'метра', 'метров')}."
-            if d['tmax'] is not None and d['tmin'] is not None: s += f" Сегодня днём {NR.ru_deg(d['tmax'])}, ночью {NR.ru_deg(d['tmin'])}."
-        else:
-            s = f"{nm}, {NR.uz_num(e)} metr balandlikda."
-            if d['tmax'] is not None and d['tmin'] is not None: s += f" Bugun kunduzi {NR.uz_deg(d['tmax'])}, tunda {NR.uz_deg(d['tmin'])}."
-        fr_ = sum(x['fresh'] or 0 for x in p['days']); gu = max(x['gust'] or 0 for x in p['days'])
-        if fr_ >= 3: s += (f" Свежий снег за три дня — {NR.ru_num(fr_)} {NR.ru_plural(fr_, 'сантиметр', 'сантиметра', 'сантиметров')}." if ru
-                           else f" Uch kunda {NR.uz_num(fr_)} santimetrgacha yangi qor.")
-        if gu >= 15: s += (f" Порывы ветра — {NR.ru_num(gu)} {NR.ru_plural(gu, 'метр', 'метра', 'метров')} в секунду." if ru
-                           else f" Shamol sekundiga {NR.uz_num(gu)} metrgacha kuchayadi.")
+    for p in PG:   # short: the altitude and the gusts are on the screen; the voice gives today's day / night and the fresh snow
+        d = p['days'][0]; nm = p['name'][L]; s = f"{nm}."
+        if d['tmax'] is not None and d['tmin'] is not None:
+            s = (f"{nm}: днём {NR.ru_deg(d['tmax'])}, ночью {NR.ru_deg(d['tmin'])}." if ru else f"{nm}: kunduzi {NR.uz_deg(d['tmax'])}, tunda {NR.uz_deg(d['tmin'])}.")
+        fr_ = sum(x['fresh'] or 0 for x in p['days'])
+        if fr_ >= 3: s += (f" Свежий снег — {NR.ru_num(fr_)} {NR.ru_plural(fr_, 'сантиметр', 'сантиметра', 'сантиметров')}." if ru
+                           else f" {NR.uz_num(fr_).capitalize()} santimetrgacha yangi qor.")
         out.append(s)
     out.append('Подробнее — в Телеграм-боте «Осмон об-хаво».' if ru else 'Batafsil — Osmon ob-havo Telegram-botida.')
     return out
@@ -283,7 +277,7 @@ def main():
           voiced = not a.frames and os.environ.get('OSMON_VOICED') == '1'   # off until the owner approves the voiced film (the demo sets it)
           if voiced:   # the narration (the owner, 02.01.2027: voice + quiet music); each place is read while it is on screen, its time fits the voice
               lines = narration(PG, L); durs, used = NR.speak(lines, tmp / 'vo', L); voice_used[L] = used
-              data['intro'] = max(1.6, durs[0] + 0.9); data['per'] = max(data['per'], max(durs[1:-1]) + 1.4); data['outro'] = max(2.6, durs[-1] + 1.2)
+              data['intro'] = max(1.6, durs[0] + 0.9); data['per'] = max(data['per'], max(durs[1:-1]) + 1.0); data['outro'] = max(2.6, durs[-1] + 1.2)
               starts = [0.3] + [data['intro'] + i * data['per'] + 0.6 for i in range(len(PG))] + [data['intro'] + len(PG) * data['per'] + 0.4]
               NR.check_no_overlap(starts, durs)
           if a.frames:   # a test: a few stills, no film
@@ -300,8 +294,8 @@ def main():
                   '-color_range', 'tv', '-an']
           tail = ['-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709', '-movflags', '+faststart']
           subprocess.run(base + ['-crf', str(a.crf)] + tail + [str(f)], check=True)
-          if f.stat().st_size > (17.5e6 if voiced else 19.5e6):   # the voice track (≈ 2 MB) must fit too
-              br = int((17.0e6 if voiced else 19.0e6) * 8 / (n / 30) / 1000); log('over 19.5 MB at CRF', a.crf, f'→ two passes at {br} kbit/s')
+          if f.stat().st_size > (19.3e6 - 15000 * n / 30 if voiced else 19.5e6):   # the voice track (≈ 2 MB) must fit too
+              br = int((19.0e6 - (15000 * n / 30 if voiced else 0)) * 8 / (n / 30) / 1000)   # the voice track (112 kbit/s) fits in too; log('over 19.5 MB at CRF', a.crf, f'→ two passes at {br} kbit/s')
               pl = str(tmp / 'pass')
               subprocess.run(base + ['-b:v', f'{br}k', '-pass', '1', '-passlogfile', pl, '-f', 'mp4', '/dev/null'], check=True)
               subprocess.run(base + ['-b:v', f'{br}k', '-maxrate', f'{int(br * 1.6)}k', '-bufsize', f'{br * 3}k', '-pass', '2', '-passlogfile', pl] + tail + [str(f)], check=True)

@@ -173,7 +173,7 @@ def main():
                 outro = 'Подробный прогноз — в Телеграм-боте «Осмон об-хаво».'
             lines = [intro] + [city(r) for r in rows] + [outro]
             durs, used = NR.speak(lines, tmp / 'vo', lang)
-            hld = max(1.4, max(durs[1:-1]) + 0.3); hl0 = 1.0; tp = hl0 + 5 * hld + 0.6; tt0 = max(2.6, durs[0] + 0.9); to = max(3.6, durs[-1] + 1.2)
+            hld = max(1.4, max(durs[1:-1]) + 0.2); hl0 = 1.0; tp = hl0 + 5 * hld + 0.6; tt0 = max(2.6, durs[0] + 0.9); to = max(3.6, durs[-1] + 1.2)
             data['timing'] = dict(t0=tt0, tp=tp, to=to, hl0=hl0, hld=hld); npg = (len(rows) + 4) // 5
             starts = [0.35] + [tt0 + (j // 5) * tp + hl0 + (j % 5) * hld + 0.08 for j in range(len(rows))] + [tt0 + npg * tp + 0.5]
             NR.check_no_overlap(starts, durs)

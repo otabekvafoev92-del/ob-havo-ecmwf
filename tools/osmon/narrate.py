@@ -64,7 +64,7 @@ def _eleven(texts, d, lang):
                 r = requests.post(f'https://api.elevenlabs.io/v1/text-to-speech/{VOICE[lang]}?output_format=mp3_44100_128', timeout=60,
                                   headers={'xi-api-key': key, 'Content-Type': 'application/json'},
                                   json=dict(text='[calm, measured] ' + t, model_id='eleven_v4',
-                                            voice_settings=dict(stability=0.6, similarity_boost=0.8, style=0.0, speed=0.95 if lang == 'uz' else 1.0)))
+                                            voice_settings=dict(stability=0.6, similarity_boost=0.8, style=0.0, speed=1.0 if lang == 'uz' else 1.05)))
                 if r.status_code == 200 and len(r.content) > 2000: (d / f'{i}.mp3').write_bytes(r.content); return True
                 print('ElevenLabs', lang, r.status_code, r.text[:160], flush=True)
                 if r.status_code in (400, 401, 402, 403): return False
@@ -89,17 +89,23 @@ def speak(texts, d, lang):
                 except Exception: await asyncio.sleep(1 + k)
         async def all_(): await asyncio.gather(*[one(i, t) for i, t in enumerate(tx)])
         asyncio.run(all_())
+    for p in d.glob('*.mp3'):   # the clips' own leading / trailing silence off (the timing then follows the words)
+        q = p.with_suffix('.t.mp3')
+        r = subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(p), '-af', 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,adelay=60|60',
+                            '-c:a', 'libmp3lame', '-b:a', '128k', str(q)])
+        if r.returncode == 0 and q.stat().st_size > 1500: q.replace(p)
+        elif q.exists(): q.unlink()
     out = []
     for i in range(len(texts)):
         p = d / f'{i}.mp3'
         r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(p)], capture_output=True, text=True) if p.exists() else None
         out.append(float(r.stdout.strip() or 0) if r else 0.0)
     if not all(out): raise SystemExit(f'the {lang} voice failed')
-    print('voice', lang, used, flush=True)
+    print('voice', lang, used, 'lines (s):', ' '.join(f'{x:.1f}' for x in out), flush=True)
     return out, used
 
 
-def mix(video, d, starts, out, music=None, music_vol=0.22):
+def mix(video, d, starts, out, music=None, music_vol=0.22, abr='112k'):
     """the voice lines (d/i.mp3 at their start times, s) over the film, with the quiet music (a WAV) under them; loudness for phones"""
     ins, flt = [], []
     for i, t in enumerate(starts):
@@ -110,7 +116,7 @@ def mix(video, d, starts, out, music=None, music_vol=0.22):
         ins += ['-i', str(music)]; k = len(starts) + 1
         fc = ';'.join(flt) + ';' + vo + f';[{k}:a]aresample=48000,volume={music_vol}[m];[m][vo]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-15:TP=-1.5:LRA=9,aresample=48000[a]'
     else: fc = ';'.join(flt) + ';' + vo + ',apad,loudnorm=I=-15:TP=-1.5:LRA=9,aresample=48000[a]'
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(video), *ins, '-filter_complex', fc, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k',
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(video), *ins, '-filter_complex', fc, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', abr,
                     '-shortest', '-movflags', '+faststart', str(out)], check=True)
 
 
