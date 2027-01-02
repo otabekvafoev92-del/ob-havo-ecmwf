@@ -1,0 +1,89 @@
+{
+ "day": "2027-01-03",
+ "run": "2027-01-02T00:00Z",
+ "window_utc": [
+  "2027-01-02T21:00Z",
+  "2027-01-03T00:00Z",
+  "2027-01-03T03:00Z",
+  "2027-01-03T06:00Z",
+  "2027-01-03T09:00Z",
+  "2027-01-03T12:00Z",
+  "2027-01-03T15:00Z",
+  "2027-01-03T18:00Z"
+ ],
+ "hold": 5.566666666666666,
+ "night": {
+  "Toshkent": 2.221282958984375,
+  "Nurafshon": 1.971282958984375,
+  "Guliston": 2.971282958984375,
+  "Jizzax": 0.971282958984375,
+  "Samarqand": 3.971282958984375,
+  "Farg‘ona": 0.971282958984375,
+  "Namangan": -1.278717041015625,
+  "Andijon": -1.028717041015625,
+  "Qarshi": 0.971282958984375,
+  "Termiz": 3.471282958984375,
+  "Buxoro": -1.528717041015625,
+  "Navoiy": 0.221282958984375,
+  "Urganch": -6.15863037109375,
+  "Nukus": -7.234588623046875
+ },
+ "day_max": {
+  "Toshkent": 2.639801025390625,
+  "Nurafshon": 2.139801025390625,
+  "Guliston": 2.639801025390625,
+  "Jizzax": 1.385986328125,
+  "Samarqand": 2.889801025390625,
+  "Farg‘ona": 6.135986328125,
+  "Namangan": 5.385986328125,
+  "Andijon": 6.885986328125,
+  "Qarshi": 2.5933837890625,
+  "Termiz": 3.889801025390625,
+  "Buxoro": 1.635986328125,
+  "Navoiy": 1.635986328125,
+  "Urganch": 0.385986328125,
+  "Nukus": -1.4066162109375
+ },
+ "today_max": {
+  "Toshkent": 5.763031005859375,
+  "Nurafshon": 6.513031005859375,
+  "Guliston": 9.513031005859375,
+  "Jizzax": 9.263031005859375,
+  "Samarqand": 8.263031005859375,
+  "Farg‘ona": 6.263031005859375,
+  "Namangan": 4.763031005859375,
+  "Andijon": 5.513031005859375,
+  "Qarshi": 7.513031005859375,
+  "Termiz": 8.513031005859375,
+  "Buxoro": 6.013031005859375,
+  "Navoiy": 6.149505615234375,
+  "Urganch": 0.513031005859375,
+  "Nukus": -5.076446533203125
+ },
+ "narration": [
+  {
+   "t": 0.3,
+   "text": "Ertaga, 3-yanvar, yakshanba kuni O‘zbekistonda havo harorati.",
+   "d": 5.41
+  },
+  {
+   "t": 6.06,
+   "text": "Tunda va ertalab eng sovuq joy Nukus — yetti daraja sovuq. Toshkentda ertalab ikki daraja iliq, Samarqandda to‘rt daraja iliq.",
+   "d": 10.11
+  },
+  {
+   "t": 17.05,
+   "text": "Kunduzi eng iliq Andijonda — yetti daraja iliq. Toshkentda kunduzi uch daraja iliq, Farg‘ona vodiysida besh darajadan yetti darajagacha iliq, Nukusda bir daraja sovuq.",
+   "d": 12.2
+  },
+  {
+   "t": 33.75,
+   "text": "Toshkentda kunduzgi harorat bugungidan uch daraja past bo‘ladi.",
+   "d": 4.44
+  }
+ ],
+ "captions": {
+  "uz": "🌡 <b>Ertangi harorat · 3-yanvar, yakshanba</b>\n\n<blockquote>Eng sovuq: Nukus — −7° (tunda). Eng iliq: Andijon — +7° (kunduzi). Toshkent: +2° … +3°.</blockquote>\n\n• Toshkent: kechasi +2°, kunduzi +3°\n• Nurafshon: kechasi +2°, kunduzi +2°\n• Guliston: kechasi +3°, kunduzi +3°\n• Jizzax: kechasi +1°, kunduzi +1°\n• Samarqand: kechasi +4°, kunduzi +3°\n• Farg‘ona: kechasi +1°, kunduzi +6°\n• Namangan: kechasi −1°, kunduzi +5°\n• Andijon: kechasi −1°, kunduzi +7°\n• Qarshi: kechasi +1°, kunduzi +3°\n• Termiz: kechasi +3°, kunduzi +4°\n• Buxoro: kechasi −2°, kunduzi +2°\n• Navoiy: kechasi 0°, kunduzi +2°\n• Urganch: kechasi −6°, kunduzi 0°\n• Nukus: kechasi −7°, kunduzi −1°\n\n<i>Model: ECMWF IFS 0,1°, hisob 02.01.2027 00:00 UTC. OSMON — ochiq model ma’lumotlari asosidagi mustaqil tahlil.</i>\n<i>Ishonchli ma’lumot uchun O‘zgidrometga murojaat qiling.</i>\n\n📲 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+  "ru": "🌡 <b>Температура на завтра · 3 января, воскресенье</b>\n\n<blockquote>Холоднее всего: Нукус — −7° (ночью). Теплее всего: Андижан — +7° (днём). Ташкент: +2° … +3°.</blockquote>\n\n• Ташкент: ночью +2°, днём +3°\n• Нурафшан: ночью +2°, днём +2°\n• Гулистан: ночью +3°, днём +3°\n• Джизак: ночью +1°, днём +1°\n• Самарканд: ночью +4°, днём +3°\n• Фергана: ночью +1°, днём +6°\n• Наманган: ночью −1°, днём +5°\n• Андижан: ночью −1°, днём +7°\n• Карши: ночью +1°, днём +3°\n• Термез: ночью +3°, днём +4°\n• Бухара: ночью −2°, днём +2°\n• Навои: ночью 0°, днём +2°\n• Ургенч: ночью −6°, днём 0°\n• Нукус: ночью −7°, днём −1°\n\n<i>Модель: ECMWF IFS 0,1°, расчёт 02.01.2027 00:00 UTC. OSMON — самостоятельный анализ открытых данных моделей.</i>\n<i>За достоверной информацией обращайтесь в Узгидромет.</i>\n\n📲 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+ }
+}
