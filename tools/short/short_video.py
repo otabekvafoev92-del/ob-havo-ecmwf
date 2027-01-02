@@ -1,4 +1,5 @@
-"""Osmon short: «Today / Tonight in the regions» — 15 cities of Uzbekistan, vertical 1080×1920, ≈ 33 s, with music.
+"""Osmon short: «Today / Tonight in the regions» — 15 cities of Uzbekistan, vertical 1080×1920, ≈ 33–45 s, with the voice (UZ Akmal, RU Sergei)
+over quiet music (the owner, 02.01.2027): each city is read while its card is lit; the timing follows the narration.
 
 The scene is drawn in a browser canvas (short_scene.html): a moving winter sky, the cards sliding in, live icons, the numbers counting up,
 the hourly line under each card, the outro with the bot and channel QR codes. Data: Open-Meteo (ECMWF IFS 0.25° for Uzbekistan), hourly.
@@ -6,7 +7,7 @@ The morning build (before 12:00 Tashkent) shows today 06–21, the evening one t
 
     python short_video.py OUT [--langs uz,ru] [--data sample.json] [--when day|night]
 """
-import argparse, base64, datetime as dt, io, json, pathlib, shutil, subprocess, sys, tempfile, time
+import argparse, base64, datetime as dt, io, json, os, pathlib, shutil, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 PROV = [('Toshkent', 'Ташкент', 41.311, 69.279), ('Toshkent viloyati', 'Ташкентская область', 41.0, 69.36), ('Andijon', 'Андижан', 40.783, 72.344),
@@ -146,6 +147,7 @@ def main():
     BR = HERE.parents[1] / 'assets' / 'brand' / 'horizon'; b64 = lambda f: 'data:image/png;base64,' + base64.b64encode((BR / f).read_bytes()).decode() if (BR / f).exists() else None
     mark, seal = b64('mark.png'), b64('seal.png')   # 22.12.2026: the brand «Горизонт» (tools/brand_horizon.py)
     sys.path.insert(0, str(HERE)); import music
+    voices = {}
     for lang in a.langs.split(','):
         X = SHX[lang]; tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir()
         rows = rows_for(js, lang, night, t0); d2 = today + dt.timedelta(days=1)
@@ -157,14 +159,39 @@ def main():
                              links=X['links'], lead=X['lead'], when=f"{wd} · {'18:00–09:00' if night else '06:00–21:00'}"),
                     upd=f"{X['upd']} {dm(made_loc)} {made_loc:%H:%M} (UTC+5)", src=X['src'], season=season(today), snowAny=any(r['snow'] and r['p'] >= 30 for r in rows),
                     qr=[qr('https://t.me/ObHavo_ECMWF_bot'), qr('https://t.me/osmon_obhavo')], mark=mark, seal=seal, geo=geo(), festive=festive(today))
-        n = render(data, fr, a.chrome); music.make(str(tmp / 'm.wav'), n / 30)
-        f = out / f'short_{lang}.mp4'
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'), '-i', str(tmp / 'm.wav'), '-map', '0:v', '-map', '1:a', '-vf', 'format=yuv420p',
-                        '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', str(f)], check=True)
+        if os.environ.get('OSMON_VOICED') == '1':   # the voiced film: off until the owner approves it (the demo sets it)
+            # the narration first (its lengths set the timing): the opening, each city while its card is lit, the ending
+            sys.path.insert(0, str(HERE.parent / 'osmon')); import narrate as NR
+            if lang == 'uz':
+                o_ = NR.uz_num(today.day); o_ += 'nchi' if o_[-1] in 'aeiou' else 'inchi'
+                intro = f"Bugun tunda viloyatlarda eng past harorat." if night else f"Bugun, {o_} {MON['uz'][today.month - 1]}. Viloyatlarda kunduzgi eng yuqori harorat."
+                city = lambda r: f"{r['name']} — {NR.uz_deg(r['main'])}" + ((', qor' if r['snow'] else ', yomg‘ir') if r['p'] >= 50 else '') + '.'
+                outro = 'Batafsil prognoz — Osmon ob-havo Telegram-botida.'
+            else:
+                intro = "Сегодня ночью — минимальная температура по областям." if night else f"Сегодня, {NR.ORD_GEN_RU[today.day]} {MON['ru'][today.month - 1]}. Максимальная температура днём по областям."
+                city = lambda r: f"{r['name']} — {NR.ru_deg(r['main'])}" + ((', снег' if r['snow'] else ', дождь') if r['p'] >= 50 else '') + '.'
+                outro = 'Подробный прогноз — в Телеграм-боте «Осмон об-хаво».'
+            lines = [intro] + [city(r) for r in rows] + [outro]
+            durs, used = NR.speak(lines, tmp / 'vo', lang)
+            hld = max(1.4, max(durs[1:-1]) + 0.3); hl0 = 1.0; tp = hl0 + 5 * hld + 0.6; tt0 = max(2.6, durs[0] + 0.9); to = max(3.6, durs[-1] + 1.2)
+            data['timing'] = dict(t0=tt0, tp=tp, to=to, hl0=hl0, hld=hld); npg = (len(rows) + 4) // 5
+            starts = [0.35] + [tt0 + (j // 5) * tp + hl0 + (j % 5) * hld + 0.08 for j in range(len(rows))] + [tt0 + npg * tp + 0.5]
+            NR.check_no_overlap(starts, durs)
+            n = render(data, fr, a.chrome); music.make(str(tmp / 'm.wav'), n / 30)
+            f = out / f'short_{lang}.mp4'; silent = tmp / 'v.mp4'
+            subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'), '-vf', 'format=yuv420p',
+                            '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-an', str(silent)], check=True)
+            NR.mix(silent, tmp / 'vo', starts, f, music=tmp / 'm.wav', music_vol=0.30)
+            voices[lang] = used
+        else:
+            n = render(data, fr, a.chrome); music.make(str(tmp / 'm.wav'), n / 30)
+            f = out / f'short_{lang}.mp4'
+            subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'), '-i', str(tmp / 'm.wav'), '-map', '0:v', '-map', '1:a', '-vf', 'format=yuv420p',
+                            '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', str(f)], check=True)
         shutil.rmtree(tmp); print('done', f.name, f.stat().st_size // 1024, 'KB', round(n / 30, 1), 's', flush=True)
     langs = a.langs.split(','); ok = all((out / f'short_{L}.mp4').exists() for L in langs)
     json.dump(dict(made=dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).strftime('%Y-%m-%dT%H:%MZ'), date=str(today), night=night, sample=bool(a.data), ok=ok,
-                   key=f"{today}_{'night' if night else 'day'}", run=None if a.data else model_run(), files={L: f'short_{L}.mp4' for L in langs}, comment={L: comment(js, L, night, t0, today) for L in langs}),
+                   key=f"{today}_{'night' if night else 'day'}", run=None if a.data else model_run(), files={L: f'short_{L}.mp4' for L in langs}, voice=voices, comment={L: comment(js, L, night, t0, today) for L in langs}),
               open(out / 'short.json', 'w'), ensure_ascii=False)
     if not ok: sys.exit('not every language was built: no post')
 

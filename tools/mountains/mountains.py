@@ -9,7 +9,7 @@ Rec.709, no audio, faststart — ONE film per language: Uzbekistan → Kazakhsta
 
   python mountains.py out [--ids chimgan,shymbulak,ala_archa] [--photos DIR] [--data sample.json] [--chrome /usr/bin/google-chrome]
 """
-import argparse, base64, datetime as dt, json, math, pathlib, shutil, subprocess, sys, tempfile, time
+import argparse, base64, datetime as dt, json, math, os, pathlib, shutil, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -203,6 +203,29 @@ def comment(P, L, today):
     return lines
 
 
+def narration(PG, L):
+    """the spoken lines: an opening, one line per place (today's day maximum and night minimum, the fresh snow of the three days, strong gusts), an ending —
+    every number from the same model values the film shows"""
+    import narrate as NR
+    ru = L == 'ru'; out = ['Погода в горах на три дня.' if ru else 'Tog‘larda uch kunlik ob-havo.']
+    for p in PG:
+        d = p['days'][0]; e = int(round(p['elev'] / 10) * 10); nm = p['name'][L]
+        if ru:
+            s = f"{nm}, высота {NR.ru_num(e)} {NR.ru_plural(e, 'метр', 'метра', 'метров')}."
+            if d['tmax'] is not None and d['tmin'] is not None: s += f" Сегодня днём {NR.ru_deg(d['tmax'])}, ночью {NR.ru_deg(d['tmin'])}."
+        else:
+            s = f"{nm}, {NR.uz_num(e)} metr balandlikda."
+            if d['tmax'] is not None and d['tmin'] is not None: s += f" Bugun kunduzi {NR.uz_deg(d['tmax'])}, tunda {NR.uz_deg(d['tmin'])}."
+        fr_ = sum(x['fresh'] or 0 for x in p['days']); gu = max(x['gust'] or 0 for x in p['days'])
+        if fr_ >= 3: s += (f" Свежий снег за три дня — {NR.ru_num(fr_)} {NR.ru_plural(fr_, 'сантиметр', 'сантиметра', 'сантиметров')}." if ru
+                           else f" Uch kunda {NR.uz_num(fr_)} santimetrgacha yangi qor.")
+        if gu >= 15: s += (f" Порывы ветра — {NR.ru_num(gu)} {NR.ru_plural(gu, 'метр', 'метра', 'метров')} в секунду." if ru
+                           else f" Shamol sekundiga {NR.uz_num(gu)} metrgacha kuchayadi.")
+        out.append(s)
+    out.append('Подробнее — в Телеграм-боте «Осмон об-хаво».' if ru else 'Batafsil — Osmon ob-havo Telegram-botida.')
+    return out
+
+
 def render(data, fr, chrome=None, only=None):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
@@ -240,6 +263,8 @@ def main():
     P_all = [p for p in P if p['photo']]   # a place without a photo yet is left out of the film (logged)
     for p in P:
         if not p['photo']: log('no photo yet:', p['id'])
+    sys.path.insert(0, str(ROOT / 'tools' / 'osmon')); sys.path.insert(0, str(ROOT / 'tools' / 'short')); import narrate as NR, music
+    voice_used = {}
     for grp in a.groups.split(','):
      PG = P_all if grp == 'all' else [p for p in P_all if p['country'] == grp]
      if not PG: continue
@@ -255,12 +280,19 @@ def main():
                                                                                  t=f"{deg(d['tmax'])} / {deg(d['tmin'])}") for d in p['days']]))
           data = dict(lang=L, X=X, range=rng, places=places, per=6.5 if len(PG) > 6 else 8.0, mark=b64(BR / 'mark.png', 'image/png'), seal=b64(BR / 'seal.png', 'image/png'))
           tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / 'f'; fr.mkdir(); t0 = time.time()
+          voiced = not a.frames and os.environ.get('OSMON_VOICED') == '1'   # off until the owner approves the voiced film (the demo sets it)
+          if voiced:   # the narration (the owner, 02.01.2027: voice + quiet music); each place is read while it is on screen, its time fits the voice
+              lines = narration(PG, L); durs, used = NR.speak(lines, tmp / 'vo', L); voice_used[L] = used
+              data['intro'] = max(1.6, durs[0] + 0.9); data['per'] = max(data['per'], max(durs[1:-1]) + 1.4); data['outro'] = max(2.6, durs[-1] + 1.2)
+              starts = [0.3] + [data['intro'] + i * data['per'] + 0.6 for i in range(len(PG))] + [data['intro'] + len(PG) * data['per'] + 0.4]
+              NR.check_no_overlap(starts, durs)
           if a.frames:   # a test: a few stills, no film
               render(data, out, a.chrome, [int(x) for x in a.frames.split(',')])
               for x in a.frames.split(','): (out / f'{int(x):04d}.jpg').rename(out / f'still_{L}_{int(x):04d}.jpg')
               continue
           n = render(data, fr, a.chrome); log(L, n, 'frames in', round(time.time() - t0), 's')
-          f = out / f'mountains_{grp}_{L}.mp4'
+          f = out / f'mountains_{grp}_{L}.mp4'; final = f
+          if voiced: f = tmp / 'silent.mp4'
           # 4K frames → Full HD 9:16, H.264 High, 30 fps, yuv420p, Rec.709, no audio, faststart. Quality first: CRF 22; if the film is over 19.5 MB
           # (Telegram takes a file by URL only up to 20 MB), it is encoded again in two passes to just under 19.5 MB — the best quality that size allows.
           base = ['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(fr / '%04d.jpg'), '-vf', 'scale=1080:1920:flags=lanczos:out_color_matrix=bt709,format=yuv420p',
@@ -268,18 +300,20 @@ def main():
                   '-color_range', 'tv', '-an']
           tail = ['-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709', '-movflags', '+faststart']
           subprocess.run(base + ['-crf', str(a.crf)] + tail + [str(f)], check=True)
-          if f.stat().st_size > 19.5e6:
-              br = int(19.0e6 * 8 / (n / 30) / 1000); log('over 19.5 MB at CRF', a.crf, f'→ two passes at {br} kbit/s')
+          if f.stat().st_size > (17.5e6 if voiced else 19.5e6):   # the voice track (≈ 2 MB) must fit too
+              br = int((17.0e6 if voiced else 19.0e6) * 8 / (n / 30) / 1000); log('over 19.5 MB at CRF', a.crf, f'→ two passes at {br} kbit/s')
               pl = str(tmp / 'pass')
               subprocess.run(base + ['-b:v', f'{br}k', '-pass', '1', '-passlogfile', pl, '-f', 'mp4', '/dev/null'], check=True)
               subprocess.run(base + ['-b:v', f'{br}k', '-maxrate', f'{int(br * 1.6)}k', '-bufsize', f'{br * 3}k', '-pass', '2', '-passlogfile', pl] + tail + [str(f)], check=True)
+          if voiced:
+              music.make(str(tmp / 'm.wav'), n / 30); NR.mix(f, tmp / 'vo', starts, final, music=tmp / 'm.wav', music_vol=0.30); f = final
           shutil.rmtree(tmp); log('done', f.name, f.stat().st_size // 1024, 'KB', round(n / 30, 1), 's')
     caps = captions(P, today, res, run)
     (out / 'credits.md').write_text('# Osmon · Погода в горах — фото / Tog‘larda ob-havo — foto\n\nWikimedia Commons:\n\n' +
                                     '\n'.join(f"- {p['name']['ru']} / {p['name']['uz']}: {p['credit']}" for p in P if p.get('photo')) + '\n')
     json.dump(dict(caps, made=dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), today=str(today), run=run, res=res, sample=bool(a.data), places=P,
                    comment={L: comment(P, L, today) for L in a.langs.split(',')},
-                   credits=sorted({p['credit'] for p in P if p.get('photo')}), groups=a.groups.split(',')), open(out / 'mountains.json', 'w'), ensure_ascii=False, indent=1)
+                   credits=sorted({p['credit'] for p in P if p.get('photo')}), groups=a.groups.split(','), voice=voice_used), open(out / 'mountains.json', 'w'), ensure_ascii=False, indent=1)
 
 
 if __name__ == '__main__':
