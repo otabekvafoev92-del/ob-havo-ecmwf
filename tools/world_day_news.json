@@ -138,5 +138,25 @@
     "uz": "Kuchli yomg‘ir va toshqinlar 5 viloyatda 26 kishining hayotiga zomin bo‘ldi. Katavida daryo toshib 13 kishi halok bo‘ldi, 49 oila boshpanasiz qoldi.",
     "ru_t": "Танзания: наводнения",
     "ru": "Ливни и наводнения унесли жизни 26 человек в 5 регионах. В Катави река вышла из берегов: 13 погибших, 49 семей остались без крова."
+  },
+  {
+    "day": "2027-01-02",
+    "lat": 47.5,
+    "lon": -1.0,
+    "src": "Connexion",
+    "uz_t": "Fransiya: «Erik» bo‘roni",
+    "uz": "1-yanvar: 63 departamentda to‘q sariq ogohlantirish. Sohilda shamol 140 km/soat gacha, janubi-g‘arbda 100 mm gacha yomg‘ir. Normandiyada poyezdlar bekor qilindi.",
+    "ru_t": "Франция: шторм «Эрик»",
+    "ru": "1 января: оранжевая тревога в 63 департаментах. На побережье порывы до 140 км/ч, на юго-западе до 100 мм дождя. В Нормандии отменены региональные поезда."
+  },
+  {
+    "day": "2027-01-02",
+    "lat": -30.0,
+    "lon": -51.5,
+    "src": "Agência Brasil",
+    "uz_t": "Braziliya: kuchli bo‘ronlar",
+    "uz": "Rio-Grande-du-Sulda bo‘ronlar 165 shaharga zarar yetkazdi: 2 kishi halok bo‘ldi, 16 kishi jarohatlandi, 500 mingga yaqin xonadon elektrsiz qoldi.",
+    "ru_t": "Бразилия: сильные бури",
+    "ru": "Бури в Риу-Гранди-ду-Сул затронули 165 муниципалитетов: 2 погибших, 16 раненых, около 500 тыс. абонентов без света. В Порту-Алегри отменили новогодний праздник."
   }
 ]
