@@ -1,0 +1,26 @@
+name: Ertangi harorat — daily voiced temperature film (DEMO, not posted)
+# the owner, 02.01.2027: a daily temperature film with the Uzbek voice. Demo first: the result goes to branch tempday-out only;
+# the channel, the bot and the schedule are not touched until the owner approves.
+on:
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: tempday, cancel-in-progress: true}
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          bash tools/ci/deps.sh fonts-inter ffmpeg
+          bash tools/ci/pydeps.sh numpy eccodes requests cairocffi pillow matplotlib scipy pyproj opencv-python-headless shapely edge-tts
+      - run: python3 -u tools/radar/fetch.py /tmp/f.npz --maxstep 72
+      - env: {ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}', OSMON_VOICE: eleven}
+        run: python3 -u tools/daily/temp_day.py /tmp/f.npz out
+      - run: |
+          mkdir -p pub && cp out/temp_day_uz.mp4 out/temp_day.json pub/ && ffmpeg -loglevel error -ss 8 -i pub/temp_day_uz.mp4 -frames:v 1 -q:v 3 pub/still.jpg
+          python3 tools/radar/qc_flash.py pub/temp_day_uz.mp4 | tee pub/qc.json || true
+          cd pub && git init -q && git checkout -q -b tempday-out && git add -A
+          git -c user.name=osmon-bot -c user.email=bot@osmon commit -qm "tempday demo $(date -u +%FT%H:%MZ)" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} tempday-out
