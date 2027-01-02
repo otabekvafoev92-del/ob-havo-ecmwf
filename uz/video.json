@@ -1,0 +1,2216 @@
+{
+ "run": "2027-01-02T00:00Z",
+ "res": "0p1",
+ "source": "https://data.ecmwf.int/forecasts",
+ "made": "2027-01-02T09:59Z",
+ "films": [
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-05T12:00Z",
+    "groups": {
+     "north": {
+      "min": -9.1,
+      "max": 4.4
+     },
+     "centre": {
+      "min": -1.8,
+      "max": 8.9
+     },
+     "south": {
+      "min": -1.6,
+      "max": 11.5
+     },
+     "east": {
+      "min": -1.4,
+      "max": 6.8
+     },
+     "tash": {
+      "min": -2.7,
+      "max": 7.2
+     }
+    },
+    "days": {
+     "2027-01-02": [
+      2.5,
+      5.4
+     ],
+     "2027-01-03": [
+      0.3,
+      2.5
+     ],
+     "2027-01-04": [
+      -1.6,
+      4.0
+     ],
+     "2027-01-05": [
+      -2.2,
+      6.2
+     ]
+    },
+    "change": {
+     "day": "2027-01-03",
+     "dmax": -2.9
+    },
+    "frost_first": null
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "72h",
+    "terr": "uz",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p1",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-05T12:00Z",
+    "n": 25,
+    "areas": {
+     "tash": {
+      "min": -2.6521436393259967,
+      "max": 6.379135322570786,
+      "tmin": "2027-01-05T03:00Z",
+      "tmax": "2027-01-05T09:00Z",
+      "nmin": -2.096108509820095,
+      "dmax": 6.379135322570786
+     },
+     "east": {
+      "min": -1.3911644420672433,
+      "max": 6.821737897515289,
+      "tmin": "2027-01-03T03:00Z",
+      "tmax": "2027-01-03T09:00Z",
+      "nmin": -1.0425479079116216,
+      "dmax": 6.821737897515289
+     },
+     "centre": {
+      "min": -2.2135344790627567,
+      "max": 8.601582559400606,
+      "tmin": "2027-01-05T03:00Z",
+      "tmax": "2027-01-05T09:00Z",
+      "nmin": -1.0202779181980184,
+      "dmax": 8.601582559400606
+     },
+     "desert": {
+      "min": -1.7764391548127274,
+      "max": 8.866690352386465,
+      "tmin": "2027-01-03T18:00Z",
+      "tmax": "2027-01-05T09:00Z",
+      "nmin": -1.4489052497103176,
+      "dmax": 8.866690352386465
+     },
+     "qx": {
+      "min": -9.081879247284881,
+      "max": 4.442386292457606,
+      "tmin": "2027-01-02T18:00Z",
+      "tmax": "2027-01-05T09:00Z",
+      "nmin": -7.36835297529651,
+      "dmax": 4.442386292457606
+     },
+     "south": {
+      "min": -1.6349816415310774,
+      "max": 11.456311101903939,
+      "tmin": "2027-01-05T03:00Z",
+      "tmax": "2027-01-05T09:00Z",
+      "nmin": -1.5133364268541292,
+      "dmax": 11.456311101903939
+     },
+     "mount": {
+      "min": -18.617049694061457,
+      "max": 0.950392309017528,
+      "tmin": "2027-01-04T18:00Z",
+      "tmax": "2027-01-05T09:00Z",
+      "nmin": -17.838134765624975,
+      "dmax": 0.950392309017528
+     }
+    },
+    "days": {
+     "2027-01-02": [
+      -9.081879247284881,
+      7.690303299331614
+     ],
+     "2027-01-03": [
+      -7.36835297529651,
+      6.821737897515289
+     ],
+     "2027-01-04": [
+      -3.5045539772877556,
+      8.356307110574754
+     ],
+     "2027-01-05": [
+      -4.76318783110043,
+      11.456311101903939
+     ]
+    },
+    "tash": {
+     "2027-01-02": [
+      2.5341880739331266,
+      5.458841214509027
+     ],
+     "2027-01-03": [
+      0.27535855268207465,
+      2.4818910714304425
+     ],
+     "2027-01-04": [
+      -1.40115033602834,
+      4.047536458675847
+     ],
+     "2027-01-05": [
+      -2.1613745487224634,
+      6.102398867022961
+     ]
+    }
+   },
+   "caption": "🌡 <b>Kelgusi kunlarda havo iliydi</b>\n2–5-yanvar | 72 soatlik prognoz\n\nKelgusi uch sutka davomida tungi harorat −7…−1°C, kunduzgi harorat +4…+11°C atrofida bo‘ladi.\n\n<blockquote>Eng sovuq havo Qoraqalpog‘iston va Xorazmda — 2-yanvar kechqurun <b>−9°C</b> gacha. Eng iliq havo janubiy hududlarda kutiladi: <b>+11°C</b> gacha. Tog‘larda tunda <b>−19°C</b> gacha sovuq bo‘ladi.</blockquote>\n\n<b>Hududlar:</b> Toshkent −3…+6 · Farg‘ona vodiysi −1…+7 · Markaz −2…+9 · Cho‘l hududlari −2…+9 · Qoraqalpog‘iston, Xorazm −9…+4 · Janub −2…+11 · Tog‘lar −19…+1 °C.\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌡 <b>В ближайшие дни потеплеет</b>\n2–5 января | прогноз на 72 часа\n\nВ ближайшие трое суток ночью ожидается −7…−1°C, днём — +4…+11°C.\n\n<blockquote>Холоднее всего будет в Каракалпакстане и Хорезме — 2 января вечером до <b>−9°C</b>. Теплее всего — на юге: до <b>+11°C</b>. В горах ночью до <b>−19°C</b>.</blockquote>\n\n<b>Регионы:</b> Ташкент −3…+6 · Ферганская долина −1…+7 · Центр −2…+9 · Пустынные районы −2…+9 · Каракалпакстан, Хорезм −9…+4 · Юг −2…+11 · Горы −19…+1 °C.\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b>Kelgusi kunlarda havo iliydi</b>\n2–5-yanvar | 72 soatlik prognoz\n\nKelgusi uch sutka davomida tungi harorat −7…−1°C, kunduzgi harorat +4…+11°C atrofida bo‘ladi. 5-yanvar kuni kunduzgi harorat taxminan 3 darajaga ko‘tariladi.\n\n<blockquote>Eng sovuq havo Qoraqalpog‘iston va Xorazmda — 2-yanvar kechqurun <b>−9°C</b> gacha. Eng iliq havo janubiy hududlarda kutiladi: <b>+11°C</b> gacha. Tog‘larda tunda <b>−19°C</b> gacha sovuq bo‘ladi.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — −3…+6°C\n• Farg‘ona vodiysi — −1…+7°C\n• Markaziy hududlar — −2…+9°C\n• Shimoliy va cho‘l hududlari — −2…+9°C\n• Qoraqalpog‘iston va Xorazm — −9…+4°C\n• Janubiy hududlar — −2…+11°C\n• Tog‘li hududlar — −19…+1°C\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b>В ближайшие дни потеплеет</b>\n2–5 января | прогноз на 72 часа\n\nВ ближайшие трое суток ночью ожидается −7…−1°C, днём — +4…+11°C. 5 января дневная температура повысится примерно на 3°.\n\n<blockquote>Холоднее всего будет в Каракалпакстане и Хорезме — 2 января вечером до <b>−9°C</b>. Теплее всего — на юге: до <b>+11°C</b>. В горах ночью до <b>−19°C</b>.</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — −3…+6°C\n• Ферганская долина — −1…+7°C\n• Центральные районы — −2…+9°C\n• Северные и пустынные районы — −2…+9°C\n• Каракалпакстан и Хорезм — −9…+4°C\n• Южные районы — −2…+11°C\n• Горные районы — −19…+1°C\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "72h",
+   "steps": 25,
+   "interpolated": 0,
+   "want": 25,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-05T12:00Z",
+   "hours": 72,
+   "seconds": 26.0,
+   "frames": 780,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 6.9
+   }
+  },
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-09T12:00Z",
+    "groups": {
+     "north": {
+      "min": -9.1,
+      "max": 4.4
+     },
+     "centre": {
+      "min": -2.0,
+      "max": 10.3
+     },
+     "south": {
+      "min": -1.6,
+      "max": 13.4
+     },
+     "east": {
+      "min": -3.1,
+      "max": 6.8
+     },
+     "tash": {
+      "min": -2.7,
+      "max": 8.5
+     }
+    },
+    "days": {
+     "2027-01-02": [
+      2.5,
+      5.4
+     ],
+     "2027-01-03": [
+      0.3,
+      2.5
+     ],
+     "2027-01-04": [
+      -1.6,
+      4.0
+     ],
+     "2027-01-05": [
+      -2.2,
+      6.2
+     ],
+     "2027-01-06": [
+      -1.8,
+      6.0
+     ],
+     "2027-01-07": [
+      1.1,
+      4.1
+     ],
+     "2027-01-08": [
+      1.1,
+      6.2
+     ],
+     "2027-01-09": [
+      3.2,
+      8.3
+     ]
+    },
+    "change": {
+     "day": "2027-01-03",
+     "dmax": -2.9
+    },
+    "frost_first": null
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "7d",
+    "terr": "uz",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p1",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-09T12:00Z",
+    "n": 57,
+    "areas": {
+     "tash": {
+      "min": -2.6521436393259967,
+      "max": 8.454304202556619,
+      "tmin": "2027-01-05T03:00Z",
+      "tmax": "2027-01-09T12:00Z",
+      "nmin": -2.096108509820095,
+      "dmax": 8.454304202556619
+     },
+     "east": {
+      "min": -3.080921230296722,
+      "max": 6.821737897515289,
+      "tmin": "2027-01-06T00:00Z",
+      "tmax": "2027-01-03T09:00Z",
+      "nmin": -3.080921230296722,
+      "dmax": 6.821737897515289
+     },
+     "centre": {
+      "min": -2.2135344790627567,
+      "max": 9.324834163921366,
+      "tmin": "2027-01-05T03:00Z",
+      "tmax": "2027-01-09T06:00Z",
+      "nmin": -2.0416408480813804,
+      "dmax": 9.324834163921366
+     },
+     "desert": {
+      "min": -1.7764391548127274,
+      "max": 10.345157927450163,
+      "tmin": "2027-01-03T18:00Z",
+      "tmax": "2027-01-08T12:00Z",
+      "nmin": -1.5680859808926897,
+      "dmax": 10.345157927450163
+     },
+     "qx": {
+      "min": -9.081879247284881,
+      "max": 4.442386292457606,
+      "tmin": "2027-01-02T18:00Z",
+      "tmax": "2027-01-05T09:00Z",
+      "nmin": -7.36835297529651,
+      "dmax": 4.442386292457606
+     },
+     "south": {
+      "min": -1.6349816415310774,
+      "max": 13.35571266326901,
+      "tmin": "2027-01-05T03:00Z",
+      "tmax": "2027-01-08T12:00Z",
+      "nmin": -1.5133364268541292,
+      "dmax": 13.35571266326901
+     },
+     "mount": {
+      "min": -18.617049694061457,
+      "max": 2.940148867666608,
+      "tmin": "2027-01-04T18:00Z",
+      "tmax": "2027-01-09T06:00Z",
+      "nmin": -17.838134765624975,
+      "dmax": 2.940148867666608
+     }
+    },
+    "days": {
+     "2027-01-02": [
+      -9.081879247284881,
+      7.690303299331614
+     ],
+     "2027-01-03": [
+      -7.36835297529651,
+      6.821737897515289
+     ],
+     "2027-01-04": [
+      -3.5045539772877556,
+      8.356307110574754
+     ],
+     "2027-01-05": [
+      -4.76318783110043,
+      11.456311101903939
+     ],
+     "2027-01-06": [
+      -4.058479736051537,
+      8.926747669305858
+     ],
+     "2027-01-07": [
+      -5.681258306064572,
+      10.767867297353755
+     ],
+     "2027-01-08": [
+      -6.253464405561475,
+      13.35571266326901
+     ],
+     "2027-01-09": [
+      -2.866725645334254,
+      10.97601250762967
+     ]
+    },
+    "tash": {
+     "2027-01-02": [
+      2.5341880739331266,
+      5.458841214509027
+     ],
+     "2027-01-03": [
+      0.27535855268207465,
+      2.4818910714304425
+     ],
+     "2027-01-04": [
+      -1.40115033602834,
+      4.047536458675847
+     ],
+     "2027-01-05": [
+      -2.1613745487224634,
+      6.102398867022961
+     ],
+     "2027-01-06": [
+      -1.728897730365988,
+      5.891952165579754
+     ],
+     "2027-01-07": [
+      1.1857640733566934,
+      4.071800143171545
+     ],
+     "2027-01-08": [
+      1.1644159965145833,
+      6.330886811442378
+     ],
+     "2027-01-09": [
+      3.4424875063312568,
+      8.454304202556619
+     ]
+    }
+   },
+   "caption": "🌡 <b>Hafta oxirida havo harorati ko‘tariladi</b>\n2–9-yanvar | 7 kunlik prognoz\n\nKelgusi bir hafta davomida tungi harorat −7…−2°C, kunduzgi harorat +4…+13°C atrofida bo‘ladi.\n\n<blockquote>Eng sovuq havo Qoraqalpog‘iston va Xorazmda — 2-yanvar kechqurun <b>−9°C</b> gacha. Eng iliq havo janubiy hududlarda kutiladi: <b>+13°C</b> gacha. Tog‘larda tunda <b>−19°C</b> gacha sovuq bo‘ladi.</blockquote>\n\n<b>Hududlar:</b> Toshkent −3…+8 · Farg‘ona vodiysi −3…+7 · Markaz −2…+9 · Cho‘l hududlari −2…+10 · Qoraqalpog‘iston, Xorazm −9…+4 · Janub −2…+13 · Tog‘lar −19…+3 °C.\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌡 <b>К концу недели потеплеет</b>\n2–9 января | прогноз на 7 дней\n\nВ ближайшую неделю ночью ожидается −7…−2°C, днём — +4…+13°C.\n\n<blockquote>Холоднее всего будет в Каракалпакстане и Хорезме — 2 января вечером до <b>−9°C</b>. Теплее всего — на юге: до <b>+13°C</b>. В горах ночью до <b>−19°C</b>.</blockquote>\n\n<b>Регионы:</b> Ташкент −3…+8 · Ферганская долина −3…+7 · Центр −2…+9 · Пустынные районы −2…+10 · Каракалпакстан, Хорезм −9…+4 · Юг −2…+13 · Горы −19…+3 °C.\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b>Hafta oxirida havo harorati ko‘tariladi</b>\n2–9-yanvar | 7 kunlik prognoz\n\nKelgusi bir hafta davomida tungi harorat −7…−2°C, kunduzgi harorat +4…+13°C atrofida bo‘ladi. 5-yanvar kuni kunduzgi harorat taxminan 3 darajaga ko‘tariladi.\n\n<blockquote>Eng sovuq havo Qoraqalpog‘iston va Xorazmda — 2-yanvar kechqurun <b>−9°C</b> gacha. Eng iliq havo janubiy hududlarda kutiladi: <b>+13°C</b> gacha. Tog‘larda tunda <b>−19°C</b> gacha sovuq bo‘ladi.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — −3…+8°C\n• Farg‘ona vodiysi — −3…+7°C\n• Markaziy hududlar — −2…+9°C\n• Shimoliy va cho‘l hududlari — −2…+10°C\n• Qoraqalpog‘iston va Xorazm — −9…+4°C\n• Janubiy hududlar — −2…+13°C\n• Tog‘li hududlar — −19…+3°C\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b>К концу недели потеплеет</b>\n2–9 января | прогноз на 7 дней\n\nВ ближайшую неделю ночью ожидается −7…−2°C, днём — +4…+13°C. 5 января дневная температура повысится примерно на 3°.\n\n<blockquote>Холоднее всего будет в Каракалпакстане и Хорезме — 2 января вечером до <b>−9°C</b>. Теплее всего — на юге: до <b>+13°C</b>. В горах ночью до <b>−19°C</b>.</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — −3…+8°C\n• Ферганская долина — −3…+7°C\n• Центральные районы — −2…+9°C\n• Северные и пустынные районы — −2…+10°C\n• Каракалпакстан и Хорезм — −9…+4°C\n• Южные районы — −2…+13°C\n• Горные районы — −19…+3°C\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 57,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-09T12:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 11.7
+   }
+  },
+  {
+   "sum": {
+    "kind": "temp",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-16T12:00Z",
+    "groups": {
+     "north": {
+      "min": -12.9,
+      "max": 4.4
+     },
+     "centre": {
+      "min": -3.7,
+      "max": 14.8
+     },
+     "south": {
+      "min": -1.6,
+      "max": 16.0
+     },
+     "east": {
+      "min": -3.1,
+      "max": 8.2
+     },
+     "tash": {
+      "min": -2.7,
+      "max": 12.6
+     }
+    },
+    "days": {
+     "2027-01-02": [
+      2.5,
+      5.4
+     ],
+     "2027-01-03": [
+      0.3,
+      2.5
+     ],
+     "2027-01-04": [
+      -1.6,
+      4.0
+     ],
+     "2027-01-05": [
+      -2.2,
+      6.2
+     ],
+     "2027-01-06": [
+      -1.8,
+      6.0
+     ],
+     "2027-01-07": [
+      1.1,
+      4.1
+     ],
+     "2027-01-08": [
+      1.1,
+      6.2
+     ],
+     "2027-01-09": [
+      3.2,
+      8.3
+     ],
+     "2027-01-10": [
+      4.1,
+      8.1
+     ],
+     "2027-01-11": [
+      1.7,
+      7.3
+     ],
+     "2027-01-12": [
+      0.3,
+      11.2
+     ],
+     "2027-01-13": [
+      4.1,
+      11.2
+     ],
+     "2027-01-14": [
+      0.9,
+      7.0
+     ],
+     "2027-01-15": [
+      -0.4,
+      4.7
+     ],
+     "2027-01-16": [
+      -1.6,
+      6.6
+     ]
+    },
+    "change": {
+     "day": "2027-01-14",
+     "dmax": -4.2
+    },
+    "frost_first": null
+   },
+   "facts": {
+    "kind": "temp",
+    "per": "14d",
+    "terr": "uz",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p1",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-16T12:00Z",
+    "n": 113,
+    "areas": {
+     "tash": {
+      "min": -2.6521436393259967,
+      "max": 12.58253090381648,
+      "tmin": "2027-01-05T03:00Z",
+      "tmax": "2027-01-12T06:00Z",
+      "nmin": -2.096108509820095,
+      "dmax": 12.58253090381648
+     },
+     "east": {
+      "min": -3.080921230296722,
+      "max": 8.20120637829584,
+      "tmin": "2027-01-06T00:00Z",
+      "tmax": "2027-01-14T06:00Z",
+      "nmin": -3.080921230296722,
+      "dmax": 8.20120637829584
+     },
+     "centre": {
+      "min": -2.2135344790627567,
+      "max": 12.859495165483484,
+      "tmin": "2027-01-05T03:00Z",
+      "tmax": "2027-01-13T06:00Z",
+      "nmin": -2.0416408480813804,
+      "dmax": 12.859495165483484
+     },
+     "desert": {
+      "min": -3.699471832546165,
+      "max": 14.837175450410866,
+      "tmin": "2027-01-15T00:00Z",
+      "tmax": "2027-01-12T12:00Z",
+      "nmin": -3.699471832546165,
+      "dmax": 14.837175450410866
+     },
+     "qx": {
+      "min": -12.911762851573906,
+      "max": 4.442386292457606,
+      "tmin": "2027-01-14T00:00Z",
+      "tmax": "2027-01-05T09:00Z",
+      "nmin": -12.911762851573906,
+      "dmax": 4.442386292457606
+     },
+     "south": {
+      "min": -1.6349816415310774,
+      "max": 16.014584820556856,
+      "tmin": "2027-01-05T03:00Z",
+      "tmax": "2027-01-12T06:00Z",
+      "nmin": -1.5133364268541292,
+      "dmax": 16.014584820556856
+     },
+     "mount": {
+      "min": -19.154794692993512,
+      "max": 2.940148867666608,
+      "tmin": "2027-01-16T00:00Z",
+      "tmax": "2027-01-09T06:00Z",
+      "nmin": -19.154794692993512,
+      "dmax": 2.940148867666608
+     }
+    },
+    "days": {
+     "2027-01-02": [
+      -9.081879247284881,
+      7.690303299331614
+     ],
+     "2027-01-03": [
+      -7.36835297529651,
+      6.821737897515289
+     ],
+     "2027-01-04": [
+      -3.5045539772877556,
+      8.356307110574754
+     ],
+     "2027-01-05": [
+      -4.76318783110043,
+      11.456311101903939
+     ],
+     "2027-01-06": [
+      -4.058479736051537,
+      8.926747669305858
+     ],
+     "2027-01-07": [
+      -5.681258306064572,
+      10.767867297353755
+     ],
+     "2027-01-08": [
+      -6.253464405561475,
+      13.35571266326901
+     ],
+     "2027-01-09": [
+      -2.866725645334254,
+      10.97601250762967
+     ],
+     "2027-01-10": [
+      -4.168238967155349,
+      9.275008921623229
+     ],
+     "2027-01-11": [
+      -4.278016431331661,
+      12.541955047225914
+     ],
+     "2027-01-12": [
+      -1.484227125027541,
+      16.014584820556856
+     ],
+     "2027-01-13": [
+      -10.400889810152016,
+      13.51071039698694
+     ],
+     "2027-01-14": [
+      -12.911762851573906,
+      8.20120637829584
+     ],
+     "2027-01-15": [
+      -10.659993542602498,
+      8.863107020378024
+     ],
+     "2027-01-16": [
+      -8.7720884901972,
+      12.966309636688369
+     ]
+    },
+    "tash": {
+     "2027-01-02": [
+      2.5341880739331266,
+      5.458841214509027
+     ],
+     "2027-01-03": [
+      0.27535855268207465,
+      2.4818910714304425
+     ],
+     "2027-01-04": [
+      -1.40115033602834,
+      4.047536458675847
+     ],
+     "2027-01-05": [
+      -2.1613745487224634,
+      6.102398867022961
+     ],
+     "2027-01-06": [
+      -1.728897730365988,
+      5.891952165579754
+     ],
+     "2027-01-07": [
+      1.1857640733566934,
+      4.071800143171545
+     ],
+     "2027-01-08": [
+      1.1644159965145833,
+      6.330886811442378
+     ],
+     "2027-01-09": [
+      3.4424875063312568,
+      8.454304202556619
+     ],
+     "2027-01-10": [
+      4.141287617688163,
+      8.112885335836417
+     ],
+     "2027-01-11": [
+      1.8294247716558103,
+      7.376037420465977
+     ],
+     "2027-01-12": [
+      0.12571154597795356,
+      11.297122996683132
+     ],
+     "2027-01-13": [
+      4.1281553570658245,
+      11.297575685434353
+     ],
+     "2027-01-14": [
+      0.8957762177064648,
+      7.116080253820474
+     ],
+     "2027-01-15": [
+      -0.3035327250814232,
+      4.756262144818291
+     ],
+     "2027-01-16": [
+      -1.3125520872246934,
+      6.597527793109423
+     ]
+    },
+    "weeks": [
+     2.1339750764203544,
+     5.137053821975412
+    ],
+    "unc": "2027-01-09T12:00Z"
+   },
+   "caption": "🌡 <b>Hafta oxirida havo harorati ko‘tariladi</b>\n2–16-yanvar | 14 kunlik prognoz · 7-kundan keyin noaniqlik yuqori\n\nKelgusi ikki hafta davomida tungi harorat −13…−2°C, kunduzgi harorat +4…+16°C atrofida bo‘ladi.\n\n<blockquote>Eng sovuq havo Qoraqalpog‘iston va Xorazmda — 14-yanvar tunda <b>−13°C</b> gacha. Eng iliq havo janubiy hududlarda kutiladi: <b>+16°C</b> gacha. Tog‘larda tunda <b>−19°C</b> gacha sovuq bo‘ladi. Toshkentda o‘rtacha harorat: 1-haftada <b>+2°C</b>, 2-haftada <b>+5°C</b>.</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌡 <b>К концу недели потеплеет</b>\n2–16 января | прогноз на 14 дней · после 7-го дня неопределённость выше\n\nВ ближайшие две недели ночью ожидается −13…−2°C, днём — +4…+16°C.\n\n<blockquote>Холоднее всего будет в Каракалпакстане и Хорезме — 14 января ночью до <b>−13°C</b>. Теплее всего — на юге: до <b>+16°C</b>. В горах ночью до <b>−19°C</b>. Средняя температура в Ташкенте: 1-я неделя <b>+2°C</b>, 2-я неделя <b>+5°C</b>.</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌡 <b>Hafta oxirida havo harorati ko‘tariladi</b>\n2–16-yanvar | 14 kunlik prognoz · 7-kundan keyin noaniqlik yuqori\n\nKelgusi ikki hafta davomida tungi harorat −13…−2°C, kunduzgi harorat +4…+16°C atrofida bo‘ladi. 14-yanvar kuni kunduzgi harorat taxminan 5 darajaga pasayadi.\n\n<blockquote>Eng sovuq havo Qoraqalpog‘iston va Xorazmda — 14-yanvar tunda <b>−13°C</b> gacha. Eng iliq havo janubiy hududlarda kutiladi: <b>+16°C</b> gacha. Tog‘larda tunda <b>−19°C</b> gacha sovuq bo‘ladi. Toshkentda o‘rtacha harorat: 1-haftada <b>+2°C</b>, 2-haftada <b>+5°C</b>.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — −3…+13°C\n• Farg‘ona vodiysi — −3…+8°C\n• Markaziy hududlar — −2…+13°C\n• Shimoliy va cho‘l hududlari — −4…+15°C\n• Qoraqalpog‘iston va Xorazm — −13…+4°C\n• Janubiy hududlar — −2…+16°C\n• Tog‘li hududlar — −19…+3°C\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🎲 ECMWF ansambli (50 ta prognoz): 10-kuni Toshkentda harorat +1°…+11° (80 % ehtimol).\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌡 <b>К концу недели потеплеет</b>\n2–16 января | прогноз на 14 дней · после 7-го дня неопределённость выше\n\nВ ближайшие две недели ночью ожидается −13…−2°C, днём — +4…+16°C. 14 января дневная температура понизится примерно на 5°.\n\n<blockquote>Холоднее всего будет в Каракалпакстане и Хорезме — 14 января ночью до <b>−13°C</b>. Теплее всего — на юге: до <b>+16°C</b>. В горах ночью до <b>−19°C</b>. Средняя температура в Ташкенте: 1-я неделя <b>+2°C</b>, 2-я неделя <b>+5°C</b>.</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — −3…+13°C\n• Ферганская долина — −3…+8°C\n• Центральные районы — −2…+13°C\n• Северные и пустынные районы — −4…+15°C\n• Каракалпакстан и Хорезм — −13…+4°C\n• Южные районы — −2…+16°C\n• Горные районы — −19…+3°C\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n🎲 Ансамбль ECMWF (50 прогнозов): на 10-й день в Ташкенте +1°…+11° (вероятность 80 %).\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "temp",
+   "per": "14d",
+   "steps": 113,
+   "interpolated": 34,
+   "want": 113,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177,
+    183,
+    189,
+    195,
+    201,
+    207,
+    213,
+    219,
+    225,
+    231,
+    237,
+    243,
+    249,
+    255,
+    261,
+    267,
+    273,
+    279,
+    285,
+    291,
+    297,
+    303,
+    309,
+    315,
+    321,
+    327,
+    333,
+    339,
+    345
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-16T12:00Z",
+   "hours": 336,
+   "seconds": 46.2,
+   "frames": 1386,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 16.0
+   }
+  },
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-05T09:00Z",
+    "groups": {
+     "north": {
+      "sum": 0.0,
+      "max3": 0.0
+     },
+     "centre": {
+      "sum": 3.7,
+      "max3": 1.5
+     },
+     "south": {
+      "sum": 9.0,
+      "max3": 2.1
+     },
+     "east": {
+      "sum": 2.0,
+      "max3": 0.8
+     },
+     "tash": {
+      "sum": 6.4,
+      "max3": 1.6
+     }
+    },
+    "days": {
+     "2027-01-02": 0.0,
+     "2027-01-03": 6.9,
+     "2027-01-04": 0.4,
+     "2027-01-05": 0.0
+    },
+    "snow_share": 0.08,
+    "wettest": [
+     "2027-01-03",
+     6.9
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "72h",
+    "terr": "uz",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p1",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-05T09:00Z",
+    "n": 24,
+    "areas": {
+     "tash": {
+      "sum": 7.4645087328203115,
+      "snow": 0.8984778518619585,
+      "peak": 1.5594777988594934,
+      "tpeak": "2027-01-03T00:00Z",
+      "start": "2027-01-02T21:00Z",
+      "end": "2027-01-04T03:00Z"
+     },
+     "east": {
+      "sum": 3.0707911862718187,
+      "snow": 0.5070647942384092,
+      "peak": 0.7503400265941722,
+      "tpeak": "2027-01-04T03:00Z",
+      "start": "2027-01-03T15:00Z",
+      "end": "2027-01-04T06:00Z"
+     },
+     "centre": {
+      "sum": 6.902483924376547,
+      "snow": 0.6679201653220006,
+      "peak": 1.4529150952978205,
+      "tpeak": "2027-01-02T21:00Z",
+      "start": "2027-01-02T12:00Z",
+      "end": "2027-01-04T00:00Z"
+     },
+     "desert": {
+      "sum": 3.019177566473637,
+      "snow": 0.02239230003604049,
+      "peak": 0.6724854746671655,
+      "tpeak": "2027-01-02T21:00Z",
+      "start": "2027-01-02T12:00Z",
+      "end": "2027-01-03T06:00Z"
+     },
+     "qx": {
+      "sum": 0.0,
+      "snow": 0.0,
+      "peak": 0.0,
+      "tpeak": "2027-01-02T12:00Z",
+      "start": null,
+      "end": null
+     },
+     "south": {
+      "sum": 11.25146400249707,
+      "snow": 2.1540154169221806,
+      "peak": 2.096158100462059,
+      "tpeak": "2027-01-02T18:00Z",
+      "start": "2027-01-02T12:00Z",
+      "end": "2027-01-03T18:00Z"
+     },
+     "mount": {
+      "sum": 13.804682870686513,
+      "snow": 12.34471898098131,
+      "peak": 3.142632424831392,
+      "tpeak": "2027-01-02T18:00Z",
+      "start": "2027-01-02T12:00Z",
+      "end": "2027-01-04T03:00Z"
+     }
+    },
+    "days": {
+     "2027-01-02": 4.679190855658419,
+     "2027-01-03": 7.072995243867684,
+     "2027-01-04": 1.9216368278972327,
+     "2027-01-05": 0.0225878929187047
+    },
+    "tash": {
+     "2027-01-02": 0.0034874280816019195,
+     "2027-01-03": 7.072995243867684,
+     "2027-01-04": 0.38802606087102554,
+     "2027-01-05": 0.0
+    }
+   },
+   "caption": "🌧 <b>Respublikaning ko‘p hududlarida qor yog‘ishi kutilmoqda</b>\n2–5-yanvar | 72 soatlik prognoz\n\nKelgusi uch sutka davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor.\n\n<blockquote>Yog‘ingarchilik asosan 2-yanvar kunduzidan 4-yanvar ertalabgacha kutilmoqda. Tog‘li hududlarda yog‘inning umumiy miqdori <b>14 mm</b> gacha yetishi mumkin. Shundan <b>12 mm</b> — qor (suv ekvivalenti).</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌧 <b>Снег ожидается в большинстве районов</b>\n2–5 января | прогноз на 72 часа\n\nВ ближайшие трое суток осадки ожидаются в большинстве районов, преимущественно снег.\n\n<blockquote>Осадки ожидаются в основном с полудня 2 января до утра 4 января. В горах их сумма может достичь <b>14 мм</b>. Из них <b>12 мм</b> — снег (в пересчёте на воду).</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Respublikaning ko‘p hududlarida qor yog‘ishi kutilmoqda</b>\n2–5-yanvar | 72 soatlik prognoz\n\nKelgusi uch sutka davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor. Eng ko‘p yog‘in tog‘li hududlarda bo‘ladi.\n\n<blockquote>Yog‘ingarchilik asosan 2-yanvar kunduzidan 4-yanvar ertalabgacha kutilmoqda. Tog‘li hududlarda yog‘inning umumiy miqdori <b>14 mm</b> gacha yetishi mumkin. Shundan <b>12 mm</b> — qor (suv ekvivalenti).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — 7,5 mm gacha (yomg‘ir)\n• Farg‘ona vodiysi — 3,1 mm gacha (yomg‘ir)\n• Markaziy hududlar — 6,9 mm gacha (yomg‘ir)\n• Shimoliy va cho‘l hududlari — 3,0 mm gacha (yomg‘ir)\n• Janubiy hududlar — 11 mm gacha (yomg‘ir)\n• Tog‘li hududlar — 14 mm gacha (qor)\n• Qoraqalpog‘iston va Xorazm — yog‘ingarchiliksiz\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Снег ожидается в большинстве районов</b>\n2–5 января | прогноз на 72 часа\n\nВ ближайшие трое суток осадки ожидаются в большинстве районов, преимущественно снег. Больше всего осадков — в горах.\n\n<blockquote>Осадки ожидаются в основном с полудня 2 января до утра 4 января. В горах их сумма может достичь <b>14 мм</b>. Из них <b>12 мм</b> — снег (в пересчёте на воду).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — до 7,5 мм (дождь)\n• Ферганская долина — до 3,1 мм (дождь)\n• Центральные районы — до 6,9 мм (дождь)\n• Северные и пустынные районы — до 3,0 мм (дождь)\n• Южные районы — до 11 мм (дождь)\n• Горные районы — до 14 мм (снег)\n• Каракалпакстан и Хорезм — без осадков\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "72h",
+   "steps": 24,
+   "interpolated": 0,
+   "want": 24,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-05T09:00Z",
+   "hours": 72,
+   "seconds": 25.0,
+   "frames": 750,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 4.7
+   }
+  },
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-09T09:00Z",
+    "groups": {
+     "north": {
+      "sum": 0.8,
+      "max3": 0.2
+     },
+     "centre": {
+      "sum": 10.2,
+      "max3": 3.7
+     },
+     "south": {
+      "sum": 11.0,
+      "max3": 2.1
+     },
+     "east": {
+      "sum": 2.2,
+      "max3": 0.8
+     },
+     "tash": {
+      "sum": 18.4,
+      "max3": 3.6
+     }
+    },
+    "days": {
+     "2027-01-02": 0.0,
+     "2027-01-03": 6.9,
+     "2027-01-04": 0.4,
+     "2027-01-05": 0.0,
+     "2027-01-06": 0.0,
+     "2027-01-07": 5.6,
+     "2027-01-08": 5.3,
+     "2027-01-09": 0.1
+    },
+    "snow_share": 0.03,
+    "wettest": [
+     "2027-01-03",
+     6.9
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "7d",
+    "terr": "uz",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p1",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-09T09:00Z",
+    "n": 56,
+    "areas": {
+     "tash": {
+      "sum": 27.030966284279792,
+      "snow": 8.644325614140154,
+      "peak": 3.6049454033374424,
+      "tpeak": "2027-01-08T00:00Z",
+      "start": "2027-01-02T21:00Z",
+      "end": "2027-01-08T09:00Z"
+     },
+     "east": {
+      "sum": 3.0747491094709027,
+      "snow": 0.5094698343942553,
+      "peak": 0.7503400265941722,
+      "tpeak": "2027-01-04T03:00Z",
+      "start": "2027-01-03T15:00Z",
+      "end": "2027-01-07T21:00Z"
+     },
+     "centre": {
+      "sum": 18.487142314422087,
+      "snow": 5.06706883181045,
+      "peak": 3.6945944073252974,
+      "tpeak": "2027-01-07T15:00Z",
+      "start": "2027-01-02T12:00Z",
+      "end": "2027-01-08T03:00Z"
+     },
+     "desert": {
+      "sum": 5.517843204204857,
+      "snow": 0.18712811555701028,
+      "peak": 0.6724854746671655,
+      "tpeak": "2027-01-02T21:00Z",
+      "start": "2027-01-02T12:00Z",
+      "end": "2027-01-09T09:00Z"
+     },
+     "qx": {
+      "sum": 1.1586447291206612,
+      "snow": 0.10775878340617759,
+      "peak": 0.24107528669581396,
+      "tpeak": "2027-01-09T00:00Z",
+      "start": "2027-01-06T06:00Z",
+      "end": "2027-01-09T03:00Z"
+     },
+     "south": {
+      "sum": 14.751174841977935,
+      "snow": 2.1552955285251643,
+      "peak": 2.096158100462059,
+      "tpeak": "2027-01-02T18:00Z",
+      "start": "2027-01-02T12:00Z",
+      "end": "2027-01-07T15:00Z"
+     },
+     "mount": {
+      "sum": 24.94152492336555,
+      "snow": 22.817092725187628,
+      "peak": 3.142632424831392,
+      "tpeak": "2027-01-02T18:00Z",
+      "start": "2027-01-02T12:00Z",
+      "end": "2027-01-09T09:00Z"
+     }
+    },
+    "days": {
+     "2027-01-02": 4.679190855658419,
+     "2027-01-03": 7.072995243867684,
+     "2027-01-04": 1.9216368278972327,
+     "2027-01-05": 0.0225878929187047,
+     "2027-01-06": 1.0785287003112654,
+     "2027-01-07": 11.163226967917723,
+     "2027-01-08": 14.686930203437282,
+     "2027-01-09": 0.7315031061281749
+    },
+    "tash": {
+     "2027-01-02": 0.0034874280816019195,
+     "2027-01-03": 7.072995243867684,
+     "2027-01-04": 0.38802606087102554,
+     "2027-01-05": 0.0,
+     "2027-01-06": 0.0,
+     "2027-01-07": 5.549277547821817,
+     "2027-01-08": 4.930136200079747,
+     "2027-01-09": 0.08436758743370339
+    }
+   },
+   "caption": "🌧 <b>Respublikaning ko‘p hududlarida qor aralash yomg‘ir yog‘ishi kutilmoqda</b>\n2–9-yanvar | 7 kunlik prognoz\n\nKelgusi bir hafta davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor aralash yomg‘ir.\n\n<blockquote>Yog‘ingarchilik asosan 2-yanvar kunduzidan 9-yanvar kunduzigacha kutilmoqda. Toshkent shahri va viloyatida yog‘inning umumiy miqdori <b>27 mm</b> gacha yetishi mumkin. Shundan <b>8,6 mm</b> — qor (suv ekvivalenti).</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌧 <b>Дождь со снегом ожидается в большинстве районов</b>\n2–9 января | прогноз на 7 дней\n\nВ ближайшую неделю осадки ожидаются в большинстве районов, преимущественно дождь со снегом.\n\n<blockquote>Осадки ожидаются в основном с полудня 2 января до полудня 9 января. В Ташкенте и области их сумма может достичь <b>27 мм</b>. Из них <b>8,6 мм</b> — снег (в пересчёте на воду).</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Respublikaning ko‘p hududlarida qor aralash yomg‘ir yog‘ishi kutilmoqda</b>\n2–9-yanvar | 7 kunlik prognoz\n\nKelgusi bir hafta davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor aralash yomg‘ir. Eng ko‘p yog‘in Toshkent shahri va viloyatida bo‘ladi.\n\n<blockquote>Yog‘ingarchilik asosan 2-yanvar kunduzidan 9-yanvar kunduzigacha kutilmoqda. Toshkent shahri va viloyatida yog‘inning umumiy miqdori <b>27 mm</b> gacha yetishi mumkin. Shundan <b>8,6 mm</b> — qor (suv ekvivalenti).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — 27 mm gacha (qor aralash yomg‘ir)\n• Farg‘ona vodiysi — 3,1 mm gacha (yomg‘ir)\n• Markaziy hududlar — 18 mm gacha (qor aralash yomg‘ir)\n• Shimoliy va cho‘l hududlari — 5,5 mm gacha (yomg‘ir)\n• Qoraqalpog‘iston va Xorazm — 1,2 mm gacha (yomg‘ir)\n• Janubiy hududlar — 15 mm gacha (yomg‘ir)\n• Tog‘li hududlar — 25 mm gacha (qor)\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Дождь со снегом ожидается в большинстве районов</b>\n2–9 января | прогноз на 7 дней\n\nВ ближайшую неделю осадки ожидаются в большинстве районов, преимущественно дождь со снегом. Больше всего осадков — в Ташкенте и области.\n\n<blockquote>Осадки ожидаются в основном с полудня 2 января до полудня 9 января. В Ташкенте и области их сумма может достичь <b>27 мм</b>. Из них <b>8,6 мм</b> — снег (в пересчёте на воду).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — до 27 мм (дождь со снегом)\n• Ферганская долина — до 3,1 мм (дождь)\n• Центральные районы — до 18 мм (дождь со снегом)\n• Северные и пустынные районы — до 5,5 мм (дождь)\n• Каракалпакстан и Хорезм — до 1,2 мм (дождь)\n• Южные районы — до 15 мм (дождь)\n• Горные районы — до 25 мм (снег)\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "7d",
+   "steps": 56,
+   "interpolated": 6,
+   "want": 56,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-09T09:00Z",
+   "hours": 168,
+   "seconds": 30.9,
+   "frames": 926,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 7.1
+   }
+  },
+  {
+   "sum": {
+    "kind": "precip",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-16T09:00Z",
+    "groups": {
+     "north": {
+      "sum": 24.7,
+      "max3": 9.0
+     },
+     "centre": {
+      "sum": 31.9,
+      "max3": 10.6
+     },
+     "south": {
+      "sum": 38.5,
+      "max3": 6.6
+     },
+     "east": {
+      "sum": 17.8,
+      "max3": 3.9
+     },
+     "tash": {
+      "sum": 37.2,
+      "max3": 6.6
+     }
+    },
+    "days": {
+     "2027-01-02": 0.0,
+     "2027-01-03": 6.9,
+     "2027-01-04": 0.4,
+     "2027-01-05": 0.0,
+     "2027-01-06": 0.0,
+     "2027-01-07": 5.6,
+     "2027-01-08": 5.3,
+     "2027-01-09": 1.6,
+     "2027-01-10": 2.7,
+     "2027-01-11": 0.3,
+     "2027-01-12": 0.0,
+     "2027-01-13": 0.0,
+     "2027-01-14": 20.0,
+     "2027-01-15": 2.4,
+     "2027-01-16": 0.0
+    },
+    "snow_share": 0.06,
+    "wettest": [
+     "2027-01-14",
+     20.0
+    ]
+   },
+   "facts": {
+    "kind": "precip",
+    "per": "14d",
+    "terr": "uz",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p1",
+    "first": "2027-01-02T09:00Z",
+    "last": "2027-01-16T09:00Z",
+    "n": 112,
+    "areas": {
+     "tash": {
+      "sum": 49.57774428831096,
+      "snow": 8.6963415912032,
+      "peak": 6.597152643296678,
+      "tpeak": "2027-01-14T12:00Z",
+      "start": "2027-01-02T21:00Z",
+      "end": "2027-01-14T21:00Z"
+     },
+     "east": {
+      "sum": 21.832811323815505,
+      "snow": 0.9077627084892261,
+      "peak": 3.909416856649095,
+      "tpeak": "2027-01-14T18:00Z",
+      "start": "2027-01-03T15:00Z",
+      "end": "2027-01-15T09:00Z"
+     },
+     "centre": {
+      "sum": 59.82718229444023,
+      "snow": 7.99755635130892,
+      "peak": 10.644121556375087,
+      "tpeak": "2027-01-10T00:00Z",
+      "start": "2027-01-02T12:00Z",
+      "end": "2027-01-14T21:00Z"
+     },
+     "desert": {
+      "sum": 34.22167576154581,
+      "snow": 5.971323566395146,
+      "peak": 5.264444092037286,
+      "tpeak": "2027-01-14T06:00Z",
+      "start": "2027-01-02T12:00Z",
+      "end": "2027-01-14T15:00Z"
+     },
+     "qx": {
+      "sum": 28.47018426788634,
+      "snow": 16.841859443778382,
+      "peak": 9.047152573108843,
+      "tpeak": "2027-01-09T18:00Z",
+      "start": "2027-01-06T06:00Z",
+      "end": "2027-01-15T09:00Z"
+     },
+     "south": {
+      "sum": 60.922602228249374,
+      "snow": 3.9275310838282453,
+      "peak": 6.639824943065729,
+      "tpeak": "2027-01-09T18:00Z",
+      "start": "2027-01-02T12:00Z",
+      "end": "2027-01-15T03:00Z"
+     },
+     "mount": {
+      "sum": 111.9943027500604,
+      "snow": 108.97718810684292,
+      "peak": 11.61738142967215,
+      "tpeak": "2027-01-10T06:00Z",
+      "start": "2027-01-02T12:00Z",
+      "end": "2027-01-15T09:00Z"
+     }
+    },
+    "days": {
+     "2027-01-02": 4.679190855658419,
+     "2027-01-03": 7.072995243867684,
+     "2027-01-04": 1.9216368278972327,
+     "2027-01-05": 0.0225878929187047,
+     "2027-01-06": 1.0785287003112654,
+     "2027-01-07": 11.163226967917723,
+     "2027-01-08": 14.686930203437282,
+     "2027-01-09": 13.566427419587008,
+     "2027-01-10": 30.021202983109532,
+     "2027-01-11": 5.948797447122391,
+     "2027-01-12": 0.0450204109771043,
+     "2027-01-13": 2.991929240472747,
+     "2027-01-14": 19.630398546445306,
+     "2027-01-15": 6.419712958629956,
+     "2027-01-16": 0.16878028552927182
+    },
+    "tash": {
+     "2027-01-02": 0.0034874280816019195,
+     "2027-01-03": 7.072995243867684,
+     "2027-01-04": 0.38802606087102554,
+     "2027-01-05": 0.0,
+     "2027-01-06": 0.0,
+     "2027-01-07": 5.549277547821817,
+     "2027-01-08": 4.930136200079747,
+     "2027-01-09": 1.5615459485634429,
+     "2027-01-10": 2.290862700768959,
+     "2027-01-11": 0.354805433933458,
+     "2027-01-12": 0.0,
+     "2027-01-13": 0.0,
+     "2027-01-14": 19.630398546445306,
+     "2027-01-15": 2.5747561275696857,
+     "2027-01-16": 0.0
+    },
+    "weeks": [
+     18.241426385227903,
+     26.972620985615077
+    ],
+    "unc": "2027-01-09T09:00Z"
+   },
+   "caption": "🌧 <b>Respublikaning ko‘p hududlarida qor yog‘ishi kutilmoqda</b>\n2–16-yanvar | 14 kunlik prognoz · 7-kundan keyin noaniqlik yuqori\n\nKelgusi ikki hafta davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor.\n\n<blockquote>Yog‘ingarchilik asosan 2-yanvar kunduzidan 15-yanvar kunduzigacha kutilmoqda. Tog‘li hududlarda yog‘inning umumiy miqdori <b>112 mm</b> gacha yetishi mumkin. Shundan <b>109 mm</b> — qor (suv ekvivalenti). Toshkentda: 1-haftada <b>18 mm</b>, 2-haftada <b>27 mm</b>.</blockquote>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌧 <b>Снег ожидается в большинстве районов</b>\n2–16 января | прогноз на 14 дней · после 7-го дня неопределённость выше\n\nВ ближайшие две недели осадки ожидаются в большинстве районов, преимущественно снег.\n\n<blockquote>Осадки ожидаются в основном с полудня 2 января до полудня 15 января. В горах их сумма может достичь <b>112 мм</b>. Из них <b>109 мм</b> — снег (в пересчёте на воду). В Ташкенте: 1-я неделя <b>18 мм</b>, 2-я неделя <b>27 мм</b>.</blockquote>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌧 <b>Respublikaning ko‘p hududlarida qor yog‘ishi kutilmoqda</b>\n2–16-yanvar | 14 kunlik prognoz · 7-kundan keyin noaniqlik yuqori\n\nKelgusi ikki hafta davomida respublikaning ko‘p hududlarida yog‘ingarchilik kutilmoqda, asosan qor. Eng ko‘p yog‘in tog‘li hududlarda bo‘ladi.\n\n<blockquote>Yog‘ingarchilik asosan 2-yanvar kunduzidan 15-yanvar kunduzigacha kutilmoqda. Tog‘li hududlarda yog‘inning umumiy miqdori <b>112 mm</b> gacha yetishi mumkin. Shundan <b>109 mm</b> — qor (suv ekvivalenti). Toshkentda: 1-haftada <b>18 mm</b>, 2-haftada <b>27 mm</b>.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — 50 mm gacha (yomg‘ir)\n• Farg‘ona vodiysi — 22 mm gacha (yomg‘ir)\n• Markaziy hududlar — 60 mm gacha (yomg‘ir)\n• Shimoliy va cho‘l hududlari — 34 mm gacha (yomg‘ir)\n• Qoraqalpog‘iston va Xorazm — 28 mm gacha (qor aralash yomg‘ir)\n• Janubiy hududlar — 61 mm gacha (yomg‘ir)\n• Tog‘li hududlar — 112 mm gacha (qor)\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🎲 50 ta prognozdan 50 tasida 14 kun ichida Toshkentda 1 mm dan ortiq yog‘in bor (100 %).\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌧 <b>Снег ожидается в большинстве районов</b>\n2–16 января | прогноз на 14 дней · после 7-го дня неопределённость выше\n\nВ ближайшие две недели осадки ожидаются в большинстве районов, преимущественно снег. Больше всего осадков — в горах.\n\n<blockquote>Осадки ожидаются в основном с полудня 2 января до полудня 15 января. В горах их сумма может достичь <b>112 мм</b>. Из них <b>109 мм</b> — снег (в пересчёте на воду). В Ташкенте: 1-я неделя <b>18 мм</b>, 2-я неделя <b>27 мм</b>.</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — до 50 мм (дождь)\n• Ферганская долина — до 22 мм (дождь)\n• Центральные районы — до 60 мм (дождь)\n• Северные и пустынные районы — до 34 мм (дождь)\n• Каракалпакстан и Хорезм — до 28 мм (дождь со снегом)\n• Южные районы — до 61 мм (дождь)\n• Горные районы — до 112 мм (снег)\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n🎲 В 50 из 50 прогнозов за 14 дней в Ташкенте выпадет больше 1 мм (100 %).\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "precip",
+   "per": "14d",
+   "steps": 112,
+   "interpolated": 34,
+   "want": 112,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177,
+    183,
+    189,
+    195,
+    201,
+    207,
+    213,
+    219,
+    225,
+    231,
+    237,
+    243,
+    249,
+    255,
+    261,
+    267,
+    273,
+    279,
+    285,
+    291,
+    297,
+    303,
+    309,
+    315,
+    321,
+    327,
+    333,
+    339,
+    345
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-16T09:00Z",
+   "hours": 336,
+   "seconds": 45.8,
+   "frames": 1374,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 11.1
+   }
+  },
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-05T12:00Z",
+    "groups": {
+     "north": {
+      "mean": 67
+     },
+     "centre": {
+      "mean": 76
+     },
+     "south": {
+      "mean": 68
+     },
+     "east": {
+      "mean": 83
+     },
+     "tash": {
+      "mean": 82
+     }
+    },
+    "days": {
+     "2027-01-02": 100,
+     "2027-01-03": 100,
+     "2027-01-04": 73,
+     "2027-01-05": 49
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "72h",
+    "terr": "uz",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p1",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-05T12:00Z",
+    "n": 25,
+    "areas": {
+     "tash": {
+      "mean": 79.95806259506102,
+      "min": 0.7156918756156395,
+      "max": 100.0
+     },
+     "east": {
+      "mean": 83.12077711881291,
+      "min": 4.346626750785786,
+      "max": 100.0
+     },
+     "centre": {
+      "mean": 85.68774268623072,
+      "min": 20.824247842499307,
+      "max": 100.0
+     },
+     "desert": {
+      "mean": 67.00380748331186,
+      "min": 2.4871184018745733,
+      "max": 100.0
+     },
+     "qx": {
+      "mean": 66.60075834055262,
+      "min": 5.174381166976659,
+      "max": 100.0
+     },
+     "south": {
+      "mean": 67.67441707562308,
+      "min": 4.370882030150145e-07,
+      "max": 100.0
+     },
+     "mount": {
+      "mean": 73.12666886125116,
+      "min": 8.915835945606023,
+      "max": 100.0
+     }
+    },
+    "days": {
+     "2027-01-02": 88.19516001305017,
+     "2027-01-03": 95.66697993670093,
+     "2027-01-04": 75.04314207116188,
+     "2027-01-05": 46.413819936630496
+    },
+    "tash": {
+     "2027-01-02": 100.0,
+     "2027-01-03": 100.0,
+     "2027-01-04": 73.41217143447338,
+     "2027-01-05": 48.409814155712496
+    }
+   },
+   "caption": "☁️ <b>Bulutlilik kamayib, havo ochiladi</b>\n2–5-yanvar | 72 soatlik prognoz\n\nKelgusi uch sutka davomida eng bulutli havo markaziy hududlarda, eng ochiq havo Qoraqalpog‘iston va Xorazmda kutilmoqda.\n\n<blockquote>Eng ochiq kun — 5-yanvar (bulutlilik o‘rtacha <b>46%</b>), eng bulutli kun — 3-yanvar (<b>96%</b>).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent — 80%\n• Farg‘ona vodiysi — 83%\n• Markaz — 86%\n• Cho‘l hududlari — 67%\n• Qoraqalpog‘iston, Xorazm — 67%\n• Janub — 68%\n• Tog‘lar — 73%\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n☁️ <b>Облачность уменьшится, прояснится</b>\n2–5 января | прогноз на 72 часа\n\nВ ближайшие трое суток облачнее всего будет в центральных районах, яснее всего — в Каракалпакстане и Хорезме.\n\n<blockquote>Самый ясный день — 5 января (облачность в среднем <b>46%</b>), самый облачный — 3 января (<b>96%</b>).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент — 80%\n• Ферганская долина — 83%\n• Центр — 86%\n• Пустынные районы — 67%\n• Каракалпакстан, Хорезм — 67%\n• Юг — 68%\n• Горы — 73%\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Bulutlilik kamayib, havo ochiladi</b>\n2–5-yanvar | 72 soatlik prognoz\n\nKelgusi uch sutka davomida eng bulutli havo markaziy hududlarda, eng ochiq havo Qoraqalpog‘iston va Xorazmda kutilmoqda.\n\n<blockquote>Eng ochiq kun — 5-yanvar (bulutlilik o‘rtacha <b>46%</b>), eng bulutli kun — 3-yanvar (<b>96%</b>).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — 80%\n• Farg‘ona vodiysi — 83%\n• Markaziy hududlar — 86%\n• Shimoliy va cho‘l hududlari — 67%\n• Qoraqalpog‘iston va Xorazm — 67%\n• Janubiy hududlar — 68%\n• Tog‘li hududlar — 73%\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Облачность уменьшится, прояснится</b>\n2–5 января | прогноз на 72 часа\n\nВ ближайшие трое суток облачнее всего будет в центральных районах, яснее всего — в Каракалпакстане и Хорезме.\n\n<blockquote>Самый ясный день — 5 января (облачность в среднем <b>46%</b>), самый облачный — 3 января (<b>96%</b>).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — 80%\n• Ферганская долина — 83%\n• Центральные районы — 86%\n• Северные и пустынные районы — 67%\n• Каракалпакстан и Хорезм — 67%\n• Южные районы — 68%\n• Горные районы — 73%\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "72h",
+   "steps": 25,
+   "interpolated": 0,
+   "want": 25,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-05T12:00Z",
+   "hours": 72,
+   "seconds": 26.0,
+   "frames": 780,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 5.4
+   }
+  },
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-09T12:00Z",
+    "groups": {
+     "north": {
+      "mean": 84
+     },
+     "centre": {
+      "mean": 83
+     },
+     "south": {
+      "mean": 69
+     },
+     "east": {
+      "mean": 77
+     },
+     "tash": {
+      "mean": 87
+     }
+    },
+    "days": {
+     "2027-01-02": 100,
+     "2027-01-03": 100,
+     "2027-01-04": 73,
+     "2027-01-05": 49,
+     "2027-01-06": 99,
+     "2027-01-07": 100,
+     "2027-01-08": 87,
+     "2027-01-09": 100
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "7d",
+    "terr": "uz",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p1",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-09T12:00Z",
+    "n": 57,
+    "areas": {
+     "tash": {
+      "mean": 87.6789170364987,
+      "min": 0.7156918756156395,
+      "max": 100.0
+     },
+     "east": {
+      "mean": 76.5319843208733,
+      "min": 4.346626750785786,
+      "max": 100.0
+     },
+     "centre": {
+      "mean": 85.63662366387248,
+      "min": 20.824247842499307,
+      "max": 100.0
+     },
+     "desert": {
+      "mean": 79.59558904623088,
+      "min": 2.4871184018745733,
+      "max": 100.0
+     },
+     "qx": {
+      "mean": 84.10412057624515,
+      "min": 5.174381166976659,
+      "max": 100.0
+     },
+     "south": {
+      "mean": 69.353202079923,
+      "min": 4.370882030150145e-07,
+      "max": 100.0
+     },
+     "mount": {
+      "mean": 79.81717343567344,
+      "min": 8.915835945606023,
+      "max": 100.0
+     }
+    },
+    "days": {
+     "2027-01-02": 88.19516001305017,
+     "2027-01-03": 95.66697993670093,
+     "2027-01-04": 75.04314207116188,
+     "2027-01-05": 53.44992015777061,
+     "2027-01-06": 97.55407182180907,
+     "2027-01-07": 83.92599543141627,
+     "2027-01-08": 64.29928312239893,
+     "2027-01-09": 94.72442567210598
+    },
+    "tash": {
+     "2027-01-02": 100.0,
+     "2027-01-03": 100.0,
+     "2027-01-04": 73.41217143447338,
+     "2027-01-05": 47.629637066666014,
+     "2027-01-06": 99.26300871373176,
+     "2027-01-07": 99.76653127871516,
+     "2027-01-08": 87.13672677580774,
+     "2027-01-09": 99.78612474774043
+    }
+   },
+   "caption": "☁️ <b>Bulutli havo ustunlik qiladi</b>\n2–9-yanvar | 7 kunlik prognoz\n\nKelgusi bir hafta davomida eng bulutli havo Toshkent shahri va viloyatida, eng ochiq havo janubiy hududlarda kutilmoqda.\n\n<blockquote>Eng ochiq kun — 5-yanvar (bulutlilik o‘rtacha <b>53%</b>), eng bulutli kun — 6-yanvar (<b>98%</b>).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent — 88%\n• Farg‘ona vodiysi — 77%\n• Markaz — 86%\n• Cho‘l hududlari — 80%\n• Qoraqalpog‘iston, Xorazm — 84%\n• Janub — 69%\n• Tog‘lar — 80%\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n☁️ <b>Будет преобладать облачная погода</b>\n2–9 января | прогноз на 7 дней\n\nВ ближайшую неделю облачнее всего будет в Ташкенте и области, яснее всего — на юге.\n\n<blockquote>Самый ясный день — 5 января (облачность в среднем <b>53%</b>), самый облачный — 6 января (<b>98%</b>).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент — 88%\n• Ферганская долина — 77%\n• Центр — 86%\n• Пустынные районы — 80%\n• Каракалпакстан, Хорезм — 84%\n• Юг — 69%\n• Горы — 80%\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Bulutli havo ustunlik qiladi</b>\n2–9-yanvar | 7 kunlik prognoz\n\nKelgusi bir hafta davomida eng bulutli havo Toshkent shahri va viloyatida, eng ochiq havo janubiy hududlarda kutilmoqda.\n\n<blockquote>Eng ochiq kun — 5-yanvar (bulutlilik o‘rtacha <b>53%</b>), eng bulutli kun — 6-yanvar (<b>98%</b>).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — 88%\n• Farg‘ona vodiysi — 77%\n• Markaziy hududlar — 86%\n• Shimoliy va cho‘l hududlari — 80%\n• Qoraqalpog‘iston va Xorazm — 84%\n• Janubiy hududlar — 69%\n• Tog‘li hududlar — 80%\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Будет преобладать облачная погода</b>\n2–9 января | прогноз на 7 дней\n\nВ ближайшую неделю облачнее всего будет в Ташкенте и области, яснее всего — на юге.\n\n<blockquote>Самый ясный день — 5 января (облачность в среднем <b>53%</b>), самый облачный — 6 января (<b>98%</b>).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — 88%\n• Ферганская долина — 77%\n• Центральные районы — 86%\n• Северные и пустынные районы — 80%\n• Каракалпакстан и Хорезм — 84%\n• Южные районы — 69%\n• Горные районы — 80%\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 57,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-09T12:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 8.8
+   }
+  },
+  {
+   "sum": {
+    "kind": "cloud",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-16T12:00Z",
+    "groups": {
+     "north": {
+      "mean": 83
+     },
+     "centre": {
+      "mean": 77
+     },
+     "south": {
+      "mean": 68
+     },
+     "east": {
+      "mean": 76
+     },
+     "tash": {
+      "mean": 77
+     }
+    },
+    "days": {
+     "2027-01-02": 100,
+     "2027-01-03": 100,
+     "2027-01-04": 73,
+     "2027-01-05": 49,
+     "2027-01-06": 99,
+     "2027-01-07": 100,
+     "2027-01-08": 87,
+     "2027-01-09": 100,
+     "2027-01-10": 100,
+     "2027-01-11": 31,
+     "2027-01-12": 19,
+     "2027-01-13": 90,
+     "2027-01-14": 100,
+     "2027-01-15": 54,
+     "2027-01-16": 57
+    }
+   },
+   "facts": {
+    "kind": "cloud",
+    "per": "14d",
+    "terr": "uz",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p1",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-16T12:00Z",
+    "n": 113,
+    "areas": {
+     "tash": {
+      "mean": 77.15320533455132,
+      "min": 0.0,
+      "max": 100.0
+     },
+     "east": {
+      "mean": 75.60625152758128,
+      "min": 4.149934002683756,
+      "max": 100.0
+     },
+     "centre": {
+      "mean": 76.55540692166268,
+      "min": 0.022995450633856194,
+      "max": 100.0
+     },
+     "desert": {
+      "mean": 76.12412781560505,
+      "min": 0.01970912882903997,
+      "max": 100.0
+     },
+     "qx": {
+      "mean": 82.80172420924322,
+      "min": 5.174381166976659,
+      "max": 100.0
+     },
+     "south": {
+      "mean": 68.02241370026547,
+      "min": 0.0,
+      "max": 100.0
+     },
+     "mount": {
+      "mean": 75.39592113406486,
+      "min": 8.915835945606023,
+      "max": 100.0
+     }
+    },
+    "days": {
+     "2027-01-02": 88.19516001305017,
+     "2027-01-03": 95.66697993670093,
+     "2027-01-04": 75.04314207116188,
+     "2027-01-05": 53.44992015777061,
+     "2027-01-06": 97.55407182180907,
+     "2027-01-07": 83.92599543141627,
+     "2027-01-08": 64.29928312239893,
+     "2027-01-09": 95.99632922208323,
+     "2027-01-10": 91.34455314324815,
+     "2027-01-11": 42.695626012953575,
+     "2027-01-12": 42.34797459486463,
+     "2027-01-13": 91.15357298958722,
+     "2027-01-14": 94.94675523106756,
+     "2027-01-15": 57.983118382765774,
+     "2027-01-16": 72.9514032861093
+    },
+    "tash": {
+     "2027-01-02": 100.0,
+     "2027-01-03": 100.0,
+     "2027-01-04": 73.41217143447338,
+     "2027-01-05": 47.629637066666014,
+     "2027-01-06": 99.26300871373176,
+     "2027-01-07": 99.76653127871516,
+     "2027-01-08": 87.13672677580774,
+     "2027-01-09": 99.83958204933167,
+     "2027-01-10": 99.71326339405057,
+     "2027-01-11": 30.451420451499455,
+     "2027-01-12": 18.828306965391832,
+     "2027-01-13": 90.4843356237817,
+     "2027-01-14": 99.80124463308331,
+     "2027-01-15": 53.067293220431495,
+     "2027-01-16": 57.60933739310665
+    },
+    "weeks": [
+     86.77545807702795,
+     66.66441570161268
+    ],
+    "unc": "2027-01-09T12:00Z"
+   },
+   "caption": "☁️ <b>Bulutli havo ustunlik qiladi</b>\n2–16-yanvar | 14 kunlik prognoz · 7-kundan keyin noaniqlik yuqori\n\nKelgusi ikki hafta davomida eng bulutli havo Qoraqalpog‘iston va Xorazmda, eng ochiq havo janubiy hududlarda kutilmoqda.\n\n<blockquote>Eng ochiq kun — 12-yanvar (bulutlilik o‘rtacha <b>42%</b>), eng bulutli kun — 6-yanvar (<b>98%</b>).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent — 77%\n• Farg‘ona vodiysi — 76%\n• Markaz — 77%\n• Cho‘l hududlari — 76%\n• Qoraqalpog‘iston, Xorazm — 83%\n• Janub — 68%\n• Tog‘lar — 75%\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n☁️ <b>Будет преобладать облачная погода</b>\n2–16 января | прогноз на 14 дней · после 7-го дня неопределённость выше\n\nВ ближайшие две недели облачнее всего будет в Каракалпакстане и Хорезме, яснее всего — на юге.\n\n<blockquote>Самый ясный день — 12 января (облачность в среднем <b>42%</b>), самый облачный — 6 января (<b>98%</b>).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент — 77%\n• Ферганская долина — 76%\n• Центр — 77%\n• Пустынные районы — 76%\n• Каракалпакстан, Хорезм — 83%\n• Юг — 68%\n• Горы — 75%\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "☁️ <b>Bulutli havo ustunlik qiladi</b>\n2–16-yanvar | 14 kunlik prognoz · 7-kundan keyin noaniqlik yuqori\n\nKelgusi ikki hafta davomida eng bulutli havo Qoraqalpog‘iston va Xorazmda, eng ochiq havo janubiy hududlarda kutilmoqda.\n\n<blockquote>Eng ochiq kun — 12-yanvar (bulutlilik o‘rtacha <b>42%</b>), eng bulutli kun — 6-yanvar (<b>98%</b>).</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — 77%\n• Farg‘ona vodiysi — 76%\n• Markaziy hududlar — 77%\n• Shimoliy va cho‘l hududlari — 76%\n• Qoraqalpog‘iston va Xorazm — 83%\n• Janubiy hududlar — 68%\n• Tog‘li hududlar — 75%\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "☁️ <b>Будет преобладать облачная погода</b>\n2–16 января | прогноз на 14 дней · после 7-го дня неопределённость выше\n\nВ ближайшие две недели облачнее всего будет в Каракалпакстане и Хорезме, яснее всего — на юге.\n\n<blockquote>Самый ясный день — 12 января (облачность в среднем <b>42%</b>), самый облачный — 6 января (<b>98%</b>).</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — 77%\n• Ферганская долина — 76%\n• Центральные районы — 77%\n• Северные и пустынные районы — 76%\n• Каракалпакстан и Хорезм — 83%\n• Южные районы — 68%\n• Горные районы — 75%\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "cloud",
+   "per": "14d",
+   "steps": 113,
+   "interpolated": 34,
+   "want": 113,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177,
+    183,
+    189,
+    195,
+    201,
+    207,
+    213,
+    219,
+    225,
+    231,
+    237,
+    243,
+    249,
+    255,
+    261,
+    267,
+    273,
+    279,
+    285,
+    291,
+    297,
+    303,
+    309,
+    315,
+    321,
+    327,
+    333,
+    339,
+    345
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-16T12:00Z",
+   "hours": 336,
+   "seconds": 46.2,
+   "frames": 1386,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 12.7
+   }
+  },
+  {
+   "sum": {
+    "kind": "wind",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-05T12:00Z",
+    "groups": {
+     "north": {
+      "low": 0.85,
+      "hours": 3
+     },
+     "centre": {
+      "low": 0.48,
+      "hours": 45
+     },
+     "south": {
+      "low": 0.39,
+      "hours": 21
+     },
+     "east": {
+      "low": 0.34,
+      "hours": 57
+     },
+     "tash": {
+      "low": 0.12,
+      "hours": 45
+     }
+    },
+    "days": {
+     "2027-01-02": 1,
+     "2027-01-03": 2,
+     "2027-01-04": 2,
+     "2027-01-05": 1
+    },
+    "peak": [
+     "2027-01-04T00:00Z",
+     2
+    ]
+   },
+   "facts": {
+    "kind": "wind",
+    "per": "72h",
+    "terr": "uz"
+   },
+   "caption": "💨 <b>O‘zbekiston · Yer sathidagi shamol · 72 soatlik prognoz</b>\nShanba, 2-yanvar 17:00 — Seshanba, 5-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Termiz — 6 m/s (Yakshanba, 3-yanvar, 02:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Termiz: 6 / 3 m/s\n• Nukus: 5 / 3 m/s\n• Urganch: 4 / 3 m/s\n• Navoiy: 4 / 2 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 2 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot\n\n💨 <b>Узбекистан · Приземный ветер · Прогноз на 72 часа</b>\nСуббота, 2 января 17:00 — Вторник, 5 января 17:00\n\n<blockquote>Самый сильный ветер: Термез — 6 м/с (Воскресенье, 3 января, 02:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Термез: 6 / 3 м/с\n• Нукус: 5 / 3 м/с\n• Ургенч: 4 / 3 м/с\n• Навои: 4 / 2 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 2 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "💨 <b>O‘zbekiston · Yer sathidagi shamol · 72 soatlik prognoz</b>\nShanba, 2-yanvar 17:00 — Seshanba, 5-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Termiz — 6 m/s (Yakshanba, 3-yanvar, 02:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Termiz: 6 / 3 m/s\n• Nukus: 5 / 3 m/s\n• Urganch: 4 / 3 m/s\n• Navoiy: 4 / 2 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 2 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "💨 <b>Узбекистан · Приземный ветер · Прогноз на 72 часа</b>\nСуббота, 2 января 17:00 — Вторник, 5 января 17:00\n\n<blockquote>Самый сильный ветер: Термез — 6 м/с (Воскресенье, 3 января, 02:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Термез: 6 / 3 м/с\n• Нукус: 5 / 3 м/с\n• Ургенч: 4 / 3 м/с\n• Навои: 4 / 2 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 2 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "wind",
+   "per": "72h",
+   "steps": 25,
+   "interpolated": 0,
+   "want": 25,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-05T12:00Z",
+   "hours": 72,
+   "seconds": 26.0,
+   "frames": 780,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 8.5
+   }
+  },
+  {
+   "sum": {
+    "kind": "wind",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-09T12:00Z",
+    "groups": {
+     "north": {
+      "low": 0.85,
+      "hours": 3
+     },
+     "centre": {
+      "low": 0.37,
+      "hours": 129
+     },
+     "south": {
+      "low": 0.39,
+      "hours": 48
+     },
+     "east": {
+      "low": 0.23,
+      "hours": 147
+     },
+     "tash": {
+      "low": 0.12,
+      "hours": 114
+     }
+    },
+    "days": {
+     "2027-01-02": 1,
+     "2027-01-03": 2,
+     "2027-01-04": 2,
+     "2027-01-05": 1,
+     "2027-01-06": 1,
+     "2027-01-07": 2,
+     "2027-01-08": 3,
+     "2027-01-09": 3
+    },
+    "peak": [
+     "2027-01-09T12:00Z",
+     3
+    ]
+   },
+   "facts": {
+    "kind": "wind",
+    "per": "7d",
+    "terr": "uz"
+   },
+   "caption": "💨 <b>O‘zbekiston · Yer sathidagi shamol · 7 kunlik prognoz</b>\nShanba, 2-yanvar 17:00 — Shanba, 9-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Termiz — 6 m/s (Yakshanba, 3-yanvar, 02:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Termiz: 6 / 3 m/s\n• Nukus: 6 / 4 m/s\n• Urganch: 6 / 3 m/s\n• Navoiy: 6 / 3 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 3 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot\n\n💨 <b>Узбекистан · Приземный ветер · Прогноз на 7 дней</b>\nСуббота, 2 января 17:00 — Суббота, 9 января 17:00\n\n<blockquote>Самый сильный ветер: Термез — 6 м/с (Воскресенье, 3 января, 02:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Термез: 6 / 3 м/с\n• Нукус: 6 / 4 м/с\n• Ургенч: 6 / 3 м/с\n• Навои: 6 / 3 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 3 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "💨 <b>O‘zbekiston · Yer sathidagi shamol · 7 kunlik prognoz</b>\nShanba, 2-yanvar 17:00 — Shanba, 9-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Termiz — 6 m/s (Yakshanba, 3-yanvar, 02:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Termiz: 6 / 3 m/s\n• Nukus: 6 / 4 m/s\n• Urganch: 6 / 3 m/s\n• Navoiy: 6 / 3 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 3 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "💨 <b>Узбекистан · Приземный ветер · Прогноз на 7 дней</b>\nСуббота, 2 января 17:00 — Суббота, 9 января 17:00\n\n<blockquote>Самый сильный ветер: Термез — 6 м/с (Воскресенье, 3 января, 02:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Термез: 6 / 3 м/с\n• Нукус: 6 / 4 м/с\n• Ургенч: 6 / 3 м/с\n• Навои: 6 / 3 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 3 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "wind",
+   "per": "7d",
+   "steps": 57,
+   "interpolated": 6,
+   "want": 57,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-09T12:00Z",
+   "hours": 168,
+   "seconds": 31.4,
+   "frames": 942,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 12.1
+   }
+  },
+  {
+   "sum": {
+    "kind": "wind",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-16T12:00Z",
+    "groups": {
+     "north": {
+      "low": 0.44,
+      "hours": 18
+     },
+     "centre": {
+      "low": 0.37,
+      "hours": 186
+     },
+     "south": {
+      "low": 0.39,
+      "hours": 69
+     },
+     "east": {
+      "low": 0.23,
+      "hours": 297
+     },
+     "tash": {
+      "low": 0.12,
+      "hours": 180
+     }
+    },
+    "days": {
+     "2027-01-02": 1,
+     "2027-01-03": 2,
+     "2027-01-04": 2,
+     "2027-01-05": 1,
+     "2027-01-06": 1,
+     "2027-01-07": 2,
+     "2027-01-08": 3,
+     "2027-01-09": 3,
+     "2027-01-10": 2,
+     "2027-01-11": 2,
+     "2027-01-12": 2,
+     "2027-01-13": 3,
+     "2027-01-14": 3,
+     "2027-01-15": 2,
+     "2027-01-16": 2
+    },
+    "peak": [
+     "2027-01-09T12:00Z",
+     3
+    ]
+   },
+   "facts": {
+    "kind": "wind",
+    "per": "14d",
+    "terr": "uz"
+   },
+   "caption": "💨 <b>O‘zbekiston · Yer sathidagi shamol · 14 kunlik prognoz</b>\nShanba, 2-yanvar 17:00 — Shanba, 16-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Termiz — 10 m/s (Payshanba, 14-yanvar, 05:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Termiz: 10 / 3 m/s\n• Guliston: 6 / 2 m/s\n• Navoiy: 6 / 3 m/s\n• Jizzax: 6 / 1 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 3 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot\n\n💨 <b>Узбекистан · Приземный ветер · Прогноз на 14 дней</b>\nСуббота, 2 января 17:00 — Суббота, 16 января 17:00\n\n<blockquote>Самый сильный ветер: Термез — 10 м/с (Четверг, 14 января, 05:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Термез: 10 / 3 м/с\n• Гулистан: 6 / 2 м/с\n• Навои: 6 / 3 м/с\n• Джизак: 6 / 1 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 3 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "💨 <b>O‘zbekiston · Yer sathidagi shamol · 14 kunlik prognoz</b>\nShanba, 2-yanvar 17:00 — Shanba, 16-yanvar 17:00\n\n<blockquote>Eng kuchli shamol: Termiz — 10 m/s (Payshanba, 14-yanvar, 05:00).</blockquote>\n\n<b>Eng shamolli joylar (eng yuqori / o‘rtacha):</b>\n• Termiz: 10 / 3 m/s\n• Guliston: 6 / 2 m/s\n• Navoiy: 6 / 3 m/s\n• Jizzax: 6 / 1 m/s\n\n🇺🇿 Toshkentda: o‘rtacha 1 m/s, eng kuchli 3 m/s.\n\n<i>Shamol tezligi — 10 m balandlikda, model qadamlaridagi qiymatlar (zarbalar emas).</i>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "💨 <b>Узбекистан · Приземный ветер · Прогноз на 14 дней</b>\nСуббота, 2 января 17:00 — Суббота, 16 января 17:00\n\n<blockquote>Самый сильный ветер: Термез — 10 м/с (Четверг, 14 января, 05:00).</blockquote>\n\n<b>Самые ветреные места (макс. / средн.):</b>\n• Термез: 10 / 3 м/с\n• Гулистан: 6 / 2 м/с\n• Навои: 6 / 3 м/с\n• Джизак: 6 / 1 м/с\n\n🇺🇿 В Ташкенте: в среднем 1 м/с, максимум 3 м/с.\n\n<i>Скорость ветра на высоте 10 м, значения на шагах модели (не порывы).</i>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "wind",
+   "per": "14d",
+   "steps": 113,
+   "interpolated": 34,
+   "want": 113,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [
+    147,
+    153,
+    159,
+    165,
+    171,
+    177,
+    183,
+    189,
+    195,
+    201,
+    207,
+    213,
+    219,
+    225,
+    231,
+    237,
+    243,
+    249,
+    255,
+    261,
+    267,
+    273,
+    279,
+    285,
+    291,
+    297,
+    303,
+    309,
+    315,
+    321,
+    327,
+    333,
+    339,
+    345
+   ],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-16T12:00Z",
+   "hours": 336,
+   "seconds": 46.2,
+   "frames": 1386,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 17.3
+   }
+  },
+  {
+   "sum": {
+    "kind": "fog",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-04T12:00Z",
+    "groups": {
+     "north": {
+      "low": 5.86,
+      "hours": 0
+     },
+     "centre": {
+      "low": 0.7,
+      "hours": 15
+     },
+     "south": {
+      "low": 1.21,
+      "hours": 0
+     },
+     "east": {
+      "low": 0.61,
+      "hours": 6
+     },
+     "tash": {
+      "low": 0.28,
+      "hours": 15
+     }
+    },
+    "days": {
+     "2027-01-02": 24,
+     "2027-01-03": 39,
+     "2027-01-04": 47
+    },
+    "peak": [
+     "2027-01-04T00:00Z",
+     47
+    ]
+   },
+   "facts": {
+    "kind": "fog",
+    "per": "48h",
+    "terr": "uz",
+    "run": "2027-01-02T00:00Z",
+    "res": "0p1",
+    "first": "2027-01-02T12:00Z",
+    "last": "2027-01-04T12:00Z",
+    "n": 17,
+    "areas": {
+     "tash": {
+      "vis": 0.28366914512173236,
+      "hours": 15,
+      "start": "2027-01-03T09:00Z",
+      "end": "2027-01-03T21:00Z"
+     },
+     "east": {
+      "vis": 0.6075008221961462,
+      "hours": 6,
+      "start": "2027-01-04T00:00Z",
+      "end": "2027-01-04T03:00Z"
+     },
+     "centre": {
+      "vis": 0.7008348665204808,
+      "hours": 15,
+      "start": "2027-01-02T18:00Z",
+      "end": "2027-01-03T15:00Z"
+     },
+     "desert": {
+      "vis": 1.1107470565634527,
+      "hours": 0,
+      "start": null,
+      "end": null
+     },
+     "qx": {
+      "vis": 5.861891023798922,
+      "hours": 0,
+      "start": null,
+      "end": null
+     },
+     "south": {
+      "vis": 1.213443115591863,
+      "hours": 0,
+      "start": null,
+      "end": null
+     }
+    },
+    "tash": {
+     "2027-01-02": 11.400620733406702,
+     "2027-01-03": 1.7119251928318082,
+     "2027-01-04": 8.259258692753933
+    },
+    "share": {
+     "max": 47.310941429371375,
+     "t": "2027-01-04T00:00Z"
+    }
+   },
+   "caption": "🌫 <b>Toshkent shahri va viloyatida ko‘rinish pasayishi mumkin</b>\n2–4-yanvar | 48 soatlik prognoz\n\nTunda va ertalab Toshkent shahri va viloyatida, Farg‘ona vodiysida, markaziy hududlarda ko‘rinish pasayishi mumkin.\n\n<blockquote>Eng noqulay davr — 3-yanvar kunduzidan 4-yanvar kechasigacha: Toshkent shahri va viloyatida ko‘rinish 500 m dan kam bo‘lishi mumkin, jami taxminan <b>15 soat</b>.</blockquote>\n\n<i>Ko‘rinish — model ma’lumotlari bo‘yicha diagnostik baho, kuzatuv emas.</i>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n🌫 <b>В Ташкенте и области возможно ухудшение видимости</b>\n2–4 января | прогноз на 48 часов\n\nНочью и утром в Ташкенте и области, в Ферганской долине, в центральных районах возможно ухудшение видимости.\n\n<blockquote>Наиболее неблагоприятный период — с полудня 3 января до ночи 4 января: в Ташкенте и области видимость может быть менее 500 м, в сумме около <b>15 ч</b>.</blockquote>\n\n<i>Видимость — диагностическая оценка по данным модели, не наблюдение.</i>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+   "text_problems": [],
+   "captions": {
+    "uz": "🌫 <b>Toshkent shahri va viloyatida ko‘rinish pasayishi mumkin</b>\n2–4-yanvar | 48 soatlik prognoz\n\nTunda va ertalab Toshkent shahri va viloyatida, Farg‘ona vodiysida, markaziy hududlarda ko‘rinish pasayishi mumkin. Kunduzi ko‘rinish yaxshilanadi.\n\n<blockquote>Eng noqulay davr — 3-yanvar kunduzidan 4-yanvar kechasigacha: Toshkent shahri va viloyatida ko‘rinish 500 m dan kam bo‘lishi mumkin, jami taxminan <b>15 soat</b>.</blockquote>\n\n<b>Hududlar bo‘yicha:</b>\n• Toshkent shahri va viloyati — 15 soat, ko‘rinish 1 km dan kam\n• Farg‘ona vodiysi — 6 soat, ko‘rinish 1 km dan kam\n• Markaziy hududlar — 15 soat, ko‘rinish 1 km dan kam\n• Shimoliy va cho‘l hududlari, Qoraqalpog‘iston va Xorazm, Janubiy hududlar — ko‘rinish yaxshi\n\n<i>Ko‘rinish — model ma’lumotlari bo‘yicha diagnostik baho, kuzatuv emas.</i>\n\n<i>Manba: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot",
+    "ru": "🌫 <b>В Ташкенте и области возможно ухудшение видимости</b>\n2–4 января | прогноз на 48 часов\n\nНочью и утром в Ташкенте и области, в Ферганской долине, в центральных районах возможно ухудшение видимости. Днём видимость улучшится.\n\n<blockquote>Наиболее неблагоприятный период — с полудня 3 января до ночи 4 января: в Ташкенте и области видимость может быть менее 500 м, в сумме около <b>15 ч</b>.</blockquote>\n\n<b>По регионам:</b>\n• Ташкент и Ташкентская область — 15 ч видимость менее 1 км\n• Ферганская долина — 6 ч видимость менее 1 км\n• Центральные районы — 15 ч видимость менее 1 км\n• Северные и пустынные районы, Каракалпакстан и Хорезм, Южные районы — видимость хорошая\n\n<i>Видимость — диагностическая оценка по данным модели, не наблюдение.</i>\n\n<i>Источник: ECMWF IFS 0,1°</i>\n\n📣 @osmon_obhavo · 🤖 @ObHavo_ECMWF_bot"
+   },
+   "captions_problems": {
+    "uz": [],
+    "ru": []
+   },
+   "kind": "fog",
+   "per": "48h",
+   "steps": 17,
+   "interpolated": 0,
+   "want": 17,
+   "step_h": 3,
+   "gaps_ok": true,
+   "held": [],
+   "acc_ok": true,
+   "first": "2027-01-02T12:00Z",
+   "last": "2027-01-04T12:00Z",
+   "hours": 48,
+   "seconds": 27.1,
+   "frames": 812,
+   "run": "2027-01-02T00:00Z",
+   "res": "0p1",
+   "missing_steps": [],
+   "grid_deg": 0.1,
+   "mb": {
+    "uz": 5.4
+   }
+  }
+ ],
+ "report": [
+  "uz temp 72h: ✓",
+  "uz temp 7d: ✓",
+  "uz temp 14d: ✓",
+  "uz precip 72h: ✓",
+  "uz precip 7d: ✓",
+  "uz precip 14d: ✓",
+  "uz cloud 72h: ✓",
+  "uz cloud 7d: ✓",
+  "uz cloud 14d: ✓",
+  "uz wind 72h: ✓",
+  "uz wind 7d: ✓",
+  "uz wind 14d: ✓",
+  "uz fog 48h: ✓"
+ ]
+}
